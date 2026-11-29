@@ -917,6 +917,67 @@ accepted_reservation_ids?: string[]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_permission_set".
+ */
+export type RequestPermissionSet = ({
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+org_id: string
+center_id?: (string | null)
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+operation_key: string
+expected_version: PositiveInt
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+person_id: string
+permission?: Permission
+enabled?: Bool
+/**
+ * @minItems 1
+ * @maxItems 51
+ */
+grants?: [{
+permission: Permission
+enabled: Bool
+}, ...({
+permission: Permission
+enabled: Bool
+})[]]
+} & RequestPermissionSet1)
+export type RequestPermissionSet1 = ({
+client_api_version: unknown
+request_id: unknown
+org_id: unknown
+center_id?: unknown
+operation_key: unknown
+expected_version: unknown
+person_id: unknown
+permission: unknown
+enabled: unknown
+grants?: never
+} | {
+client_api_version: unknown
+request_id: unknown
+org_id: unknown
+center_id?: unknown
+operation_key: unknown
+expected_version: unknown
+person_id: unknown
+permission?: never
+enabled?: never
+grants: unknown
+})
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Request_people_list".
  */
 export type RequestPeopleList = {
@@ -1140,6 +1201,77 @@ reason?: Text
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_attendance_mark".
+ */
+export type RequestAttendanceMark = ({
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+org_id: string
+center_id?: (string | null)
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+operation_key: string
+expected_version: PositiveInt
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+reservation_id?: string
+result?: OrdinaryAttendanceResult
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+session_id?: string
+/**
+ * @minItems 1
+ * @maxItems 200
+ */
+entries?: [AttendanceDraftRow, ...(AttendanceDraftRow)[]]
+} & RequestAttendanceMark1)
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AttendanceDraftRow".
+ */
+export type AttendanceDraftRow = {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+reservation_id: string
+expected_version: PositiveInt
+result: (OrdinaryAttendanceResult | "blocked")
+reason?: BlockReason
+}
+export type RequestAttendanceMark1 = ({
+client_api_version: unknown
+request_id: unknown
+org_id: unknown
+center_id?: unknown
+operation_key: unknown
+expected_version: unknown
+reservation_id: unknown
+result: unknown
+session_id?: never
+entries?: never
+} | {
+client_api_version: unknown
+request_id: unknown
+org_id: unknown
+center_id?: unknown
+operation_key: unknown
+expected_version: unknown
+reservation_id?: never
+result?: never
+session_id: unknown
+entries: unknown
+})
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Request_product_publish".
  */
 export type RequestProductPublish = {
@@ -1163,6 +1295,60 @@ expected_version?: PositiveInt
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_sale_preview".
+ */
+export type RequestSalePreview = ({
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+org_id: string
+center_id?: (string | null)
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+person_id?: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+product_version_id?: string
+start_date?: Date
+net_minor?: (Money | null)
+end_date?: Date
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+document_purchase_id?: string
+} & RequestSalePreview1)
+export type RequestSalePreview1 = ({
+client_api_version: unknown
+request_id: unknown
+org_id: unknown
+center_id?: unknown
+person_id: unknown
+product_version_id: unknown
+start_date: unknown
+net_minor?: unknown
+end_date: unknown
+document_purchase_id?: unknown
+} | {
+client_api_version: unknown
+request_id: unknown
+org_id: unknown
+center_id?: unknown
+person_id?: never
+product_version_id?: never
+start_date?: never
+net_minor?: never
+end_date?: never
+document_purchase_id: unknown
+})
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "SalePreview".
  */
 export type SalePreview = {
@@ -1177,6 +1363,10 @@ effects: Effect[]
 blockers: SafeError[]
 expires_at: Instant
 sale: SaleImpact
+discount?: {
+status: ("permission_required" | "policy_required" | "no_discount" | "available")
+minimum_net_minor?: Money
+}
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -1420,6 +1610,59 @@ preparation_id?: (string | null)
  * via the `definition` "EventRegistrationResult".
  */
 export type EventRegistrationResult = (EventRegistered | EventCapacityClosed)
+/**
+ * Q-E03: planned start is the monetary cutoff, equality is post-start; no client time override. Existing prestart terms/package terms remain. Q-E02 center settlement unchanged. A center manager may withdraw a single prepared payment with a reason. The remaining debt closes and paid amounts become same-person, same-center credit in the original currency.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_event_registration_cancel".
+ */
+export type RequestEventRegistrationCancel = ({
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+org_id: string
+center_id?: (string | null)
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+operation_key: string
+expected_version: PositiveInt
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+registration_id?: string
+reason: Text
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+preparation_id?: string
+} & RequestEventRegistrationCancel1)
+export type RequestEventRegistrationCancel1 = ({
+client_api_version: unknown
+request_id: unknown
+org_id: unknown
+center_id?: unknown
+operation_key: unknown
+expected_version: unknown
+registration_id: unknown
+reason: unknown
+preparation_id?: never
+} | {
+client_api_version: unknown
+request_id: unknown
+org_id: unknown
+center_id?: unknown
+operation_key: unknown
+expected_version: unknown
+registration_id?: never
+reason: unknown
+preparation_id: unknown
+})
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Request_event_list".
@@ -1952,7 +2195,7 @@ preparation_id?: (string | null)
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "EventPaymentPreparationState".
  */
-export type EventPaymentPreparationState = ("prepared" | "registered" | "capacity_closed" | "event_cancelled")
+export type EventPaymentPreparationState = ("prepared" | "registered" | "capacity_closed" | "event_cancelled" | "withdrawn")
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Request_event_payment_get".
@@ -5549,6 +5792,8 @@ StaffRevocationFollowup?: StaffRevocationFollowup
 StaffRevocationLead?: StaffRevocationLead
 StaffRevocationRecipient?: StaffRevocationRecipient
 StaffRevocationImpact?: StaffRevocationImpact
+LessonRequestWindowAssessment?: LessonRequestWindowAssessment
+AttendanceDraftRow?: AttendanceDraftRow
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -6152,6 +6397,10 @@ kind: "window"
 opens_minutes_before: Count
 closes_minutes_before: Count
 manager_exception: Bool
+/**
+ * Publish equal endpoints with closed=true. Historical equal endpoints are closed.
+ */
+closed?: boolean
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -8168,6 +8417,7 @@ value: PolicyValue
 effective_at: Instant
 mandatory: Bool
 version: PositiveInt
+offer_duration_usable?: Bool
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -8605,6 +8855,10 @@ session_version: PositiveInt
 actual_started_at?: (Instant | null)
 attendance_window?: (AttendanceWindow | null)
 correction_requests?: AttendanceCorrectionRequest[]
+/**
+ * Items: Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+missing_reservation_ids?: string[]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -9132,6 +9386,7 @@ include_summary?: boolean
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 lesson_request_id?: string
+requested_start?: Instant
 }
 }
 /**
@@ -11060,33 +11315,6 @@ trace_id: string
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "Request_permission_set".
- */
-export interface RequestPermissionSet {
-client_api_version: 1
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-request_id: string
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-org_id: string
-center_id?: (string | null)
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-operation_key: string
-expected_version: PositiveInt
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-person_id: string
-permission: Permission
-enabled: Bool
-}
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Success_permission_set".
  */
 export interface SuccessPermissionSet {
@@ -12579,32 +12807,6 @@ trace_id: string
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "Request_attendance_mark".
- */
-export interface RequestAttendanceMark {
-client_api_version: 1
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-request_id: string
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-org_id: string
-center_id?: (string | null)
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-operation_key: string
-expected_version: PositiveInt
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-reservation_id: string
-result: OrdinaryAttendanceResult
-}
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Success_attendance_mark".
  */
 export interface SuccessAttendanceMark {
@@ -12773,37 +12975,6 @@ data: Mutation
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 trace_id: string
-}
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "Request_sale_preview".
- */
-export interface RequestSalePreview {
-client_api_version: 1
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-request_id: string
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-org_id: string
-center_id?: (string | null)
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-person_id: string
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-product_version_id: string
-start_date: Date
-net_minor?: (Money | null)
-end_date: Date
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-document_purchase_id?: string
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -14939,34 +15110,6 @@ replayed: Bool
 remaining_removed_minor: Money
 student_credit_added_minor: Money
 currency: Currency
-}
-/**
- * Q-E03: planned start is the monetary cutoff, equality is post-start; no client time override. Existing prestart terms/package terms remain. Q-E02 center settlement unchanged.
- *
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "Request_event_registration_cancel".
- */
-export interface RequestEventRegistrationCancel {
-client_api_version: 1
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-request_id: string
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-org_id: string
-center_id?: (string | null)
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-operation_key: string
-expected_version: PositiveInt
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-registration_id: string
-reason: Text
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -19310,6 +19453,11 @@ credited_minor: Money
 student_credit_available_minor: Money
 terms: EventTerms
 subscriber_number?: (SubscriberNumber | null)
+seat_state?: ("not_reserved" | "registered")
+/**
+ * The seat becomes final at successful event registration.
+ */
+seat_confirmation_stage?: "registration"
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -22289,6 +22437,7 @@ state: WaitState
 offers: SeatOfferView[]
 booking_category?: (BookingCategory | null)
 subscriber_number?: (SubscriberNumber | null)
+awaiting_offer_policy?: Bool
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -23167,6 +23316,7 @@ key: {
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 person_id: string
+include_payment_blocker?: Bool
 }
 }
 /**
@@ -25076,6 +25226,33 @@ merge_review_summary?: MergeReviewSummary
 lesson_request_summary?: LessonRequestSummary
 segment_summary?: SegmentMatchSummary
 automation_queue_summary?: AutomationQueueSummary
+window_assessment?: LessonRequestWindowAssessment
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+suggested_resource_id?: string
+first_blocking_event_registration?: {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+registration_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+center_id: string
+version: PositiveInt
+}
+first_blocking_preparation?: {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+preparation_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+event_id: string
+version: PositiveInt
+}
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -25135,6 +25312,16 @@ cancelled: Count
 notifications_created: Count
 followups_created: Count
 email_delivery: "not_supported"
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "LessonRequestWindowAssessment".
+ */
+export interface LessonRequestWindowAssessment {
+requested_start: Instant
+request_state: ("open" | "closed" | "unconfigured")
+booking_state: ("open" | "opens_later" | "closed" | "unconfigured")
+next_booking_at: (Instant | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

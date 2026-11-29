@@ -35,21 +35,28 @@ test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and c
  await t.test('missing offer duration never invents a timed offer or consumes the waiting intent',async()=>{
   const sid=await session(),joined=await join(sid);
   try{
-   for(let attempt=1;attempt<=3;attempt++){
-    if(attempt>1){const next=(await rows("select j.next_attempt_at from core.outbox_jobs j join private.p01_jobs c on c.job_id=j.id where c.org_id=$1 and c.target_id=$2 order by j.created_at limit 1",[org,sid]))[0].next_attempt_at;await new Promise(resolve=>setTimeout(resolve,Math.max(0,+next-Date.now()+50)));}
-    const result=await tick(worker,org);
-    assert.equal(result.length,1);
-    assert.equal(result[0].ok,false);
-    assert.equal(result[0].error.code,'POLICY_NOT_CONFIGURED');
+   const empty=await call(owner,'policy_publish_v1',scope({center_id:null,key:'waitlist_offer_minutes',value:{kind:'integer',value:0},effective_at:new Date().toISOString(),mandatory:false}),key());
+   assert.equal(empty.result.error.code,'VALIDATION_FAILED');
+   for(let attempt=0;attempt<3;attempt++){
+    assert.deepEqual(await tick(worker,org),[]);
     assert.equal(await holds(sid),0);
+    const waiting=(await view(sid))[0];
     assert.equal((await view(sid))[0].state,'waiting');
+    assert.equal(waiting.awaiting_offer_policy,true);
    }
-   const exhausted=(await rows("select j.id,j.state,j.attempts::int attempts from core.outbox_jobs j join private.p01_jobs c on c.job_id=j.id where c.org_id=$1 and c.target_id=$2",[org,sid]));
-   assert.equal(exhausted.length,1);assert.equal(exhausted[0].state,'failed');assert.equal(exhausted[0].attempts,3);
-   await pub('waitlist_offer_minutes',{kind:'integer',value:30});
+   const jobs=()=>rows("select j.state,j.attempts::int attempts from core.outbox_jobs j join private.p01_jobs c on c.job_id=j.id where c.org_id=$1 and c.target_id=$2",[org,sid]);
+   assert.deepEqual(await jobs(),[]);
+   await db.query("insert into core.policy_versions(id,org_id,key,effective_at,mandatory,value,version) values($1,$2,'waitlist_offer_minutes',clock_timestamp(),false,$3,1)",[key(),org,{kind:'integer',value:0}]);
+   const [legacy]=await must(owner,'policies_get_v1',scope({keys:['waitlist_offer_minutes']}));
+   assert.equal(legacy.value.value,0);assert.equal(legacy.offer_duration_usable,false);
+   assert.deepEqual(await tick(worker,org),[]);assert.equal((await view(sid))[0].id,joined.primary_id);
+   const effectiveAt=Date.now()+4000;
+   await mut('policy_publish_v1',{center_id:null,key:'waitlist_offer_minutes',value:{kind:'integer',value:1},effective_at:new Date(effectiveAt).toISOString(),mandatory:false});
+   assert.deepEqual(await tick(worker,org),[]);
+   await new Promise(resolve=>setTimeout(resolve,Math.max(0,effectiveAt-Date.now()+30)));
    const recovered=await tick(worker,org);assert.equal(recovered.length,1);assert.equal(recovered[0].ok,true);
    const same=(await view(sid))[0];assert.equal(same.id,joined.primary_id);assert.equal(same.state,'offered');assert.equal(await holds(sid),1);
-   const jobs=await rows("select j.id,j.state from core.outbox_jobs j join private.p01_jobs c on c.job_id=j.id where c.org_id=$1 and c.target_id=$2 order by j.created_at",[org,sid]);assert.equal(jobs.length,2);assert.equal(jobs[0].id,exhausted[0].id);assert.equal(jobs[0].state,'failed');assert.equal(jobs[1].state,'succeeded');
+   assert.deepEqual(await jobs(),[{state:'succeeded',attempts:1}]);
   }finally{
    const current=(await rows('select version::int version from core.waitlist_entries where id=$1',[joined.primary_id]))[0];
    await mut('waitlist_leave_v1',{entry_id:joined.primary_id,expected_version:current.version},first.u);
@@ -79,6 +86,19 @@ test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and c
   const preview=await must(owner,'sale_preview_v1',scope({person_id:first.p,product_version_id:pv,start_date:new Date(Date.now()-86400000).toISOString().slice(0,10),end_date:new Date(Date.now()+30*86400000).toISOString().slice(0,10)}));await mut('sale_apply_v1',{preview:{id:preview.id,token:preview.token}});
   const accepted=await mut('seat_offer_accept_v1',b,first.u,k);assert(accepted.related.some(v=>v.type==='reservations'));assert.equal((await view(sid))[0].state,'converted');assert.equal(await holds(sid),0);
   assert.equal((await rows("select count(*)::int n from core.reservations where org_id=$1 and session_id=$2 and state='active'",[org,sid]))[0].n,1);
+ });
+ await t.test('only an authorized, version-matched rejection survives a narrowed booking window',async()=>{
+  const sid=await session();await join(sid);await drain();const o=(await view(sid))[0].offers[0];
+  const closed={kind:'window',closed:true,opens_minutes_before:0,closes_minutes_before:0,manager_exception:false};
+  await pub('reservation_window',closed);
+  const reply={offer_id:o.id,expected_version:o.version};
+  const rejected=async(u,op,body)=>{const {result}=await call(u,op,scope(body),key());assert.equal(result.ok,false);return result.error.code;};
+  assert.equal(await rejected(first.u,'seat_offer_accept_v1',reply),'FORBIDDEN');
+  assert.equal(await rejected(second.u,'seat_offer_reject_v1',reply),'FORBIDDEN');
+  assert.equal(await rejected(first.u,'seat_offer_reject_v1',{...reply,expected_version:o.version+1}),'VERSION_CONFLICT');
+  await mut('seat_offer_reject_v1',reply,first.u);
+  assert.equal(await holds(sid),0);
+  await pub('reservation_window',{kind:'window',opens_minutes_before:10080,closes_minutes_before:0,manager_exception:false});
  });
  await t.test('reject, expiry and rejoin preserve FIFO without auto-reservation',async()=>{
   const sid=await session();await join(sid);await join(sid,second);await drain();let o=(await view(sid))[0].offers[0];

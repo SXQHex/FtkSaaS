@@ -326,8 +326,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "188a4981c7abaf9f0482614e85ced27b5459cd5389d997e769ebf7938d442a17",
-        "reason": "Komut dağıtımındaki ayar okuması canlı yetki, kurtarma ve anahtarlı tekrar denetimlerinden sonra çalışıyor. Diğer iş alanlarının kendi ön kontrolleri ve çalıştırma yetkileri korundu."
+        "fingerprint": "6c26fcccb227f918a090a38698139a2e1f5c1c3bd47baa876278d06e04b654d6",
+        "reason": "Güncel main üzerindeki işlem ön denetimleri, iç yetkilendirme ve makbuz tekrarından sonra aynı üç ayar okuması çalışır. İki dalın test ve migration kaynakları birlikte korundu."
       }
     },
     {
@@ -547,7 +547,8 @@
         "apps/backend/supabase/migrations/20261127131817_staff_role_revocation.sql",
         "apps/backend/supabase/migrations/20261129005705_unify_linked_role_and_staff_permission_reads.sql",
         "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql",
-        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql"
+        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
+        "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql"
       ],
       "operations": [
         "organizations_list_v1",
@@ -575,8 +576,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "fdcf68005f9f2f1ce6f44d6903a9b851e98a6602391ead6820be44817cc592e4",
-        "reason": "Rol atamasında merkez kapsamı scope.center_id kaynağından alınmaya devam eder."
+        "fingerprint": "37249e1c9271f2c5f3415f57e0eba18a7904efdfb3e5f42cd39c719e90943acd",
+        "reason": "Politika yayımı testindeki açık kapatma seçimi, merkez yöneticisinin yayın yetkisi ve rol kaybında tekrar denetimiyle birlikte incelendi."
       }
     },
     {
@@ -704,8 +705,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "8c5f327ff7c603ed795ddb16ed5d7355ba15f82f4707448a941b97d51fdcd058",
-        "reason": "Sınıf ve seans kapsamı, yerine koyma seansının kaynak merkezi ve yanlış merkez reddi korundu."
+        "fingerprint": "e1039cb1c918833778dcbed577f5d3dfc2e581bce655077cfb09f6d9a478f12b",
+        "reason": "Kapalı rezervasyon penceresinde seans, tekrar açılışta rezervasyon ve sonradan değişen iptal politikasına karşı ilk sürümün korunması incelendi."
       }
     },
     {
@@ -816,7 +817,8 @@
         "apps/backend/supabase/migrations/20261126151242_reuse_person_detail_scope_and_family.sql",
         "apps/backend/database/pending-team-invitation-roles.sql",
         "apps/backend/supabase/migrations/20261126230219_pending_team_invitation_roles.sql",
-        "apps/backend/supabase/migrations/20261126230220_reuse_person_field_policy_queries.sql"
+        "apps/backend/supabase/migrations/20261126230220_reuse_person_field_policy_queries.sql",
+        "apps/backend/supabase/migrations/20261129114434_event_payment_withdrawal.sql"
       ],
       "operations": [
         "account_access_send_v1",
@@ -835,8 +837,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "ad216a0240b07239b23e51ebf78f19e88cd4d7259fb158451515777609b5c696",
-        "reason": "Kişi ve öğrenci kapsamı, mevcut doğrulanmış hesap bağı ve organizasyon kilidi üzerinden seçilir. Yetki ve sayfalama testleri aynı akışta çalışır."
+        "fingerprint": "23de28d71ae4a7b6215e630c1f78002ff2bc09f97990010e05fbf30af6bd21bc",
+        "reason": "Öğrencilik kapanışında tek hazırlığın kişi ve merkez kapsamıyla bulunması ve açık finans ilişkisinin kapanışı incelendi."
       }
     },
     {
@@ -934,7 +936,10 @@
         "apps/backend/database/member-self-discovery.sql",
         "apps/backend/supabase/migrations/20261116223700_member_self_discovery.sql",
         "apps/backend/supabase/migrations/20261124150021_share_product_list_read_lock.sql",
-        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql"
+        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
+        "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql",
+        "apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql",
+        "apps/backend/supabase/migrations/20261129114434_event_payment_withdrawal.sql"
       ],
       "operations": [
         "products_list_v1",
@@ -966,8 +971,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "30687b386769c3033abbe3af45c11a196f5be38efd78dd623af13e71be529266",
-        "reason": "Satış, dondurma ve hak düzeltme işlemleri kayıt merkezini aynı kaynak kimliklerinden çözer."
+        "fingerprint": "2480a55a9c7c5b447579da0b5dd82b1a4c9169be5c90300f1b0bd7ddb2543cea",
+        "reason": "Satış önizlemesinde belge bağı, indirim sınırı, etkin negatif hak ve pakete bağlı etkinlik tahsisi incelendi."
       }
     },
     {
@@ -1066,7 +1071,9 @@
         "apps/backend/database/reservation-selected-sale-scope.sql",
         "apps/backend/supabase/migrations/20261120005843_reservation_selected_sale_scope.sql",
         "apps/backend/supabase/migrations/20261124013200_exact_management_readbacks.sql",
-        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql"
+        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
+        "apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql",
+        "apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql"
       ],
       "operations": [
         "lesson_request_create_v1",
@@ -1081,8 +1088,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "93de973db6204a2b52c500fb233baeb1cd7857031e2bbeec7ec0f80eb51e2df2",
-        "reason": "Rezervasyon ve özel ders isteğinde merkez çözümü ile yönetim seçicisi normalizasyonu korundu."
+        "fingerprint": "20a8dbb752f8b93d42a25e35ddf0345f8e5a747c9683eeebe8fbd536b15a72f3",
+        "reason": "Talep ve rezervasyon pencereleri, gelecekteki politika ve merkeze özel yürürlük ile rezervasyon hak kapısı incelendi."
       }
     },
     {
@@ -1142,7 +1149,8 @@
         "apps/backend/supabase/migrations/20261116143645_assigned_session_room_labels.sql",
         "apps/backend/database/attendance-window-requests.sql",
         "apps/backend/supabase/migrations/20261118214300_attendance_window_requests.sql",
-        "apps/backend/supabase/migrations/20261124152000_scoped_consumer_followup.sql"
+        "apps/backend/supabase/migrations/20261124152000_scoped_consumer_followup.sql",
+        "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql"
       ],
       "operations": [
         "attendance_get_v1",
@@ -1155,8 +1163,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "fe1366a2d357add3d15d386a27cbeb643c407cf1a6b5459e02b504cddeb32dbb",
-        "reason": "Yoklama ve eğitmen okuma sınırları, WF02 rol bağı regresyonu ile aynı native test dosyasında sınanır."
+        "fingerprint": "bbbe48a6d7039c3bb24d1adb25bd2222b9fa645c194c61e95fbc6a3af233e816",
+        "reason": "Eksik satırlar, olağan taslak zamanı, satır sürümleri ve engelli sonuç için yönetici sınırı incelendi."
       }
     },
     {
@@ -1217,7 +1225,9 @@
         "apps/backend/database/finance-directory.sql",
         "apps/backend/database/member-self-discovery.sql",
         "apps/backend/supabase/migrations/20261116223700_member_self_discovery.sql",
-        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql"
+        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
+        "apps/backend/supabase/migrations/20261129114432_scoped_payment_selection.sql",
+        "apps/backend/supabase/migrations/20261129114434_event_payment_withdrawal.sql"
       ],
       "operations": [
         "finance_get_v1",
@@ -1231,8 +1241,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "ab493341bf1930ff51fea32b5a8e0dcced0790486a8c3837e96b325369ea3854",
-        "reason": "Borç merkezi, tahsilat düzeltme kaynağı ve çelişen merkez reddi korundu."
+        "fingerprint": "cf307ed822afd0fc9e725c8be68e66116e7f169e6bb2c42a7e502ea6f83e21c1",
+        "reason": "Kilitli borç seçimi, hazırlık kapanışında öğrenci alacağı ve ayrı nakit iade defteri incelendi."
       }
     },
     {
@@ -1351,8 +1361,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "1d874b2c3c15f22d5a8f8286dd09be558e36f4593bc275cfe54190d460654bb0",
-        "reason": "Yayın ve public başvuru inceleme seçicileri ortak CRM sınıflandırmasından geçiyor. Mevcut merkez ve yayın yetkileri korundu."
+        "fingerprint": "4db4973e67b0c8f5b7a389bf7a32f2dcbcf7cdb06e93771a0189f0f91f6bf002",
+        "reason": "Yayın ve genel başvuru aynı CRM seçici denetimini kullanıyor. Deneme teklifi ve rezervasyon ortak merkez kapasitesini kullanmaya devam ediyor."
       }
     },
     {
@@ -1421,7 +1431,8 @@
         "apps/backend/supabase/migrations/20261125213056_report_enqueue_shared_organization_lock.sql",
         "apps/backend/supabase/migrations/20261126151241_report_enqueue_resolved_scope.sql",
         "apps/backend/supabase/migrations/20261127005753_consolidate_p06_report_scope_reads.sql",
-        "apps/backend/supabase/migrations/20261129001417_share_collection_report_facts.sql"
+        "apps/backend/supabase/migrations/20261129001417_share_collection_report_facts.sql",
+        "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql"
       ],
       "operations": [
         "report_get_v1",
@@ -1435,8 +1446,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "2226a097516242d763627d4f97ac425542b4ff6bf9ed062e371a961d69115215",
-        "reason": "Rapor ve ödeme ölçümlerinin paylaştığı kabul dosyası mevcut düzeltme merkezi davranışını da sınar."
+        "fingerprint": "7bf8560536d26a5420f03c16f062fec575772873a308017ec8a6abe57949eb3f",
+        "reason": "Seçili CRM satırlarının sıra bağımsız makbuzu, geçersiz satır ve farklı küme reddi incelendi."
       }
     },
     {
@@ -1509,7 +1520,8 @@
         "apps/backend/database/member-inbox-visibility.sql",
         "apps/backend/supabase/migrations/20261118213900_member_inbox_visibility.sql",
         "apps/backend/database/catalog-status-read.sql",
-        "apps/backend/supabase/migrations/20261119161031_catalog_status_read.sql"
+        "apps/backend/supabase/migrations/20261119161031_catalog_status_read.sql",
+        "apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql"
       ],
       "operations": [
         "notifications_list_v1",
@@ -1526,8 +1538,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "c4e54e47324d54fa80e6bedc1e253ce1514fc63140feff87ac3482b2292789c4",
-        "reason": "XREQ-073 paylaşılan sözleşme ve test kaynağı incelendi. Bu akışın komutları, mevcut alanları ve yetki koşulları aynı."
+        "fingerprint": "13a51569176fa1775c2935f3ff6f3678d39b51d1028076371491000de3bd3352",
+        "reason": "Öğrenci onayı, özgün satın alma kimliği, sürüm ve aynı aktörle devam koşulları incelendi."
       }
     },
     {
@@ -1652,6 +1664,7 @@
         "apps/backend/supabase/migrations/20261117014804_public_program_discovery.sql",
         "apps/backend/supabase/migrations/20261119170001_lazy_settings_projection.sql",
         "apps/backend/supabase/migrations/20261124012000_share_organization_read_locks.sql",
+        "apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql",
         "apps/backend/supabase/migrations/20261129161554_route_settings_reads.sql"
       ],
       "operations": [
@@ -1667,8 +1680,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "5776b1ff3619e7ec54bdbd2c6149d831f5862dde9c5e95e3233a8d04951285a1",
-        "reason": "Üç okuyucunun paylaşımlı kilitleri, yetki devri, yazma ve önizleme sırası, eski imleç ve değişmez paylaşım bildirimi kabul testleriyle eşleştirildi."
+        "fingerprint": "04a3f05ff98b6b6f768fc2e25436eb4ee0c74283d8a490d942d73688998097a9",
+        "reason": "Yeni rezervasyon ve ödeme kurallarıyla birlikte ayar kapsamı, ortak okuyucu, bildirim sürümü ve yetki devri kontrol edildi. Her iki dalın WF12 kaynakları ve test eşlemeleri korunuyor."
       }
     },
     {
@@ -1735,7 +1748,8 @@
         "apps/backend/supabase/migrations/20261108025013_pro_upgrade_brand_discovery.sql",
         "apps/backend/database/platform-console-completion.sql",
         "apps/backend/supabase/migrations/20261119060000_platform_console_completion.sql",
-        "apps/backend/supabase/migrations/20261124012000_share_organization_read_locks.sql"
+        "apps/backend/supabase/migrations/20261124012000_share_organization_read_locks.sql",
+        "apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql"
       ],
       "operations": [
         "subscription_get_v1",
@@ -1747,8 +1761,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "e401dce6ba348b71d4e5dae669a179ea74c1e6410ed9b9eb6c195cfd25dfe3ee",
-        "reason": "Abonelik ve plan erişimi aynı native testteki dönem, tahsilat ve sahip yetkisi kontrollerini koruyor. Yeni senaryolar silme işini kapsıyor."
+        "fingerprint": "75ee3a726d93fd2f5dbdd691e93bbe24f8ef3569986516bb4c122f83a8271199",
+        "reason": "Owner’ın Starter hedef önerisi ve dönem sonu seçimi incelendi. Aboneliğin kapanışı ve silme bekleyen organizasyonun işlem sınırı aynı kabulde korunuyor."
       }
     },
     {
@@ -1803,7 +1817,8 @@
         "apps/backend/supabase/migrations/20261118211600_instructor_earning_session_context.sql",
         "apps/backend/supabase/migrations/20261124013100_exact_public_finance_and_setup_reads.sql",
         "apps/backend/supabase/migrations/20261124152000_scoped_consumer_followup.sql",
-        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql"
+        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
+        "apps/backend/supabase/migrations/20261129114432_scoped_payment_selection.sql"
       ],
       "operations": [
         "instructor_agreement_publish_v1",
@@ -1818,8 +1833,8 @@
         "instructor_finance_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "d98458be27ad94851f2a7eb9d8457866b6eba07c43de307b9e4c0418a040e146",
-        "reason": "Eğitmen ödeme düzeltmesi istek merkezi yoksa ödeme kaydını kullanır ve farklı merkezi reddeder. Native kabul bu iki durumu sınar."
+        "fingerprint": "63bb781d67f4ea941e466ab0e5d34f9f97e78fa6b18812ff5d3b95e0e6cdc6c3",
+        "reason": "Hakediş seçiminde tüm satırların eğitmen, merkez, para birimi ve kök hareket için kilitli doğrulaması incelendi."
       }
     },
     {
@@ -1877,7 +1892,9 @@
         "apps/backend/supabase/migrations/20261116210335_event_directory_finance.sql",
         "apps/backend/supabase/migrations/20261124013200_exact_management_readbacks.sql",
         "apps/backend/supabase/migrations/20261124152000_scoped_consumer_followup.sql",
-        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql"
+        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
+        "apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql",
+        "apps/backend/supabase/migrations/20261129114434_event_payment_withdrawal.sql"
       ],
       "operations": [
         "event_save_v1",
@@ -1900,8 +1917,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "726b56a0634f9e3cf5c3cd71b85a3c795310fbcfa258ae2add6e6557275c8866",
-        "reason": "Etkinlik, kayıt, görev ve ödeme hazırlığı merkezinin mevcut çözüm sırası korundu."
+        "fingerprint": "838cfb8e463da0156502bc232497cd40fc716b7e2f2f4cb7cd8acc0f5617a807",
+        "reason": "Hazırlığın gerekçeli geri çekilmesi, ücretsiz pratik, son koltuk yarışı ve bağlı etkinlik iptali incelendi."
       }
     },
     {
@@ -1964,7 +1981,8 @@
         "apps/backend/supabase/migrations/20261118212300_crm_funnel_and_directory.sql",
         "apps/backend/supabase/migrations/20261124013200_exact_management_readbacks.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
-        "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql"
+        "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql",
+        "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql"
       ],
       "operations": [
         "leads_list_v1",
@@ -1979,8 +1997,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "d07ddab5ec8ea5339dd084f041a3acb92f773f861971ed51fdc4321b8ec2895f",
-        "reason": "CRM merkez, işlem yetkisi ve sonuç okuyucusu ortak seçici listesini kullanıyor. Personel grant iptali native yönetim okumasında sınanır."
+        "fingerprint": "ab5472a890972a307a57a3e174c6bc3706497c3730d4e2704a8f45f8119a3cd5",
+        "reason": "CRM yönetim işlemi, merkez ve güncel personel izniyle seçilir. İçe aktarmada aynı benzersiz satır kümesi aynı iş bağlamında bir kez uygulanır."
       }
     },
     {
@@ -2157,8 +2175,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "8534b9fbafbabc4c6501e797b886860c6f277bbab8ca38b7b8e1b0bd6fef1cd9",
-        "reason": "Hesap ve organizasyon silme talebinin sürümü, kanıtı ve makbuzu gerçek ilerlemede atomik kaydediliyor."
+        "fingerprint": "c1cf97153179d46f513d5ab7a76e5bdea2b7841ddb463889d966bc7f2e5a2066",
+        "reason": "Silme worker’ı kapsamı, kira sahibini ve saklama engelini doğrular. Aynı kanıtla tekrar yeni makbuz üretmez. Açık organizasyonda kaydedilmiş bir izin komutu silme beklerken yeniden kullanılamaz."
       }
     },
     {
@@ -2223,7 +2241,8 @@
         "apps/backend/supabase/migrations/20261116111008_session_waitlist_rights.sql",
         "apps/backend/database/member-self-discovery.sql",
         "apps/backend/supabase/migrations/20261116223700_member_self_discovery.sql",
-        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql"
+        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
+        "apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql"
       ],
       "operations": [
         "waitlist_join_v1",
@@ -2232,8 +2251,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "a60ea9600a4658cd8c484fd1e769b4fd8936c5e16577fb4309a5475c3f51fe6d",
-        "reason": "Bekleme listesi ve yer tekliflerinde normalleştirilmiş istek ile session ve self dizin ayrımı korundu."
+        "fingerprint": "05686ddce68da30fb4cf56a5c24083c660adfeafdf5a58e7d826043a44f41794",
+        "reason": "FIFO kaydının yeni süreyle uyanması, açık teklifin reddi ve ortak kategori kapasitesi incelendi."
       }
     },
     {
@@ -2379,7 +2398,8 @@
         "apps/backend/supabase/migrations/20261125131200_index_invitation_tick_retention.sql",
         "apps/backend/supabase/migrations/20261125133100_skip_recent_idle_invitation_dispatch.sql",
         "apps/backend/supabase/migrations/20261129001417_share_collection_report_facts.sql",
-        "apps/backend/supabase/migrations/20261129101449_record_privacy_stage_progress.sql"
+        "apps/backend/supabase/migrations/20261129101449_record_privacy_stage_progress.sql",
+        "apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql"
       ],
       "operations": [
         "seat_offer_issue_v1",
@@ -2394,8 +2414,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "e03f1246ab23f6ecc70fc19ed2ab7f3937bc270af6a5c5bce20e2370d0e7d592",
-        "reason": "Privacy worker lease tekrarını aynı sonuçla yanıtlıyor. Değişmeyen kanıt ve zamanlanmış kontrol yeni makbuz yazmıyor."
+        "fingerprint": "8e4ea94cf98159cde476c85712a462ffbb31c2a34e6300e97d72aeffdc7cb6f5",
+        "reason": "Yer teklifi işinin politika ve FIFO kontrolü ile silme worker’ının kira ve ilerleme makbuzu ayrı doğrulandı. Her iki worker için organizasyon kapsamı ve güvenli tekrar koşulları korundu."
       }
     }
   ]

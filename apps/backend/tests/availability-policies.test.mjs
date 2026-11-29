@@ -245,7 +245,7 @@ test('Availability and policies through real Auth -> Edge -> RPC',async t=>{
   ]);
   const si={...sessionBody,resources:[],interval:{starts_at:new Date(+at+5*86400000).toISOString(),ends_at:new Date(+at+5*86400000+3600000).toISOString()}};
   const sid=(await mut('session_create_v1',si)).primary_id;
-  await publish('reservation_window',{kind:'window',opens_minutes_before:0,closes_minutes_before:0,manager_exception:true},false,{effective_at:await policyTime()});
+  await publish('reservation_window',{kind:'window',closed:true,opens_minutes_before:0,closes_minutes_before:0,manager_exception:true},false,{effective_at:await policyTime()});
   await fail('reservation_create_v1',{session_id:sid,person_id:student.p,mode:'flexible'},'FORBIDDEN');
   await publish('reservation_window',{kind:'window',opens_minutes_before:20000,closes_minutes_before:0,manager_exception:false},false,{effective_at:await policyTime()});
   const res=await mut('reservation_create_v1',{session_id:sid,person_id:student.p,mode:'flexible'});
