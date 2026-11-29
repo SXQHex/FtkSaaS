@@ -23,9 +23,15 @@ Tamamlanmış bir S/P/B görevi sıra değişti diye yeniden açılmaz. Ortak ka
 <a id="backend-yapisal-refaktor-sirasi"></a>
 ### Backend yapısal refaktör sırası
 
-1. [Tamamlanan tahsilat ve WF02 rol bağı dilimlerinden](remaining-work.md#backend-yapisal-refaktor) sonra yönlendiricinin ortak organizasyon yetkisini doğrula. Merkez kapsamı ayrımını aynı adayda doğrula. Aday kontrolünden sonra CRM ve ayar tüketicilerindeki yetki ve seçici tekrarlarına geç.
-2. Ayrılan sınırları ders, rezervasyon, satış, haklar ve kalan finans/rapor akışlarında uygula. Yazma ve worker yollarında makbuz ve kilit sırasını mevcut eşzamanlılık testleriyle karşılaştır.
-3. Veri sahipliği doğrulanınca örtüşen kalıcı tablo ve projeksiyonları ele al. Eski ve yeni okuma yollarının eşitliği, saklama ve restore kabulü veri taşımasından önce doğrulanır.
+[Kabul ölçütleri ve ilgili iş akışları](remaining-work.md#backend-yapisal-refaktor) her dilimin sonundaki karşılaştırmanın sahibidir.
+
+1. Silme işinde değişmeyen aşamanın tekrar makbuz üretmesini gider. Yerel PostgreSQL'de bekleme, yeni kanıt, tekrar ve geri almayı doğrula.
+2. Birleşen organizasyon ve merkez çözümünden devam ederek yönlendiriciyi iş alanlarına ayır. CRM ve ayar tüketicilerini, ardından rezervasyon, yoklama ve tahsilat kilitlerini doğrula.
+3. Kişi listesi ve haftalık takvimden başlayarak finans dizini ve paket hak geçmişinde yetkili satırları JSON üretilmeden önce sayfala.
+4. Ortak tahsilat kaynağından devam ederek açık borç, eğitmen hakedişi ve kullanılabilir ders hakkının ekran, rapor ve CSV hesaplarını uzlaştır.
+5. Rapor kuyruğunun teknik durumunu tek kaynağa taşı. Geçişi bekleyen işler, erişim, saklama ve geri yükleme ile doğrula.
+
+Kişi, ekip, ayarlar, ders ve satış alanlarındaki kalan tüketiciler ilgili dilimde ilerler. Diğer kalıcı tablo ve projeksiyonlarda veri taşımadan önce sahiplik, eski ve yeni okumaların eşitliği, saklama ve geri yükleme doğrulanır.
 
 ### CRM paketinin kalan gerçek kabulleri
 
