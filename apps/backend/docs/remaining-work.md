@@ -7,6 +7,19 @@ Bu dosya **Starter, Pro ve Business’ın tamamı için backend görevlerinin te
 
 - [ ] Güncel Personel atamasıyla önizlemeyi, açık CRM işlerinin uygun alıcıya devrini, güncellik ve kapsam retlerini [WF02](../../../docs/workflows.md#wf02) üzerinden doğrula. Tam aday CI, main ve development kanıtı [backend devrindedir](00-FtkSaaS-yeni-sohbet-devir.md#xreq-079-backend-adayi). [Frontend talebi](https://github.com/SXQHex/FtkSaaS/pull/484).
 
+<a id="backend-yapisal-refaktor"></a>
+## Backend şema ve iş kurallarını sadeleştir
+
+Amaç, iş kurallarının sahibi belli olan ve sorgu maliyeti ölçülebilen bir backend oluşturmak. [Teknik sözleşmedeki](../../../docs/contracts/02-FtkSaaS-teknik-sozlesme.md) yetki, okuma ve yazma sınırları, yayımlanmış DTO/hata sözleşmesi ve plan davranışları kabul karşılaştırmasının temelidir. [Yürütme sırası](production-queue.md#backend-yapisal-refaktor-sirasi) ve [inceleme tabanı](00-FtkSaaS-yeni-sohbet-devir.md#backend-yapisal-refaktor-kaniti) kendi kayıtlarındadır.
+
+- [ ] **Rapor ve finans.** Tahsilat kırılımında liste, toplam ve CSV için aynı filtreli kök kayıtları kullan. Ürüne dağıtılmış, tahsis edilmemiş ve düzeltilmiş tahsilatları, para birimi ve kişi filtresini, boş sonucu, sayfalamayı ve worker baytlarını karşılaştır. Sonraki finans ve rapor dilimlerinde net hareket ile açık borcu kendi kanonik kaynaklarına bağla. Ödeme düzeltme geçmişi ve iş/tahsilat durumları [WF08](../../../docs/workflows.md#wf08), [WF10](../../../docs/workflows.md#wf10) ve [WF14](../../../docs/workflows.md#wf14) üzerinden sınanır.
+- [ ] **İşlem yönlendirme ve yetki.** `api_v1` çağrılarını etkin SQL tanımlarından izleyip ortak oturum, organizasyon kilidi, eylem yetkisi, makbuz ve denetim adımlarını domain işlemlerinden ayır. Taşınan her işlemde geçersiz veya iptal edilmiş oturum, eşzamanlı izin iptali, yeniden deneme ve geç hata durumunda durum değişimi karşılaştırılır. Çapraz organizasyon ve merkez erişim retleri, doğrudan RPC yetkisi ve worker rolleri doğrulanır.
+- [ ] **Kişi, ekip, CRM ve ayarlar.** Kişi kimliği, hesap bağı, merkez ilişkisi, rol, izne bağlı alan görünürlüğü ve ayar önceliğinin kanonik kaynaklarını belirt. Aynı kararı tekrar eden tüketicileri bu kaynağa taşı. Birleşmiş kişi, devredilmiş CRM işi, kapsamlı ekip yetkisi, plan kısıtı ve ayar devralma senaryolarını gerçek API'de karşılaştır. [WF02](../../../docs/workflows.md#wf02), [WF12](../../../docs/workflows.md#wf12), [WF13](../../../docs/workflows.md#wf13), [WF16](../../../docs/workflows.md#wf16).
+- [ ] **Ders, rezervasyon, satış ve haklar.** Sürüm, kaynak, kapasite ve kredi/bakiye kararlarının SQL ve Edge tüketicilerini çıkar. Aynı değişmezi uygulayan yolları birleştir. Rezervasyon yarışı, bekleme listesi, iptal/iade, eski satış ve merkezler arası hak tüketimi için plan bazında sonuç ve yan etki eşitliğini doğrula. [WF03](../../../docs/workflows.md#wf03), [WF04](../../../docs/workflows.md#wf04), [WF05](../../../docs/workflows.md#wf05), [WF06](../../../docs/workflows.md#wf06).
+- [ ] **Şema ve yaşam döngüsü.** Operasyon durumu, worker işi, bildirim, denetim, belge, kopya ve saklama/hold tablolarını yazan ve okuyan yollarla eşle. Kaynağı ve projeksiyonu belirle. Örtüşen kalıcı yapılar için bağımlılık ve eski veri doğrulaması, FK/constraint kapsamı ve erişim planı çıkar. Değişen her yapıda tekrar çalıştırma, geri yükleme ve saklama kabullerini kanıtla. [WF11](../../../docs/workflows.md#wf11), [WF20](../../../docs/workflows.md#wf20), [O03–O09](#business-sonrası-ayrı-altyapı-projesi).
+
+Her dilimde mevcut veriye yükseltme ile temiz kurulum aynı etkin tanımı vermeli. Yüksek maliyetli sorgularda aynı filtre ve dağılımla önce/sonra planı, satır, buffer ve kilit bulgusu kaydedilir. Sabit bir hız hedefi, üretim ölçümü veya O10 kapasite kabulü bu kayıtla kendiliğinden oluşmaz.
+
 <a id="hosted-api-gecikmesi"></a>
 ## Hosted API gecikmesi
 
