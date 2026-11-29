@@ -278,5 +278,6 @@
   "20261129001417_share_collection_report_facts.sql": "7314fa6c05dd4756820fd7417e737fe4319fc71354cd5549470c7c884204ddb5",
   "20261129005705_unify_linked_role_and_staff_permission_reads.sql": "a50014d85cd5649e604da9f1489ae73a34c82d49e7bfc9bbd125e116e5289e99",
   "20261129013329_extract_operation_organization_authority.sql": "0f74118c484b3b4d0e4e13cb939009be5951ee3e389ce4e0a25b4e60750c1524",
-  "20261129030729_resolve_operation_center_scope.sql": "06cb17b615ebb1786e8bdc880d4dfd05df7931131220482af292db54f4c72b1b"
+  "20261129030729_resolve_operation_center_scope.sql": "06cb17b615ebb1786e8bdc880d4dfd05df7931131220482af292db54f4c72b1b",
+  "20261129033645_share_crm_management_selectors.sql": "54724e8164086c21b4a28d8ee732affde6f087ba2f20ca0b9b59e99a2c8efb2b"
 }

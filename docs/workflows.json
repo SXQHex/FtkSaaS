@@ -312,7 +312,8 @@
         "apps/backend/supabase/migrations/20261125133000_reduce_account_projection_reads.sql",
         "apps/backend/supabase/migrations/20261129005705_unify_linked_role_and_staff_permission_reads.sql",
         "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql",
-        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql"
+        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
+        "apps/backend/supabase/migrations/20261129033645_share_crm_management_selectors.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -324,8 +325,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "54aef03794ee1b7c2f7a735af6f98eece52735a6633243d6756eef550fee1730",
-        "reason": "İşlem yönlendiricisi merkez ve normalize istek çözümünü özel şema fonksiyonuna devreder. İstek sözleşmesi ve ardından gelen yetki sırası korundu."
+        "fingerprint": "cec7881a6a693d767ab78eec6bafb5fab7ceb419400c865522b5edf75f55d189",
+        "reason": "CRM yönetim okumasının merkez, yetki ve sonuç yönleri aynı seçici sınıflandırmasına bağlandı. İstek, izin ve hata sırası korundu."
       }
     },
     {
@@ -1334,7 +1335,8 @@
         "apps/backend/supabase/migrations/20261118214100_public_page_event_applications.sql",
         "apps/backend/supabase/migrations/20261118214000_settings_catalog_v25.sql",
         "apps/backend/supabase/migrations/20261124013100_exact_public_finance_and_setup_reads.sql",
-        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql"
+        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
+        "apps/backend/supabase/migrations/20261129033645_share_crm_management_selectors.sql"
       ],
       "operations": [
         "publication_set_v1",
@@ -1348,8 +1350,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "594a26d7101ddcb5884513bbc0ce94f2c2e6ce6a2c11ec5f764589f34b4f4441",
-        "reason": "Yayın ve public başvuru inceleme işlemlerinde mevcut CRM merkez çözücüsü kullanılmaya devam eder."
+        "fingerprint": "356892dfabcb391405fc74d9e7ee4f1a94fd50f52ef2c73bda0e68ae4884e39e",
+        "reason": "Yayın ve public başvuru inceleme seçicileri ortak CRM sınıflandırmasından geçiyor. Mevcut merkez ve yayın yetkileri korundu."
       }
     },
     {
@@ -1959,7 +1961,8 @@
         "apps/backend/database/crm-funnel-and-directory.sql",
         "apps/backend/supabase/migrations/20261118212300_crm_funnel_and_directory.sql",
         "apps/backend/supabase/migrations/20261124013200_exact_management_readbacks.sql",
-        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql"
+        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
+        "apps/backend/supabase/migrations/20261129033645_share_crm_management_selectors.sql"
       ],
       "operations": [
         "leads_list_v1",
@@ -1974,8 +1977,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "d1e346c2697390bc5fbb296fbe903da9476c5eebdcc91311ec0a8e11835897bc",
-        "reason": "CRM yazma ve yönetim seçicisinde aynı merkez çözücüsüne aynı kayıt bilgileri gönderilir."
+        "fingerprint": "bf51f59b29cbac5e8537fac785c41ca30b9219d916b4f82d67aa43cfe094ce5e",
+        "reason": "CRM merkez, işlem yetkisi ve sonuç okuyucusu ortak seçici listesini kullanıyor. Personel grant iptali native yönetim okumasında ayrıca sınanır."
       }
     },
     {
