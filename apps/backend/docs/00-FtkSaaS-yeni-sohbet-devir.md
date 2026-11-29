@@ -25,7 +25,17 @@ Temiz 278 migration kurulumunda veritabanı, takvim, yetki matrisi ve Personel r
 
 Tabanda yeni rol MFA ve yazma kilidi regresyonlarıyla birlikte **20/20** test geçti. Aynı sentetik merkez yöneticisi üzerinde 15 sıcak ölçümde MFA rol koşulunun `has_role` çağrıları 15'ten sıfıra, medyan shared buffer hit 6'dan 4'e düştü. Uçtan geçen PostgreSQL merkez okuyucusu aynı kayıt ve cursor'ı, medyan 60 buffer hit ile döndürdü. Bu iç çağrının süre medyanı 0,825 ms ve 0,889 ms olarak ölçüldü.
 
-Temiz 279 migration kurulumunda **97/97** native test geçti. Paylaşımlı kilitli okumalar birlikte tamamlandı. Aynı kilit varken oda yazması ilerlemedi. Personel rolü kaldırılınca eski oturum merkezin kalan yönetim yetkisini kullanabildi. Yükseltme ve temiz kurulumda üç SQL fonksiyonunun tanımları ve çalıştırma yetkileri eşleşti. Yerel Advisor iki mevcut uyarıyı verdi. Sözleşme, yönetişim ve restore testleri **489/489**, CI araç testleri **149/150** geçti. macOS gözlemci testi taban `69412ac6` ve adayda Linux `/proc` örneği alamadı. Linux full clean ve development kabulü bekleniyor.
+Temiz 279 migration kurulumunda **97/97** native test geçti. Paylaşımlı kilitli okumalar birlikte tamamlandı. Aynı kilit varken oda yazması ilerlemedi. Personel rolü kaldırılınca eski oturum merkezin kalan yönetim yetkisini kullanabildi. Yükseltme ve temiz kurulumda üç SQL fonksiyonunun tanımları ve çalıştırma yetkileri eşleşti. Yerel Advisor iki mevcut uyarıyı verdi. Sözleşme, yönetişim ve restore testleri **489/489**, CI araç testleri **149/150** geçti. macOS gözlemci testi taban `69412ac6` ve adayda Linux `/proc` örneği alamadı. [PR #489’un ilk tam Linux CI koşusunda](https://github.com/SXQHex/FtkSaaS/actions/runs/46212280179) `668661d2566344105313e9a05e03c3be7bf86875` aday başlığında core ve 12 API işi geçti. PR taslak aşamasında. Development’ta bu migration henüz yok.
+
+### İşlem merkezinin çözümü
+
+[Merkez kapsamı migration’ı](../supabase/migrations/20261129030729_resolve_operation_center_scope.sql), istek merkezini ve kaynak kayıttan çıkarılan merkezi tek özel SQL fonksiyonunda çözer. Belirtilen merkezin kaynakla eşleşmesi gereken işlemler aynı `NOT_FOUND` kontrolünü kullanır. Önizleme organizasyon ve aktör ilişkisiyle okunur. Ders talebi, bekleme listesi ve CRM merkez çözümünde mevcut domain fonksiyonları çalışır. Organizasyon kilidi, merkez yetkisi ve işlem çalıştırma sırası yönlendiricideki yerini korur.
+
+Uygulanmış veriye yükseltme ve temiz 280 migration kurulumu aynı SQL tanımlarını ve çalıştırma izinlerini üretti. Yeni fonksiyonu `service_role` çalıştırabilir. Eski merkez bloğunun yönlendiricide kapladığı 5.624 karakter, 138 karakterlik tek çağrıya indi.
+
+Temiz native koşuda **248/248** test çalıştırması geçti. Finans kabul dosyası hem etkinlik ödeme akışındaki içe aktarma zincirinden hem doğrudan çalıştı. Yeni eğitmen ödemesi regresyonu eski yönlendiricide de geçti. PostgreSQL’de eski ve yeni merkez kodu, önizleme sahibi, yabancı organizasyon, kaynak merkez uyuşmazlığı ve seçici normalizasyonu dahil **59/59** sentetik karşılaştırmada aynı kapsamı veya hata kodunu verdi.
+
+Aynı sentetik `session_get_v1` kaydında, 15'er sıcak `EXPLAIN (ANALYZE, BUFFERS)` örneğinin shared buffer hit medyanı kayıttan çözülen merkez için iki sürümde de 175, açıkça gönderilen merkez için 173. Süre medyanları sırasıyla 2,545 → 2,593 ms ve 2,660 → 2,642 ms. Ölçüm yerel PostgreSQL yönlendirici çağrısını kapsar. Advisor önceki iki uyarıyı tekrar verdi. Yerel kalite kontrolü ve sözleşme/yönetişim/restore testleri geçti. CI araç testlerinde aynı macOS gözlemci hatası tekrarlandı.
 
 <a id="xreq-079-backend-adayi"></a>
 ## XREQ-079 — Personel rolü kaldırma adayı

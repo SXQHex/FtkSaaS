@@ -33,6 +33,16 @@ test('W1-BE-33 manager directory discovers historical instructor ledgers and pre
  const manager=await authUser('finance-directory-manager'),managerAccount=await must(manager,'account_get_v1'),managerPerson=(await api('person_create_v1',{display_name:'Synthetic temporary manager',contacts:[]})).primary_id;await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,managerAccount.id,managerPerson]);await api('center_manager_assign_v1',{person_id:managerPerson});assert.equal((await api('instructor_finance_directory_get_v1',{view:'earnings',page:{}},manager)).items.length,3);await db.query("update core.role_assignments set state='inactive',version=version+1 where org_id=$1 and person_id=$2",[org,managerPerson]);assert.equal((await call(manager,'instructor_finance_directory_get_v1',{org_id:org,center_id:center,view:'earnings',page:{}})).result.error.code,'FORBIDDEN');
  await db.query("update core.saas_plan_versions set features=array_remove(features,'F20') where id=$1",[f.plan]);try{assert.equal((await call(f.owner,'instructor_finance_directory_get_v1',{org_id:org,center_id:center,view:'payments',page:{}})).result.error.code,'PLAN_FEATURE_UNAVAILABLE');}finally{await db.query("update core.saas_plan_versions set features=features||array['F20'] where id=$1",[f.plan]);}
 
+ const correction={
+  org_id:org,payment_id:paid.primary_id,expected_version:current.items[0].version,
+  correction:{direction:'decrease',amount_minor:'5',currency:'TRY',occurred_at:new Date().toISOString()},
+  reason:'Synthetic correction without request center',
+ };
+ const otherCenter=(await must(f.owner,'center_create_v1',{org_id:org,name:'Other payment center',timezone:'UTC'},key())).primary_id;
+ const wrongCenter=await call(f.owner,'instructor_payment_correct_v1',{...correction,center_id:otherCenter},key());
+ assert.equal(wrongCenter.result.error?.code,'NOT_FOUND');
+ const derivedCenter=await must(f.owner,'instructor_payment_correct_v1',correction,key());
+ assert.equal(derivedCenter.version,correction.expected_version+1);
 });
 test('W1-BE-30 native reports keep gross sales separate from collections and expose scoped import discovery',async t=>{
  const f=await preparationFixture({schedule:true}),{db,org,center,api}=f;t.after(()=>db.end());

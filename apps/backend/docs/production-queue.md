@@ -23,7 +23,7 @@ Tamamlanmış bir S/P/B görevi sıra değişti diye yeniden açılmaz. Ortak ka
 <a id="backend-yapisal-refaktor-sirasi"></a>
 ### Backend yapısal refaktör sırası
 
-1. [Tamamlanan tahsilat ve WF02 rol bağı dilimlerinden](remaining-work.md#backend-yapisal-refaktor) sonra yönlendiricinin ortak organizasyon yetkisini doğrula. Sonraki adımda merkez kapsamı çözümünü işlem seçicilerinden ayır. Ardından CRM ve ayar tüketicilerine geç.
+1. [Tamamlanan tahsilat ve WF02 rol bağı dilimlerinden](remaining-work.md#backend-yapisal-refaktor) sonra yönlendiricinin ortak organizasyon yetkisini doğrula. Merkez kapsamı ayrımını aynı adayda doğrula. Aday kontrolünden sonra CRM ve ayar tüketicilerindeki yetki ve seçici tekrarlarına geç.
 2. Ayrılan sınırları ders, rezervasyon, satış, haklar ve kalan finans/rapor akışlarında uygula. Yazma ve worker yollarında makbuz ve kilit sırasını mevcut eşzamanlılık testleriyle karşılaştır.
 3. Veri sahipliği doğrulanınca örtüşen kalıcı tablo ve projeksiyonları ele al. Eski ve yeni okuma yollarının eşitliği, saklama ve restore kabulü veri taşımasından önce doğrulanır.
 
