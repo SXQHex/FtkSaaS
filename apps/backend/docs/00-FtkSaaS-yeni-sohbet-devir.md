@@ -96,6 +96,21 @@ Sözleşme, yönetişim ve restore kontrolleri **489/489** geçti. Kalite kontro
 
 [#492](https://github.com/SXQHex/FtkSaaS/pull/492) birleşince #493, güncel `main` kaynağı `e8f28c4` ile eşitlendi. İki dalın migration ve iş akışı kayıtları birleştirildi. 288 migration ile temiz kurulumda ayar, izin şablonu, CRM içe aktarma yetkisi ve belge kataloğu testleri **28/28** geçti.
 
+[#493](https://github.com/SXQHex/FtkSaaS/pull/493) ana dala `ddef70998f95b8cbc40b2f609455e9266f15f0d6` ile alındı. Son adayın tam Linux koşusu, ana dal kabulü ve development dağıtımı geçti. Development veritabanında `20261129161554` ve ayar okuma fonksiyonu doğrulandı. [Aday CI](https://github.com/SXQHex/FtkSaaS/actions/runs/46286767079), [main kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46287360991), [development dağıtımı](https://github.com/SXQHex/FtkSaaS/actions/runs/46287418148).
+
+<a id="rezervasyon-yazma-kilitleri"></a>
+### Rezervasyon oluşturma ve kapasite aşımı
+
+İki rezervasyon komutu aynı alan fonksiyonunu kullanıyor. Organizasyon yetkisi ve Starter plan seçimi paylaşımlı kilitle okunuyor. Aynı seansta yer, aynı pakette bakiye ve aynı kişi/merkez/disiplinde eksi hak sınırı ayrı ayrı korunuyor. Doluluk kilitli seans üzerinden bir kez hesaplanıyor. [Migration](../supabase/migrations/20261129210637_reservation_domain_locks.sql), [WF06](../../../docs/workflows.md#wf06).
+
+288 migration’lı yerel veritabanında bağımsız oluşturma ve kapasite aşımı eşleşmelerinin dördünde de ikinci işlem, birinci işlem açıkken bir saniyelik kilit sınırına ulaştı. Yükseltmeden sonra aynı dört eşleşme ve aynı öğrencinin farklı disiplinlerdeki eksi hak kullanımı, ilk işlem açıkken tamamlandı. Son koltuk, merkezler arası son paket hakkı ve ilk eksi hak için eşzamanlı iki isteğin yalnız biri yer ayırdı. Yetkili kapasite aşımı gerçek önceki doluluğu kaydetti. [Gerçek bağlantılarla yarış testleri](../tests/reservation-lock-acceptance.mjs).
+
+Aynı sentetik veride sekiz eski/yeni yanıt ve ilişkili kayıtlar eşleşti. Karşılaştırmaya otomatik ve seçili satış, yetkili kapasite aşımı, limit ve erişim retleri ile yükseltmeden önce yazılan makbuzun tekrarı dahil edildi. Rezervasyon anlık görüntüsündeki üretilme saati karşılaştırma dışında tutuldu. Tek paketli oluşturmanın 15 sıcak yerel RPC ölçümünde medyan tampon erişimi 534’ten 523’e, süre 4,153 ms’den 4,146 ms’ye geldi.
+
+Mevcut veriye yükseltme ve temiz 289 migration kurulumu, değişen yedi fonksiyonun tanımında ve çalıştırma yetkisinde eşleşti. Ödeme ve ders hakkı, kontenjan, eksi limit, Starter, bekleme listesi ve yoklama dahil 201 test geçti. Belge ve kişi birleştirme senaryolarındaki 22 test de geçti. Yetki kaldırma ve organizasyonu askıya alma işlemleri açık rezervasyonu bekledi. Sonraki makbuz tekrarı reddedildi. Bildirim kuyruğunda geç hata oluşturulduğunda rezervasyon, hak hareketi, makbuz ve denetim kaydı birlikte geri alındı. [Eşzamanlı rezervasyon kabulü](../tests/reservation-lock-acceptance.mjs).
+
+Sözleşme, yönetişim ve geri yükleme kontrollerinde 489 test geçti. Kalite denetimi sıfır bulgu verdi. Supabase Advisor önceki iki uyarıyı bildirdi. macOS’ta CI araçlarının 150 testinden 149’u geçti. Linux bellek örneği bekleyen test aynı makinede temiz `ddef7099` kaynağından da aynı nedenle başarısız oldu.
+
 <a id="xreq-079-backend-adayi"></a>
 ## XREQ-079 — Personel rolü kaldırma adayı
 
