@@ -846,7 +846,7 @@
         {
           "line": 11,
           "path": "apps/backend/tests/frontend-settings-acceptance.mjs",
-          "sha256": "49b931d8c0feef32afaefdb69587db3e06470f6b9dc68cd767b039701d2a45f0",
+          "sha256": "8c13062a631d42788905dec539c51aad5dd398634c432bd134065ed6a1073a17",
           "shared": [
             [
               1,
@@ -857,16 +857,16 @@
               118
             ],
             [
-              177,
-              177
+              294,
+              294
             ],
             [
-              221,
-              222
+              338,
+              339
             ],
             [
-              263,
-              264
+              380,
+              381
             ]
           ],
           "parts": [
@@ -884,11 +884,11 @@
               "ranges": [
                 [
                   119,
-                  176
+                  293
                 ],
                 [
-                  178,
-                  220
+                  295,
+                  337
                 ]
               ]
             },
@@ -896,8 +896,8 @@
               "id": "settings-startup-context",
               "ranges": [
                 [
-                  223,
-                  262
+                  340,
+                  379
                 ]
               ]
             },
@@ -905,8 +905,8 @@
               "id": "settings-brand-colors",
               "ranges": [
                 [
-                  265,
-                  301
+                  382,
+                  418
                 ]
               ]
             }

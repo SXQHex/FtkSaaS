@@ -461,6 +461,8 @@ Katılımcı paylaşımı [açık karar protokolünü](settings.md#katılımcı-
 
 **Sıra:** `settings_catalog_get_v1` → `settings_get_v1` → supported/izin/default/miras ve typed alanları göster → `settings_update_v1` → etkili değerleri ve `settings_history_get_v1` oku. Reset `settings_reset_preview_v1` → etki onayı → `settings_reset_apply_v1`. Medya `media_get_v1`; template/preparation resolve domain komutunun yerine geçmez.
 
+Aynı kapsamdaki değer, katalog ve geçmiş okumaları eşzamanlı tamamlanabilir. Organizasyon veya merkez yetkisi her istekte güncel kayıttan doğrulanır. Kapsamdaki yazma ve sıfırlama önizlemesi açık okuyucunun bitmesini bekler. Üye okuması, mevcut paylaşım bildiriminin yayımlanmış sürümünü kullanır. Kaynak sürümünün yayını eksikse aynı işlemde oluşturulur.
+
 CRM ortak aşama/etiket ve izinli merkez ekleri aynı sürümlü ayar yolundan yönetilir; kullanılan anahtarın kaldırılması/reseti açık yeniden eşleme ister. Takip gün önerisi kendiliğinden faaliyet oluşturmaz. İşletme harita/ulaşım/web değerleri de private ayardır; public aktarım açık alan seçimi ve iki yayın kapısını ister. [Kesin typed tüketim](settings.md#crm-aşama-etiket-ve-takip-hazırlığı).
 
 **Hata/kurtarma:** Unsupported alan yazılabilir gibi sunulmaz. `null`, miras, false ve sıfır farklıdır. Gerçek provider/domain politikası bir görünüm tercihiyle kurulmuş sayılmaz. **Sonuç/yan etki:** Organizasyonun üç isteğe bağlı #RRGGBB ana/ikincil/vurgu rengi vardır; font paketi seçimi ve merkez özel renk yoktur. Kontrast, açık/koyu ve hata/başarı renkleri sistemce yönetilir. Ayarın davranış etkisi alan tüketici devrinden izlenir; generic ayar yazımı keyfî ürün kuralı oluşturmaz.

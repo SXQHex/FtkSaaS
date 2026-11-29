@@ -313,7 +313,8 @@
         "apps/backend/supabase/migrations/20261129005705_unify_linked_role_and_staff_permission_reads.sql",
         "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
-        "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql"
+        "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql",
+        "apps/backend/supabase/migrations/20261129161554_route_settings_reads.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -325,8 +326,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "6405ceec6014579f9d4e9f8e35896da2b47502eff23b0baa5258a0d353dff32d",
-        "reason": "Ortak CRM seçici kontrolü, aynı işlem ve tekrar sözleşmesini kullanan güncel silme ilerlemesi tabanına eklendi."
+        "fingerprint": "188a4981c7abaf9f0482614e85ced27b5459cd5389d997e769ebf7938d442a17",
+        "reason": "Komut dağıtımındaki ayar okuması canlı yetki, kurtarma ve anahtarlı tekrar denetimlerinden sonra çalışıyor. Diğer iş alanlarının kendi ön kontrolleri ve çalıştırma yetkileri korundu."
       }
     },
     {
@@ -1650,7 +1651,8 @@
         "apps/backend/database/settings-catalog-v24.sql",
         "apps/backend/supabase/migrations/20261117014804_public_program_discovery.sql",
         "apps/backend/supabase/migrations/20261119170001_lazy_settings_projection.sql",
-        "apps/backend/supabase/migrations/20261124012000_share_organization_read_locks.sql"
+        "apps/backend/supabase/migrations/20261124012000_share_organization_read_locks.sql",
+        "apps/backend/supabase/migrations/20261129161554_route_settings_reads.sql"
       ],
       "operations": [
         "notification_preferences_set_v1",
@@ -1665,8 +1667,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "9eb5e795c6e5052e2fa3e060fa3f9cf8d5652993e23e986f9e43c76e7c839064",
-        "reason": "Organizasyon güvenlik ayarları değiştirilince MFA kararı aktif doğrulanmış rol bağına uygulanır. Native kabul gerçek oturumla ayar ve rol değişimini sınar."
+        "fingerprint": "5776b1ff3619e7ec54bdbd2c6149d831f5862dde9c5e95e3233a8d04951285a1",
+        "reason": "Üç okuyucunun paylaşımlı kilitleri, yetki devri, yazma ve önizleme sırası, eski imleç ve değişmez paylaşım bildirimi kabul testleriyle eşleştirildi."
       }
     },
     {
