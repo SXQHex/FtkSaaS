@@ -312,7 +312,8 @@
         "apps/backend/supabase/migrations/20261125133000_reduce_account_projection_reads.sql",
         "apps/backend/supabase/migrations/20261129005705_unify_linked_role_and_staff_permission_reads.sql",
         "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql",
-        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql"
+        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
+        "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -324,8 +325,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "874a3d17ec8f050f0727c403c4c4aca5e468c8adb588d89994422680eed9cda5",
-        "reason": "B06, B15 ve B17 için onaylanan yedi satır ve rezervasyon testi içerik özeti incelendi. Makbuz, canlı yetki ve test seçim kapsamı korundu."
+        "fingerprint": "fd70850071ac2d107f91ba467517e575b82a91c123f41739e92707498fd76ff2",
+        "reason": "CRM yönetim seçicisinin canlı yetkisi, iş kurallarının makbuzları ve onaylı yedi kalite kaydı ortak tabanda incelendi."
       }
     },
     {
@@ -1344,7 +1345,8 @@
         "apps/backend/supabase/migrations/20261118214100_public_page_event_applications.sql",
         "apps/backend/supabase/migrations/20261118214000_settings_catalog_v25.sql",
         "apps/backend/supabase/migrations/20261124013100_exact_public_finance_and_setup_reads.sql",
-        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql"
+        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
+        "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql"
       ],
       "operations": [
         "publication_set_v1",
@@ -1358,8 +1360,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "b6107976a0044549100b38d57679b3f93ed5f4aa47f2697727a415d953703664",
-        "reason": "Genel başvurunun yalnızca aday oluşturduğu, deneme teklifinin ve olağan rezervasyonun aynı seansın son yeri için merkez yetkisiyle yarıştığı incelendi."
+        "fingerprint": "4db4973e67b0c8f5b7a389bf7a32f2dcbcf7cdb06e93771a0189f0f91f6bf002",
+        "reason": "Yayın ve genel başvuru aynı CRM seçici denetimini kullanıyor. Deneme teklifi ve rezervasyon ortak merkez kapasitesini kullanmaya devam ediyor."
       }
     },
     {
@@ -1977,6 +1979,7 @@
         "apps/backend/supabase/migrations/20261118212300_crm_funnel_and_directory.sql",
         "apps/backend/supabase/migrations/20261124013200_exact_management_readbacks.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
+        "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql",
         "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql"
       ],
       "operations": [
@@ -1992,8 +1995,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "ee859c6fc4619fee54c35aba3281cd296487916dfda215dcf43676b8f3b01c06",
-        "reason": "CRM aktarımında benzersiz satır kümesinin özgün yetki ve iş bağlamında tek kez uygulanması incelendi."
+        "fingerprint": "ab5472a890972a307a57a3e174c6bc3706497c3730d4e2704a8f45f8119a3cd5",
+        "reason": "CRM yönetim işlemi, merkez ve güncel personel izniyle seçilir. İçe aktarmada aynı benzersiz satır kümesi aynı iş bağlamında bir kez uygulanır."
       }
     },
     {

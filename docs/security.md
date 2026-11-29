@@ -1,6 +1,6 @@
 # Güvenlik kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `c44f11ba8203427203cf7509cbc29d933fa6a3aa2d7dbe1ed23d7e86065c3975`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `1f424ca212f81d2f386d783132e578a71180920f80cdf6cd336911dbe11eee94`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 İnsan istemci native Auth ile JWT doğrulanan Edge yolunu, düz merkez listesi ise [istemci protokolündeki](client-integration.md) Data API yolunu kullanır. Canlı oturum/MFA/tenant/rol/plan denetlenir. İstemci erişimi core/private ve service-only RPC dışında kalır. Worker ve public credential transport ayrı yetki yollarıdır. [Teknik sözleşme](contracts/02-FtkSaaS-teknik-sozlesme.md) ve [iş akışları](workflows.md#wf00) normatif ayrıntıyı taşır.
 
@@ -497,6 +497,7 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [20261129013329_extract_operation_organization_authority.sql](../apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql) | `0f74118c484b3b4d0e4e13cb939009be5951ee3e389ce4e0a25b4e60750c1524` |
 | [20261129030729_resolve_operation_center_scope.sql](../apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql) | `06cb17b615ebb1786e8bdc880d4dfd05df7931131220482af292db54f4c72b1b` |
 | [20261129101449_record_privacy_stage_progress.sql](../apps/backend/supabase/migrations/20261129101449_record_privacy_stage_progress.sql) | `4d99fa2b5e4ded7464558bfbc1307e26206b5d4ce9292ee11bbf173b820173be` |
+| [20261129101450_share_crm_management_selectors.sql](../apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql) | `54724e8164086c21b4a28d8ee732affde6f087ba2f20ca0b9b59e99a2c8efb2b` |
 | [20261129114430_booking_policy_windows.sql](../apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql) | `605319831a951d40f53674482e6e9e17f2de591b155de97e1c8037a83b823b81` |
 | [20261129114431_workflow_atomic_commands.sql](../apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql) | `09c73dc468e3bdad35bf1576c441e077e2cd0d00d897529317b454c0160a22d5` |
 | [20261129114433_sale_scope_continuation.sql](../apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql) | `5c774d9b407c6d91b06f59433598a59519dc83cde86cce9d5b221c3c51db6133` |
