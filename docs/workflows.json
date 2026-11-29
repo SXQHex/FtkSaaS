@@ -321,8 +321,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "2b253903d1c709a7f949af8dccf6dd1994d330af2bf5e31294e0085933dad66f",
-        "reason": "Yeni UUID yolları ve göç envanteri sınıflandırıldı. CRM iş devri kabulü mevcut tam CI kapsamına bağlandı."
+        "fingerprint": "c510e75f9066238407ad52c6111a19ea4ee3f948497279f153bc083ddb3dafaa",
+        "reason": "Rapor test kapsamı aynı shard sahibi ve güncel içerik özetiyle eşleşir. Ortak sonuç, cursor ve yetki protokolü korunur."
       }
     },
     {
@@ -1405,7 +1405,8 @@
         "apps/backend/supabase/migrations/20261125080144_crm_import_source_storage_erasure.sql",
         "apps/backend/supabase/migrations/20261125213056_report_enqueue_shared_organization_lock.sql",
         "apps/backend/supabase/migrations/20261126151241_report_enqueue_resolved_scope.sql",
-        "apps/backend/supabase/migrations/20261127005753_consolidate_p06_report_scope_reads.sql"
+        "apps/backend/supabase/migrations/20261127005753_consolidate_p06_report_scope_reads.sql",
+        "apps/backend/supabase/migrations/20261129001417_share_collection_report_facts.sql"
       ],
       "operations": [
         "report_get_v1",
@@ -1419,8 +1420,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "04ca5421c062ccabe7784eb1be20ba76e90a6ea96a2a3185b8d577c84df95bed",
-        "reason": "Rapor planı ve merkez rolleri çağrı içinde bir kez okunur. Tür, finans yetkisi, merkez kapsamı ve aynı işlem anahtarıyla tekrar kabulü doğrulanır."
+        "fingerprint": "314b565c3fed81b6b59b7fe1a99b6d64a9c763dd925aded278cae67e8b57797e",
+        "reason": "Tahsilat kırılımı ve genel toplam aynı filtreli kökleri kullanır. Ürün tahsisleri, canlı düzeltme, eski cursor ve CSV davranışı korunur."
       }
     },
     {
@@ -1800,8 +1801,8 @@
         "instructor_finance_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "df61bc6acc7f163390b127f39b2bd6da56fb2557f95a1a759f9f1999efc13871",
-        "reason": "Anlaşma dizini mevcut yönetim yetkisi ve kaynağın gerçek sürümleriyle sayfalanıyor."
+        "fingerprint": "9e4066eee3af2d1b4574ffecc1f6e733fcc713c3f3881e259f0b72c5373b5d3f",
+        "reason": "Eğitmen hakedişi ve kapalı seans toplamı mevcut özel hesabı kullanır. Aynı test dosyasındaki yeni kapsam tahsilat raporuna aittir."
       }
     },
     {
@@ -2354,7 +2355,8 @@
         "apps/backend/supabase/migrations/20261125062500_crm_import_copy_retention_holds.sql",
         "apps/backend/supabase/migrations/20261125080144_crm_import_source_storage_erasure.sql",
         "apps/backend/supabase/migrations/20261125131200_index_invitation_tick_retention.sql",
-        "apps/backend/supabase/migrations/20261125133100_skip_recent_idle_invitation_dispatch.sql"
+        "apps/backend/supabase/migrations/20261125133100_skip_recent_idle_invitation_dispatch.sql",
+        "apps/backend/supabase/migrations/20261129001417_share_collection_report_facts.sql"
       ],
       "operations": [
         "seat_offer_issue_v1",
@@ -2369,8 +2371,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "f416d0a4dfb3c3ce73adbc18a14175bb870ed19e9a042692f04a0ce449b52c4b",
-        "reason": "Rapor çalışanı aynı canlı P06 kapsam çözümünü kullanır. İptal edilen yetki, tekrar ve iş gövdesi native kabulde denetlenir."
+        "fingerprint": "c415f5b92b173bd5a60e4a8526e0528739e96c6d43ea96d076f1616c56a1759f",
+        "reason": "Rapor worker mevcut yetki ve lease üzerinden aynı türlenmiş tahsilat detaylarını toplam satırı üretmeden CSV olarak işler."
       }
     }
   ]

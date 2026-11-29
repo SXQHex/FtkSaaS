@@ -1,5 +1,16 @@
 # Güncel kaynak ve kabul
 
+<a id="backend-yapisal-refaktor-kaniti"></a>
+## Backend yapısal refaktör başlangıcı
+
+Taban `2c896652ef2e25eeb86b40a323d4aacbf723431c`, [main kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46009465677) ve [development teslimi](https://github.com/SXQHex/FtkSaaS/actions/runs/46009544625) doğrulandı. [Tiger Data PostgreSQL becerisi](https://github.com/timescale/pg-aiguide/tree/1aef6e452b97fae580d57677a807fd0d601ddc7b/skills/postgres) şema keşfi, tablo tasarımı ve migration incelemesinde, [Supabase becerileri](https://github.com/supabase/agent-skills) grant, RLS ve yerel sorgu ölçümünde kullanıldı.
+
+Development PostgreSQL 17.11 kataloğunda `core` içindeki 90 ve `private` içindeki 147 tablo, toplam 104 uygulama trigger'ı ve 592 yabancı anahtar var. 326 yabancı anahtar birden çok sütun içeriyor. `api_v1` şemasındaki 252 fonksiyonun 247'si, 195.271 karakterlik `private.execute_operation` gövdesine doğrudan başvuruyor. Migration geçmişinde yönlendiriciyi tanımlayan veya etkin tanımını metinle değiştiren 138 dosya var. Bu yapı ortak erişim ve işlem kurallarının gerçek sahibini izlemeyi zorlaştırıyor. Tetikleyici ve ilişki sayıları kaldırma adayı belirlemiyor. [Açık refaktör kapsamı](remaining-work.md#backend-yapisal-refaktor).
+
+İlk dilimde [tahsilat kırılımı](../supabase/migrations/20261129001417_share_collection_report_facts.sql) aynı filtreli köklerden türlenmiş rapor satırları ve para birimi toplamları çıkarıyor. CSV worker aynı detayları toplamsız alıyor. Yükseltme sonrası tabanda verilen cursor aynı sayfayı ve toplamları döndürdü. İki kök tahsilatlı aynı sentetik fixture ve 15 sıcak `EXPLAIN (ANALYZE, BUFFERS)` ölçümünde `p03_cash_net` çağrısı 60'tan 30'a, medyan shared buffer hit sayısı 88'den 70'e indi. Yerel süre medyanı 1,578 ms ve 1,183 ms. Bu ölçüm aynı küçük veride iç SQL çalışmasını kapsar. Development istatistikleri tarihsel RPC ortalamalarıdır ve bu rapor türünü ayrı ölçmez.
+
+Taban ve yükseltilen adayda P06/rapor testleri **24/24**, adayın temiz 277 migration kurulumunda DB ve kapsam testleri **42/42** geçti. Yükseltme ve temiz kurulumda altı fonksiyon imzasının tanım özetleri ve rol bazında çalıştırma yetkileri eşleşti. Yerel Advisor aynı iki mevcut uyarıyı verdi. Backend sözleşme/yönetişim/restore testleri **489/489**, CI araç testleri **149/150** geçti. macOS'ta `/proc` bellek örneği bekleyen gözlemci testi aynı taban SHA'sında da `PROC_UNAVAILABLE` ile başarısız oldu. Adayın Linux CI ve development teslimi bekleniyor.
+
 <a id="xreq-079-backend-adayi"></a>
 ## XREQ-079 — Personel rolü kaldırma adayı
 
