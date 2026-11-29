@@ -1,5 +1,22 @@
 # Güncel kaynak ve kabul
 
+<a id="is-kurallarinin-sadelestirilmesi"></a>
+## İş kurallarının sadeleştirilmesi
+
+B01–B17 ve B20 için hazırlanan beş migration, `main` üzerindeki silme makbuzu ve CRM yönetim seçicisi değişikliklerinin ardından uygulanır. [Güncel taban](https://github.com/SXQHex/FtkSaaS/commit/f897d162adfc71977c4054aa8c87e3105533977f) · [On sekiz maddenin bağımlılık sırası](production-queue.md#is-kurallarinin-bagimlilik-sirasi)
+
+CRM yetki testiyle veri oluşturulan güncel taban 282 migration’dan 287’ye yükseltildi. 14 işlem makbuzu ve bir CRM adayının içeriği, 237 tablonun erişim ayarları ve CRM seçicisinin tanımı ile çağrı yetkileri yükseltmenin iki yanında eşleşti. [CRM personel yetkisi testi](../tests/crm-lifecycle-authority-acceptance.mjs)
+
+281 migration kurulu yerel Supabase, mevcut verilerle 286’ya yükseltildi. Yükseltmenin iki yanında 160 işlem makbuzu, 8 silme manifesti ve 45 yaşam döngüsü olayının içeriği eşleşti. 11 silme fonksiyonunun tanım ve yetkileri, 237 tablonun erişim ayarları ve yedi kanıt tablosunun makbuz bağlantıları da eşleşti. Yükseltilen veritabanında yetki ve ödeme için 13 test geçti.
+
+286 migration ile sıfırdan kurulan veritabanında **212/212** kabul testi geçti. Başka organizasyon veya merkezden işlem, rol kaldırıldıktan sonra aynı komutla yazım ve eski sürümle toplu yoklama reddedildi. Deneme teklifi ile olağan rezervasyon aynı son yer için yarıştığında tek yer ayrıldı. [Yetki ve merkez testleri](../tests/permission-preparation-acceptance.mjs) · [Yoklama testleri](../tests/starter-attendance-protection.test.mjs) · [Kontenjan testi](../tests/person-registry.test.mjs)
+
+Silme işi beklemedeyken merkez yöneticisinin daha önce uyguladığı toplu izin komutu, aynı anahtar ve önceki geçerli oturumla tekrarlandığında `SERVICE_UNAVAILABLE` döndü. İlk başarılı izin makbuzu tek kaldı. Silme işinin aynı kanıtı yeniden kontrol etmesi ikinci bir makbuz üretmedi. [Silme ve izin tekrarı testi](../tests/p07-lifecycle-acceptance.mjs)
+
+Sözleşme, yönetişim ve geri yükleme testleri **489/489**, kalite aracının testleri **10/10** geçti. CI araçlarında **149/150** geçti. Linux `/proc` bellek kaydını bekleyen gözlemci testi aynı macOS ortamında güncel main üzerinde de başarısız oldu. B06, B15 ve B17’nin eski beklentilerini değiştiren yedi test satırı için kullanıcı 13 Aralık 2026’ya kadar geçerli inceleme kayıtlarını onayladı. [Satır bazında gerekçeler](../scripts/ci/floor-exceptions.json)
+
+PR #492’de `api-10` grubundaki test kapalı rezervasyon penceresini yayımlarken `closed: true` alanını atlıyordu. Test girdisi düzeltildikten sonra CI’ın seçtiği 13 birimde **75/75** test yerelde geçti. Web istemcisindeki dört komutun ve izin test verisinin tip uyarlaması frontend ekibinde açık. [Rezervasyon testi](../tests/availability-policies.test.mjs) · [Frontend uyarlama talebi](../../../docs/requests.md#xreq-078)
+
 <a id="backend-yapisal-refaktor-kaniti"></a>
 ## Backend yapısal refaktör başlangıcı
 

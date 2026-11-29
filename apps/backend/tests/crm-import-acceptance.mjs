@@ -19,6 +19,12 @@ test('CRM file preview and selected import preserve provenance/onay and never cr
  const crossKind=await preview(rows.slice(0,1),p.namespace,{kind:'students',columns:['source_key','display_name','phone'].map(target=>({source_column:target,target}))});assert.equal(crossKind.preview.import_summary.invalid_rows,1);assert.deepEqual(await counts(),baseline);
  const altered=await preview([{source_key:'legacy-a',display_name:'Changed synthetic row'}],p.namespace);assert.equal(altered.preview.import_summary.invalid_rows,1);
  await f.denied('import_apply_v1',{preview:{id:p.preview.id,token:p.preview.token},selected_row_numbers:[2]},'IDEMPOTENCY_PAYLOAD_MISMATCH',k);
+ const unordered=await preview([{source_key:'set-a'},{source_key:'set-b'},{source_key:'set-c'}]);
+ const request={preview:{id:unordered.preview.id,token:unordered.preview.token}},setKey=key();
+ for(const rows of [[1,1],[5001],[4]])await f.denied('import_apply_v1',{...request,selected_row_numbers:rows},'VALIDATION_FAILED');
+ assert.equal((await apply(unordered,[3,1],setKey)).selected_rows_count,2);
+ assert.equal((await apply(unordered,[1,3],setKey)).job_id,unordered.job);
+ await f.denied('import_apply_v1',{...request,selected_row_numbers:[2,3]},'IDEMPOTENCY_PAYLOAD_MISMATCH',setKey);
  assert.equal((await db.query('select count(*) n from core.import_rows where org_id=$1 and job_id=$2',[org,p.job])).rows[0].n,'3');assert(center);
 });
 

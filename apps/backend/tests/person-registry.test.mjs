@@ -297,6 +297,29 @@ test('P04 CRM/public intent -> review -> trial -> student, real Auth/Edge and is
   await fail('crm_followup_list_v1',{kind:'renewal_due',page:{}},'POLICY_NOT_CONFIGURED');
   const followup=await must(owner,'crm_followup_list_v1',scope({kind:'inactive_student',page:{}}));assert(followup.items.some(x=>x.person_id===person));assert(followup.items.some(x=>x.lead_id===null));
  });
+ await t.test('a trial offer and a regular reservation can occupy the same last seat only once',async()=>{
+  const sessionId=key();
+  await db.query("insert into core.sessions(id,org_id,center_id,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state) values($1,$2,$3,$4,'group',$5,$6,1,1,'planned','open')",
+   [sessionId,org,center,discipline,new Date(+start+5*3600000),new Date(+end+5*3600000)]);
+  const trialPerson=(await mut('person_create_v1',{display_name:'Trial capacity candidate',contacts:[]})).primary_id;
+  const trialLead=(await mut('lead_save_v1',{person_id:trialPerson,source:'center',interest:'trial',assigned_to:staffPerson})).primary_id;
+  const student=(await mut('person_create_v1',{display_name:'Regular capacity student',contacts:[]})).primary_id;
+  await mut('student_activate_v1',{person_id:student});
+  const preview=await must(owner,'sale_preview_v1',scope({person_id:student,product_version_id:product,
+   start_date:new Date(+start-2*86400000).toISOString().slice(0,10),end_date:new Date(+end+30*86400000).toISOString().slice(0,10)}));
+  const sale=await mut('sale_apply_v1',{preview:{id:preview.id,token:preview.token}});
+  const [trial,regular]=await Promise.all([
+   call(staff,'trial_offer_create_v1',scope({lead_id:trialLead,product_version_id:product,session_id:sessionId}),key()),
+   call(owner,'reservation_create_v1',scope({person_id:student,session_id:sessionId,source_sale_id:sale.primary_id,mode:'flexible'}),key())
+  ]);
+  const results=[trial.result,regular.result];
+  assert.equal(results.filter(result=>result.ok).length,1);
+  assert.deepEqual(results.filter(result=>!result.ok).map(result=>result.error.code),['CAPACITY_FULL']);
+  const [occupied]=await rows(`select
+   (select count(*)::int from core.trial_offers where org_id=$1 and center_id=$2 and session_id=$3 and state='active' and expires_at>clock_timestamp()) offers,
+   (select count(*)::int from core.reservations where org_id=$1 and center_id=$2 and session_id=$3 and state='active') reservations`,[org,center,sessionId]);
+  assert.deepEqual(occupied,{offers:Number(trial.result.ok),reservations:Number(regular.result.ok)});
+ });
  }finally{await db.end();}
 });
 

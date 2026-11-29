@@ -108,6 +108,13 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    await db.query("insert into core.person_contacts(id,org_id,person_id,kind,value) values($1,$2,$3,'email',$4),($5,$2,$3,'phone','+905551000901'),($6,$7,$8,'email',$4)",[first,org,contactPerson,email,second,otherContact,otherOrg,otherPerson]);
    await db.query("insert into core.retention_holds(id,org_id,subject_table,subject_id,reason,authority_reference,review_at) values($1,$2,'core.person_contacts',$3,'Synthetic record hold','synthetic-test',clock_timestamp()-interval '1 day')",[hold,org,second]);
    const keptContacts=await q('select id from core.person_contacts where org_id=$1 and person_id=$2 order by id',[org,memberPerson]);assert(keptContacts.length>0);
+   const [manager]=await q('select p.id,p.version::int version from core.organizations o join core.people p on p.org_id=o.id and p.id=o.owner_person_id where o.id=$1',[org]);
+   const grantKey=key();
+   const grant={org_id:org,center_id:center,person_id:manager.id,expected_version:manager.version,grants:[{permission:'sale.discount',enabled:false}]};
+   const saved=await must(owner,'permission_set_v1',grant,grantKey);
+   const replayed=await must(owner,'permission_set_v1',grant,grantKey);
+   assert.equal(replayed.operation_id,saved.operation_id);
+   assert.equal(replayed.replayed,true);
    const preview=await must(owner,'organization_delete_preview_v1',{org_id:org,reason:'synthetic org deletion',all_data:true});
    const k=key(),body={org_id:org,all_data:true,preview:{id:preview.id,token:preview.token},reauth:owner.jwt};
    const deleted=await must(owner,'organization_delete_apply_v1',body,k);assert.equal((await must(owner,'organization_delete_apply_v1',body,k)).job_id,deleted.job_id);
@@ -139,6 +146,10 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    assert.equal(firstWait.ok,true);
    assert.deepEqual(secondWait,firstWait);
    assert.deepEqual(await privacyProgress(deleted.job_id),heldProgress,'rechecking a held contact must not create progress');
+   const blockedReplay=await call(owner,'permission_set_v1',grant,grantKey);
+   assert.equal(blockedReplay.result.error.code,'SERVICE_UNAVAILABLE');
+   const grantsAfterIdle=await q("select id,state from core.operation_receipts where org_id=$1 and operation='permission_set_v1' and business_reference=$2",[org,manager.id]);
+   assert.deepEqual(grantsAfterIdle,[{id:saved.operation_id,state:'succeeded'}]);
 
    await db.query('delete from core.retention_holds where id=$1',[hold]);
    const [next]=await claim(c,true,org);const result=await execute(c,next,true);assert.equal(result.ok,true,JSON.stringify(result));

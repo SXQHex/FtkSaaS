@@ -112,7 +112,14 @@ for(const planName of ['pro','business']){
    const lesson=(await api('session_create_v1',{discipline_id:discipline,format:'group',interval:{starts_at:date(2)+'T10:00:00Z',ends_at:date(2)+'T11:00:00Z'},resources:[],assignments:[],capacity:{total:1}})).primary_id;
    const results=await Promise.all([call(f.owner,'event_register_v1',f.scope({event_id:raceEvent,person_id:p}),key()),call(f.owner,'reservation_create_v1',f.scope({session_id:lesson,person_id:p,mode:'flexible'}),key())]);
    assert.equal(results[1].result.ok,true,JSON.stringify(results[1].result));
-   if(results[0].result.ok){const held=(await read(raceEvent)).registrations.find(r=>r.person_id===p);assert.equal(held.state,'active');assert.equal(held.package_eligible,false);}else assert.equal(results[0].result.error.code,'ENTITLEMENT_UNAVAILABLE');
+   assert.equal(results[0].result.ok,true,JSON.stringify(results[0].result));
+   const held=(await read(raceEvent)).registrations.find(r=>r.person_id===p);
+   assert.equal(held.state,'active');assert.equal(held.package_eligible,true);
+   assert.equal((await accounts()).reduce((n,a)=>n+Number(a.available),0),0);
+   const alsoFree=await event({terms:{...f.terms,package_usage:'eligibility_only',allowed_product_version_ids:[product]}});
+   assert.equal((await api('event_register_v1',{event_id:alsoFree,person_id:p})).outcome,'registered');
+   const noPackage=await student();
+   await fail('event_register_v1',{event_id:alsoFree,person_id:noPackage,sale_id:sale},'ENTITLEMENT_UNAVAILABLE');
    await db.query("update core.saas_plan_versions set name='starter' where id=$1",[f.plan]);
    await fail('event_save_v1',f.input(),'PLAN_FEATURE_UNAVAILABLE');
   }finally{await db.end();}

@@ -56,6 +56,19 @@ test('S10 permission templates require explicit per-target grants and preserve l
  const current=await read('organization');
  for(const bad of [{...template,name:' '},{...template,grants:[grants[0],{...grants[0],enabled:false}]}])await denied('VALIDATION_FAILED','settings_update_v1',{...q,expected_version:current.version,patch:{permission_templates:[bad]}});
  await denied('VALIDATION_FAILED','settings_update_v1',{...q,expected_version:current.version,patch:{permission_templates:[template,template]}});
+ const initial=async id=>Number((await db.query('select version from core.people where org_id=$1 and id=$2',[org,id])).rows[0].version);
+ const grantSet={person_id:target,expected_version:await initial(target),grants},grantKey=key();
+ const set=await api('permission_set_v1',grantSet,owner,grantKey);
+ assert.equal(set.primary_id,target);assert.equal(set.version,grantSet.expected_version+1);
+ assert.equal((await api('permission_set_v1',grantSet,owner,grantKey)).replayed,true);
+ const audit=await db.query("select diff->>'permission' permission from core.audit_events where org_id=$1 and operation_id=$2 and subject_table='permission_overrides' order by 1",[org,set.operation_id]);
+ assert.deepEqual(audit.rows.map(x=>x.permission),grants.map(x=>x.permission).sort());
+ await denied('VERSION_CONFLICT','permission_set_v1',grantSet);
+ await denied('NOT_FOUND','permission_set_v1',grantSet,outsider);
+ const unsuitable={person_id:instructorTarget,expected_version:await initial(instructorTarget),grants:[grants[0],{permission:'reservation.capacity_override',enabled:true}]};
+ await denied('FORBIDDEN','permission_set_v1',unsuitable);
+ assert.equal(await initial(instructorTarget),unsuitable.expected_version);
+ assert.equal((await db.query('select count(*)::int n from core.permission_overrides where org_id=$1 and person_id=$2',[org,instructorTarget])).rows[0].n,0);
  // Each existing command needs the actual person version, a target, center and
  // its own explicit key. A preparation never supplies or applies any of these.
  let lastCommand,lastCommandKey;
@@ -112,12 +125,14 @@ test('S10 permission templates require explicit per-target grants and preserve l
  await api('center_manager_revoke_v1',{person_id:person,expected_version:Number(role.version),reason:'Synthetic preparation authority revocation'});
  await denied('FORBIDDEN','settings_preparation_resolve_v1',liveRequest);
  await denied('FORBIDDEN','management_state_get_v1',{operation:'permission_set_v1',selector:{operation:'permission_set_v1',key:{person_id:target,permission:'attendance.draft'}}});
+ await denied('FORBIDDEN','permission_set_v1',grantSet,owner,grantKey);
  await denied('FORBIDDEN','permission_set_v1',lastCommand,owner,lastCommandKey);assert.deepEqual(await applied(),grants);
  // Keep the multi-center scenario after single-center Starter and live-CM-loss checks.
  await db.query("update core.saas_plan_versions set name='business' where id=$1",[plan]);
  const otherCenter=(await api('center_create_v1',{name:'Synthetic unrelated role center',timezone:'UTC'})).primary_id;
  await api('center_manager_assign_v1',{center_id:otherCenter,person_id:person});
  await denied('ACCOUNT_LINK_REQUIRED','management_state_get_v1',{center_id:otherCenter,operation:'permission_set_v1',selector:{operation:'permission_set_v1',key:{person_id:target,permission:'attendance.draft'}}});
+ await denied('ACCOUNT_LINK_REQUIRED','permission_set_v1',{...grantSet,center_id:otherCenter,expected_version:await initial(target)});
  assert.deepEqual((await api('settings_get_v1',{scope:'center',center_id:otherCenter})).values.permission_templates,[]);
  assert.deepEqual(await applied(),grants);
 });

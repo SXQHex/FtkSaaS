@@ -42,6 +42,26 @@ test('P01-B request intent, alternatives and atomic guarded approval through Aut
   const body=start=>({person_id:student.p,discipline_id:discipline,requested_start:start,duration_minutes:60});
   const future=()=>new Date(Date.now()+120*60000).toISOString();const before=await domainCounts();
   await fail('lesson_request_create_v1',body(future()),'POLICY_NOT_CONFIGURED',student.u);assert.deepEqual(await domainCounts(),before);
+  {
+   const requested_start=new Date(Date.now()+120*60000).toISOString(),op='lesson_request_create_v1';
+   const selector={operation:op,selector:{operation:op,key:{requested_start}}};
+   const assess=async()=>(await must(student.u,'management_state_get_v1',scope(selector))).window_assessment;
+   const window=(opens,closes,closed=false)=>({kind:'window',opens_minutes_before:opens,closes_minutes_before:closes,manager_exception:false,...(closed?{closed}: {})});
+   await pub('request_window',window(240,0));await pub('reservation_window',window(240,180));
+   assert.equal((await assess()).request_state,'open');assert.equal((await assess()).booking_state,'closed');
+   await pub('reservation_window',window(60,30));let assessment=await assess();
+   assert.equal(assessment.booking_state,'opens_later');assert.equal(Date.parse(assessment.next_booking_at),Date.parse(requested_start)-60*60000);
+   await fail('policy_publish_v1',{center_id:null,key:'reservation_window',value:window(60,60),effective_at:new Date().toISOString(),mandatory:false},'VALIDATION_FAILED');
+   await pub('reservation_window',window(60,60,true));assert.equal((await assess()).booking_state,'closed');
+   await db.query("update core.policy_versions set value=value-'closed' where org_id=$1 and key='reservation_window' and value->'closed'='true'::jsonb",[org]);
+   const [historical]=await must(owner,'policies_get_v1',scope({keys:['reservation_window']}));
+   assert.equal(historical.value.closed,true);assert.equal((await assess()).booking_state,'closed');
+   await mut('policy_publish_v1',{center_id:center,key:'reservation_window',value:window(180,0),effective_at:new Date(Date.now()+15*60000).toISOString(),mandatory:false});
+   assert.equal((await assess()).booking_state,'opens_later');
+   await fail('management_state_get_v1',selector,'NOT_FOUND',foreign);
+   await fail('management_state_get_v1',{...selector,center_id:center2},'FORBIDDEN',student.u);
+   await pub('reservation_window',window(10080,0));
+  }
   const window=(opens,closes=0,exception=false)=>({kind:'window',opens_minutes_before:opens,closes_minutes_before:closes,manager_exception:exception});
   await pub('request_window',window(60));await fail('lesson_request_create_v1',body(future()),'FORBIDDEN',student.u);
   await fail('lesson_request_create_v1',{...body(future()),window_exception:true,reason:'synthetic exception'},'FORBIDDEN');

@@ -66,6 +66,7 @@ for(const planName of ['pro','business'])test('XREQ029 '+planName+' discovers ex
  const registration=await api('event_register_v1',{event_id:event,person_id:student.id,sale_id:sale});
  assert.equal((await db.query("select count(*)::int n from core.entitlement_allocations where org_id=$1 and event_registration_id=$2 and sale_id=$3 and state='reserved'",[org,registration.primary_id,sale])).rows[0].n,1);
  const before=await effects(),first=await read(sale,{limit:1});assert.equal(first.items.length,1);assert(first.next_cursor);assert.deepEqual(first.sale_change_context.entity,{type:'sales',id:sale});assert(Number.isInteger(first.sale_change_context.version));
+ assert.deepEqual(first.first_blocking_event_registration,{registration_id:registration.primary_id,center_id:center,version:registration.version});
  const collected=[...first.items];let cursor=first.next_cursor;
  while(cursor){const page=await read(sale,{limit:1,cursor});assert.deepEqual(page.sale_change_context,first.sale_change_context);for(const item of page.items)assert.equal(item.as_of,page.as_of);collected.push(...page.items);cursor=page.next_cursor;}
  assert.deepEqual(collected.map(x=>x.entity.id).sort(),[one.primary_id,two.primary_id,registration.primary_id].sort());
@@ -102,7 +103,15 @@ for(const planName of ['pro','business'])test('XREQ029 '+planName+' discovers ex
  const blocked=await api('sale_change_preview_v1',choice);assert(blocked.blockers.some(b=>b.code==='OPEN_OPERATIONS_EXIST'));
  const eventRow=(await api('event_get_v1',{event_id:event})).registrations.find(x=>x.id===registration.primary_id);
  await api('event_registration_cancel_v1',{registration_id:eventRow.id,expected_version:eventRow.version,reason:'Synthetic explicit event cancellation before change'});
+ assert.equal((await read(sale,{limit:1})).first_blocking_event_registration,undefined);
  const ready=await api('sale_change_preview_v1',choice);assert.deepEqual(ready.blockers,[]);
+ const late=(await api('event_save_v1',{...input,interval:interval(8,'16')})).primary_id;
+ await api('event_publish_v1',{event_id:late,published:true});
+ const lateReg=await api('event_register_v1',{event_id:late,person_id:student.id,sale_id:sale});
+ const refused=await call(owner,'sale_change_apply_v1',{org_id:org,center_id:center,preview:token(ready)},key());
+ assert.equal(refused.result.ok,false);assert(['PREVIEW_STALE','OPEN_OPERATIONS_EXIST'].includes(refused.result.error.code));
+ assert.equal((await read(sale)).first_blocking_event_registration.registration_id,lateReg.primary_id);
+ await api('event_registration_cancel_v1',{registration_id:lateReg.primary_id,expected_version:lateReg.version,reason:'Explicit new allocation cancellation'});
  const additionalSession=await session(6),additional=await reserve(additionalSession,sale);
  // The existing writer compares the complete ID partition before dependency hashes.
  await denied('VALIDATION_FAILED','sale_change_apply_v1',{preview:token(ready)});
