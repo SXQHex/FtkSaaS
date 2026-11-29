@@ -23,10 +23,9 @@ Tamamlanmış bir S/P/B görevi sıra değişti diye yeniden açılmaz. Ortak ka
 <a id="backend-yapisal-refaktor-sirasi"></a>
 ### Backend yapısal refaktör sırası
 
-1. [Refaktör kabulündeki](remaining-work.md#backend-yapisal-refaktor) tahsilat raporu dilimini izole PostgreSQL ve native akışta doğrula.
-2. Etkin yönlendiricinin çağrı haritasıyla WF02 kişi ve ekip okumalarını incele. Bu akıştaki küçük bir işlem ailesi üzerinden ortak oturum/yetki bağlamını ve domain sınırını doğrula. Ardından CRM ve ayar tüketicilerine geç.
-3. Ayrılan sınırları ders, rezervasyon, satış, haklar ve kalan finans/rapor akışlarında uygula. Yazma ve worker yollarında makbuz ve kilit sırasını mevcut eşzamanlılık testleriyle karşılaştır.
-4. Veri sahipliği doğrulanınca örtüşen kalıcı tablo ve projeksiyonları ele al. Eski ve yeni okuma yollarının eşitliği, saklama ve restore kabulü veri taşımasından önce doğrulanır.
+1. [Tahsilat raporu diliminden](remaining-work.md#backend-yapisal-refaktor) sonra WF02 kişi ve ekip okumalarında rol bağı ile izin koşullarının kanonik kaynağını doğrula. Etkin çağrı haritasıyla oturum ve kapsam bağlamını ortak yetki adımlarına bağla. Ardından CRM ve ayar tüketicilerine geç.
+2. Ayrılan sınırları ders, rezervasyon, satış, haklar ve kalan finans/rapor akışlarında uygula. Yazma ve worker yollarında makbuz ve kilit sırasını mevcut eşzamanlılık testleriyle karşılaştır.
+3. Veri sahipliği doğrulanınca örtüşen kalıcı tablo ve projeksiyonları ele al. Eski ve yeni okuma yollarının eşitliği, saklama ve restore kabulü veri taşımasından önce doğrulanır.
 
 ### CRM paketinin kalan gerçek kabulleri
 
