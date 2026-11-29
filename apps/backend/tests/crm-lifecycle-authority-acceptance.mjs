@@ -15,7 +15,17 @@ test('P11 CRM contact outcomes keep stale-version and live staff-grant checks',{
  const lead=(await api('lead_save_v1',{person_id:target,source:'phone',interest:'Synthetic lesson',assigned_to:staffPerson})).primary_id;
  const followup={lead_id:lead,kind:'followup',due_at:new Date().toISOString(),note:'Synthetic callback'},followKey=key();
  const activity=await api('crm_activity_save_v1',followup,followKey,staff);assert.equal((await api('crm_activity_save_v1',followup,followKey,staff)).replayed,true);
- await grant(false);await denied('crm_activity_save_v1',followup,'FORBIDDEN',followKey,staff);await grant(true);
+ const management={
+  operation:'crm_activity_save_v1',
+  selector:{operation:'crm_activity_save_v1',key:{lead_id:lead,activity_id:activity.primary_id}},
+  page:{},
+ };
+ const staffView=await api('management_state_get_v1',management,key(),staff);
+ assert.equal(staffView.items[0].entity.id,activity.primary_id);
+ await grant(false);
+ await denied('crm_activity_save_v1',followup,'FORBIDDEN',followKey,staff);
+ await denied('management_state_get_v1',management,'FORBIDDEN',key(),staff);
+ await grant(true);
  const view=(await managed('crm_activity_save_v1',{lead_id:lead,activity_id:activity.primary_id})).items[0];
  const outcome={lead_id:lead,activity_id:activity.primary_id,expected_version:view.versions[0].version,kind:'outcome',outcome:'interested',note:'Synthetic completed callback'};
  await api('crm_activity_save_v1',outcome,key(),staff);await denied('crm_activity_save_v1',outcome,'VERSION_CONFLICT',key(),staff);

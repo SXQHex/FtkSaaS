@@ -556,6 +556,8 @@ Pakete bağlı kredi tüketmeyen katılım aynı etkinlikte `terms.package_usage
 
 ## WF16
 
+CRM yönetim okumalarında merkez çözümü, yetki denetimi ve sonuç okuyucusu aynı işlem eşleşmesini kullanır. `management_state_get_v1` isteğinde dış `operation` ve `selector.operation` aynı CRM işlemini belirtir. Seçicinin tanınması yalnız ilgili okuma yolunu belirler. Kayda veya dizine erişim için o işlemin güncel merkez, atama ve izin kuralları uygulanır. [Ortak seçici SQL kaynağı](../apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql).
+
 `crm_followup_list_v1(include_person_display_names:true)` mevcut takip sayfasındaki kişi ve varsa sorumlu için `person_display_name` ve `assigned_display_name` alanlarını ekleyebilir. Her alan aynı istek kapsamındaki canlı kişi okuma yetkisini gerektirir. Seçenek mevcut cursor kapsamına dahildir.
 
 **CRM aşama ve deneme sayaçları.** `leads_list_v1(include_pipeline_summary:true)` açık bir merkez ve canlı CRM pipeline yetkisiyle `pipeline_summary` döndürür. Arama, sorumlu ve görünürlük filtreleri uygulanır. Seçili aşama ve sayfa boyutu sayaçları daraltmaz. Katalogdaki boş aşamalar sıfır, aşamasız adaylar null anahtar ile döner. Deneme sayaçları farklı aday bazında açık adaya ait süresi geçmemiş teklif, aktif/tamamlanmış kayıt ve tamamlanmış yoklamadaki fiilî katılımı ayrı ayrı gösterir.
