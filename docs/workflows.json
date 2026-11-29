@@ -324,8 +324,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "664932b94e02e21eabc31b0f23f8e8ccaf92d8ca79c9d8edd3e9c3c243dee6db",
-        "reason": "Olağan komutların işlem anahtarı ve canlı yetki denetimi, silme worker’ının kira ve ilerleme makbuzundan bağımsız olarak incelendi."
+        "fingerprint": "874a3d17ec8f050f0727c403c4c4aca5e468c8adb588d89994422680eed9cda5",
+        "reason": "B06, B15 ve B17 için onaylanan yedi satır ve rezervasyon testi içerik özeti incelendi. Makbuz, canlı yetki ve test seçim kapsamı korundu."
       }
     },
     {
@@ -574,8 +574,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "50d986bc3ef9666683b74493eef79c93fa70d0f7f0a9c25ed161d2f6d36d03be",
-        "reason": "Tek kişi sürümüne bağlı toplu izinler, merkez yöneticisinin güncel yetkisini ve organizasyon silme beklerken tekrar isteğinin reddini korur."
+        "fingerprint": "37249e1c9271f2c5f3415f57e0eba18a7904efdfb3e5f42cd39c719e90943acd",
+        "reason": "Politika yayımı testindeki açık kapatma seçimi, merkez yöneticisinin yayın yetkisi ve rol kaybında tekrar denetimiyle birlikte incelendi."
       }
     },
     {
@@ -703,8 +703,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "c83063e2772154b4555d3f3f03fe13a945332c43f5ad0937b7181e07baede9e9",
-        "reason": "Ortak seans kabulünde yoklama taslağının program, seans sürümü ve eğitmen göreviyle bağı incelendi."
+        "fingerprint": "e1039cb1c918833778dcbed577f5d3dfc2e581bce655077cfb09f6d9a478f12b",
+        "reason": "Kapalı rezervasyon penceresinde seans, tekrar açılışta rezervasyon ve sonradan değişen iptal politikasına karşı ilk sürümün korunması incelendi."
       }
     },
     {

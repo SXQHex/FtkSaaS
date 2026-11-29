@@ -20,6 +20,7 @@ Teslim paketinde kullanıcının istediği genel backend belge tutarlılığı t
 
 Tamamlanmış bir S/P/B görevi sıra değişti diye yeniden açılmaz. Ortak kaynakta güvenlik veya veri tutarlılığı hatası bulunursa hangi plan testinde görüldüğüne bakılmadan düzeltilir ve etkilenen plan regresyonları çalışır. Starter veya Business testlerinin mevcut CI kapsamından çıkarılması bu sıralamanın sonucu değildir.
 
+<a id="is-kurallarinin-bagimlilik-sirasi"></a>
 ### İş kurallarının bağımlılık sırası
 
 | Sıra | Bulgular | Bağımlılık ve sonuç |
