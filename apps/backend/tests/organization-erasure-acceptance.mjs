@@ -133,6 +133,9 @@ export async function verifyOrganizationErasure(t){
    await db.query("update private.ops_worker_health set last_org=$1::uuid,last_error_code=$1::uuid::text where lane='p07_privacy'",[org]);
    await execute(request);
    assert.equal((await stage()).files.state,'completed');
+   assert.deepEqual(await rows(`select confirmed_storage_objects::int as objects,
+    (scopes#>>'{storage,import_uploads,confirmed_objects}')::int as imports
+    from private.p07_privacy_manifests where request_id=$1`,[requestId]),[{objects:1,imports:0}]);
    const blocked=await stage();
    assert.equal(blocked.db.state,'blocked');
    assert.deepEqual(blocked.db.blocked_relations,['private.ops_worker_health']);

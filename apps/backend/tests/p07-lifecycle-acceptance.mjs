@@ -21,6 +21,15 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
  const bank=()=>Array.from({length:512},key);
  const claim=async(c,privacy=false,scope=org)=>(await c.query(`select private.${privacy?'p07_privacy_claim':'p07_jobs_claim'}($1,$2,1) jobs`,[scope,bank()])).rows[0].jobs;
  const execute=async(c,entry,privacy=false)=>(await c.query(privacy?'select private.p07_privacy_execute($1,$2) result':'select private.p07_worker_execute($1,$2,$3) result',privacy?[entry.request,bank()]:[entry.operation,entry.request,bank()])).rows[0].result;
+ const privacyProgress=async jobId=>{
+  const [row]=await q(`select p.version, m.updated_at::text as manifest_time, j.stage_runs::int as stages,
+   (select count(*)::int from core.operation_receipts where operation='privacy_execute_v1' and business_reference=p.id) as receipts,
+   (select count(*)::int from private.p07_lifecycle_events where action='privacy_execute_v1' and detail->>'job_id'=j.id::text) as events
+   from private.p07_privacy_jobs j join core.privacy_requests p on p.id=j.request_id
+   join private.p07_privacy_manifests m on m.request_id=p.id where j.id=$1`,[jobId]);
+  assert(row);
+  return row;
+ };
  const version=async()=>Number((await q('select version from core.organizations where id=$1',[org]))[0].version);
  const renewVersion=async()=>Number((await q('select version from core.saas_subscriptions where org_id=$1',[org]))[0].version);
  try{
@@ -79,9 +88,15 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    const status=await must(member,'job_status_get_v1',{org_id:null,job_id:globalJob});assert.equal(status.privacy.request_state,'partial');assert.equal(status.privacy.completed_at,null);assert.deepEqual(new Set(status.privacy.pending_scopes),new Set(['database','auth','storage','exports','backups']));
    assert.equal((await q('select count(*)::int n from core.operation_receipts where operation=$1 and org_id is null and business_reference=$2',['privacy_execute_v1',result.data.result_reference.id]))[0].n,1);
    const j=(await q('select attempts,stage_runs from private.p07_privacy_jobs where id=$1',[globalJob]))[0];assert.equal(Number(j.attempts),1);assert.equal(Number(j.stage_runs),1);
-   // A successful pending stage does not exhaust the failure budget, even over many polls.
+   const beforeIdle=await privacyProgress(globalJob);
+   trigger='p07_idle_'+key().replaceAll('-','');triggerTable='core.operation_receipts';
+   await db.query(`create function private.${trigger}() returns trigger language plpgsql as $$begin
+    if new.operation='privacy_execute_v1' and new.org_id is null then raise exception 'idle receipt inserted';end if;return new;end$$`);
+   await db.query(`create trigger ${trigger} before insert on ${triggerTable} for each row execute function private.${trigger}()`);
    for(let i=0;i<4;i++){await db.query("update private.p07_privacy_jobs set next_attempt_at=clock_timestamp()-interval '1 second' where id=$1",[globalJob]);const [entry]=await claim(c,true,null);assert(entry);assert.equal((await execute(c,entry,true)).ok,true);}
+   await db.query(`drop trigger ${trigger} on ${triggerTable}`);await db.query(`drop function private.${trigger}()`);trigger=null;
    assert.equal((await q('select state from private.p07_privacy_jobs where id=$1',[globalJob]))[0].state,'retry_wait');
+   assert.deepEqual(await privacyProgress(globalJob),beforeIdle,'unchanged account evidence must not create progress');
   });
   await t.test('organization deletion requires all-data preview and native proof; its progress preserves global accounts',async()=>{
    const contactPerson=(await must(owner,'person_create_v1',{org_id:org,center_id:center,display_name:'Synthetic disposable contact',contacts:[]},key())).primary_id;
@@ -115,13 +130,56 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    assert.deepEqual(await present(),new Set([second,otherContact]));
    assert.deepEqual((await proof()).map(row=>Number(row.removed_rows)),[1]);
    await assert.rejects(c.query('select * from private.organization_contact_erasures'),/permission denied/);
+   const heldProgress=await privacyProgress(deleted.job_id);
+   await db.query("update private.p07_privacy_jobs set next_attempt_at=clock_timestamp() where id=$1",[deleted.job_id]);
+   const [waiting]=await claim(c,true,org);
+   const peerUrl=new URL(context().env.DB_URL);peerUrl.username=c.user;peerUrl.password=c.password;
+   const peer=await guard.connect(peerUrl.href);
+   const [firstWait,secondWait]=await Promise.all([execute(c,waiting,true),execute(peer,waiting,true)]);
+   assert.equal(firstWait.ok,true);
+   assert.deepEqual(secondWait,firstWait);
+   assert.deepEqual(await privacyProgress(deleted.job_id),heldProgress,'rechecking a held contact must not create progress');
+
    await db.query('delete from core.retention_holds where id=$1',[hold]);
-   await db.query("update private.p07_privacy_jobs set next_attempt_at=clock_timestamp()-interval '1 second' where id=$1",[deleted.job_id]);
    const [next]=await claim(c,true,org);const result=await execute(c,next,true);assert.equal(result.ok,true,JSON.stringify(result));
    assert.deepEqual(await execute(c,next,true),result);
+   const releasedProgress=await privacyProgress(deleted.job_id);
+   assert.equal(releasedProgress.receipts,heldProgress.receipts+1);
+   assert.equal(releasedProgress.events,heldProgress.events+1);
+   assert.equal(releasedProgress.stages,heldProgress.stages+1);
    assert.equal((await scope()).state,'completed');
    assert.deepEqual(await present(),new Set([otherContact]));
    const receipts=await proof();assert.deepEqual(receipts.map(row=>Number(row.removed_rows)),[1,1]);
+
+   // A new batch can leave the exact same state and per-pass count.
+   const lateContact=key(),priorScope=await scope();
+   await db.query("insert into core.person_contacts(id,org_id,person_id,kind,value) values($1,$2,$3,'email',$4)",
+    [lateContact,org,contactPerson,'late-'+key()+'@ftksaas.invalid']);
+   await db.query('update private.p07_privacy_jobs set next_attempt_at=clock_timestamp() where id=$1',[deleted.job_id]);
+   const [batch]=await claim(c,true,org);
+   trigger='p07_batch_'+key().replaceAll('-','');triggerTable='private.p07_lifecycle_events';
+   await db.query(`create function private.${trigger}() returns trigger language plpgsql as $$begin
+    if new.action='privacy_execute_v1' and new.detail->>'job_id'='${deleted.job_id}' then
+     raise exception using errcode='23514',message='synthetic late erasure failure';end if;return new;end$$`);
+   await db.query(`create trigger ${trigger} before insert on ${triggerTable} for each row execute function private.${trigger}()`);
+   assert.equal((await execute(c,batch,true)).error.code,'INTEGRITY_VIOLATION');
+   const lateSource=()=>q('select id from core.person_contacts where org_id=$1 and id=$2',[org,lateContact]);
+   assert.deepEqual(await lateSource(),[{id:lateContact}]);
+   assert.deepEqual(await proof(),receipts);
+   assert.deepEqual(await privacyProgress(deleted.job_id),releasedProgress);
+   await db.query(`drop trigger ${trigger} on ${triggerTable}`);await db.query(`drop function private.${trigger}()`);trigger=null;
+   const retried=await execute(c,batch,true);assert.equal(retried.ok,true,JSON.stringify(retried));
+   assert.deepEqual(await execute(c,batch,true),retried);
+   assert.deepEqual(await lateSource(),[]);
+   assert.deepEqual(await scope(),priorScope);
+   const batchProgress=await privacyProgress(deleted.job_id);
+   assert.equal(batchProgress.receipts,releasedProgress.receipts+1);
+   assert.equal(batchProgress.events,releasedProgress.events+1);
+   assert.equal(batchProgress.stages,releasedProgress.stages+1);
+   const committed=await proof();assert.deepEqual(committed.map(row=>Number(row.removed_rows)),[1,1,1]);
+   const parents=await q("select id from core.operation_receipts where org_id=$1 and business_reference=$2 and state='succeeded' and id=any($3::uuid[])",
+    [org,request,committed.map(row=>row.operation_id)]);
+   assert.equal(parents.length,committed.length);
    await assert.rejects(db.query('delete from private.organization_contact_erasures where operation_id=$1',[receipts[0].operation_id]),/INTEGRITY_VIOLATION/);
    assert.deepEqual(await q('select id from core.person_contacts where org_id=$1 and person_id=$2 order by id',[org,memberPerson]),keptContacts);
    const status=await must(owner,'job_status_get_v1',{org_id:org,job_id:deleted.job_id});assert.equal(status.privacy.request_state,'partial');assert(!status.privacy.pending_scopes.includes('auth'));assert.equal(status.privacy.completed_at,null);
@@ -348,6 +406,10 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    const securityProof=(await q('select minimized_rows from private.account_security_history_minimizations where request_id=$1',[request]))[0];
    assert.equal(Number(securityProof.minimized_rows),1);
    await assert.rejects(db.query('delete from private.account_security_history_minimizations where request_id=$1',[request]),/INTEGRITY_VIOLATION/);
+   const beforeResidueRecheck=await privacyProgress(globalJob);
+   await db.query('update private.p07_privacy_jobs set next_attempt_at=clock_timestamp() where id=$1',[globalJob]);
+   const [recheck]=await claim(c,true,null);assert.equal((await execute(c,recheck,true)).ok,true);
+   assert.deepEqual(await privacyProgress(globalJob),beforeResidueRecheck,'a fresh Auth check time is not erasure evidence');
    // Trigger depth is not worker identity. A second global worker without the
    // exact Auth target binding must not borrow the original permit's role.
    const unbound=await native('ftk_p07_privacy_worker',true),late=key();

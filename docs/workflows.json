@@ -313,7 +313,7 @@
         "apps/backend/supabase/migrations/20261129005705_unify_linked_role_and_staff_permission_reads.sql",
         "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
-        "apps/backend/supabase/migrations/20261129033645_share_crm_management_selectors.sql"
+        "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -325,8 +325,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "cec7881a6a693d767ab78eec6bafb5fab7ceb419400c865522b5edf75f55d189",
-        "reason": "CRM yönetim okumasının merkez, yetki ve sonuç yönleri aynı seçici sınıflandırmasına bağlandı. İstek, izin ve hata sırası korundu."
+        "fingerprint": "6405ceec6014579f9d4e9f8e35896da2b47502eff23b0baa5258a0d353dff32d",
+        "reason": "Ortak CRM seçici kontrolü, aynı işlem ve tekrar sözleşmesini kullanan güncel silme ilerlemesi tabanına eklendi."
       }
     },
     {
@@ -1336,7 +1336,7 @@
         "apps/backend/supabase/migrations/20261118214000_settings_catalog_v25.sql",
         "apps/backend/supabase/migrations/20261124013100_exact_public_finance_and_setup_reads.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
-        "apps/backend/supabase/migrations/20261129033645_share_crm_management_selectors.sql"
+        "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql"
       ],
       "operations": [
         "publication_set_v1",
@@ -1350,7 +1350,7 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "356892dfabcb391405fc74d9e7ee4f1a94fd50f52ef2c73bda0e68ae4884e39e",
+        "fingerprint": "1d874b2c3c15f22d5a8f8286dd09be558e36f4593bc275cfe54190d460654bb0",
         "reason": "Yayın ve public başvuru inceleme seçicileri ortak CRM sınıflandırmasından geçiyor. Mevcut merkez ve yayın yetkileri korundu."
       }
     },
@@ -1745,8 +1745,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "fc05081ee6d898fddbc865ee343a30cb0b9f12328bc174104604a109964c6128",
-        "reason": "Ortak P07 kabulünde abonelik kapsamı ve mevcut davranış korunarak organizasyon imhasının başlangıç hazırlığı güncellendi."
+        "fingerprint": "e401dce6ba348b71d4e5dae669a179ea74c1e6410ed9b9eb6c195cfd25dfe3ee",
+        "reason": "Abonelik ve plan erişimi aynı native testteki dönem, tahsilat ve sahip yetkisi kontrollerini koruyor. Yeni senaryolar silme işini kapsıyor."
       }
     },
     {
@@ -1962,7 +1962,7 @@
         "apps/backend/supabase/migrations/20261118212300_crm_funnel_and_directory.sql",
         "apps/backend/supabase/migrations/20261124013200_exact_management_readbacks.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
-        "apps/backend/supabase/migrations/20261129033645_share_crm_management_selectors.sql"
+        "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql"
       ],
       "operations": [
         "leads_list_v1",
@@ -1977,8 +1977,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "bf51f59b29cbac5e8537fac785c41ca30b9219d916b4f82d67aa43cfe094ce5e",
-        "reason": "CRM merkez, işlem yetkisi ve sonuç okuyucusu ortak seçici listesini kullanıyor. Personel grant iptali native yönetim okumasında ayrıca sınanır."
+        "fingerprint": "d07ddab5ec8ea5339dd084f041a3acb92f773f861971ed51fdc4321b8ec2895f",
+        "reason": "CRM merkez, işlem yetkisi ve sonuç okuyucusu ortak seçici listesini kullanıyor. Personel grant iptali native yönetim okumasında sınanır."
       }
     },
     {
@@ -2129,7 +2129,8 @@
         "apps/backend/supabase/migrations/20261125062500_crm_import_copy_retention_holds.sql",
         "apps/backend/supabase/migrations/20261125080144_crm_import_source_storage_erasure.sql",
         "apps/backend/supabase/migrations/20261125064500_organization_settled_student_sale_erasure.sql",
-        "apps/backend/supabase/migrations/20261125213301_hide_erased_organization_from_account_directory.sql"
+        "apps/backend/supabase/migrations/20261125213301_hide_erased_organization_from_account_directory.sql",
+        "apps/backend/supabase/migrations/20261129101449_record_privacy_stage_progress.sql"
       ],
       "operations": [
         "account_delete_preview_v1",
@@ -2154,8 +2155,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "78b20193bf03abb460279a5187f3d2bd480caf0b120c34703b9c6f5fe61dfa57",
-        "reason": "Paylaşılan Auth fixture e-posta seçeneğini ekliyor ve mevcut hesap yaşam döngüsü test girdilerini koruyor."
+        "fingerprint": "8534b9fbafbabc4c6501e797b886860c6f277bbab8ca38b7b8e1b0bd6fef1cd9",
+        "reason": "Hesap ve organizasyon silme talebinin sürümü, kanıtı ve makbuzu gerçek ilerlemede atomik kaydediliyor."
       }
     },
     {
@@ -2375,7 +2376,8 @@
         "apps/backend/supabase/migrations/20261125080144_crm_import_source_storage_erasure.sql",
         "apps/backend/supabase/migrations/20261125131200_index_invitation_tick_retention.sql",
         "apps/backend/supabase/migrations/20261125133100_skip_recent_idle_invitation_dispatch.sql",
-        "apps/backend/supabase/migrations/20261129001417_share_collection_report_facts.sql"
+        "apps/backend/supabase/migrations/20261129001417_share_collection_report_facts.sql",
+        "apps/backend/supabase/migrations/20261129101449_record_privacy_stage_progress.sql"
       ],
       "operations": [
         "seat_offer_issue_v1",
@@ -2390,8 +2392,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "c415f5b92b173bd5a60e4a8526e0528739e96c6d43ea96d076f1616c56a1759f",
-        "reason": "Rapor worker mevcut yetki ve lease üzerinden aynı türlenmiş tahsilat detaylarını toplam satırı üretmeden CSV olarak işler."
+        "fingerprint": "e03f1246ab23f6ecc70fc19ed2ab7f3937bc270af6a5c5bce20e2370d0e7d592",
+        "reason": "Privacy worker lease tekrarını aynı sonuçla yanıtlıyor. Değişmeyen kanıt ve zamanlanmış kontrol yeni makbuz yazmıyor."
       }
     }
   ]
