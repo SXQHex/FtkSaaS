@@ -310,7 +310,8 @@
         "packages/api-contracts/src/validators.js",
         "packages/api-contracts/package.json",
         "apps/backend/supabase/migrations/20261125133000_reduce_account_projection_reads.sql",
-        "apps/backend/supabase/migrations/20261129005705_unify_linked_role_and_staff_permission_reads.sql"
+        "apps/backend/supabase/migrations/20261129005705_unify_linked_role_and_staff_permission_reads.sql",
+        "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -322,8 +323,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "526521f04a6b667c02472a125a2401a7616d53be4a470f4969d620224d1103e4",
-        "reason": "Aktif doğrulanmış rol bağı ve etkili Personel izni ortak SQL kaynaklarından okunur. Eksik veya kapalı override rol ve plan okumasına ihtiyaç duymadan reddedilir."
+        "fingerprint": "64001fa3098ad206376f87b63f84a77ac4b6b3a8bd2551dcb971824052e18c1b",
+        "reason": "Yönlendirici organizasyon kilidi ve kişi kapsamını ortak yetki adımından alır. Native oturum, yetki kaybı ve yazma ile okuma kilitleri mevcut akışta sınanır."
       }
     },
     {
@@ -406,7 +407,8 @@
         "apps/backend/database/account-display-label.sql",
         "apps/backend/supabase/migrations/20261120145403_account_display_label.sql",
         "apps/backend/supabase/functions/backend-v1/auth-payload.ts",
-        "apps/backend/supabase/migrations/20261125133000_reduce_account_projection_reads.sql"
+        "apps/backend/supabase/migrations/20261125133000_reduce_account_projection_reads.sql",
+        "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql"
       ],
       "operations": [
         "account_get_v1",
@@ -418,8 +420,8 @@
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "09a7b9d77bf2b466986d2a8a9d0638d9750c622f2ac28ff7c2a60cfab2fd25c3",
-        "reason": "Birleşmiş kimlikte oturum sahibinin kişi detayını her iki kimlikle okuması doğrulandı."
+        "fingerprint": "03c7e3f1810e9a84466ac41c5cffc6efcaada6d6fe1b994e81bba90f117a1ae7",
+        "reason": "Organizasyonun MFA koşulu aktif doğrulanmış rol bağından okunur. Personel rolü kaldırıldığında koşul kalkar ve kalan merkez yöneticiliği çalışır."
       }
     },
     {
@@ -540,7 +542,8 @@
         "apps/backend/supabase/migrations/20261126235944_team_permission_matrix.sql",
         "apps/backend/database/staff-role-revocation.sql",
         "apps/backend/supabase/migrations/20261127131817_staff_role_revocation.sql",
-        "apps/backend/supabase/migrations/20261129005705_unify_linked_role_and_staff_permission_reads.sql"
+        "apps/backend/supabase/migrations/20261129005705_unify_linked_role_and_staff_permission_reads.sql",
+        "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql"
       ],
       "operations": [
         "organizations_list_v1",
@@ -568,8 +571,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "0eb1b4f4b4d157eabba5386152656bc75a33f59dbf7219dcb3475c8586370769",
-        "reason": "Ekip matrisi ve tek kişi özeti aynı rol bağına ve izin kuralına dayanır. İptal edilmiş bağ, kapsam ve cursor retleri ile yazma sürümleri native testte karşılaştırılır."
+        "fingerprint": "2f8824d1df67094b35b0adc1ed5e5f9b419c9b6fb4daccf47f9ec0092b401658",
+        "reason": "Merkez Data API ve Edge yolları aynı organizasyon kilidi ve politika denetiminden geçer. Personel rolü ve merkez yöneticisi davranışı native testte ayrı doğrulanır."
       }
     },
     {
@@ -696,8 +699,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "2f44f7514bd68634d62095f0a45c3be59f2d3716ddcd3b70b45f4ae919571b82",
-        "reason": "Seans ve takvim görünürlüğünü kapsayan native test dosyası, aynı doğrulanmış rol bağını kullanan WF02 matrisi ile birlikte çalışır."
+        "fingerprint": "3ff66557e942fda5db3b129380324d68c426def89f555987c3ea72528b345fc9",
+        "reason": "Takvim ve seans okuma testleri paylaşımlı organizasyon kilidi kapsamındadır. Yazma aynı kilit beklemesini kullanmaya devam eder."
       }
     },
     {
@@ -827,8 +830,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "e959feacbdf9af351077474775562daee8a9b700fb103096cd45f63396fd27d0",
-        "reason": "Kişi ve öğrencilik görünürlüğünde hesap bağı ile operasyonel ilişki ayrıdır. Paylaşılan WF02 testinde rol bağlı hesabın geri alınması doğrulanır."
+        "fingerprint": "ad216a0240b07239b23e51ebf78f19e88cd4d7259fb158451515777609b5c696",
+        "reason": "Kişi ve öğrenci kapsamı, mevcut doğrulanmış hesap bağı ve organizasyon kilidi üzerinden seçilir. Yetki ve sayfalama testleri aynı akışta çalışır."
       }
     },
     {
@@ -957,8 +960,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "d9c5fba0d7f3efaf9b84ba9219b644db37c9fb1abe0bdc368a273e2f23f1a555",
-        "reason": "Paylaşılan öğrenci durumu testindeki alias bağlantısı merkezi ve mevcut kişi kapsamını doğrular. Satış ve hak okuma sırası aynı."
+        "fingerprint": "4a4cf0f62d2e85d5c89c7d13ed84615fbf8da321fcd587fd882afcd10f8a744b",
+        "reason": "Ürün okumasının organizasyon kilidi davranışı, mevcut aynı organizasyonda eşzamanlı okuma testiyle karşılaştırılır."
       }
     },
     {
@@ -1653,8 +1656,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "bea4ea3b5f8172fba43c7bc11ae78eccb23e256fe9860716b17a2077e39ca224",
-        "reason": "Ortak public Worker kabulü bağlı onay assertion gövdelerini korur."
+        "fingerprint": "9eb5e795c6e5052e2fa3e060fa3f9cf8d5652993e23e986f9e43c76e7c839064",
+        "reason": "Organizasyon güvenlik ayarları değiştirilince MFA kararı aktif doğrulanmış rol bağına uygulanır. Native kabul gerçek oturumla ayar ve rol değişimini sınar."
       }
     },
     {
