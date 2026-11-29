@@ -45,6 +45,66 @@ async function paymentFixture(t){
  let raceEvent,racePeople,racePreparations,loserPreparation;
  return {
  event_preparation: async()=>{
+ await t.test('withdrawal closes one unpaid, partly paid or paid preparation into scoped credit',async()=>{
+  const otherCenter=(await mutate('center_create_v1',{name:'Withdrawal scope',timezone:'UTC'})).primary_id;
+  const orgB=(await must(platform,'organization_create_v1',{verified_account_id:account.id,name:'Separate withdrawal tenant',initial_plan_id:plan},key())).primary_id;
+  const centerB=(await must(owner,'center_create_v1',{org_id:orgB,name:'Separate center',timezone:'UTC'},key())).primary_id;
+  const ownerB=(await db.query('select owner_person_id from core.organizations where id=$1',[orgB])).rows[0].owner_person_id;
+  await must(owner,'center_manager_assign_v1',{org_id:orgB,center_id:centerB,person_id:ownerB},key());
+  const subB=await must(owner,'saas_payment_submit_v1',{org_id:orgB,amount_minor:'1000',currency:'TRY',reference:'Synthetic withdrawal tenant',occurred_at:new Date().toISOString()},key());
+  await must(platform,'saas_payment_verify_v1',{org_id:orgB,payment_id:subB.primary_id,accepted:true},key());
+  for(const paid of [0,300,1000]){
+   const e=await event(),p=await person(),pre=await prepare(e,p);
+   assert.equal(pre.seat_state,'not_reserved');assert.equal(pre.seat_confirmation_stage,'registration');
+   if(paid)await collect(p,pre.debt_id,paid);
+   const state=await get(pre.id);assert.equal(state.seat_state,'not_reserved');
+   const subject={operation:'student_deactivate_v1',selector:{operation:'student_deactivate_v1',key:{person_id:p,include_payment_blocker:true}}};
+   const before=await must(owner,'management_state_get_v1',scoped(subject));
+   assert.deepEqual(before.first_blocking_preparation,{preparation_id:pre.id,event_id:e,version:state.version});
+   const cmd={preparation_id:pre.id,expected_version:state.version,reason:'Student withdrew from this event'},k=key();
+   await fail('event_registration_cancel_v1',cmd,'NOT_FOUND',key(),outsider);
+   if(paid===0){
+    await fail('event_registration_cancel_v1',{...cmd,center_id:otherCenter},'FORBIDDEN');
+    await mutate('center_manager_assign_v1',{center_id:otherCenter,person_id:ownerPerson});
+   }
+   await fail('event_registration_cancel_v1',{...cmd,center_id:otherCenter},'NOT_FOUND');
+   await fail('event_registration_cancel_v1',{...cmd,org_id:orgB,center_id:centerB},'NOT_FOUND');
+   await fail('management_state_get_v1',{...subject,org_id:orgB,center_id:centerB},'NOT_FOUND');
+   await fail('event_registration_cancel_v1',{...cmd,expected_version:state.version+1},'VERSION_CONFLICT');
+   await fail('event_registration_cancel_v1',{...cmd,reason:' '},'VALIDATION_FAILED');
+   const withdrawn=await mutate('event_registration_cancel_v1',cmd,k);assert.equal(withdrawn.primary_id,pre.id);
+   assert.equal((await mutate('event_registration_cancel_v1',cmd,k)).replayed,true);
+   const after=await get(pre.id);assert.equal(after.state,'withdrawn');assert.equal(after.remaining_minor,'0');
+   assert.equal(after.credited_minor,String(paid));assert.equal(after.student_credit_available_minor,String(paid));assert.equal(after.seat_state,'not_reserved');
+   assert.equal((await must(owner,'management_state_get_v1',scoped(subject))).first_blocking_preparation,undefined);
+   assert.equal(await count("select count(*)::int n from core.cash_movements where org_id=$1 and person_id=$2 and kind<>'collection'",[org,p]),0);
+   assert.equal(await count("select count(*)::int n from core.student_credit_movements where person_id=$1 and (org_id<>$2 or center_id<>$3 or currency<>'TRY')",[p,org,center]),0);
+   await fail('collection_record_v1',{person_id:p,debt_ids:[pre.debt_id],amount_minor:'1',currency:'TRY',occurred_at:new Date().toISOString()},'INVALID_STATE_TRANSITION');
+  }
+ });
+ await t.test('collection and withdrawal agree on the committed amount when they race',async()=>{
+  const p=await person(),e=await event(),pre=await prepare(e,p);
+  const collectBody={person_id:p,debt_ids:[pre.debt_id],amount_minor:'300',currency:'TRY',occurred_at:new Date().toISOString()};
+  const cmd={preparation_id:pre.id,expected_version:pre.version,reason:'Synthetic withdrawal race'};
+  const [posted,closed]=await Promise.all([call(owner,'collection_record_v1',scoped(collectBody),key()),call(owner,'event_registration_cancel_v1',scoped(cmd),key())]);
+  assert.equal(closed.result.ok,true,JSON.stringify(closed.result));
+  if(!posted.result.ok)assert.equal(posted.result.error.code,'INVALID_STATE_TRANSITION');
+  const result=await get(pre.id);assert.equal(result.state,'withdrawn');assert.equal(result.remaining_minor,'0');
+  assert.equal(result.credited_minor,posted.result.ok?'300':'0');assert.equal(result.student_credit_available_minor,result.credited_minor);
+ });
+ await t.test('collection validates every selected debt before spending the first minor unit',async()=>{
+  const p=await person(),other=await person(),e=await event(),first=await prepare(e,p),foreign=await prepare(e,other);
+  const occurrence=new Date().toISOString(),body={person_id:p,debt_ids:[first.debt_id,foreign.debt_id],amount_minor:'1000',currency:'TRY',occurred_at:occurrence};
+  const before=await get(first.id);
+  await fail('collection_record_v1',body,'NOT_FOUND');
+  assert.equal((await get(first.id)).paid_minor,before.paid_minor);
+  assert.equal(await count('select count(*)::int n from core.cash_movements where org_id=$1 and person_id=$2',[org,p]),0);
+  const next=await prepare(await event(),p);
+  const selected={...body,debt_ids:[next.debt_id,first.debt_id],amount_minor:'1100'},k=key();
+  await mutate('collection_record_v1',selected,k);
+  assert.equal((await mutate('collection_record_v1',selected,k)).replayed,true);
+  assert.equal((await get(first.id)).paid_minor,'1000');assert.equal((await get(next.id)).paid_minor,'100');
+ });
  await t.test('preparation creates one scoped debt and no seat; same and different-key repeats reuse it',async()=>{
   const e=await event(),p=await person(),k=key(),a=await prepare(e,p,k),b=await prepare(e,p,k),c=await prepare(e,p);
   assert.equal(a.id,b.id);assert.equal(a.id,c.id);assert.equal(a.debt_id,c.debt_id);assert.equal(a.remaining_minor,'1000');
@@ -99,6 +159,8 @@ async function paymentFixture(t){
   assert.equal(await count('select count(*)::int n from core.event_registrations where org_id=$1 and event_id=$2',[org,raceEvent]),0);
   const keys=[key(),key()],rs=await Promise.all(racePeople.map((p,i)=>register(raceEvent,p,racePreparations[i].id,keys[i])));
   assert.equal(rs.filter(r=>r.outcome==='registered').length,1);assert.equal(rs.filter(r=>r.outcome==='capacity_closed').length,1);
+  const stateByPerson=await Promise.all(racePreparations.map(item=>get(item.id)));
+  for(const [i,response] of rs.entries())assert.equal(stateByPerson[i].seat_state,response.outcome==='registered'?'registered':'not_reserved');
   const loser=rs.findIndex(r=>r.outcome==='capacity_closed');loserPreparation=racePreparations[loser];
   const closed=rs[loser];assert.equal(closed.student_credit_added_minor,'1000');assert.equal(closed.remaining_removed_minor,'0');
   const state=await get(loserPreparation.id);assert.equal(state.state,'capacity_closed');assert.equal(state.registration_id,null);assert.equal(state.remaining_minor,'0');assert.equal(state.student_credit_available_minor,'1000');

@@ -1,5 +1,13 @@
 # Güncel kaynak ve kabul
 
+## İş kurallarının sadeleştirilmesi
+
+B01–B17 ve B20, `35d939c1d471ff93d16ceb1c4a5cfd5a8ad6f1c8` tabanından hazırlanan beş migration ile backend'e uygulandı. On sekiz maddenin hangi sırayla uygulanacağı ve aralarındaki bağımlılıklar [backend kuyruğunda](production-queue.md#iş-kurallarının-bağımlılık-sırası) yer alır.
+
+Yerel Supabase, 285 migration ile temiz kuruldu. Son kaynakta **193 farklı kabul testi** geçti. Ana koşuda 168 test geçti. Zaman aşımına uğrayan özel ders dosyasının 16 testi aynı süre sınırlarıyla tekrar çalıştırıldığında geçti. CRM ve deneme rezervasyonunun 9 testi de geçti. Başka organizasyon veya merkezden işlem, rol kaldırıldıktan sonra aynı komutun tekrarı ve eski sürümle toplu yazım reddedildi. İki öğrencinin ödediği son etkinlik koltuğunda tek kayıt ve tek alacak oluştu. Aynı dersin son yeri için deneme teklifi ile olağan rezervasyondan yalnızca biri sonuçlandı. [Etkinlik ödeme testleri](../tests/event-payment.test.mjs) · [Yetki testleri](../tests/permission-preparation-acceptance.mjs) · [Toplu yoklama testleri](../tests/starter-attendance-protection.test.mjs) · [Deneme rezervasyonu testleri](../tests/person-registry.test.mjs)
+
+Sözleşme, yönetişim ve geri yükleme testleri **489/489**, kalite aracının testleri **10/10** geçti. CI araçlarında **149/150** geçti. Linux `/proc` bellek kaydını bekleyen gözlemci testi aynı macOS ortamında başlangıç commit’inde de başarısız oldu. B06, B15 ve B17’nin önceki davranışı bekleyen yedi test satırı kalite incelemesinde açık.
+
 <a id="backend-yapisal-refaktor-kaniti"></a>
 ## Backend yapısal refaktör başlangıcı
 

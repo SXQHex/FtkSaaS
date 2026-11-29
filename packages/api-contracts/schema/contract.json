@@ -2766,6 +2766,10 @@
         },
         "manager_exception": {
           "$ref": "#/$defs/Bool"
+        },
+        "closed": {
+          "type": "boolean",
+          "description": "Publish equal endpoints with closed=true. Historical equal endpoints are closed."
         }
       },
       "required": [
@@ -3754,6 +3758,9 @@
         },
         "version": {
           "$ref": "#/$defs/PositiveInt"
+        },
+        "offer_duration_usable": {
+          "$ref": "#/$defs/Bool"
         }
       },
       "required": [
@@ -4428,6 +4435,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/AttendanceCorrectionRequest"
+          }
+        },
+        "missing_reservation_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FtkUuid"
           }
         }
       },
@@ -8609,6 +8622,27 @@
               ]
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "key": {
+                "const": "waitlist_offer_minutes"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "properties": {
+                  "value": {
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  }
+                }
+              }
+            }
+          }
         }
       ],
       "x-invariant": "If a lesson-affecting policy changes a scope with active confirmed reservations, matching reservation_impact_preview token and complete acknowledgment are mandatory. Empty affected scope may publish directly. Existing reservation cancellation policy snapshots remain immutable."
@@ -8881,6 +8915,27 @@
         },
         "enabled": {
           "$ref": "#/$defs/Bool"
+        },
+        "grants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "permission": {
+                "$ref": "#/$defs/Permission"
+              },
+              "enabled": {
+                "$ref": "#/$defs/Bool"
+              }
+            },
+            "required": [
+              "permission",
+              "enabled"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 51
         }
       },
       "required": [
@@ -8889,11 +8944,62 @@
         "org_id",
         "operation_key",
         "expected_version",
-        "person_id",
-        "permission",
-        "enabled"
+        "person_id"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "client_api_version": true,
+            "request_id": true,
+            "org_id": true,
+            "center_id": true,
+            "operation_key": true,
+            "expected_version": true,
+            "person_id": true,
+            "permission": true,
+            "enabled": true,
+            "grants": false
+          },
+          "required": [
+            "client_api_version",
+            "request_id",
+            "org_id",
+            "operation_key",
+            "expected_version",
+            "person_id",
+            "permission",
+            "enabled"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "client_api_version": true,
+            "request_id": true,
+            "org_id": true,
+            "center_id": true,
+            "operation_key": true,
+            "expected_version": true,
+            "person_id": true,
+            "permission": false,
+            "enabled": false,
+            "grants": true
+          },
+          "required": [
+            "client_api_version",
+            "request_id",
+            "org_id",
+            "operation_key",
+            "expected_version",
+            "person_id",
+            "grants"
+          ],
+          "additionalProperties": false
+        }
+      ]
     },
     "Success_permission_set": {
       "type": "object",
@@ -12145,6 +12251,17 @@
         },
         "result": {
           "$ref": "#/$defs/OrdinaryAttendanceResult"
+        },
+        "session_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AttendanceDraftRow"
+          },
+          "minItems": 1,
+          "maxItems": 200
         }
       },
       "required": [
@@ -12152,11 +12269,61 @@
         "request_id",
         "org_id",
         "operation_key",
-        "expected_version",
-        "reservation_id",
-        "result"
+        "expected_version"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "client_api_version": true,
+            "request_id": true,
+            "org_id": true,
+            "center_id": true,
+            "operation_key": true,
+            "expected_version": true,
+            "reservation_id": true,
+            "result": true,
+            "session_id": false,
+            "entries": false
+          },
+          "required": [
+            "client_api_version",
+            "request_id",
+            "org_id",
+            "operation_key",
+            "expected_version",
+            "reservation_id",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "client_api_version": true,
+            "request_id": true,
+            "org_id": true,
+            "center_id": true,
+            "operation_key": true,
+            "expected_version": true,
+            "reservation_id": false,
+            "result": false,
+            "session_id": true,
+            "entries": true
+          },
+          "required": [
+            "client_api_version",
+            "request_id",
+            "org_id",
+            "operation_key",
+            "expected_version",
+            "session_id",
+            "entries"
+          ],
+          "additionalProperties": false
+        }
+      ]
     },
     "Success_attendance_mark": {
       "type": "object",
@@ -12585,13 +12752,58 @@
       "required": [
         "client_api_version",
         "request_id",
-        "org_id",
-        "person_id",
-        "product_version_id",
-        "start_date",
-        "end_date"
+        "org_id"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "client_api_version": true,
+            "request_id": true,
+            "org_id": true,
+            "center_id": true,
+            "person_id": true,
+            "product_version_id": true,
+            "start_date": true,
+            "net_minor": true,
+            "end_date": true,
+            "document_purchase_id": true
+          },
+          "required": [
+            "client_api_version",
+            "request_id",
+            "org_id",
+            "person_id",
+            "product_version_id",
+            "start_date",
+            "end_date"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "client_api_version": true,
+            "request_id": true,
+            "org_id": true,
+            "center_id": true,
+            "person_id": false,
+            "product_version_id": false,
+            "start_date": false,
+            "net_minor": false,
+            "end_date": false,
+            "document_purchase_id": true
+          },
+          "required": [
+            "client_api_version",
+            "request_id",
+            "org_id",
+            "document_purchase_id"
+          ],
+          "additionalProperties": false
+        }
+      ]
     },
     "Success_sale_preview": {
       "type": "object",
@@ -17062,6 +17274,9 @@
         },
         "reason": {
           "$ref": "#/$defs/Text"
+        },
+        "preparation_id": {
+          "$ref": "#/$defs/FtkUuid"
         }
       },
       "required": [
@@ -17070,11 +17285,60 @@
         "org_id",
         "operation_key",
         "expected_version",
-        "registration_id",
         "reason"
       ],
       "additionalProperties": false,
-      "description": "Q-E03: planned start is the monetary cutoff, equality is post-start; no client time override. Existing prestart terms/package terms remain. Q-E02 center settlement unchanged."
+      "description": "Q-E03: planned start is the monetary cutoff, equality is post-start; no client time override. Existing prestart terms/package terms remain. Q-E02 center settlement unchanged. A center manager may withdraw a single prepared payment with a reason. The remaining debt closes and paid amounts become same-person, same-center credit in the original currency.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "client_api_version": true,
+            "request_id": true,
+            "org_id": true,
+            "center_id": true,
+            "operation_key": true,
+            "expected_version": true,
+            "registration_id": true,
+            "reason": true,
+            "preparation_id": false
+          },
+          "required": [
+            "client_api_version",
+            "request_id",
+            "org_id",
+            "operation_key",
+            "expected_version",
+            "reason",
+            "registration_id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "client_api_version": true,
+            "request_id": true,
+            "org_id": true,
+            "center_id": true,
+            "operation_key": true,
+            "expected_version": true,
+            "registration_id": false,
+            "reason": true,
+            "preparation_id": true
+          },
+          "required": [
+            "client_api_version",
+            "request_id",
+            "org_id",
+            "operation_key",
+            "expected_version",
+            "reason",
+            "preparation_id"
+          ],
+          "additionalProperties": false
+        }
+      ]
     },
     "Success_event_registration_cancel": {
       "type": "object",
@@ -27057,7 +27321,8 @@
         "prepared",
         "registered",
         "capacity_closed",
-        "event_cancelled"
+        "event_cancelled",
+        "withdrawn"
       ]
     },
     "Table_event_payment_preparations": {
@@ -27187,6 +27452,16 @@
               "type": "null"
             }
           ]
+        },
+        "seat_state": {
+          "enum": [
+            "not_reserved",
+            "registered"
+          ]
+        },
+        "seat_confirmation_stage": {
+          "const": "registration",
+          "description": "The seat becomes final at successful event registration."
         }
       },
       "required": [
@@ -40093,6 +40368,9 @@
           "properties": {
             "person_id": {
               "$ref": "#/$defs/FtkUuid"
+            },
+            "include_payment_blocker": {
+              "$ref": "#/$defs/Bool"
             }
           },
           "required": [
@@ -40603,6 +40881,9 @@
             },
             "lesson_request_id": {
               "$ref": "#/$defs/FtkUuid"
+            },
+            "requested_start": {
+              "$ref": "#/$defs/Instant"
             }
           },
           "required": [],
@@ -40641,6 +40922,54 @@
                 "not": {
                   "required": [
                     "catalog"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "requested_start"
+                ]
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "person_id"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "preferred_instructor_id"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "discipline_id"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "catalog"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "status"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "include_summary"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "lesson_request_id"
+                      ]
+                    }
                   ]
                 }
               }
@@ -44446,6 +44775,52 @@
         },
         "automation_queue_summary": {
           "$ref": "#/$defs/AutomationQueueSummary"
+        },
+        "window_assessment": {
+          "$ref": "#/$defs/LessonRequestWindowAssessment"
+        },
+        "suggested_resource_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "first_blocking_event_registration": {
+          "type": "object",
+          "properties": {
+            "registration_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "center_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "version": {
+              "$ref": "#/$defs/PositiveInt"
+            }
+          },
+          "required": [
+            "registration_id",
+            "center_id",
+            "version"
+          ],
+          "additionalProperties": false
+        },
+        "first_blocking_preparation": {
+          "type": "object",
+          "properties": {
+            "preparation_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "event_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "version": {
+              "$ref": "#/$defs/PositiveInt"
+            }
+          },
+          "required": [
+            "preparation_id",
+            "event_id",
+            "version"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -46194,6 +46569,9 @@
               "type": "null"
             }
           ]
+        },
+        "awaiting_offer_policy": {
+          "$ref": "#/$defs/Bool"
         }
       },
       "required": [
@@ -57874,6 +58252,26 @@
         },
         "sale": {
           "$ref": "#/$defs/SaleImpact"
+        },
+        "discount": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "permission_required",
+                "policy_required",
+                "no_discount",
+                "available"
+              ]
+            },
+            "minimum_net_minor": {
+              "$ref": "#/$defs/Money"
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -69302,6 +69700,99 @@
         "recipients"
       ],
       "additionalProperties": false
+    },
+    "LessonRequestWindowAssessment": {
+      "type": "object",
+      "properties": {
+        "requested_start": {
+          "$ref": "#/$defs/Instant"
+        },
+        "request_state": {
+          "enum": [
+            "open",
+            "closed",
+            "unconfigured"
+          ]
+        },
+        "booking_state": {
+          "enum": [
+            "open",
+            "opens_later",
+            "closed",
+            "unconfigured"
+          ]
+        },
+        "next_booking_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "requested_start",
+        "request_state",
+        "booking_state",
+        "next_booking_at"
+      ],
+      "additionalProperties": false
+    },
+    "AttendanceDraftRow": {
+      "type": "object",
+      "properties": {
+        "reservation_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "expected_version": {
+          "$ref": "#/$defs/PositiveInt"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OrdinaryAttendanceResult"
+            },
+            {
+              "const": "blocked"
+            }
+          ]
+        },
+        "reason": {
+          "$ref": "#/$defs/BlockReason"
+        }
+      },
+      "required": [
+        "reservation_id",
+        "expected_version",
+        "result"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "result": {
+                "const": "blocked"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reason"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "reason"
+              ]
+            }
+          }
+        }
+      ]
     }
   },
   "x-contract": {
@@ -85533,7 +86024,7 @@
           "VERSION_CONFLICT"
         ],
         "transaction_class": "preview",
-        "transaction_guarantee": "Idempotent technical validation job and receipt only; no person, rights, debt or cash mutation. Apply requires a live dependency-bound preview. CRM application mode uses explicit sorted selected_row_numbers and one fenced atomic selected batch; omitted kind retains existing student import behavior.",
+        "transaction_guarantee": "Idempotent technical validation job and receipt only; no person, rights, debt or cash mutation. Apply requires a live dependency-bound preview. CRM application mode uses a unique selected_row_numbers set canonicalized before receipt hashing and one fenced atomic selected batch; omitted kind retains existing student import behavior.",
         "transition": {
           "effect": "technical_preview_only",
           "from": [],
@@ -85670,7 +86161,7 @@
           "VERSION_CONFLICT"
         ],
         "transaction_class": "import",
-        "transaction_guarantee": "Atomic import_jobs.versioned_domain_change; audit + in-app outbox + receipt. External delivery never determines the domain commit. CRM application mode uses explicit sorted selected_row_numbers and one fenced atomic selected batch; omitted kind retains existing student import behavior.",
+        "transaction_guarantee": "Atomic import_jobs.versioned_domain_change; audit + in-app outbox + receipt. External delivery never determines the domain commit. CRM application mode uses a unique selected_row_numbers set canonicalized before receipt hashing and one fenced atomic selected batch; omitted kind retains existing student import behavior.",
         "transition": {
           "effect": "import_apply_append_or_explicit_update",
           "from": [],
@@ -118994,6 +119485,60 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/AttendanceView/properties/missing_reservation_ids/items",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_attendance_mark/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_event_registration_cancel/properties/preparation_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementStatePage/properties/suggested_resource_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementStatePage/properties/first_blocking_event_registration/properties/registration_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementStatePage/properties/first_blocking_event_registration/properties/center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementStatePage/properties/first_blocking_preparation/properties/preparation_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementStatePage/properties/first_blocking_preparation/properties/event_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/AttendanceDraftRow/properties/reservation_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -119504,7 +120049,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 280,
+      "migration_count": 285,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {

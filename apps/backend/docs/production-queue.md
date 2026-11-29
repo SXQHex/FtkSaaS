@@ -20,6 +20,19 @@ Teslim paketinde kullanıcının istediği genel backend belge tutarlılığı t
 
 Tamamlanmış bir S/P/B görevi sıra değişti diye yeniden açılmaz. Ortak kaynakta güvenlik veya veri tutarlılığı hatası bulunursa hangi plan testinde görüldüğüne bakılmadan düzeltilir ve etkilenen plan regresyonları çalışır. Starter veya Business testlerinin mevcut CI kapsamından çıkarılması bu sıralamanın sonucu değildir.
 
+### İş kurallarının bağımlılık sırası
+
+| Sıra | Bulgular | Bağımlılık ve sonuç |
+|---|---|---|
+| 1 | B01, B02, B11 | Talep ve rezervasyon pencerelerinin yürürlük hesabı, pozitif teklif süresi ve kilitli seanstaki ortak doluluk sayımı diğer rezervasyon kurallarının temelidir. |
+| 2 | B04, B17 | B04 kabul ve reddin pencere koşulunu ayırır. B17 geçerli süre yürürlüğe girince aynı sırayı uyandırır. Teklif üretilirken B11’deki kapasite sınırı uygulanır. |
+| 3 | B06, B08, B03 | CRM kümesi makbuzdan önce tek sıraya alınır. İzin kümesi tek kişi sürümüne bağlanır. Yoklama okuması eksik satırları ve kapanış saatini verir. Bu üç değişiklik birbirinden bağımsızdır. |
+| 4 | B12 | B03’te görülen eksik satırlar tek seansta açık sonuç ve satır sürümüyle topluca işaretlenebilir. Engelli sonuç ve kapanış kendi yetkilerini kullanır. |
+| 5 | B16 | Açık seçimle yapılan tahsilat ve eğitmen ödemesi, tutarı dağıtmadan önce seçilen tüm satırları doğrular ve kilitler. |
+| 6 | B09, B07, B10 | Rezervasyonda ortak etkin hak limiti kullanılır. Starter geçişi tek uygun kaynağı önerir. Satışta indirim sınırı ve engel nedeni mevcut yetkiden hesaplanır. |
+| 7 | B05, B14 | B05 özgün satın alma üzerinden satış önizlemesini ve indirim denetimini tekrar çalıştırır. B14 yetkili paket envanterindeki hak tahsisinden etkinlik engelini çıkarır ve ayrı iptal gerektirir. |
+| 8 | B15, B13, B20 | B15 ücretsiz pratikte paket geçerliliğini kullanır. B13 tek hazırlığı B16’daki ödeme yazımıyla tutarlı biçimde kapatır. B20 hazırlık ve ödeme okumasında koltuğun kesin kayıt aşamasını gösterir. |
+
 <a id="backend-yapisal-refaktor-sirasi"></a>
 ### Backend yapısal refaktör sırası
 

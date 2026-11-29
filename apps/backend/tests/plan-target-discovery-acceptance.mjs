@@ -42,6 +42,7 @@ test('XREQ027 owner discovers real downgrade versions and schedules only an expl
  const catalog=(resources,extra={})=>({operation:'subscription_downgrade_request_v1',selector:{operation:'subscription_downgrade_request_v1',key:{target_plan_id:starter,kept_center_id:center,expected_version:snapshot.subscription_version},resources,...extra}});
  const discoveryEffects=await effects();
  for(const [family,id] of [['rooms',room],['disciplines',discipline],['instructors',f.person]]){const page=await api('management_state_get_v1',catalog(family));assert.deepEqual(page.items.map(x=>x.retained_resource.id),[id]);assert.equal(page.items[0].versions[0].version,snapshot.subscription_version);assert.equal(page.items[0].current.values.resources,undefined);}
+ assert.equal((await api('management_state_get_v1',catalog('rooms'))).suggested_resource_id,room);
  const request=catalog('students'),first=await api('management_state_get_v1',{...request,page:{limit:1}});assert(first.next_cursor);
  const second=await api('management_state_get_v1',{...request,page:{limit:1,cursor:first.next_cursor}});assert.equal(second.items.length,1);assert.notEqual(first.items[0].retained_resource.id,second.items[0].retained_resource.id);
  const number=first.items[0].retained_resource.subscriber_number;assert(number);
@@ -55,6 +56,11 @@ test('XREQ027 owner discovers real downgrade versions and schedules only an expl
  await denied('NOT_FOUND','management_state_get_v1',{...request,selector:{...request.selector,key:{...request.selector.key,kept_center_id:key()}}});
  await denied('NOT_FOUND','management_state_get_v1',{...request,selector:{...request.selector,key:{...request.selector.key,target_plan_id:pro}}});
  assert.deepEqual(await effects(),discoveryEffects);
+ const extraRoom=key();
+ await db.query("insert into core.rooms(id,org_id,center_id,name,capacity,state) values($1,$2,$3,'Second eligible room',10,'active')",[extraRoom,org,center]);
+ const rooms=await api('management_state_get_v1',{...catalog('rooms'),page:{limit:1}});
+ assert.equal(rooms.items.length,1);assert(rooms.next_cursor);assert.equal(rooms.suggested_resource_id,undefined);
+
  await db.query("update core.center_relationships set state='inactive',version=version+1 where org_id=$1 and person_id=$2 and kind='student'",[org,students[2]]);
  await denied('VERSION_CONFLICT','management_state_get_v1',{...request,page:{limit:1,cursor:first.next_cursor}});
  const remaining=(await api('management_state_get_v1',request)).items;assert.equal(remaining.length,2);assert(!remaining.some(x=>x.retained_resource.id===students[2]));
