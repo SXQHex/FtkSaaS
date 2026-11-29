@@ -275,5 +275,6 @@
   "20261126235944_team_permission_matrix.sql": "48e39e12975fc187093e8af88da94bc86e9e09d6e9056eaab6e1d2cf70d9c0f6",
   "20261127005753_consolidate_p06_report_scope_reads.sql": "f3fb3002d70ba38e1f64b4bf9658f04ed9cdbc1b29bbe2f1b32900400a3a5838",
   "20261127131817_staff_role_revocation.sql": "49b2aed9e36a7077f96bf9ea0bc3727965931e828c8471e8bdba82e0458787c5",
-  "20261129001417_share_collection_report_facts.sql": "7314fa6c05dd4756820fd7417e737fe4319fc71354cd5549470c7c884204ddb5"
+  "20261129001417_share_collection_report_facts.sql": "7314fa6c05dd4756820fd7417e737fe4319fc71354cd5549470c7c884204ddb5",
+  "20261129005705_unify_linked_role_and_staff_permission_reads.sql": "a50014d85cd5649e604da9f1489ae73a34c82d49e7bfc9bbd125e116e5289e99"
 }

@@ -309,7 +309,8 @@
         "apps/backend/supabase/functions/deno-runtime.d.ts",
         "packages/api-contracts/src/validators.js",
         "packages/api-contracts/package.json",
-        "apps/backend/supabase/migrations/20261125133000_reduce_account_projection_reads.sql"
+        "apps/backend/supabase/migrations/20261125133000_reduce_account_projection_reads.sql",
+        "apps/backend/supabase/migrations/20261129005705_unify_linked_role_and_staff_permission_reads.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -321,8 +322,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "c510e75f9066238407ad52c6111a19ea4ee3f948497279f153bc083ddb3dafaa",
-        "reason": "Rapor test kapsamı aynı shard sahibi ve güncel içerik özetiyle eşleşir. Ortak sonuç, cursor ve yetki protokolü korunur."
+        "fingerprint": "526521f04a6b667c02472a125a2401a7616d53be4a470f4969d620224d1103e4",
+        "reason": "Aktif doğrulanmış rol bağı ve etkili Personel izni ortak SQL kaynaklarından okunur. Eksik veya kapalı override rol ve plan okumasına ihtiyaç duymadan reddedilir."
       }
     },
     {
@@ -538,7 +539,8 @@
         "apps/backend/database/team-permission-matrix.sql",
         "apps/backend/supabase/migrations/20261126235944_team_permission_matrix.sql",
         "apps/backend/database/staff-role-revocation.sql",
-        "apps/backend/supabase/migrations/20261127131817_staff_role_revocation.sql"
+        "apps/backend/supabase/migrations/20261127131817_staff_role_revocation.sql",
+        "apps/backend/supabase/migrations/20261129005705_unify_linked_role_and_staff_permission_reads.sql"
       ],
       "operations": [
         "organizations_list_v1",
@@ -566,8 +568,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "dfb216f318e5d6dca590e8b4bc86ddf494fd33bd8cc6ccc17dfd752658bc97f0",
-        "reason": "Personel önizlemesi güncel atama ve açık CRM işiyle sınırlı. Devir, rol kaldırma, audit hatasında rollback ve aynı anahtarlı tekrar native kaynak üzerinde doğrulandı."
+        "fingerprint": "0eb1b4f4b4d157eabba5386152656bc75a33f59dbf7219dcb3475c8586370769",
+        "reason": "Ekip matrisi ve tek kişi özeti aynı rol bağına ve izin kuralına dayanır. İptal edilmiş bağ, kapsam ve cursor retleri ile yazma sürümleri native testte karşılaştırılır."
       }
     },
     {
@@ -694,8 +696,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "ffd1bbff53839366c776b3be647fb0c43437e83b778a0e8e55870e312ced3e26",
-        "reason": "Merkez yetkisi takvim aralığında merkez başına çözülüyor. Atama, rezervasyon, etkinlik ve merkez yetkisi iptali aynı satır görünürlüğünü koruyor. Ortak native test dosyasına WF02 izin matrisi senaryosu eklendi. Bu akışın mevcut senaryoları korunuyor."
+        "fingerprint": "2f44f7514bd68634d62095f0a45c3be59f2d3716ddcd3b70b45f4ae919571b82",
+        "reason": "Seans ve takvim görünürlüğünü kapsayan native test dosyası, aynı doğrulanmış rol bağını kullanan WF02 matrisi ile birlikte çalışır."
       }
     },
     {
@@ -825,8 +827,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "c2b1484717a4ce5f5dc3052e2cefe9a8398a50cc4f0ab50cdc71a4868cd08ffe",
-        "reason": "Kişi detayında mevcut merkez yöneticisi kontrolü tekrar kullanılıyor. Ad ve iletişim alanı sahipliği canlı hesap ve bağlantı durumuna göre hesaplanıyor. Ortak native test dosyasına WF02 izin matrisi senaryosu eklendi. Bu akışın mevcut senaryoları korunuyor."
+        "fingerprint": "e959feacbdf9af351077474775562daee8a9b700fb103096cd45f63396fd27d0",
+        "reason": "Kişi ve öğrencilik görünürlüğünde hesap bağı ile operasyonel ilişki ayrıdır. Paylaşılan WF02 testinde rol bağlı hesabın geri alınması doğrulanır."
       }
     },
     {
@@ -1069,8 +1071,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "24faa1a2732c1bc33e364f36b3687689a5c580d4942c0b90dab376d3f045d960",
-        "reason": "Paylaşılan Auth test fixture varsayılan doğrulanmış e-posta ve mevcut satın alma akışını koruyor. Ortak native test dosyasına WF02 izin matrisi senaryosu eklendi. Bu akışın mevcut senaryoları korunuyor."
+        "fingerprint": "14cfb97c12d51beaa6645859bab425b8fad78c042c82dcaf3bdc7fac9a3441ef",
+        "reason": "Rezervasyon kapsamı testleri menü veya izin matrisi sonucuna göre yetki vermeden kendi Personel grant ve canlı merkez kontrollerini doğrular."
       }
     },
     {
@@ -1143,8 +1145,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "d4bc947f9821255f6e9e999ed1cd41d600654ab44b532a853a431b0b456db6d9",
-        "reason": "Yoklama projeksiyonu, seans sürümü ve izinli eğitmen okuması ortak native regresyonda doğrulandı. Ortak native test dosyasına WF02 izin matrisi senaryosu eklendi. Bu akışın mevcut senaryoları korunuyor."
+        "fingerprint": "fe1366a2d357add3d15d386a27cbeb643c407cf1a6b5459e02b504cddeb32dbb",
+        "reason": "Yoklama ve eğitmen okuma sınırları, WF02 rol bağı regresyonu ile aynı native test dosyasında sınanır."
       }
     },
     {
@@ -2210,8 +2212,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "905d8a54acedb9eadcbb55f21792e9dad1d27f2db2ffa9505da10410aa8adf31",
-        "reason": "Bekleme ve kaynak özeti ortak seans regresyonunda mevcut rol ve plan sınırlarıyla doğrulandı. Ortak native test dosyasına WF02 izin matrisi senaryosu eklendi. Bu akışın mevcut senaryoları korunuyor."
+        "fingerprint": "b1c80a9ecb50effbb61f4032c9685e293591f5a822b0d841dc2fcc3e37634745",
+        "reason": "Bekleme ve kaynak görünürlüğü ile WF02 doğrulanmış rol bağı aynı native test dosyasının mevcut kapsamındadır."
       }
     },
     {

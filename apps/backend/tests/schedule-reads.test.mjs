@@ -351,6 +351,24 @@ test('Schedule reads through real Auth -> Edge -> RPC',async t=>{
    permission:'request.write',override_exists:true,enabled:false,override_version:1,effective_staff_grant:false,writable:true,
   });
 
+  const staffSummaryRequest={...request,selector:{...request.selector,key:{person_id:staff.p,permission_summary:true}}};
+  const [{link_id,verified_at}]=await rows(
+   'select l.id link_id,l.verified_at from core.role_assignments a join core.account_links l on l.id=a.account_link_id where a.id=$1',
+   [staff.grant.primary_id]
+  );
+  await db.query("update core.account_links set state='revoked' where id=$1",[link_id]);
+  try{
+   const updated=await read(owner,{...request,page:{limit:200}});
+   assert(!updated.items.some(row=>row.entity.id===staff.p));
+   await fail(owner,op,staffSummaryRequest,'ACCOUNT_LINK_REQUIRED');
+   const [{granted}]=await rows("select private.staff_grant($1,$2,$3,'reservation.write') granted",[org,staff.p,c1]);
+   assert.equal(granted,false);
+  }finally{
+   await db.query("update core.account_links set state='active',verified_at=$2 where id=$1",[link_id,verified_at]);
+  }
+  const restored=(await read(owner,staffSummaryRequest)).items[0];
+  assert.deepEqual(restored.current.values.permission_overrides,summary.current.values.permission_overrides);
+
   const continuation={...request,page:{limit:1,cursor:first.next_cursor}};
   assert.deepEqual((await read(owner,{...request,center_id:c2})).items.map(row=>row.entity.id),[ownerPerson]);
   await fail(owner,op,{...continuation,center_id:c2},'VALIDATION_FAILED');

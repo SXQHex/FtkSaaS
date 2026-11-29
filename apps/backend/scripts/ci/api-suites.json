@@ -1279,7 +1279,7 @@
     },
     {
       "path": "apps/backend/tests/schedule-reads.test.mjs",
-      "sha256": "3f9748924f397cbe8e0c99257ea68b2448b7954cfbf3abac0a5fd7fe78049323",
+      "sha256": "253e3957af7cd4a75e31f7c21f45d5222536f8ad3533039a8d5c417d36022da8",
       "shared": [
         [
           6,
@@ -1292,7 +1292,7 @@
           "ranges": [
             [
               12,
-              559
+              577
             ]
           ]
         }
@@ -1324,7 +1324,7 @@
           "sha256": "711436cf2c71cef5abef536f5537b157cacc3f5b2e527cce0f542f4eaef3ec0f"
         },
         {
-          "line": 560,
+          "line": 578,
           "path": "apps/backend/tests/member-lesson-discovery-acceptance.mjs",
           "sha256": "2696ee36b0cdbfd66bf6ae363bd3638a4cbba2d7a7adff9d6a5ffc1e180817d0"
         }
