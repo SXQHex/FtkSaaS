@@ -66,6 +66,23 @@ test('W1-BE-30 native reports keep gross sales separate from collections and exp
  const allCollections=async breakdown=>(await api('report_get_v1',{report:'collection_breakdown',filters:{interval,center_ids:[center],breakdown},page:{limit:200}}));
  let productRows=await allCollections('product');assert.equal(productRows.totals[0].amount_minor,'210');assert.equal(productRows.totals[0].count,2);assert.equal((await allCollections('person')).totals[0].count,2);assert.equal(productRows.totals[0].amount_minor,(await allCollections('person')).totals[0].amount_minor);assert(productRows.rows.items.some(x=>x.product_version_id===product2&&x.amount_minor==='80'));assert(productRows.rows.items.some(x=>x.product_version_id===null&&x.amount_minor==='30'));
  const correction={amount_minor:'40',currency:'TRY',occurred_at:'2026-01-12T13:00:00Z',direction:'decrease'},change=await api('collection_correct_preview_v1',{cash_movement_id:cash2.primary_id,correction,reason:'Synthetic linked decrease'});assert.deepEqual(change.blockers,[]);await api('collection_correct_apply_v1',{preview:{id:change.id,token:change.token}});productRows=await allCollections('product');assert.equal(productRows.totals[0].amount_minor,'170');assert.equal(productRows.totals[0].amount_minor,(await allCollections('person')).totals[0].amount_minor);
+ const collectionQuery={
+  report:'collection_breakdown',
+  filters:{interval,center_ids:[center],breakdown:'product',person_ids:[person],currency:'TRY'}
+ };
+ const firstCollectionPage=await api('report_get_v1',{...collectionQuery,page:{limit:1}});
+ assert(firstCollectionPage.rows.next_cursor);
+ const secondCollectionPage=await api('report_get_v1',{
+  ...collectionQuery,page:{limit:1,cursor:firstCollectionPage.rows.next_cursor}
+ });
+ assert.deepEqual(firstCollectionPage.totals,[{group_key:'collections',currency:'TRY',count:2,amount_minor:'170'}]);
+ assert.deepEqual(secondCollectionPage.totals,firstCollectionPage.totals);
+ assert.deepEqual([...firstCollectionPage.rows.items,...secondCollectionPage.rows.items],productRows.rows.items.slice(0,2));
+ const noCollections=await api('report_get_v1',{
+  ...collectionQuery,filters:{...collectionQuery.filters,currency:'USD'},page:{limit:1}
+ });
+ assert.deepEqual(noCollections.rows.items,[]);
+ assert.deepEqual(noCollections.totals,[]);
 
  assert.equal((await api('import_directory_get_v1',{page:{}})).limits,null);await db.query('insert into private.p06_configuration values($1,2097152,5000,16777216)',[org]);
  const directory=await api('import_directory_get_v1',{page:{}});assert.deepEqual(directory.limits,{max_bytes:2097152,max_rows:5000});assert.equal(directory.items.length,0);
@@ -132,6 +149,22 @@ test('W1-BE-30/34 real private CSV worker exposes whole-file filters and only th
  const csvBuyer=(await api('person_create_v1',{display_name:'Synthetic CSV export buyer',contacts:[]})).primary_id;const csvProduct=(await api('product_publish_v1',{terms:{name:'=Synthetic, "CSV" package',kind:'credits',booking_mode:'flexible',credits:1,price_minor:'100',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'center_all_disciplines',center_id:center,discipline_id:null,usage_targets:['lesson']}]}})).primary_id;
  await db.query("insert into core.sales(id,org_id,center_id,person_id,product_version_id,net_minor,currency,valid_from,state,terms_hash,start_date,end_date,timezone,paid_days,created_at) values($1,$2,$3,$4,$5,100,'TRY','2026-01-01','active',$6,'2026-01-01','2026-02-01','UTC',31,'2026-01-12T10:00:00Z')",[key(),org,center,csvBuyer,csvProduct,'c'.repeat(64)]);
  const interval={starts_at:'2026-01-01T00:00:00Z',ends_at:'2027-01-01T00:00:00Z'};const exported=await api('report_export_start_v1',{report:'sales',filters:{interval,center_ids:[center],breakdown:'product'},format:'csv',columns:['group_key','product_name','currency','amount_minor']});await worker.drain();assert.equal((await api('job_status_get_v1',{job_id:exported.job_id})).state,'succeeded');const descriptor=await api('report_file_get_v1',{job_id:exported.job_id});assert(descriptor.file_id);const bytes=(await db.query('select body from private.p06_export_files where file_id=$1',[descriptor.file_id])).rows[0].body.toString();assert.equal(bytes,`group_key,product_name,currency,amount_minor\r\n"gross_sales:${csvProduct}","'=Synthetic, ""CSV"" package","TRY","100"\r\n`);
+ await api('student_activate_v1',{person_id:csvBuyer});
+ await api('collection_record_v1',{
+  person_id:csvBuyer,amount_minor:'25',currency:'TRY',occurred_at:'2026-01-12T12:00:00Z',
+  debt_ids:[],payment:{method:'cash'}
+ });
+ const collectionExport=await api('report_export_start_v1',{
+  report:'collection_breakdown',filters:{interval,center_ids:[center],breakdown:'person'},
+  format:'csv',columns:['group_key','currency','count','amount_minor']
+ });
+ await worker.drain();
+ assert.equal((await api('job_status_get_v1',{job_id:collectionExport.job_id})).state,'succeeded');
+ const collectionFile=await api('report_file_get_v1',{job_id:collectionExport.job_id});
+ const {rows:[{body:collectionCsv}]}=await db.query(
+  'select body from private.p06_export_files where file_id=$1',[collectionFile.file_id]
+ );
+ assert.equal(collectionCsv.toString(),'group_key,currency,count,amount_minor\r\n"collections","TRY","1","25"\r\n');
 });
 test('W1-BE-34 center audit keeps per-subject financial gates and tracking rechecks original account grants',async t=>{
  const {lifecycleFixture}=await import('./crm-lifecycle-fixture.mjs');const f=await lifecycleFixture(t),{db,org,center,api,person}=f;

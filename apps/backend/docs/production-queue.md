@@ -20,6 +20,14 @@ Teslim paketinde kullanıcının istediği genel backend belge tutarlılığı t
 
 Tamamlanmış bir S/P/B görevi sıra değişti diye yeniden açılmaz. Ortak kaynakta güvenlik veya veri tutarlılığı hatası bulunursa hangi plan testinde görüldüğüne bakılmadan düzeltilir ve etkilenen plan regresyonları çalışır. Starter veya Business testlerinin mevcut CI kapsamından çıkarılması bu sıralamanın sonucu değildir.
 
+<a id="backend-yapisal-refaktor-sirasi"></a>
+### Backend yapısal refaktör sırası
+
+1. [Refaktör kabulündeki](remaining-work.md#backend-yapisal-refaktor) tahsilat raporu dilimini izole PostgreSQL ve native akışta doğrula.
+2. Etkin yönlendiricinin çağrı haritasıyla WF02 kişi ve ekip okumalarını incele. Bu akıştaki küçük bir işlem ailesi üzerinden ortak oturum/yetki bağlamını ve domain sınırını doğrula. Ardından CRM ve ayar tüketicilerine geç.
+3. Ayrılan sınırları ders, rezervasyon, satış, haklar ve kalan finans/rapor akışlarında uygula. Yazma ve worker yollarında makbuz ve kilit sırasını mevcut eşzamanlılık testleriyle karşılaştır.
+4. Veri sahipliği doğrulanınca örtüşen kalıcı tablo ve projeksiyonları ele al. Eski ve yeni okuma yollarının eşitliği, saklama ve restore kabulü veri taşımasından önce doğrulanır.
+
 ### CRM paketinin kalan gerçek kabulleri
 
 Pro için [P05–P07](remaining-work.md#p05), [P10–P11](remaining-work.md#p10) ve ilgili bildirim/otomasyon akışlarının yürürlükteki backend kapsamı değerlendirilir. Mevcut kişi, başvuru, onay, lead ve finans kaynakları yeniden kurulmaz. Starter temel lead/not/takip aynı uygulamadaki dar yetki kapsamıdır; ayrı CRM motoru yapılmaz.
