@@ -39,8 +39,8 @@ Tamamlanmış bir S/P/B görevi sıra değişti diye yeniden açılmaz. Ortak ka
 
 [Kabul ölçütleri ve ilgili iş akışları](remaining-work.md#backend-yapisal-refaktor) her dilimin sonundaki karşılaştırmanın sahibidir.
 
-1. Silme işinde değişmeyen aşamanın tekrar makbuz üretmesini gider. Yerel PostgreSQL'de bekleme, yeni kanıt, tekrar ve geri almayı doğrula.
-2. Birleşen organizasyon ve merkez çözümünden devam ederek yönlendiriciyi iş alanlarına ayır. Önce CRM yönetim seçicilerinin ortak kaynağını güncel tabanda doğrula. Ardından ayar tüketicileri ve rezervasyon, yoklama, tahsilat kilitlerine geç.
+1. Silme işinde aynı aşamanın tekrar makbuz üretmesi giderildi. [Silme işinin kabulü](00-FtkSaaS-yeni-sohbet-devir.md#silme-makbuzu-kabulu).
+2. Yönlendiriciyi iş alanlarına ayır. CRM yönetim seçicileri development’a ulaştı. [Ayar okumalarının](00-FtkSaaS-yeni-sohbet-devir.md#ayar-okuma-kilitleri) kabulünü tamamladıktan sonra rezervasyon, yoklama ve tahsilat yazma kilitlerini bu sırayla daralt.
 3. Kişi listesi ve haftalık takvimden başlayarak finans dizini ve paket hak geçmişinde yetkili satırları JSON üretilmeden önce sayfala.
 4. Ortak tahsilat kaynağından devam ederek açık borç, eğitmen hakedişi ve kullanılabilir ders hakkının ekran, rapor ve CSV hesaplarını uzlaştır.
 5. Rapor kuyruğunun teknik durumunu tek kaynağa taşı. Geçişi bekleyen işler, erişim, saklama ve geri yükleme ile doğrula.

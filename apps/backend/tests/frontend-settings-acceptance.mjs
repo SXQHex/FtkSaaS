@@ -119,10 +119,127 @@ test('User settings concurrency, reset and history',async t=>{
 test('Tenant settings authority, privacy and notification delivery',async t=>{
  const fixture=await settingsFixture(t);
  const {platform,plan,owner,other,account,db,read,write,fail}=fixture;
+ async function beginRpc(client){
+  await client.query('begin');
+  await client.query('set local role service_role');
+  await client.query("set local request.jwt.claim.role='service_role'");
+  await client.query("set local lock_timeout='350ms'");
+ }
+
+ async function rpc(client,operation,actor,body,aux={}){
+  const request={client_api_version:1,request_id:key(),...body};
+  const {rows:[{result}]}=await client.query(
+   `select api_v1.${operation}($1,$2,$3,$4,$5) as result`,
+   [request,actor.id,actor.session_id,Array.from({length:32},key),{verified_aal:'aal1',...aux}],
+  );
+  return result;
+ }
+
  let trigger;
  try{
  const {org,center,person}=await settingsTenant(fixture);
  await publishSyntheticSharingNotices(owner,org);
+  await t.test('values, catalog and history can overlap in every settings scope',async t=>{
+   const reader=await resources(t).connect(context().env.DB_URL);
+   const scopes=[{scope:'user'},{scope:'organization',org_id:org},{scope:'center',org_id:org,center_id:center},{scope:'member',org_id:org},{scope:'platform'}];
+   const operations=['settings_get_v1','settings_catalog_get_v1','settings_history_get_v1'];
+   const blocked=[];
+   for(const q of scopes){
+    const actor=q.scope==='platform'?platform:owner;
+    for(const operation of operations){
+     try{
+      await beginRpc(db);
+      const first=await rpc(db,'settings_get_v1',actor,q);
+      assert.equal(first.ok,true,JSON.stringify(first));
+      await beginRpc(reader);
+      const second=await rpc(reader,operation,actor,q);
+      if(!second.ok)blocked.push([q.scope,operation,second.error.code]);
+     }finally{
+      await reader.query('rollback');
+      await db.query('rollback');
+     }
+    }
+   }
+   assert.deepEqual(blocked,[]);
+  });
+  await t.test('a settings read fences writes, reset previews and organization authority changes',async t=>{
+   const writer=await resources(t).connect(context().env.DB_URL);
+   const q={scope:'user'},token=key()+key(),operationKey=key();
+   const transfer={org_id:org,verified_account_id:(await must(other,'account_get_v1')).id,reason:'Synthetic ownership transfer',operation_key:key()};
+   try{
+    await beginRpc(db);
+    const readResult=await rpc(db,'settings_history_get_v1',owner,q);
+    assert.equal(readResult.ok,true,JSON.stringify(readResult));
+    await beginRpc(writer);
+    const update={...q,patch:{theme:'dark'},expected_version:0,operation_key:operationKey};
+    for(const [operation,body] of [['settings_update_v1',update],['settings_reset_preview_v1',{...q,fields:['theme']}]]){
+     const waiting=await rpc(writer,operation,owner,body,{token});
+     assert.equal(waiting.error?.code,'INTEGRITY_VIOLATION',operation);
+    }
+    await db.query('rollback');
+    const saved=await rpc(writer,'settings_update_v1',owner,update);
+    assert.equal(saved.data?.version,1,JSON.stringify(saved));
+    const replay=await rpc(writer,'settings_update_v1',owner,update);
+    assert.equal(replay.data?.replayed,true);
+    const preview=await rpc(writer,'settings_reset_preview_v1',owner,{...q,fields:['theme']},{token});
+    assert.equal(preview.data?.version,1,JSON.stringify(preview));
+    await writer.query('rollback');
+
+    await beginRpc(db);
+    const history=await rpc(db,'settings_history_get_v1',owner,{scope:'organization',org_id:org});
+    assert.equal(history.ok,true,JSON.stringify(history));
+    await assert.rejects(writer.query('select id from core.organizations where id=$1 for update nowait',[org]),{code:'55P03'});
+    await beginRpc(writer);
+    const deferred=await rpc(writer,'platform_owner_set_v1',platform,transfer);
+    assert.equal(deferred.error?.code,'INTEGRITY_VIOLATION');
+    await db.query('rollback');
+    const changed=await rpc(writer,'platform_owner_set_v1',platform,transfer);
+    assert.equal(changed.ok,true,JSON.stringify(changed));
+    await beginRpc(db);
+    const waiting=await rpc(db,'settings_history_get_v1',owner,{scope:'organization',org_id:org});
+    assert.equal(waiting.error?.code,'INTEGRITY_VIOLATION');
+    const denied=await rpc(writer,'settings_reset_preview_v1',owner,{scope:'organization',org_id:org,fields:['billing_name']},{token});
+    assert.equal(denied.error?.code,'FORBIDDEN');
+   }finally{
+    await writer.query('rollback');
+    await db.query('rollback');
+   }
+  });
+  await t.test('a missing sharing notice revision is published once through the member reader',async()=>{
+   const member={scope:'member',org_id:org};
+   try{
+    await db.query('begin');
+    const {rows:[{revision}]}=await db.query(`update private.frontend_settings
+     set sharing_notice_epochs=jsonb_set(sharing_notice_epochs,'{profile_visible}',to_jsonb((sharing_notice_epochs->>'profile_visible')::bigint+1))
+     where scope_key='organization:'||$1::uuid returning sharing_notice_epochs->>'profile_visible' as revision`,[org]);
+    const notices=()=>db.query(`select id from private.content_templates where org_id=$1 and code='notice.sharing.profile_visible'
+     and channel='document' and language='en' and state='published' and source_version=$2`,[org,revision]);
+    assert.equal((await notices()).rowCount,0);
+    await db.query('set local role service_role');
+    await db.query("set local request.jwt.claim.role='service_role'");
+    const first=await rpc(db,'settings_get_v1',owner,member);
+    assert.equal(first.ok,true,JSON.stringify(first));
+    const published=await notices();
+    assert.equal(published.rowCount,1);
+    const shown=first.data.sharing_notices.find(n=>n.field==='profile_visible');
+    assert.equal(shown.rendered_document_id,published.rows[0].id);
+    assert.equal(String(shown.notice_revision),revision);
+    const second=await rpc(db,'settings_get_v1',owner,member);
+    assert.deepEqual(second.data.sharing_notices,first.data.sharing_notices);
+    assert.deepEqual((await notices()).rows,published.rows);
+    const publication={org_id:org,scope_key:'organization:'+org,code:'notice.sharing.profile_visible',
+     channel:'document',language:'en',version:1,source_version:revision,content:shown.content};
+    const changed=await rpc(db,'content_catalog_save_v1',owner,{
+     ...publication,action:'publish',content:{...shown.content,text:'Different text at the same revision'},operation_key:key(),
+    });
+    assert.equal(changed.error?.code,'VERSION_CONFLICT');
+    const retired=await rpc(db,'content_catalog_save_v1',owner,{...publication,action:'retire',operation_key:key()});
+    assert.equal(retired.data?.primary_id,shown.rendered_document_id);
+    const afterRetirement=await rpc(db,'settings_get_v1',owner,member);
+    assert.equal(afterRetirement.data.sharing_notices.some(n=>n.field==='profile_visible'),false);
+    assert.deepEqual((await notices()).rows,published.rows);
+   }finally{await db.query('rollback');}
+  });
   await t.test('Owner-only field authority is rechecked before update and reset receipt replay',async()=>{
    const successor=await authUser('settings-successor'),successorAccount=await must(successor,'account_get_v1');
    await must(owner,'org_manager_assign_v1',{org_id:org,person_id:person},key());

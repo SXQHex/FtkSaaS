@@ -313,7 +313,8 @@
         "apps/backend/supabase/migrations/20261129005705_unify_linked_role_and_staff_permission_reads.sql",
         "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
-        "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql"
+        "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql",
+        "apps/backend/supabase/migrations/20261129161554_route_settings_reads.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -325,8 +326,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "fd70850071ac2d107f91ba467517e575b82a91c123f41739e92707498fd76ff2",
-        "reason": "CRM yönetim seçicisinin canlı yetkisi, iş kurallarının makbuzları ve onaylı yedi kalite kaydı ortak tabanda incelendi."
+        "fingerprint": "6c26fcccb227f918a090a38698139a2e1f5c1c3bd47baa876278d06e04b654d6",
+        "reason": "Güncel main üzerindeki işlem ön denetimleri, iç yetkilendirme ve makbuz tekrarından sonra aynı üç ayar okuması çalışır. İki dalın test ve migration kaynakları birlikte korundu."
       }
     },
     {
@@ -1663,7 +1664,8 @@
         "apps/backend/supabase/migrations/20261117014804_public_program_discovery.sql",
         "apps/backend/supabase/migrations/20261119170001_lazy_settings_projection.sql",
         "apps/backend/supabase/migrations/20261124012000_share_organization_read_locks.sql",
-        "apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql"
+        "apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql",
+        "apps/backend/supabase/migrations/20261129161554_route_settings_reads.sql"
       ],
       "operations": [
         "notification_preferences_set_v1",
@@ -1678,8 +1680,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "7f8402627f97c50bf527de1e53015f96c3a28873424bfb1417ca387108626bf4",
-        "reason": "Kapalı pencerelerin açık yayını, pozitif teklif süresi ve eksik ayarın bekleme listesinde görünmesi incelendi."
+        "fingerprint": "04a3f05ff98b6b6f768fc2e25436eb4ee0c74283d8a490d942d73688998097a9",
+        "reason": "Yeni rezervasyon ve ödeme kurallarıyla birlikte ayar kapsamı, ortak okuyucu, bildirim sürümü ve yetki devri kontrol edildi. Her iki dalın WF12 kaynakları ve test eşlemeleri korunuyor."
       }
     },
     {
