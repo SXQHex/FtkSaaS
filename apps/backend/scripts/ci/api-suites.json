@@ -390,7 +390,7 @@
         {
           "line": 421,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
-          "sha256": "452d63fa26f22c09bf2a57a66b81d0530aec011080279d777fdde8c159ab7e6a"
+          "sha256": "bdc40cec15020544b12448c4875e37d4f9512c772d8d48fac589094afd7f0d60"
         },
         {
           "line": 422,
@@ -636,7 +636,7 @@
         {
           "line": 5,
           "path": "apps/backend/tests/account-mfa-acceptance.mjs",
-          "sha256": "c5f7b86edd1699bfa5ba391b1412a863c1170f7fdc9e58c9cd602372a7329a4a"
+          "sha256": "886492fb63a7ef25951010c4139df2322ccf6fc3243c193aeb102bbc18d82922"
         },
         {
           "line": 6,
@@ -676,7 +676,7 @@
         {
           "line": 384,
           "path": "apps/backend/tests/student-status-filter-acceptance.mjs",
-          "sha256": "1abb047a34b6246d2b4cc8e587cd0ec59a562c901ef4eb11cd5734d6362f5c46"
+          "sha256": "1dc9545b0bf62e1ffb89c1fbea200afcdabef4ba5401cd3699c654dbb25def43"
         },
         {
           "line": 386,

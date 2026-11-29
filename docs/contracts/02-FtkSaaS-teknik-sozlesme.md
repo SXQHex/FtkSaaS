@@ -431,6 +431,12 @@ Asgari doğrulama konuları:
 
 Bu liste hedef kabul başlıklarıdır; maddelerin tamamı topluca passed veya hiç çalıştırılmadı sayılmaz. Gerçek vaka bazlı durum makine sözleşmesi/F01–F33’te, son kaynak CI’ı güncel devirde izlenir.
 
+### Organizasyon ve merkez kapsamı
+
+Ortak yönlendiricinin organizasyonlu işlem yolunda sunucu canlı oturumu denetler ve organizasyon satırını kilitler. Paylaşımlı kilit kullanan çağrılar birbirini beklemeden çalışabilir. Aynı organizasyonun güncelleme kilidini alan yazma ve yetki iptali bu okumalarla sıraya girer. Organizasyondaki kişi bağı ve güvenlik politikası kilit altında doğrulanır. MFA politikasındaki rol atamaları aktif ve doğrulanmış hesap bağı üzerinden, sahiplik ve aktif eğitmen/öğrenci ilişkileri kendi kaynaklarından denetlenir. [Organizasyon yetkisi SQL kaynağı](../../apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql).
+
+Merkez, işlemin sözleşmesine göre açık istek alanından, aynı organizasyondaki kaynak kayıttan veya önizlemeden çözülür. Ortak çözümleyici önizlemeyi organizasyona ve onu oluşturan hesaba bağlar. Kaynak kaydın merkezini zorunlu kılan işlemler, kaynak bulunmadığında veya belirtilen merkez kaynakla uyuşmadığında `NOT_FOUND` verir. Ders talebi, bekleme listesi ve CRM kendi kapsam kurallarını uygular. Merkez kapsamı çözüldükten sonra ilgili yetki ve plan koşulları sunucuda değerlendirilir. [Merkez kapsamı SQL kaynağı](../../apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql).
+
 ## Uygulama ve kabul kaynağı
 
 Karar, kaynak uygulaması, test ve ortam kabulü ayrıdır. Açık işler yalnız [backlog](../../apps/backend/docs/remaining-work.md), kaynak/CI/CD kabulü yalnız [güncel kabul](../../apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md), API ve migration envanteri üreticilerin çıktılarıdır. Eksik ticari/politika/provider değeri tahmin edilmez; gerekli konfigürasyon yokken ilgili işlem açılmaz.
