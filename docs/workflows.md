@@ -512,6 +512,8 @@ Sayfa dışı totals currency bazındadır: earned hakediş oluşturma, paid öd
 
 `earnings` aynı self okuyucuda aralıksız tüm dönem hakediş/seans satırlarını native earnings projeksiyonuyla döndürür; eski `earnings_list_v1` interval zorunluluğu korunur. Kök/düzeltme, basis, önceki satır, para birimi ve güncel paid/remaining alanları aynıdır; ay ay tarama yapılmaz. Bu görünümün cursor’u native hakediş oluşturma sırası ve hesap/kişi/merkez/view/interval bağındadır; canlı defter sayfalamasıdır, değişmez mali snapshot değildir. Başarı sonrası ilgili hesap görünümü yeniden okunur.
 
+**Ödeme düzeltmesinin merkezi.** `instructor_payment_correct_v1` çağrısında `payment_id` kök ödemeyi, `expected_version` güncel ödeme zincirini gösterir. `center_id` atlanırsa sunucu kök ödemenin merkezini kullanır. Açıkça gönderilen merkez kök ödemenin merkeziyle uyuşmazsa `NOT_FOUND` döner. Başarılı düzeltmeden sonra ödeme geçmişini yeniden oku.
+
 **Ödeme yöntemi:** Kullanıcının 16 Kasım kararıyla `instructor_payment_record_v1` ve `instructor_payment_correct_v1` isteğe bağlı `payment:ManualCollectionPayment` kabul eder: mevcut cash/bank_transfer/card_pos sözleşmesi ve banka/POS için gerçek reference zorunluluğu kullanılır. Eski istemci çağrıları korunur; atlanan yöntem bilinmiyor kalır. Düzeltmede açık yöntem verilmezse kök ödemenin yöntemi korunur; verilirse yalnız yeni değişmez düzeltme satırına yazılır. Tarihsel kayıtlar doldurulmaz. Self ve mevcut hakediş ödeme projeksiyonları yalnız method kodunu döndürür; reference dışarı açılmaz. Aynı operation_key farklı yöntemle yeniden gönderilmez; yeni ödeme/düzeltme sonrası bu okuyucu ve etkilenen earnings_list yeniden alınır.
 
 Pro/Business ücretli eğitmen görevlendirmesi içindir; Starter'da çağrılmaz.

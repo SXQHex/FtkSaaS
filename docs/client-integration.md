@@ -26,6 +26,8 @@ Anonim kayıt ön kontrolü `account_signup_check_v1` için [kayıt transport s�
 
 Owner olmak CM operasyon yetkisi vermez. Canlı native session/MFA, hesap/kişi bağı, org/merkez/disiplin, rol/izin/plan kapılarını backend uygular. Frontend menüsü yetki kanıtı değildir. Doğrulanmamış iletişim, pending_email/phone ve canonical doğrulanmış iletişim ayrı gösterilir. Native provider sonuçları ve dönen güncel oturum kullanılır; özel sahte completion yoktur.
 
+Merkez isteyen çağrıda güncel ve yetkili kaydın merkezini gönder. Merkez alanı isteğe bağlıysa kayıttan çözüm desteğini ilgili akıştan kontrol et. Merkez uyuşmazlığı nedeniyle `NOT_FOUND` alınırsa kaynak liste veya detayını aynı aktör ve organizasyon kapsamında yeniden oku. [Organizasyon ve merkez kapsamı](contracts/02-FtkSaaS-teknik-sozlesme.md#organizasyon-ve-merkez-kapsamı).
+
 Para borcu, öğrenci alacağı, kullanılabilir/ayrılmış hak ayrı gösterilir. Program zamanı gerçekleşme/yoklama kapanışı değildir. Kesin rezervasyon koruması yeni yetki/kapasite bypass’ı değildir. Finans iptal/ödeme/mahsup etkisi istemcide hesaplanmaz; preview/apply/status ve gerçek sürüm kullanılır.
 
 ## Akış seçimi
