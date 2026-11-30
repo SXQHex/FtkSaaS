@@ -111,6 +111,21 @@ Mevcut veriye yükseltme ve temiz 289 migration kurulumu, değişen yedi fonksiy
 
 Sözleşme, yönetişim ve geri yükleme kontrollerinde 489 test geçti. Kalite denetimi sıfır bulgu verdi. Supabase Advisor önceki iki uyarıyı bildirdi. macOS’ta CI araçlarının 150 testinden 149’u geçti. Linux bellek örneği bekleyen test aynı makinede temiz `ddef7099` kaynağından da aynı nedenle başarısız oldu.
 
+[#494](https://github.com/SXQHex/FtkSaaS/pull/494) ana dala `2e5d0c6ba49eba94e10434a9c353ff69b1924ee2` ile alındı. Son adayın tam Linux koşusu, ana dal kabulü ve backend development dağıtımı geçti. Development PostgreSQL kataloğunda `20261129210637` ve `private.create_session_reservation` doğrulandı. Aynı commit'in ayrı Cloudflare dağıtımında SPA derlemesi başarısız oldu. [Aday CI](https://github.com/SXQHex/FtkSaaS/actions/runs/46311680234), [main kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46331616132), [backend development](https://github.com/SXQHex/FtkSaaS/actions/runs/46331668074), [Cloudflare derlemesi](https://github.com/SXQHex/FtkSaaS/actions/runs/46331668136).
+
+<a id="rezervasyon-iptali-ve-yer-teklifleri"></a>
+### Rezervasyon iptali ve yer teklifleri
+
+İptal, sıra değişiklikleri, teklif kararı ve teklif çalışanı aynı seansın koltuklarını seans kilidi altında günceller. İki ayrı seansta aynı paketin son hakkı veya aynı eksi hak sınırı kullanılıyorsa bekleyiş hak üzerinde olur. İptal, güncel yetkiyi makbuzdan önce denetler ve rezervasyonda saklanan politika sürümüne göre hakkı iade eder veya tüketir. [Migration](../supabase/migrations/20261130010250_reservation_cancellation_and_seat_offers.sql), [rezervasyon akışı](../../../docs/workflows.md#wf06), [yer teklifleri](../../../docs/workflows.md#wf19).
+
+289 migration’lı tabanda farklı seanslarda ikinci iptal, sıraya giriş, sıradan çıkış, teklif reddi ve kabulü açık bir iptali bekleyerek 700 ms kilit sınırına ulaştı. İki bağımsız teklifin süre sonu ve iki çalışanın hazır iş üstlenmesi de birbirini bekledi. Çalışma süresi seansı beklerken dolan iş teklif üretti. İptal etmiş personel yetkisi kaldırıldıktan sonra aynı anahtarla başarılı makbuzunu alabildi. Yükseltilen adayda **30/30** bekleme ve teklif testi geçti. Son koltuk, son paket hakkı, eksi hak iadesi, kilit bekleyen işin yeniden üstlenilmesi, yetki kaybı ve geç hatada işlemin bütünüyle geri alınması iki bağımsız bağlantıyla sınandı. [Eşzamanlılık testleri](../tests/cancellation-offer-lock-acceptance.mjs).
+
+Aynı eski kayıtlar ve aynı anahtarlarla yapılan sekiz önce/sonra karşılaştırmasında API yanıtları ve ilgili kayıtlar eşleşti. Buna hak iadesi, eski sürüm, bulunamayan kayıt, yanlış merkez, mevcut teklifi kabul/ret, sıradan ayrılma ve yükseltmeden önce yazılmış iptal makbuzunun tekrarı dahildir. Tek sentetik iptalde 15 sıcak SQL ölçümünün medyanı 1,778 ms’den 1,698 ms’ye geldi. Paylaşılan tampon erişimi 349’dan 353’e çıktı. Bu ölçüm yerel veritabanı çağrısını kapsıyor.
+
+Mevcut veriye yükseltmede ve sıfırdan 290 migration kurulumunda dokuz fonksiyonun etkin tanımı, çalıştırma yetkileri ve güvenlik ayarları eşleşti. Temiz kurulumda rezervasyon, hak, merkezler arası hesaplaşma, belge, yoklama, kişi birleştirme ve DB kontrollerinde **218/218** test geçti. CI’ın çalıştıracağı son bekleme ve teklif grubunda **31/31** geçti. Çalışan, iptalin kesinleşmesini bekledikten sonra sıradaki öğrenciye tek teklif ve tek bildirim yazdı. Aynı işin tekrarı ikinci bir kayıt üretmedi.
+
+Sözleşme, yönetişim ve geri yükleme kontrollerinde **489/489**, kalite aracında **10/10** test geçti. Kalite denetimi sıfır bulgu verdi. Supabase Advisor önceki iki uyarı türünü bildirdi. CI araçlarında macOS üzerinde **149/150** test geçti. Linux `/proc` bellek örneğini arayan aynı test temiz `2e5d0c6b` kaynağında da aynı nedenle başarısız oldu. Tam Linux CI ve backend development teslimi adayın sonraki kontrolleridir.
+
 <a id="xreq-079-backend-adayi"></a>
 ## XREQ-079 — Personel rolü kaldırma adayı
 

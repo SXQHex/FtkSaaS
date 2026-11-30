@@ -40,7 +40,7 @@ Tamamlanmış bir S/P/B görevi sıra değişti diye yeniden açılmaz. Ortak ka
 [Kabul ölçütleri ve ilgili iş akışları](remaining-work.md#backend-yapisal-refaktor) her dilimin sonundaki karşılaştırmanın sahibidir.
 
 1. Silme işinde aynı aşamanın tekrar makbuz üretmesi giderildi. [Silme işinin kabulü](00-FtkSaaS-yeni-sohbet-devir.md#silme-makbuzu-kabulu).
-2. Yönlendiriciyi iş alanlarına ayır. CRM yönetim seçicileri ve [ayar okumaları](00-FtkSaaS-yeni-sohbet-devir.md#ayar-okuma-kilitleri) development’a ulaştı. [Rezervasyon oluşturma ve kapasite aşımı](00-FtkSaaS-yeni-sohbet-devir.md#rezervasyon-yazma-kilitleri) kabulünden sonra iptal ve yer teklifi yollarını incele. Ardından yoklama ve tahsilat yazma kilitleri gelir.
+2. Yönlendiriciyi iş alanlarına ayır. CRM yönetim seçicileri ve [ayar okumaları](00-FtkSaaS-yeni-sohbet-devir.md#ayar-okuma-kilitleri) development’a ulaştı. [Rezervasyon oluşturma ve kapasite aşımı](00-FtkSaaS-yeni-sohbet-devir.md#rezervasyon-yazma-kilitleri) da development’a ulaştı. [İptal ve yer teklifleri](00-FtkSaaS-yeni-sohbet-devir.md#rezervasyon-iptali-ve-yer-teklifleri) kabulünden sonra önce yoklama, ardından tahsilat yazma kilitleri gelir.
 3. Kişi listesi ve haftalık takvimden başlayarak finans dizini ve paket hak geçmişinde yetkili satırları JSON üretilmeden önce sayfala.
 4. Ortak tahsilat kaynağından devam ederek açık borç, eğitmen hakedişi ve kullanılabilir ders hakkının ekran, rapor ve CSV hesaplarını uzlaştır.
 5. Rapor kuyruğunun teknik durumunu tek kaynağa taşı. Geçişi bekleyen işler, erişim, saklama ve geri yükleme ile doğrula.

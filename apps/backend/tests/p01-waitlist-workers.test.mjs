@@ -3,6 +3,7 @@ import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
 import {tick} from '../scripts/p01-worker.mjs';import pg from 'pg';import {randomBytes} from 'node:crypto';import {execFile,spawn} from 'node:child_process';import {promisify} from 'node:util';
 import {createInterface} from 'node:readline';
+import {cancellationAndOffers} from './cancellation-offer-lock-acceptance.mjs';
 const execute=promisify(execFile);
 test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and cleanup',async t=>{
  const {platform,plan}=await fixturePlatform(),owner=await authUser('wait-owner'),foreign=await authUser('wait-foreign');
@@ -224,5 +225,6 @@ test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and c
   assert.equal((await rows("select booking_category from core.reservations where session_id=$1 and person_id=$2 and state='active'",[sid,first.p]))[0].booking_category,'male');
   const result=await call(owner,'reservation_create_v1',scope({session_id:sid,person_id:second.p,mode:'flexible',booking_category:'male'}),key());assert.equal(result.result.error.code,'CAPACITY_FULL');
  });
+ await t.test('cancellation and seat-offer transaction boundaries',t=>cancellationAndOffers(t,{db,org,center,owner,worker,workerUrl,session,person,join,view,drain,mut}));
  }finally{if(worker)await worker.end();await db.query('delete from private.p01_worker_scopes where db_role=$1',[role]);await db.query(`drop role if exists "${role}"`);await db.end();}
 });

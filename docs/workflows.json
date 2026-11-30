@@ -315,7 +315,8 @@
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql",
         "apps/backend/supabase/migrations/20261129161554_route_settings_reads.sql",
-        "apps/backend/supabase/migrations/20261129210637_reservation_domain_locks.sql"
+        "apps/backend/supabase/migrations/20261129210637_reservation_domain_locks.sql",
+        "apps/backend/supabase/migrations/20261130010250_reservation_cancellation_and_seat_offers.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -327,8 +328,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "401ea677a5641e60c3d4ab3a7894f12d292aeb79e86c04002cc669e408098494",
-        "reason": "İki rezervasyon komutunun ortak canlı yetki ve makbuz yolunu, organizasyon paylaşımlı kilidini ve CI test eşlemesini inceledim."
+        "fingerprint": "03fff88da7cbfd317d72160b77b3cfacd354fb1da8c126bfcfaa1532f7b7ff9e",
+        "reason": "İptalin yetkisi aynı anahtarlı makbuz tekrarından önce çözülür. Yeni migration ve ortak işlem protokolü incelendi."
       }
     },
     {
@@ -869,7 +870,8 @@
         "apps/backend/tests/member-self-discovery-unit.mjs",
         "apps/backend/tests/member-self-discovery-acceptance.mjs",
         "apps/backend/tests/student-status-filter-acceptance.mjs",
-        "apps/backend/tests/reservation-lock-acceptance.mjs"
+        "apps/backend/tests/reservation-lock-acceptance.mjs",
+        "apps/backend/tests/cancellation-offer-lock-acceptance.mjs"
       ],
       "sources": [
         "apps/backend/database/active-discipline-projection-wrappers.sql",
@@ -942,7 +944,8 @@
         "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql",
         "apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql",
         "apps/backend/supabase/migrations/20261129114434_event_payment_withdrawal.sql",
-        "apps/backend/supabase/migrations/20261129210637_reservation_domain_locks.sql"
+        "apps/backend/supabase/migrations/20261129210637_reservation_domain_locks.sql",
+        "apps/backend/supabase/migrations/20261130010250_reservation_cancellation_and_seat_offers.sql"
       ],
       "operations": [
         "products_list_v1",
@@ -974,8 +977,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "1d12e9e962ef24ff2cfa67a78c746ee51576de21916951127eb1ff70d5176452",
-        "reason": "Aynı satış hesabında iki merkezden yapılan rezervasyonun son hakkını ve başarısız işlemde tahsis ile hareketlerin geri alınmasını inceledim."
+        "fingerprint": "754b67a8b33eda33729105a0da6ba717d0b46ef098e03abb43db3397e0dbf630",
+        "reason": "İade ve tüketim satın alınan hak ile eksi hak üzerinden sınandı. Bir iptal ve teklif aynı yer için tek iade bırakır."
       }
     },
     {
@@ -1008,7 +1011,8 @@
         "apps/backend/tests/member-lesson-discovery-acceptance.mjs",
         "apps/backend/tests/ledger-inbox-automation-acceptance.mjs",
         "apps/backend/tests/cross-center-settlement.test.mjs",
-        "apps/backend/tests/reservation-lock-acceptance.mjs"
+        "apps/backend/tests/reservation-lock-acceptance.mjs",
+        "apps/backend/tests/cancellation-offer-lock-acceptance.mjs"
       ],
       "sources": [
         "apps/backend/database/active-discipline-projection-wrappers.sql",
@@ -1078,7 +1082,8 @@
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql",
         "apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql",
-        "apps/backend/supabase/migrations/20261129210637_reservation_domain_locks.sql"
+        "apps/backend/supabase/migrations/20261129210637_reservation_domain_locks.sql",
+        "apps/backend/supabase/migrations/20261130010250_reservation_cancellation_and_seat_offers.sql"
       ],
       "operations": [
         "lesson_request_create_v1",
@@ -1093,8 +1098,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "35178b71389fdcdb9c22119f91861888c67f76c5f0327e44e5ec82a1e82d8f2d",
-        "reason": "Seans doluluğunu, kapasite aşımı denetimini, yetki kaybında tekrarı ve kişi/merkez/disiplin eksi hak yarışını alan kodu ve kabul testleriyle karşılaştırdım."
+        "fingerprint": "de7c8afa84c9c64cbe621878159bf5f44a42cd4360397e86f017e4c3ad6617d2",
+        "reason": "Seansı bekleyen çalışan iptal kesinleşince bir teklif üretir. İptalin yetkisi, sürümü, politika sürümü ve hak iadesi incelendi."
       }
     },
     {
@@ -1685,8 +1690,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "04a3f05ff98b6b6f768fc2e25436eb4ee0c74283d8a490d942d73688998097a9",
-        "reason": "Yeni rezervasyon ve ödeme kurallarıyla birlikte ayar kapsamı, ortak okuyucu, bildirim sürümü ve yetki devri kontrol edildi. Her iki dalın WF12 kaynakları ve test eşlemeleri korunuyor."
+        "fingerprint": "a2bcb73f731195e9bab54af9f91e65b347a33eaca33c31a75c74dec719431a4e",
+        "reason": "Rezervasyon iptal politikasının yeni sürümü önceki rezervasyonu değiştirmiyor. Teklif süresi ve yetki kontrolleri korundu."
       }
     },
     {
@@ -2231,7 +2236,8 @@
         "apps/backend/tests/web1-review-unit.mjs",
         "apps/backend/tests/schedule-reads.test.mjs",
         "apps/backend/tests/member-self-discovery-unit.mjs",
-        "apps/backend/tests/member-self-discovery-acceptance.mjs"
+        "apps/backend/tests/member-self-discovery-acceptance.mjs",
+        "apps/backend/tests/cancellation-offer-lock-acceptance.mjs"
       ],
       "sources": [
         "apps/backend/database/p01-waitlist-workers-wrappers.sql",
@@ -2247,7 +2253,8 @@
         "apps/backend/database/member-self-discovery.sql",
         "apps/backend/supabase/migrations/20261116223700_member_self_discovery.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
-        "apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql"
+        "apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql",
+        "apps/backend/supabase/migrations/20261130010250_reservation_cancellation_and_seat_offers.sql"
       ],
       "operations": [
         "waitlist_join_v1",
@@ -2256,8 +2263,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "05686ddce68da30fb4cf56a5c24083c660adfeafdf5a58e7d826043a44f41794",
-        "reason": "FIFO kaydının yeni süreyle uyanması, açık teklifin reddi ve ortak kategori kapasitesi incelendi."
+        "fingerprint": "6e536ad0bbfbfe27a54378bc4175eb6ac3c4594ca048a06e5edbb7ebfc86b84f",
+        "reason": "Son yer, bekleme sırası, teklif kabulü ve süre sonu aynı seans altında yarıştı. İptal sonrası bir teklif ve bir bildirim kaydedildi."
       }
     },
     {
@@ -2291,7 +2298,8 @@
         "apps/backend/tests/native-erasure-restore-fixture.mjs",
         "apps/backend/tests/ops-pilot-unit.mjs",
         "apps/backend/tests/p07-crm-import-hold-fixture.mjs",
-        "apps/backend/tests/p07-crm-import-source-fixture.mjs"
+        "apps/backend/tests/p07-crm-import-source-fixture.mjs",
+        "apps/backend/tests/cancellation-offer-lock-acceptance.mjs"
       ],
       "sources": [
         "apps/backend/database/automation-results.sql",
@@ -2404,7 +2412,8 @@
         "apps/backend/supabase/migrations/20261125133100_skip_recent_idle_invitation_dispatch.sql",
         "apps/backend/supabase/migrations/20261129001417_share_collection_report_facts.sql",
         "apps/backend/supabase/migrations/20261129101449_record_privacy_stage_progress.sql",
-        "apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql"
+        "apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql",
+        "apps/backend/supabase/migrations/20261130010250_reservation_cancellation_and_seat_offers.sql"
       ],
       "operations": [
         "seat_offer_issue_v1",
@@ -2419,8 +2428,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "8e4ea94cf98159cde476c85712a462ffbb31c2a34e6300e97d72aeffdc7cb6f5",
-        "reason": "Yer teklifi işinin politika ve FIFO kontrolü ile silme worker’ının kira ve ilerleme makbuzu ayrı doğrulandı. Her iki worker için organizasyon kapsamı ve güvenli tekrar koşulları korundu."
+        "fingerprint": "82917a0185b3c3c70ee16140aaad2d6b94215f40c88462593e031fef2333d370",
+        "reason": "Gerçek kuyruk çağrısı süreyi seans bekleyişinden sonra denetler. Süre dolduğunda makbuz yazılmaması ve işin yeniden üstlenilmesi sınandı."
       }
     }
   ]

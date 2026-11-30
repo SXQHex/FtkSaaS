@@ -15,10 +15,10 @@ export async function tick(client,org,{limit=1}={}){
   let result;
   try{result=(await client.query('select private.p01_worker_execute($1,$2,$3) result',[operation,request,ids()])).rows[0].result;}
   catch(error){
-   // A center can close after claim. Keep that lease fenced for bounded reclaim,
-   // and let the loop serve other live centers. Revoked worker identity still stops.
-   if(error.code!=='P0001'||error.message!=='NOT_FOUND')throw error;
-   result={ok:false,error:{code:'NOT_FOUND',retryable:false}};
+   // Another transaction can hold the target past the lease deadline.
+   // The next claim rechecks the job and issues a fresh token.
+   if(error.code!=='P0001'||!['OPERATION_IN_PROGRESS','NOT_FOUND'].includes(error.message))throw error;
+   result={ok:false,error:{code:error.message,retryable:error.message==='OPERATION_IN_PROGRESS'}};
   }
   if(result.ok&&!validators['success_'+operation](result))throw Error('INVALID_WORKER_RESULT');
   results.push(result);
