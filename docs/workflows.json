@@ -318,7 +318,8 @@
         "apps/backend/supabase/migrations/20261129210637_reservation_domain_locks.sql",
         "apps/backend/supabase/migrations/20261130093115_reservation_cancellation_and_seat_offers.sql",
         "apps/backend/supabase/migrations/20261130093133_scope_attendance_writes_to_the_session.sql",
-        "apps/backend/supabase/migrations/20261130101909_route_collection_record.sql"
+        "apps/backend/supabase/migrations/20261130101909_route_collection_record.sql",
+        "apps/backend/supabase/migrations/20261130183024_page_authorized_management_directories.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -330,8 +331,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "10f72d277da3384be20196c05bb45a1eb5ad0944d5651f0b0edfedfa27ff74f9",
-        "reason": "Dört geçiş sözleşmeye eklendi. İki özel görünüm çağıranın yetkileriyle çalışıyor. Dört kabul dosyasının kaynak ve satır eşlemesi aynı CI test gruplarını kapsıyor."
+        "fingerprint": "215cada729255824caa0bd18800d67138a916214518a00c0a86e3739e11738ee",
+        "reason": "Denetim ve izleme listelerinin hesap, merkez, kaynak yetkisi, dışa aktarma ve önceki sayfa belirteçleri incelendi."
       }
     },
     {
@@ -835,7 +836,8 @@
         "apps/backend/supabase/migrations/20261130145554_index_invitation_token_and_delivery_job.sql",
         "apps/backend/supabase/migrations/20261130150248_group_scoped_debt_balances.sql",
         "apps/backend/supabase/migrations/20261130150929_remove_duplicate_business_indexes.sql",
-        "apps/backend/supabase/migrations/20261130164159_index_scheduling_resource_windows.sql"
+        "apps/backend/supabase/migrations/20261130164159_index_scheduling_resource_windows.sql",
+        "apps/backend/supabase/migrations/20261130184234_scope_finance_flows_and_carried_balances.sql"
       ],
       "operations": [
         "account_access_send_v1",
@@ -854,8 +856,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "e0a42d26d8c6bc499ddf0be392cfed42011bf046f18ba926e3108898ef0514a3",
-        "reason": "Birleştirilen iki eğitmen kaydında aktif kaynak zamanları aynı yarı açık aralık kuralıyla çakışma üretiyor."
+        "fingerprint": "db50162ebd7bb3b77fa3d6edb6fb57d72912b4c0911500643f4aaea9d426c1a3",
+        "reason": "Birleşmiş kişi ve merkez ilişkileri ile finans adı görünürlüğünün kişi dizini sözleşmesini koruduğu incelendi."
       }
     },
     {
@@ -1132,8 +1134,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "4e9e91f292ef01225a78412b10ee7400d6aa9d43326da5f9f1d8b6e58d391ff4",
-        "reason": "Merkez ve zorunlu organizasyon politikasının geçerli sürümü ayrı ayrı seçiliyor. Üye takvimi görünür seansları toplu okurken rezervasyon kilit altında güncel doluluğu denetliyor."
+        "fingerprint": "420a1a34d7fd41e3e01d7f7854c52eed867d0a1d8c4f9d36c3ab0845bede1216",
+        "reason": "Yer teklifi, özel ders ve katılımcı bildiriminde kaynak okumasının ve eylem izninin ayrı uygulandığı incelendi."
       }
     },
     {
@@ -1286,7 +1288,8 @@
         "apps/backend/database/collection-allocation.sql",
         "apps/backend/supabase/migrations/20261130115343_page_scoped_finance_facts.sql",
         "apps/backend/supabase/migrations/20261130150024_use_payer_members_collection_allocation.sql",
-        "apps/backend/supabase/migrations/20261130150248_group_scoped_debt_balances.sql"
+        "apps/backend/supabase/migrations/20261130150248_group_scoped_debt_balances.sql",
+        "apps/backend/supabase/migrations/20261130184234_scope_finance_flows_and_carried_balances.sql"
       ],
       "operations": [
         "finance_get_v1",
@@ -1300,8 +1303,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "7b952cec19b717d64d33f919c0ecbbc607d713ed1b60eecd0ae0e37fdef8ec85",
-        "reason": "Tahsilat ödeme kilidi altında kanonik kişinin üyelerini bir kez seçiyor. Borç ayarlamaları, tahsisler ve iade alacakları organizasyon, merkez ve borca göre ayrı toplanıyor. Dizin ve tekil bakiye aynı kaynağı kullanıyor."
+        "fingerprint": "7f0e927673a29adeecafc7d0fdfa21bf932b7521f214a26a0019eb524844b212",
+        "reason": "Dönem içi satış ve kasa ile devreden borç ve öğrenci kredisinin ayrı kapsamları ve para birimleri incelendi."
       }
     },
     {
@@ -1494,7 +1497,9 @@
         "apps/backend/supabase/migrations/20261129001417_share_collection_report_facts.sql",
         "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql",
         "apps/backend/supabase/migrations/20261130102249_scoped_import_erasure_evidence.sql",
-        "apps/backend/supabase/migrations/20261130115145_page_authorized_import_jobs.sql"
+        "apps/backend/supabase/migrations/20261130115145_page_authorized_import_jobs.sql",
+        "apps/backend/supabase/migrations/20261130183024_page_authorized_management_directories.sql",
+        "apps/backend/supabase/migrations/20261130185043_page_import_results_and_approved_rows.sql"
       ],
       "operations": [
         "report_get_v1",
@@ -1508,8 +1513,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "71c5d3f0b74dd9deb325ef14b47c89282f0d58bf86be8571926f743d576d9642",
-        "reason": "İçe aktarımın hesap ve merkez sahipliğini, ortak erişim ve ek CRM yetkisini, eski belirteçlerle devam etmeyi inceledim."
+        "fingerprint": "2f0177176d3437dc477ac60ae76537473dea66cd41b3cfb4faeb4e8e2706a61b",
+        "reason": "İçe aktarma satır sırası, bütün dosyadaki uyarılar, seçilen satırlar ve rapor işi görünürlüğü incelendi."
       }
     },
     {
@@ -1584,7 +1589,9 @@
         "apps/backend/database/catalog-status-read.sql",
         "apps/backend/supabase/migrations/20261119161031_catalog_status_read.sql",
         "apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql",
-        "apps/backend/supabase/migrations/20261130164339_index_effective_business_versions.sql"
+        "apps/backend/supabase/migrations/20261130164339_index_effective_business_versions.sql",
+        "apps/backend/supabase/migrations/20261130183024_page_authorized_management_directories.sql",
+        "apps/backend/supabase/migrations/20261130184525_scope_notification_work_to_recipient_page.sql"
       ],
       "operations": [
         "notifications_list_v1",
@@ -1601,8 +1608,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "ede90512846d344f96c92860ba5ee8641ecb4d1de58a3e7465e618c158b2ccbe",
-        "reason": "Belge sürümleri organizasyon, belge, yürürlük zamanı, oluşturma zamanı ve kimlik sırasıyla taranıyor. Kabulün sürümü ve dosya görünürlüğü mevcut kuralları izliyor."
+        "fingerprint": "ed9b79c685eac786bbc9f6735778a4d3697262e3b409d3e5a87dd76f688c83af",
+        "reason": "Belge geçmişi, alıcı ailesi, yerelleştirilmiş arama, okunma sayımı ve canlı kaynak izinleri incelendi."
       }
     },
     {
@@ -1884,7 +1891,8 @@
         "apps/backend/supabase/migrations/20261124152000_scoped_consumer_followup.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261129114432_scoped_payment_selection.sql",
-        "apps/backend/supabase/migrations/20261130102554_attendance_correction_dependencies.sql"
+        "apps/backend/supabase/migrations/20261130102554_attendance_correction_dependencies.sql",
+        "apps/backend/supabase/migrations/20261130183024_page_authorized_management_directories.sql"
       ],
       "operations": [
         "instructor_agreement_publish_v1",
@@ -1899,8 +1907,8 @@
         "instructor_finance_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "db59992d020ec0fd127218fd393850cc903d9398135c356b93ebc1284f592ab4",
-        "reason": "Hakediş ve ödeme tahsisi bağımlılıkları korunurken tanınmayan önizleme sürümü reddedilir."
+        "fingerprint": "3736bfad1bcafa050eebb141bb4f95fc922e9fc51cfdcea95554dd707b213591",
+        "reason": "Eğitmen finansı sayfasında tarihi kişi eşlemesi, düzeltmeler, yetki ve para birimi toplamları incelendi."
       }
     },
     {
@@ -2070,8 +2078,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "b34edee0edd31bd8795c4e27b20bef54324bc0852ef97ca6dbc57703c02a8a68",
-        "reason": "Deneme teklifinin bir kez kullanımı mevcut organizasyon ve teklif benzersiz indeksiyle korunuyor. Aynı anahtardaki ikinci normal indeks kaldırıldı."
+        "fingerprint": "3479f784eab7b0a8b63e18b2e248a46da2d9b83f13316d5efb25e137c604f8d1",
+        "reason": "CRM içe aktarma satırlarında merkez kapsamlı telefon ve e-posta eşleşmeleri ile onay ve kaynak kanıtı incelendi."
       }
     },
     {
@@ -2489,7 +2497,8 @@
         "apps/backend/supabase/migrations/20261130102249_scoped_import_erasure_evidence.sql",
         "apps/backend/supabase/migrations/20261130115047_reuse_locked_session_for_offers.sql",
         "apps/backend/supabase/migrations/20261130145554_index_invitation_token_and_delivery_job.sql",
-        "apps/backend/supabase/migrations/20261130150823_index_erasure_receipts_and_accounts.sql"
+        "apps/backend/supabase/migrations/20261130150823_index_erasure_receipts_and_accounts.sql",
+        "apps/backend/supabase/migrations/20261130185043_page_import_results_and_approved_rows.sql"
       ],
       "operations": [
         "seat_offer_issue_v1",
@@ -2504,8 +2513,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "3d7049cf67f751a31ff81bfa947a71a075b72861ec3dbff283fd8774b46041b2",
-        "reason": "Yer teklifi işçisi mevcut seans kilidinde geçerli teklifleri sayıyor. Teklifin son mikrosaniyesi ve farklı organizasyondan okuma gerçek testle sınandı."
+        "fingerprint": "35bb2ff57f3ad1c53e63e0cb3a9c0a1e04562a803855b63ac121d738fd0bf39f",
+        "reason": "İçe aktarma işçisinde satır kilidi, onaylı seçim, tekrar çağrı ve atlanan satır sayımı incelendi."
       }
     }
   ]

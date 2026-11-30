@@ -17,8 +17,44 @@ Sözleşme, yönetişim ve geri yükleme testleri **489/489**, kalite aracının
 
 PR #492’de `api-10` grubundaki test kapalı rezervasyon penceresini yayımlarken `closed: true` alanını atlıyordu. Test girdisi düzeltildikten sonra CI’ın seçtiği 13 birimde **75/75** test yerelde geçti. Web istemcisindeki dört komutun ve izin test verisinin tip uyarlaması frontend ekibinde açık. [Rezervasyon testi](../tests/availability-policies.test.mjs) · [Frontend uyarlama talebi](../../../docs/requests.md#xreq-078)
 
+<a id="tablo-performansi-ucuncu-dilim"></a>
+### Tablo performansı, yönetim listeleri, finans, bildirim ve içe aktarma
+
+8, 9, 11 ve 26 numaralı maddeler için dört migration hazırlandı. Kararlar satır ilişkileri, yetki kapsamları ve çağrıların kullandığı filtrelerden çıkarıldı. Aşağıdaki sayılar yerel PostgreSQL 17.11 üzerinde aynı sentetik satırların ve aynı aktörün önceki ve yeni sürümdeki karşılaştırmasıdır. Her SQL satırı iki ısınma çağrısından sonraki beş ölçümün medyanını ve son çağrının paylaşılan tampon erişimlerini gösterir. [İş sırası](production-queue.md#backend-yapisal-refaktor-sirasi) · [Karşılaştırılan ana dal](https://github.com/SXQHex/FtkSaaS/commit/14180c5e0db24ba45e104e084427879140a0fb58)
+
+| Sorgu | Eklenen veri | Medyan, önce → sonra (ms) | Tampon erişimi |
+|---|---|---:|---:|
+| Eğitmen ödemeleri, ilk satır | 180 ödeme | 6,824 → 1,130 | 985 → 78 |
+| Belge sürümleri, ilk satır | 180 sürüm | 3,882 → 3,418 | 350 → 329 |
+| Merkez denetimi, ilk satır | Aynı kaynağa ait 180 olay | 18,979 → 2,950 | 4.235 → 1.385 |
+| İş izleme, ilk satır | 60 tamamlanmış rapor işi | 8,188 → 7,878 | 1.445 → 1.445 |
+| Finans, tek günlük dönem | 6.000 satış, 6.000 nakit hareketi, 500 öğrenci | 5,053 → 1,950 | 2.115 → 1.760 |
+| Dönem hareketi olmayan tarihte finans | Aynı defterler | 4,379 → 0,692 | 1.912 → 1.555 |
+| İlk beş bildirim | 800 bildirim | 1.570,357 → 3,604 | 75.403 → 382 |
+| İlk beş okunmamış bildirim | Aynı kutu | 1.526,154 → 3,026 | 75.403 → 352 |
+| Kaynaklara göre iş durumu özeti | Aynı kutu | 1.546,923 → 60,744 | 75.403 → 1.801 |
+| Yerelleştirilmiş bildirim araması | Aynı kutu | 1.531,533 → 29,644 | 75.436 → 374 |
+| İlk on öğrenci sonuç satırı | 1.000 içe aktarma satırı | 164,630 → 2,061 | 45.150 → 1.047 |
+| Aynı sayfada iletişim ve uyarı ayrıntıları | Aynı dosya | 275,928 → 12,850 | 105.270 → 1.103 |
+| Kaynak anahtarıyla tek öğrenci sonucunu bulma | Aynı dosya | 1.034,357 → 1,887 | 45.210 → 102 |
+| İlk on CRM sonucu ve mükerrer kişi eşleşmeleri | 120 CRM satırı | 46,989 → 5,344 | 9.331 → 205 |
+
+Dört yönetim dizininde, finans, bildirim ve içe aktarma sayfalarında eski sürümün ürettiği belirteç aynı devam sayfasını verdi. Bildirimde arama ve durum sayımı alıcı ailesinin güncel erişebildiği kaynaktan yapılıyor. Yanıtın metni her alıcı ve şablon için, iş durumu her farklı kaynak için bir kez hazırlanıyor. Bir günlük nakit sorgusu 155’ten 4, satış sorgusu 196’dan 4 tampon erişimine indi. Tarih dışında kalan borç ve öğrenci kredisi ayrı para birimlerinde korundu. [Dizinler ve eski belirteçler](../tests/report-finance-tracking-acceptance.mjs) · [Alıcı ve kaynak yetkisi](../tests/ledger-inbox-automation-acceptance.mjs) · [Finans mutabakatı](../tests/sale-discount-acceptance.mjs)
+
+Her biri 500 aktif öğrencili ve 100 bildirimli 10 organizasyonun sahipleri aynı anda ilk on bildirimi istedi. Yerel Auth, Edge ve RPC üzerinden önce/sonra/sonra/önce sırasıyla sürüm başına 80 okuma yapıldı. Her kullanıcının kayıtları, güvenli metni, iş durumu ve devam konumu karşılaştırıldı. p50 **2.591 → 772 ms**, p95 **2.683 → 921 ms**, p99 **2.756 → 930 ms**, hız **3,81 → 12,56 istek/s** oldu. Bu kutu sayfası yerel p95 hedefini karşıladı. İstekler sırasında 100 ms arayla alınan 269 örnekte PostgreSQL kilidi bekleyen bağlantı görülmedi. Diğer işlemlerin ve hosted ortamın O10 ölçümleri açık. [O10 ölçüm koşulları](remaining-work.md#o10)
+
+5.000 satırlı işte onaylı 2.500 numarayı her kayıt için dizide aramak genel PostgreSQL planında 26,218 ms, numaraları küme olarak eşlemek 1,021 ms sürdü. Aynı eşleşmeyi ayrı bir ilişkiyle okumak 1,022 ms, ilişkiyi doldurmak ayrıca 1,622 ms aldı. Beş numaralık seçimde parametrelere özel planda dizi 0,007 ms, küme 0,332 ms sürdü. İşçi mevcut 25 satırlık küme boyutuna kadar diziyle, büyük seçimlerde toplu eşleşmeyle ilerliyor. Onaylanan numaralar işte bir kez saklanıyor. Gerçek işçide 35 satırdan seçilen 28’i uygulandı, kalan yedi satır atlananlar özetinde yer aldı. [Seçim, tekrar çalışma ve CRM eşleşme kapsamı](../tests/crm-import-acceptance.mjs)
+
+İki tarih indeksi eski merkez indekslerinin yerini aldı. Bildirimde ek indeks yalnız okunmamış satırları kapsıyor. Gerçek tablolara 500’er kayıt ekleyen işlemlerde ortadaki iki ölçümün ortalaması satışta **85,74 → 86,95 ms / 561.893 → 538.994 bayt WAL**, nakitte **61,76 → 59,67 ms / 528.516 → 510.873 bayt**, sekizde biri okunmamış bildirimlerde **6,66 → 6,99 ms / 375.052 → 322.142 bayt** oldu. Her sürümde bir ısınma ve dört ölçüm alındı. WAL miktarları bu yerel tablolardaki sayfa yerleşimini de içerir. [Finans indeksleri](../supabase/migrations/20261130184234_scope_finance_flows_and_carried_balances.sql) · [Okunmamış bildirim indeksi](../supabase/migrations/20261130184525_scope_notification_work_to_recipient_page.sql)
+
+Veri içeren 313 migration’lık kurulum 317’ye yükseltildi. Dört belge sürümü, yedi içe aktarma işi, 61 sonuç satırı, 104 işlem makbuzu, 29 kaynak kaydı ve 97 denetim olayının tamamının içeriği yükseltmenin iki yanında eşleşti. Önceki belge ve öğrenci içe aktarma belirteçleri yükseltmeden sonra aynı satırları açtı. 317 migration’lık temiz kurulumla karşılaştırmada 25 fonksiyonun tanım ve yetkisi, üç indeks, belge tipinin 13 alanı ve 237 tablonun satır güvenliği ayarları aynı çıktı. Veritabanı denetiminde hata çıkmadı. Önceden kayıtlı iki uyarı `core.centers.centers_read_api` ve `private.ops_run` için sürüyor. [Belge dizini](../tests/document-directory-acceptance.mjs) · [İçe aktarma yetkileri](../tests/crm-import-authority-acceptance.mjs)
+
+Temiz kurulumdaki ilgili uçtan uca ve veritabanı testleri **47/47**, finans defteri ve eğitmen hakediş testleri **34/34** geçti. Dokuz yeni yardımcı fonksiyonu ve belge tipini yalnız backend hizmet rolü kullanabiliyor. Sözleşme, yönetişim ve geri yükleme testleri **490/490**, kalite testleri **10/10** geçti. macOS’ta CI araçlarının **149/150** testi geçti. Kalan Linux bellek gözlemcisi testi, ana dalla aynı kaynakta da `PROC_UNAVAILABLE` verdi. Bu adayın Linux CI, ana dal ve development kabulü bekleniyor. [Veritabanı davranışları](../tests/database.test.mjs) · [CI gözlemcisi](../tests/ci-observer.test.mjs)
+
 <a id="tablo-performansi-ikinci-dilim"></a>
 ### Tablo performansı, kaynak çakışması, geçerli sürüm, doluluk ve kamu adresi
+
+Bu dört madde #502 ile ana dala alındı. On iki API test grubu, ana dal kabulü ve backend development dağıtımı geçti. [PR #502](https://github.com/SXQHex/FtkSaaS/pull/502) · [Aday CI](https://github.com/SXQHex/FtkSaaS/actions/runs/46471872333) · [Ana dal kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46482174437) · [Backend development](https://github.com/SXQHex/FtkSaaS/actions/runs/46482290212)
 
 Plandaki 2, 5, 10 ve 12 numaralı maddeler için yerel PostgreSQL 17.11'de aynı satırlar ve yetkilerle karşılaştırma yapıldı. Kaynak çakışması organizasyon genelinde, uygunluk kuralı merkezde aranıyor. Politika seçiminde her kapsamdan tarihte geçerli bir sürüm alınıyor ve zorunlu organizasyon politikası önceliğini koruyor. Takvim ve etkinlik dizini yalnız sayfaya giren kayıtların doluluğunu topluyor. Normal yayın organizasyon kimliğini kullanıyor. Özel adres talebi mevcut benzersiz sahiplik kaydında çözülüyor. [İş sırası](production-queue.md#backend-yapisal-refaktor-sirasi) · [Karşılaştırılan ana dal](https://github.com/SXQHex/FtkSaaS/commit/1d32c1381b1b159a51ce9c2fabc01fa5c32be899)
 

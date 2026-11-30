@@ -311,5 +311,9 @@
   "20261130164159_index_scheduling_resource_windows.sql": "488608967e9d04858c2b17883dc4b0e3da8276a74cfc83a49d65434437f46571",
   "20261130164339_index_effective_business_versions.sql": "cb3ce901dcf97789499b71ba46425001815dd0a41afbcc26f4c70327186e877f",
   "20261130164729_batch_visible_session_and_event_occupancy.sql": "16440390a4dc0a3dd20e9c3f2f2ce76063198aba38be302567c598d4aeb6058e",
-  "20261130165454_unify_public_address_lookups.sql": "85be02d5003c1e96d114d699fade57b0f8265de2c4c04947a208814a561155f7"
+  "20261130165454_unify_public_address_lookups.sql": "85be02d5003c1e96d114d699fade57b0f8265de2c4c04947a208814a561155f7",
+  "20261130183024_page_authorized_management_directories.sql": "15d3f1cb071c28d8ea3b13485f4a9f8b54086034c8763509bca7dea03294c2ff",
+  "20261130184234_scope_finance_flows_and_carried_balances.sql": "1d3f75d11b00db2d89a6a4032fe449c22b4b8b42b0ed46e483872f2c4406d5f6",
+  "20261130184525_scope_notification_work_to_recipient_page.sql": "49f02920c33b619e859c56bb19efdc065de494f637e67c532b3192d3140064c8",
+  "20261130185043_page_import_results_and_approved_rows.sql": "c4188e25f9acaacbe26dc885e61251af60f4ba2172b66b55548f594e583bf007"
 }
