@@ -251,6 +251,8 @@ Canlı original writer preflight/abonelik/plan/CM ve kaynak satışın org/merke
 
 ## WF06
 
+`reservation_create_v1` ve `reservation_capacity_override_v1` aynı seanstaki doluluğu işlem içinde yeniden sayar. Farklı merkezlerde aynı paketin son hakkını isteyen iki rezervasyon, paket hesabındaki güncel bakiyeyi sırayla görür. Satıştan hak ayrılamazsa geçerli eksi hak politikası uygulanır. Birleşmiş kişi kayıtları aynı merkez ve disiplindeki eksi limiti paylaşır. Yetkili kapasite aşımında denetim kaydı, o sıradaki doluluğu ve aşılan sınırı gösterir. Başarılı rezervasyonun tekrarı için aynı işlem anahtarı kullanılır.
+
 Özel ders talebini açmadan önce `lesson_request_create_v1` yönetim seçicisinde `requested_start` verilerek talebin şu anda açık olup olmadığı ve planlanan saat için ilk olağan rezervasyon anı okunabilir. Hesap, merkezin ve zorunlu organizasyon ayarlarının gelecekte yürürlüğe girecek sürümlerini de kapsar. Açılış anı dahildir, kapanış anı hariçtir. Eşit uçlarla yeni bir pencere yayımlanırken `closed: true` seçilir. Önceden eşit uçlarla kaydedilmiş pencereler kapalıdır. Rezervasyon ve katılım hesabı, aynı kişi, merkez ve disiplinin etkin negatif limitini kullanır.
 
 `reservation_list_v1(reservation_id,page)` mevcut seans ve kişi kapsamını kesin rezervasyon kimliğiyle kesiştirir. Okuma yetkisi varsa yanıt tek rezervasyonu ve ona bağlı `session_id` değerini içerir. Özel ders onay yanıtı kaybolduğunda aynı anahtarla `operation_status_get_v1`, kesin talep ayrıntısındaki `reservation_id`, kesin rezervasyon ve `session_get_v1` sırasıyla taze sonuç okunabilir. `include_person_display_names:true` yalnız izinli roster satırlarında bağımsız kişi okuyucusunun canonical adını ekler. İki seçenek de cursor kapsamına dahildir.
