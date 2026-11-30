@@ -156,10 +156,6 @@ $old$,
 $new$$new$);
 
 select pg_temp.patch_offer_routine('private.p01_worker_execute(text,jsonb,uuid[])',
-$old$   select (select count(*) from core.reservations where org_id=org and session_id=s.id and state='active')+(select count(*) from core.seat_offers where org_id=org and session_id=s.id and state='active' and expires_at>clock_timestamp())+private.p04_trial_places(org,s.id) into places;$old$,
-$new$   places:=private.capacity_holds(org,s.id);$new$);
-
-select pg_temp.patch_offer_routine('private.p01_worker_execute(text,jsonb,uuid[])',
 $old$    insert into core.seat_offers(id,org_id,center_id,entry_id,session_id,person_id,expires_at,state) values(entity_id,org,s.center_id,w.id,s.id,w.person_id,close_at,'active');
     update core.seat_offers set booking_category=w.booking_category where org_id=org and id=entity_id;
 $old$,

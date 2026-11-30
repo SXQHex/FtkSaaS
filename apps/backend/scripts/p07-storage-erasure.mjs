@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {setTimeout as delay} from 'node:timers/promises';
 import {parseImportCsv} from '../supabase/functions/backend-v1/import-file.ts';
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -57,12 +58,26 @@ function storageOrigin(apiUrl,serviceKey){
  return origin.origin;
 }
 
+export async function prepareStorageErasure(db,request,fileId){
+ // Each attempt starts a new database command and rechecks the lease, holds and source.
+ const backoffMs=[50,100,200,400,800];
+ for(let attempt=0;;attempt++){
+  try{
+   const {rows}=await db.query('select private.p07_storage_erasure_prepare($1,$2) result',[request,fileId]);
+   return rows[0].result;
+  }catch(error){
+   if(error.code!=='55P03' || attempt>=backoffMs.length)throw error;
+   await delay(backoffMs[attempt]);
+  }
+ }
+}
+
 export async function eraseExpiredImportObject({db,attestor,request,fileId,apiUrl,serviceKey,fetcher=fetch}){
  const origin=storageOrigin(apiUrl,serviceKey);
  if(typeof fileId!=='string'||!uuid.test(fileId))throw Error('INVALID_STORAGE_FILE');
  if(typeof attestor?.query!=='function'||attestor===db)throw Error('STORAGE_ATTESTOR_REQUIRED');
  const args=[request,fileId];
- const prepared=(await db.query('select private.p07_storage_erasure_prepare($1,$2) result',args)).rows[0].result;
+ const prepared=await prepareStorageErasure(db,request,fileId);
  if(['unbound','held','absent','unconfirmed','completed'].includes(prepared?.state))return{state:prepared.state};
  const linked=prepared?.linked_import_attestation===true&&prepared.bucket_id==='ftksaas-imports';
  const crmMapping=linked?prepared.crm_import_mapping:undefined;

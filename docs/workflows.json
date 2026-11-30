@@ -316,8 +316,8 @@
         "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql",
         "apps/backend/supabase/migrations/20261129161554_route_settings_reads.sql",
         "apps/backend/supabase/migrations/20261129210637_reservation_domain_locks.sql",
-        "apps/backend/supabase/migrations/20261130010250_reservation_cancellation_and_seat_offers.sql",
-        "apps/backend/supabase/migrations/20261130013730_scope_attendance_writes_to_the_session.sql"
+        "apps/backend/supabase/migrations/20261130093115_reservation_cancellation_and_seat_offers.sql",
+        "apps/backend/supabase/migrations/20261130093133_scope_attendance_writes_to_the_session.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -329,8 +329,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "422376d60e7b461b1c71d6647ae2e67dc6826d73be2ad1b2aefdddfc9a7b2de4",
-        "reason": "Yoklama komutları canlı rol ve işlem makbuzunu ortak yönlendiricide koruyor. Altı seans işleminin yetki kilidi ve migration kaydı incelendi."
+        "fingerprint": "cd37d3a2ddcd892a7b61c29a5fcf565f79cdaef8f24d59fdefc0f9165768dea2",
+        "reason": "API yanıtları ve tekrar anahtarı korunuyor. İptal ve yoklama, ana daldaki ortak doluluk ve toplu kayıt üzerine kuruluyor."
       }
     },
     {
@@ -685,7 +685,8 @@
         "apps/backend/supabase/migrations/20261125124800_calendar_read_projections.sql",
         "apps/backend/supabase/migrations/20261126151242_reuse_person_detail_scope_and_family.sql",
         "apps/backend/supabase/migrations/20261126230221_reuse_calendar_center_scope.sql",
-        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql"
+        "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
+        "apps/backend/supabase/migrations/20261130012850_shared_session_occupancy_and_attendance.sql"
       ],
       "operations": [
         "availability_save_v1",
@@ -708,8 +709,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "e323a01efa1984e97a7f97502d03d593bbce56a3ab9e6959ffaa7686b73e2759",
-        "reason": "Gerçek başlangıç, seans ve kaynak uygunluğu ile yoklama sürümünün birlikte ilerlemesi incelendi. Ortak test kaynağı bu akışı çalıştırıyor."
+        "fingerprint": "7156e8765a18d260b87686e7e8e261d2bb10388a656c37dd717cf471365b8a30",
+        "reason": "Fiilî başlangıç ile kapanışın seans kilidi ve ortak doluluk kaynağı, ana dalın seans kabulüyle birlikte incelendi."
       }
     },
     {
@@ -948,8 +949,8 @@
         "apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql",
         "apps/backend/supabase/migrations/20261129114434_event_payment_withdrawal.sql",
         "apps/backend/supabase/migrations/20261129210637_reservation_domain_locks.sql",
-        "apps/backend/supabase/migrations/20261130010250_reservation_cancellation_and_seat_offers.sql",
-        "apps/backend/supabase/migrations/20261130013730_scope_attendance_writes_to_the_session.sql"
+        "apps/backend/supabase/migrations/20261130093115_reservation_cancellation_and_seat_offers.sql",
+        "apps/backend/supabase/migrations/20261130093133_scope_attendance_writes_to_the_session.sql"
       ],
       "operations": [
         "products_list_v1",
@@ -981,8 +982,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "842521d3f06987643a8225c1635a82729eef5ae1e11885a8dee18761c01685d6",
-        "reason": "Kapanış paket hesaplarını rezervasyon sırasıyla kilitler. Nihai hak hareketleri, iade ve eksi hak yarışları gerçek bağlantılarla incelendi."
+        "fingerprint": "4824e813f59ba174bb0be85eef47a6a76ad97a3598efc325aaf8196ee99c4609",
+        "reason": "İptal ve kapanış paketleri aynı sırayla kilitliyor. Rezervasyon ve tutulan hak hareketlerine ait testler iki dalda korunuyor."
       }
     },
     {
@@ -1089,8 +1090,9 @@
         "apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql",
         "apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql",
         "apps/backend/supabase/migrations/20261129210637_reservation_domain_locks.sql",
-        "apps/backend/supabase/migrations/20261130010250_reservation_cancellation_and_seat_offers.sql",
-        "apps/backend/supabase/migrations/20261130013730_scope_attendance_writes_to_the_session.sql"
+        "apps/backend/supabase/migrations/20261130012850_shared_session_occupancy_and_attendance.sql",
+        "apps/backend/supabase/migrations/20261130093115_reservation_cancellation_and_seat_offers.sql",
+        "apps/backend/supabase/migrations/20261130093133_scope_attendance_writes_to_the_session.sql"
       ],
       "operations": [
         "lesson_request_create_v1",
@@ -1105,8 +1107,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "3248855d1699a7a33b4424a6a454b3631e53b13b39581255abf5e80e91e5e9aa",
-        "reason": "Rezervasyonun eksi hak anahtarı yoklama taslağı ve kapanışla ortak. Son hakkın iadesi ve eşzamanlı yeni rezervasyon sınandı."
+        "fingerprint": "ed061d292cd9c009900968b8c3cea5ede76704ca65edcab189f1832c200e7115",
+        "reason": "Seansın son yeri, çalışan süresi ve eksi hak iadesi ortak doluluk sorgusuyla birlikte doğrulanıyor."
       }
     },
     {
@@ -1170,7 +1172,8 @@
         "apps/backend/supabase/migrations/20261118214300_attendance_window_requests.sql",
         "apps/backend/supabase/migrations/20261124152000_scoped_consumer_followup.sql",
         "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql",
-        "apps/backend/supabase/migrations/20261130013730_scope_attendance_writes_to_the_session.sql"
+        "apps/backend/supabase/migrations/20261130012850_shared_session_occupancy_and_attendance.sql",
+        "apps/backend/supabase/migrations/20261130093133_scope_attendance_writes_to_the_session.sql"
       ],
       "operations": [
         "attendance_get_v1",
@@ -1183,8 +1186,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "c8cbaaf16c999eed0d842de5b95cfac7ca7c819801c7f99cc385fd6cf9b3e410",
-        "reason": "Tekli ve toplu taslak aynı seans altında, güncel yetki ve öğrenci sürümüyle yazılır. Kapanış, düzeltme talebi, okuma ve makbuz yarışı incelendi."
+        "fingerprint": "34ba33ad17102068625bd06a19d7f02ebc09f51f9e3de15ff01cb573096df45d",
+        "reason": "Ana dalın toplu taslak yazarı merkez ve öğrenci sürümünü denetliyor. Taslakta eksi hak, kapanışta paket kilidi bu yol üzerinden alınıyor."
       }
     },
     {
@@ -1261,8 +1264,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "982184262da10636d1d0c0c29e89402923717d1edafbd14750e2b54b3873741c",
-        "reason": "Yoklama kapanışının satış hakkı ve defter hareketleri, paylaşılan Starter test kaynağı ve geç hatada geri alma sınırları incelendi."
+        "fingerprint": "c43b0a7d06583cec775f2c92e24f8dc40ff21b063b490be943c234954831b1df",
+        "reason": "Yoklamanın izin ve borç politikası, satır uygunluğunda ve eksi hak iadesinde aynı işlem sınırında denetleniyor."
       }
     },
     {
@@ -1466,8 +1469,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "7bf8560536d26a5420f03c16f062fec575772873a308017ec8a6abe57949eb3f",
-        "reason": "Seçili CRM satırlarının sıra bağımsız makbuzu, geçersiz satır ve farklı küme reddi incelendi."
+        "fingerprint": "b4b135c9d7e5b1052370b2a8b2b382d862d537873456a8e1e185e2385874d7bf",
+        "reason": "CRM kaynak dosyasının hazırlığı, kilit kalkınca güncel talebi ve kaynak kanıtını tekrar kontrol ediyor."
       }
     },
     {
@@ -1700,8 +1703,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "a2bcb73f731195e9bab54af9f91e65b347a33eaca33c31a75c74dec719431a4e",
-        "reason": "Rezervasyon iptal politikasının yeni sürümü önceki rezervasyonu değiştirmiyor. Teklif süresi ve yetki kontrolleri korundu."
+        "fingerprint": "e0f4647c1468d993daead162100218581195e71ed5ec2619b0dc92853a949b55",
+        "reason": "Mevcut ayar ve politika testleri korundu. Ortak başlangıç dosyasına eklenen yoklama testleri güncel izin ve politikalarla çalışıyor."
       }
     },
     {
@@ -2195,8 +2198,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "c1cf97153179d46f513d5ab7a76e5bdea2b7841ddb463889d966bc7f2e5a2066",
-        "reason": "Silme worker’ı kapsamı, kira sahibini ve saklama engelini doğrular. Aynı kanıtla tekrar yeni makbuz üretmez. Açık organizasyonda kaydedilmiş bir izin komutu silme beklerken yeniden kullanılamaz."
+        "fingerprint": "3f66e0a0cebc2596ad372059c90642f84b53985d792d2d7e892bf1b41eaacf79",
+        "reason": "Kısa süreli kilit çakışmasında yalnız Storage hazırlığı tekrarlanıyor. Saklama, kaynak kanıtı ve çalışma yetkisi her denemede yeniden denetleniyor."
       }
     },
     {
@@ -2265,7 +2268,8 @@
         "apps/backend/supabase/migrations/20261116223700_member_self_discovery.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql",
-        "apps/backend/supabase/migrations/20261130010250_reservation_cancellation_and_seat_offers.sql"
+        "apps/backend/supabase/migrations/20261130012850_shared_session_occupancy_and_attendance.sql",
+        "apps/backend/supabase/migrations/20261130093115_reservation_cancellation_and_seat_offers.sql"
       ],
       "operations": [
         "waitlist_join_v1",
@@ -2274,8 +2278,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "4e70073bb7e58ab0a1aa4d63d2ec419cd1d559e8bdfd3c12546ecbddd0a9a8b2",
-        "reason": "Teklif ve iptal yarışlarının mevcut kabulü yoklamayla aynı PostgreSQL bekleme yardımcısını kullanıyor. Teklif kapsamı ve iş sırası incelendi."
+        "fingerprint": "836829a87739ac8de18b201f6853029611232ce867d82818d6f9f60f65373bce",
+        "reason": "Yer teklifi ve iptal aynı seans sırasında ana dalın ortak doluluk sorgusunu kullanıyor. İş süresi bekleyişten sonra kontrol ediliyor."
       }
     },
     {
@@ -2425,7 +2429,8 @@
         "apps/backend/supabase/migrations/20261129001417_share_collection_report_facts.sql",
         "apps/backend/supabase/migrations/20261129101449_record_privacy_stage_progress.sql",
         "apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql",
-        "apps/backend/supabase/migrations/20261130010250_reservation_cancellation_and_seat_offers.sql"
+        "apps/backend/supabase/migrations/20261130012850_shared_session_occupancy_and_attendance.sql",
+        "apps/backend/supabase/migrations/20261130093115_reservation_cancellation_and_seat_offers.sql"
       ],
       "operations": [
         "seat_offer_issue_v1",
@@ -2440,8 +2445,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "15161937890e47814491260bdca3c766bd720503be1474a9b68158b11de8cc05",
-        "reason": "Gerçek çalışan, işlem süresi ve bloklayan bağlantı kanıtı ortak test yordamına taşındı. İşin yeniden üstlenilme koşulları incelendi."
+        "fingerprint": "327fa8901a6f49cd5c1b3aa16547acde1dc25764774d6647e33eb5dc483b81f8",
+        "reason": "Silme çalışanı kilit geçince veritabanı hazırlığını yineliyor. Teklif çalışanının kapasite kaynağı ve süresi, kuyruk yarışlarıyla denetleniyor."
       }
     }
   ]

@@ -554,7 +554,7 @@
     },
     {
       "path": "apps/backend/tests/p01-waitlist-workers.test.mjs",
-      "sha256": "ea610b1e67f3bc4cb3597254fac0ffee0ef416adaa605647431226f8fef7f58e",
+      "sha256": "de5053fd412b8bfe0e0376b247ec1105e7f20a8474291a94b23cac9089dfe3a8",
       "shared": [
         [
           1,
@@ -567,7 +567,7 @@
           "ranges": [
             [
               8,
-              230
+              288
             ]
           ]
         }
@@ -1333,7 +1333,7 @@
     },
     {
       "path": "apps/backend/tests/starter-attendance-protection.test.mjs",
-      "sha256": "cc54df0ce699eb3489efbdac807d2002eb50c424d26b38ce2adad11902196473",
+      "sha256": "77d7b35cad3a392024d6d37f8f45c4d00f992f9ebc0f1099e0e7d65f3404cf95",
       "shared": [
         [
           3,
@@ -1385,7 +1385,7 @@
           "ranges": [
             [
               331,
-              491
+              590
             ]
           ]
         },
@@ -1393,8 +1393,8 @@
           "id": "starter-attendance-locks",
           "ranges": [
             [
-              492,
-              495
+              591,
+              594
             ]
           ]
         }
