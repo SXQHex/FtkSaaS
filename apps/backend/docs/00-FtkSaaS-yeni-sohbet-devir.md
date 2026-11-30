@@ -17,6 +17,19 @@ Sözleşme, yönetişim ve geri yükleme testleri **489/489**, kalite aracının
 
 PR #492’de `api-10` grubundaki test kapalı rezervasyon penceresini yayımlarken `closed: true` alanını atlıyordu. Test girdisi düzeltildikten sonra CI’ın seçtiği 13 birimde **75/75** test yerelde geçti. Web istemcisindeki dört komutun ve izin test verisinin tip uyarlaması frontend ekibinde açık. [Rezervasyon testi](../tests/availability-policies.test.mjs) · [Frontend uyarlama talebi](../../../docs/requests.md#xreq-078)
 
+### B11 ve B12 performans ölçümü
+
+Yerel PostgreSQL 17.11 üzerinde aynı 40 kişilik seansta 20 aktif rezervasyon, bir açık yer teklifi ve üç bekleyen öğrenci kullanıldı. Aynı bağlantı, veri ve istek anahtarlarıyla her işlem için beş ısınma ve 31 ölçüm yapıldı. `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)` veritabanı süresini ölçtü. Her yoklama geri alındı. Kapasite yanıtı, bekleme listesi işinin anahtarı ve 20 satırlık yoklama yanıtı iki sürümde birebir eşleşti. [Ölçülen main sürümü](https://github.com/SXQHex/FtkSaaS/commit/2e5d0c6ba49eba94e10434a9c353ff69b1924ee2) · [B11 ve B12 migration’ı](../supabase/migrations/20261130012850_shared_session_occupancy_and_attendance.sql)
+
+| PostgreSQL işlemi | Medyan, önce → sonra | p95, önce → sonra | Medyan paylaşılan tampon isabeti, önce → sonra |
+|---|---:|---:|---:|
+| Kategorili kapasite okuma | 0,609 → 0,348 ms | 0,750 → 0,444 ms | 48 → 20 |
+| Bekleme listesinde teklif adayı bulma | 1,048 → 0,781 ms | 1,158 → 0,833 ms | 83 → 42 |
+| Rezervasyonda kilitli kapasite kontrolü | 0,158 → 0,174 ms | 0,175 → 0,197 ms | 21 → 21 |
+| 20 satırlık toplu yoklama | 117,352 → 113,100 ms | 149,133 → 117,528 ms | 11.128 → 9.264 |
+
+`pg_stat_statements` aynı yoklamada seansı kilitleyen sorgunun 21 çağrıdan 1’e, seans sürümünü yazan sorgunun 20 çağrıdan 1’e indiğini gösterdi. Her iki sürüm 20 rezervasyon satırını ayrı ayrı kilitledi ve seans sürümünü 20 artırdı. Kabul testleri satır sürümü, geçerli engel gerekçesi, yetki kaybı, merkez ve organizasyon sınırları, yarışan yazımlar ve kısmi taslağın geri alınmasını kapsar. [Yoklama testleri](../tests/starter-attendance-protection.test.mjs) · [Doluluk ve bekleme listesi testleri](../tests/p01-waitlist-workers.test.mjs)
+
 <a id="backend-yapisal-refaktor-kaniti"></a>
 ## Backend yapısal refaktör başlangıcı
 

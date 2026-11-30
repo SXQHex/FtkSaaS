@@ -472,8 +472,14 @@ test('Atomic draft rows retain live session, row, role and deadline checks',asyn
  await fail('attendance_mark_v1',{...cmd,entries:[entries[0],{...entries[1],reservation_id:wrong}]},'NOT_FOUND');
  await fail('attendance_mark_v1',{...cmd,entries:[entries[0],{...entries[1],result:'blocked',reason:'debt_policy'}]},'FORBIDDEN',instructor.u);
  assert.deepEqual((await read()).entries,initial.entries);
+ assert.equal((await read()).session_version,initial.session_version);
  const updated=await mut('attendance_mark_v1',cmd,k,instructor.u);
  assert.equal(updated.primary_id,session_id);assert.equal(updated.related.length,2);
+ assert.equal(updated.version,initial.session_version+entries.length);
+ assert.deepEqual(updated.related,[one,two].sort().map(id=>({type:'reservations',id})));
+ for(const row of (await read()).entries){
+  assert.equal(row.version,entries.find(e=>e.reservation_id===row.reservation_id).expected_version+1);
+ }
  assert.equal((await mut('attendance_mark_v1',cmd,k,instructor.u)).replayed,true);
  assert.deepEqual((await read()).missing_reservation_ids,[]);assert.equal((await read()).closure_state,'open');
  await db.query("update core.role_assignments set state='inactive' where org_id=$1 and person_id=$2 and role='instructor'",[org,instructor.p]);
@@ -487,4 +493,97 @@ test('Atomic draft rows retain live session, row, role and deadline checks',asyn
  await fixturePastSession(session_id);
  await mut('attendance_close_v1',{session_id,expected_version:(await read()).session_version});
  assert.equal((await read()).closure_state,'closed');
+});
+
+test('Batch attendance isolates centers and organizations and commits one concurrent draft',async t=>{
+ const f=await attendanceFixture(t),foreign=await attendanceFixture(t);
+ const sid=(await f.makeSession()).primary_id,second=await f.linked('batch-peer');
+ await f.book(sid);await f.book(sid,second.p);
+ const externalSession=(await foreign.makeSession()).primary_id;
+ const externalRow=(await foreign.book(externalSession)).primary_id;
+ // Give this synthetic organization two accessible centers so a plan limit cannot cause the denial.
+ const business=await fixturePlatform();
+ await f.db.query(`update core.saas_plan_versions p set name=b.name,limits=b.limits,features=b.features
+  from core.saas_plan_versions b where p.id=$1 and b.id=$2`,[f.plan,business.plan]);
+ const adjacent=(await must(f.owner,'center_create_v1',{org_id:f.org,name:'Adjacent',timezone:'UTC'},key())).primary_id;
+ await must(f.owner,'center_manager_assign_v1',{org_id:f.org,center_id:adjacent,person_id:f.person},key());
+ await must(f.owner,'center_discipline_set_v1',{org_id:f.org,center_id:adjacent,discipline_id:f.discipline,state:'active'},key());
+ const adjacentSession=key(),adjacentRow=key();
+ await f.db.query(`insert into core.sessions(id,org_id,center_id,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state)
+  select $1,org_id,$2,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state from core.sessions where id=$3`,[adjacentSession,adjacent,sid]);
+ await f.db.query(`insert into core.reservations(id,org_id,center_id,session_id,person_id,mode,state,policy_version_id)
+  select $1,org_id,$2,$3,person_id,mode,state,policy_version_id from core.reservations where session_id=$4 and person_id=$5`,[adjacentRow,adjacent,adjacentSession,sid,f.student.p]);
+ const initial=await f.get(sid);
+ const entries=initial.entries.map(e=>({reservation_id:e.reservation_id,expected_version:e.version,result:'attended'}))
+  .sort((a,b)=>a.reservation_id.localeCompare(b.reservation_id));
+ const command={session_id:sid,expected_version:initial.session_version,entries:entries.toReversed()};
+ const recorded=async()=>(await f.rows(`select
+  (select count(*)::int from core.attendance_entries where org_id=$1) drafts,
+  (select count(*)::int from core.operation_receipts where org_id=$1 and operation='attendance_mark_v1') receipts,
+  (select count(*)::int from core.audit_events where org_id=$1 and action='attendance_mark_v1') audits`,[f.org]))[0];
+ const before=await recorded();
+ await f.fail('attendance_mark_v1',{...command,center_id:adjacent},'NOT_FOUND');
+ for(const id of [adjacentRow,externalRow]){
+  await f.fail('attendance_mark_v1',{...command,entries:[entries[0],{...entries[1],reservation_id:id}]},'NOT_FOUND');
+ }
+ await f.fail('attendance_mark_v1',{...command,entries:[{...entries[1],expected_version:entries[1].expected_version+1},entries[0]]},'VERSION_CONFLICT');
+ assert.deepEqual(await recorded(),before);
+ assert.deepEqual(await f.get(sid),initial);
+ await f.db.query('begin');
+ try{
+  await f.db.query("set local track_functions='all'");
+  await f.db.query("set local request.jwt.claim.role='service_role'");
+  const request={client_api_version:1,request_id:key(),operation_key:key(),...f.scope(command)};
+  const [rpc]=await f.rows('select api_v1.attendance_mark_v1($1,$2,$3,$4,null) result',
+   [request,f.owner.id,f.owner.session_id,Array.from({length:64},key)]);
+  assert.equal(rpc.result.ok,true,JSON.stringify(rpc.result.error));
+  const [writes]=await f.rows(`select
+   (select calls::int from pg_stat_xact_user_functions
+    where funcid='private.lesson_dispatch(text,jsonb,uuid,uuid,uuid,uuid,uuid,uuid[],jsonb)'::regprocedure) dispatches,
+   (select n_tup_upd::int from pg_stat_xact_user_tables where relid='core.sessions'::regclass) sessions,
+   (select n_tup_upd::int from pg_stat_xact_user_tables where relid='core.reservations'::regclass) reservations`);
+  assert.deepEqual(writes,{dispatches:1,sessions:1,reservations:2});
+ }finally{await f.db.query('rollback');}
+ const attempts=await Promise.all([key(),key()].map(k=>call(f.owner,'attendance_mark_v1',f.scope(command),k)));
+ assert.deepEqual(attempts.filter(a=>!a.result.ok).map(a=>a.result.error.code),['VERSION_CONFLICT']);
+ const winners=attempts.filter(a=>a.result.ok);
+ assert.equal(winners.length,1);
+ const result=winners[0].result.data;
+ assert.equal(result.version,initial.session_version+2);
+ assert.deepEqual(result.related,entries.map(e=>({type:'reservations',id:e.reservation_id})));
+ assert.deepEqual(await recorded(),{drafts:before.drafts+2,receipts:before.receipts+1,audits:before.audits+1});
+ assert.deepEqual((await foreign.get(externalSession)).missing_reservation_ids,[externalRow]);
+ const adjacentView=await must(f.owner,'attendance_get_v1',{org_id:f.org,center_id:adjacent,session_id:adjacentSession});
+ assert.deepEqual(adjacentView.missing_reservation_ids,[adjacentRow]);
+});
+
+test('Mixed attendance drafts require each blocked reason and available resources for ordinary rows',async t=>{
+ const f=await attendanceFixture(t);
+ await f.publish('debt_participation',{kind:'boolean',value:true});
+ const sid=(await f.makeSession()).primary_id,peer=await f.linked('mixed-draft');
+ const regular=(await f.book(sid)).primary_id,blocked=(await f.book(sid,peer.p)).primary_id;
+ await f.db.query(`insert into core.debts(id,org_id,center_id,person_id,amount_minor,currency,due_at,state)
+  values($1,$2,$3,$4,100,'TRY',now(),'open')`,[key(),f.org,f.center,peer.p]);
+ const initial=await f.get(sid);
+ const row=(id,result)=>({reservation_id:id,expected_version:initial.entries.find(e=>e.reservation_id===id).version,result});
+ const ordinary=row(regular,'attended'),denied={...row(blocked,'blocked'),reason:'debt_policy'};
+ const cmd=entries=>({session_id:sid,expected_version:initial.session_version,entries});
+ await f.fail('attendance_mark_v1',cmd([ordinary,row(blocked,'attended')]),'FORBIDDEN');
+ await f.fail('attendance_mark_v1',cmd([ordinary,{...denied,reason:'credit_limit_exceeded'}]),'FORBIDDEN');
+ await f.fail('attendance_mark_v1',cmd([ordinary,denied]),'FORBIDDEN',f.instructor.u);
+ const conflict=key();
+ await f.db.query(`insert into core.availability_exceptions(id,org_id,center_id,resource_kind,resource_id,starts_at,ends_at,reason)
+  select $1,org_id,center_id,'room',$2,starts_at,ends_at,'Synthetic room closure' from core.sessions where id=$3`,[conflict,f.room,sid]);
+ await f.fail('attendance_mark_v1',cmd([denied,ordinary]),'RESOURCE_CONFLICT');
+ assert.deepEqual(await f.get(sid),initial);
+ const blockedOnly=await f.mut('attendance_mark_v1',cmd([denied]));
+ assert.equal(blockedOnly.version,initial.session_version+1);
+ await f.db.query('delete from core.availability_exceptions where org_id=$1 and id=$2',[f.org,conflict]);
+ const mixed=await f.mut('attendance_mark_v1',{session_id:sid,expected_version:blockedOnly.version,
+  entries:[ordinary,{...denied,expected_version:denied.expected_version+1}]});
+ assert.equal(mixed.version,blockedOnly.version+2);
+ const final=await f.get(sid);
+ assert.equal(final.entries.find(e=>e.reservation_id===regular).result,'attended');
+ assert.equal(final.entries.find(e=>e.reservation_id===blocked).blocked_reason,'debt_policy');
+ assert.equal(final.closure_state,'open');
 });
