@@ -204,6 +204,27 @@ test('W1-BE-30/34 real private CSV worker exposes whole-file filters and only th
   'select body from private.p06_export_files where file_id=$1',[collectionFile.file_id]
  );
  assert.equal(collectionCsv.toString(),'group_key,currency,count,amount_minor\r\n"collections","TRY","1","25"\r\n');
+ const earningPerson=(await api('person_create_v1',{display_name:'Synthetic CSV instructor',contacts:[]})).primary_id;
+ const {rows:[receipt]}=await db.query('select id from core.operation_receipts where org_id=$1 order by id limit 1',[org]);
+ const chain=[key(),key(),key()];
+ for(const [i,amount] of [100,30,10].entries()){
+  await db.query("insert into core.earnings(id,org_id,center_id,person_id,amount_minor,currency,basis,operation_id,direction,previous_id,created_at) values($1,$2,$3,$4,$5,'TRY',$6,$7,$8,$9,$10)",
+   [chain[i],org,center,earningPerson,amount,{source:'event_fee',currency:'TRY',quantity:1,excluded_blocked:0},receipt.id,
+    i===1?'subtract':'add',i?chain[i-1]:null,i?'2027-02-01T00:00:00Z':'2026-05-01T00:00:00Z']);
+ }
+ const earningFilter={interval,center_ids:[center],person_ids:[earningPerson],currency:'TRY'};
+ const hidden=await call(f.owner,'report_get_v1',{org_id:org,center_id:center,report:'earnings',filters:earningFilter,page:{limit:10}});
+ assert.equal(hidden.result.error?.code,'NOT_FOUND');
+ const teacher=await authUser('csv-earning-instructor'),teacherAccount=await must(teacher,'account_get_v1');
+ await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,teacherAccount.id,earningPerson]);
+ await api('role_assign_v1',{person_id:earningPerson,role:'instructor',scope:{center_id:center}});
+ const screen=await api('report_get_v1',{report:'earnings',filters:earningFilter,page:{limit:10}});
+ assert.deepEqual(screen.rows.items.map(x=>[x.group_key,x.currency,x.amount_minor]),[['earning_accrual','TRY','80']]);
+ const earningsExport=await api('report_export_start_v1',{report:'earnings',filters:earningFilter,format:'csv',columns:['group_key','currency','amount_minor']});
+ await worker.drain();
+ const earningsFile=await api('report_file_get_v1',{job_id:earningsExport.job_id});
+ const {rows:[{body:earningsCsv}]}=await db.query('select body from private.p06_export_files where file_id=$1',[earningsFile.file_id]);
+ assert.equal(earningsCsv.toString(),'group_key,currency,amount_minor\r\n"earning_accrual","TRY","80"\r\n');
 });
 test('W1-BE-34 center audit keeps per-subject financial gates and tracking rechecks original account grants',async t=>{
  const {lifecycleFixture}=await import('./crm-lifecycle-fixture.mjs');const f=await lifecycleFixture(t),{db,org,center,api,person}=f;

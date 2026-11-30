@@ -282,7 +282,7 @@
     },
     {
       "path": "apps/backend/tests/event-payment.test.mjs",
-      "sha256": "20f36fd5965871f9a081343f1a7f001783ac7bba182104423c2f13f913d74070",
+      "sha256": "780c06469281c39e2adcc7b410abc969a49389a1b9b7d8e5dadfa93554ca71fa",
       "shared": [
         [
           3,
@@ -351,7 +351,7 @@
           "ranges": [
             [
               304,
-              479
+              509
             ]
           ]
         }
@@ -365,35 +365,35 @@
         {
           "line": 2,
           "path": "apps/backend/tests/earning-payment-selection-acceptance.mjs",
-          "sha256": "52757597e4abd585ba24073e8316c83a91ef2a64f6c19d3847cd31fecfbc931a"
+          "sha256": "cf4d42661229442a6039e46c14848964e4fea381e2b22c140b55ad9988e20fdc"
         },
         {
-          "line": 480,
+          "line": 510,
           "path": "apps/backend/tests/event-directory-finance-acceptance.mjs",
           "sha256": "8a63a2636fee9b588029881edde0d20ae8045eca6f62b3ce389a0a0c06d4eddb"
         },
         {
-          "line": 481,
+          "line": 511,
           "path": "apps/backend/tests/ledger-inbox-automation-acceptance.mjs",
           "sha256": "6ea3b606fbe6aa6dbcf131ed0d8638c7605e69d2d205f1981245b2ba3b805c3c"
         },
         {
-          "line": 482,
+          "line": 512,
           "path": "apps/backend/tests/intake-crm-work-acceptance.mjs",
           "sha256": "b58caa5a8768016214aa91961f208f28abfc4424e8ca6b8a54f226dc7c53ba9c"
         },
         {
-          "line": 483,
+          "line": 513,
           "path": "apps/backend/tests/public-program-discovery-acceptance.mjs",
           "sha256": "ed32a7c3f553f97341a0a38d6ceb516807e6320858f8558328e2fca4ae2b7818"
         },
         {
-          "line": 484,
+          "line": 514,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
-          "sha256": "b658fc8610fdd5a9fa4b5cc278da9f0987b7780421b276b7d15821fecbddabd5"
+          "sha256": "2879db2c4616ae43a785c0d232e8f791b35ac96654e64a2beea5af5f7570638f"
         },
         {
-          "line": 485,
+          "line": 515,
           "path": "apps/backend/tests/document-directory-acceptance.mjs",
           "sha256": "6c801ff5ebcbc804837ff6959b27fdf452fc852a1204e37d350a7b0a5a435159"
         }
