@@ -17,6 +17,42 @@ Sözleşme, yönetişim ve geri yükleme testleri **489/489**, kalite aracının
 
 PR #492’de `api-10` grubundaki test kapalı rezervasyon penceresini yayımlarken `closed: true` alanını atlıyordu. Test girdisi düzeltildikten sonra CI’ın seçtiği 13 birimde **75/75** test yerelde geçti. Web istemcisindeki dört komutun ve izin test verisinin tip uyarlaması frontend ekibinde açık. [Rezervasyon testi](../tests/availability-policies.test.mjs) · [Frontend uyarlama talebi](../../../docs/requests.md#xreq-078)
 
+<a id="tablo-performansi-besinci-dilim"></a>
+
+## Ayarlar, CRM aşamaları ve kişi araması
+
+Önceki dört dilimin 19 maddesi ana dalda ve backend development ortamında. Beşinci dilimde 24, 22 ve 23 numaralı maddeler aynı adayda yerel PostgreSQL 17.11 üzerinde doğrulandı. [Karşılaştırma tabanı](https://github.com/SXQHex/FtkSaaS/commit/3ab9398da10658ed0894a4428eddadbdd8ef28cd) · [Kapsam ve ölçütler](remaining-work.md#tablo-performansi)
+
+Ayar sürümü ve geçmişi yayımlanan belgeye bağlı. Anahtarla okunan form, kural ve şablon için ilişki yalnız kapsamı, alanı, anahtarı ve belge içindeki konumu tutuyor. Anahtarların taşınması, geri alınması ve kapsamın silinmesi aynı işlemde yansıyor. CRM etkinliği kendi adayına bağlı. Açık adaylar güncel katalog adını, dönüştürülmüş adaylar ve denetim olayları işlem anındaki metni gösteriyor. [Ayar anahtarı testleri](../tests/canonical-settings-migration-acceptance.mjs) · [CRM aşama, etiket ve geçmiş testleri](../tests/crm-pipeline-acceptance.mjs)
+
+| Yerel sorgu | Önce | Sonra |
+|---|---:|---:|
+| 5.000 merkez ayarı arasından tek form | 0,634 ms ve 169 tampon | 0,017 ms ve 7 tampon |
+| Aynı merkezde 2.000 yeni aday arasından aynı aşamadaki 20 kayıt | 31,659 ms ve 4.131 paylaşılan tampon | 0,026 ms ve 22 paylaşılan tampon |
+| 5.000 telefon ve 5.000 e-posta içinde tam telefon eşleşmesi | 1,294 ms ve 19 tampon | 0,004 ms ve 3 tampon |
+| Aynı kişiler için tam e-posta eşleşmesi | 0,237 ms ve 19 tampon | 0,004 ms ve 3 tampon |
+
+Kişi adında yüzde, alt çizgi ve ters eğik çizgi olduğu gibi aranıyor. CRM deseni mevcut joker ve kaçış anlamını koruyor. Genel kişi araması ad ve tam abone numarasıyla sınırlı. Yetkili incelemede normalleştirilmiş telefon ve e-posta için B-tree kullanılıyor. [Kişi görünürlüğü ve özel karakterler](../tests/people-self-scale-acceptance.mjs) · [Birleşen kişilerin abone numaraları](../tests/subscriber-number-acceptance.mjs) · [CRM içe aktarma ve merkez görünürlüğü](../tests/crm-import-acceptance.mjs)
+
+### On eşzamanlı kullanıcı
+
+On organizasyonun her birinde 500 aktif öğrenci, 125 aday ve 1.000 iletişim kaydı oluşturuldu. Her işlem için on ayrı sahip oturumu yerel Auth ve Edge üzerinden aynı sorguyu önceki ve yeni şemada 80’er kez yaptı. Sayfa içeriği ve on çapraz organizasyon reddi eşleşti. Ölçüm sırasında her iki sürümde de örneklenen kilit beklemesi sıfırdı.
+
+| İşlem | p95 önce → sonra | p99 önce → sonra | İstek/sn önce → sonra |
+|---|---:|---:|---:|
+| Kişi adı arama | 748 → 748 ms | 750 → 751 ms | 13,54 → 13,56 |
+| CRM aşamasıyla listeleme | 1.037 → 761 ms | 1.055 → 763 ms | 10,96 → 13,56 |
+| CRM metin araması | 908 → 806 ms | 916 → 811 ms | 11,66 → 13,42 |
+| Sürümlü izin şablonu çözme | 762 → 748 ms | 764 → 749 ms | 13,43 → 13,66 |
+
+500 öğrencili ve 125 adaylı organizasyonda planlayıcı ad ve ilgi alanı için mevcut organizasyon indeksini seçti. Tek eşleşmeli sorgunun medyanı kişi adında 0,156 → 0,164 ms, ilgi alanında 0,107 → 0,107 ms oldu. Ölçümler iki ısınma çağrısından sonraki beş çalıştırmaya aittir. Dört organizasyona 10.000’er kişi ve aday eklediğimizde aynı seçici alt dize aramalarında planlayıcı GIN indeksini seçti. Kişi adı 3,349 ms ve 626 tampondan 0,011 ms ve 20 tampona, CRM ilgi alanı 8,257 ms ve 738 tampondan 0,018 ms ve 39 tampona indi. Her sorgu aynı tek kaydı döndürdü. Bu karşılaştırmada indekslerin bekleyen yazıları işlendi ve tablo istatistikleri güncellendi.
+
+200 satırlık geri alınan yazmada kişi için WAL 134.504 → 232.760 bayt, iletişim için 151.512 → 163.472 bayt, tek etiketli aday için 346.032 → 549.816 bayt, tek şablonlu üye ayarı için 79.416 → 219.936 bayt oldu. İlişki yazımı eklenen ve kaldırılan anahtarlarla, şablonlarda ayrıca değişen dizi konumlarıyla sınırlı.
+
+323 migration içeren tabanda 1.250 aday, 5.010 kişi, 10.010 iletişim, 20 ayar, 10 ayar geçmişi, 60 makbuz ve 60 denetim olayının içerik özeti 326’ya yükseltmeden önce ve sonra eşleşti. Mevcut 237 tablonun satır güvenliği korundu. Temiz kurulum ve yükseltmede 26 fonksiyonun tanım ve yetkileri, 11 indeks, iki tetikleyici, üretilen alanlar ve 239 tablonun erişim ayarları eşleşti. Aynı ayar işlemi tekrar gönderildiğinde eski makbuz döndü. İmha için onay bekleyen aynı organizasyonda önceki ve yeni arşiv okuyucusunun seçtiği satırlar, kapsam ve içerik parmak izi eşleşti.
+
+Temiz kurulumda veritabanı ve iş akışı testleri **156/156** geçti. Kamuya açık form ve onay, ayar ilişkisi, arşiv uyumluluğu ve ilgili kapsam kontrollerinin ek koşusunda **21/21** geçti. Sözleşme, yönetişim ve geri yükleme testleri **490/490**, kalite testleri **10/10** geçti. Veritabanı denetimi mevcut `centers_read_api` ve `ops_run` uyarılarını verdi. macOS üzerinde CI araçlarının **149/150** testi geçti. Kalan Linux bellek gözlemcisi aynı ana dal ağacında da `PROC_UNAVAILABLE` verdi. Adayın Linux CI, ana dal ve backend development kabulü bekleniyor. [Gözlemci testi](../tests/ci-observer.test.mjs) · [Kamuya açık form ve onay kaynağı](../tests/public-program-discovery-acceptance.mjs)
+
 <a id="tablo-performansi-dorduncu-dilim"></a>
 
 ## Kuyruklar ve kilitler
@@ -43,7 +79,7 @@ Aynı organizasyonda iki farklı işçi ayrı raporları birlikte yayımladı. A
 
 317 migration içeren veritabanı 323’e yükseltildi. 78 bildirim, 88 kuyruk işi, 5 rapor, 80 işlem makbuzu, 78 denetim olayı ve bir saklama emrinin içeriği eşleşti. Önceden oluşturulan rapor aynı işlem anahtarıyla aynı işe döndü. Başka hesaptan erişim reddedildi. Temiz kurulum ve yükseltmede 32 fonksiyon ve prosedürün tanım ve yetkileri, 7 indeks, 2 tetikleyici ve 237 tablonun satır güvenliği ayarları eşleşti. Temiz kurulumda veritabanı ve ilgili iş akışlarının **151/151** testi geçti. Yerel veritabanı denetiminde `centers_read_api` ve `ops_run` üzerindeki iki mevcut uyarı görüldü.
 
-Sözleşme, yönetişim ve geri yükleme testleri **490/490**, kalite testleri **10/10** geçti. macOS CI araçlarında **149/150** geçti. Linux bellek gözlemcisi aynı ana dal ağacında da `PROC_UNAVAILABLE` verdi. Adayın Linux CI, ana dal ve backend development kabulü bekleniyor. [CI gözlemci testi](../tests/ci-observer.test.mjs)
+Sözleşme, yönetişim ve geri yükleme testleri **490/490**, kalite testleri **10/10** geçti. macOS CI araçlarında **149/150** geçti. Linux bellek gözlemcisi aynı ana dal ağacında da `PROC_UNAVAILABLE` verdi. [PR #504](https://github.com/SXQHex/FtkSaaS/pull/504) ana dala alındı. On iki API grubu ve core doğrulaması, ana dal kabulü ve backend development dağıtımı geçti. [Aday CI](https://github.com/SXQHex/FtkSaaS/actions/runs/46502750366) · [Ana dal kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46504251478) · [Backend development](https://github.com/SXQHex/FtkSaaS/actions/runs/46504360790). Ayrı frontend uyumluluk işi etkinlik ve yoklama dosyalarındaki TypeScript hatalarıyla sonlandı. [Frontend uyumluluk sonucu](https://github.com/SXQHex/FtkSaaS/actions/runs/46502750422/job/142145030499) · [CI gözlemci testi](../tests/ci-observer.test.mjs)
 
 <a id="tablo-performansi-ucuncu-dilim"></a>
 ### Tablo performansı, yönetim listeleri, finans, bildirim ve içe aktarma

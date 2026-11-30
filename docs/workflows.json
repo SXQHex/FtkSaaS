@@ -321,7 +321,8 @@
         "apps/backend/supabase/migrations/20261130101909_route_collection_record.sql",
         "apps/backend/supabase/migrations/20261130183024_page_authorized_management_directories.sql",
         "apps/backend/supabase/migrations/20261130192742_report_queue_state_owner.sql",
-        "apps/backend/supabase/migrations/20261130194602_move_expiry_to_bounded_worker_maintenance.sql"
+        "apps/backend/supabase/migrations/20261130194602_move_expiry_to_bounded_worker_maintenance.sql",
+        "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -333,8 +334,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "dce800cf2c928e1d78137a0a8081a9bcad89258e0850a57b4f90ce5d4e3a482a",
-        "reason": "İşlem ve rapor durumunun yetkili asıl kaynağı, geçici kopyanın süresi ve kalıcı tekrar anahtarı incelendi."
+        "fingerprint": "2bb07f5b09bb49f9da48eff2409fd3b7ce1f0587ee0d8a672a13210e616ac1b6",
+        "reason": "Sürümlü ayar belge anahtarının, geçmişinin ve yerel geri almanın birlikte yayımlandığını doğruladım."
       }
     },
     {
@@ -840,7 +841,8 @@
         "apps/backend/supabase/migrations/20261130150929_remove_duplicate_business_indexes.sql",
         "apps/backend/supabase/migrations/20261130164159_index_scheduling_resource_windows.sql",
         "apps/backend/supabase/migrations/20261130184234_scope_finance_flows_and_carried_balances.sql",
-        "apps/backend/supabase/migrations/20261130194602_move_expiry_to_bounded_worker_maintenance.sql"
+        "apps/backend/supabase/migrations/20261130194602_move_expiry_to_bounded_worker_maintenance.sql",
+        "apps/backend/supabase/migrations/20261130203048_index_people_and_crm_search_predicates.sql"
       ],
       "operations": [
         "account_access_send_v1",
@@ -859,8 +861,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "ad6bed57a51b10f0e0f8f14d8afac9c7895b22fe67518b890ab2c374593f66c5",
-        "reason": "Davet tekrar anahtarının geçerliliği ve teslimattan ayrılmış teknik bakım incelendi."
+        "fingerprint": "0080cb4dae79ccdd559dd59ef3a7a1de535c93aca476d99e309864bd6fdd0106",
+        "reason": "Kişi adında gerçek alt dize, tam abone numarası ve kapalı kişi ve iletişim alanlarının yetkisini inceledim."
       }
     },
     {
@@ -1414,7 +1416,8 @@
         "apps/backend/supabase/migrations/20261124013100_exact_public_finance_and_setup_reads.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql",
-        "apps/backend/supabase/migrations/20261130165454_unify_public_address_lookups.sql"
+        "apps/backend/supabase/migrations/20261130165454_unify_public_address_lookups.sql",
+        "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql"
       ],
       "operations": [
         "publication_set_v1",
@@ -1428,8 +1431,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "130a6489c9b9ea7b7e4bff8af11e19c90eef91da61bf3097096a45f61e4f588d",
-        "reason": "Yönetilen adres, eski yayının adresi ve organizasyon kimliği aynı çözümleyicide okunuyor. Kamuya açık görünürlük, yayın ve merkez koşulları sorguda korunuyor."
+        "fingerprint": "8168141cafc824b66da629c7d62fd340149c093486cd1aa4bd9e7448bd268307",
+        "reason": "Kamu başvurusunun yayımlanmış form ve onay kaynağını aynı organizasyona ve form kimliğine bağladığını inceledim."
       }
     },
     {
@@ -1507,7 +1510,9 @@
         "apps/backend/supabase/migrations/20261130192742_report_queue_state_owner.sql",
         "apps/backend/supabase/migrations/20261130192948_index_due_jobs_and_expired_leases.sql",
         "apps/backend/supabase/migrations/20261130194602_move_expiry_to_bounded_worker_maintenance.sql",
-        "apps/backend/supabase/migrations/20261130194813_allow_independent_worker_jobs_to_progress.sql"
+        "apps/backend/supabase/migrations/20261130194813_allow_independent_worker_jobs_to_progress.sql",
+        "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql",
+        "apps/backend/supabase/migrations/20261130203048_index_people_and_crm_search_predicates.sql"
       ],
       "operations": [
         "report_get_v1",
@@ -1521,8 +1526,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "c2f43d7394be9839bc4934c4f928b876d2efd0498850750aa5f8af16bc3bc50f",
-        "reason": "Raporun kuyruk durumu, dosya kanıtı, süresi dolan önizleme ve iki işçinin bağımsız rapor yayını incelendi."
+        "fingerprint": "a2bb5a0677f69ba0c68f1b51e550f090ea5f9c8cb3f611a43bb6ad3b43fc3c88",
+        "reason": "Rapor ve içe aktarma şablonlarının kapsam ve sürümünü, kişi eşleştirmesinin tam e-posta ve telefon filtrelerini inceledim."
       }
     },
     {
@@ -1746,7 +1751,8 @@
         "apps/backend/supabase/migrations/20261124012000_share_organization_read_locks.sql",
         "apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql",
         "apps/backend/supabase/migrations/20261129161554_route_settings_reads.sql",
-        "apps/backend/supabase/migrations/20261130165454_unify_public_address_lookups.sql"
+        "apps/backend/supabase/migrations/20261130165454_unify_public_address_lookups.sql",
+        "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql"
       ],
       "operations": [
         "notification_preferences_set_v1",
@@ -1761,8 +1767,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "d2adfdf972c5c7bc225308af76dedbbd7ac09bb33cf3612a7991c698621c64b6",
-        "reason": "Bir özel adresin sahipliği mevcut benzersiz kayıtta belirleniyor. Mevcut adresteki sayfa ayarı değişikliği yeni bir sahiplik talebi oluşturmuyor."
+        "fingerprint": "82f7b8297e5ecc2a735da491b507089c6673772b521f3dcfdd11bd495a4b4864",
+        "reason": "Üye, merkez ve organizasyon şablon anahtarlarını, devralınan şablon sürümünü ve iptal edilen yetkiyi inceledim."
       }
     },
     {
@@ -2078,7 +2084,10 @@
         "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql",
         "apps/backend/supabase/migrations/20261130150929_remove_duplicate_business_indexes.sql",
         "apps/backend/supabase/migrations/20261130193413_attach_in_app_delivery_context_on_enqueue.sql",
-        "apps/backend/supabase/migrations/20261130194602_move_expiry_to_bounded_worker_maintenance.sql"
+        "apps/backend/supabase/migrations/20261130194602_move_expiry_to_bounded_worker_maintenance.sql",
+        "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql",
+        "apps/backend/supabase/migrations/20261130202925_typed_crm_lead_stage_and_tag_membership.sql",
+        "apps/backend/supabase/migrations/20261130203048_index_people_and_crm_search_predicates.sql"
       ],
       "operations": [
         "leads_list_v1",
@@ -2093,8 +2102,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "8cad6d0aedfeb192bef320dd5a066d647e5b3d931a62d26724b51cc7a96ea4ad",
-        "reason": "Başvurularda canlı hız sınırı ve teslimatın otomasyon işlerinden ayrı hazırlanması incelendi."
+        "fingerprint": "b0aa532fa7bb29d622539eda0c6c7c4bea5777ebbce3aa067e2816ddd61d8f39",
+        "reason": "Açık ve kapanmış adayın aşama ve etiketlerini, denetim geçmişini, merkez yetkisini ve arama alanlarını inceledim."
       }
     },
     {
@@ -2252,7 +2261,8 @@
         "apps/backend/supabase/migrations/20261130192948_index_due_jobs_and_expired_leases.sql",
         "apps/backend/supabase/migrations/20261130193413_attach_in_app_delivery_context_on_enqueue.sql",
         "apps/backend/supabase/migrations/20261130194602_move_expiry_to_bounded_worker_maintenance.sql",
-        "apps/backend/supabase/migrations/20261130194813_allow_independent_worker_jobs_to_progress.sql"
+        "apps/backend/supabase/migrations/20261130194813_allow_independent_worker_jobs_to_progress.sql",
+        "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql"
       ],
       "operations": [
         "account_delete_preview_v1",
@@ -2277,8 +2287,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "f1ceeb28a908795bed2fe76d18d3d441cc01bfbcdeb1a71df666f6181876e42f",
-        "reason": "Saklama emri ile süresi dolan kopya ve talebe ait teslimat kanıtının imha sırasında korunması incelendi."
+        "fingerprint": "5706cec1290252b2c83f3a03b1a5f6ae53a862f1e5832e099a2ee160aec9ae6e",
+        "reason": "Hesap ayarlarının imhasında tipli üye seçimini ve önceden hazırlanmış organizasyon arşivinin aynı içeriğini inceledim."
       }
     },
     {

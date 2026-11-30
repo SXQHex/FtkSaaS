@@ -30,4 +30,15 @@ test('XREQ-021 native self discovery remains isolated with 10000 unrelated peopl
  const aliases=[id(),id()];await db.query("insert into core.people(id,org_id,display_name,state,merged_into_id) values($1,$3,'Scale alias one','merged',$4),($2,$3,'Scale alias two','merged',$1)",[...aliases,org,person]);
  const members=(await db.query('select private.p07_person_members($1,$2) ids',[org,aliases[1]])).rows[0].ids;assert.deepEqual(members,[person,...aliases].sort());
  const again=await read(student);assert.deepEqual(again.items.map(p=>p.id),[person]);assert.deepEqual([...again.items[0].linked_person_ids].sort(),[person,...aliases].sort());
+ const special=(await api('person_create_v1',{display_name:'Özgür %_\\ İzmir',contacts:[{kind:'email',value:'private-lookup@ftksaas.invalid'}]})).primary_id;
+ await api('person_create_v1',{display_name:'Ozgur AB Izmit',contacts:[]});
+ for(const query of ['özgür','%','_','\\','İzmir']){
+  assert.deepEqual((await read(owner,{query})).items.map(p=>p.id),[special],query);
+  assert.deepEqual((await read(student,{query})).items,[],query);
+ }
+ assert.deepEqual((await read(owner,{query:'private-lookup'})).items,[]);
+ assert.deepEqual((await read(owner,{query:'Scale alias one'})).items,[]);
+ for(const query of ['01001','+1001','100','99999999999999999999']){
+  assert.deepEqual((await read(owner,{query})).items,[],query);
+ }
 });

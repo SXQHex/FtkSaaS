@@ -56,3 +56,39 @@ test('ST-03 canonical settings migration preserves closed views and rolls back a
   if(db)await db.end();if(created)await admin.query('drop database "'+name+'" with (force)');await admin.end();
  }
 });
+
+test('Keyed settings follow the published order, rollback and removal within their own scope',async()=>{
+ const db=await connect(),org=key(),center=key(),account=key(),form=key();
+ const orgKey='organization:'+org,centerKey='center:'+org+':'+center,memberKey='member:'+org+':'+account;
+ const templates=[{key:'shared',name:'First'},{key:'second',name:'Second'}];
+ const rules=[{form_id:form,contact_requirement:'email',required_fields:[]}];
+ try{
+  await db.query('begin');
+  await db.query("insert into private.frontend_settings(scope_key,scope,values) values($1,'organization',$2),($3,'center',$4),($5,'member','{}')",
+   [orgKey,{report_templates:templates,application_form_rules:rules},centerKey,{report_templates:[{key:'shared',name:'Center'}]},memberKey]);
+  const read=async scope=>(await db.query("select private.settings_template_value($1,'report_templates','shared',false) item",[scope])).rows[0].item;
+  assert.deepEqual(await read(orgKey),templates[0]);assert.deepEqual(await read(centerKey),{key:'shared',name:'Center'});assert.equal(await read(memberKey),null);
+  const typed=await db.query('select scope_org_id,scope_center_id,scope_account_id from private.frontend_settings where scope_key=$1',[memberKey]);
+  assert.deepEqual(typed.rows[0],{scope_org_id:org,scope_center_id:null,scope_account_id:account});
+  assert.deepEqual((await db.query('select private.crm_form_rules($1,$2) rule',[org,form])).rows[0].rule,rules[0]);
+  const keyRow=async()=>(await db.query("select ctid::text from private.setting_entries where scope_key=$1 and field='report_templates' and entry_key='shared'",[orgKey])).rows[0].ctid;
+  const originalRow=await keyRow();
+  await db.query('savepoint renamed');
+  await db.query("update private.frontend_settings set values=jsonb_set(values,'{report_templates,0,name}',to_jsonb('Renamed'::text)) where scope_key=$1",[orgKey]);
+  assert.equal((await read(orgKey)).name,'Renamed');
+  assert.equal(await keyRow(),originalRow);
+  await db.query('rollback to renamed');
+  await db.query('savepoint published');
+  await db.query("update private.frontend_settings set values=jsonb_build_object('report_templates',$2::jsonb) where scope_key=$1",[orgKey,JSON.stringify([templates[1],{...templates[0],name:'Moved'}])]);
+  assert.equal((await read(orgKey)).name,'Moved');
+  assert.equal((await db.query('select private.crm_form_rules($1,$2) rule',[org,form])).rows[0].rule.contact_requirement,'phone');
+  await db.query('rollback to published');assert.deepEqual(await read(orgKey),templates[0]);
+  await db.query('delete from private.frontend_settings where scope_key=$1',[orgKey]);
+  assert.equal((await db.query('select count(*)::int n from private.setting_entries where scope_key=$1',[orgKey])).rows[0].n,0);
+  assert.equal((await read(centerKey)).name,'Center');
+  for(const role of ['anon','authenticated']){
+   const access=await db.query("select has_table_privilege($1,'private.setting_entries','select') entries,has_function_privilege($1,'private.settings_template_value(text,text,text,boolean)','execute') lookup",[role]);
+   assert.deepEqual(access.rows[0],{entries:false,lookup:false});
+  }
+ }finally{await db.query('rollback');await db.end();}
+});
