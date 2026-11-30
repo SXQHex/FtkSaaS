@@ -109,7 +109,7 @@
     },
     {
       "path": "apps/backend/tests/cross-center-settlement.test.mjs",
-      "sha256": "d1dd15203803655443e5af84d3afdd98c13715f43866972f8e404912f0ddf6fd",
+      "sha256": "2a0574f0318ea6307bf357c034a45ed79699b9fc5a8405cacf10f3c3eab6cc8c",
       "shared": [
         [
           1,
@@ -122,7 +122,7 @@
           "ranges": [
             [
               113,
-              236
+              238
             ]
           ]
         },
@@ -130,8 +130,8 @@
           "id": "cross-center-deficit-sources",
           "ranges": [
             [
-              237,
-              257
+              239,
+              259
             ]
           ]
         },
@@ -139,8 +139,8 @@
           "id": "cross-center-no-transfer",
           "ranges": [
             [
-              258,
-              279
+              260,
+              281
             ]
           ]
         },
@@ -148,8 +148,8 @@
           "id": "cross-center-rounding",
           "ranges": [
             [
-              280,
-              296
+              282,
+              298
             ]
           ]
         },
@@ -157,8 +157,8 @@
           "id": "cross-center-source-scope",
           "ranges": [
             [
-              297,
-              356
+              299,
+              358
             ]
           ]
         },
@@ -166,8 +166,8 @@
           "id": "cross-center-authority",
           "ranges": [
             [
-              357,
-              436
+              359,
+              438
             ]
           ]
         },
@@ -175,8 +175,8 @@
           "id": "cross-center-atomic",
           "ranges": [
             [
-              437,
-              496
+              439,
+              498
             ]
           ]
         }
@@ -282,15 +282,15 @@
     },
     {
       "path": "apps/backend/tests/event-payment.test.mjs",
-      "sha256": "d95e24ad6174f63a2d4c2f1c3f487ce0e7a111a56ca2cd5619dbc81290827e48",
+      "sha256": "20f36fd5965871f9a081343f1a7f001783ac7bba182104423c2f13f913d74070",
       "shared": [
         [
           3,
           46
         ],
         [
-          297,
-          298
+          298,
+          299
         ]
       ],
       "parts": [
@@ -299,20 +299,7 @@
           "ranges": [
             [
               47,
-              153
-            ],
-            [
-              299,
-              299
-            ]
-          ]
-        },
-        {
-          "id": "event-paid-capacity",
-          "ranges": [
-            [
-              154,
-              200
+              154
             ],
             [
               300,
@@ -321,11 +308,11 @@
           ]
         },
         {
-          "id": "event-financial-cancellation",
+          "id": "event-paid-capacity",
           "ranges": [
             [
-              201,
-              252
+              155,
+              201
             ],
             [
               301,
@@ -334,11 +321,11 @@
           ]
         },
         {
-          "id": "event-payment-authority",
+          "id": "event-financial-cancellation",
           "ranges": [
             [
-              253,
-              296
+              202,
+              253
             ],
             [
               302,
@@ -347,11 +334,24 @@
           ]
         },
         {
+          "id": "event-payment-authority",
+          "ranges": [
+            [
+              254,
+              297
+            ],
+            [
+              303,
+              303
+            ]
+          ]
+        },
+        {
           "id": "event-payment-root-2",
           "ranges": [
             [
-              303,
-              478
+              304,
+              479
             ]
           ]
         }
@@ -368,32 +368,32 @@
           "sha256": "52757597e4abd585ba24073e8316c83a91ef2a64f6c19d3847cd31fecfbc931a"
         },
         {
-          "line": 479,
+          "line": 480,
           "path": "apps/backend/tests/event-directory-finance-acceptance.mjs",
           "sha256": "8a63a2636fee9b588029881edde0d20ae8045eca6f62b3ce389a0a0c06d4eddb"
         },
         {
-          "line": 480,
+          "line": 481,
           "path": "apps/backend/tests/ledger-inbox-automation-acceptance.mjs",
           "sha256": "80c62275af3876de54a4ead8a2973586ad3bff1f61d4172035b2b97437b3fff3"
         },
         {
-          "line": 481,
+          "line": 482,
           "path": "apps/backend/tests/intake-crm-work-acceptance.mjs",
           "sha256": "b58caa5a8768016214aa91961f208f28abfc4424e8ca6b8a54f226dc7c53ba9c"
         },
         {
-          "line": 482,
+          "line": 483,
           "path": "apps/backend/tests/public-program-discovery-acceptance.mjs",
           "sha256": "46d416b24f120b132ed8238caa63c658fa10c2cf8c4433c3a84b86ddadf6242d"
         },
         {
-          "line": 483,
+          "line": 484,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
           "sha256": "bdc40cec15020544b12448c4875e37d4f9512c772d8d48fac589094afd7f0d60"
         },
         {
-          "line": 484,
+          "line": 485,
           "path": "apps/backend/tests/document-directory-acceptance.mjs",
           "sha256": "6c801ff5ebcbc804837ff6959b27fdf452fc852a1204e37d350a7b0a5a435159"
         }
@@ -402,15 +402,15 @@
     },
     {
       "path": "apps/backend/tests/instructor-earnings.test.mjs",
-      "sha256": "310a8db036e0791d180e4b20407cbb7373851bf6ac20d91eb3589ac877fd2ba5",
+      "sha256": "9df655cebdac559ba1c11342cc4d6e9c263365ade0180c47349befd67cf7a38e",
       "shared": [
         [
           2,
           71
         ],
         [
-          413,
-          414
+          415,
+          416
         ]
       ],
       "parts": [
@@ -422,8 +422,8 @@
               120
             ],
             [
-              415,
-              415
+              417,
+              417
             ]
           ]
         },
@@ -432,33 +432,7 @@
           "ranges": [
             [
               121,
-              205
-            ],
-            [
-              416,
-              416
-            ]
-          ]
-        },
-        {
-          "id": "earnings-valuation-closure",
-          "ranges": [
-            [
-              206,
-              260
-            ],
-            [
-              417,
-              417
-            ]
-          ]
-        },
-        {
-          "id": "earnings-occurrence-authority",
-          "ranges": [
-            [
-              261,
-              380
+              207
             ],
             [
               418,
@@ -467,15 +441,41 @@
           ]
         },
         {
-          "id": "earnings-pilot",
+          "id": "earnings-valuation-closure",
           "ranges": [
             [
-              381,
-              412
+              208,
+              262
             ],
             [
               419,
               419
+            ]
+          ]
+        },
+        {
+          "id": "earnings-occurrence-authority",
+          "ranges": [
+            [
+              263,
+              382
+            ],
+            [
+              420,
+              420
+            ]
+          ]
+        },
+        {
+          "id": "earnings-pilot",
+          "ranges": [
+            [
+              383,
+              414
+            ],
+            [
+              421,
+              421
             ]
           ]
         }
@@ -1333,23 +1333,23 @@
     },
     {
       "path": "apps/backend/tests/starter-attendance-protection.test.mjs",
-      "sha256": "77d7b35cad3a392024d6d37f8f45c4d00f992f9ebc0f1099e0e7d65f3404cf95",
+      "sha256": "f57d37a051bdc271be50c3f19c5f5276153c0f240c2b8ac5027bf987d3ddd7d5",
       "shared": [
         [
           3,
-          73
+          74
         ],
         [
-          186,
-          186
+          187,
+          187
         ],
         [
-          229,
-          229
+          230,
+          230
         ],
         [
-          330,
-          330
+          332,
+          332
         ]
       ],
       "parts": [
@@ -1357,8 +1357,8 @@
           "id": "starter-attendance-revisions",
           "ranges": [
             [
-              74,
-              185
+              75,
+              186
             ]
           ]
         },
@@ -1366,8 +1366,8 @@
           "id": "starter-attendance-authority",
           "ranges": [
             [
-              187,
-              228
+              188,
+              229
             ]
           ]
         },
@@ -1375,8 +1375,8 @@
           "id": "starter-attendance-ledger",
           "ranges": [
             [
-              230,
-              329
+              231,
+              331
             ]
           ]
         },
@@ -1384,8 +1384,8 @@
           "id": "starter-attendance-policy",
           "ranges": [
             [
-              331,
-              590
+              333,
+              592
             ]
           ]
         },
@@ -1393,8 +1393,8 @@
           "id": "starter-attendance-locks",
           "ranges": [
             [
-              591,
-              594
+              593,
+              596
             ]
           ]
         }

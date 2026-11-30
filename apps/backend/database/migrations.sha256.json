@@ -290,5 +290,9 @@
   "20261129210637_reservation_domain_locks.sql": "ea1ab57ad962651a1d74888c8a3bfcda173aafa312892a15889b074d06507d62",
   "20261130012850_shared_session_occupancy_and_attendance.sql": "a0bae83144104eeb387b526d1bedee52e5da850415be494567ca25ec99e5b320",
   "20261130093115_reservation_cancellation_and_seat_offers.sql": "272d2b8674d9fb8ef952b7b03b7d9a8abe318f9ea38ac74b5f9779e7160676e3",
-  "20261130093133_scope_attendance_writes_to_the_session.sql": "156c33a5868db14ec151b9d41e65c0c884ecc11a9463dbfb8f47f0cf6f15ac51"
+  "20261130093133_scope_attendance_writes_to_the_session.sql": "156c33a5868db14ec151b9d41e65c0c884ecc11a9463dbfb8f47f0cf6f15ac51",
+  "20261130101830_collection_allocation.sql": "f7d003cbfcca8d4613e744a713df261abad1d9ed6e6e243582e5e5b7fffe8340",
+  "20261130101909_route_collection_record.sql": "2cb6649265e1a35f6793beed69ab680043055e433be50eef81f37741f852fa2d",
+  "20261130102249_scoped_import_erasure_evidence.sql": "11c2d5e2d8c9d267b1a57e3fd1e383f9c846f670c79dcc71499f87f1b97a3005",
+  "20261130102554_attendance_correction_dependencies.sql": "3e672ef64ecc81f3b9c5759850b48562c229702a7e9e204a1a00e39900039fac"
 }

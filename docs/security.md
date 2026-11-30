@@ -1,6 +1,6 @@
 # Güvenlik kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `aed6ecedd81562e990a6b52021733ba079dcc85576a19c4922c5fd913ccb63aa`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `1e8cce17578db95f9a783657879e3db3750919d3bef3a4ff71513d51682f6330`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 İnsan istemci native Auth ile JWT doğrulanan Edge yolunu, düz merkez listesi ise [istemci protokolündeki](client-integration.md) Data API yolunu kullanır. Canlı oturum/MFA/tenant/rol/plan denetlenir. İstemci erişimi core/private ve service-only RPC dışında kalır. Worker ve public credential transport ayrı yetki yollarıdır. [Teknik sözleşme](contracts/02-FtkSaaS-teknik-sozlesme.md) ve [iş akışları](workflows.md#wf00) normatif ayrıntıyı taşır.
 
@@ -39,6 +39,7 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [center-setup-status.sql](../apps/backend/database/center-setup-status.sql) | `94e4c3e4f92775d96701afa920cc510701c1139a66dbc7f9204fc54aeae70ebc` |
 | [class-duty-management.sql](../apps/backend/database/class-duty-management.sql) | `0324c08549d2fb98a7604a496d6e8b418141870a140c25a3798132368984242a` |
 | [class-student-discovery.sql](../apps/backend/database/class-student-discovery.sql) | `fc923dee522e8a5421954ce1f85682b42e62c12ff17c3f37f36da43b64662b3d` |
+| [collection-allocation.sql](../apps/backend/database/collection-allocation.sql) | `f7d003cbfcca8d4613e744a713df261abad1d9ed6e6e243582e5e5b7fffe8340` |
 | [commercial-plan-limits.sql](../apps/backend/database/commercial-plan-limits.sql) | `b5dd6eb0f8d30806ff9828b39d084b7344194a02477394e28b3ce2e75fa1ed37` |
 | [content-catalog-api.sql](../apps/backend/database/content-catalog-api.sql) | `5ce209977842d152158a6a8ed855c8b3432dda54ff8929bdc2cfad518f3d96e5` |
 | [content-catalog.sql](../apps/backend/database/content-catalog.sql) | `60cda678c17c0521b6c4ca443126e998f4d242300d68ed96df199b1f1c44c7c6` |
@@ -507,6 +508,9 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [20261130012850_shared_session_occupancy_and_attendance.sql](../apps/backend/supabase/migrations/20261130012850_shared_session_occupancy_and_attendance.sql) | `a0bae83144104eeb387b526d1bedee52e5da850415be494567ca25ec99e5b320` |
 | [20261130093115_reservation_cancellation_and_seat_offers.sql](../apps/backend/supabase/migrations/20261130093115_reservation_cancellation_and_seat_offers.sql) | `272d2b8674d9fb8ef952b7b03b7d9a8abe318f9ea38ac74b5f9779e7160676e3` |
 | [20261130093133_scope_attendance_writes_to_the_session.sql](../apps/backend/supabase/migrations/20261130093133_scope_attendance_writes_to_the_session.sql) | `156c33a5868db14ec151b9d41e65c0c884ecc11a9463dbfb8f47f0cf6f15ac51` |
+| [20261130101830_collection_allocation.sql](../apps/backend/supabase/migrations/20261130101830_collection_allocation.sql) | `f7d003cbfcca8d4613e744a713df261abad1d9ed6e6e243582e5e5b7fffe8340` |
+| [20261130102249_scoped_import_erasure_evidence.sql](../apps/backend/supabase/migrations/20261130102249_scoped_import_erasure_evidence.sql) | `11c2d5e2d8c9d267b1a57e3fd1e383f9c846f670c79dcc71499f87f1b97a3005` |
+| [20261130102554_attendance_correction_dependencies.sql](../apps/backend/supabase/migrations/20261130102554_attendance_correction_dependencies.sql) | `3e672ef64ecc81f3b9c5759850b48562c229702a7e9e204a1a00e39900039fac` |
 | [member-profile-lifecycle.sql](../apps/backend/tests/fixtures/member-profile-lifecycle.sql) | `1cac25c1610482b03cb7e594e4c28a61903bd047ae86ff724623c600dbf858d0` |
 | [product-class-management-acceptance.sql](../apps/backend/tests/fixtures/product-class-management-acceptance.sql) | `52141944d8ff08008a71d20be6b69d79e55480fad3e387f4ad377ace15a274d1` |
 | [sale-discount-acceptance.sql](../apps/backend/tests/fixtures/sale-discount-acceptance.sql) | `40c93ee68a427806000e759e8e9234e502fb403e3ca4d753637b1f0f5e336dc8` |

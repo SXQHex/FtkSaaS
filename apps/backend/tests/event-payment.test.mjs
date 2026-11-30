@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {authUser,fixturePlatform,must,call} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
-
+import {collectionAllocationAcceptance} from './collection-allocation-acceptance.mjs';
 async function paymentFixture(t){
  const {platform,plan}=await fixturePlatform(),owner=await authUser('qe01-owner'),outsider=await authUser('qe01-outsider');
  const account=await must(owner,'account_get_v1');
@@ -105,6 +105,7 @@ async function paymentFixture(t){
   assert.equal((await mutate('collection_record_v1',selected,k)).replayed,true);
   assert.equal((await get(first.id)).paid_minor,'1000');assert.equal((await get(next.id)).paid_minor,'100');
  });
+ await collectionAllocationAcceptance(t,{db,org,center,owner,person,event,prepare});
  await t.test('preparation creates one scoped debt and no seat; same and different-key repeats reuse it',async()=>{
   const e=await event(),p=await person(),k=key(),a=await prepare(e,p,k),b=await prepare(e,p,k),c=await prepare(e,p);
   assert.equal(a.id,b.id);assert.equal(a.id,c.id);assert.equal(a.debt_id,c.debt_id);assert.equal(a.remaining_minor,'1000');
