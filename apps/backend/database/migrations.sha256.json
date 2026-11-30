@@ -300,5 +300,7 @@
   "20261130114922_scoped_lesson_credit_members.sql": "2692eaf974c5c197260c195c8dc5778ee27edfd6aedad3e0076540254852fb76",
   "20261130115047_reuse_locked_session_for_offers.sql": "b50401e61ea85fa8c16667d02ec3723f837d548a95122592ae6a66049c665f11",
   "20261130115145_page_authorized_import_jobs.sql": "31b25bfba6b73c7d2bea44ada68f92dee52ae5af1f40971714b5ba90d26f9c11",
-  "20261130115343_page_scoped_finance_facts.sql": "dcc656cb8d055c7491fcdfc1aada37035c3e02a596de42009521f934c8bd30bc"
+  "20261130115343_page_scoped_finance_facts.sql": "dcc656cb8d055c7491fcdfc1aada37035c3e02a596de42009521f934c8bd30bc",
+  "20261130141144_page_authorized_entitlement_ledger.sql": "7620a0e1c45a81cd581ad9203da6205bf7648b375a82ec5e8066a02402838dfd",
+  "20261130141200_page_visible_calendar_and_people.sql": "4c064bdd53bac1ba37bf55227b6bda97415a429abccd8dc487cdc5012a595d76"
 }

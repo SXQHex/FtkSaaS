@@ -17,6 +17,19 @@ Sözleşme, yönetişim ve geri yükleme testleri **489/489**, kalite aracının
 
 PR #492’de `api-10` grubundaki test kapalı rezervasyon penceresini yayımlarken `closed: true` alanını atlıyordu. Test girdisi düzeltildikten sonra CI’ın seçtiği 13 birimde **75/75** test yerelde geçti. Web istemcisindeki dört komutun ve izin test verisinin tip uyarlaması frontend ekibinde açık. [Rezervasyon testi](../tests/availability-policies.test.mjs) · [Frontend uyarlama talebi](../../../docs/requests.md#xreq-078)
 
+<a id="hak-takvim-kisi-sayfalama"></a>
+### Paket hak geçmişi, takvim ve kişi listesi
+
+`19ec299f` tabanıyla karşılaştırmada aynı sentetik veriyi ve aynı yetkili hesabı kullandık. Yerel PostgreSQL 17'de önceki ve aday SQL tanımları sırayla çalıştı. Satışta 100 hareket, merkez takviminde 40 seans, kişi listesinde 100 aktif kişi vardı. Tabloda ısınma sonrası her sürüm ve sayfa boyutu için 60 çağrının medyanı yer alıyor. Süreler yerel RPC gidiş dönüşünü içeriyor.
+
+| Okuma | 1 kayıt, önce → sonra | 25 kayıt, önce → sonra |
+| --- | ---: | ---: |
+| Paket hak geçmişi | 5,67 → 4,43 ms | 5,95 → 4,98 ms |
+| Seans özetli takvim | 8,58 → 8,25 ms | 98,76 → 98,30 ms |
+| Kişi listesi | 3,11 → 2,62 ms | 20,03 → 18,00 ms |
+
+Bir satırlık geçmişte bakiye ve hareket etkisi hesapları toplam 200'den 101'e indi. Takvim ve kişi listesinde kapasite ya da ad alanı görünürlüğü kontrolü iki satırdan bire indi. Önceki sürümün verdiği üç sayfa belirteci yükseltme sonrasında aynı sıradaki kayıtları, bakiyeyi ve alanları döndürdü. [Hak geçmişi ve kişi listesi kabulü](../tests/fixtures/sale-discount-acceptance.sql) · [Öğrenci keşfi ve takvim kabulü](../tests/member-lesson-discovery-acceptance.mjs)
+
 <a id="akislarda-veritabani-maliyeti"></a>
 ### İş akışlarında veritabanı maliyeti
 
