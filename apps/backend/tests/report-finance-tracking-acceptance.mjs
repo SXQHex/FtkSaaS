@@ -18,6 +18,26 @@ test('W1-BE-33 manager directory discovers historical instructor ledgers and pre
  let first=await read({view:'earnings',page:{limit:1}});assert.equal(first.items[0].earning.id,root);assert.equal(first.items[0].display_name,(await db.query('select display_name from core.people where id=$1',[person])).rows[0].display_name);assert.equal(first.items[0].earning.remaining_minor,'30');assert.equal(first.items[0].agreement_id,null);assert.equal(first.items[0].session_name,null);assert(first.next_cursor);
  assert.deepEqual(first.totals.map(x=>[x.currency,x.earned_minor,x.paid_minor,x.remaining_minor]),[['TRY','80','50','30'],['USD','200','0','200']]);
  assert.equal((await read({view:'earnings',page:{limit:1,cursor:first.next_cursor}})).items[0].earning.id,usd);
+ const allEarnings=await read({view:'earnings',page:{limit:200}});
+ const oldHash=(await db.query('select md5($1::jsonb::text) hash',[JSON.stringify(allEarnings.items)])).rows[0].hash;
+ const token=JSON.parse(Buffer.from(first.next_cursor,'hex'));
+ const oldCursor=Buffer.from(JSON.stringify({...token,fingerprint:oldHash})).toString('hex');
+ assert.equal((await read({view:'earnings',page:{limit:1,cursor:oldCursor}})).items[0].earning.id,usd);
+ await db.query('begin');
+ try{
+  const snapshot=async page=>(await db.query(`select private.instructor_finance_directory($1,o.id,$2,o.owner_person_id,l.account_id)->'data' as data
+   from core.organizations o join core.account_links l on l.org_id=o.id and l.person_id=o.owner_person_id where o.id=$3`,
+   [{org_id:org,center_id:center,view:'earnings',page},center,org])).rows[0].data;
+  const currentCursor=(await snapshot({limit:1})).next_cursor;
+  const previousCursor=Buffer.from(JSON.stringify({...JSON.parse(Buffer.from(currentCursor,'hex')),fingerprint:oldHash})).toString('hex');
+  assert.equal((await snapshot({limit:1,cursor:previousCursor})).items[0].earning.id,usd);
+  await earning(key(),person,1,'USD','2025-02-01T00:00:00Z','subtract',usd);
+  for(const cursor of [previousCursor,currentCursor]){
+   await db.query('savepoint stale_cursor');
+   await assert.rejects(snapshot({limit:1,cursor}),/VERSION_CONFLICT/);
+   await db.query('rollback to stale_cursor');
+  }
+ }finally{await db.query('rollback');}
  const people=await read({view:'instructors',page:{}});assert.equal(people.items.length,1);assert.equal(people.items[0].person_id,person);assert.deepEqual(people.items[0].agreement_ids,[]);
  const closed=await read({view:'instructors',include_closed_session_count:true,page:{limit:1}});
  const selected=await read({view:'instructors',person_id:person,page:{}});
@@ -123,6 +143,15 @@ test('W1-BE-30/34 real private CSV worker exposes whole-file filters and only th
  const before=await api('import_directory_get_v1',{page:{limit:1}});assert.equal(before.items[0].job_id,job.job_id);assert.equal(before.items[0].phase,'preview');await worker.drain();
  const status=await api('job_status_get_v1',{job_id:job.job_id});assert.equal(status.state,'succeeded');assert.equal(status.progress_count,2);const preview=await api('preview_get_v1',{preview_id:status.result_reference.id});assert(preview.token);
  const first=await api('import_rows_list_v1',{job_id:job.job_id,include_details:true,page:{limit:1}});assert.equal(first.items.length,1);assert(first.next_cursor);assert.equal(first.items[0].student_preview.display_name,'Synthetic CSV first');assert.deepEqual(first.items[0].student_preview.contacts,[{kind:'email',value:'first@example.invalid'}]);
+ await db.query('begin');
+ try{
+  await db.query("update core.import_rows set source_key='a' where org_id=$1 and job_id=$2 and row_number=2",[org,job.job_id]);
+  const {rows:[{page}]}=await db.query(`select private.import_rows_page($3,j,l.person_id,j.requester_account_id) page
+   from core.import_jobs j join core.account_links l on l.org_id=j.org_id and l.account_id=j.requester_account_id and l.state='active'
+   where j.org_id=$1 and j.id=$2`,[org,job.job_id,{query:'second',state:'valid',include_details:true,page:{limit:1}}]);
+  assert.equal(page.items.length,1);
+  assert.deepEqual(page.items[0].student_preview.warnings,['duplicate_source_key']);
+ }finally{await db.query('rollback');}
  const filtered=await api('import_rows_list_v1',{job_id:job.job_id,include_details:true,query:'second',state:'valid',page:{limit:1}});assert.equal(filtered.items.length,1);assert.equal(filtered.items[0].row_number,2);assert.equal(filtered.next_cursor,null);
  const jobs=await api('tracking_directory_get_v1',{kind:'job',page:{limit:1}});assert.equal(jobs.items[0].id,job.job_id);assert.equal(jobs.items[0].progress_count,2);assert.equal(jobs.summary.jobs,1);assert.equal(jobs.summary.attention,1);assert.equal(jobs.summary.running,0);assert.equal(jobs.summary.retry,0);assert(jobs.summary.completed>0);const previews=await api('tracking_directory_get_v1',{kind:'preview',page:{}});assert(previews.items.some(x=>x.id===status.result_reference.id));assert(!JSON.stringify(previews).includes(preview.token));
  const trackJob=async id=>(await api('tracking_directory_get_v1',{kind:'job',query:id,page:{}})).items[0];

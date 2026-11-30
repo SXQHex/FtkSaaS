@@ -375,7 +375,7 @@
         {
           "line": 481,
           "path": "apps/backend/tests/ledger-inbox-automation-acceptance.mjs",
-          "sha256": "80c62275af3876de54a4ead8a2973586ad3bff1f61d4172035b2b97437b3fff3"
+          "sha256": "6ea3b606fbe6aa6dbcf131ed0d8638c7605e69d2d205f1981245b2ba3b805c3c"
         },
         {
           "line": 482,
@@ -390,7 +390,7 @@
         {
           "line": 484,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
-          "sha256": "bdc40cec15020544b12448c4875e37d4f9512c772d8d48fac589094afd7f0d60"
+          "sha256": "b658fc8610fdd5a9fa4b5cc278da9f0987b7780421b276b7d15821fecbddabd5"
         },
         {
           "line": 485,
@@ -1133,7 +1133,7 @@
         {
           "line": 155,
           "path": "apps/backend/tests/crm-import-acceptance.mjs",
-          "sha256": "eb1442ab3370e922c3c5fe6cff6e112b7f2ca5913748aeb9624d8ac2352c574e"
+          "sha256": "7645d6b44bd287155c95bb0072fb30a2cb516bbbdd3e27ba7193dd9794adb7f2"
         },
         {
           "line": 156,
