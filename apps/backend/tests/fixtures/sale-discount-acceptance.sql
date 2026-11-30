@@ -189,6 +189,27 @@ begin
  if usd->>'sales_minor'<>'0' or usd->>'collections_minor'<>'300' or usd->>'debt_minor'<>'400' or usd->>'credit_minor'<>'200'
   or try_total->>'sales_minor'<>'100000' or try_total->>'collections_minor'<>'40000' or try_total->>'debt_minor'<>'0' or try_total->>'credit_minor'<>'40500' then raise exception 'FINANCE_CURRENCY_TOTALS_WRONG %',base_view->'totals';end if;
  read:=pg_temp.sda_must('finance_directory_get_v1',request||jsonb_build_object('page',jsonb_build_object('limit',100)));
+ declare
+  decoded jsonb:=convert_from(decode(base_view->>'next_cursor','hex'),'UTF8')::jsonb;
+  legacy text; cursor_token text; next_page jsonb; changed_person uuid; original_name text;
+ begin
+  if not starts_with(decoded->>'fingerprint','v2:') then raise exception 'FINANCE_VERSIONED_CURSOR_MISSING';end if;
+  legacy:=encode(convert_to((decoded||jsonb_build_object('fingerprint',md5((read->'items')::text)))::text,'UTF8'),'hex');
+  foreach cursor_token in array array[base_view->>'next_cursor',legacy] loop
+   next_page:=pg_temp.sda_must('finance_directory_get_v1',request||jsonb_build_object('page',jsonb_build_object('limit',100,'cursor',cursor_token)));
+   if next_page->'items' is distinct from (read->'items')-0 or next_page->>'next_cursor' is not null
+    or next_page->'totals' is distinct from read->'totals' then raise exception 'FINANCE_CURSOR_PAGE_PARITY';end if;
+  end loop;
+  select (x->>'person_id')::uuid into strict changed_person from jsonb_array_elements(read->'items') x
+   where x->>'person_id'<>base_view#>>'{items,0,person_id}' and x->>'display_name' is not null limit 1;
+  select display_name into original_name from core.people where org_id=c.org and id=changed_person;
+  update core.people set display_name='Changed visible name on another page' where org_id=c.org and id=changed_person;
+  foreach cursor_token in array array[base_view->>'next_cursor',legacy] loop
+   next_page:=pg_temp.sda_call('finance_directory_get_v1',request||jsonb_build_object('page',jsonb_build_object('limit',1,'cursor',cursor_token)));
+   if next_page#>>'{error,code}' is distinct from 'VERSION_CONFLICT' then raise exception 'FINANCE_VISIBLE_NAME_CHANGE_MISSED %',next_page;end if;
+  end loop;
+  update core.people set display_name=original_name where org_id=c.org and id=changed_person;
+ end;
  if not exists(select 1 from jsonb_array_elements(read->'items') x where x->>'kind'='sale' and x->>'amount_minor'='100000' and x->>'source_sale_id' is not null and x->>'product_name'='Synthetic explicit discounted sale')
   or not exists(select 1 from jsonb_array_elements(read->'items') x where x->>'kind'='collection' and x->>'amount_minor'='100' and x->>'currency'='USD' and x->>'method'='bank_transfer') then raise exception 'FINANCE_SOURCE_ROWS_MISSING %',read;end if;
  read:=pg_temp.sda_must('finance_directory_get_v1',request||jsonb_build_object('query','no such synthetic person','page',jsonb_build_object('limit',100)));
@@ -219,6 +240,23 @@ begin
  insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values(ids[6],c.org,ids[5],c.target,'active',now());
  insert into core.role_assignments(id,org_id,person_id,role,scope_center_id,state,account_link_id) values(ids[7],c.org,c.target,'center_manager',c.center,'active',ids[6]);
  update pg_temp.sda_context set auth=ids[3],session=ids[4],actor=c.target;
+ declare first_page jsonb;all_rows jsonb;next_page jsonb;
+ begin
+  insert into core.people(id,org_id,display_name,state) values(ids[10],c.org,'Historical finance name','active');
+  insert into core.center_relationships(id,org_id,center_id,person_id,kind,state,started_at,ended_at)
+   values(ids[11],c.org,c.center,ids[10],'student','inactive',lo,lo);
+  insert into core.cash_movements(id,org_id,center_id,person_id,kind,amount_minor,currency,occurred_at,operation_id)
+   values(ids[12],c.org,c.center,ids[10],'collection',1,'TRY',clock_timestamp(),receipt_id);
+  first_page:=pg_temp.sda_must('finance_directory_get_v1',request);
+  all_rows:=pg_temp.sda_must('finance_directory_get_v1',request||jsonb_build_object('page',jsonb_build_object('limit',100)));
+  if not exists(select 1 from jsonb_array_elements(all_rows->'items') x where x->>'id'=ids[12]::text and x->'display_name'='null'::jsonb)
+   then raise exception 'FINANCE_HISTORICAL_NAME_MASK';end if;
+  r:=pg_temp.sda_must('finance_directory_get_v1',request||jsonb_build_object('query','Historical finance name'));
+  if jsonb_array_length(r->'items')<>0 or r->'totals' is distinct from all_rows->'totals' then raise exception 'FINANCE_MASKED_NAME_SEARCH';end if;
+  update core.people set display_name='Renamed hidden financial identity' where org_id=c.org and id=ids[10];
+  next_page:=pg_temp.sda_must('finance_directory_get_v1',request||jsonb_build_object('page',jsonb_build_object('limit',100,'cursor',first_page->'next_cursor')));
+  if next_page->'items' is distinct from (all_rows->'items')-0 then raise exception 'FINANCE_HIDDEN_NAME_CHANGED_CURSOR';end if;
+ end;
  r:=pg_temp.sda_call('finance_directory_get_v1',request||jsonb_build_object('center_id',c.other_center));if r#>>'{error,code}' is distinct from 'FORBIDDEN' then raise exception 'FINANCE_OTHER_CENTER_GRANTED %',r;end if;
  -- Collection authority alone remains insufficient for whole-center finance.
  update core.role_assignments set state='inactive',version=version+1 where id=ids[7];

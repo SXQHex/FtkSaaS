@@ -3,6 +3,38 @@ import assert from 'node:assert/strict';
 import {importFixture} from './crm-import-fixture.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
+test('import directory pages only owned jobs in the requested center and rechecks CRM visibility',async t=>{
+ const f=await importFixture(t),{api,db,org,center}=f;
+ const regular=await f.preview([{source_key:'student-page'}],key(),{
+  columns:[{source_column:'source_key',target:'source_key'},{source_column:'display_name',target:'display_name'}],
+ });
+ const crm1=await f.preview([{source_key:'crm-page-one'}]),crm2=await f.preview([{source_key:'crm-page-two'}]);
+ const list=(page,extras={})=>api('import_directory_get_v1',{page,...extras});
+ const all=await list({limit:200});
+ assert.deepEqual(all.items.map(x=>x.job_id),[regular.job,crm1.job,crm2.job]);
+ const first=await list({limit:1});
+ const decoded=JSON.parse(Buffer.from(first.next_cursor,'hex').toString());
+ assert.match(decoded.fingerprint,/^v2:/);
+ const oldHash=(await db.query('select md5($1::jsonb::text) value',[JSON.stringify(all.items)])).rows[0].value;
+ const legacy=Buffer.from(JSON.stringify({...decoded,fingerprint:oldHash})).toString('hex');
+ for(const cursor of [first.next_cursor,legacy]){
+  const rest=await list({limit:2,cursor});
+  assert.deepEqual(rest.items,all.items.slice(1));
+  assert.equal(rest.next_cursor,null);
+ }
+ const other=(await api('center_create_v1',{center_id:undefined,name:'Other import center',timezone:'UTC'})).primary_id;
+ const owner=(await db.query('select owner_person_id id from core.organizations where id=$1',[org])).rows[0].id;
+ await api('center_manager_assign_v1',{center_id:other,person_id:owner});
+ assert.deepEqual((await list({limit:1},{center_id:other})).items,[]);
+ await f.denied('import_directory_get_v1',{center_id:other,page:{cursor:first.next_cursor}},'VALIDATION_FAILED');
+ await db.query('update private.p06_jobs set progress_count=progress_count+1 where job_id=$1',[crm2.job]);
+ for(const cursor of [legacy,first.next_cursor])await f.denied('import_directory_get_v1',{page:{cursor}},'VERSION_CONFLICT');
+ await db.query("update core.saas_plan_versions set features=array_remove(features,'F21') where id=$1",[f.plan]);
+ assert.deepEqual((await list({limit:200})).items.map(x=>x.job_id),[regular.job]);
+ await db.query('update private.p06_jobs set center_id=$1 where org_id=$2 and job_id=$3',[other,org,regular.job]);
+ assert.deepEqual((await list({limit:200},{center_id:center})).items,[]);
+});
+
 test('CRM selection, dependency changes, live role loss and late failure reject without partially importing selected rows',{timeout:300000},async t=>{
  const f=await importFixture(t),{db,org,center,owner,api,preview,apply,work,count,denied}=f;
  const p=await preview(Array.from({length:26},(_,i)=>({source_key:'atomic-'+(i+1)})));

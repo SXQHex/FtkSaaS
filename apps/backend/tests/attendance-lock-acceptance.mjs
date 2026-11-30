@@ -49,6 +49,30 @@ export async function attendanceLockAcceptance(t,fixture) {
  const start=view=>request({session_id:view.session_id,expected_version:view.session_version,actual_started_at:new Date(Date.now()-1000).toISOString(),reason:'Synthetic lesson start'});
  const batch=view=>request({session_id:view.session_id,expected_version:view.session_version,entries:view.entries.map(e=>mark(e)).reverse()});
 
+ await t.test('session, reservation and policy reads share organization readers and retain live access fences',async()=>{
+  const view=await lesson([first]);
+  const scope={client_api_version:1,request_id:key(),org_id:org,center_id:center};
+  const reads=[
+   ['session_get_v1',read(view.session_id)],
+   ['reservation_list_v1',{...read(view.session_id),page:{limit:1}}],
+   ['policies_get_v1',{...scope,keys:['negative_default']}],
+  ];
+  for(const [op,body] of reads){
+   const pair=await overlap(c=>rpc(c,'people_list_v1',{...scope,page:{limit:1}}),c=>rpc(c,op,body));
+   pair.forEach(ok);
+   assert.equal((await rpc(b,op,body,outsider)).error?.code,'NOT_FOUND');
+  }
+  const manager=await linked('session-read-revocation');
+  await mut('center_manager_assign_v1',{person_id:manager.p});
+  const link=await one('select id,version from core.account_links where org_id=$1 and account_id=$2',[org,manager.a.id]);
+  ok(await rpc(a,'session_get_v1',read(view.session_id),manager.u));
+  const [revoked,denied]=await overlap(c=>rpc(c,'account_link_remove_v1',request({
+   link_id:link.id,expected_version:Number(link.version),reason:'Synthetic read fence',
+  })),c=>rpc(c,'session_get_v1',read(view.session_id),manager.u),{wait:true});
+  ok(revoked);
+  assert.equal(denied.error?.code,'NOT_FOUND');
+ });
+
  await t.test('two attendance reads share a session and other lessons can start, draft, or close independently',async()=>{
   const x=await lesson([first,second]),y=await lesson([first]);
   const c=await lesson([first],{past:true,draft:'attended'}),d=await lesson([second],{past:true,draft:'attended'});
@@ -64,6 +88,48 @@ export async function attendanceLockAcceptance(t,fixture) {
    ok(results[0]);actual.push(results[1].ok || op2+' '+results[1].error.code);
   }
   assert.deepEqual(actual,[true,true,true,true,true]);
+ });
+
+ await t.test('batch size does not multiply Starter session checks, and direct multi-session updates still validate every session',async()=>{
+  const view=await lesson([first,second]),other=await lesson([first]);
+  const calls=async()=>Number((await one(`select coalesce(sum(calls),0) n from pg_stat_xact_user_functions
+   where schemaname='private' and funcname='starter_session_allowed'`)).n);
+  const counts=[];
+  for(const size of [1,2]){
+   await db.query('begin');
+   try{
+    await db.query("set local track_functions='all'");
+    await db.query("set local request.jwt.claim.role='service_role'");
+    const initial=await calls(),r=batch(view);
+    ok(await rpc(db,'attendance_mark_v1',{...r,entries:r.entries.slice(0,size)}));
+    counts.push(await calls()-initial);
+   }finally{await db.query('rollback');}
+  }
+  assert(counts[0]>0);
+  assert.equal(counts[1],counts[0]);
+  await db.query('begin');
+  try{
+   await db.query("delete from core.resource_bookings where org_id=$1 and session_id=$2 and resource_kind='room'",[org,other.session_id]);
+   await assert.rejects(db.query('update core.reservations set version=version+1 where org_id=$1 and session_id=any($2::uuid[])',
+    [org,[view.session_id,other.session_id]]),{code:'P0001',message:'PLAN_FEATURE_UNAVAILABLE'});
+  }finally{await db.query('rollback');}
+ });
+
+ await t.test('historical student IDs share only their own center and discipline credit deficits',async()=>{
+  const alias=await linked('credit-alias'),root=await linked('credit-root'),other=await linked('credit-neighbor');
+  await lesson([[alias.p,null],[root.p,null],[other.p,null]]);
+  const total=async(organization,branch,studentId,subject)=>(await one(
+   "select (private.lesson_limits($1,$2,$3,$4)->>'reserved_deficit')::int n",[organization,branch,studentId,subject])).n;
+  await db.query('begin');
+  try{
+   await db.query("update core.people set state='merged',merged_into_id=$1,version=version+1 where org_id=$2 and id=$3",[root.p,org,alias.p]);
+   assert.equal(await total(org,center,root.p,discipline),2);
+   assert.equal(await total(org,center,alias.p,discipline),2);
+   assert.equal(await total(org,center,other.p,discipline),1);
+   assert.equal(await total(key(),center,alias.p,discipline),0);
+   assert.equal(await total(org,key(),alias.p,discipline),0);
+   assert.equal(await total(org,center,alias.p,key()),0);
+  }finally{await db.query('rollback');}
  });
 
  await t.test('same-session batch retries once and retains row ordering, versions, and one audit',async()=>{
