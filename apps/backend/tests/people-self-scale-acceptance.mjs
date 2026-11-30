@@ -29,6 +29,18 @@ test('XREQ-021 native self discovery remains isolated with 10000 unrelated peopl
  // Snapshot of a valid alias chain; source ledger rows are intentionally absent.
  const aliases=[id(),id()];await db.query("insert into core.people(id,org_id,display_name,state,merged_into_id) values($1,$3,'Scale alias one','merged',$4),($2,$3,'Scale alias two','merged',$1)",[...aliases,org,person]);
  const members=(await db.query('select private.p07_person_members($1,$2) ids',[org,aliases[1]])).rows[0].ids;assert.deepEqual(members,[person,...aliases].sort());
+ await db.query("insert into core.person_contacts(id,org_id,person_id,kind,value) values($1,$2,$3,'email','alias@example.invalid')",[id(),org,aliases[1]]);
+ const targets=[aliases[1],person,aliases[0]],visibility=[false,true,false];
+ const {rows:[{page,reference,foreign_family}]}=await db.query(`
+  select private.people_page_projection($1,$2,$3,$4) page,
+   (select jsonb_agg(private.person_projection($1,p.id,$2,($4::boolean[])[t.ord],false)
+     || jsonb_build_object('_at',p.created_at) order by t.ord)
+    from unnest($3::uuid[]) with ordinality t(id,ord) join core.people p on p.org_id=$1 and p.id=t.id) reference,
+   private.person_members_from_root($5,$6) foreign_family`,[org,center,targets,visibility,id(),person]);
+ assert.deepEqual(page,reference);
+ assert.deepEqual(foreign_family,[]);
+ assert.deepEqual(page.map(item=>Object.hasOwn(item,'contacts')),visibility);
+ assert(page[1].contacts.some(contact=>contact.value==='alias@example.invalid'));
  const again=await read(student);assert.deepEqual(again.items.map(p=>p.id),[person]);assert.deepEqual([...again.items[0].linked_person_ids].sort(),[person,...aliases].sort());
  const special=(await api('person_create_v1',{display_name:'Özgür %_\\ İzmir',contacts:[{kind:'email',value:'private-lookup@ftksaas.invalid'}]})).primary_id;
  await api('person_create_v1',{display_name:'Ozgur AB Izmit',contacts:[]});

@@ -390,7 +390,7 @@
         {
           "line": 514,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
-          "sha256": "2879db2c4616ae43a785c0d232e8f791b35ac96654e64a2beea5af5f7570638f"
+          "sha256": "ce51ccb3dc682a81c605dc47b960418d3f268c8e488080102933ce833c67e168"
         },
         {
           "line": 515,
@@ -1153,7 +1153,7 @@
         {
           "line": 160,
           "path": "apps/backend/tests/people-self-scale-acceptance.mjs",
-          "sha256": "01841243acd0606bd1300dbf2346ad2653064fcd700594475e09d58e59cd9bb0"
+          "sha256": "034e743e40b37d8c8de37804c7e06c32332245ce6310d59abf8d5476f81eb4b8"
         },
         {
           "line": 161,
@@ -1306,7 +1306,7 @@
         {
           "line": 2,
           "path": "apps/backend/tests/calendar-preferences-acceptance.mjs",
-          "sha256": "f8ec0fc9a3570f71530d31620fc476502edac1fe6426351ab346d3a211d2aea5"
+          "sha256": "965d22b0daa659aced3fed80377eff52cfe89c2e33a3afaf36ca98774f4431fd"
         },
         {
           "line": 3,

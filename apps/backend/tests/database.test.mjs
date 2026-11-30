@@ -205,14 +205,24 @@ test('invitation and erasure lookups have a leading index and the four business 
 test('capacity and public address reads keep invoker scope and backend-only access',async()=>{
  const db=await connect();
  try{
-  for(const relation of ['private.session_occupancy_sources','private.public_page_routes']){
+  for(const relation of ['private.session_occupancy_sources','private.public_page_routes','private.reservation_count_source','private.student_credit_components']){
    const {rows}=await db.query(`select 'security_invoker=true'=any(reloptions) invoker,
     has_table_privilege('anon',oid,'SELECT') anon,has_table_privilege('authenticated',oid,'SELECT') member,
     has_table_privilege('service_role',oid,'SELECT') backend from pg_class where oid=$1::regclass`,[relation]);
    assert.deepEqual(rows,[{invoker:true,anon:false,member:false,backend:true}],relation);
   }
+  const {rows:[counts]}=await db.query(`select relrowsecurity and relforcerowsecurity as isolated,
+   has_table_privilege('anon',oid,'SELECT, INSERT, UPDATE, DELETE') as anonymous,
+   has_table_privilege('authenticated',oid,'SELECT, INSERT, UPDATE, DELETE') as member,
+   has_table_privilege('service_role',oid,'SELECT') as backend
+   from pg_class where oid='private.session_booking_counts'::regclass`);
+  assert.deepEqual(counts,{isolated:true,anonymous:false,member:false,backend:true});
   for(const routine of ['private.capacity_view(uuid,uuid[],timestamptz)','private.claim_public_address(uuid,text,uuid)',
-   'private.member_lesson_item(uuid,uuid,uuid,uuid,boolean,jsonb)']){
+   'private.member_lesson_item(uuid,uuid,uuid,uuid,boolean,jsonb)','private.person_members_from_root(uuid,uuid)',
+   'private.merged_people_page_items(uuid,uuid,uuid[],boolean[])','private.posted_lesson_amount(text,numeric)',
+   'private.posted_student_amount(text,numeric)',
+   'private.calendar_session_summaries(uuid,uuid,uuid[])','private.sync_session_booking_counts()',
+   'private.session_hold_counts(uuid,uuid[],timestamptz)','private.report_daily_occupancy(uuid,uuid[],timestamptz,timestamptz,text)']){
    const {rows}=await db.query(`select not prosecdef invoker,has_function_privilege('anon',oid,'EXECUTE') anon,
     has_function_privilege('authenticated',oid,'EXECUTE') member,has_function_privilege('service_role',oid,'EXECUTE') backend
     from pg_proc where oid=$1::regprocedure`,[routine]);

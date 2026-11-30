@@ -189,6 +189,32 @@ test('W1-BE-30/34 real private CSV worker exposes whole-file filters and only th
  await db.query("insert into core.sales(id,org_id,center_id,person_id,product_version_id,net_minor,currency,valid_from,state,terms_hash,start_date,end_date,timezone,paid_days,created_at) values($1,$2,$3,$4,$5,100,'TRY','2026-01-01','active',$6,'2026-01-01','2026-02-01','UTC',31,'2026-01-12T10:00:00Z')",[key(),org,center,csvBuyer,csvProduct,'c'.repeat(64)]);
  const interval={starts_at:'2026-01-01T00:00:00Z',ends_at:'2027-01-01T00:00:00Z'};const exported=await api('report_export_start_v1',{report:'sales',filters:{interval,center_ids:[center],breakdown:'product'},format:'csv',columns:['group_key','product_name','currency','amount_minor']});await worker.drain();assert.equal((await api('job_status_get_v1',{job_id:exported.job_id})).state,'succeeded');const descriptor=await api('report_file_get_v1',{job_id:exported.job_id});assert(descriptor.file_id);const bytes=(await db.query('select body from private.p06_export_files where file_id=$1',[descriptor.file_id])).rows[0].body.toString();assert.equal(bytes,`group_key,product_name,currency,amount_minor\r\n"gross_sales:${csvProduct}","'=Synthetic, ""CSV"" package","TRY","100"\r\n`);
  await api('student_activate_v1',{person_id:csvBuyer});
+ // The same instant belongs to different business weeks on the two sides of the Atlantic.
+ const datedSale=key();
+ for(const [saleId,instant] of [[datedSale,'2026-03-30T00:15Z'],[key(),'2026-03-30T00:30Z']]){
+  await db.query(`insert into core.sales(id,org_id,center_id,person_id,product_version_id,net_minor,currency,
+   valid_from,state,terms_hash,start_date,end_date,timezone,paid_days,created_at)
+   values($1,$2,$3,$4,$5,111,'TRY','2026-03-29','active',$6,'2026-03-29','2026-04-29','UTC',31,$7)`,
+  [saleId,org,center,csvBuyer,csvProduct,'d'.repeat(64),instant]);
+ }
+ const dailyFilter={interval:{starts_at:'2026-03-29T00:00:00Z',ends_at:'2026-03-30T00:30:00Z'},
+  center_ids:[center],person_ids:[csvBuyer],currency:'TRY'};
+ const weekly=async()=> (await api('report_get_v1',{report:'sales',filters:dailyFilter,page:{limit:10}})).rows.items
+  .map(row=>[row.period_start,row.count,row.amount_minor]);
+ const originalZone=(await db.query('select timezone from core.centers where id=$1',[center])).rows[0].timezone;
+ try{
+  await db.query("update core.centers set timezone='America/New_York' where id=$1",[center]);
+  assert.deepEqual(await weekly(),[['2026-03-23',1,'111']]);
+  await db.query("update core.centers set timezone='Europe/Berlin' where id=$1",[center]);
+  await db.query('update core.sales set net_minor=118 where org_id=$1 and id=$2',[org,datedSale]);
+  assert.deepEqual(await weekly(),[['2026-03-30',1,'118']]);
+  const job=await api('report_export_start_v1',{report:'sales',filters:dailyFilter,format:'csv',
+   columns:['group_key','currency','count','amount_minor']});
+  await worker.drain();
+  const file=await api('report_file_get_v1',{job_id:job.job_id});
+  const {rows:[{body}]}=await db.query('select body from private.p06_export_files where file_id=$1',[file.file_id]);
+  assert.equal(body.toString(),'group_key,currency,count,amount_minor\r\n"gross_sales:2026-03-30","TRY","1","118"\r\n');
+ }finally{await db.query('update core.centers set timezone=$2 where id=$1',[center,originalZone]);}
  await api('collection_record_v1',{
   person_id:csvBuyer,amount_minor:'25',currency:'TRY',occurred_at:'2026-01-12T12:00:00Z',
   debt_ids:[],payment:{method:'cash'}

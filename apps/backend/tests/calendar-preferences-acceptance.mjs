@@ -28,6 +28,29 @@ test('FD05 own interests and opt-in history only narrow and order authorized cal
   early=await session(discipline,'2030-01-01T10:00:00Z',person);later=await session(second,'2030-01-01T12:00:00Z',person);hidden=await session(second,'2030-01-01T11:00:00Z');
   const alias=(await api('person_create_v1',{display_name:'Synthetic merged own history',contacts:[]})).primary_id;await session(second,'2020-01-01T12:00:00Z',alias,true);await db.query("update core.people set state='merged',merged_into_id=$1 where org_id=$2 and id=$3",[person,org,alias]);await session(discipline,'2020-01-02T12:00:00Z',person,true,false);
   for(let i=3;i<6;i++)await session(discipline,`2020-01-0${i}T12:00:00Z`,ownPerson,true);
+  await t.test('confirmed session counts rebuild after moves, closure, cancellation, deletion and rollback',async()=>{
+   const counts=source=>rows('select * from private.'+source+' where org_id=$1 order by session_id',[org]);
+   async function reconcile(){
+    assert.deepEqual(await counts('session_booking_counts'),await counts('reservation_count_source'));
+   }
+   const original=await counts('reservation_count_source');
+   await db.query('begin');
+   try{
+    await db.query("update core.reservations set booking_category='female' where org_id=$1 and session_id=any($2)",[org,[early,later]]);
+    await reconcile();
+    await db.query("update core.reservations set session_id=$3,booking_category='male' where org_id=$1 and session_id=$2",[org,early,hidden]);
+    await reconcile();
+    const holds=await rows('select total,reservations,male,female from private.session_occupancy($1,$2,now())',[org,hidden]);
+    assert.deepEqual(holds,[{total:'1',reservations:'1',male:'1',female:'0'}]);
+    await db.query("update core.reservations set state='completed' where org_id=$1 and session_id=$2",[org,hidden]);
+    await reconcile();
+    await db.query("update core.reservations set state='cancelled' where org_id=$1 and session_id=$2",[org,later]);
+    await db.query('delete from core.reservations where org_id=$1 and session_id=$2',[org,hidden]);
+    await reconcile();
+    assert(!(await counts('session_booking_counts')).some(r=>[early,later,hidden].includes(r.session_id)));
+   }finally{await db.query('rollback');}
+   assert.deepEqual(await counts('session_booking_counts'),original);
+  });
   await t.test('default and disabled history preserve chronological order, even when ranking is requested',async()=>{
    assert.deepEqual(ids(await calendar()),[early,later]);assert.deepEqual(ids(await calendar({page:{sort:'recommendation_desc'}})),[early,later]);
    assert.deepEqual(ids(await calendar({interest_filter:true})),[early,later]);

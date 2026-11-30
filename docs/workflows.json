@@ -334,8 +334,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "68afefcb62c0a3b4cbf86cd63f770a987243f2f34515b62ae08407faa051b1c5",
-        "reason": "Aynı işlemin yeniden oynatılması, kapsam dışındaki kayıtların reddi ve hatadan sonra makbuz ile kısmi ödeme oluşmaması incelendi."
+        "fingerprint": "17650754ebc9664674a0e72c5a61a13019a3d660ba44c74e0e413ffa6ed8e16e",
+        "reason": "Kabul testlerinin değişen kaynaklarını, erişim hatalarını, kiracı sınırını ve aynı satışın tekrar oynatılmasını inceledim."
       }
     },
     {
@@ -697,7 +697,8 @@
         "apps/backend/supabase/migrations/20261130164159_index_scheduling_resource_windows.sql",
         "apps/backend/supabase/migrations/20261130164339_index_effective_business_versions.sql",
         "apps/backend/supabase/migrations/20261130164729_batch_visible_session_and_event_occupancy.sql",
-        "apps/backend/supabase/migrations/20261130215312_maintain_period_quota_deltas.sql"
+        "apps/backend/supabase/migrations/20261130215312_maintain_period_quota_deltas.sql",
+        "apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql"
       ],
       "operations": [
         "availability_save_v1",
@@ -720,8 +721,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "89adecdb95e452b5b87e5941594800a80886e3a6e7bdcf8bf49c1c0e9ebbff52",
-        "reason": "Seans saati değiştiğinde ay ve hafta sayaçlarının hedef döneme aktarılmasını ve yeniden planlamanın atomikliğini inceledim."
+        "fingerprint": "bc96825f784d7e3043887f32638875bd92fd56b4ec9c8f91f92faad5009f8cfb",
+        "reason": "Takvim sayfasındaki merkez ve seans okuma yetkileri, sınıf görevi, isteğe bağlı etiketler ve kesin kontenjan toplamları incelendi."
       }
     },
     {
@@ -843,7 +844,8 @@
         "apps/backend/supabase/migrations/20261130164159_index_scheduling_resource_windows.sql",
         "apps/backend/supabase/migrations/20261130184234_scope_finance_flows_and_carried_balances.sql",
         "apps/backend/supabase/migrations/20261130194602_move_expiry_to_bounded_worker_maintenance.sql",
-        "apps/backend/supabase/migrations/20261130203048_index_people_and_crm_search_predicates.sql"
+        "apps/backend/supabase/migrations/20261130203048_index_people_and_crm_search_predicates.sql",
+        "apps/backend/supabase/migrations/20261130230036_resolve_directory_families_once.sql"
       ],
       "operations": [
         "account_access_send_v1",
@@ -862,8 +864,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "0080cb4dae79ccdd559dd59ef3a7a1de535c93aca476d99e309864bd6fdd0106",
-        "reason": "Kişi adında gerçek alt dize, tam abone numarası ve kapalı kişi ve iletişim alanlarının yetkisini inceledim."
+        "fingerprint": "b6427a5851cbc73165f5a7c23823d7a65f5446fdd5ef7ccbe342ec017b0feb03",
+        "reason": "Kök kişinin birleşmiş üyeleri, aktif hesapla yönetilen alanlar, canlı merkez ilişkileri ve iletişim alanının kişi başına görünürlüğü incelendi."
       }
     },
     {
@@ -978,7 +980,8 @@
         "apps/backend/supabase/migrations/20261130150929_remove_duplicate_business_indexes.sql",
         "apps/backend/supabase/migrations/20261130164339_index_effective_business_versions.sql",
         "apps/backend/supabase/migrations/20261130215312_maintain_period_quota_deltas.sql",
-        "apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql"
+        "apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql",
+        "apps/backend/supabase/migrations/20261130230452_read_scoped_ledger_components_once.sql"
       ],
       "operations": [
         "products_list_v1",
@@ -1010,8 +1013,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "3f3ec343164e0166be86d9622a9550479a6a7e48601bdb9d229452be01394fba",
-        "reason": "Satışın dönem sınırları, uzatılan son dönem, eldeki hareket ve ortak paketin kaynak satışı üzerinden hesaplandığını inceledim."
+        "fingerprint": "6eeeb1a935165940ad9cc2c7f648794fd857dd05867575bbb8092a289d5c9996",
+        "reason": "Normal ders kredisi hareketlerinin satış ve tür temelinde toplanması, ters kayıtların önceki hareketi ve yalnız ayrılmış tahsislerin düşülmesi incelendi."
       }
     },
     {
@@ -1130,7 +1133,9 @@
         "apps/backend/supabase/migrations/20261130164729_batch_visible_session_and_event_occupancy.sql",
         "apps/backend/supabase/migrations/20261130192948_index_due_jobs_and_expired_leases.sql",
         "apps/backend/supabase/migrations/20261130215312_maintain_period_quota_deltas.sql",
-        "apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql"
+        "apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql",
+        "apps/backend/supabase/migrations/20261130230452_read_scoped_ledger_components_once.sql",
+        "apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql"
       ],
       "operations": [
         "lesson_request_create_v1",
@@ -1145,8 +1150,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "0dccb1fd86fe85f2bbfef6e8845ea0281217babf1d3a5598f1e484e8ca41f1f4",
-        "reason": "Aynı kotanın son hakkını isteyen iki rezervasyonu, iptali, dönem sınırını ve satış kilidini inceledim."
+        "fingerprint": "44e196b5d21ad14d167c6950262053029c6db49b0b55bac993f430abb3f7df3c",
+        "reason": "Rezervasyonun onay, iptal ve taşıma farklarının seansa aktarılması, süreli tekliflerin karar anı ve son yerin seans kilidi incelendi."
       }
     },
     {
@@ -1218,7 +1223,8 @@
         "apps/backend/supabase/migrations/20261130114922_scoped_lesson_credit_members.sql",
         "apps/backend/supabase/migrations/20261130214813_scope_attendance_closure_revision_facts.sql",
         "apps/backend/supabase/migrations/20261130215312_maintain_period_quota_deltas.sql",
-        "apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql"
+        "apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql",
+        "apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql"
       ],
       "operations": [
         "attendance_get_v1",
@@ -1231,8 +1237,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "fa9295e5b6b50263913f6e6c5a2b99120c2cfd679563dc2cfa36aa4dfe6d5388",
-        "reason": "Kapalı seansın doğru revizyonundan katılım ve dondurulmuş ücret koşullarının alınmasını, eski katılım ve düzeltme sonuçlarını inceledim."
+        "fingerprint": "cb885e55f10d6ab1e700c45fa56c72c8214543fb20e908bc0f9adae50e192d5f",
+        "reason": "Katılım kapanınca kesin rezervasyonun aktif sayıdan tamamlanan sayıya geçişi, düzeltme ve işlem geri alınırken kaynağa eşitlik incelendi."
       }
     },
     {
@@ -1304,7 +1310,8 @@
         "apps/backend/supabase/migrations/20261130150024_use_payer_members_collection_allocation.sql",
         "apps/backend/supabase/migrations/20261130150248_group_scoped_debt_balances.sql",
         "apps/backend/supabase/migrations/20261130184234_scope_finance_flows_and_carried_balances.sql",
-        "apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql"
+        "apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql",
+        "apps/backend/supabase/migrations/20261130230452_read_scoped_ledger_components_once.sql"
       ],
       "operations": [
         "finance_get_v1",
@@ -1318,8 +1325,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "39e4923d484ffca3a57818c35f4bd84a41354038ee162751aa6935af539c207f",
-        "reason": "Öğrenci alacağının kişi, merkez ve para birimi kapsamını, çift ters hareketi ve karşılıksız iadenin reddini inceledim."
+        "fingerprint": "dbe0ec988456970961674c3e42727ec42805e500d408526040a9fb8db537e025",
+        "reason": "Borç neti, tahsil, iade ve öğrenci alacağının kendi merkez, kişi ve para biriminden aynı hareketlerden okunması incelendi."
       }
     },
     {
@@ -1522,7 +1529,9 @@
         "apps/backend/supabase/migrations/20261130194813_allow_independent_worker_jobs_to_progress.sql",
         "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql",
         "apps/backend/supabase/migrations/20261130203048_index_people_and_crm_search_predicates.sql",
-        "apps/backend/supabase/migrations/20261130220108_batch_earning_chains_and_settlement_lookups.sql"
+        "apps/backend/supabase/migrations/20261130220108_batch_earning_chains_and_settlement_lookups.sql",
+        "apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql",
+        "apps/backend/supabase/migrations/20261130230835_group_reports_by_business_day.sql"
       ],
       "operations": [
         "report_get_v1",
@@ -1536,8 +1545,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "e8f1648d88cca94271fda433b4a432771cadce3e61caa358f00a06b570fb4703",
-        "reason": "Ekran ile gerçek CSV çıktısında dönem içindeki hakediş köküne dönem dışı düzeltmelerin uygulanmasını ve merkez yetkisini inceledim."
+        "fingerprint": "fddc86fb57cfb1426f061a076cac8dbd03841c596b2693f4bd930e5b14fdc838",
+        "reason": "Merkez saat dilimi, yarı açık rapor aralığı, geçmiş tarihli tutar düzeltmesi, doluluk pay ve paydası ile gerçek CSV işçisi incelendi."
       }
     },
     {
@@ -1938,8 +1947,8 @@
         "instructor_finance_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "201c06838dbcde60cd4d12eebf0c1de3bc12f5f992131bf15974c4c645a539f7",
-        "reason": "Seçili bütün hakedişlerin ödeme öncesi kilitlenmesini, zincir bakiyesini, kısmi ödemeyi ve öz görünümün kişi kapsamını inceledim."
+        "fingerprint": "b672710d6c1ba7d570c8c775d7102c0e671fc6a4a292f9fc4d072aa05996ea2b",
+        "reason": "Rapor test dosyasındaki satış günü ve CSV kabulü incelendi. Eğitmen hakedişi raporunda mevcut kişi ve ödeme kontrolleri doğrulandı."
       }
     },
     {
@@ -2377,7 +2386,8 @@
         "apps/backend/supabase/migrations/20261130012850_shared_session_occupancy_and_attendance.sql",
         "apps/backend/supabase/migrations/20261130093115_reservation_cancellation_and_seat_offers.sql",
         "apps/backend/supabase/migrations/20261130164339_index_effective_business_versions.sql",
-        "apps/backend/supabase/migrations/20261130164729_batch_visible_session_and_event_occupancy.sql"
+        "apps/backend/supabase/migrations/20261130164729_batch_visible_session_and_event_occupancy.sql",
+        "apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql"
       ],
       "operations": [
         "waitlist_join_v1",
@@ -2386,8 +2396,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "abf98f7690902d3a4a8116617016124c51c272efac5bcd53b5dfcb077eac4ff6",
-        "reason": "Teklifler tam süre sonu anında boşalıyor. Yazan işçi kilit altında tek seansı sayarken takvim aynı hareketleri yalnız görünen seanslar için grupluyor."
+        "fingerprint": "a7be213bcc76309d84515e05a6d7cb5c36ab7ffb63403ce35acfedac5e5e0f4a",
+        "reason": "Aktif kesin rezervasyonlar ve süreli yer ile deneme teklifleri ortak karar anında toplam ve kategori kapasitesiyle karşılaştırıldı."
       }
     },
     {
