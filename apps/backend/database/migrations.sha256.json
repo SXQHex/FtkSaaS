@@ -321,5 +321,8 @@
   "20261130193413_attach_in_app_delivery_context_on_enqueue.sql": "ce05290d0d7e151a65b9d8ccdf80c6613293c7076b1a3cf61e097611fa748451",
   "20261130194406_seek_authorized_worker_scope.sql": "4085a572d6bfddd648c057da1f0abaac0504fb1ebb058b4a9eab60806668b6e7",
   "20261130194602_move_expiry_to_bounded_worker_maintenance.sql": "1a1344d63ddeb87263a6b7a3ba37facde3f45973bb5f24cadc3972202d4374ad",
-  "20261130194813_allow_independent_worker_jobs_to_progress.sql": "077de05a13bef0bd635e9216a7b3ee9ceec675db2fdf99ddb860d29cba4bc548"
+  "20261130194813_allow_independent_worker_jobs_to_progress.sql": "077de05a13bef0bd635e9216a7b3ee9ceec675db2fdf99ddb860d29cba4bc548",
+  "20261130202359_typed_setting_scope_and_entry_positions.sql": "a2632dda1cef1e96557a4d454be00c4fc46116976a6e1623b08423b825a3ddcd",
+  "20261130202925_typed_crm_lead_stage_and_tag_membership.sql": "fd377c871db91079709ecceab9e4f0cd2a04c999a214fee3652f71b28b04e37e",
+  "20261130203048_index_people_and_crm_search_predicates.sql": "851312937c3580b45c8c9cac93c01e786eb9c80800e6dcd404d44b4cbf2de196"
 }

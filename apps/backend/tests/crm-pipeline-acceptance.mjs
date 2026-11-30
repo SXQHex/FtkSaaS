@@ -41,6 +41,17 @@ test('S10 CRM pipeline settings drive real leads without creating students, fina
   oldKey=key();oldBody={...base,pipeline:{stage_key:'callback',tag_keys:['warm','evening'],loss_reason:null}};
   await api('lead_save_v1',oldBody,oldKey);assert.equal((await api('lead_save_v1',oldBody,oldKey)).replayed,true);
   const read=(await list()).items[0];assert.equal(read.pipeline.stage.key,'callback');assert.equal(read.pipeline.tags.length,2);
+  const filtered=()=>api('leads_list_v1',{page:{},stage_key:'callback',include_pipeline:true});
+  assert.deepEqual((await filtered()).items.map(row=>row.id),[lead]);
+  const tags=await db.query('select tag_key from private.lead_tags where lead_id=$1 order by tag_key',[lead]);
+  assert.deepEqual(tags.rows.map(row=>row.tag_key),['evening','warm']);
+  config={...config,stages:config.stages.map(s=>s.key==='callback'?{...s,name:'Dönüş bekliyor'}:s),tags:[{key:'warm',name:'Aday'}]};
+  await patch(oq,{crm_pipeline:config});
+  const renamed=(await filtered()).items[0].pipeline;
+  assert.equal(renamed.stage.name,'Dönüş bekliyor');assert.equal(renamed.tags.find(t=>t.key==='warm').name,'Aday');
+  const audit=await db.query("select diff->'pipeline_after' snapshot from core.audit_events where org_id=$1 and subject_id=$2 and diff#>>'{pipeline_after,stage,key}'='callback'",[org,lead]);
+  assert.equal(audit.rows.length,1);assert.deepEqual(audit.rows[0].snapshot,read.pipeline);
+  await denied('NOT_FOUND','leads_list_v1',{page:{},stage_key:'callback'},other);
   await api('lead_save_v1',{...base,expected_version:read.version,pipeline:{stage_key:'won',tag_keys:['warm','evening'],loss_reason:null}});
   const won=(await list()).items[0];assert.equal(won.pipeline.stage.kind,'won');assert.equal(won.state,'open');
   assert.equal((await db.query("select count(*)::int n from core.center_relationships where org_id=$1 and person_id=$2 and kind='student'",[org,target])).rows[0].n,0);
@@ -52,6 +63,7 @@ test('S10 CRM pipeline settings drive real leads without creating students, fina
   await denied('INVALID_STATE_TRANSITION','settings_update_v1',{scope:'organization',center_id:undefined,expected_version:(await settings(oq)).version,patch:{crm_pipeline:{...config,tags:[]}}});
   await denied('INVALID_STATE_TRANSITION','settings_update_v1',{scope:'organization',center_id:undefined,expected_version:(await settings(oq)).version,patch:{crm_pipeline:{...config,allow_center_tags:false}}});
   const v=(await list()).items[0];await api('lead_save_v1',{lead_id:lead,person_id:target,expected_version:v.version,source:'manual',interest:'Dance',pipeline:{stage_key:'callback',tag_keys:[],loss_reason:null}});
+  assert.deepEqual((await db.query('select tag_key from private.lead_tags where lead_id=$1',[lead])).rows,[]);
   await denied('INVALID_STATE_TRANSITION','settings_reset_preview_v1',{...oq,center_id:undefined,fields:['crm_pipeline']});
   const current=(await list()).items[0];await api('lead_save_v1',{lead_id:lead,person_id:target,expected_version:current.version,source:'manual',interest:'Dance',pipeline:{stage_key:'new',tag_keys:[],loss_reason:null}});
   const preview=await must(owner,'settings_reset_preview_v1',{...oq,fields:['crm_pipeline']});
@@ -79,6 +91,19 @@ test('S10 CRM pipeline settings drive real leads without creating students, fina
   await api('lead_convert_v1',{lead_id:lead});
   config={...config,stages:config.stages.map(s=>s.key==='lost'?{...s,name:'Reused semantic key',kind:'won'}:s.key==='won'?{...s,kind:'lost'}:s),tags:[]};
   await patch(oq,{crm_pipeline:config});
+  const history=(await api('leads_list_v1',{page:{},stage_key:'lost',include_pipeline:true})).items;
+  assert.deepEqual(history.map(row=>row.id),[lead]);assert.deepEqual(history[0].pipeline,snapshot);
   const converted=(await list()).items[0];assert.equal(converted.state,'converted');assert.deepEqual(converted.pipeline,snapshot);
+ });
+ await t.test('CRM name, source and interest retain their pattern semantics within the authorized leads',async()=>{
+  const first=(await api('person_create_v1',{display_name:'İzmir Adayı',contacts:[{kind:'email',value:'private-search@ftksaas.invalid'}]})).primary_id;
+  const second=(await api('person_create_v1',{display_name:'İkinci aday',contacts:[]})).primary_id;
+  const a=(await api('lead_save_v1',{person_id:first,source:'manual',interest:'Bağlama %_\\ prova'})).primary_id;
+  const b=(await api('lead_save_v1',{person_id:second,source:'manual',interest:'Bağlama A1X prova'})).primary_id;
+  const search=async query=>(await api('leads_list_v1',{query,page:{limit:100}})).items.map(item=>item.id).sort();
+  for(const query of ['İzmir','\\%','\\_','\\\\'])assert.deepEqual(await search(query),[a],query);
+  assert.deepEqual(await search('ĞLAMA'),[a,b].sort());assert.deepEqual(await search('_1X'),[b]);
+  assert.deepEqual(await search('manu_l'),[lead,a,b].sort());assert.deepEqual(await search('private-search'),[]);
+  await denied('NOT_FOUND','leads_list_v1',{query:'Bağlama',page:{}},other);
  });
 });

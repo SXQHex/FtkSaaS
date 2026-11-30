@@ -796,7 +796,7 @@
         {
           "line": 1,
           "path": "apps/backend/tests/crm-pipeline-acceptance.mjs",
-          "sha256": "97f856bfb558c8fbae81ce4b852d6ed0f83d4e062b9ae4493b392b50861c86d2"
+          "sha256": "22eedae3709b362cf3efc27283a0cf09fd3f83eec2a60e7c26a8045a9d3816e0"
         },
         {
           "line": 2,
@@ -992,7 +992,7 @@
         {
           "line": 16,
           "path": "apps/backend/tests/canonical-settings-migration-acceptance.mjs",
-          "sha256": "923be16ae737f6ee56fb1febc42618d4bafac41ff8b2a88d2d268b4cb69c1acb"
+          "sha256": "db388d6fc05606bcdd0e34622a83cc123f1d83840d27c8d08974189f654e8300"
         },
         {
           "line": 137,
@@ -1153,7 +1153,7 @@
         {
           "line": 160,
           "path": "apps/backend/tests/people-self-scale-acceptance.mjs",
-          "sha256": "0590f78531c2fad0289e140f510d448357dfd69b3bca46f994e18eac41991f05"
+          "sha256": "01841243acd0606bd1300dbf2346ad2653064fcd700594475e09d58e59cd9bb0"
         },
         {
           "line": 161,
