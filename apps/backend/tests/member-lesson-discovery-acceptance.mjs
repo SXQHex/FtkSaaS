@@ -16,6 +16,28 @@ test('W1-BE-20 native discovery preserves class access, self scope, policies and
  const hidden=await session({class_id:f.classId}),open=await session({class_id:openClass}),privateSession=await session({format:'private'}),closed=await session({class_id:f.classId});
  const interval={starts_at:new Date(start.getTime()-3600000).toISOString(),ends_at:new Date(start.getTime()+12*3600000).toISOString()},query={member_discovery:true,interval,page:{limit:1}};
  assert.deepEqual((await api('calendar_get_v1',{interval,page:{}},student)).items,[]);
+ await t.test('regular and student calendars project only returned sessions',async()=>{
+  await db.query('begin');
+  try{
+   await db.query("set local track_functions='all'");
+   await db.query("set local request.jwt.claim.role='service_role'");
+   const calls=async name=>Number((await db.query(`select coalesce(sum(calls),0) n from pg_stat_xact_user_functions
+    where schemaname='private' and funcname=$1`,[name])).rows[0].n);
+   for(const [actor,options,projection,expectedId] of [
+    [owner,{interval,page:{limit:1}},'capacity_view',hidden],
+    [student,query,'member_lesson_item',open],
+   ]){
+    const before=await calls(projection);
+    const request={client_api_version:1,request_id:key(),org_id:org,center_id:center,...options};
+    const {rows:[{result}]}=await db.query('select api_v1.calendar_get_v1($1,$2,$3,$4,$5) result',
+     [request,actor.id,actor.session_id,Array.from({length:64},key),{verified_aal:'aal1'}]);
+    assert.equal(result.ok,true,JSON.stringify(result.error));
+    assert.deepEqual(result.data.items.map(item=>item.id),[expectedId]);
+    assert.ok(result.data.next_cursor);
+    assert.equal(await calls(projection)-before,1,projection);
+   }
+  }finally{await db.query('rollback');}
+ });
  const first=await api('calendar_get_v1',query,student),row=first.items[0],lesson=row.member_lesson;assert.equal(row.id,open);assert(first.next_cursor);
  assert.equal(row.capacity.total,2);assert.equal(row.capacity.remaining,2);assert.equal(lesson.own_reservation,null);assert.equal(lesson.own_waitlist,null);
  assert.deepEqual(lesson.room_labels,['Only room']);assert.deepEqual(lesson.instructor_labels,[(await db.query('select display_name from core.people where org_id=$1 and id=$2',[org,person])).rows[0].display_name]);

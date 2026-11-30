@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `e92421c297c26807816c33c76d82024a1926f60252a9b8e88bacc24f6875a1fb`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `7c1cf94c03924f67af6e0687a965558c976d25038f29c2f7cf1084c72bb343bc`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 302. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 304. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -310,3 +310,5 @@ Sıralı migration: 302. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261130115047_reuse_locked_session_for_offers.sql](../apps/backend/supabase/migrations/20261130115047_reuse_locked_session_for_offers.sql) | `b50401e61ea85fa8c16667d02ec3723f837d548a95122592ae6a66049c665f11` |
 | [20261130115145_page_authorized_import_jobs.sql](../apps/backend/supabase/migrations/20261130115145_page_authorized_import_jobs.sql) | `31b25bfba6b73c7d2bea44ada68f92dee52ae5af1f40971714b5ba90d26f9c11` |
 | [20261130115343_page_scoped_finance_facts.sql](../apps/backend/supabase/migrations/20261130115343_page_scoped_finance_facts.sql) | `dcc656cb8d055c7491fcdfc1aada37035c3e02a596de42009521f934c8bd30bc` |
+| [20261130141144_page_authorized_entitlement_ledger.sql](../apps/backend/supabase/migrations/20261130141144_page_authorized_entitlement_ledger.sql) | `7620a0e1c45a81cd581ad9203da6205bf7648b375a82ec5e8066a02402838dfd` |
+| [20261130141200_page_visible_calendar_and_people.sql](../apps/backend/supabase/migrations/20261130141200_page_visible_calendar_and_people.sql) | `4c064bdd53bac1ba37bf55227b6bda97415a429abccd8dc487cdc5012a595d76` |

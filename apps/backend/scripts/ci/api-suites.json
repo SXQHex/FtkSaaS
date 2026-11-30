@@ -1326,7 +1326,7 @@
         {
           "line": 578,
           "path": "apps/backend/tests/member-lesson-discovery-acceptance.mjs",
-          "sha256": "2696ee36b0cdbfd66bf6ae363bd3638a4cbba2d7a7adff9d6a5ffc1e180817d0"
+          "sha256": "c0f0e5e0662ecac8bdb7dccac0e091df535140b4806fcb93ac2ab621a88aefe7"
         }
       ],
       "estimated_seconds": 537.08

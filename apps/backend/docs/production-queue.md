@@ -41,7 +41,7 @@ Tamamlanmış bir S/P/B görevi sıra değişti diye yeniden açılmaz. Ortak ka
 
 1. Silme işinde aynı aşamanın tekrar makbuz üretmesi giderildi. [Silme işinin kabulü](00-FtkSaaS-yeni-sohbet-devir.md#silme-makbuzu-kabulu).
 2. Yönlendiriciyi iş alanlarına ayır. CRM yönetim seçicileri ve [ayar okumaları](00-FtkSaaS-yeni-sohbet-devir.md#ayar-okuma-kilitleri) development’a ulaştı. [Rezervasyon oluşturma ve kapasite aşımı](00-FtkSaaS-yeni-sohbet-devir.md#rezervasyon-yazma-kilitleri) da development’a ulaştı. [İptal ve yer teklifleri](00-FtkSaaS-yeni-sohbet-devir.md#rezervasyon-iptali-ve-yer-teklifleri) ile [günlük yoklama işlemleri](00-FtkSaaS-yeni-sohbet-devir.md#yoklama-yazma-kilitleri) development’a ulaştı. Devam sırası tahsilatta seçili ve otomatik dağıtımın tek SQL kaynağına taşınması, bağlı import dosyasının saklama ve yazma kilitlerinin daraltılması, ardından kapalı yoklama düzeltmesinin bağımlılıklarıdır. [Üç değişikliğin kabulü](00-FtkSaaS-yeni-sohbet-devir.md#tahsilat-import-yoklama).
-3. Kişi listesi ve haftalık takvimden başlayarak finans dizini ve paket hak geçmişinde yetkili satırları JSON üretilmeden önce sayfala.
+3. Paket hak geçmişi, haftalık takvim ve kişi listesi için sıradaki kontrol aday CI ve development doğrulamasıdır. [Kaynak ve yerel ölçümler](00-FtkSaaS-yeni-sohbet-devir.md#hak-takvim-kisi-sayfalama).
 4. Ortak tahsilat kaynağından devam ederek açık borç, eğitmen hakedişi ve kullanılabilir ders hakkının ekran, rapor ve CSV hesaplarını uzlaştır.
 5. Rapor kuyruğunun teknik durumunu tek kaynağa taşı. Geçişi bekleyen işler, erişim, saklama ve geri yükleme ile doğrula.
 

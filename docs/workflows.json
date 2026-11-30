@@ -330,8 +330,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "81989f285b3d45f2e7c82815061a58cd77759f6dd6749d943300677f914105f1",
-        "reason": "İçe aktarım ve finans sayfalamasının önceki sürümle uyumunu ve düzeltilen P05 işçi testinin CI kaynak kaydını doğruladım."
+        "fingerprint": "4f6822b2a7e44b655a497a6da56a7a053ec46c4b2f87e6cbaded2bea62f44fdc",
+        "reason": "Ortak protokolde yalnız migration sayısı ve mevcut keşif testinin içerik özeti değişti. İstek ve yanıt şemaları ile yalın erişim sınırı korunuyor."
       }
     },
     {
@@ -688,7 +688,8 @@
         "apps/backend/supabase/migrations/20261126230221_reuse_calendar_center_scope.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261130012850_shared_session_occupancy_and_attendance.sql",
-        "apps/backend/supabase/migrations/20261130114253_share_session_and_policy_reads.sql"
+        "apps/backend/supabase/migrations/20261130114253_share_session_and_policy_reads.sql",
+        "apps/backend/supabase/migrations/20261130141200_page_visible_calendar_and_people.sql"
       ],
       "operations": [
         "availability_save_v1",
@@ -711,8 +712,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "11c7b823e7f55e17440e1e8c005e74ff290baf163d5e45fa5c7c05714469872e",
-        "reason": "Seans ve politika okumalarının paylaşımlı organizasyon kilidini ve hesap erişimi kaldırıldıktan sonraki okumayı inceledim."
+        "fingerprint": "87177a22161f94b8773af9f60c64d46dce7c18ebda841c3954144e810a3c8fd7",
+        "reason": "Takvim görünürlüğü, kaynak ve eğitmen filtreleri ile tercih sırası sayfa sınırından önce uygulanıyor. Kapasite ve kaynak alanları dönen seanslarla sınandı."
       }
     },
     {
@@ -826,7 +827,8 @@
         "apps/backend/supabase/migrations/20261126230220_reuse_person_field_policy_queries.sql",
         "apps/backend/supabase/migrations/20261129114434_event_payment_withdrawal.sql",
         "apps/backend/supabase/migrations/20261130114253_share_session_and_policy_reads.sql",
-        "apps/backend/supabase/migrations/20261130115343_page_scoped_finance_facts.sql"
+        "apps/backend/supabase/migrations/20261130115343_page_scoped_finance_facts.sql",
+        "apps/backend/supabase/migrations/20261130141200_page_visible_calendar_and_people.sql"
       ],
       "operations": [
         "account_access_send_v1",
@@ -845,8 +847,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "2de6dec3bee79a3c7155f9b4c0ca13ca84563ed0ebab6471f4691def02590f67",
-        "reason": "Kişi listesiyle örtüşen seans okumalarını ve merkez finansında gizlenmiş bir adın arama ve sayfalama kapsamını inceledim."
+        "fingerprint": "0ac1ac7e8f542b23711ae6d4e95e91561418f8885d9eabb973009b4c7cb9b835",
+        "reason": "Kişi listesinin iki yetki yolu, merkez kapsamı, alan maskeleri ve son sayfa kontrolü aynı görünür kişi kümesinde doğrulandı."
       }
     },
     {
@@ -956,7 +958,8 @@
         "apps/backend/supabase/migrations/20261130093115_reservation_cancellation_and_seat_offers.sql",
         "apps/backend/supabase/migrations/20261130093133_scope_attendance_writes_to_the_session.sql",
         "apps/backend/supabase/migrations/20261130102554_attendance_correction_dependencies.sql",
-        "apps/backend/supabase/migrations/20261130114922_scoped_lesson_credit_members.sql"
+        "apps/backend/supabase/migrations/20261130114922_scoped_lesson_credit_members.sql",
+        "apps/backend/supabase/migrations/20261130141144_page_authorized_entitlement_ledger.sql"
       ],
       "operations": [
         "products_list_v1",
@@ -988,8 +991,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "39cc500f79b1cf0762fe50e38f63a87fd50f951df06a304b56ab66c034ec03f9",
-        "reason": "Ders hakkı açığı hesabının birleşmiş öğrenci kimliklerini kapsamasını ve merkez ile disiplin ayrımını inceledim."
+        "fingerprint": "58a2818933aa758bf3ebe6a2e2933f4c80defe04e6c873bd036399a6f6ee79f3",
+        "reason": "Hak geçmişi, yalnız yetkili satışta hareketleri sayfalıyor. Bakiye, ters hareket bağı, önceki belirteç ve sayfa dışındaki değişikliğe ret sınandı."
       }
     },
     {
@@ -1101,7 +1104,8 @@
         "apps/backend/supabase/migrations/20261130093133_scope_attendance_writes_to_the_session.sql",
         "apps/backend/supabase/migrations/20261130114253_share_session_and_policy_reads.sql",
         "apps/backend/supabase/migrations/20261130114922_scoped_lesson_credit_members.sql",
-        "apps/backend/supabase/migrations/20261130115047_reuse_locked_session_for_offers.sql"
+        "apps/backend/supabase/migrations/20261130115047_reuse_locked_session_for_offers.sql",
+        "apps/backend/supabase/migrations/20261130141200_page_visible_calendar_and_people.sql"
       ],
       "operations": [
         "lesson_request_create_v1",
@@ -1116,8 +1120,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "d23441e9affffce58652fc7c538fc219a7eb7635b6428d1870adc4aeda6dca70",
-        "reason": "Son yer yarışını, FIFO adaylarının güncel kategori kontenjanını ve rezervasyon listesinin okuma kilidini inceledim."
+        "fingerprint": "efb0a946c70831130c50aa4151e3228992b34ca653ed00a214c0b8b4c7afb03e",
+        "reason": "Öğrencinin ders keşfinde merkez, plan ve sınıf uygunluğu kontrol edildikten sonra yalnız dönen dersin ayrıntıları hazırlanıyor."
       }
     },
     {
@@ -1282,8 +1286,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "07817ba0ad16d5b5cfdd6939ffe77bb3bef9cc200f920960a53084def6361573",
-        "reason": "Finans sayfasının merkez ve para birimine göre toplamlarını, görünür adlara bağlı eski ve yeni belirteçleri inceledim."
+        "fingerprint": "1a11c0b59fc818677edfdeed7a171b7ec619d11e1cab5da8a392e489d2242897",
+        "reason": "Ortak satış ve finans testinde hak geçmişinin sayfa maliyeti ayrıca doğrulanıyor. Finans toplamları, merkez ve para birimi sınırları yeniden incelendi."
       }
     },
     {
