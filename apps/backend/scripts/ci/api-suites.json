@@ -491,11 +491,11 @@
     },
     {
       "path": "apps/backend/tests/p01-catalog-entitlement-reads.test.mjs",
-      "sha256": "6f9ecc4fdd539569ff19d952ba0af5fe0c3589d095773544720f3eeb21157ac9",
+      "sha256": "40366c7432b94c2ebea159ae2f4838d1582f2c8df31e2728548834c9f54dc612",
       "shared": [
         [
           1,
-          6
+          7
         ]
       ],
       "parts": [
@@ -503,15 +503,15 @@
           "id": "p01-catalog-entitlement-reads-root-1",
           "ranges": [
             [
-              7,
-              190
+              8,
+              192
             ]
           ]
         }
       ],
       "imports": [
         {
-          "line": 191,
+          "line": 193,
           "path": "apps/backend/tests/member-self-discovery-acceptance.mjs",
           "sha256": "93493aedbddaad301f4634e5a67c9ab57a74e3f1877a30f5c8f3a375f065caef"
         }

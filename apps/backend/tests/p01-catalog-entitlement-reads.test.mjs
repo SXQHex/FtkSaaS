@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {authUser,fixturePlatform,must,call} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
+import {reservationLockTests} from './reservation-lock-acceptance.mjs';
 
 test('P01-A catalog and purchased-right reads through real Auth -> Edge -> RPC',async t=>{
  const {platform,plan}=await fixturePlatform(),owner=await authUser('p01-owner'),stranger=await authUser('p01-foreign');
@@ -160,6 +161,7 @@ test('P01-A catalog and purchased-right reads through real Auth -> Edge -> RPC',
   assert(!ids(await read(self.u,{session_id:s2})).includes(sold));
   assert.equal((await rows("select count(*)::int n from core.entitlement_allocations where org_id=$1 and sale_id=$2 and state='reserved'",[org,sold]))[0].n,1);
  });
+ await t.test('reservation transaction boundaries',t=>reservationLockTests(t,{db,org,c1,c2,d2,platform,owner,self,other,staff,session,sale,version,mut}));
  await t.test('read paths do not allocate, create receipts or mutate finance/audit/outbox',async()=>{
   const names=['entitlement_allocations','entitlement_movements','operation_receipts','audit_events','outbox_jobs','notifications','cash_movements'];
   const counts=async()=>{const result=[];for(const n of names)result.push((await rows('select count(*)::int n from core.'+n+' where org_id=$1',[org]))[0].n);return result;};
