@@ -307,5 +307,9 @@
   "20261130150024_use_payer_members_collection_allocation.sql": "55b89279c0f0442f208b17ebfab9822c29855debf87515cafb023f540d31407d",
   "20261130150248_group_scoped_debt_balances.sql": "284d20d9b1700847f45dc3a3331ab223fb14b6370132d5e737215e1adb85ed66",
   "20261130150823_index_erasure_receipts_and_accounts.sql": "91915dbd2bd383a2d340285546b7c0b5596841363e663261b8b2b723f2956388",
-  "20261130150929_remove_duplicate_business_indexes.sql": "58f7ea8e30174aadefc6baf237aac00f06e92fbcc7523788e0b3252a47921e01"
+  "20261130150929_remove_duplicate_business_indexes.sql": "58f7ea8e30174aadefc6baf237aac00f06e92fbcc7523788e0b3252a47921e01",
+  "20261130164159_index_scheduling_resource_windows.sql": "488608967e9d04858c2b17883dc4b0e3da8276a74cfc83a49d65434437f46571",
+  "20261130164339_index_effective_business_versions.sql": "cb3ce901dcf97789499b71ba46425001815dd0a41afbcc26f4c70327186e877f",
+  "20261130164729_batch_visible_session_and_event_occupancy.sql": "16440390a4dc0a3dd20e9c3f2f2ce76063198aba38be302567c598d4aeb6058e",
+  "20261130165454_unify_public_address_lookups.sql": "85be02d5003c1e96d114d699fade57b0f8265de2c4c04947a208814a561155f7"
 }

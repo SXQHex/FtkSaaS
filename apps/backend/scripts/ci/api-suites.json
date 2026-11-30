@@ -80,7 +80,7 @@
     },
     {
       "path": "apps/backend/tests/availability-policies.test.mjs",
-      "sha256": "621ab1b9e68f9cac0b81ef712f2bdb7dfacad28fa5ef31a49d8eaecc57d4ccaa",
+      "sha256": "559d365408e52aca741db46f85e922ef89260c70618c76da52416efe5682cd4b",
       "shared": [
         [
           2,
@@ -93,7 +93,7 @@
           "ranges": [
             [
               9,
-              312
+              328
             ]
           ]
         }
@@ -385,7 +385,7 @@
         {
           "line": 483,
           "path": "apps/backend/tests/public-program-discovery-acceptance.mjs",
-          "sha256": "46d416b24f120b132ed8238caa63c658fa10c2cf8c4433c3a84b86ddadf6242d"
+          "sha256": "ed32a7c3f553f97341a0a38d6ceb516807e6320858f8558328e2fca4ae2b7818"
         },
         {
           "line": 484,
@@ -554,7 +554,7 @@
     },
     {
       "path": "apps/backend/tests/p01-waitlist-workers.test.mjs",
-      "sha256": "de5053fd412b8bfe0e0376b247ec1105e7f20a8474291a94b23cac9089dfe3a8",
+      "sha256": "c6c93c838a4f4d9430a92152cc249adef90478336c43d30dcb4de4281ef380ab",
       "shared": [
         [
           1,
@@ -567,7 +567,7 @@
           "ranges": [
             [
               8,
-              288
+              295
             ]
           ]
         }
@@ -703,15 +703,15 @@
     },
     {
       "path": "apps/backend/tests/program-session-lifecycle.test.mjs",
-      "sha256": "fbb2c21345c56ab71f07f93afe185b3a331156e47e38f18f48ef103165406d17",
+      "sha256": "14e36112d9f8cc79356390af90620b593f7e345ed083d9100da8d0f5dc8e2c54",
       "shared": [
         [
           3,
           9
         ],
         [
-          508,
-          508
+          527,
+          527
         ]
       ],
       "parts": [
@@ -720,7 +720,7 @@
           "ranges": [
             [
               10,
-              507
+              526
             ]
           ]
         },
@@ -728,8 +728,8 @@
           "id": "program-session-lifecycle-root-2",
           "ranges": [
             [
-              509,
-              628
+              528,
+              647
             ]
           ]
         }

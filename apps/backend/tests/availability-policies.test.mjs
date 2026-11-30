@@ -233,6 +233,22 @@ test('Availability and policies through real Auth -> Edge -> RPC',async t=>{
   await fail('reservation_create_v1',{session_id:session,person_id:student.p,mode:'flexible'},'RESOURCE_CONFLICT');
   assert.equal((await rows('select count(*)::int n from core.reservations where session_id=$1',[session]))[0].n,n);
  });
+ await t.test('effective policies resolve tied versions within the requested center and time',async()=>{
+  const [orgPolicy,first,second,future]=Array.from({length:4},key).sort();
+  await db.query('begin');
+  try{
+   await db.query(`insert into core.policy_versions(id,org_id,scope_center_id,key,effective_at,version,mandatory,value)
+    select id,$1,scope,'negative_default',date,version,mandatory,'{"kind":"integer","value":0}'::jsonb from (values
+    ($3::uuid,null::uuid,'2200-01-01'::timestamptz,1,false),($4::uuid,$2::uuid,'2200-01-01',2,false),
+    ($5::uuid,$2::uuid,'2200-01-01',2,false),($6::uuid,null::uuid,'2200-01-02',1,true)) v(id,scope,date,version,mandatory)`,
+    [org,center,orgPolicy,first,second,future]);
+   const at=async(scope,date)=>(await rows("select id from private.policy_at($1,$2,'negative_default', $3)",[org,scope,date]))[0].id;
+   assert.equal(await at(center,'2200-01-01'),second);
+   assert.equal(await at(other,'2200-01-01'),orgPolicy);
+   assert.equal(await at(null,'2200-01-01'),orgPolicy);
+   assert.equal(await at(center,'2200-01-02'),future);
+  }finally{await db.query('rollback');}
+ });
  await t.test('reservation window, typed cancellation snapshot and mandatory policy selection are applied by existing API',async()=>{
   const initial=(await get(['negative_default']))[0];assert.deepEqual(initial.value,{kind:'integer',value:0});assert.equal(initial.version,1);
   assert(Date.parse(effective_at)>=Date.parse(initial.effective_at),'Fixture policy time must follow the organization bootstrap');

@@ -197,6 +197,25 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   await mut('availability_exception_save_v1',{resource:{kind:'room',id:unavailable},interval:interval('2027-01-04T12:00:00Z','2027-01-04T14:00:00Z'),reason:'Synthetic exception',expected_version:Number((await rows('select version from core.centers where id=$1',[c1]))[0].version)});
   assert.equal((await preview(cl,spec({room_id:unavailable,local_start:'16:00:00'}))).blockers[0].code,'RESOURCE_CONFLICT');
  });
+ await t.test('two centers competing for the same instructor get one booking and can use adjacent hours',async()=>{
+  const teacher=await person('program-shared-instructor','instructor');
+  await mut('student_activate_v1',{center_id:c2,person_id:teacher.p});
+  await mut('role_assign_v1',{center_id:c2,person_id:teacher.p,role:'instructor',scope:{center_id:c2}});
+  for(const center of [c1,c2])await available('person',teacher.p,center);
+  const first=interval('2027-06-10T08:00:00Z','2027-06-10T09:00:00Z');
+  const input={discipline_id:discipline,format:'group',interval:first,resources:[{kind:'person',id:teacher.p}],assignments:[],capacity:{total:1}};
+  const centers=[c1,c2];
+  const attempts=await Promise.all(centers.map(center_id=>req('session_create_v1',{...input,center_id})));
+  const accepted=attempts.filter(call=>call.result.ok),rejected=attempts.filter(call=>!call.result.ok);
+  assert.equal(accepted.length,1,JSON.stringify(attempts.map(call=>call.result)));
+  assert.deepEqual(rejected.map(call=>call.result.error.code),['RESOURCE_CONFLICT']);
+  const otherCenter=centers[attempts.indexOf(rejected[0])];
+  await mut('session_create_v1',{...input,center_id:otherCenter,interval:interval(first.ends_at,'2027-06-10T10:00:00Z')});
+  const bookings=await rows("select center_id,starts_at,ends_at from core.resource_bookings where org_id=$1 and resource_kind='person' and resource_id=$2 and state='active' order by starts_at",[org,teacher.p]);
+  assert.equal(bookings.length,2);
+  assert.deepEqual(bookings.map(row=>row.center_id),[centers[attempts.indexOf(accepted[0])],otherCenter]);
+  assert.equal(+bookings[0].ends_at,+bookings[1].starts_at);
+ });
  await t.test('local date boundaries, DST gaps/folds and explicit offsets are deterministic',async()=>{
   const cl=await cls('Berlin DST',c2),fold=spec({weekdays:[7],local_start:'02:30:00',duration_minutes:15,starts_on:'2027-10-31',ends_on:'2027-11-01'});
   await fail('program_preview_v1',{center_id:c2,class_id:cl,schedule:{...fold,starts_on:'2027-03-28',ends_on:'2027-03-29'}},'VALIDATION_FAILED');
