@@ -634,7 +634,14 @@ export async function mockSettingsCompletion(
       if (receipt) return send({ ...receipt, replayed: true });
       const version = personVersion(r.person_id);
       if (r.expected_version !== version) return fail("VERSION_CONFLICT");
-      permissionSelections.set(`${r.person_id}:${r.permission}`, r.enabled);
+      if (r.grants) {
+        for (const { permission, enabled } of r.grants)
+          permissionSelections.set(`${r.person_id}:${permission}`, enabled);
+      } else if (r.permission !== undefined && r.enabled !== undefined) {
+        permissionSelections.set(`${r.person_id}:${r.permission}`, r.enabled);
+      } else {
+        return fail("VALIDATION_FAILED");
+      }
       permissionVersions.set(r.person_id, version + 1);
       const result = { ...nativeMutation(uid(112)), version: version + 1 };
       permissionResults.set(r.operation_key, result);

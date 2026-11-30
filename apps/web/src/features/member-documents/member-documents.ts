@@ -1,6 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
-import { BackendError } from "../../lib/backend";
+import { BackendError, type WithoutRequestId } from "../../lib/backend";
 import type { QueryClient } from "@tanstack/react-query";
 import { invalidateCachedFamilies } from "../../lib/cache-invalidation";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
@@ -83,7 +83,6 @@ export function documentBody(
   if (row.content.mime !== "text/plain") throw Error("DOCUMENT_CONTENT_UNAVAILABLE");
   return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
 }
-type WithoutRequestId<T> = T extends unknown ? Omit<T, "request_id"> : never;
 export interface DocumentAcceptanceIntent {
   binding: DocumentContext;
   document: DocumentView;

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { v7 as uuidv7 } from "uuid";
-import { BackendError } from "../../lib/backend";
+import { BackendError, type WithoutRequestId } from "../../lib/backend";
 import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
 import type { Operations } from "@ftksaas/api-contracts";
 import type {
@@ -33,7 +33,7 @@ type Snapshot = Pick<
 export type EventActionIntent = {
   [K in EventOperation]: {
     operation: K;
-    request: Omit<Operations[K]["request"], "request_id">;
+    request: WithoutRequestId<Operations[K]["request"]>;
     scope: ClientScope;
     before: Snapshot;
     registration?: EventRegistrationView;

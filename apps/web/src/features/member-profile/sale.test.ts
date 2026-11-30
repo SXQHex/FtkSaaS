@@ -263,6 +263,11 @@ it("continues only the original document purchase and applies its final preview 
   call.mockResolvedValue(second);
   const b = await previewSale(scope, personId, "Europe/Istanbul", product, draft(), a);
   expect(call.mock.calls.at(-1)![1].document_purchase_id).toBe(first.id);
+  expect(call).toHaveBeenLastCalledWith("sale_preview_v1", {
+    ...a.request,
+    document_purchase_id: first.id,
+    request_id: expect.any(String),
+  });
   expect(b.purchase).toEqual(a.purchase);
   expect(saleIntent(b).request.preview).toEqual({ id: second.id, token: second.token });
   call.mockResolvedValue({ ...second, id: "019a7b00-0000-7000-8000-000000000073" });

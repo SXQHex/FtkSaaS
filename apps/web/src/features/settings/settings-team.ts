@@ -2,7 +2,7 @@ import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import type { ClientScope, AccountReadContext } from "../../lib/scoped-backend";
 import { scopedBackend } from "../../lib/scoped-backend";
-import { queryBackendRead } from "../../lib/backend";
+import { queryBackendRead, type WithoutRequestId } from "../../lib/backend";
 import type {
   InstructorRevocationPreview,
   ManagementSelectorPermissionSetV1,
@@ -412,7 +412,10 @@ export type TeamIntent =
   | {
       scope: ClientScope;
       operation: "permission_set_v1";
-      request: Omit<RequestPermissionSet, "request_id">;
+      request: WithoutRequestId<RequestPermissionSet> & {
+        permission: TeamPermission;
+        enabled: boolean;
+      };
     }
   | {
       scope: ClientScope;
@@ -730,7 +733,7 @@ export async function teamResult(intent: TeamIntent, id?: string) {
     const result = await readTeamPermission(
       intent.scope,
       intent.request.person_id,
-      intent.request.permission as TeamPermission,
+      intent.request.permission,
     );
     if (
       result.enabled !== intent.request.enabled ||
