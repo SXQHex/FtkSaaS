@@ -1,6 +1,7 @@
 import './settings-domain-closure-acceptance.mjs';
 import './settings-behavior-acceptance.mjs';
 import test from 'node:test';
+import {attendanceLockAcceptance} from './attendance-lock-acceptance.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {authUser,fixturePlatform,must,call} from './api-client.mjs';
@@ -487,4 +488,8 @@ test('Atomic draft rows retain live session, row, role and deadline checks',asyn
  await fixturePastSession(session_id);
  await mut('attendance_close_v1',{session_id,expected_version:(await read()).session_version});
  assert.equal((await read()).closure_state,'closed');
+});
+
+test('Session-scoped attendance transactions',async t=>{
+ await attendanceLockAcceptance(t,await attendanceFixture(t));
 });

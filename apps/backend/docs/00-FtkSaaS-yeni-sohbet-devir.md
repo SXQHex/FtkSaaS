@@ -126,6 +126,21 @@ Mevcut veriye yükseltmede ve sıfırdan 290 migration kurulumunda dokuz fonksiy
 
 Sözleşme, yönetişim ve geri yükleme kontrollerinde **489/489**, kalite aracında **10/10** test geçti. Kalite denetimi sıfır bulgu verdi. Supabase Advisor önceki iki uyarı türünü bildirdi. CI araçlarında macOS üzerinde **149/150** test geçti. Linux `/proc` bellek örneğini arayan aynı test temiz `2e5d0c6b` kaynağında da aynı nedenle başarısız oldu. Tam Linux CI ve backend development teslimi adayın sonraki kontrolleridir.
 
+<a id="yoklama-yazma-kilitleri"></a>
+### Yoklama yazma kilitleri
+
+[#495](https://github.com/SXQHex/FtkSaaS/pull/495) üzerindeki yoklama dilimi organizasyon ve kişi yetkisini paylaşımlı denetler. Okuma, fiilî başlangıç, tekli ve toplu taslak, kapanış ve düzeltme talebi ilgili seans üzerinde sıralanır. Taslak öğrenci sürümünü ve belge koşulunu her satırda doğrular. Seans kaynaklarının uygunluğunu bir kez denetler ve seans sürümünü tek yazımla satır sayısı kadar ilerletir. Kapanış ortak paket hesaplarını rezervasyonla aynı satış sırasıyla kilitler. Eksi hakkın iadesini bekleyen rezervasyon ve yoklama taslağı güncel bakiyeyi görür. Kapanmış yoklamada finansal düzeltme önizlemesi ve uygulaması birden fazla seanstaki satış, hak, borç ve yetki bağımlılıklarını doğruladığı için organizasyon yazma kilidini kullanır. [Migration](../supabase/migrations/20261130013730_scope_attendance_writes_to_the_session.sql), [yoklama akışı](../../../docs/workflows.md#wf07).
+
+290 migration’lı tabanda aynı seansı okuyan iki işlem ve ayrı seansları başlatan, taslak yazan, okuyan veya kapatan dört işlem çifti 700 ms kilit sınırına ulaştı. İki paketli kapanış ilk satış hesabını beklerken ikinci hesabı elinde tuttu. Yükseltilen adayda beş eşleşme de birinci işlem açıkken tamamlandı. Kapanış ilk hesabı beklerken ikinci hesap erişilebilir kaldı. Aynı seansta yazarın arkasında bekleyen okuma güncel sürümü gördü. Karışık toplu taslakta yetkisiz engelleme reddedildi. Denetim kaydına geç hata verildiğinde öğrenci ve seans sürümleri geri alındı. [Gerçek bağlantılarla yoklama kabulü](../tests/attendance-lock-acceptance.mjs).
+
+Aynı kayıtlarla tekli ve toplu taslak, okuma, fiilî başlangıç, kapanış, eski sürüm, yabancı kayıt, yanlış merkez ve yükseltmeden önce yazılmış makbuzun tekrarı karşılaştırıldı. Dokuz API sonucu ile seans, katılım, hak hareketi, denetim ve kuyruk kayıtları eşleşti. Değişken değerlendirme ve kapanış saatleri karşılaştırmanın dışında tutuldu. İki öğrencilik aynı taslak için 15 sıcak yerel PostgreSQL çağrısında medyan paylaşılan tampon erişimi 950’den 910’a, süre 12,035 ms’den 11,555 ms’ye indi. [Kabul ölçütleri](remaining-work.md#backend-yapisal-refaktor).
+
+20 öğrencilik aynı sentetik seansta, yalnız ölçüm işlemi boyunca etkin bir PostgreSQL tetikleyicisi seans satırındaki güncellemeleri saydı. Önceki toplu taslak 20, aday 1 güncelleme yaptı. Seans sürümü iki sürümde de 20 ilerledi. Aynı çağrının tam yanıtı, 20 rezervasyonun sürümü ve kayıtlı katılım sonuçları eşleşti. Aynı girdiyle 15 sıcak yerel çağrıda medyan paylaşılan tampon erişimi 14.382’den 13.258’e, süre 143,107 ms’den 141,159 ms’ye indi. Ölçüm veritabanı çağrısını kapsıyor.
+
+Mevcut veriye yükseltmede ve sıfırdan 291 migration kurulumunda yedi fonksiyonun etkin tanımı, çalıştırma yetkileri ve güvenlik ayarları eşleşti. Yükseltmede kilit ve tekrar kabulü **11/11** geçti. Temiz kurulumda yoklama, eğitmen hakedişi, merkezler arası hesaplaşma, rezervasyon, yer teklifi, katılım koşulları ve veritabanı kontrolleri **235/235** geçti. CI’ın çalıştıracağı yoklama grubunda **11/11**, sözleşme, yönetişim ve geri yükleme kontrollerinde **489/489**, kalite aracında **10/10** geçti. Kalite denetimi sıfır bulgu verdi. Supabase Advisor önceki iki uyarıyı bildirdi.
+
+Yerel CI araçlarında **149/150** test geçti. Linux bellek örneğini bekleyen test macOS’ta hem adayda hem temiz `2e5d0c6b` tabanında aynı nedenle başarısız oldu. Önceki PR sürümünün ayrı ön yüz kontrolünde görülen beş tip hatası [XREQ-078](../../../docs/requests.md#xreq-078) kapsamında açık. [İlgili CI sonucu](https://github.com/SXQHex/FtkSaaS/actions/runs/46334945058/job/141573091735).
+
 <a id="xreq-079-backend-adayi"></a>
 ## XREQ-079 — Personel rolü kaldırma adayı
 

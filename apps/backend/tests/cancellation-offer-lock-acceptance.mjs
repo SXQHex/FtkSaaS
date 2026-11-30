@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {setTimeout as delay} from 'node:timers/promises';
+import {competingTransactions} from './competing-transactions.mjs';
 import pg from 'pg';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
@@ -33,39 +33,7 @@ export async function cancellationAndOffers(t,{db,org,center,owner,worker,worker
     start_date:new Date(Date.now()-86400000).toISOString().slice(0,10),end_date:new Date(Date.now()+30*86400000).toISOString().slice(0,10)});
    return (await mut('sale_apply_v1',{preview:{id:preview.id,token:preview.token}})).primary_id;
   }
-  async function parallel(a,b,first,second,{wait=false,afterBlock,workerTick=false}={}) {
-   let pending;
-   try {
-    await a.query('begin');await a.query("set local statement_timeout='15s'");
-    // The worker loop commits its claim before executing the domain command.
-    if (!workerTick) {
-     await b.query('begin');await b.query("set local statement_timeout='15s'");
-     if (!wait) await b.query("set local lock_timeout='700ms'");
-    }
-    const initial=await first(a);
-    let finished=false;
-    pending=second(b).then(value=>({value}),error=>({error})).finally(()=>{finished=true;});
-    if (wait) {
-     let blocked=false;
-     const deadline=Date.now()+7000;
-     while (!blocked && !finished && Date.now()<deadline) {
-      blocked=(await row('select $1::int=any(pg_blocking_pids($2::int)) as blocked',[a.processID,b.processID])).blocked;
-      if (!blocked && !finished) await delay(20);
-     }
-     assert(blocked,'The second connection must wait for the contested resource');
-     if (afterBlock) await afterBlock();
-     await a.query('commit');
-    }
-    const {value,error}=await pending;
-    if (error) throw error;
-    if (wait && !workerTick) await b.query('commit');
-    return [initial,value];
-   } finally {
-    await a.query('rollback');
-    if (pending) await pending;
-    if (!workerTick) await b.query('rollback');
-   }
-  }
+  const parallel=competingTransactions.bind(null,db);
   const success=r=>{assert.equal(r.ok,true,JSON.stringify(r));return r.data;};
   const learner=await person('cancel-learner'),peer=await person('offer-learner');
   const supply=await sell(learner,12),peerSupply=await sell(peer,12);

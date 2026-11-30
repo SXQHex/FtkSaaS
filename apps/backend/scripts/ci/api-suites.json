@@ -1333,23 +1333,23 @@
     },
     {
       "path": "apps/backend/tests/starter-attendance-protection.test.mjs",
-      "sha256": "1371c7bcf916b114e6536e1608212db8a3bde8014b610c1433361d30272e288b",
+      "sha256": "cc54df0ce699eb3489efbdac807d2002eb50c424d26b38ce2adad11902196473",
       "shared": [
         [
           3,
-          72
+          73
         ],
         [
-          185,
-          185
+          186,
+          186
         ],
         [
-          228,
-          228
+          229,
+          229
         ],
         [
-          329,
-          329
+          330,
+          330
         ]
       ],
       "parts": [
@@ -1357,8 +1357,8 @@
           "id": "starter-attendance-revisions",
           "ranges": [
             [
-              73,
-              184
+              74,
+              185
             ]
           ]
         },
@@ -1366,8 +1366,8 @@
           "id": "starter-attendance-authority",
           "ranges": [
             [
-              186,
-              227
+              187,
+              228
             ]
           ]
         },
@@ -1375,8 +1375,8 @@
           "id": "starter-attendance-ledger",
           "ranges": [
             [
-              229,
-              328
+              230,
+              329
             ]
           ]
         },
@@ -1384,8 +1384,17 @@
           "id": "starter-attendance-policy",
           "ranges": [
             [
-              330,
-              490
+              331,
+              491
+            ]
+          ]
+        },
+        {
+          "id": "starter-attendance-locks",
+          "ranges": [
+            [
+              492,
+              495
             ]
           ]
         }

@@ -305,6 +305,8 @@ Yetkili yoklama okuyucusu, taslak penceresinin son saatini ve henüz işaretlenm
 
 **Hata/kurtarma:** Çakışan sürüm yeniden okunur. Mevcut rezervasyon koruması yeni kayıt veya negatif limit bypass'ı değildir; eksik krediyle katılımı geçmişe dönük ödeme yoluyla hakedişe dönüştürme yoktur. **Sonuç/yan etki:** Kapanış ve düzeltmede hak hareketi backend'de atomiktir. Starter anlaşmasız kapanır, ücret anlaşması/hakediş üretmez. Saatin geçmiş olması yoklama kapanışı sayılmaz.
 
+Tekli ve toplu yoklama taslağı her rezervasyonun sürümünü, katılım uygunluğunu ve belge koşullarını denetler. Toplu taslak tek işlemde kaydedilir. Seans sürümü kabul edilen satır sayısı kadar ilerler. Başlatma, taslak, kapanış ve kapanışa düzeltme talebi aynı seans üzerinde sıralanır. Aynı seansın yetkili okumaları birlikte çalışabilir. Kapanış ortak paketleri rezervasyonun kullandığı satış sırasıyla işler. İade edilen eksi hak aynı öğrenci, merkez ve disiplindeki sonraki rezervasyonda kullanılabilir.
+
 Taslak yoklama hak tüketmez. `attendance_start_v1` gerçek başlangıç snapshot'ıdır; planlı saat veya `occurred` etiketi yerine varsayılmaz. Starter kapanışında ücret temeli üretilmez; sonradan plan yükseltmek geçmiş Starter kapanışına hakediş eklemez. Gerçekleşme için otomatik gözlemci/zamanlayıcı varsayılmaz.
 
 ## WF08
