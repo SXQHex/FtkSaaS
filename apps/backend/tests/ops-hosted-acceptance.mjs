@@ -68,6 +68,59 @@ test('OPS-W01 native scheduler identity, bounded heartbeat and committed lease r
   const {platform,plan}=await fixturePlatform(),owner=await authUser('ops-native'),account=await must(owner,'account_get_v1');
   const org=(await must(platform,'organization_create_v1',{verified_account_id:account.id,name:'OPS native fixture',initial_plan_id:plan},key())).primary_id;
   const center=(await must(owner,'center_create_v1',{org_id:org,name:'OPS native fixture',timezone:'UTC'},key())).primary_id;
+  await t.test('privacy rotation seeks the next live grant and distinguishes a global grant from no grant',async()=>{
+   const secondOwner=await authUser('ops-rotation'),secondAccount=await must(secondOwner,'account_get_v1');
+   const secondOrg=(await must(platform,'organization_create_v1',{verified_account_id:secondAccount.id,name:'OPS rotation',initial_plan_id:plan},key())).primary_id;
+   const lane='p07_privacy',role='ftk_ops_p07_privacy',[first,second]=[org,secondOrg].sort();
+   const [health]=await q('select enabled,last_org,last_started_at::text,last_status,last_error_code,ticks from private.ops_worker_health where lane=$1',[lane]);
+   assert.deepEqual(await q('select org_id from private.p07_privacy_worker_scopes where db_role=$1',[role]),[]);
+   assert.equal((await q('select rolpassword is null empty from pg_authid where rolname=$1',[role]))[0].empty,true);
+   await db.query(`alter role ftk_ops_p07_privacy password '${password}'`);
+   try{
+    const privacy=await login(lane);
+    const step=async()=>(await privacy.query('select private.ops_begin($1) scope',[lane])).rows[0].scope;
+    const scope=id=>({enabled:true,has_scope:true,org:id});
+    await db.query('update private.ops_worker_health set enabled=true,last_org=null,last_started_at=null where lane=$1',[lane]);
+    await db.query('insert into private.p07_privacy_worker_scopes values($1,null),($1,$2),($1,$3)',[role,first,second]);
+    assert.deepEqual(await step(),scope(null));
+    assert.deepEqual(await step(),scope(first));
+    assert.deepEqual(await step(),scope(second));
+    assert.deepEqual(await step(),scope(null));
+    await db.query('delete from private.p07_privacy_worker_scopes where db_role=$1 and org_id=$2',[role,first]);
+    assert.deepEqual(await step(),scope(second));
+    await db.query('delete from private.p07_privacy_worker_scopes where db_role=$1',[role]);
+    assert.deepEqual(await step(),{enabled:true,has_scope:false,org:null});
+   }finally{
+    await db.query('delete from private.p07_privacy_worker_scopes where db_role=$1 and (org_id is null or org_id=any($2::uuid[]))',[role,[first,second]]);
+    await db.query('update private.ops_worker_health set enabled=$2,last_org=$3,last_started_at=$4,last_status=$5,last_error_code=$6,ticks=$7 where lane=$1',[lane,health.enabled,health.last_org,health.last_started_at,health.last_status,health.last_error_code,health.ticks]);
+    await db.query('alter role ftk_ops_p07_privacy password null');
+   }
+  });
+  await t.test('technical expiry skips held windows and ticks, then resumes one row at a time',async()=>{
+   const keeper=await login('p06'),ids=[key(),key(),key()],hold=key();
+   const counts=async id=>(await q('select exists(select 1 from core.rate_limit_windows where id=$1) win,exists(select 1 from private.invitation_ticks where request_id=$1) tick',[id]))[0];
+   try{
+    for(const [i,id] of ids.entries()){
+     const date=i===2?'2099-01-01':'2001-01-0'+(i+1);
+     await db.query("insert into core.rate_limit_windows(id,key_hash,dimension,starts_at,ends_at,attempt_count,accepted_count) values($1,$2,'ip',$3::timestamptz-interval '15 minutes',$3,1,0)",[id,id.replaceAll('-','').repeat(2),date]);
+     await db.query('insert into private.invitation_ticks(request_id,created_at) values($1,$2)',[id,date]);
+    }
+    await db.query("insert into core.retention_holds(id,org_id,subject_table,subject_id,reason,authority_reference,review_at) values($1,$2,'core.rate_limit_windows',$3,'Synthetic expiry','native',now())",[hold,org,ids[0]]);
+    assert.equal((await db.query('insert into private.invitation_ticks(request_id) values($1) on conflict do nothing',[ids[0]])).rowCount,0);
+    await keeper.query('select private.ops_expire_windows(1)');
+    assert.deepEqual(await counts(ids[0]),{win:true,tick:false});
+    assert.deepEqual(await counts(ids[1]),{win:false,tick:true});
+    await db.query('delete from core.retention_holds where id=$1',[hold]);
+    await keeper.query('select private.ops_expire_windows(1)');
+    assert.deepEqual(await counts(ids[0]),{win:false,tick:false});
+    assert.deepEqual(await counts(ids[1]),{win:false,tick:false});
+    assert.deepEqual(await counts(ids[2]),{win:true,tick:true});
+   }finally{
+    await keeper.end();await db.query('delete from core.retention_holds where id=$1',[hold]);
+    await db.query('delete from private.invitation_ticks where request_id=any($1)',[ids]);
+    await db.query('delete from core.rate_limit_windows where id=any($1)',[ids]);
+   }
+  });
   const person=(await q('select owner_person_id from core.organizations where id=$1',[org]))[0].owner_person_id;await must(owner,'center_manager_assign_v1',{org_id:org,center_id:center,person_id:person},key());
   const payment=await must(owner,'saas_payment_submit_v1',{org_id:org,center_id:center,amount_minor:'1000',currency:'TRY',reference:'synthetic OPS',occurred_at:new Date().toISOString()},key());await must(platform,'saas_payment_verify_v1',{org_id:org,center_id:center,payment_id:payment.primary_id,accepted:true},key());
   await db.query('insert into private.p06_configuration values($1,2097152,5000,16777216)',[org]);await db.query("insert into private.p06_worker_scopes values('ftk_ops_p06',$1)",[org]);

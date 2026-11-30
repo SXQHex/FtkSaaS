@@ -806,7 +806,7 @@
         {
           "line": 3,
           "path": "apps/backend/tests/export-retention-acceptance.mjs",
-          "sha256": "03022c37e8ae8236acb6a284945882d8769c1e1c81e353629d71648ec27a017e"
+          "sha256": "98a4d4e2667f0616cf56dc5f2ca093510f0a02d040f95d8a6266966d33b3f678"
         },
         {
           "line": 4,
@@ -915,12 +915,12 @@
         {
           "line": 13,
           "path": "apps/backend/tests/p05-acceptance.mjs",
-          "sha256": "1fae976b337da2bda866259ca5a03262ad771a161528b701b7679541b827f46e"
+          "sha256": "1db1d677b81c2c56dc63d5633f121cfefe0c077d91a5a9b70719d414377ddada"
         },
         {
           "line": 14,
           "path": "apps/backend/tests/p06-acceptance.mjs",
-          "sha256": "423dc4b71ead2df7ffcdd9e11ebecbae2f734a2cd96305ea4668376056cff1fe"
+          "sha256": "2f62e8df95a6068f79110b5b3feed715ef54581563084d6fadf27993aacd8d32"
         },
         {
           "line": 15,
@@ -997,7 +997,7 @@
         {
           "line": 137,
           "path": "apps/backend/tests/ops-hosted-acceptance.mjs",
-          "sha256": "b5ef778b3f39ae6b7d7673f9700cb1221c0fc79edfa20b34b61a2ca5190b58e7"
+          "sha256": "89405b334f74f4c2b54e09b4331a1b77aa2de47fd2fa0240fef10036a526d26f"
         },
         {
           "line": 138,

@@ -125,7 +125,33 @@ test('P05 actual Auth/Storage/documents/inbox/scoped worker acceptance',async t=
  await t.test('dedicated worker cannot read business/Auth tables or change org/operation/token; outbox once',async()=>{
   await assert.rejects(worker.query('select * from core.people'),/permission denied/);await assert.rejects(worker.query('select * from auth.users'),/permission denied/);
   await assert.rejects(worker.query('select private.p05_jobs_claim($1,$2,1)',[key(),ids()]),/FORBIDDEN/);
+  const prepared=await rows(`select q.id,c.attached_on_enqueue,private.unclaimed_in_app_context(c) pristine
+   from core.outbox_jobs q join private.p05_jobs c on c.org_id=q.org_id and c.job_id=q.id
+   where q.org_id=$1 and q.kind='in_app' and q.state='pending' order by q.created_at,q.id`,[org]);
+  assert(prepared.length>0);assert(prepared.every(x=>x.attached_on_enqueue&&x.pristine));
+  await db.query('begin');
+  try{
+   await db.query("insert into core.retention_holds(id,org_id,subject_table,subject_id,reason,authority_reference,review_at) values($1,$3,'private.p05_jobs',$2,'synthetic retention','synthetic authority',now())",[key(),prepared[0].id,org]);
+   const held=await rows('select private.unclaimed_in_app_context(c) removable from private.p05_jobs c where c.job_id=$1',[prepared[0].id]);
+   assert.deepEqual(held,[{removable:false}]);
+  }finally{await db.query('rollback');}
   const jobs=await claim(),first=jobs.find(x=>x.operation==='outbox_deliver_v1');assert(first);
+  await db.query('begin');
+  try{
+   const queued=key();
+   await db.query("update core.organizations set state='closed' where id=$1",[org]);
+   await db.query("insert into core.outbox_jobs(id,org_id,kind,notification_id,dedupe_key,state,attempts) select $1,org_id,kind,notification_id,$1::uuid::text,'pending',0 from core.outbox_jobs where org_id=$2 and id=$3",[queued,org,first.request.job_id]);
+   await db.query('set constraints all immediate');
+   const contexts=()=>rows('select attached_on_enqueue from private.p05_jobs where org_id=$1 and job_id=$2',[org,queued]);
+   assert.deepEqual(await contexts(),[]);
+   await db.query("update core.organizations set state='active' where id=$1",[org]);
+   assert.deepEqual(await contexts(),[{attached_on_enqueue:true}]);
+   await db.query("update core.organizations set state='closed' where id=$1",[org]);
+   await db.query("update core.organizations set state='active' where id=$1",[org]);
+   assert.deepEqual(await contexts(),[{attached_on_enqueue:true}]);
+  }finally{await db.query('rollback');}
+  const leased=await rows('select private.unclaimed_in_app_context(c) pristine from private.p05_jobs c where c.job_id=$1',[first.request.job_id]);
+  assert.deepEqual(leased,[{pristine:false}]);
   await assert.rejects(invoke({...first,request:{...first.request,lease_token:'wrong'}}),/FORBIDDEN/);
   await assert.rejects(invoke({...first,operation:'automation_run_v1'}),/FORBIDDEN/);
   const result=await invoke(first);assert(result.ok,JSON.stringify(result));assert.deepEqual(await invoke(first),result);

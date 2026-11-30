@@ -17,6 +17,34 @@ Sözleşme, yönetişim ve geri yükleme testleri **489/489**, kalite aracının
 
 PR #492’de `api-10` grubundaki test kapalı rezervasyon penceresini yayımlarken `closed: true` alanını atlıyordu. Test girdisi düzeltildikten sonra CI’ın seçtiği 13 birimde **75/75** test yerelde geçti. Web istemcisindeki dört komutun ve izin test verisinin tip uyarlaması frontend ekibinde açık. [Rezervasyon testi](../tests/availability-policies.test.mjs) · [Frontend uyarlama talebi](../../../docs/requests.md#xreq-078)
 
+<a id="tablo-performansi-dorduncu-dilim"></a>
+
+## Kuyruklar ve kilitler
+
+Dördüncü dilimde 14, 15, 16, 17, 13 ve 18 numaralı maddeler uygulandı. Teknik rapor durumunu kuyruk taşıyor. Uygulama içi teslimat bildirimle aynı işlemde hazırlanıyor. Hazır işleri ve sıradaki yetkili organizasyonu bulmak için geçen süre yerel PostgreSQL 17.11 üzerinde aynı veriyle ölçüldü. [Kapsam ve ölçütler](remaining-work.md#tablo-performansi) · [Uygulama sırası](production-queue.md#backend-yapisal-refaktor-sirasi)
+
+| İşlem ve veri | Önce | Sonra |
+|---|---:|---:|
+| 500 başarısız raporun durumunu ikinci tabloya yazma | 500 güncelleme ve 399.876 bayt WAL | Durum kuyruktan okunuyor, ikinci güncelleme kalktı |
+| 12.001 işten hazır veya süresi dolmuş aynı iki işi FIFO sırasıyla seçme | 3,127 ms ve 2.450 tampon | 0,045 ms ve 111 tampon |
+| 20.000 organizasyon yetkisinde sıradaki kaydı seçme | 8,434 ms ve 267 tampon | 0,022 ms ve 9 tampon |
+| 10.000 eski başvuru hızı penceresinin temizliği | Kullanıcı isteğinde 6,964 ms ve 840.005 bayt WAL | İstekte temizlik kalktı. 100 satırlık bakım partisi 0,820 ms ve 13.805 bayt WAL kullandı |
+
+800 bildirim işi eklenirken yazma günlüğü 728.848 bayttan 908.208 bayta çıktı. İlk iş almadan önce 800 teslimat bağlamı da hazırdı. Eski işçinin sonraki her çağrıda yeniden karşılaştırdığı 809 kayıt ve 2.449 tampon okuması kalktı. Kapanıp açılan organizasyonda eksik teslimat bir kez tamamlandı. Saklama emri altındaki, çalışmaya başlamış veya kaynağı kanıtlanamamış bir teslimat imha için uygun sayılmıyor. [Bildirim işçisi testleri](../tests/p05-acceptance.mjs)
+
+Her birinde 500 aktif öğrenci olan on organizasyonda yalnız kendi organizasyonuna yetkili on PostgreSQL işçisi birlikte rapor işi aldı. Her sürüm için iki ölçüm turunda 600 çağrı yapıldı. Aynı işi tekrar ölçmek için her denemede işlem geri alındı. Çağrılar aynı organizasyona ait aynı işi seçti. On işçinin de diğer organizasyondan iş alma girişimi reddedildi.
+
+| Yerel iş alma | p50 | p95 | p99 | İşlem/sn |
+|---|---:|---:|---:|---:|
+| Önce | 7,29 ms | 10,34 ms | 12,48 ms | 1.308 |
+| Sonra | 5,48 ms | 7,59 ms | 8,71 ms | 1.758 |
+
+Aynı organizasyonda iki farklı işçi ayrı raporları birlikte yayımladı. Aynı iş ve organizasyon üzerindeki çakışan yazmalar bekledi. Organizasyon kilidini bekleyen işçinin yetkisi geri alındığında yetki değişikliği tamamlandı ve iş alma isteği reddedildi. Zamanlayıcı sağlık kaydı 75 ms tutulduğunda aynı hattın çağrısı 83,69 ms, diğer hattın çağrısı 2,03 ms sürdü. Saklama temizliği beklemeye alındığında süresi dolan önizleme işleme alınamadı. Dosya baytları için süre sonu, sonradan gelen saklama emri ve imha kanıtı sınandı. [Rapor ve işçi yarışları](../tests/p06-acceptance.mjs) · [Zamanlayıcı](../tests/ops-hosted-acceptance.mjs) · [Süre sonu ve saklama](../tests/export-retention-acceptance.mjs)
+
+317 migration içeren veritabanı 323’e yükseltildi. 78 bildirim, 88 kuyruk işi, 5 rapor, 80 işlem makbuzu, 78 denetim olayı ve bir saklama emrinin içeriği eşleşti. Önceden oluşturulan rapor aynı işlem anahtarıyla aynı işe döndü. Başka hesaptan erişim reddedildi. Temiz kurulum ve yükseltmede 32 fonksiyon ve prosedürün tanım ve yetkileri, 7 indeks, 2 tetikleyici ve 237 tablonun satır güvenliği ayarları eşleşti. Temiz kurulumda veritabanı ve ilgili iş akışlarının **151/151** testi geçti. Yerel veritabanı denetiminde `centers_read_api` ve `ops_run` üzerindeki iki mevcut uyarı görüldü.
+
+Sözleşme, yönetişim ve geri yükleme testleri **490/490**, kalite testleri **10/10** geçti. macOS CI araçlarında **149/150** geçti. Linux bellek gözlemcisi aynı ana dal ağacında da `PROC_UNAVAILABLE` verdi. Adayın Linux CI, ana dal ve backend development kabulü bekleniyor. [CI gözlemci testi](../tests/ci-observer.test.mjs)
+
 <a id="tablo-performansi-ucuncu-dilim"></a>
 ### Tablo performansı, yönetim listeleri, finans, bildirim ve içe aktarma
 
@@ -49,7 +77,7 @@ Her biri 500 aktif öğrencili ve 100 bildirimli 10 organizasyonun sahipleri ayn
 
 Veri içeren 313 migration’lık kurulum 317’ye yükseltildi. Dört belge sürümü, yedi içe aktarma işi, 61 sonuç satırı, 104 işlem makbuzu, 29 kaynak kaydı ve 97 denetim olayının tamamının içeriği yükseltmenin iki yanında eşleşti. Önceki belge ve öğrenci içe aktarma belirteçleri yükseltmeden sonra aynı satırları açtı. 317 migration’lık temiz kurulumla karşılaştırmada 25 fonksiyonun tanım ve yetkisi, üç indeks, belge tipinin 13 alanı ve 237 tablonun satır güvenliği ayarları aynı çıktı. Veritabanı denetiminde hata çıkmadı. Önceden kayıtlı iki uyarı `core.centers.centers_read_api` ve `private.ops_run` için sürüyor. [Belge dizini](../tests/document-directory-acceptance.mjs) · [İçe aktarma yetkileri](../tests/crm-import-authority-acceptance.mjs)
 
-Temiz kurulumdaki ilgili uçtan uca ve veritabanı testleri **47/47**, finans defteri ve eğitmen hakediş testleri **34/34** geçti. Dokuz yeni yardımcı fonksiyonu ve belge tipini yalnız backend hizmet rolü kullanabiliyor. Sözleşme, yönetişim ve geri yükleme testleri **490/490**, kalite testleri **10/10** geçti. macOS’ta CI araçlarının **149/150** testi geçti. Kalan Linux bellek gözlemcisi testi, ana dalla aynı kaynakta da `PROC_UNAVAILABLE` verdi. Bu adayın Linux CI, ana dal ve development kabulü bekleniyor. [Veritabanı davranışları](../tests/database.test.mjs) · [CI gözlemcisi](../tests/ci-observer.test.mjs)
+Temiz kurulumdaki ilgili uçtan uca ve veritabanı testleri **47/47**, finans defteri ve eğitmen hakediş testleri **34/34** geçti. Dokuz yeni yardımcı fonksiyonu ve belge tipini yalnız backend hizmet rolü kullanabiliyor. Sözleşme, yönetişim ve geri yükleme testleri **490/490**, kalite testleri **10/10** geçti. macOS’ta CI araçlarının **149/150** testi geçti. Kalan Linux bellek gözlemcisi testi, ana dalla aynı kaynakta da `PROC_UNAVAILABLE` verdi. [PR #503](https://github.com/SXQHex/FtkSaaS/pull/503) için core ve 12 API grubunun [aday CI koşusu](https://github.com/SXQHex/FtkSaaS/actions/runs/46491248227) geçti. `85f881c4` birleşiminde [ana dal kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46494049338) ve [backend development dağıtımı](https://github.com/SXQHex/FtkSaaS/actions/runs/46494181914) geçti. [Veritabanı davranışları](../tests/database.test.mjs) · [CI gözlemcisi](../tests/ci-observer.test.mjs)
 
 <a id="tablo-performansi-ikinci-dilim"></a>
 ### Tablo performansı, kaynak çakışması, geçerli sürüm, doluluk ve kamu adresi

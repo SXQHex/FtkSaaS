@@ -31,6 +31,8 @@ export async function tick(client,org,{limit=1}={}){
   if(result.ok&&!validators['success_'+operation](result))throw Error('INVALID_WORKER_RESULT');
   results.push(result);
  }
+ // Keep expiry outside the claim and execution transactions. An idle worker also makes progress.
+ await client.query('select private.p06_maintenance($1)',[org]);
  return results;
 }
 export async function run({connectionString,org,once=true,intervalMs=5000,signal}={}){
