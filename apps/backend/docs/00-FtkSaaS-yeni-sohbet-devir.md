@@ -17,6 +17,38 @@ Sözleşme, yönetişim ve geri yükleme testleri **489/489**, kalite aracının
 
 PR #492’de `api-10` grubundaki test kapalı rezervasyon penceresini yayımlarken `closed: true` alanını atlıyordu. Test girdisi düzeltildikten sonra CI’ın seçtiği 13 birimde **75/75** test yerelde geçti. Web istemcisindeki dört komutun ve izin test verisinin tip uyarlaması frontend ekibinde açık. [Rezervasyon testi](../tests/availability-policies.test.mjs) · [Frontend uyarlama talebi](../../../docs/requests.md#xreq-078)
 
+<a id="tablo-performansi-ilk-dilim"></a>
+### Tablo performansı, davet ve finans erişimi
+
+İlk dilim plandaki 1, 3, 4, 6 ve 7 numaralı maddeleri kapsar. Davet belirteci ile teslimat işinin iki araması ve imha kanıtının beş araması doğrudan ilgili anahtarı kullanıyor. Tahsilat, mevcut ödeme kilidini aldıktan sonra kişinin birleşmiş kayıtlarını bir kez seçiyor. Finans dizini ve tekil borç okuması, organizasyon, merkez ve borç anahtarında toplulaştırılmış aynı hareketlerden bakiyeyi hesaplıyor. [Plan ve kabul ölçütleri](remaining-work.md#tablo-performansi) · [Karşılaştırma tabanı](https://github.com/SXQHex/FtkSaaS/commit/fd08257209c98c1e85de7b1a19a7eaf6f03616ad).
+
+Yerel PostgreSQL 17.11 üzerinde her iki sürüm aynı kayıtlarla çalıştırıldı. Süreler iki ısınma sonrasındaki dokuz sorgunun medyanıdır. Tampon sütunu son koşuda erişilen paylaşılan veritabanı sayfalarını gösterir.
+
+| Sorgu | Veri | Önce → sonra, ms | Tampon erişimi |
+|---|---|---:|---:|
+| Belirteçle davet bulma | 10.000 ek davet | 0,635 → 0,004 | 251 → 3 |
+| İş kimliğiyle davet teslimatı | 10.000 ek teslimat | 2,378 → 0,004 | 125 → 3 |
+| Aynı kişinin borçlarını ödeme sırasıyla seçme | Aynı merkezde 2.000 ek borcun ikisi | 11,634 → 0,184 | 6.042 → 17 |
+| Tek borcun bakiyesi | 1.500 ek borç, her birinde altı hareket | 0,229 → 0,038 | 78 → 18 |
+| Merkezdeki borç bakiyelerinin toplamı | Aynı 1.500 ek borç | 279,662 → 7,633 | 117.390 → 220 |
+| Makbuzla yaşam döngüsü olayını bulma | 10.000 ek olay | 2,299 → 0,004 | 124 → 3 |
+| Hesabın yaşam döngüsü önizlemeleri | 10.000 ek önizleme | 2,352 → 0,003 | 205 → 3 |
+
+Dört normal indeksin her biri için benzersiz eşinin tablo, anahtar, sıralama ve karşılaştırma kuralları yükseltme sırasında doğrulanıyor. `CLUSTER` bağı eklenen denemede migration durdu ve dört indeks de korundu. Aynı 1.000 kişi birleştirme isteğinin yazımı 30,035 ms’den 27,546 ms’ye indi. Son koşuda oluşan WAL 784.740 bayttan 693.675 bayta düştü. [Migration](../supabase/migrations/20261130150929_remove_duplicate_business_indexes.sql) · [Fiziksel şema ve yetki testi](../tests/database.test.mjs).
+
+Finans listesini her birinde 500 aktif öğrenci bulunan 10 organizasyonun sahibi aynı anda okudu. Merkez başına 500 borç, 500 ödeme ve 250 düzeltme vardı. Her hesap ilk 25 satırı istedi. İki sürüm sırayla ısıtılıp ölçüldü ve her yanıtın satırları ile toplamları aynı hesabın önceki sonucuyla eşleşti.
+
+| Yerel finans listesi | İstek / sürüm | p95, önce → sonra | p99, önce → sonra | İstek/sn, önce → sonra |
+|---|---:|---:|---:|---:|
+| Veritabanı API’si | 160 | 248 → 77 ms | 264 → 87 ms | 44,48 → 183,73 |
+| Oturum açmış kullanıcının HTTP isteği | 80 | 2.152 → 1.300 ms | 2.157 → 1.320 ms | 5,19 → 9,61 |
+
+İlk HTTP denemesi zaman aşımına uğradı. Tablodaki tekrarda her hesap ölçüm öncesi bir istekle ısıtıldı ve iki sürümdeki 160 ölçümün tamamı yanıtlandı. Yerel HTTP p95 hâlâ 1 saniyenin üzerinde. Geliştirme ortamındaki tüm işlemleri kapsayan [O10 yük kabulü](remaining-work.md#o10) açık.
+
+304 migration’lı kurulum örnek kayıtlarla 309’a yükseltildi. Ayrı bir temiz kurulumda 309 migration’ın geçmişi, üç fonksiyonun tanımı ve yetkileri, bakiye görünümü ve 11 indeks tanımı yükseltilmiş kurulumla eşleşti. İki farklı kişinin tahsilatı aynı anda ilerledi. Aynı kişinin iki kaydıyla başlatılan tahsilatlardan ikincisinin ilkini beklediği `pg_blocking_pids` ile doğrulandı. Yerel kabul ayrıca iki halkalı kişi birleşmesini, yetersiz yetkiyi, bir borçta birden çok düzeltme, tahsilat ve iade alacağını, saklama emrini ve imha sonrası geri yüklemeyi kapsadı. [Tahsilat ve bakiye](../tests/collection-allocation-acceptance.mjs) · [Merkez finansı](../tests/fixtures/sale-discount-acceptance.sql) · [Silme ve geri yükleme](../tests/p07-lifecycle-acceptance.mjs).
+
+Temiz kurulumda veritabanı, davet, merkez kapsamı, ödeme, satış ve silme testlerinin **138/138**’i geçti. Sözleşme, yönetişim ve geri yükleme kontrolleri **490/490**, kalite aracı testleri **10/10** geçti. CI aracı testlerinde yerelde **149/150** geçti. Linux `/proc` bellek kaydını bekleyen test aynı macOS ortamında `main` üzerinde de başarısız oldu. Supabase veritabanı denetimi iki uyarı bildirdi. Bunlar `core.centers` okuma politikasındaki satır başı yetki hesabı ve `private.ops_run` yordamının arama yolu ayarıydı.
+
 <a id="hak-takvim-kisi-sayfalama"></a>
 ### Paket hak geçmişi, takvim ve kişi listesi
 

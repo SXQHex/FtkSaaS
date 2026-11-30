@@ -131,6 +131,42 @@ test('S10 nonempty public form requirements pass native validation and reject un
  }finally{await db.end();}
 });
 
+test('invitation and erasure lookups have a leading index and the four business keys stay unique',async()=>{
+ const db=await connect();
+ try{
+  const lookups=[
+   ['core.invitations','token_hash'],['private.invitation_deliveries','job_id'],
+   ['private.p07_lifecycle_events','operation_id'],['private.p07_account_events','account_id'],
+   ['private.account_session_labels','account_id'],['private.account_contact_projections','account_id'],
+   ['private.p07_lifecycle_previews','account_id']
+  ];
+  for(const [table,column] of lookups){
+   const indexed=await db.query(`select i.indexrelid from pg_index i join pg_attribute a
+    on a.attrelid=i.indrelid and a.attnum=i.indkey[0]
+    where i.indrelid=$1::regclass and a.attname=$2 and i.indisvalid and i.indisready and i.indpred is null`,[table,column]);
+   assert.ok(indexed.rowCount>0,table+'.'+column);
+  }
+  const keys=[
+   ['core.credit_deficits','reservation_id','core.ix_132_credit_deficits'],
+   ['core.entitlement_accounts','sale_id','core.ix_117_entitlement_accounts'],
+   ['core.merge_requests','preview_id','core.ix_38_merge_requests'],
+   ['core.trial_usages','offer_id','core.ix_206_trial_usages']
+  ];
+  for(const [table,column,removedIndex] of keys){
+   const sameKey=await db.query(`select to_regclass($3) is null as removed,exists(
+    select 1 from pg_index i where i.indrelid=$1::regclass and i.indisunique
+     and i.indisvalid and i.indpred is null and i.indnkeyatts=2
+     and pg_get_indexdef(i.indexrelid,1,true)='org_id' and pg_get_indexdef(i.indexrelid,2,true)=$2
+   ) as retained`,[table,column,removedIndex]);
+   assert.deepEqual(sameKey.rows,[{removed:true,retained:true}],table);
+  }
+  const view=await db.query(`select 'security_invoker=true'=any(reloptions) as invoker,
+   has_table_privilege('anon',oid,'select') as anon,has_table_privilege('authenticated',oid,'select') as authenticated,
+   has_table_privilege('service_role',oid,'select') as service from pg_class where oid='private.debt_balance_facts'::regclass`);
+  assert.deepEqual(view.rows,[{invoker:true,anon:false,authenticated:false,service:true}]);
+ }finally{await db.end();}
+});
+
 test('all migrations leave the active collection rule identical to its canonical definition',async()=>{
  const db=await connect();
  const current=async()=>(await db.query(`select pg_get_functiondef(p.oid) definition,p.proacl::text grants,
