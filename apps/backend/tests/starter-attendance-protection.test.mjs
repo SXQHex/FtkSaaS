@@ -1,6 +1,7 @@
 import './settings-domain-closure-acceptance.mjs';
 import './settings-behavior-acceptance.mjs';
 import test from 'node:test';
+import {attendanceLockAcceptance} from './attendance-lock-acceptance.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {authUser,fixturePlatform,must,call} from './api-client.mjs';
@@ -586,4 +587,8 @@ test('Mixed attendance drafts require each blocked reason and available resource
  assert.equal(final.entries.find(e=>e.reservation_id===regular).result,'attended');
  assert.equal(final.entries.find(e=>e.reservation_id===blocked).blocked_reason,'debt_policy');
  assert.equal(final.closure_state,'open');
+});
+
+test('Session-scoped attendance transactions',async t=>{
+ await attendanceLockAcceptance(t,await attendanceFixture(t));
 });

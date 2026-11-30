@@ -277,7 +277,7 @@ Cursor aktör/hesap/org/merkez/aralık/keşif modu ve kronolojik sıralamaya ba�
 
 **Özel ders seçim kataloğu:** İlk self talep öncesi mevcut `management_state_get_v1` okuyucusunda `operation='lesson_request_create_v1'`, aynı `selector.operation` ve `selector.key={person_id:gerçek_kişi,catalog:'disciplines'|'instructors'}` kullanılır. Gerçek person_id mevcut izinli `people_list_v1` görünümünden alınır; hesap kimliğinden tahmin edilmez. Merkez zorunludur. `items[].entity` disiplin/kişi kimliğini, `current.values` yalnız `discipline_id` veya `preferred_instructor_id` ve `display_name` alanlarını verir. `page.limit<=200`, `sort='created_at_asc'`, `next_cursor` aynı aktör/merkez/katalog/selector ile sürdürülür. Etkin merkez-disiplin ve aktif, writer'ın kabul ettiği merkez eğitmeni seçilir; Starter'a geçişte tarihsel aktif kayıtlar arasından yalnız seçilmiş disiplin/eğitmen gösterilir; iletişim/finans/rol yönetimi alanı yoktur. Katalog rezervasyon uygunluğu, boş takvim veya garanti onay değildir; create mevcut canlı plan/yetki/merkez/disiplin/eğitmen ve request_window koşullarını yeniden denetler. `catalog` verilmezse mevcut talep listesi davranışı korunur.
 
-**Sıra:** Takvim/seans → ilgili kişinin `entitlements_get_v1` ve `reservation_list_v1` → açık uygun satış-hak seçimi → `reservation_create_v1` → seans/rezervasyon/hakları yeniden oku. İptal `reservation_cancel_v1` ve güncel politika ile yapılır. Özel ders: `lesson_request_create_v1` → yetkili ret/alternatif/approval; talep sahibi withdraw veya alternative accept yapar. Yönetim sürümü yalnız desteklenen selector'dan alınır.
+**Sıra:** Takvim/seans → ilgili kişinin `entitlements_get_v1` ve `reservation_list_v1` → açık uygun satış-hak seçimi → `reservation_create_v1` → seans/rezervasyon/hakları yeniden oku. `reservation_cancel_v1` güncel işlem yetkisini makbuz tekrarında da denetler. İptalde hakkın iadesini veya tüketimini rezervasyonda saklanan politika sürümü ve seansın başlangıç zamanı belirler. Özel ders: `lesson_request_create_v1` → yetkili ret/alternatif/approval; talep sahibi withdraw veya alternative accept yapar. Yönetim sürümü yalnız desteklenen selector'dan alınır.
 
 **Hata/kurtarma:** Kapasite, borç/kredi limiti, belge, uygunluk ve politika reddi kullanıcıya taşınır. İstemci sıradaki satışı otomatik seçerek red gerekçesini değiştirmez. **Sonuç/yan etki:** Rezervasyon hak ayırabilir; dersin gerçekleştiğini veya hakkın tüketildiğini göstermez. Yeni üst politika mevcut kesin rezervasyonu otomatik iptal etmez; gerekçeli yetkili çözüm gerekir. Starter'da bekleme listesi/yer teklifi WF19 çağrılmaz.
 
@@ -295,7 +295,7 @@ Cursor aktör/hesap/org/merkez/aralık/keşif modu ve kronolojik sıralamaya ba�
 
 Yetkili yoklama okuyucusu, taslak penceresinin son saatini ve henüz işaretlenmemiş aktif rezervasyonları aynı yanıtta alır. `attendance_mark_v1` tek seansta açıkça seçilen satırları, seansın ve her rezervasyonun sürümüyle atomik kaydeder. Engelli sonuç için merkez yöneticisi ve geçerli engel gerekçesi gerekir. Eksiksiz taslak olağan kapanış işleminde kesinleşir. Pencere bittikten sonra eksik sonuç eklenemez.
 
-Toplu kayıtta backend seansı bir kez kilitler. Her satırın aynı organizasyon, merkez ve seanstaki aktif rezervasyona ait olduğunu, sürümünü ve güncel katılım uygunluğunu kontrol eder. Başarılı taslakta seans sürümü işaretlenen satır sayısı kadar artar. Herhangi bir satır reddedilirse taslağın tamamı geri alınır.
+Toplu kayıtta backend seansı bir kez kilitler. Her satırın aynı organizasyon, merkez ve seanstaki aktif rezervasyona ait olduğunu, sürümünü, belge koşullarını ve güncel katılım uygunluğunu kontrol eder. Başarılı taslakta seans sürümü işaretlenen satır sayısı kadar artar. Herhangi bir satır reddedilirse taslağın tamamı geri alınır.
 
 `attendance_get_v1(include_person_display_names:true)` mevcut roster yanıtının her satırına, bağımsız `person_get_v1` yetkisi izin veriyorsa `person_display_name` ekler. Bu seçenek roster kapsamını veya yoklama durumunu değiştirmez. Seans ayrıntısından okunmuş `version` ile `session_version` aynı olmalıdır.
 
@@ -306,6 +306,8 @@ Toplu kayıtta backend seansı bir kez kilitler. Her satırın aynı organizasyo
 **Sıra:** `session_get_v1`, `attendance_get_v1`, gerekiyorsa `reservation_list_v1` → fiilî başlangıç için `attendance_start_v1` → taslak `attendance_mark_v1` → kullanıcı kapanışı onaylar → `attendance_close_v1` → seans/yoklama/haklar yeniden okunur. Kapanmış sonuç `attendance_correct_preview_v1` → gerekçeli `attendance_correct_apply_v1` ile düzeltilir; sessizce taslak gibi yazılmaz.
 
 **Hata/kurtarma:** Çakışan sürüm yeniden okunur. Mevcut rezervasyon koruması yeni kayıt veya negatif limit bypass'ı değildir; eksik krediyle katılımı geçmişe dönük ödeme yoluyla hakedişe dönüştürme yoktur. **Sonuç/yan etki:** Kapanış ve düzeltmede hak hareketi backend'de atomiktir. Starter anlaşmasız kapanır, ücret anlaşması/hakediş üretmez. Saatin geçmiş olması yoklama kapanışı sayılmaz.
+
+Başlatma, taslak, kapanış ve kapanışa düzeltme talebi aynı seans üzerinde sıralanır. Aynı seansın yetkili okumaları birlikte çalışabilir. Kapanış ortak paketleri rezervasyonun kullandığı satış sırasıyla işler. İade edilen eksi hak aynı öğrenci, merkez ve disiplindeki sonraki rezervasyonda kullanılabilir.
 
 Taslak yoklama hak tüketmez. `attendance_start_v1` gerçek başlangıç snapshot'ıdır; planlı saat veya `occurred` etiketi yerine varsayılmaz. Starter kapanışında ücret temeli üretilmez; sonradan plan yükseltmek geçmiş Starter kapanışına hakediş eklemez. Gerçekleşme için otomatik gözlemci/zamanlayıcı varsayılmaz.
 
@@ -661,7 +663,7 @@ Organizasyona bağlı operasyonel imha aşaması, sona ermiş davetin terminal t
 
 Organizasyon imhası, doğrulanmış ortak hesap bağlantısı ve sahiplik haritasıyla eşleşen tenant iletişim kopyasını haritasıyla birlikte kaldırabilir. Hesap kimliği ve diğer tenant kopyası korunur. Eşzamanlı kimlik güncellemesi ve saklama blokajı canlı denetlenir. `database.organization_contact_projections` bu aşamanın ilerlemesini bildirir.
 
-Hesap veya organizasyon imhasında süresi dolmuş, tamamlanmamış import yüklemeleri ayrı Storage adımından geçer. Yürütücü yalnız bağlı dosyanın yetkili Storage okumasıyla boyut ve SHA-256 eşliğini doğrular. Native silme işlemi güncel lease ve saklama blokajını yeniden denetler. Ayrı bağlı attestor, başarılı Storage silme cevabı ve nesneye özgü yokluk okuması sonrası makbuzu yazar. Silme cevabı kaybolduğunda tek başına sonraki yokluk okuması makbuz üretmez. Genel Storage kapsamı beklemede kalır.
+Hesap veya organizasyon imhasında süresi dolmuş, tamamlanmamış import yüklemeleri ayrı Storage adımından geçer. Veritabanı kilidi doluysa yürütücü dosyaya erişmeden önce hazırlığı sınırlı sayıda tekrarlar. Her deneme geçerli çalışma yetkisini, saklama blokajlarını ve kaynak bağını yeniden doğrular. Yürütücü yalnız bağlı dosyanın yetkili Storage okumasıyla boyut ve SHA-256 eşliğini doğrular. Native silme işlemi güncel lease ve saklama blokajını yeniden denetler. Ayrı bağlı attestor, başarılı Storage silme cevabı ve nesneye özgü yokluk okuması sonrası makbuzu yazar. Silme cevabı kaybolduğunda tek başına sonraki yokluk okuması makbuz üretmez. Genel Storage kapsamı beklemede kalır.
 
 Organizasyonun tüm veri silme talebi, iş veya belge bağlantısı bulunmayan hazır import yüklemesini aynı native Storage yoluyla işler. Ayrı yetkili DB export aşaması, aynı talebe bağlı geçici rapor baytlarını süre dolmadan işleyebilir. Mevcut dosya ve rapor sahipliği, boyut, SHA-256 ve saklama blokajı denetlenir. Kaynakla ilişkili dosyalar, somut blokajlı baytlar ve raporun gerekli metadata’sı korunur. Doğrulanmış imha alt aşaması ana talebin durumunu tek başına değiştirmez.
 
@@ -683,7 +685,7 @@ Kısmi düzeltmede özgün record ve allocation ID/sürümleri, açık amount ve
 
 ## WF19
 
-Sürenin en az bir dakika olması gerekir. Geçerli politika bekleyen sırada `awaiting_offer_policy` görünür. Teklif kabulünde güncel rezervasyon penceresi denetlenir. Kişi veya merkezde o kişi için yetkili aktör, süresi dolmamış teklifi pencere daraldıktan sonra da reddedebilir. Rezervasyon, teklif ve deneme için toplam ve kategori doluluğu aynı seans kilidi ve aynı sayım anını kullanır.
+Sürenin en az bir dakika olması gerekir. Geçerli politika bekleyen sırada `awaiting_offer_policy` görünür. Teklif kabulünde güncel rezervasyon penceresi denetlenir. Kişi veya merkezde o kişi için yetkili aktör, süresi dolmamış teklifi pencere daraldıktan sonra da reddedebilir. Rezervasyon, teklif ve deneme için toplam ve kategori doluluğu aynı seans kilidi ve aynı sayım anını kullanır. İptal, sıradan ayrılma, teklif kararı ve teklifin süresinin dolması aynı seanstaki yer kararını sırayla verir. Farklı seanslardaki işlemler bağımsız ilerleyebilir. Aynı paketin veya eksi hakkın kullanımı ilgili hak üzerinde sıralanır.
 
 Kapasite görünümü ile bekleme listesini tarayan iş, aktif rezervasyonları ve sayım anında süresi dolmamış yer ve deneme tekliflerini aynı yöntemle sayar. İş, her yeni yer teklifini yazmadan önce kilitli seansta güncel toplam, kategori ve oda sınırlarını yeniden denetler.
 
@@ -699,7 +701,7 @@ FIFO yalnız uygun kategoride işler; dolu kategorinin bekleyeni diğer kategori
 
 ## WF20
 
-P01 worker, teklif süresi eksikken veya geçmişten kalma değeri kullanılamıyorken üretim işi oluşturmaz. Pozitif sürüm yürürlüğe girince mevcut FIFO sırasını yeniden değerlendirir. Geçici işlem hataları için sınırlı tekrar ve lease kuralları uygulanır. İnsan istemci worker kimliğini taklit etmez.
+P01 worker, teklif süresi eksikken veya geçmişten kalma değeri kullanılamıyorken üretim işi oluşturmaz. Pozitif sürüm yürürlüğe girince mevcut FIFO sırasını yeniden değerlendirir. Aynı organizasyonda bir çalışan yeni işleri keşfederken diğerleri hazır işleri üstlenebilir. Çalışan teklif üretirken veya süresi dolan teklifi kapatırken seans kilidini aldıktan sonra işin çalışma süresini yeniden kontrol eder. Süre dolmuşsa teklif veya bildirim yazmadan işi yeni bir denemeye bırakır. Geçici işlem hataları için sınırlı tekrar ve lease kuralları uygulanır. İnsan istemci worker kimliğini taklit etmez.
 
 Frontend çağrı zinciri değildir. Ayrı bounded worker kimliği/scope → claim → gerçek iş → fenced lease/receipt/result → gerekirse sınırlı retry/failed → yetkili işletim incelemesi. P01, belge/bildirim, rapor/import, abonelik ve privacy lane'leri aynı insan rolüne indirgenmez. Kullanıcı arayüzü yalnız izinli job/işlem sonucunu okur. Retry domain commit'i çoğaltmaz; lease/scope kaybı yeni yetki sağlamaz. Partial/retry_wait imha sayılmaz; boş worker sağlık sonucu yük/restore/SLA kabulü değildir. Gerçek worker/retention/restore açıkları güncel backlog sahibindedir.
 

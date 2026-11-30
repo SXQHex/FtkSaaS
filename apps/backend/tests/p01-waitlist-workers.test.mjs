@@ -3,6 +3,7 @@ import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
 import {tick} from '../scripts/p01-worker.mjs';import pg from 'pg';import {randomBytes} from 'node:crypto';import {execFile,spawn} from 'node:child_process';import {promisify} from 'node:util';
 import {createInterface} from 'node:readline';
+import {cancellationAndOffers} from './cancellation-offer-lock-acceptance.mjs';
 const execute=promisify(execFile);
 test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and cleanup',async t=>{
  const {platform,plan}=await fixturePlatform(),owner=await authUser('wait-owner'),foreign=await authUser('wait-foreign');
@@ -282,5 +283,6 @@ test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and c
   await db.query('update core.rooms set capacity=2 where org_id=$1 and center_id=$2 and id=$3',[org,adjacent,adjacentRoom]);
   assert.deepEqual(await scopedRoom(),original);
  });
+ await t.test('cancellation and seat-offer transaction boundaries',t=>cancellationAndOffers(t,{db,org,center,owner,worker,workerUrl,session,person,join,view,drain,mut}));
  }finally{if(worker)await worker.end();await db.query('delete from private.p01_worker_scopes where db_role=$1',[role]);await db.query(`drop role if exists "${role}"`);await db.end();}
 });

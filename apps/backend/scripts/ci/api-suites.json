@@ -554,11 +554,11 @@
     },
     {
       "path": "apps/backend/tests/p01-waitlist-workers.test.mjs",
-      "sha256": "c67b5d01a0c26b3ed147d0e939ab71f8368c32c62cb35963a37e610e9afc61d3",
+      "sha256": "de5053fd412b8bfe0e0376b247ec1105e7f20a8474291a94b23cac9089dfe3a8",
       "shared": [
         [
           1,
-          6
+          7
         ]
       ],
       "parts": [
@@ -566,8 +566,8 @@
           "id": "p01-waitlist-workers-root-1",
           "ranges": [
             [
-              7,
-              286
+              8,
+              288
             ]
           ]
         }
@@ -1333,23 +1333,23 @@
     },
     {
       "path": "apps/backend/tests/starter-attendance-protection.test.mjs",
-      "sha256": "7962b13053ce7408c956f2aeca7e1c673a8bac139e6f8cf901ff71d91d8398dd",
+      "sha256": "77d7b35cad3a392024d6d37f8f45c4d00f992f9ebc0f1099e0e7d65f3404cf95",
       "shared": [
         [
           3,
-          72
+          73
         ],
         [
-          185,
-          185
+          186,
+          186
         ],
         [
-          228,
-          228
+          229,
+          229
         ],
         [
-          329,
-          329
+          330,
+          330
         ]
       ],
       "parts": [
@@ -1357,8 +1357,8 @@
           "id": "starter-attendance-revisions",
           "ranges": [
             [
-              73,
-              184
+              74,
+              185
             ]
           ]
         },
@@ -1366,8 +1366,8 @@
           "id": "starter-attendance-authority",
           "ranges": [
             [
-              186,
-              227
+              187,
+              228
             ]
           ]
         },
@@ -1375,8 +1375,8 @@
           "id": "starter-attendance-ledger",
           "ranges": [
             [
-              229,
-              328
+              230,
+              329
             ]
           ]
         },
@@ -1384,8 +1384,17 @@
           "id": "starter-attendance-policy",
           "ranges": [
             [
-              330,
-              589
+              331,
+              590
+            ]
+          ]
+        },
+        {
+          "id": "starter-attendance-locks",
+          "ranges": [
+            [
+              591,
+              594
             ]
           ]
         }

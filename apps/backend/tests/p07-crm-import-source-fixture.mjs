@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {context,must} from './api-client.mjs';
 import {importFixture} from './crm-import-fixture.mjs';
 import {beginBoundR2PilotErasure} from './r2-erasure-pilot-fixture.mjs';
-import {eraseExpiredImportObject} from '../scripts/p07-storage-erasure.mjs';
+import {eraseExpiredImportObject,prepareStorageErasure} from '../scripts/p07-storage-erasure.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
 export async function verifyCrmImportSourceErasure(t,{worker,attestor,workerRole,attestorRole,claim,execute}){
@@ -88,7 +88,7 @@ export async function verifyCrmImportSourceErasure(t,{worker,attestor,workerRole
    assert.equal(await readHash(file),file.checksum);
   }
   const {file:fileId,checksum,size_bytes:bytes}=ordinary;
-  const [{result:prepared}]=(await worker.query('select private.p07_storage_erasure_prepare($1,$2) result',[request,fileId])).rows;
+  const prepared=await prepareStorageErasure(worker,request,fileId);
   assert.equal(prepared.state,'ready');
   await assert.rejects(attestor.query('select private.p07_crm_import_storage_authorize($1,$2,$3,$4,$5)',
    [request,fileId,checksum,bytes,JSON.stringify([{row_number:1,payload:{source_key:'ordinary-source',consents:[]}}])]),

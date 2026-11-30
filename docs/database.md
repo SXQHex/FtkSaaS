@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `999e873a0247b64d78f3f91024c4ba7b462c44678601dd1928fc0b773927acf1`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `aed6ecedd81562e990a6b52021733ba079dcc85576a19c4922c5fd913ccb63aa`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 290. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 292. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -298,3 +298,5 @@ Sıralı migration: 290. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261129161554_route_settings_reads.sql](../apps/backend/supabase/migrations/20261129161554_route_settings_reads.sql) | `984c176d3816c231e3809678b1a5a8bbb07e3086b030e549fb043bbe660e7ea8` |
 | [20261129210637_reservation_domain_locks.sql](../apps/backend/supabase/migrations/20261129210637_reservation_domain_locks.sql) | `ea1ab57ad962651a1d74888c8a3bfcda173aafa312892a15889b074d06507d62` |
 | [20261130012850_shared_session_occupancy_and_attendance.sql](../apps/backend/supabase/migrations/20261130012850_shared_session_occupancy_and_attendance.sql) | `a0bae83144104eeb387b526d1bedee52e5da850415be494567ca25ec99e5b320` |
+| [20261130093115_reservation_cancellation_and_seat_offers.sql](../apps/backend/supabase/migrations/20261130093115_reservation_cancellation_and_seat_offers.sql) | `272d2b8674d9fb8ef952b7b03b7d9a8abe318f9ea38ac74b5f9779e7160676e3` |
+| [20261130093133_scope_attendance_writes_to_the_session.sql](../apps/backend/supabase/migrations/20261130093133_scope_attendance_writes_to_the_session.sql) | `156c33a5868db14ec151b9d41e65c0c884ecc11a9463dbfb8f47f0cf6f15ac51` |

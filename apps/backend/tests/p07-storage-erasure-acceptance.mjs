@@ -3,7 +3,7 @@ import {createHash,randomBytes} from 'node:crypto';
 import pg from 'pg';
 import {preparationFixture} from './starter-preparation-fixture.mjs';
 import {authUser,context,must} from './api-client.mjs';
-import {eraseExpiredImportObject} from '../scripts/p07-storage-erasure.mjs';
+import {eraseExpiredImportObject,prepareStorageErasure} from '../scripts/p07-storage-erasure.mjs';
 import {recoverLegacyImportEvidence} from '../scripts/legacy-import-erasure-evidence.mjs';
 import {tick as buildReports} from '../scripts/p06-worker.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
@@ -348,8 +348,25 @@ export async function verifyNativeStorageErasure(){
   const direct=await fetch(base+bucket+'/'+processed.file.path,{method:'DELETE',headers});
   assert.equal(direct.ok,false);
   await direct.body?.cancel();
-  const [{result:sourcePreparation}]=(await worker.query('select private.p07_storage_erasure_prepare($1,$2) result',[request,processed.file.id])).rows;
-  assert.equal(sourcePreparation.linked_import_attestation,true);
+  // Release the competing writer only after PostgreSQL refuses the first preparation.
+  let released=false;
+  await db.query('begin');
+  try{
+   await db.query('lock table core.outbox_jobs in row exclusive mode');
+   const competingWorker={async query(sql,args){
+    try{return await worker.query(sql,args);}
+    catch(error){
+     if(!released && error.code==='55P03'){
+      await db.query('rollback');
+      released=true;
+     }
+     throw error;
+    }
+   }};
+   const sourcePreparation=await prepareStorageErasure(competingWorker,request,processed.file.id);
+   assert.equal(released,true);
+   assert.equal(sourcePreparation.linked_import_attestation,true);
+  }finally{if(!released)await db.query('rollback');}
   const unverified=await fetch(base+bucket+'/'+processed.file.path,{method:'DELETE',headers});
   assert.equal(unverified.ok,false);
   await unverified.body?.cancel();
