@@ -75,6 +75,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-074 | Frontend · kişisel ICS seans bağlantısı | Backend | [WF03](workflows.md#wf03) · [WF09](workflows.md#wf09) · [Kesin merkez keşfi](#xreq-074) | Eski org + seans kimliğinden tek yetkili native okumayla seansın gerçek merkezini çöz. | Kapandı | [Backend uygulaması](#xreq-074-backend) · [Frontend canlı kabulü](#xreq-074-frontend). |
 | XREQ-075 | Backend, kullanıcı kararı | Frontend | [Ekip davetinde aynı kişi kimliğine önceden rol atama](#xreq-075-ekip-davetinde-rol-atama) | Ekip sayfası mevcut davet ve rol komutlarını sırayla kullanır. | Backend teslimi kapalı · Frontend kabulü açık | [Backend kabulü](../apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md#xreq-075-backend-kabulu) · [WF04](workflows.md#wf04) |
 | XREQ-077 | Frontend · Ekip izin matrisi | Backend | [Ekip izinlerinin sayfalı okuması](#xreq-077) · [WF02](workflows.md#wf02) | Seçili merkezdeki yetkili kişilerin izin özetleri bir sayfa isteğinde okunur. | Backend adayı hazır · teslim doğrulaması bekleniyor | [Backend adayı](../apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md#xreq-077-backend-adayi) · [Frontend kabulü](../apps/web/docs/remaining-work.md) |
+| XREQ-078 | Backend | Frontend | [İzin, yoklama, satış ve etkinlik komutlarının istemci tipleri](#xreq-078) | Web ve UI tip kontrolü, yayımlanan istek tipleriyle geçer. | Frontend uyarlaması açık | [PR #492 uyumluluk koşusu](https://github.com/SXQHex/FtkSaaS/actions/runs/46270135666/job/141369033802) |
 | XREQ-079 | Frontend · Ekip Personel rolü | Backend | [Rol kaldırma önizlemesi ve açık iş devri](#xreq-079) · [WF02](workflows.md#wf02) | Personel rolü kaldırılmadan önce yetki kaybı ve etkilenen işler gösterilir. Gereken devir kararıyla rol kaldırma uygulanır. | Backend teslimi doğrulandı · frontend kabulü açık | [Backend teslimi](https://github.com/SXQHex/FtkSaaS/pull/485) · [Frontend kabulü](../apps/web/docs/remaining-work.md) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
@@ -1141,6 +1142,10 @@ Ekip daveti sayfası aynı kişi ve merkez için mevcut davet ile rol atama komu
 **Kabul.** Seçili merkezde matrise uygun ve çağırana görünür kişilerin güncel izin özetlerini aynı yetkili, sayfalı okumada döndür. Kayıtlı seçim, etkili izin ve düzenlenebilirlik ayırt edilebilsin. Mevcut canlı yetki, plan ve yazma sürümü sınırları korunsun. Yanlış organizasyon, merkez veya sayfa imleci yetkisiz sonuç döndürmesin. Backend sahibi okuma biçimini belirler. [Frontend kabulü](../apps/web/docs/remaining-work.md).
 
 **Backend uygulaması.** `management_state_get_v1` üzerindeki `permission_set_v1` seçicisi `key:{directory:'center'}` ile mevcut kişi özetlerini seçili merkezde sayfalar. Çağrı, alanlar ve yazma sonrası yeniden okuma [WF02](workflows.md#wf02) kapsamındadır.
+
+## XREQ-078
+
+Web istemcisi komutu hazırlayıp `request_id` eklerken seçilen istek biçiminin zorunlu alanlarını korumalı. Dört çağrı etkileniyor. `permission_set_v1` tek izin veya `grants` listesi, `attendance_mark_v1` tek rezervasyon veya aynı seansın `entries` listesi alır. `sale_preview_v1` ilk satış girdilerini veya belge kabulünden sonra özgün `document_purchase_id` değerini alır. `event_registration_cancel_v1` kesin kayıt veya ödeme hazırlığı kimliğinden birini alır. Ekip izinlerinin test verisi de tekli ve toplu biçimleri ayırt etmeli. [Yetki](workflows.md#wf02) · [Yoklama](workflows.md#wf07) · [Satış](workflows.md#wf05) · [Etkinlik](workflows.md#wf15)
 
 ## XREQ-079
 

@@ -57,13 +57,22 @@ begin
  p:=pg_temp.sda_must('sale_preview_v1',base);if p#>>'{sale,debt_minor}'<>'120000' then raise exception 'UNDISCOUNTED_PREVIEW_CHANGED';end if;
  p:=pg_temp.sda_must('sale_preview_v1',base||jsonb_build_object('net_minor','120000'));if p#>>'{sale,debt_minor}'<>'120000' then raise exception 'EQUAL_NET_REQUIRES_DISCOUNT';end if;
  r:=pg_temp.sda_call('sale_preview_v1',base||jsonb_build_object('net_minor','100000'));if r#>>'{error,code}' is distinct from 'FORBIDDEN' then raise exception 'CM_DISCOUNT_WITHOUT_GRANT %',r;end if;
+ p:=pg_temp.sda_must('sale_preview_v1',base);
+ if p->'discount' is distinct from '{"status":"permission_required"}'::jsonb then raise exception 'UNDISCOUNTED_PREVIEW_EXPOSED_POLICY';end if;
  -- A manager is eligible for this explicit choice but does not receive it automatically.
  select version into v from core.people where id=c.actor;
  perform pg_temp.sda_must('permission_set_v1',jsonb_build_object('person_id',c.actor,'permission','sale.discount','enabled',true,'expected_version',v));
  if not exists(select 1 from core.permission_overrides where org_id=c.org and center_id=c.center and person_id=c.actor and permission='sale.discount' and enabled) then raise exception 'EXPLICIT_DISCOUNT_GRANT_NOT_SAVED';end if;
  r:=pg_temp.sda_call('sale_preview_v1',base||jsonb_build_object('net_minor','100000'));if r#>>'{error,code}' is distinct from 'POLICY_NOT_CONFIGURED' then raise exception 'MISSING_DISCOUNT_POLICY_ALLOWED %',r;end if;
+ p:=pg_temp.sda_must('sale_preview_v1',base);
+ if p#>>'{discount,status}' is distinct from 'policy_required' then raise exception 'MISSING_DISCOUNT_REASON';end if;
+ perform pg_temp.sda_must('policy_publish_v1',jsonb_build_object('center_id',null,'key','sale_discount_percent_upper','value',jsonb_build_object('kind','integer','value',0),'effective_at',clock_timestamp()-interval '2 seconds','mandatory',false));
+ p:=pg_temp.sda_must('sale_preview_v1',base);
+ if p->'discount' is distinct from '{"status":"no_discount","minimum_net_minor":"120000"}'::jsonb then raise exception 'ZERO_DISCOUNT_BOUND';end if;
+ r:=pg_temp.sda_call('sale_preview_v1',base||jsonb_build_object('net_minor','119999'));
+ if r#>>'{error,code}' is distinct from 'FORBIDDEN' then raise exception 'ZERO_DISCOUNT_ALLOWED';end if;
  perform pg_temp.sda_must('policy_publish_v1',jsonb_build_object('center_id',null,'key','sale_discount_percent_upper','value',jsonb_build_object('kind','integer','value',20),'effective_at',clock_timestamp()-interval '1 second','mandatory',false));
- p:=pg_temp.sda_must('sale_preview_v1',base||jsonb_build_object('net_minor','96000'));if p#>>'{sale,debt_minor}'<>'96000' then raise exception 'EXACT_DISCOUNT_BOUND_WRONG';end if;
+ p:=pg_temp.sda_must('sale_preview_v1',base||jsonb_build_object('net_minor','96000'));if p#>>'{sale,debt_minor}'<>'96000' or p->'discount' is distinct from '{"status":"available","minimum_net_minor":"96000"}'::jsonb then raise exception 'EXACT_DISCOUNT_BOUND_WRONG';end if;
  r:=pg_temp.sda_call('sale_preview_v1',base||jsonb_build_object('net_minor','95999'));if r#>>'{error,code}' is distinct from 'FORBIDDEN' then raise exception 'EXCESS_DISCOUNT_ALLOWED %',r;end if;
  for r in select value from jsonb_array_elements('["-1","120001"]'::jsonb) loop
   p:=pg_temp.sda_call('sale_preview_v1',base||jsonb_build_object('net_minor',r));if p#>>'{error,code}' is distinct from 'VALIDATION_FAILED' then raise exception 'INVALID_NET_ALLOWED %',p;end if;

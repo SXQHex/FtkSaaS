@@ -58,9 +58,9 @@ Odaya bağlı etkinlikte **sınırsız seçilemez**; sayısal kontenjan zorunlud
 
 ## Pakete bağlı kredi tüketmeyen etkinlik katılımı
 
-“Pratik” etkinlik adıdır, ayrı modül değildir; mevcut etkinlik modeli kullanılır. Paket, kapsamındaki etkinlik tarihinde geçerli **ve kullanılabilir ders hakkına sahip** olmalıdır. Süre veya kullanılabilir hak hangisi önce biterse uygunluk kapanır. Kayıt yalnız etkinlik kontenjanında yer ayırır; ders kredisini reserve/consume etmez, ayrı etkinlik hak sayacı zorunlu değildir. Yoklama ders bakiyesini değiştirmez. Tenant paket ders sayısı/süresi genel default değildir.
+“Pratik” etkinlik adıdır, ayrı modül değildir; mevcut etkinlik modeli kullanılır. Paket etkinlik tarihinde aktif, geçerli, donmamış ve ders ile etkinlik kapsamlarına uygun olmalıdır. Son ders hakkının başka bir seansa ayrılması ücretsiz pratiğe katılımı engellemez. Kayıt yalnız etkinlik kontenjanında yer ayırır; ders kredisini reserve/consume etmez, ayrı etkinlik hak sayacı zorunlu değildir. Yoklama ders bakiyesini değiştirmez. Tenant paket ders sayısı/süresi genel default değildir.
 
-Uygunluk güncel paket/kapsam/bakiye/geçerlilikten hesaplanır; her paket hareketinde bütün kayıtlara durum kopyalanmaz. Kayıt ve katılım kapılarında atomik tekrar kontrol yapılır. Tüketim/iade, süre değişimi, dondurma/sonlandırma ve yeni uygun paket sonucu etkiler.
+Uygunluk güncel paket, izinli ürün, ders ve etkinlik kapsamı, geçerlilik ve varsa tam ödeme koşulundan hesaplanır. Kayıt ve katılım kapılarında atomik tekrar kontrol yapılır. Süre değişimi, dondurma, sonlandırma ve yeni uygun paket sonucu etkiler.
 
 Kayıttan sonra uygunluk kaybedilirse kesin kayıt ve yer otomatik iptal edilmez; **Katılım koşulu sağlanmıyor** uyarısı gösterilir. Katılım anında uygun paket yoksa ücretsiz katılım onaylanmaz. Koşul yeniden sağlanınca katılım mümkün olur. Gerçekte katılmış kişinin yoklama gerçeği silinmez; uygunsuz katılım ayrıca işaretlenir. Mevcut borç/negatif kredi ve iptal/iade kuralları korunur.
 

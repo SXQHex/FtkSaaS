@@ -96,6 +96,42 @@ test('Native TOTP enrollment, proof, stale-token rejection, mandatory security h
    await db.query("update private.frontend_settings set values=jsonb_set(values,'{security_policy}',$2::jsonb),version=version+1 where scope_key=$1",['organization:'+org,JSON.stringify(none)]);
    await must(strong,'settings_get_v1',q);
   });
+  await t.test('organization MFA follows the live staff role and keeps center manager access',async()=>{
+   const {org,center}=securityScope;
+   const account=await must(other,'account_get_v1');
+   const scope={org_id:org,center_id:center};
+   const {primary_id:person}=await must(strong,'person_create_v1',{
+    ...scope,display_name:'Synthetic MFA team member',contacts:[],
+   },key());
+   await db.query(
+    "insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",
+    [key(),org,account.id,person],
+   );
+   await must(strong,'center_manager_assign_v1',{...scope,person_id:person},key());
+   const staff=await must(strong,'role_assign_v1',{...scope,person_id:person,role:'staff',scope:{center_id:center}},key());
+   const settings={org_id:org,scope:'organization'};
+   const initial=await must(strong,'settings_get_v1',settings);
+   await must(strong,'settings_update_v1',{
+    ...settings,expected_version:initial.version,patch:{security_policy:{mfa_roles:['staff'],sensitive_reauth_max_age_seconds:null}},
+   },key());
+   const rooms={...scope,operation:'room_save_v1',selector:{operation:'room_save_v1',key:{}},page:{limit:1}};
+   try{
+    await centers(other,securityScope,false);
+    await fail('AUTH_REQUIRED',other,'management_state_get_v1',rooms);
+    const target={...scope,assignment_id:staff.primary_id,expected_version:staff.version};
+    const approval=await must(strong,'role_revoke_preview_v1',target,key());
+    await must(strong,'role_revoke_v1',{
+     ...target,reason:'Synthetic role policy regression',impact_approval:{id:approval.id,token:approval.token},
+    },key());
+    await centers(other,securityScope,true);
+    await must(other,'management_state_get_v1',rooms);
+   }finally{
+    const current=await must(strong,'settings_get_v1',settings);
+    await must(strong,'settings_update_v1',{
+     ...settings,expected_version:current.version,patch:{security_policy:{mfa_roles:[],sensitive_reauth_max_age_seconds:null}},
+    },key());
+   }
+  });
   await t.test('a separately enrolled backup authenticator is verified before device loss',async()=>{
    const enrolled=await native('/factors','POST',{factor_type:'totp',friendly_name:'Independent backup authenticator',issuer:'FtkSaaS'},strong);
    assert(enrolled.response.ok);backup=enrolled.data.id;backupSecret=enrolled.data.totp.secret;backupCounter=Math.floor(Date.now()/30000);

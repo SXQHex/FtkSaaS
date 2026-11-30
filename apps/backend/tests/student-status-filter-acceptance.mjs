@@ -56,6 +56,22 @@ test('Student status filters selected-center current membership before paginatio
     );
     await reader.query('rollback');
    }
+
+   await db.query('begin');
+   await db.query('select id from core.organizations where id=$1 for share',[org]);
+   await reader.query('begin');
+   await reader.query("set local lock_timeout='250ms'");
+   await reader.query("set local request.jwt.claim.role='service_role'");
+   const request={
+    client_api_version:1,request_id:key(),operation_key:key(),org_id:org,center_id:center,
+    name:'Synthetic writer waiting on organization readers',capacity:10,
+   };
+   const {rows:[{result}]}=await reader.query(
+    "select private.execute_operation('room_save_v1',$1,$2,$3,$4,$5) as result",
+    [request,owner.id,owner.session_id,Array.from({length:32},key),{verified_aal:'aal1'}],
+   );
+   assert.equal(result.ok,false);
+   assert.equal(result.error.code,'INTEGRITY_VIOLATION');
   }finally{
    await db.query('rollback');
    try{await reader.query('rollback');}finally{await reader.end();}

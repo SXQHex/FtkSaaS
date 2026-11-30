@@ -1,5 +1,101 @@
 # Güncel kaynak ve kabul
 
+<a id="is-kurallarinin-sadelestirilmesi"></a>
+## İş kurallarının sadeleştirilmesi
+
+B01–B17 ve B20 için hazırlanan beş migration, `main` üzerindeki silme makbuzu ve CRM yönetim seçicisi değişikliklerinin ardından uygulanır. [Güncel taban](https://github.com/SXQHex/FtkSaaS/commit/f897d162adfc71977c4054aa8c87e3105533977f) · [On sekiz maddenin bağımlılık sırası](production-queue.md#is-kurallarinin-bagimlilik-sirasi)
+
+CRM yetki testiyle veri oluşturulan güncel taban 282 migration’dan 287’ye yükseltildi. 14 işlem makbuzu ve bir CRM adayının içeriği, 237 tablonun erişim ayarları ve CRM seçicisinin tanımı ile çağrı yetkileri yükseltmenin iki yanında eşleşti. [CRM personel yetkisi testi](../tests/crm-lifecycle-authority-acceptance.mjs)
+
+281 migration kurulu yerel Supabase, mevcut verilerle 286’ya yükseltildi. Yükseltmenin iki yanında 160 işlem makbuzu, 8 silme manifesti ve 45 yaşam döngüsü olayının içeriği eşleşti. 11 silme fonksiyonunun tanım ve yetkileri, 237 tablonun erişim ayarları ve yedi kanıt tablosunun makbuz bağlantıları da eşleşti. Yükseltilen veritabanında yetki ve ödeme için 13 test geçti.
+
+286 migration ile sıfırdan kurulan veritabanında **212/212** kabul testi geçti. Başka organizasyon veya merkezden işlem, rol kaldırıldıktan sonra aynı komutla yazım ve eski sürümle toplu yoklama reddedildi. Deneme teklifi ile olağan rezervasyon aynı son yer için yarıştığında tek yer ayrıldı. [Yetki ve merkez testleri](../tests/permission-preparation-acceptance.mjs) · [Yoklama testleri](../tests/starter-attendance-protection.test.mjs) · [Kontenjan testi](../tests/person-registry.test.mjs)
+
+Silme işi beklemedeyken merkez yöneticisinin daha önce uyguladığı toplu izin komutu, aynı anahtar ve önceki geçerli oturumla tekrarlandığında `SERVICE_UNAVAILABLE` döndü. İlk başarılı izin makbuzu tek kaldı. Silme işinin aynı kanıtı yeniden kontrol etmesi ikinci bir makbuz üretmedi. [Silme ve izin tekrarı testi](../tests/p07-lifecycle-acceptance.mjs)
+
+Sözleşme, yönetişim ve geri yükleme testleri **489/489**, kalite aracının testleri **10/10** geçti. CI araçlarında **149/150** geçti. Linux `/proc` bellek kaydını bekleyen gözlemci testi aynı macOS ortamında güncel main üzerinde de başarısız oldu. B06, B15 ve B17’nin eski beklentilerini değiştiren yedi test satırı için kullanıcı 13 Aralık 2026’ya kadar geçerli inceleme kayıtlarını onayladı. [Satır bazında gerekçeler](../scripts/ci/floor-exceptions.json)
+
+PR #492’de `api-10` grubundaki test kapalı rezervasyon penceresini yayımlarken `closed: true` alanını atlıyordu. Test girdisi düzeltildikten sonra CI’ın seçtiği 13 birimde **75/75** test yerelde geçti. Web istemcisindeki dört komutun ve izin test verisinin tip uyarlaması frontend ekibinde açık. [Rezervasyon testi](../tests/availability-policies.test.mjs) · [Frontend uyarlama talebi](../../../docs/requests.md#xreq-078)
+
+<a id="backend-yapisal-refaktor-kaniti"></a>
+## Backend yapısal refaktör başlangıcı
+
+Taban `2c896652ef2e25eeb86b40a323d4aacbf723431c`, [main kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46009465677) ve [development teslimi](https://github.com/SXQHex/FtkSaaS/actions/runs/46009544625) doğrulandı. [Tiger Data PostgreSQL becerisi](https://github.com/timescale/pg-aiguide/tree/1aef6e452b97fae580d57677a807fd0d601ddc7b/skills/postgres) şema keşfi, tablo tasarımı ve migration incelemesinde, [Supabase becerileri](https://github.com/supabase/agent-skills) grant, RLS ve yerel sorgu ölçümünde kullanıldı.
+
+Development PostgreSQL 17.11 kataloğunda `core` içindeki 90 ve `private` içindeki 147 tablo, toplam 104 uygulama trigger'ı ve 592 yabancı anahtar var. 326 yabancı anahtar birden çok sütun içeriyor. `api_v1` şemasındaki 252 fonksiyonun 247'si, 195.271 karakterlik `private.execute_operation` gövdesine doğrudan başvuruyor. Migration geçmişinde yönlendiriciyi tanımlayan veya etkin tanımını metinle değiştiren 138 dosya var. Bu yapı ortak erişim ve işlem kurallarının gerçek sahibini izlemeyi zorlaştırıyor. Tetikleyici ve ilişki sayıları kaldırma adayı belirlemiyor. [Açık refaktör kapsamı](remaining-work.md#backend-yapisal-refaktor).
+
+İlk dilimde [tahsilat kırılımı](../supabase/migrations/20261129001417_share_collection_report_facts.sql) aynı filtreli köklerden türlenmiş rapor satırları ve para birimi toplamları çıkarıyor. CSV worker aynı detayları toplamsız alıyor. Yükseltme sonrası tabanda verilen cursor aynı sayfayı ve toplamları döndürdü. İki kök tahsilatlı aynı sentetik fixture ve 15 sıcak `EXPLAIN (ANALYZE, BUFFERS)` ölçümünde `p03_cash_net` çağrısı 60'tan 30'a, medyan shared buffer hit sayısı 88'den 70'e indi. Yerel süre medyanı 1,578 ms ve 1,183 ms. Bu ölçüm aynı küçük veride iç SQL çalışmasını kapsar. Development istatistikleri tarihsel RPC ortalamalarıdır ve bu rapor türünü ayrı ölçmez.
+
+Taban ve yükseltilen adayda P06/rapor testleri **24/24**, temiz 277 migration kurulumunda DB ve kapsam testleri **42/42** geçti. Etkin fonksiyon tanımları ve çalıştırma yetkileri eşleşti. [PR #487'nin tam Linux CI koşusu](https://github.com/SXQHex/FtkSaaS/actions/runs/46206219740) core ve 12 API shard'ını geçti. PR `e0a5985a29613d138970df465dd4d866376e4999` olarak birleşti. İlk CD makbuzu kaynak/main ilişkisi değiştiğinde durdu. Bu commit'i içeren `0741ca6019cc8c0bde44f9d182d5cf6829d82882` kaynağında [main kanıtı](https://github.com/SXQHex/FtkSaaS/actions/runs/46208154001) ve [development teslimi](https://github.com/SXQHex/FtkSaaS/actions/runs/46208196186) başarılı. Development kataloğu migration `20261129001417` kaydını ve iki yeni rapor fonksiyonunu doğruladı.
+
+<a id="silme-makbuzu-kabulu"></a>
+### Silme işinde makbuz ve imha kanıtı
+
+Taban `35d939c1d471ff93d16ceb1c4a5cfd5a8ad6f1c8` üzerinde değişmeyen bir hesap silme işini dört kez çalıştırmak işlem makbuzlarını ve yaşam döngüsü olaylarını 1’den 5’e çıkardı. Saklama engeli süren organizasyon silmesinde bir ek kontrol aynı sayıları 2’den 3’e çıkardı. [Yeni migration](../supabase/migrations/20261129101449_record_privacy_stage_progress.sql) gerçek ilerlemeyi aynı işlemde makbuza, olaya ve talep sürümüne bağlar. İşin çalışma zamanı ve son lease yanıtı kuyruk kaydında tutulur. [Worker davranışı](../../../docs/workflows.md#wf20).
+
+Yerel PostgreSQL’de dört sonuçsuz hesap kontrolünde yeni makbuz eklemeyi bir test tetikleyicisiyle engellemek worker sonucunu bozmadı. İki ayrı bağlantı aynı organizasyon lease’ini kullanınca tek sonucu aldı. Saklama engeli kaldırılınca iş yeni zaman ataması gerektirmeden çalıştı. Aynı kapsam ve satır sayısını üreten yeni bir irtibat partisi kendi makbuzunu aldı. Olay kaydındaki hata kaynak silmesini, imha kanıtını ve makbuzu birlikte geri aldı. [Yaşam döngüsü testleri](../tests/p07-lifecycle-acceptance.mjs).
+
+280 migration kurulu veritabanını yükseltip eski bir kısmi talep için yeni lease aldığımızda 50 önceki işlem makbuzunun, 8 manifestin mevcut alanlarının, olayların ve talep sürümlerinin içerik özetleri eşleşti. 281 migration ile temiz kurulum ve yükseltme 8 fonksiyonun tanım ve yetkilerinde, 8 kısıtta, 4 tetikleyicide ve 4 yeni sütunda aynı katalog sonucunu verdi. Native yaşam döngüsü, Auth, Storage ve PostgreSQL restore testleri **37/37**, DB ve kapsam regresyonları **42/42** geçti. Sözleşme, yönetişim ve restore kontrolleri **489/489**, kalite kontrolü sıfır bulgu verdi. macOS’ta CI araçlarının **149/150** testi geçti. Linux `/proc` bellek örneği isteyen gözlemci testi tabanda ve adayda aynı nedenle durdu. [PR #491](https://github.com/SXQHex/FtkSaaS/pull/491) `5c553a9dacbe6294212d32b4d55956baa68a7ee8` olarak birleşti. [Main kanıtı](https://github.com/SXQHex/FtkSaaS/actions/runs/46258573946) ve [development teslimi](https://github.com/SXQHex/FtkSaaS/actions/runs/46258623505) başarılı. [Aday CI](https://github.com/SXQHex/FtkSaaS/actions/runs/46253558400) core ve 12 API işini geçti. Development’ta migration, dört uyandırma tetikleyicisi ve yedi ertelenebilir yabancı anahtar doğrulandı. Dağıtım sonrasındaki kontrolde iki silme işi yeniden denemeyi bekliyordu. Dağıtımdan bu kontrole kadar yeni silme makbuzu ve yaşam döngüsü olayı sayısı sıfırdı.
+
+### WF02 rol bağı ve izin projeksiyonu
+
+[WF02 migration'ı](../supabase/migrations/20261129005705_unify_linked_role_and_staff_permission_reads.sql), `has_role` ile ekip matrisini aynı çağıran yetkisiyle çalışan özel şema görünümüne bağlar. Bu görünüm aktif atamayı aynı organizasyon ve kişideki aktif, doğrulanmış hesap bağıyla eşler. Tek kişi özeti ve ekip matrisi mevcut override satırından etkili Personel iznini ortak SQL kuralıyla hesaplar. Ekip matrisi çağıranın oturumunu ve yönetim yetkisini mevcut `management_center_command_authorize` üzerinden denetlemeye devam eder.
+
+Aynı sentetik Personel ve 12 izin hücresiyle 15 sıcak `EXPLAIN (ANALYZE, BUFFERS)` ölçümünde plan okuması 180'den 15'e, rol ve tekil grant çağrıları 180'den sıfıra indi. Medyan shared buffer hit 255'ten 14'e, süre 2,189 ms'den 0,275 ms'ye indi. Override bulunmayan tekil kontrolde medyan hit 21'den 1'e düştü. Etkin override'ın tekil kontrolünde medyan hit 22, süre örnekleri 0,200 ms ve 0,233 ms. Ölçüm PostgreSQL iç çağrılarını kapsar.
+
+Temiz 278 migration kurulumunda veritabanı, takvim, yetki matrisi ve Personel rolü kaldırma testleri **91/91** geçti. Görünüm ve beş fonksiyonun tanımları ile izinleri yükseltme ve temiz kurulumda eşleşti. [PR #488'in aday koşusunda](https://github.com/SXQHex/FtkSaaS/actions/runs/46209789929) core ve 12 API shard'ı geçti. PR `69412ac66810f96125144f696f4ec893db589030` olarak birleşti. [Main kanıtı](https://github.com/SXQHex/FtkSaaS/actions/runs/46211417003) ve [aynı SHA'nın development teslimi](https://github.com/SXQHex/FtkSaaS/actions/runs/46211465052) başarılı. Canlı katalog migration'ı, rol görünümünü ve ortak Personel izin fonksiyonunu doğruladı.
+
+### Organizasyon kilidi ve yetki bağlamı
+
+[Yetki migration'ı](../supabase/migrations/20261129013329_extract_operation_organization_authority.sql), organizasyon kilidini, kuruluş sahibini, davet askı durumunu, doğrulanmış kişi bağını ve organizasyon güvenlik kontrolünü yönlendiricinin tek özel şema çağrısında toplar. İşlem boyunca mevcut paylaşımlı okuma ve yazma kilidi seçimi geçerlidir. MFA politikasındaki rol üyeliği, ekip matrisi ve `has_role` ile aynı aktif, doğrulanmış rol bağı görünümünden okunur. Native oturum ve MFA kanıtı mevcut doğrulayıcılardan geçer.
+
+Tabanda yeni rol MFA ve yazma kilidi regresyonlarıyla birlikte **20/20** test geçti. Aynı sentetik merkez yöneticisi üzerinde 15 sıcak ölçümde MFA rol koşulunun `has_role` çağrıları 15'ten sıfıra, medyan shared buffer hit 6'dan 4'e düştü. Uçtan geçen PostgreSQL merkez okuyucusu aynı kayıt ve cursor'ı, medyan 60 buffer hit ile döndürdü. Bu iç çağrının süre medyanı 0,825 ms ve 0,889 ms olarak ölçüldü.
+
+Temiz 279 migration kurulumunda **97/97** native test geçti. Paylaşımlı kilitli okumalar birlikte tamamlandı. Aynı kilit varken oda yazması ilerlemedi. Personel rolü kaldırılınca eski oturum merkezin kalan yönetim yetkisini kullanabildi. Yükseltme ve temiz kurulumda üç SQL fonksiyonunun tanımları ve çalıştırma yetkileri eşleşti. Yerel Advisor iki mevcut uyarıyı verdi. Sözleşme, yönetişim ve restore testleri **489/489**, CI araç testleri **149/150** geçti. macOS gözlemci testi taban `69412ac6` ve adayda Linux `/proc` örneği alamadı. [PR #489’un ilk tam Linux CI koşusunda](https://github.com/SXQHex/FtkSaaS/actions/runs/46212280179) `668661d2566344105313e9a05e03c3be7bf86875` aday başlığında core ve 12 API işi geçti. Organizasyon ve merkez kapsamı dilimleri [PR #489’da](https://github.com/SXQHex/FtkSaaS/pull/489) birleşti. Birleşim `35d939c1d471ff93d16ceb1c4a5cfd5a8ad6f1c8` için [main kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46220633264) ve [development teslimi](https://github.com/SXQHex/FtkSaaS/actions/runs/46220688269) başarılı.
+
+### İşlem merkezinin çözümü
+
+[Merkez kapsamı migration’ı](../supabase/migrations/20261129030729_resolve_operation_center_scope.sql), istek merkezini ve kaynak kayıttan çıkarılan merkezi tek özel SQL fonksiyonunda çözer. Belirtilen merkezin kaynakla eşleşmesi gereken işlemler aynı `NOT_FOUND` kontrolünü kullanır. Önizleme organizasyon ve aktör ilişkisiyle okunur. Ders talebi, bekleme listesi ve CRM merkez çözümünde mevcut domain fonksiyonları çalışır. Organizasyon kilidi, merkez yetkisi ve işlem çalıştırma sırası yönlendiricideki yerini korur.
+
+Uygulanmış veriye yükseltme ve temiz 280 migration kurulumu aynı SQL tanımlarını ve çalıştırma izinlerini üretti. Yeni fonksiyonu `service_role` çalıştırabilir. Eski merkez bloğunun yönlendiricide kapladığı 5.624 karakter, 138 karakterlik tek çağrıya indi.
+
+Temiz native koşuda **248/248** test çalıştırması geçti. Finans kabul dosyası hem etkinlik ödeme akışındaki içe aktarma zincirinden hem doğrudan çalıştı. Yeni eğitmen ödemesi regresyonu eski yönlendiricide de geçti. PostgreSQL’de eski ve yeni merkez kodu, önizleme sahibi, yabancı organizasyon, kaynak merkez uyuşmazlığı ve seçici normalizasyonu dahil **59/59** sentetik karşılaştırmada aynı kapsamı veya hata kodunu verdi.
+
+Aynı sentetik `session_get_v1` kaydında, 15'er sıcak `EXPLAIN (ANALYZE, BUFFERS)` örneğinin shared buffer hit medyanı kayıttan çözülen merkez için iki sürümde de 175, açıkça gönderilen merkez için 173. Süre medyanları sırasıyla 2,545 → 2,593 ms ve 2,660 → 2,642 ms. Ölçüm yerel PostgreSQL yönlendirici çağrısını kapsar. Advisor önceki iki uyarıyı tekrar verdi. Yerel kalite kontrolü ve sözleşme/yönetişim/restore testleri geçti. CI araç testlerinde aynı macOS gözlemci hatası tekrarlandı.
+
+### CRM yönetim seçicileri
+
+[CRM seçici migration’ı](../supabase/migrations/20261129101450_share_crm_management_selectors.sql) yedi alt işlemi tek özel şema fonksiyonunda tanımlar. Merkez çözümü, yetki denetimi ve sonuç yönlendirmesi bu fonksiyonu kullanır. Aktör, merkez, kayıt ataması, plan, sayfa ve seçici eşleşmesi mevcut SQL adımlarında denetlenir.
+
+İlk adayın temiz 281 migration kurulumu ve mevcut şemaya yükseltme aynı SQL tanımlarını ve izinleri verdi. CRM ve ilişkili native senaryolar **29/29**, DB ve kapsam testleri **42/42** geçti. Yeni regresyon eski SQL’de de geçti ve Personel izni geri alındığında aynı oturumun CRM yönetim okumasının reddedildiğini doğruladı. Çalışan API envanteri ve üç sınır değeri için **254/254** eski-yeni seçici sonucu eşleşti. Advisor önceki iki uyarıyı tekrar verdi.
+
+Aynı sentetik CRM aktivitesi okumasında 15’er sıcak `EXPLAIN (ANALYZE, BUFFERS)` örneğinde iki sürümün medyan shared buffer hit sayısı 108. Yerel SQL süre medyanı 1,230 ms’den 1,288 ms’ye çıktı. Yerel kalite ve 489 sözleşme/yönetişim/restore testi geçti. CI araç testlerinde macOS gözlemcisi aynı `/proc` örneği hatasını verdi.
+
+[İlk adayın Linux CI koşusunda](https://github.com/SXQHex/FtkSaaS/actions/runs/46221469375) `0abcd839d6e2ff4f4f157591068f2a271682834b` için core ve 12 API işi geçti. Yeni aday CRM SQL içeriğini koruyarak migration’ı development’ta uygulanmış silme ilerlemesi migration’ından sonraya ekler.
+
+Güncel main tabanındaki 281 migration’dan yükseltme ve temiz 282 migration kurulumu aynı katalog ve izinleri verdi. CRM, silme ve veritabanı regresyonları **89/89** geçti. `c99dbb7ccce4567a59fbba77db4698554d00c226` başlığındaki [PR #492](https://github.com/SXQHex/FtkSaaS/pull/492) ile iki yerel SQL uygulama sırası 42 fonksiyonda aynı tanım ve yetkileri verdi. CRM’nin yönlendiricideki iki sınıflandırma çağrısı ve özel şema fonksiyonu korundu. Aynı sentetik CRM aktivitesi okuması her iki sırada ilk sonuçla eşleşti. Deneme Git birleşimindeki migration manifesti, makine sözleşmesi ve kaynak referansları çakışmaları dosya düzeyinde açık.
+
+[PR #490](https://github.com/SXQHex/FtkSaaS/pull/490) için [son aday CI](https://github.com/SXQHex/FtkSaaS/actions/runs/46271256538) geçti. Birleşen `f897d162adfc71977c4054aa8c87e3105533977f` kaynağının [main kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46271826052) ve [development teslimi](https://github.com/SXQHex/FtkSaaS/actions/runs/46271877972) başarılı. Development kataloğunda `20261129101450` ve CRM seçici fonksiyonu doğrulandı.
+
+<a id="ayar-okuma-kilitleri"></a>
+### Ayar okumalarında yönlendirme ve kilitler
+
+[Migration](../supabase/migrations/20261129161554_route_settings_reads.sql) değer, katalog ve geçmişi aynı özel okuma fonksiyonuna yönlendirir. Oturum, kapsam, plan ve alan yetkisi bu çağrıdan önce doğrulanır. Komut ve sıfırlama önizlemesi aynı kapsam anahtarında yazma kilidini alır. Üye okumaları, değişmez paylaşım bildirimini paylaşımlı satır kilidiyle kullanır. Eksik kaynak sürümü mevcut yayın yolundan oluşturulur. [WF12](../../../docs/workflows.md#wf12).
+
+282 migration kurulu aynı veritabanında yükseltme öncesi ve sonrasındaki 21 sonuç eşleşti. Beş kapsamın değer, katalog ve geçmişine ek olarak eski imleçle ikinci sayfa, başka kapsama ait imleç reddi, yetkisiz okuma, yapılandırılmış form kataloğu ve işlem kurtarma yetkisi karşılaştırıldı. İlk sayfaların yeni sorgu zamanları ve istek iz kimlikleri karşılaştırmadan çıkarıldı. Eski imlecin beş satırlık ikinci sayfası sorgu zamanı dahil eşleşti.
+
+Aynı sentetik veride 15’er sıcak PostgreSQL ölçümünde organizasyon, merkez ve üye ayarı okumasının medyan paylaşımlı tampon erişimi sırasıyla 59 → 55, 114 → 106 ve 152 → 148 oldu. Süre medyanları 1,996 → 1,968 ms, 4,023 → 3,737 ms ve 3,332 → 3,484 ms idi. Üye okumasında beş dışlayıcı advisory kilidin yerini tek paylaşımlı advisory kilit aldı. Organizasyon yetki sorgusu çağrı başına ikiden bire, merkez okumasında merkez yönetici kontrolü ikiden bire ve organizasyon okuyucu kontrolü birden sıfıra indi. Ölçüm yerel RPC çağrısını kapsar.
+
+Ayar migration’ı, [PR #492](https://github.com/SXQHex/FtkSaaS/pull/492) başlığı `9b2a41fdb445f5d59dd5363dc25ec7e5fc0a32dc` üzerindeki beş migration’dan önce ve sonra ayrı PostgreSQL işlemlerinde uygulandı. Her iki sırada `core`, `private` ve `api_v1` şemalarındaki 1.117 fonksiyonun etkin SQL tanımları ve çalıştırma izinleri eşleşti.
+
+Temiz 283 migration kurulumu ve yükseltme, değişen sekiz fonksiyonun tanımlarında ve çalıştırma izinlerinde eşleşti. Gerçek RPC’lerle iki ayrı PostgreSQL bağlantısında beş kapsamın her biri için değer, katalog ve geçmiş okundu. Taban sürümde ikinci okuyucu 15 denemenin tamamında kilitte bekledi. Adayda 15’i de ilk işlem açıkken tamamlandı. Yazma, sıfırlama önizlemesi ve sahip devri okuyucuyu bekledi. Devir eski sahibin korumalı alan erişimini kesti. Eksik bildirim bir kez yayımlandı, aynı sürümde farklı metin reddedildi ve emekli bildirim yeniden görünmedi. Native ayar, MFA, onay, içerik ve kapsam kabulü **74/74**, veritabanı ve kapsam testleri **42/42** geçti. [Eşzamanlılık testleri](../tests/frontend-settings-acceptance.mjs).
+
+Sözleşme, yönetişim ve restore kontrolleri **489/489** geçti. Kalite kontrolü sıfır bulgu verdi. Supabase Advisor mevcut iki uyarıyı bildirdi. macOS’ta CI araçlarının **149/150** testi geçti. Linux `/proc` bellek örneğini gerektiren gözlemci testi, `f897d162` tabanından alınan aynı kaynakla da başarısız oldu.
+
+`bbf5205e` başlığı ve `8db3fa22` birleşimi için kalite kontrolü, core ve 12 API test grubunun tamamı geçti. macOS’ta bellek örneği alamayan gözlemci testi Linux’ta geçti. [#493 tam Linux CI koşusu](https://github.com/SXQHex/FtkSaaS/actions/runs/46284967046).
+
+[#492](https://github.com/SXQHex/FtkSaaS/pull/492) birleşince #493, güncel `main` kaynağı `e8f28c4` ile eşitlendi. İki dalın migration ve iş akışı kayıtları birleştirildi. 288 migration ile temiz kurulumda ayar, izin şablonu, CRM içe aktarma yetkisi ve belge kataloğu testleri **28/28** geçti.
+
 <a id="xreq-079-backend-adayi"></a>
 ## XREQ-079 — Personel rolü kaldırma adayı
 

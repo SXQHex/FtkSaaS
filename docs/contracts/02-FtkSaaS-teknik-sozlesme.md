@@ -431,6 +431,12 @@ Asgari doğrulama konuları:
 
 Bu liste hedef kabul başlıklarıdır; maddelerin tamamı topluca passed veya hiç çalıştırılmadı sayılmaz. Gerçek vaka bazlı durum makine sözleşmesi/F01–F33’te, son kaynak CI’ı güncel devirde izlenir.
 
+### Organizasyon ve merkez kapsamı
+
+Ortak yönlendiricinin organizasyonlu işlem yolunda sunucu canlı oturumu denetler ve organizasyon satırını kilitler. Paylaşımlı kilit kullanan çağrılar birbirini beklemeden çalışabilir. Aynı organizasyonun güncelleme kilidini alan yazma ve yetki iptali bu okumalarla sıraya girer. Organizasyondaki kişi bağı ve güvenlik politikası kilit altında doğrulanır. MFA politikasındaki rol atamaları aktif ve doğrulanmış hesap bağı üzerinden, sahiplik ve aktif eğitmen/öğrenci ilişkileri kendi kaynaklarından denetlenir. [Organizasyon yetkisi SQL kaynağı](../../apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql).
+
+Merkez, işlemin sözleşmesine göre açık istek alanından, aynı organizasyondaki kaynak kayıttan veya önizlemeden çözülür. Ortak çözümleyici önizlemeyi organizasyona ve onu oluşturan hesaba bağlar. Kaynak kaydın merkezini zorunlu kılan işlemler, kaynak bulunmadığında veya belirtilen merkez kaynakla uyuşmadığında `NOT_FOUND` verir. Ders talebi, bekleme listesi ve CRM kendi kapsam kurallarını uygular. Merkez kapsamı çözüldükten sonra ilgili yetki ve plan koşulları sunucuda değerlendirilir. [Merkez kapsamı SQL kaynağı](../../apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql).
+
 ## Uygulama ve kabul kaynağı
 
 Karar, kaynak uygulaması, test ve ortam kabulü ayrıdır. Açık işler yalnız [backlog](../../apps/backend/docs/remaining-work.md), kaynak/CI/CD kabulü yalnız [güncel kabul](../../apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md), API ve migration envanteri üreticilerin çıktılarıdır. Eksik ticari/politika/provider değeri tahmin edilmez; gerekli konfigürasyon yokken ilgili işlem açılmaz.
@@ -550,14 +556,9 @@ Alarmlar SaaS işletim sorumlusunadır; müşteri owner’ına teknik müdahale 
 
 Aşağıdaki yük/performans ve RPO/RTO ölçümleri mevcut plan tesliminin kabul şartı değildir. Mevcut fonksiyon, güvenlik, CI ve kaynak bütçesi testleri değişmez.
 
-| İşlem | İsteklerin %95’i için backend hedefi |
-|---|---|
-| Sayfalı liste / kişi-paket detayı | 1 saniye |
-| Merkezin bir haftalık takvimi | 2 saniye |
-| Rezervasyon/iptal/tahsilat/yoklama kapatma | 2 saniye |
-| Büyük rapor/dışa aktarım/toplu içe aktarma | Arka plan; başlatma yanıtı 2 saniye |
+Pilot yük profili 10 organizasyon ve organizasyon başına 500 aktif öğrencidir. Her organizasyondan bir kullanıcıyla toplam **10 eşzamanlı kullanıcı** ölçülür. Yük profilindeki her işlemin yanıtı için **backend p95 < 1 saniye** hedeflenir. Bu hedef sayfalı liste ve kişi-paket detayını, haftalık takvimi, rezervasyon, iptal, tahsilat ve yoklama kapatmayı, ayrıca büyük rapor, dışa aktarım ve içe aktarma başlatma yanıtlarını kapsar.
 
-Ölçüm backend’e varıştan yanıt çıkışına kadardır; istemci interneti ve ekran çizimi dahil değildir. Geçici pilot yük profili 10 organizasyon × organizasyon başına 500 aktif öğrenci, toplam 50 eşzamanlı kullanıcıdır; ticari plan limiti değildir. Gerçek istek karışımı ve veri hacmi yük testinde belgelenecek. Hız için bütünlük gevşetilmez; doğru ret geçerli sonuçtur. Büyük işler ilerleme/sonuç durumuyla sorgulanır, bağlantı kopması işi yeniden başlatmaz. Sağlanmazsa sorgu/indeks/işlem tasarımı iyileştirilir, gerekirse altyapı yükseltilir.
+Backend süresi isteğin varışından yanıtın çıkışına kadar ölçülür. İstemci ağ süresi ve ekran çizimi ayrı ölçümlerdir. Pilot bir ticari plan limiti veya SLA tanımlamaz. Gerçek istek karışımı ve veri hacmi yük testinde kaydedilir. Hız için bütünlük gevşetilmez. Doğru ret geçerli sonuçtur. Büyük işler arka planda sürer ve ilerleme ya da sonuç durumundan izlenir. Bağlantı kopması işi yeniden başlatmaz. Hedef aşılırsa sorgu, indeks ve işlem tasarımı incelenir. Altyapı kapasitesi gerekirse ayrıca değerlendirilir.
 
 Resmî dayanak (15 Ekim 2026’da kontrol edildi): https://supabase.com/docs/guides/platform/backups — Free için düzenli dışa aktarım ve bağımsız yedek önerilir; Storage içeriği ayrıca yedeklenir. Bu doküman bizim RPO/RTO hedefimizi kendiliğinden garanti etmez.
 
@@ -728,7 +729,7 @@ Paket revizyonu: 2.2. D01–D09 disiplin kararları korunur. Bu bölüm önceki 
 2. Paketle katılımda ders/etkinlik uygunluğu ayrıca açıkça tanımlanır. Etkinliğin Salsa etiketi taşıması, Salsa paketini kendiliğinden geçerli yapmaz.
 3. Tek disiplinli etkinlikte, etkinliğe uygun ve ilgili merkez/disiplini kapsayan dar paketler kullanılabilir. Etkinliğe uygun geniş paketler de mevcut kapsam kurallarına göre kullanılabilir.
 4. Çok disiplinli veya disiplinsiz etkinlikte yalnız etkinliğe uygun merkezin tamamı (center_all_disciplines) veya organization_all kapsamlı paketler kullanılabilir. center_discipline ve organization_discipline kapsamları kullanılamaz.
-5. Etkinliklerde negatif kredi kullanılmaz. Paketle katılımda yeterli kullanılabilir hak bulunmalıdır; aynı hak eşzamanlı işlemlerde ikinci kez kullanılamaz.
+5. Etkinliklerde negatif kredi kullanılmaz. Hak tüketen etkinlikte yeterli kullanılabilir hak gerekir. Aynı hak iki kez kullanılamaz. Ücretsiz pratikte etkinlik tarihindeki aktif, donmamış ve kapsamı uygun paket yeterlidir. İzinli ürün, ödeme, görev ve kontenjan koşulları uygulanır.
 6. Manuel ödeme ve etkinliğe özel satış kuralları korunur. Bu karar tahsilat ile kredi üretimini birleştirmez ve yeni bir ödeme zorunluluğu tanımlamaz.
 7. Organizasyon izolasyonu, merkez erişimi, kapasite, geçerlilik ve mevcut katılım/iptal/kapanış koşulları korunur. Geniş kapsamlı paket toplam ortak havuzunu kullanır; disiplin başına hak çoğaltılmaz.
 

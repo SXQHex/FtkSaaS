@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `3c07c2b55a11b092143548e83819e5fd26cda41559cecf1a86dd2bbe735492b7`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `0bea9ff2d44b33465c8c295abffdde21d74b3dabf2b239ec4015683070714d27`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 276. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 288. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -284,3 +284,15 @@ Sıralı migration: 276. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261126235944_team_permission_matrix.sql](../apps/backend/supabase/migrations/20261126235944_team_permission_matrix.sql) | `48e39e12975fc187093e8af88da94bc86e9e09d6e9056eaab6e1d2cf70d9c0f6` |
 | [20261127005753_consolidate_p06_report_scope_reads.sql](../apps/backend/supabase/migrations/20261127005753_consolidate_p06_report_scope_reads.sql) | `f3fb3002d70ba38e1f64b4bf9658f04ed9cdbc1b29bbe2f1b32900400a3a5838` |
 | [20261127131817_staff_role_revocation.sql](../apps/backend/supabase/migrations/20261127131817_staff_role_revocation.sql) | `49b2aed9e36a7077f96bf9ea0bc3727965931e828c8471e8bdba82e0458787c5` |
+| [20261129001417_share_collection_report_facts.sql](../apps/backend/supabase/migrations/20261129001417_share_collection_report_facts.sql) | `7314fa6c05dd4756820fd7417e737fe4319fc71354cd5549470c7c884204ddb5` |
+| [20261129005705_unify_linked_role_and_staff_permission_reads.sql](../apps/backend/supabase/migrations/20261129005705_unify_linked_role_and_staff_permission_reads.sql) | `a50014d85cd5649e604da9f1489ae73a34c82d49e7bfc9bbd125e116e5289e99` |
+| [20261129013329_extract_operation_organization_authority.sql](../apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql) | `0f74118c484b3b4d0e4e13cb939009be5951ee3e389ce4e0a25b4e60750c1524` |
+| [20261129030729_resolve_operation_center_scope.sql](../apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql) | `06cb17b615ebb1786e8bdc880d4dfd05df7931131220482af292db54f4c72b1b` |
+| [20261129101449_record_privacy_stage_progress.sql](../apps/backend/supabase/migrations/20261129101449_record_privacy_stage_progress.sql) | `4d99fa2b5e4ded7464558bfbc1307e26206b5d4ce9292ee11bbf173b820173be` |
+| [20261129101450_share_crm_management_selectors.sql](../apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql) | `54724e8164086c21b4a28d8ee732affde6f087ba2f20ca0b9b59e99a2c8efb2b` |
+| [20261129114430_booking_policy_windows.sql](../apps/backend/supabase/migrations/20261129114430_booking_policy_windows.sql) | `605319831a951d40f53674482e6e9e17f2de591b155de97e1c8037a83b823b81` |
+| [20261129114431_workflow_atomic_commands.sql](../apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql) | `09c73dc468e3bdad35bf1576c441e077e2cd0d00d897529317b454c0160a22d5` |
+| [20261129114432_scoped_payment_selection.sql](../apps/backend/supabase/migrations/20261129114432_scoped_payment_selection.sql) | `1848529b69d0736521cb44774268e5715be71ed5edd08cc75a3dd702bd5e4938` |
+| [20261129114433_sale_scope_continuation.sql](../apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql) | `5c774d9b407c6d91b06f59433598a59519dc83cde86cce9d5b221c3c51db6133` |
+| [20261129114434_event_payment_withdrawal.sql](../apps/backend/supabase/migrations/20261129114434_event_payment_withdrawal.sql) | `7583553ea9ed0d166a0792a9221d0704c1055a7a5ac1e343d94e68d7aa3f8f6a` |
+| [20261129161554_route_settings_reads.sql](../apps/backend/supabase/migrations/20261129161554_route_settings_reads.sql) | `984c176d3816c231e3809678b1a5a8bbb07e3086b030e549fb043bbe660e7ea8` |

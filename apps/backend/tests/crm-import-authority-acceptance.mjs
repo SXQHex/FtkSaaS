@@ -6,7 +6,8 @@ import {newUuidV7 as key} from '../scripts/uuid.mjs';
 test('CRM selection, dependency changes, live role loss and late failure reject without partially importing selected rows',{timeout:300000},async t=>{
  const f=await importFixture(t),{db,org,center,owner,api,preview,apply,work,count,denied}=f;
  const p=await preview(Array.from({length:26},(_,i)=>({source_key:'atomic-'+(i+1)})));
- for(const selection of [[],[2,1],[1,1],[27]])await denied('import_apply_v1',{preview:{id:p.preview.id,token:p.preview.token},selected_row_numbers:selection},'VALIDATION_FAILED');assert.equal(await count(),0);
+ for(const selection of [[],[1,1],[27]])await denied('import_apply_v1',{preview:{id:p.preview.id,token:p.preview.token},selected_row_numbers:selection},'VALIDATION_FAILED');
+ assert.equal(await count(),0);
  const selected=Array.from({length:26},(_,i)=>i+1);await apply(p,selected);await db.query('update private.p06_jobs set selected_row_numbers=array[1] where job_id=$1',[p.job]);const stale=await work();assert(stale.some(r=>!r.ok&&r.error.code==='PREVIEW_STALE'));assert.equal(await count(),0);
  await db.query('update private.p06_jobs set selected_row_numbers=$2::int[] where job_id=$1',[p.job,selected]);
  // Force the second source receipt to fail after the first application insert.
