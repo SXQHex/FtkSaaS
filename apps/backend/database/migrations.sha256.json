@@ -294,5 +294,11 @@
   "20261130101830_collection_allocation.sql": "f7d003cbfcca8d4613e744a713df261abad1d9ed6e6e243582e5e5b7fffe8340",
   "20261130101909_route_collection_record.sql": "2cb6649265e1a35f6793beed69ab680043055e433be50eef81f37741f852fa2d",
   "20261130102249_scoped_import_erasure_evidence.sql": "11c2d5e2d8c9d267b1a57e3fd1e383f9c846f670c79dcc71499f87f1b97a3005",
-  "20261130102554_attendance_correction_dependencies.sql": "3e672ef64ecc81f3b9c5759850b48562c229702a7e9e204a1a00e39900039fac"
+  "20261130102554_attendance_correction_dependencies.sql": "3e672ef64ecc81f3b9c5759850b48562c229702a7e9e204a1a00e39900039fac",
+  "20261130114253_share_session_and_policy_reads.sql": "1f1a22bdf89fad8dbfe2af2876a2811b9524f4770758fbbc0f1a5213101ed63f",
+  "20261130114541_batch_attendance_session_checks.sql": "12016dce5050c7a45a714fb5ab96cb183344ba42f65c36c742e3d093aeb0665e",
+  "20261130114922_scoped_lesson_credit_members.sql": "2692eaf974c5c197260c195c8dc5778ee27edfd6aedad3e0076540254852fb76",
+  "20261130115047_reuse_locked_session_for_offers.sql": "b50401e61ea85fa8c16667d02ec3723f837d548a95122592ae6a66049c665f11",
+  "20261130115145_page_authorized_import_jobs.sql": "31b25bfba6b73c7d2bea44ada68f92dee52ae5af1f40971714b5ba90d26f9c11",
+  "20261130115343_page_scoped_finance_facts.sql": "dcc656cb8d055c7491fcdfc1aada37035c3e02a596de42009521f934c8bd30bc"
 }

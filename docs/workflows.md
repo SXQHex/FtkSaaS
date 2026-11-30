@@ -315,6 +315,8 @@ Taslak yoklama hak tüketmez. `attendance_start_v1` gerçek başlangıç snapsho
 
 ## WF08
 
+Finans dizininde önceki sürümden alınan `next_cursor` aynı hesap, merkez ve filtrelerle kullanılabilir. Başka sayfadaki görünür kişi adının değişmesi `VERSION_CONFLICT` döndürür. Kullanıcıya kapalı bir ad değiştiğinde sayfalama devam eder.
+
 Seçimli tahsilatta borçların tamamı kişi, merkez ve para birimi için doğrulanıp ödeme sırasıyla kilitlenir. İlk borçta tutar tükenmiş olsa bile uygunsuz bir sonraki borç ödemeyi geri aldırır. Aynı kişi, merkez ve para birimine gelen tahsilatlar birleştirilmiş kişi kayıtlarını da kapsayan tek bakiye üzerinde sıralanır. Otomatik dağıtım vade, kayıt zamanı ve kimlik sırasını izler. Artan tutar öğrenci alacağına yazılır.
 
 **Öğrencinin finans para birimleri:** `member_finance_currencies_get_v1(center_id)` native aktif öğrencinin yalnız kendisini ve erişilebilir açık merkezini ister; F06/F19 ve Starter seçimi korunur. Bu self okuyucu currency veya hareket cursor'ı almaz; `{person_id,currencies,as_of}` döner. currencies gerçek bağlı borç, nakit hareketi ve öğrenci alacağı hareketlerinde bulunan tekil/sıralı para birimlerinin tam kümesidir; sıfırlanmış borç veya geçmiş/ters hareket nedeniyle para birimi silinmez. Boş küme gerçek kayıtsızlıktır; TRY veya başka varsayılan yoktur, para birimleri toplanmaz. Her seçili gerçek currency için mevcut `finance_get_v1(person_id,currency,page)` borç/alacak/hareket ve cursor yoluna dönülür. Keşif okuyucusunda tutar veya yönetim finans kataloğu verilmez; command/writer desteği değiştirilmez. Tahsilat/düzeltme/iade ardından para birimi keşfi ve seçili finans sayfası yeniden okunur. Diğer kişi, merkez/ilişki/plan kaybı boş başarıya çevrilmez.
@@ -384,6 +386,8 @@ Public adapter native kullanıcıyı taklit etmez: gateway doğrulaması açıkk
 Public deneme açık ürün/teklif/limit konfigürasyonu ister, ücretsiz fallback üretmez. Süresi dolmamış deneme hold'ları normal rezervasyon ve bekleme teklifleriyle aynı kapasiteyi kullanır. Kişisel takvim credential ve ayar ayrıntıları [takvim tüketicisindedir](settings.md).
 
 ## WF10
+
+İçe aktarım dizini eski ve yeni sayfa belirteçlerini kabul eder. Tekrar okumada hesabın ve merkezin güncel yetkileri uygulanır. CRM erişimini kaybeden kullanıcıya, yetkisi süren öğrenci içe aktarımları gösterilir.
 
 **Kesin içe aktarma sonucu.** Uygulama işi kesin sonuca ulaştıktan sonra `import_rows_list_v1(include_apply_summary:true)` sayfa ve filtrelerden bağımsız `apply_summary` sunar. Satırlar dört ayrı sonuçta sayılır. Applied bu işte yazılan, replayed önceki işten yeniden kullanılan, skipped geçersiz, seçilmemiş veya iş kesin hata verene dek uygulanamamış, failed uygulamada hata alan satırdır. Bu ölçüler kişi ya da worker ilerleme sayısı değildir. Aynı yetkili istek `POST /functions/v1/backend-v1/import_rows_list_v1?download=skipped_csv` ile iş sahibine diğer üç sonucun satır numarası, sonuç ve güvenli hata kodunu CSV olarak verir. CSV için kaynak dosya hazır, geçerli ve halen aynı merkezin iş sahibine ait olmalıdır.
 

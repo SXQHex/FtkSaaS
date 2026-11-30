@@ -17,6 +17,24 @@ Sözleşme, yönetişim ve geri yükleme testleri **489/489**, kalite aracının
 
 PR #492’de `api-10` grubundaki test kapalı rezervasyon penceresini yayımlarken `closed: true` alanını atlıyordu. Test girdisi düzeltildikten sonra CI’ın seçtiği 13 birimde **75/75** test yerelde geçti. Web istemcisindeki dört komutun ve izin test verisinin tip uyarlaması frontend ekibinde açık. [Rezervasyon testi](../tests/availability-policies.test.mjs) · [Frontend uyarlama talebi](../../../docs/requests.md#xreq-078)
 
+<a id="akislarda-veritabani-maliyeti"></a>
+### İş akışlarında veritabanı maliyeti
+
+`cbae98fd` tabanından başlayan altı migration, seans ve politika okumalarını, yoklamayı, ders hakkı açığını, bekleme listesini, içe aktarım listesini ve finans dizinini kapsar. Her iki sürümde de yerel PostgreSQL 17.11 üzerinde aynı istek boyutları ve aynı sentetik veri dağılımıyla ölçüm yapıldı. Her RPC medyanı on sıcak ölçümden hesaplandı. Yoklama işlemleri ölçümden sonra geri alındı. [Taban sürümü](https://github.com/SXQHex/FtkSaaS/commit/cbae98fd2625b592ca0f0f9b6d1757fc7b906c34)
+
+| İşlem | Önce | Sonra |
+|---|---:|---:|
+| Tek öğrenci için yoklama | 9,58 ms | 6,01 ms |
+| 20 öğrenci için yoklama | 110,16 ms | 26,78 ms |
+| 100 içe aktarım işinden ilk kayıt | 16,76 ms | 1,96 ms |
+| 80 finans hareketinden ilk kayıt | 25,64 ms | 3,47 ms |
+
+İki bağlantıda kişi listesi açıkken seans, rezervasyon ve politika okumalarının üçü de önceden bekliyordu. Üçü de artık tamamlandı. Eşzamanlı hesap bağlantısı iptali sonrasında bekleyen seans okuması `NOT_FOUND` aldı. 20 kişilik yoklamada seans programı okumaları 82'den 2'ye, kişi kökü çözümlemeleri 840'tan 60'a indi. İstek kabulü ve kilit alındıktan sonraki yazma denetimi farklı zamanlarda çalışıyor. Üç bekleyene verilen üç teklifte ek kilitli seans sorguları 3'ten 0'a indi ve üç aday için güncel kapasite kontrolü çalıştı.
+
+İçe aktarımda 100 öğrenci işi için ortak yetki kontrolü 102'den 1'e indi. Finans araması ve sayfa belirteci yalnız görünür kişi adlarına bağlıdır. Önceki sürümün ürettiği belirteçler yükseltmeden sonra aynı kayıtları verdi. [Yoklama ve kilit testleri](../tests/attendance-lock-acceptance.mjs) · [İçe aktarım erişimi](../tests/crm-import-authority-acceptance.mjs) · [Finans kapsamı ve sayfalama](../tests/fixtures/sale-discount-acceptance.sql)
+
+PR #498’in ilk `api-2` koşusunda, hatırlatma işçisinin hata testi ortak denetim tablosuna tetikleyici eklerken bağımsız bir yoklama kapanışı kilit zaman aşımına uğradı. Yerelde PostgreSQL’in kilit kayıtları üç işlemin hangi sırayla beklediğini gösterdi. İşçi testi artık kendi organizasyonundan mevcut bir denetim kimliğini kullanıyor. Bir yoklama işlemi açık tutulurken işçinin geç hatası bildirimi ve makbuzu geri aldı, geçerli yeniden deneme tek denetim kaydı üretti ve ikinci seans da kapandı. [İlk CI sonucu](https://github.com/SXQHex/FtkSaaS/actions/runs/46417072606/job/141842658126) · [İşçi kabul testi](../tests/p05-acceptance.mjs)
+
 ### B11 ve B12 performans ölçümü
 
 Yerel PostgreSQL 17.11 üzerinde aynı 40 kişilik seansta 20 aktif rezervasyon, bir açık yer teklifi ve üç bekleyen öğrenci kullanıldı. Aynı bağlantı, veri ve istek anahtarlarıyla her işlem için beş ısınma ve 31 ölçüm yapıldı. `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)` veritabanı süresini ölçtü. Her yoklama geri alındı. Kapasite yanıtı, bekleme listesi işinin anahtarı ve 20 satırlık yoklama yanıtı iki sürümde birebir eşleşti. [Ölçülen main sürümü](https://github.com/SXQHex/FtkSaaS/commit/2e5d0c6ba49eba94e10434a9c353ff69b1924ee2) · [B11 ve B12 migration’ı](../supabase/migrations/20261130012850_shared_session_occupancy_and_attendance.sql)
