@@ -102,5 +102,9 @@
 
 ## Ortak talep kabulleri
 
+<a id="xreq-078-istemci-uyumu"></a>
+
+- [ ] **XREQ-078 · İstemci uyumu.** Web komut hazırlıkları `request_id` eklenene kadar yayımlanmış istek biçiminin zorunlu alanlarını korur. Ekip izin fixture’ı tekli ve toplu yazmaları işler. Belge sonrasında satış önizlemesi aynı satın alma girdileriyle özgün belge satın alma kimliğini gönderir. Aynı adayda Web ve UI tip kontrolü, tarayıcı regresyonları ve SPA derlemesi geçer. [Ortak talep](../../../docs/requests.md#xreq-078) · [Aday](https://github.com/SXQHex/FtkSaaS/pull/479)
+
 - [x] **XREQ-071 · Platform ödeme onayı.** Yetkili sentetik operatörle eş koşullarda gerçek bekleyen test ödemeleri onaylandı. Son onaydan ACK ve doğrulanmış ekran sonucuna kadar geçen süre ve Edge istek sayısı önce ve sonra ölçüldü. [Kabul sözleşmesi](../../../docs/requests.md#xreq-071) · [Canlı ölçüm](handover.md#xreq-071-canli-kabul).
 - [x] **XREQ-042 · Yayımlı public başvuru.** Sentetik formda gerçek Turnstile, Worker gönderimi ve yetkili merkez gelen kutusu doğrulandı. [Canlı kabul](handover.md#xreq-042-canli-kabul).

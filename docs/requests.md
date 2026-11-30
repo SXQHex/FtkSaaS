@@ -1147,6 +1147,8 @@ Ekip daveti sayfası aynı kişi ve merkez için mevcut davet ile rol atama komu
 
 Web istemcisi komutu hazırlayıp `request_id` eklerken seçilen istek biçiminin zorunlu alanlarını korumalı. Dört çağrı etkileniyor. `permission_set_v1` tek izin veya `grants` listesi, `attendance_mark_v1` tek rezervasyon veya aynı seansın `entries` listesi alır. `sale_preview_v1` ilk satış girdilerini veya belge kabulünden sonra özgün `document_purchase_id` değerini alır. `event_registration_cancel_v1` kesin kayıt veya ödeme hazırlığı kimliğinden birini alır. Ekip izinlerinin test verisi de tekli ve toplu biçimleri ayırt etmeli. [Yetki](workflows.md#wf02) · [Yoklama](workflows.md#wf07) · [Satış](workflows.md#wf05) · [Etkinlik](workflows.md#wf15)
 
+**Frontend değerlendirmesi.** [PR #479](https://github.com/SXQHex/FtkSaaS/pull/479) hazırlanan isteğin seçili biçimini `request_id` eklenene kadar korur. Ekip fixture’ı iki izin biçimini de işler. [Frontend kabulü](../apps/web/docs/remaining-work.md#xreq-078-istemci-uyumu) açık.
+
 ## XREQ-079
 
 **Frontend talebi · Personel rolü kaldırma önizlemesi.** Ayarlar → Ekip, seçili merkezde Personel rolü kaldırılmadan önce kaybedilecek yetkileri, açık işleri ve gerekirse devir seçimini gösterebilmeli. `role_revoke_v1` aktif Personel atamasını kaldırabilir. Personel önizlemesi ve devir için [WF02’deki](workflows.md#wf02) aynı merkez sözleşmesi kullanılır. [Referans](../apps/web/design-reference/index.html) · [WF02](workflows.md#wf02).
