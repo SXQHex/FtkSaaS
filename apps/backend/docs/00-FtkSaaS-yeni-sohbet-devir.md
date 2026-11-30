@@ -17,10 +17,44 @@ Sözleşme, yönetişim ve geri yükleme testleri **489/489**, kalite aracının
 
 PR #492’de `api-10` grubundaki test kapalı rezervasyon penceresini yayımlarken `closed: true` alanını atlıyordu. Test girdisi düzeltildikten sonra CI’ın seçtiği 13 birimde **75/75** test yerelde geçti. Web istemcisindeki dört komutun ve izin test verisinin tip uyarlaması frontend ekibinde açık. [Rezervasyon testi](../tests/availability-policies.test.mjs) · [Frontend uyarlama talebi](../../../docs/requests.md#xreq-078)
 
+<a id="tablo-performansi-ikinci-dilim"></a>
+### Tablo performansı, kaynak çakışması, geçerli sürüm, doluluk ve kamu adresi
+
+Plandaki 2, 5, 10 ve 12 numaralı maddeler için yerel PostgreSQL 17.11'de aynı satırlar ve yetkilerle karşılaştırma yapıldı. Kaynak çakışması organizasyon genelinde, uygunluk kuralı merkezde aranıyor. Politika seçiminde her kapsamdan tarihte geçerli bir sürüm alınıyor ve zorunlu organizasyon politikası önceliğini koruyor. Takvim ve etkinlik dizini yalnız sayfaya giren kayıtların doluluğunu topluyor. Normal yayın organizasyon kimliğini kullanıyor. Özel adres talebi mevcut benzersiz sahiplik kaydında çözülüyor. [İş sırası](production-queue.md#backend-yapisal-refaktor-sirasi) · [Karşılaştırılan ana dal](https://github.com/SXQHex/FtkSaaS/commit/1d32c1381b1b159a51ce9c2fabc01fa5c32be899)
+
+SQL süreleri iki ısınma çağrısından sonraki dokuz ölçümün medyanıdır. Tampon sayısı son çağrıda erişilen paylaşılan PostgreSQL sayfalarının toplamıdır.
+
+| Sıcak veride SQL sorgusu | Sentetik veri | Medyan süre, önce → sonra | Paylaşılan tampon erişimi |
+|---|---|---:|---:|
+| Bir kaynağın dolu olduğu aralığı bulma | 80 kaynakta 20.480 kayıt | 1,235 → 0,018 ms | 421 → 5 |
+| Aynı kaynakta ileri tarihli boş aralık | Aynı kayıtlar | 1,249 → 0,007 ms | 421 → 1 |
+| Tarihte geçerli politika | 3.000 politika sürümü | 1,091 → 0,180 ms | 69 → 43 |
+| Satıştaki ürün sürümü | 3.000 ürün sürümü | 0,352 → 0,007 ms | 93 → 3 |
+| Onay için geçerli belge sürümü | 3.000 belge sürümü | 0,215 → 0,008 ms | 74 → 3 |
+| Organizasyonun son aboneliği | 3.000 abonelik | 0,345 → 0,007 ms | 51 → 3 |
+| 25 seansın doluluğu | 500 seans, seans başına 4 rezervasyon ve 4 teklif | 4,046 → 0,410 ms | 879 → 300 |
+| Kilit alındıktan sonra tek seansın doluluğu | Aynı 500 seans | 0,155 → 0,023 ms | 30 → 12 |
+| Organizasyon kimliğiyle yayın bulma | 3.000 kimlik adresi ve 500 eski özel yayın | 187,175 → 0,198 ms | 21.077 → 11 |
+| Eski özel adresten yayın bulma | Aynı 3.500 yayın | 0,366 → 0,174 ms | 75 → 10 |
+
+Kaynak çakışmasında B-tree dolu aralığı 0,029 ms ve 118 tampon erişimiyle, GiST 0,018 ms ve 5 erişimle buldu. İleri tarihli boş aralıkta B-tree 229, GiST 1 tampona erişti. Çakışma kontrolü olmadan 1.000 aktif kaydı eklemek mevcut indekslerle 17,9 ms ve 837.909 bayt WAL, B-tree ile 20,5 ms ve 996.769 bayt, GiST ile 33,4 ms ve 1.567.250 bayt üretti. Tek kaynağın ileri tarihli her rezervasyonunda önce çakışma arayıp sonra yazan 1.000 işlem ise mevcut yapıda 1.770,9 ms, B-tree ile 123,4 ms, GiST ile 56,8 ms sürdü. Bu üç medyan, aynı 20.480 kaydı yeniden oluşturan üçer denemeden alındı. [Kaynak ve uygunluk indeksleri](../supabase/migrations/20261130164159_index_scheduling_resource_windows.sql)
+
+Yüz yayımlanmış etkinlik ve etkinlik başına üç aktif, bir iptal edilmiş kayıtta 25 satırlık yönetim sayfası karşılaştırıldı. Finans özeti açıkken sayfanın tamamı 176,624 → 175,332 ms, özet kapalıyken 3,687 → 3,743 ms sürdü. İki sürüm aynı etkinlikleri, 300 aktif kayıt toplamını ve aynı devam konumunu verdi. [Etkinlik dizini kabulü](../tests/event-directory-finance-acceptance.mjs)
+
+Takvim yükünde her biri 500 aktif öğrencili 10 organizasyondan birer yetkili kullanıcı, 40 seanslık haftanın ilk 25 seansını aynı anda istedi. Yerel Auth, Edge ve RPC üzerinden sürüm başına 80 istek ölçüldü. Sürümler önce/sonra/sonra/önce sırasıyla çalıştı. Her organizasyonda yanıt öğeleri ve sonraki sayfa belirteci birebir eşleşti. p50 **824 → 791 ms**, p95 **838 → 819 ms**, p99 **839 → 821 ms** ve iş hacmi **12,08 → 12,54 istek/sn** oldu. Diğer işlemlerin ve barındırılan ortamdaki pilotun kabulü açık. [O10 kabul kapsamı](remaining-work.md#o10)
+
+309 geçişli mevcut kurulumda iki organizasyona ait sekiz adres sorgusu yükseltmenin iki yanında aynı sonuçları verdi. Bunlara geçmişten gelen ortak ad, büyük-küçük harf farkı, yayından kaldırılmış kayıt ve iki organizasyon kimliği dahildi. 313 geçişli temiz kurulumla yükseltilmiş veritabanında 22 fonksiyonun tanım ve yetkileri, dokuz indeks, iki görünüm, üç tetikleyici, adres tablosunun erişimleri, GiST eklentisi ve geçiş geçmişi eşleşti. Temiz kurulumda erişim, takvim, işçi, etkinlik kapsamı ve kamu adresi için 128/128 test geçti. Süre bitiminden bir mikrosaniye önce hem sayfa hem de kilit altındaki hesap yeri dolu saydı. Süre dolduğu anda ikisi de yeri serbest saydı. İki organizasyon aynı adı eşzamanlı istediğinde tek sahip oluştu. [Teklif ve doluluk](../tests/p01-waitlist-workers.test.mjs) · [Özel adres sahipliği](../tests/public-program-discovery-acceptance.mjs) · [Yetki kontrolleri](../tests/database.test.mjs)
+
+Program ve etkinlik ödemesi senaryolarında 107/107 test geçti. İki merkez aynı eğitmeni aynı saatte istediğinde bir seans oluşturuldu ve diğer istek `RESOURCE_CONFLICT` aldı. Bitişik saati diğer merkez kullanabildi. İki ödenmiş hazırlık son yer için yarıştığında tek kayıt ve tek kredi kapaması oluştu. [Program ve kaynak yarışı](../tests/program-session-lifecycle.test.mjs) · [Etkinlik ödemesi ve son yer](../tests/event-payment.test.mjs)
+
+Sözleşme, yönetişim ve geri yükleme testlerinde 490/490, kalite testlerinde 10/10 geçti. CI araçlarının yerel sonucunda 149/150 geçti. Linux bellek kaydını bekleyen gözlemci testi, macOS üzerinde ana dalın aynı backend ağacında da `PROC_UNAVAILABLE` aldı. Supabase danışmanı sıfır hata ve önceki kurulumdaki iki uyarıyı bildirdi. Uyarılar `core.centers` okuma politikasındaki satır başına yetki hesabı ile `private.ops_run` arama yolundadır.
+
 <a id="tablo-performansi-ilk-dilim"></a>
 ### Tablo performansı, davet ve finans erişimi
 
-İlk dilim plandaki 1, 3, 4, 6 ve 7 numaralı maddeleri kapsar. Davet belirteci ile teslimat işinin iki araması ve imha kanıtının beş araması doğrudan ilgili anahtarı kullanıyor. Tahsilat, mevcut ödeme kilidini aldıktan sonra kişinin birleşmiş kayıtlarını bir kez seçiyor. Finans dizini ve tekil borç okuması, organizasyon, merkez ve borç anahtarında toplulaştırılmış aynı hareketlerden bakiyeyi hesaplıyor. [Plan ve kabul ölçütleri](remaining-work.md#tablo-performansi) · [Karşılaştırma tabanı](https://github.com/SXQHex/FtkSaaS/commit/fd08257209c98c1e85de7b1a19a7eaf6f03616ad).
+1, 3, 4, 6 ve 7 numaralı maddeler #501 ile ana dala alındı. Aynı kaynakta ana dal kabulü ve backend development dağıtımı geçti. [PR #501](https://github.com/SXQHex/FtkSaaS/pull/501) · [Ana dal kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46461918816) · [Development dağıtımı](https://github.com/SXQHex/FtkSaaS/actions/runs/46462019548)
+
+Davet belirteci ile teslimat işinin iki araması ve imha kanıtının beş araması doğrudan ilgili anahtarı kullanıyor. Tahsilat, mevcut ödeme kilidini aldıktan sonra kişinin birleşmiş kayıtlarını bir kez seçiyor. Finans dizini ve tekil borç okuması, organizasyon, merkez ve borç anahtarında toplulaştırılmış aynı hareketlerden bakiyeyi hesaplıyor. [Plan ve kabul ölçütleri](remaining-work.md#tablo-performansi) · [Karşılaştırma tabanı](https://github.com/SXQHex/FtkSaaS/commit/fd08257209c98c1e85de7b1a19a7eaf6f03616ad).
 
 Yerel PostgreSQL 17.11 üzerinde her iki sürüm aynı kayıtlarla çalıştırıldı. Süreler iki ısınma sonrasındaki dokuz sorgunun medyanıdır. Tampon sütunu son koşuda erişilen paylaşılan veritabanı sayfalarını gösterir.
 

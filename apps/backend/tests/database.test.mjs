@@ -167,6 +167,25 @@ test('invitation and erasure lookups have a leading index and the four business 
  }finally{await db.end();}
 });
 
+test('capacity and public address reads keep invoker scope and backend-only access',async()=>{
+ const db=await connect();
+ try{
+  for(const relation of ['private.session_occupancy_sources','private.public_page_routes']){
+   const {rows}=await db.query(`select 'security_invoker=true'=any(reloptions) invoker,
+    has_table_privilege('anon',oid,'SELECT') anon,has_table_privilege('authenticated',oid,'SELECT') member,
+    has_table_privilege('service_role',oid,'SELECT') backend from pg_class where oid=$1::regclass`,[relation]);
+   assert.deepEqual(rows,[{invoker:true,anon:false,member:false,backend:true}],relation);
+  }
+  for(const routine of ['private.capacity_view(uuid,uuid[],timestamptz)','private.claim_public_address(uuid,text,uuid)',
+   'private.member_lesson_item(uuid,uuid,uuid,uuid,boolean,jsonb)']){
+   const {rows}=await db.query(`select not prosecdef invoker,has_function_privilege('anon',oid,'EXECUTE') anon,
+    has_function_privilege('authenticated',oid,'EXECUTE') member,has_function_privilege('service_role',oid,'EXECUTE') backend
+    from pg_proc where oid=$1::regprocedure`,[routine]);
+   assert.deepEqual(rows,[{invoker:true,anon:false,member:false,backend:true}],routine);
+  }
+ }finally{await db.end();}
+});
+
 test('all migrations leave the active collection rule identical to its canonical definition',async()=>{
  const db=await connect();
  const current=async()=>(await db.query(`select pg_get_functiondef(p.oid) definition,p.proacl::text grants,

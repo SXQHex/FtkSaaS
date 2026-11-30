@@ -57,6 +57,13 @@ test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and c
    await new Promise(resolve=>setTimeout(resolve,Math.max(0,effectiveAt-Date.now()+30)));
    const recovered=await tick(worker,org);assert.equal(recovered.length,1);assert.equal(recovered[0].ok,true);
    const same=(await view(sid))[0];assert.equal(same.id,joined.primary_id);assert.equal(same.state,'offered');assert.equal(await holds(sid),1);
+   const atExpiry=await rows(`select delta, (p.capacity->>'held')::int as page, h.total::int as locked_read
+    from core.seat_offers o cross join (values (-1),(0),(1)) as sample(delta)
+    cross join lateral private.capacity_view(o.org_id,array[o.session_id],o.expires_at+delta*interval '1 microsecond') p
+    cross join lateral private.session_occupancy(o.org_id,o.session_id,o.expires_at+delta*interval '1 microsecond') h
+    where o.org_id=$1 and o.session_id=$2 and o.state='active' order by delta`,[org,sid]);
+   assert.deepEqual(atExpiry,[{delta:-1,page:1,locked_read:1},{delta:0,page:0,locked_read:0},{delta:1,page:0,locked_read:0}]);
+   assert.deepEqual(await rows('select session_id from private.capacity_view($1,$2,now())',[key(),[sid]]),[]);
    assert.deepEqual(await jobs(),[{state:'succeeded',attempts:1}]);
   }finally{
    const current=(await rows('select version::int version from core.waitlist_entries where id=$1',[joined.primary_id]))[0];
