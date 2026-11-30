@@ -15,11 +15,15 @@ export function validateCapture(receipt,source){
  if(receipt.success!==true||receipt.project!=='gwyprhenabtpkbojephw'||receipt.source!==source||!/^[a-f0-9]{40}$/.test(source??''))throw Error('DOCS_REQUIRE_SUCCESSFUL_EXACT_DELIVERY');
 }
 const sql=fs.readFileSync(new URL('./documentation-catalog.sql',import.meta.url),'utf8');
+export async function readLocalCatalog(client){
+ const results=await client.query(sql);
+ return results.at(-1).rows[0].catalog;
+}
 export async function captureLocal(){
  const {connect}=await import('./db.mjs');const client=await connect();
  try{
   await client.query('begin isolation level repeatable read read only');
-  const result=await client.query(sql),catalog=result.rows[0].catalog;
+  const catalog=await readLocalCatalog(client);
   await client.query('rollback');
   const source=execFileSync('git',['rev-parse','HEAD'],{cwd:repositoryRoot,encoding:'utf8'}).trim();
   const dir=repoFile('.artifacts/docs');fs.mkdirSync(dir,{recursive:true});

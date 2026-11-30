@@ -334,8 +334,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "2bb07f5b09bb49f9da48eff2409fd3b7ce1f0587ee0d8a672a13210e616ac1b6",
-        "reason": "Sürümlü ayar belge anahtarının, geçmişinin ve yerel geri almanın birlikte yayımlandığını doğruladım."
+        "fingerprint": "6ccd878ad72fb286d02720112f4cf61d52250009387071820882a8058b4da297",
+        "reason": "Development ve CI şema karşılaştırmasının aynı ad çözümlemesini kullandığını, gerçek indeks farklarını koruduğunu ve istemci protokolünü etkilemediğini doğruladım."
       }
     },
     {
