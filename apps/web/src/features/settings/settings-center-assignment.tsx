@@ -90,6 +90,10 @@ export function SettingsCenterAssignment({
         variant="outline"
         isDisabled={command.busy || (locked && !recover)}
         onPress={() => {
+          if (command.state === "unknown") {
+            void command.retry();
+            return;
+          }
           if (recover) {
             void command.readReceipt();
             return;
