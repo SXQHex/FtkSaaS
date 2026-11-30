@@ -3,6 +3,41 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 const p=JSON.parse(fs.readFileSync('../../packages/api-contracts/schema/contract.json'));
 import {migrationBatch,migrationBody,migrationPlan,migrationTransportProbe} from '../scripts/ci/deploy-development.mjs';
 import {trialConfigurationSQL} from '../scripts/p04-trial-config.mjs';
+import {readLocalCatalog,structure} from '../scripts/capture-docs.mjs';
+
+test('documentation captures the same schema across search paths and detects index changes',async()=>{
+ const db=await connect();
+ async function capture(path){
+  await db.query('begin isolation level repeatable read read only');
+  try{
+   await db.query("select pg_catalog.set_config('search_path',$1,true)",[path]);
+   const {rows}=await db.query("select pg_get_indexdef('core.people_name_substring'::regclass) as definition");
+   return {definition:rows[0].definition,catalog:await readLocalCatalog(db)};
+  }finally{await db.query('rollback');}
+ }
+ try{
+  const originalPath=(await db.query('show search_path')).rows[0].search_path;
+  const visible=await capture('pg_catalog, extensions');
+  const hidden=await capture('pg_catalog');
+  assert.match(visible.definition,/ gin_trgm_ops\)/);
+  assert.match(hidden.definition,/ extensions\.gin_trgm_ops\)/);
+  const baseline=structure(visible.catalog);
+  assert.ok(baseline===structure(hidden.catalog),'connection defaults changed the captured schema');
+  for(const [table,index] of [['people','people_name_substring'],['leads','leads_text_substring']]){
+   const relation=visible.catalog.relations.find(r=>r.schema==='core'&&r.name===table);
+   const definition=relation.indexes.find(value=>value.startsWith('CREATE INDEX '+index+' '));
+   assert.match(definition,/ extensions\.gin_trgm_ops\)/);
+  }
+  assert.equal((await db.query('show search_path')).rows[0].search_path,originalPath);
+
+  await db.query('begin');
+  await db.query('create index documentation_drift_probe on core.people (id) where false');
+  const changed=await readLocalCatalog(db);
+  assert.ok(changed.relations.find(r=>r.schema==='core'&&r.name==='people').indexes.some(i=>i.includes('documentation_drift_probe')));
+  assert.ok(structure(changed)!==baseline,'a new physical index must change the captured schema');
+ }finally{await db.query('rollback');await db.end();}
+});
+
 test('atomic migration transport applies exact SQL/history together and rolls back late failures',async()=>{
  const db=await connect();
  const history=async()=>(await db.query('select version,name,statements from supabase_migrations.schema_migrations order by version')).rows;
