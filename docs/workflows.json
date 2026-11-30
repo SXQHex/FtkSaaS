@@ -330,8 +330,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "cd4458d1bcbe1a6ea139d5562d34212c3c4c77ff43f040ab93a3d45977feb839",
-        "reason": "296 sürümünden 302 migration kaydına yükseltmeyi, eski sayfa belirteçlerini ve genişletilen CRM erişim testinin CI envanterindeki kaynak eşleşmesini inceledim."
+        "fingerprint": "81989f285b3d45f2e7c82815061a58cd77759f6dd6749d943300677f914105f1",
+        "reason": "İçe aktarım ve finans sayfalamasının önceki sürümle uyumunu ve düzeltilen P05 işçi testinin CI kaynak kaydını doğruladım."
       }
     },
     {
@@ -1581,8 +1581,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "13a51569176fa1775c2935f3ff6f3678d39b51d1028076371491000de3bd3352",
-        "reason": "Öğrenci onayı, özgün satın alma kimliği, sürüm ve aynı aktörle devam koşulları incelendi."
+        "fingerprint": "cd4ebc5c327c4bab5e6ab8bd093a1e0ea020eb602fc501c9a9207a4f2bec59c4",
+        "reason": "Hatırlatma bildiriminin ve işlem makbuzunun geç denetim hatasında geri alındığını, geçerli yeni denemede tek bildirim ve denetim kaydı oluştuğunu inceledim."
       }
     },
     {
@@ -2042,8 +2042,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "ab5472a890972a307a57a3e174c6bc3706497c3730d4e2704a8f45f8119a3cd5",
-        "reason": "CRM yönetim işlemi, merkez ve güncel personel izniyle seçilir. İçe aktarmada aynı benzersiz satır kümesi aynı iş bağlamında bir kez uygulanır."
+        "fingerprint": "82a86f8faf85c962d8ef24f1aefb6f6af498f2af5b6a7795d3b90c02f307872a",
+        "reason": "P05 işçi testinde hatanın ilgili işe ve organizasyona ait olduğunu, otomasyonun merkez kapsamı ve tekil etki kontrollerinin hâlâ çalıştığını inceledim."
       }
     },
     {
@@ -2471,8 +2471,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "85eb41e2af06afff011f5a3f63227776321303f5b9670d38222056019c870161",
-        "reason": "Teklif işinin seans kilidinden sonraki süre kontrolünü, kategoriye göre canlı doluluğu ve son koltuk yarışını inceledim."
+        "fingerprint": "35cd1df9ac681fde2e40e3df62aa8ae68a274c3d6708c9c11dc3700e5081d5bb",
+        "reason": "P05 işçisinin geç hata, retry_wait ve eski iş talebinin reddini sınadığını ve ortak denetim tablosuna tetikleyici eklemeden çalıştığını doğruladım."
       }
     }
   ]
