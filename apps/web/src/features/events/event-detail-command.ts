@@ -33,7 +33,8 @@ type Snapshot = Pick<
 export type EventActionIntent = {
   [K in EventOperation]: {
     operation: K;
-    request: WithoutRequestId<Operations[K]["request"]>;
+    request: WithoutRequestId<Operations[K]["request"]> &
+      (K extends "event_registration_cancel_v1" ? { registration_id: string } : unknown);
     scope: ClientScope;
     before: Snapshot;
     registration?: EventRegistrationView;

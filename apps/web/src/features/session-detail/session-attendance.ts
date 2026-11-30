@@ -28,7 +28,13 @@ type Context = { scope: ClientScope; sessionId: string; before: AttendanceView; 
 export type SessionAttendanceIntent = Context &
   (
     | { operation: "attendance_start_v1"; request: Omit<RequestAttendanceStart, "request_id"> }
-    | { operation: "attendance_mark_v1"; request: WithoutRequestId<RequestAttendanceMark> }
+    | {
+        operation: "attendance_mark_v1";
+        request: WithoutRequestId<RequestAttendanceMark> & {
+          reservation_id: string;
+          result: OrdinaryAttendanceResult;
+        };
+      }
     | { operation: "attendance_block_v1"; request: Omit<RequestAttendanceBlock, "request_id"> }
     | { operation: "attendance_close_v1"; request: Omit<RequestAttendanceClose, "request_id"> }
     | {

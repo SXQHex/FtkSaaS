@@ -107,7 +107,10 @@ export async function mockSettingsCompletion(
   ];
   const permissionVersions = new Map<string, number>();
   const permissionSelections = new Map<string, boolean>([[`${I.self}:sale.discount`, true]]);
-  const permissionResults = new Map<string, ReturnType<typeof nativeMutation>>();
+  const permissionResults = new Map<
+    string,
+    { result: ReturnType<typeof nativeMutation>; type: "people" | "permission_overrides" }
+  >();
   const personVersion = (id: string) => permissionVersions.get(id) ?? 3;
   const permissionCells = (id: string, permissions: string[]) =>
     permissions.map((permission) => {
@@ -631,10 +634,12 @@ export async function mockSettingsCompletion(
     if (op === "permission_set_v1") {
       writes.push({ op, r });
       const receipt = permissionResults.get(r.operation_key);
-      if (receipt) return send({ ...receipt, replayed: true });
+      if (receipt) return send({ ...receipt.result, replayed: true });
       const version = personVersion(r.person_id);
       if (r.expected_version !== version) return fail("VERSION_CONFLICT");
       if (r.grants) {
+        if (new Set(r.grants.map(({ permission }) => permission)).size !== r.grants.length)
+          return fail("VALIDATION_FAILED");
         for (const { permission, enabled } of r.grants)
           permissionSelections.set(`${r.person_id}:${permission}`, enabled);
       } else if (r.permission !== undefined && r.enabled !== undefined) {
@@ -643,8 +648,11 @@ export async function mockSettingsCompletion(
         return fail("VALIDATION_FAILED");
       }
       permissionVersions.set(r.person_id, version + 1);
-      const result = { ...nativeMutation(uid(112)), version: version + 1 };
-      permissionResults.set(r.operation_key, result);
+      const result = { ...nativeMutation(r.grants ? r.person_id : uid(112)), version: version + 1 };
+      permissionResults.set(r.operation_key, {
+        result,
+        type: r.grants ? "people" : "permission_overrides",
+      });
       if (options.permissionUnknown && !state.failed && permissionResults.size === 2) {
         state.failed = true;
         return abort();
@@ -855,7 +863,9 @@ export async function mockSettingsCompletion(
         );
       }
     }
-    if (op === "operation_status_get_v1")
+    if (op === "operation_status_get_v1") {
+      const permissionReceipt =
+        r.operation === "permission_set_v1" ? permissionResults.get(r.key) : undefined;
       await send({
         operation: r.operation,
         key: r.key,
@@ -864,18 +874,19 @@ export async function mockSettingsCompletion(
         result_reference: {
           type:
             r.operation === "permission_set_v1"
-              ? "permission_overrides"
+              ? (permissionReceipt?.type ?? "permission_overrides")
               : r.operation === "subscription_downgrade_request_v1"
                 ? "saas_change_requests"
                 : "accounts",
           id:
             r.operation === "permission_set_v1"
-              ? uid(112)
+              ? (permissionReceipt?.result.primary_id ?? uid(112))
               : r.operation === "subscription_downgrade_request_v1"
                 ? uid(109)
                 : I.account,
         },
       });
+    }
   };
   const f = await mockCompletion(page, handle, directMemberEntry);
   f.studio.people[0]!.display_name = "Sentetik personel";
