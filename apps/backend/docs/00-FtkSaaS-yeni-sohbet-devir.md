@@ -17,6 +17,43 @@ Sözleşme, yönetişim ve geri yükleme testleri **489/489**, kalite aracının
 
 PR #492’de `api-10` grubundaki test kapalı rezervasyon penceresini yayımlarken `closed: true` alanını atlıyordu. Test girdisi düzeltildikten sonra CI’ın seçtiği 13 birimde **75/75** test yerelde geçti. Web istemcisindeki dört komutun ve izin test verisinin tip uyarlaması frontend ekibinde açık. [Rezervasyon testi](../tests/availability-policies.test.mjs) · [Frontend uyarlama talebi](../../../docs/requests.md#xreq-078)
 
+<a id="tablo-performansi-altinci-dilim"></a>
+
+## Yoklama, dönem kotası, öğrenci kredisi ve hakediş
+
+22 madde ana dalda ve backend development ortamında doğrulandı. Bu adayda 25, 19, 20 ve 21 numaralı maddeler aynı sırayla uygulandı. [Karşılaştırma tabanı](https://github.com/SXQHex/FtkSaaS/commit/929f6b60b4fed13c911b7184328a67aef2271877) · [34 maddenin kapsamı](remaining-work.md#tablo-performansi)
+
+Aynı kapanıştaki eğitmenler, o revizyona kadar her katılımcının son kayıtlı sonucunu kullanıyor. Kısmi düzeltmede değişmeyen katılımcı önceki revizyondan geliyor. Kapanıştan hakedişe ters indeks eklenecek bir okuma bulunmadı. Haftalık ve aylık kota mevcut satış ve dönem satırlarını kullanıyor. Tüketim, serbest bırakma ve saat değişikliği sayaca aynı işlemde yansıyor. Kısmi son dönemin uzatılması ve tekrar kısaltılması saat dilimiyle sınandı. [Dönemsel sayaç testleri](../tests/reservation-lock-acceptance.mjs) · [Yoklama düzeltmeleri](../tests/starter-attendance-protection.test.mjs)
+
+Öğrenci alacağı hesabında aynı adlı sütun ve parametre nedeniyle eski sorgu başka para birimindeki kullanılabilir tutarı da sayabiliyordu. İade işlemi şimdi kişi, merkez ve istenen para birimindeki bakiyeyi denetliyor. Hakediş raporu döneme giren köklere daha sonra işlenen düzeltmeleri içeriyor. Eğitmen dizini aynı kökler için kalan tutarı kısmi ödemeleri de düşerek hesaplıyor. Merkez ve kişi kapsamı, ödeme dağıtılmadan önce seçilen bütün hakedişler için denetleniyor. [Kredi ve iade testi](../tests/event-payment.test.mjs) · [Seçili hakedişler](../tests/earning-payment-selection-acceptance.mjs) · [Rapor ve indirilen CSV](../tests/report-finance-tracking-acceptance.mjs)
+
+| Yerel PostgreSQL sorgusu | Önce, medyan ms / paylaşılan tampon | Sonra, medyan ms / paylaşılan tampon |
+|---|---:|---:|
+| 160 katılımcı ve 12 yoklama revizyonunda son kayıt | 2,214 / 420 | 0,596 / 7 |
+| 1.200 geçmiş tahsisli satışın dönem kotası | 20,464 / 12.077 | 0,061 / 10 |
+| 2.400 hareket ve 240 ters kayıtta ders hakkı | 10,566 / 8.714 | 3,698 / 782 |
+| Aynı büyüklükte öğrenci kredisi defteri | 10,628 / 8.689 | 3,651 / 769 |
+| Üçer düzeltmeli 320 hakediş kökünün net tutarı | 179,993 / 62.414 | 2,110 / 240 |
+| Aynı organizasyonda 3.200 başka tahsis varken tek mahsup kaydı | 0,139 / 58 | 0,005 / 3 |
+
+On organizasyonun her birinde 500 aktif öğrenci ve ayrı bir sahip oturumu kullanıldı. Her sürümde, ısınmadan sonra her işlem için yerel Auth ve Edge üzerinden 60 istek gönderildi. Aynı kullanıcı her seferinde aynı finans tutarlarını, hakedişleri, dönem hakkını ve yoklama etkisini gördü. İki sürümde de başka organizasyonun finansına yapılan on okuma isteği reddedildi. Aşağıdaki süreler istemcinin gördüğü yerel gidiş dönüş için ölçüldü.
+
+| İşlem | p95 önce → sonra (ms) | p99 önce → sonra (ms) | İstek/sn önce → sonra |
+|---|---:|---:|---:|
+| Yoklama düzeltme önizlemesi | 1.310 → 753 | 1.389 → 755 | 10,70 → 13,38 |
+| Seansa uygun dönemsel hak | 872 → 748 | 877 → 751 | 12,41 → 13,73 |
+| Öğrencinin finansı | 1.026 → 719 | 1.029 → 742 | 10,06 → 13,93 |
+| Eğitmen hakediş dizini | 2.231 → 801 | 2.237 → 804 | 4,57 → 12,60 |
+| Hakediş raporu | 961 → 945 | 968 → 948 | 10,75 → 11,56 |
+
+Örneklenen kilit beklemesi önce 0, sonra 0. En yüksek yerel p95 945 ms oldu. Tam O10 yük ve kurtarma kabulü kendi [işletim maddesinde](remaining-work.md#o10) açık.
+
+Kota kullanan bir rezervasyonu tüketime geçirmede medyan 1,973 → 0,984 ms ve 2.344 → 2.288 WAL baytı ölçüldü. Yüz kaynak tahsisine bağlı mahsup hareketi eklerken WAL 58.984 → 82.824 bayt, 160 hakediş yazarken 245.936 → 238.968 bayt oldu. Her örnek aynı yazmayı geri aldı. Sayılar ısınmadan sonraki beş örneğin medyanı.
+
+326 migration içeren dolu tabandan 330’a geçişte 5.010 kişi, 1.010 rezervasyon, 1.000 yoklama sonucu, 60 kapanış, 1.010 hak tahsisi, 2.000 öğrenci kredisi hareketi, 2.400 hakediş ve 111 işlem makbuzu dahil 13 tablonun içerik özetleri eşleşti. Kasıtlı olarak yanlış bırakılmış bir kota sayacı aynı kimlikte onarıldı ve bütün sayaçlar kaynakla uzlaştı. On eski satış aynı makbuzla yeniden oynatıldı. 239 tablonun satır güvenliği ayarları korundu. Uygulama şemasının ve yetkilerin özetleri temiz kurulumla dolu yükseltmede birebir eşleşti.
+
+Temiz kurulumda 46/46 veritabanı ve 44/44 ilgili iş akışı testi geçti. Önceki aşamalarda yoklama ve hakedişte 84/84, rezervasyon ve kotada 89/89, kredi hareketlerinde 45/45, hakediş ve merkezler arası mahsupta 56/56 test geçti. Çakışan test kümelerinin sonuçları ayrı verilmiştir. Sözleşme, yönetişim ve geri yüklemede 490/490, kalite testlerinde 10/10 geçti. CI araçlarında macOS üzerinde 149/150 geçti. Linux süreç belleğini okuyan gözlemci testi ana dalın aynı sürümünde de aynı nedenle başarısız oldu. Veritabanı denetimi önceden kayıtlı `centers_read_api` ve `ops_run` uyarılarını verdi. Adayın GitHub CI, ana dal ve development kabulü bekleniyor.
+
 <a id="tablo-performansi-besinci-dilim"></a>
 
 ## Ayarlar, CRM aşamaları ve kişi araması
@@ -53,7 +90,7 @@ On organizasyonun her birinde 500 aktif öğrenci, 125 aday ve 1.000 iletişim k
 
 Temiz kurulumda veritabanı ve iş akışı testleri **156/156** geçti. Kamuya açık form ve onay, ayar ilişkisi, arşiv uyumluluğu ve ilgili kapsam kontrollerinin ek koşusunda **21/21** geçti. Sözleşme, yönetişim ve geri yükleme testleri **490/490**, kalite testleri **10/10** geçti. Veritabanı denetimi mevcut `centers_read_api` ve `ops_run` uyarılarını verdi. Linux CI kontrolleri geçince #505 ana dala alındı. [Aday CI](https://github.com/SXQHex/FtkSaaS/actions/runs/46510403264) · [Ana dal kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46513395819)
 
-Development üç migration’ı uyguladı ve 26 teslim kontrolünün tamamını geçti. Son adımda PostgreSQL, kişi ve aday arama indekslerinin `gin_trgm_ops` operatör sınıfını CI’da kısa, development’ta `extensions.gin_trgm_ops` adıyla yazdığı için şema karşılaştırması başarısız oldu. Düzeltilmiş salt okunur sorguyla yerel veritabanının ve development’ın yapısal özetleri 244 nesne ve 1.171 fonksiyonda eşleşti. Resmî development kabulü yeni dağıtım koşusunu bekliyor. [Development koşusu](https://github.com/SXQHex/FtkSaaS/actions/runs/46513492531/job/142183064998) · [Şema karşılaştırması](../scripts/documentation-catalog.sql)
+Development üç migration’ı uyguladı ve 26 teslim kontrolünün tamamını geçti. Son adımda PostgreSQL, kişi ve aday arama indekslerinin `gin_trgm_ops` operatör sınıfını CI’da kısa, development’ta `extensions.gin_trgm_ops` adıyla yazdığı için şema karşılaştırması başarısız oldu. Düzeltilmiş salt okunur sorguyla yerel veritabanının ve development’ın yapısal özetleri 244 nesne ve 1.171 fonksiyonda eşleşti. Katalog adlarının ortamlar arasında eşlenmesi #506 ile ana dala alındı ve backend development kabulü geçti. [Düzeltme](https://github.com/SXQHex/FtkSaaS/pull/506) · [Başarılı development](https://github.com/SXQHex/FtkSaaS/actions/runs/46519304533) · [İlk development koşusu](https://github.com/SXQHex/FtkSaaS/actions/runs/46513492531/job/142183064998) · [Şema karşılaştırması](../scripts/documentation-catalog.sql)
 
 <a id="tablo-performansi-dorduncu-dilim"></a>
 

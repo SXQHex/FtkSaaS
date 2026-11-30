@@ -19,7 +19,7 @@ test('Selected earning IDs remain scoped after the payment amount is exhausted',
   const otherPerson=(await api('person_create_v1',{center_id:center,display_name:'Synthetic other earning recipient',contacts:[]})).primary_id;
   const operation=(await db.query('select id from core.operation_receipts where org_id=$1 order by created_at,id limit 1',[org])).rows[0].id;
   const earning=async(extra={})=>{
-   const id=key();await db.query("insert into core.earnings(id,org_id,center_id,person_id,amount_minor,currency,basis,operation_id,direction,previous_id,created_at) values($1,$2,$3,$4,100,$5,$6,$7,'add',$8,$9)",[id,org,extra.center??center,extra.person??person,extra.currency??'TRY',{source:'event_fee',currency:extra.currency??'TRY',quantity:1,excluded_blocked:0},operation,extra.previous??null,extra.at??'2020-01-02T00:00:00Z']);return id;
+   const id=key();await db.query("insert into core.earnings(id,org_id,center_id,person_id,amount_minor,currency,basis,operation_id,direction,previous_id,created_at) values($1,$2,$3,$4,100,$5,$6,$7,$10,$8,$9)",[id,org,extra.center??center,extra.person??person,extra.currency??'TRY',{source:'event_fee',currency:extra.currency??'TRY',quantity:1,excluded_blocked:0},operation,extra.previous??null,extra.at??'2020-01-02T00:00:00Z',extra.direction??'add']);return id;
   };
   const good=await earning({at:'2020-01-01T00:00:00Z'}),wrongCenter=await earning({center:otherCenter}),wrongPerson=await earning({person:otherPerson}),wrongCurrency=await earning({currency:'USD'}),linked=await earning({previous:good});
   const snapshot=async()=>({
@@ -37,6 +37,17 @@ test('Selected earning IDs remain scoped after the payment amount is exhausted',
   assert.equal((await must(owner,'instructor_payment_record_v1',payload,operationKey)).replayed,true);
   const allocated=(await db.query('select sum(amount_minor)::text value from core.earning_allocations where org_id=$1 and payment_id=$2',[org,paid.primary_id])).rows[0].value;
   assert.equal(allocated,'100');
+  const detail=async()=>(await db.query('select private.earning_view(e) item from core.earnings e where e.org_id=$1 and e.id=$2',[org,good])).rows[0].item;
+  assert.equal((await detail()).remaining_minor,'100');
+  const last=await earning({previous:linked,direction:'subtract',at:'2021-01-01T00:00:00Z'});
+  const {rows:[chain]}=await db.query('select private.p03_earning_root($1,$2) root,private.p03_earning_net($1,$3) subtree',[org,last,linked]);
+  assert.deepEqual(chain,{root:good,subtree:'0'});
+  const item=await detail();
+  assert.deepEqual([item.paid_minor,item.remaining_minor,item.overpaid_minor],['100','0','0']);
+  const range={starts_at:'2020-01-01T00:00:00Z',ends_at:'2020-01-02T00:00:00Z'};
+  const {rows:[report]}=await db.query("select amount_minor,currency from private.report_page_facts($1,$2,$3) where metric='earning_accrual'",[
+   {report:'earnings',filters:{interval:range,person_ids:[person],currency:'TRY'}},org,[center]]);
+  assert.deepEqual(report,{amount_minor:'100',currency:'TRY'});
  }finally{await db.end();}
 });
 

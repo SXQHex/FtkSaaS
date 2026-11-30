@@ -321,6 +321,36 @@ test('P03 linked finance corrections, frozen refunds and instructor payments',as
  await t.test('finance reads filter currency and center; corrections append, replay and stale previews',async()=>{
   cash=(await m('collection_record_v1',{person_id:person,amount_minor:'500',currency:'TRY',occurred_at:now()})).primary_id;
   assert.equal((await read({person_id:person})).credit_available_minor,'500');
+  await bad('student_credit_refund_v1',{person_id:person,amount_minor:'1',currency:'EUR',occurred_at:now(),reason:'Currency-specific balance'},'INSUFFICIENT_STUDENT_CREDIT');
+  assert.equal((await read({person_id:person,currency:'EUR'})).credit_available_minor,'0');
+  await db.query('begin');
+  try{
+   const operation=(await row('select operation_id from core.cash_movements where id=$1',[cash])).operation_id;
+   const lessons=[key(),key(),key(),key()],money=[key(),key(),key()];
+   const alias=key();
+   await db.query("insert into core.people(id,org_id,display_name,state,merged_into_id) values($1,$2,'Synthetic prior credit owner','merged',$3)",[alias,org,person]);
+   for(const [i,kind] of ['consume','reverse','reverse','reserve'].entries()){
+    await db.query('insert into core.entitlement_movements(id,org_id,person_id,kind,quantity,previous_id,operation_id) values($1,$2,$3,$4,$5,$6,$7)',
+     [lessons[i],org,person,kind,i===0?3:1,kind==='reverse'?lessons[i-1]:null,operation]);
+   }
+   for(const [i,kind] of ['surplus_add','reverse','reverse'].entries()){
+    await db.query("insert into core.student_credit_movements(id,org_id,center_id,person_id,kind,amount_minor,currency,previous_id) values($1,$2,$3,$4,$5,$6,'EUR',$7)",
+     [money[i],org,center,alias,kind,i===0?37:1,i?money[i-1]:null]);
+   }
+   for(const [table,fn,ids,expected] of [
+    ['entitlement_movements','credit_effect',lessons,[-3,3,-3,0]],
+    ['student_credit_movements','student_credit_effect',money,[37,-37,37]]
+   ]){
+    const {rows}=await db.query(`select private.${fn}(m)::int as posted,private.${fn}(m.org_id,m.id)::int as by_id
+     from core.${table} m where m.org_id=$1 and m.id=any($2) order by array_position($2::uuid[],m.id)`,[org,ids]);
+    assert.deepEqual(rows,expected.map(amount=>({posted:amount,by_id:amount})));
+   }
+   assert.equal((await row("select private.student_credit_available($1,$2,$3,'EUR') n",[org,center,person])).n,'37');
+   assert.equal((await row("select private.student_credit_available($1,$2,$3,'TRY') n",[org,center,person])).n,'500');
+   const merged=await row("select private.p03_finance_read($1,$2,$3,$4,$5) data",[
+    {person_id:person,currency:'EUR',page:{}},org,center,owner.id,operson]);
+   assert.equal(merged.data.credit_available_minor,'37');
+  }finally{await db.query('rollback');}
   await bad('finance_get_v1',{person_id:person,currency:'TRY',page:{}},'NOT_FOUND',stranger);
   const staff=await authUser('p03-collection-staff'),staffAccount=await must(staff,'account_get_v1');
   const staffPerson=(await m('person_create_v1',{display_name:'P03 collection staff',contacts:[]})).primary_id;

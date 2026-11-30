@@ -1,6 +1,6 @@
 # Güvenlik kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `f78aa3881707ad745e277fbf68f8cf862da9f666328a6be71cca927a0bf4a193`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `b9383303b0442d15bbffd33f85230aacb28498958cf4f6883708934d9a996572`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 İnsan istemci native Auth ile JWT doğrulanan Edge yolunu, düz merkez listesi ise [istemci protokolündeki](client-integration.md) Data API yolunu kullanır. Canlı oturum/MFA/tenant/rol/plan denetlenir. İstemci erişimi core/private ve service-only RPC dışında kalır. Worker ve public credential transport ayrı yetki yollarıdır. [Teknik sözleşme](contracts/02-FtkSaaS-teknik-sozlesme.md) ve [iş akışları](workflows.md#wf00) normatif ayrıntıyı taşır.
 
@@ -533,6 +533,9 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [20261130202359_typed_setting_scope_and_entry_positions.sql](../apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql) | `a2632dda1cef1e96557a4d454be00c4fc46116976a6e1623b08423b825a3ddcd` |
 | [20261130202925_typed_crm_lead_stage_and_tag_membership.sql](../apps/backend/supabase/migrations/20261130202925_typed_crm_lead_stage_and_tag_membership.sql) | `fd377c871db91079709ecceab9e4f0cd2a04c999a214fee3652f71b28b04e37e` |
 | [20261130203048_index_people_and_crm_search_predicates.sql](../apps/backend/supabase/migrations/20261130203048_index_people_and_crm_search_predicates.sql) | `851312937c3580b45c8c9cac93c01e786eb9c80800e6dcd404d44b4cbf2de196` |
+| [20261130215312_maintain_period_quota_deltas.sql](../apps/backend/supabase/migrations/20261130215312_maintain_period_quota_deltas.sql) | `5a8b90f5368430f2b7eef9799cad5d8e6632f74faf20b06b2b0b1b016c39fd72` |
+| [20261130215834_evaluate_posted_credit_movements.sql](../apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql) | `8fb7a63bd81be2f45693e3ece189a5899009e95eaa0041c32bbb90fb16637cfd` |
+| [20261130220108_batch_earning_chains_and_settlement_lookups.sql](../apps/backend/supabase/migrations/20261130220108_batch_earning_chains_and_settlement_lookups.sql) | `229f9bf6c81dce944c0cdbec1bdc02c5352e56ae8bc61ed946071d6e223d74b9` |
 | [member-profile-lifecycle.sql](../apps/backend/tests/fixtures/member-profile-lifecycle.sql) | `1cac25c1610482b03cb7e594e4c28a61903bd047ae86ff724623c600dbf858d0` |
 | [product-class-management-acceptance.sql](../apps/backend/tests/fixtures/product-class-management-acceptance.sql) | `52141944d8ff08008a71d20be6b69d79e55480fad3e387f4ad377ace15a274d1` |
 | [sale-discount-acceptance.sql](../apps/backend/tests/fixtures/sale-discount-acceptance.sql) | `aa10a2d25d56b1f6dd2d0540f0b4ca93746932b5bed1a14294280190bf0d0d8c` |
