@@ -328,5 +328,9 @@
   "20261130214813_scope_attendance_closure_revision_facts.sql": "d603f77e68fcf125e19ec598443621eccb570691e80fff19537a3cacfb21547c",
   "20261130215312_maintain_period_quota_deltas.sql": "5a8b90f5368430f2b7eef9799cad5d8e6632f74faf20b06b2b0b1b016c39fd72",
   "20261130215834_evaluate_posted_credit_movements.sql": "8fb7a63bd81be2f45693e3ece189a5899009e95eaa0041c32bbb90fb16637cfd",
-  "20261130220108_batch_earning_chains_and_settlement_lookups.sql": "229f9bf6c81dce944c0cdbec1bdc02c5352e56ae8bc61ed946071d6e223d74b9"
+  "20261130220108_batch_earning_chains_and_settlement_lookups.sql": "229f9bf6c81dce944c0cdbec1bdc02c5352e56ae8bc61ed946071d6e223d74b9",
+  "20261130230036_resolve_directory_families_once.sql": "1be7b8dd4e059dabfe0153cf30b772f09b1b5178f90724d40d1e4a63601ab30f",
+  "20261130230452_read_scoped_ledger_components_once.sql": "fa25b4db6082358f6bc1d0f9e50c58f16cae0ef317c6b3e4927b1039306b5574",
+  "20261130230640_maintain_confirmed_session_counts.sql": "88d3041738979f32926b76811c3dee8334500b5cd86ee8d44055ef411bf6163a",
+  "20261130230835_group_reports_by_business_day.sql": "fabcae83a33ddac69a73d1376af09cd72f092ea7a71b6178b1f57ce0b62f8051"
 }

@@ -17,11 +17,48 @@ Sözleşme, yönetişim ve geri yükleme testleri **489/489**, kalite aracının
 
 PR #492’de `api-10` grubundaki test kapalı rezervasyon penceresini yayımlarken `closed: true` alanını atlıyordu. Test girdisi düzeltildikten sonra CI’ın seçtiği 13 birimde **75/75** test yerelde geçti. Web istemcisindeki dört komutun ve izin test verisinin tip uyarlaması frontend ekibinde açık. [Rezervasyon testi](../tests/availability-policies.test.mjs) · [Frontend uyarlama talebi](../../../docs/requests.md#xreq-078)
 
+<a id="tablo-performansi-yedinci-dilim"></a>
+
+## Kişi, bakiye, takvim ve rapor okumaları
+
+Önceki 26 madde ana dal ve backend development ortamında kabul edildi. Yedinci dilim 32, 27, 28 ve 29 numaralı maddeleri içeriyor. [Karşılaştırma tabanı](https://github.com/SXQHex/FtkSaaS/commit/58b0a0ce6654590283bce5cc736693d014dd244e) · [34 maddenin kapsamı](remaining-work.md#tablo-performansi)
+
+Kişi sayfası birleşme zincirini görünen köklerden bir kez yürütüyor. Aynı kişiye bağlı farklı kimlikler için ad ve iletişim görünürlüğü çağıranın güncel yetkisinden geliyor. Kesin rezervasyon sayıları seans başına tutuluyor. Yükseltme rezervasyon yazılarını ilk sayım boyunca bekletiyor. Sonraki toplu değişiklikler yalnız etkilenen seanslara yazıyor. Süresi dolan yer ve deneme teklifleri karar anında hesaptan çıkıyor. [Kişi testi](../tests/people-self-scale-acceptance.mjs) · [Takvim testi](../tests/calendar-preferences-acceptance.mjs)
+
+Aynı hesaba yapılan iki bağımsız yazımda ortak bakiye satırı ikinci yazarı kilitte bekletti. Tek harekette medyan borç yazımı 0,159 → 0,260 ms, ders kredisi 0,168 → 0,393 ms ve para kredisi 0,200 → 0,371 ms oldu. Borç, ders ve öğrenci kredisi için hareketlerden okuma seçildi. 13.010 rezervasyondan 620 seans sayacı 8,77 ms’de yeniden üretildi. Tablo ve birincil anahtarı 144 KiB tuttu. Tek rezervasyonun kapanması 0,584 → 0,818 ms ve 1.952 → 2.096 WAL baytı, 120 rezervasyonun kapanması 7,748 → 8,568 ms ve 217.592 → 220.024 WAL baytı gerektirdi.
+
+Satış için kalıcı günlük toplam prototipi 6.410 satıştan 150 merkez/gün/para satırını 7,94 ms’de üretti ve 56 KiB tuttu. Tam gün aralığı medyan 0,206 ms’de okundu. Güncel kaynaklardan aynı sorgu 0,573 ms sürdü. Geçmişe işlenen tek düzeltme ek toplamla 0,160 → 0,281 ms ve 1.152 → 1.296 WAL baytı gerektirdi. Kısmi günler, kişi filtreleri ve saat dilimi değişiklikleri için kaynak gruplaması seçildi. Kişiye göre süzülen satış sorgusu bu karşılaştırmada 6,680 → 0,830 ms oldu. Doluluk yüzdesi her günün kayıt ve kapasite adetlerinden hesaplanıyor. [Rapor ve gerçek CSV testi](../tests/report-finance-tracking-acceptance.mjs)
+
+Aynı 10 organizasyonda 500’er aktif öğrenci, 120’şer tarihsel kişi kimliği ve 60’ar takvim seansı kullanıldı. Her işlemde 10 sahip eşzamanlı olarak toplam 60 istek gönderdi. Ayrı organizasyondaki kişinin, bakiyenin, takvimin ve raporların okunması iki sürümde de reddedildi. Ölçümler yerel Auth, Edge ve PostgreSQL 17 üzerinden alındı.
+
+| İşlem | Önce p95 / p99 (ms) | Sonra p95 / p99 (ms) | Önce / sonra istek/sn |
+|---|---:|---:|---:|
+| Kişi dizini | 1152 / 1156 | 803 / 809 | 10,2 / 12,6 |
+| Öğrenci finansı | 738 / 740 | 726 / 765 | 13,8 / 13,8 |
+| Haftalık takvim ve seans özeti | 1334 / 1337 | 809 / 810 | 7,9 / 12,6 |
+| Haftalık brüt satış | 787 / 789 | 739 / 742 | 13,4 / 13,7 |
+| Doluluk raporu | 765 / 770 | 781 / 785 | 13,7 / 13,6 |
+
+| PostgreSQL sorgusu | Önce medyan ms / paylaşılan tampon | Sonra medyan ms / paylaşılan tampon |
+|---|---:|---:|
+| 50 birleşmiş kökün sayfası | 19,026 / 2502 | 5,184 / 682 |
+| 50 birleşmemiş kişinin sayfası | 2,498 / 614 | 2,118 / 614 |
+| Ders hakkı, para kredisi ve borç bakiyesi | 1,324 / 65 | 0,72 / 70 |
+| Kişi finans ekranının veritabanı okuması | 1,578 / 80 | 0,887 / 85 |
+| 60 seansın kapasitesi | 1,219 / 70 | 0,825 / 90 |
+| 60 seansın takvim sayfası | 61,043 / 5718 | 5,942 / 642 |
+| Kişiye göre filtreli haftalık satış | 56,173 / 2488 | 0,557 / 48 |
+| Doluluk pay ve paydası | 1,305 / 337 | 0,356 / 249 |
+
+Yerel uçtan uca p95 beş işlemde de bir saniyenin altında kaldı. Doluluk raporunun p95 süresi 765 → 781 ms oldu. Kişi filtresiyle haftalık satış sorgusu iki sonuç satırı, kapasite sorgusu 60 seans döndürdü. Dolu veritabanı 330 migration’dan 334’e yükseltildi. On üç kaynak tablonun satır adetleri ve içerikleri aynı kaldı. On satış eski makbuzla yeniden oynatıldı. Aynı seansa yazan iki işlem tamamlandığında bütün seansların sayaçları rezervasyonlardan yeniden hesaplanan sonuçlarla eşleşti. Şema ve yetki özetleri temiz kurulumla eşleşti.
+
+Temiz kurulumda 46/46 veritabanı ve 169/169 iş akışı testi geçti. Sözleşme, yönetişim ve geri yüklemede 490/490, kalite aracında 10/10 test geçti. macOS üzerinde 150 CI aracı testinden 149’u geçti. Linux süreç belleği gözlemcisi aynı ana dal kaynağında da `PROC_UNAVAILABLE` verdi. Veritabanı denetimi ana daldaki `centers_read_api` ve `ops_run` uyarılarını verdi. Aday CI, ana dal ve backend development kabulü bekleniyor.
+
 <a id="tablo-performansi-altinci-dilim"></a>
 
 ## Yoklama, dönem kotası, öğrenci kredisi ve hakediş
 
-22 madde ana dalda ve backend development ortamında doğrulandı. Bu adayda 25, 19, 20 ve 21 numaralı maddeler aynı sırayla uygulandı. [Karşılaştırma tabanı](https://github.com/SXQHex/FtkSaaS/commit/929f6b60b4fed13c911b7184328a67aef2271877) · [34 maddenin kapsamı](remaining-work.md#tablo-performansi)
+Altıncı dilimde 25, 19, 20 ve 21 numaralı maddeler aynı sırayla uygulandı. Bu dilimle 26 madde ana dal ve backend development ortamında kabul edildi. [Karşılaştırma tabanı](https://github.com/SXQHex/FtkSaaS/commit/929f6b60b4fed13c911b7184328a67aef2271877) · [34 maddenin kapsamı](remaining-work.md#tablo-performansi)
 
 Aynı kapanıştaki eğitmenler, o revizyona kadar her katılımcının son kayıtlı sonucunu kullanıyor. Kısmi düzeltmede değişmeyen katılımcı önceki revizyondan geliyor. Kapanıştan hakedişe ters indeks eklenecek bir okuma bulunmadı. Haftalık ve aylık kota mevcut satış ve dönem satırlarını kullanıyor. Tüketim, serbest bırakma ve saat değişikliği sayaca aynı işlemde yansıyor. Kısmi son dönemin uzatılması ve tekrar kısaltılması saat dilimiyle sınandı. [Dönemsel sayaç testleri](../tests/reservation-lock-acceptance.mjs) · [Yoklama düzeltmeleri](../tests/starter-attendance-protection.test.mjs)
 
@@ -52,7 +89,7 @@ Kota kullanan bir rezervasyonu tüketime geçirmede medyan 1,973 → 0,984 ms ve
 
 326 migration içeren dolu tabandan 330’a geçişte 5.010 kişi, 1.010 rezervasyon, 1.000 yoklama sonucu, 60 kapanış, 1.010 hak tahsisi, 2.000 öğrenci kredisi hareketi, 2.400 hakediş ve 111 işlem makbuzu dahil 13 tablonun içerik özetleri eşleşti. Kasıtlı olarak yanlış bırakılmış bir kota sayacı aynı kimlikte onarıldı ve bütün sayaçlar kaynakla uzlaştı. On eski satış aynı makbuzla yeniden oynatıldı. 239 tablonun satır güvenliği ayarları korundu. Uygulama şemasının ve yetkilerin özetleri temiz kurulumla dolu yükseltmede birebir eşleşti.
 
-Temiz kurulumda 46/46 veritabanı ve 44/44 ilgili iş akışı testi geçti. Önceki aşamalarda yoklama ve hakedişte 84/84, rezervasyon ve kotada 89/89, kredi hareketlerinde 45/45, hakediş ve merkezler arası mahsupta 56/56 test geçti. Çakışan test kümelerinin sonuçları ayrı verilmiştir. Sözleşme, yönetişim ve geri yüklemede 490/490, kalite testlerinde 10/10 geçti. CI araçlarında macOS üzerinde 149/150 geçti. Linux süreç belleğini okuyan gözlemci testi ana dalın aynı sürümünde de aynı nedenle başarısız oldu. Veritabanı denetimi önceden kayıtlı `centers_read_api` ve `ops_run` uyarılarını verdi. Adayın GitHub CI, ana dal ve development kabulü bekleniyor.
+Temiz kurulumda 46/46 veritabanı ve 44/44 ilgili iş akışı testi geçti. Önceki aşamalarda yoklama ve hakedişte 84/84, rezervasyon ve kotada 89/89, kredi hareketlerinde 45/45, hakediş ve merkezler arası mahsupta 56/56 test geçti. Çakışan test kümelerinin sonuçları ayrı verilmiştir. Sözleşme, yönetişim ve geri yüklemede 490/490, kalite testlerinde 10/10 geçti. CI araçlarında macOS üzerinde 149/150 geçti. Linux süreç belleğini okuyan gözlemci testi ana dalın aynı sürümünde de aynı nedenle başarısız oldu. Veritabanı denetimi önceden kayıtlı `centers_read_api` ve `ops_run` uyarılarını verdi. Bu dilim [PR #507](https://github.com/SXQHex/FtkSaaS/pull/507) ile ana dala alındı. Aday CI, ana dal kabulü ve backend development dağıtımı geçti. [Aday CI](https://github.com/SXQHex/FtkSaaS/actions/runs/46527157144) · [Ana dal](https://github.com/SXQHex/FtkSaaS/actions/runs/46530685429) · [Backend development](https://github.com/SXQHex/FtkSaaS/actions/runs/46530773535)
 
 <a id="tablo-performansi-besinci-dilim"></a>
 
