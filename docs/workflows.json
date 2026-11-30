@@ -330,8 +330,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "4f6822b2a7e44b655a497a6da56a7a053ec46c4b2f87e6cbaded2bea62f44fdc",
-        "reason": "Ortak protokolde yalnız migration sayısı ve mevcut keşif testinin içerik özeti değişti. İstek ve yanıt şemaları ile yalın erişim sınırı korunuyor."
+        "fingerprint": "2e30ad72eb5b147e3b0304c3c9573bac5272c44c30de31f91a3df754983b81bb",
+        "reason": "Fiziksel şema testi yedi erişim yolunu, dört iş anahtarının benzersizliğini ve bakiye görünümünün okuma yetkilerini doğruluyor. Makine sözleşmesindeki migration envanterine beş sürüm eklendi."
       }
     },
     {
@@ -828,7 +828,10 @@
         "apps/backend/supabase/migrations/20261129114434_event_payment_withdrawal.sql",
         "apps/backend/supabase/migrations/20261130114253_share_session_and_policy_reads.sql",
         "apps/backend/supabase/migrations/20261130115343_page_scoped_finance_facts.sql",
-        "apps/backend/supabase/migrations/20261130141200_page_visible_calendar_and_people.sql"
+        "apps/backend/supabase/migrations/20261130141200_page_visible_calendar_and_people.sql",
+        "apps/backend/supabase/migrations/20261130145554_index_invitation_token_and_delivery_job.sql",
+        "apps/backend/supabase/migrations/20261130150248_group_scoped_debt_balances.sql",
+        "apps/backend/supabase/migrations/20261130150929_remove_duplicate_business_indexes.sql"
       ],
       "operations": [
         "account_access_send_v1",
@@ -847,8 +850,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "0ac1ac7e8f542b23711ae6d4e95e91561418f8885d9eabb973009b4c7cb9b835",
-        "reason": "Kişi listesinin iki yetki yolu, merkez kapsamı, alan maskeleri ve son sayfa kontrolü aynı görünür kişi kümesinde doğrulandı."
+        "fingerprint": "5ac383ebf456158247434e49a67f72f990a868ceadb5eda5955d9d1b9f64b812",
+        "reason": "Davetin alıcısı, süresi ve durumu olan mevcut kabul yolu token_hash ile seçiliyor. Kişi birleştirme önizlemesinde organizasyon ve önizleme tekilliği, finans okumasında kişi görünürlüğü korunuyor."
       }
     },
     {
@@ -959,7 +962,8 @@
         "apps/backend/supabase/migrations/20261130093133_scope_attendance_writes_to_the_session.sql",
         "apps/backend/supabase/migrations/20261130102554_attendance_correction_dependencies.sql",
         "apps/backend/supabase/migrations/20261130114922_scoped_lesson_credit_members.sql",
-        "apps/backend/supabase/migrations/20261130141144_page_authorized_entitlement_ledger.sql"
+        "apps/backend/supabase/migrations/20261130141144_page_authorized_entitlement_ledger.sql",
+        "apps/backend/supabase/migrations/20261130150929_remove_duplicate_business_indexes.sql"
       ],
       "operations": [
         "products_list_v1",
@@ -991,8 +995,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "58a2818933aa758bf3ebe6a2e2933f4c80defe04e6c873bd036399a6f6ee79f3",
-        "reason": "Hak geçmişi, yalnız yetkili satışta hareketleri sayfalıyor. Bakiye, ters hareket bağı, önceki belirteç ve sayfa dışındaki değişikliğe ret sınandı."
+        "fingerprint": "9f67f60715ea9fa908d43a0cdb7546f78f8b955b7063fe8102d1ced2786fe200",
+        "reason": "Satış başına tek ders hakkı hesabını mevcut benzersiz indeks koruyor. Hak geçmişi ve bakiye hesabı satışın defterindeki hareketleri kendi biriminde okuyor."
       }
     },
     {
@@ -1105,7 +1109,8 @@
         "apps/backend/supabase/migrations/20261130114253_share_session_and_policy_reads.sql",
         "apps/backend/supabase/migrations/20261130114922_scoped_lesson_credit_members.sql",
         "apps/backend/supabase/migrations/20261130115047_reuse_locked_session_for_offers.sql",
-        "apps/backend/supabase/migrations/20261130141200_page_visible_calendar_and_people.sql"
+        "apps/backend/supabase/migrations/20261130141200_page_visible_calendar_and_people.sql",
+        "apps/backend/supabase/migrations/20261130150929_remove_duplicate_business_indexes.sql"
       ],
       "operations": [
         "lesson_request_create_v1",
@@ -1120,8 +1125,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "efb0a946c70831130c50aa4151e3228992b34ca653ed00a214c0b8b4c7afb03e",
-        "reason": "Öğrencinin ders keşfinde merkez, plan ve sınıf uygunluğu kontrol edildikten sonra yalnız dönen dersin ayrıntıları hazırlanıyor."
+        "fingerprint": "196c7b1cec9e8532b30b35974e2684f4445e6b64209a98d57cf9ac435d816cfb",
+        "reason": "Rezervasyon başına tek ders açığını sağlayan benzersiz indeks korundu. Kredi limiti ile seans ve hesap kilitleri kendi mevcut kurallarını kullanıyor."
       }
     },
     {
@@ -1272,7 +1277,9 @@
         "apps/backend/supabase/migrations/20261130101830_collection_allocation.sql",
         "apps/backend/supabase/migrations/20261130101909_route_collection_record.sql",
         "apps/backend/database/collection-allocation.sql",
-        "apps/backend/supabase/migrations/20261130115343_page_scoped_finance_facts.sql"
+        "apps/backend/supabase/migrations/20261130115343_page_scoped_finance_facts.sql",
+        "apps/backend/supabase/migrations/20261130150024_use_payer_members_collection_allocation.sql",
+        "apps/backend/supabase/migrations/20261130150248_group_scoped_debt_balances.sql"
       ],
       "operations": [
         "finance_get_v1",
@@ -1286,8 +1293,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "1a11c0b59fc818677edfdeed7a171b7ec619d11e1cab5da8a392e489d2242897",
-        "reason": "Ortak satış ve finans testinde hak geçmişinin sayfa maliyeti ayrıca doğrulanıyor. Finans toplamları, merkez ve para birimi sınırları yeniden incelendi."
+        "fingerprint": "7b952cec19b717d64d33f919c0ecbbc607d713ed1b60eecd0ae0e37fdef8ec85",
+        "reason": "Tahsilat ödeme kilidi altında kanonik kişinin üyelerini bir kez seçiyor. Borç ayarlamaları, tahsisler ve iade alacakları organizasyon, merkez ve borca göre ayrı toplanıyor. Dizin ve tekil bakiye aynı kaynağı kullanıyor."
       }
     },
     {
@@ -1943,7 +1950,9 @@
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql",
         "apps/backend/supabase/migrations/20261129114434_event_payment_withdrawal.sql",
-        "apps/backend/supabase/migrations/20261130101830_collection_allocation.sql"
+        "apps/backend/supabase/migrations/20261130101830_collection_allocation.sql",
+        "apps/backend/supabase/migrations/20261130150024_use_payer_members_collection_allocation.sql",
+        "apps/backend/supabase/migrations/20261130150248_group_scoped_debt_balances.sql"
       ],
       "operations": [
         "event_save_v1",
@@ -1966,8 +1975,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "10cbf33986f8a1bf18fbf510af776d66d8f43bbc02e167481171b4befe75b75a",
-        "reason": "Etkinlik borcu tahsilatında kişi, merkez, para birimi, geri çekilme, geç hata ve aynı makbuzun tekrarı korundu."
+        "fingerprint": "49f7344fb49410cce63b8c123a2d5352e51538bdf9eec6b601d2200f362fc9b0",
+        "reason": "Etkinlik borçlarında seçim ve otomatik tahsilat aynı kişi üyeliğine bağlı. Geri çekilmiş hazırlık, para birimi, son tutar ve tekrar makbuzu kuralları yerel kabulde karşılaştırıldı."
       }
     },
     {
@@ -2031,7 +2040,8 @@
         "apps/backend/supabase/migrations/20261124013200_exact_management_readbacks.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql",
-        "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql"
+        "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql",
+        "apps/backend/supabase/migrations/20261130150929_remove_duplicate_business_indexes.sql"
       ],
       "operations": [
         "leads_list_v1",
@@ -2046,8 +2056,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "82a86f8faf85c962d8ef24f1aefb6f6af498f2af5b6a7795d3b90c02f307872a",
-        "reason": "P05 işçi testinde hatanın ilgili işe ve organizasyona ait olduğunu, otomasyonun merkez kapsamı ve tekil etki kontrollerinin hâlâ çalıştığını inceledim."
+        "fingerprint": "b34edee0edd31bd8795c4e27b20bef54324bc0852ef97ca6dbc57703c02a8a68",
+        "reason": "Deneme teklifinin bir kez kullanımı mevcut organizasyon ve teklif benzersiz indeksiyle korunuyor. Aynı anahtardaki ikinci normal indeks kaldırıldı."
       }
     },
     {
@@ -2200,7 +2210,8 @@
         "apps/backend/supabase/migrations/20261125064500_organization_settled_student_sale_erasure.sql",
         "apps/backend/supabase/migrations/20261125213301_hide_erased_organization_from_account_directory.sql",
         "apps/backend/supabase/migrations/20261129101449_record_privacy_stage_progress.sql",
-        "apps/backend/supabase/migrations/20261130102249_scoped_import_erasure_evidence.sql"
+        "apps/backend/supabase/migrations/20261130102249_scoped_import_erasure_evidence.sql",
+        "apps/backend/supabase/migrations/20261130150823_index_erasure_receipts_and_accounts.sql"
       ],
       "operations": [
         "account_delete_preview_v1",
@@ -2225,8 +2236,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "b125f440f936a02c1a5c35bf23422c255e697245539e18ab625b7c35c1b35717",
-        "reason": "Bağlı dosyada saklama emrinin hazırlıkla yarışması iki işlem sırasıyla sınandı. Başka stüdyonun kuyruğu bağımsız kaldı."
+        "fingerprint": "a9b07873379bf376894bec19d2fbf8127ae4fb6384dd25adbce4e9d4e4202f72",
+        "reason": "Hesaba ait etiket, iletişim, önizleme ve olaylar mevcut kimlikleriyle aranıyor. Makbuzdan imha olayına erişim doğrudan işlem anahtarını kullanıyor. Saklama ve geri yükleme testleri geçti."
       }
     },
     {
@@ -2460,7 +2471,9 @@
         "apps/backend/supabase/migrations/20261130012850_shared_session_occupancy_and_attendance.sql",
         "apps/backend/supabase/migrations/20261130093115_reservation_cancellation_and_seat_offers.sql",
         "apps/backend/supabase/migrations/20261130102249_scoped_import_erasure_evidence.sql",
-        "apps/backend/supabase/migrations/20261130115047_reuse_locked_session_for_offers.sql"
+        "apps/backend/supabase/migrations/20261130115047_reuse_locked_session_for_offers.sql",
+        "apps/backend/supabase/migrations/20261130145554_index_invitation_token_and_delivery_job.sql",
+        "apps/backend/supabase/migrations/20261130150823_index_erasure_receipts_and_accounts.sql"
       ],
       "operations": [
         "seat_offer_issue_v1",
@@ -2475,8 +2488,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "35cd1df9ac681fde2e40e3df62aa8ae68a274c3d6708c9c11dc3700e5081d5bb",
-        "reason": "P05 işçisinin geç hata, retry_wait ve eski iş talebinin reddini sınadığını ve ortak denetim tablosuna tetikleyici eklemeden çalıştığını doğruladım."
+        "fingerprint": "5c7820575a281dbfeec8e36adeb377ddddca63f3fc33c75391e6b5edc7f12d06",
+        "reason": "Davet teslimatı iş kimliğiyle, gizlilik kanıtı hesap ve makbuz kimliğiyle seçiliyor. Çalışanlar mevcut iş sahipliği, lease, tekrar teslimat ve saklama denetimlerini kullanıyor."
       }
     }
   ]

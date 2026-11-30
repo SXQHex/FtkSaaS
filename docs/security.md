@@ -1,6 +1,6 @@
 # Güvenlik kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `7c1cf94c03924f67af6e0687a965558c976d25038f29c2f7cf1084c72bb343bc`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `a4fa2c7b8c0dad684cc11e7cf01bb4e8050de8c03ab42b195cf8a3f0a83f6bf4`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 İnsan istemci native Auth ile JWT doğrulanan Edge yolunu, düz merkez listesi ise [istemci protokolündeki](client-integration.md) Data API yolunu kullanır. Canlı oturum/MFA/tenant/rol/plan denetlenir. İstemci erişimi core/private ve service-only RPC dışında kalır. Worker ve public credential transport ayrı yetki yollarıdır. [Teknik sözleşme](contracts/02-FtkSaaS-teknik-sozlesme.md) ve [iş akışları](workflows.md#wf00) normatif ayrıntıyı taşır.
 
@@ -39,7 +39,7 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [center-setup-status.sql](../apps/backend/database/center-setup-status.sql) | `94e4c3e4f92775d96701afa920cc510701c1139a66dbc7f9204fc54aeae70ebc` |
 | [class-duty-management.sql](../apps/backend/database/class-duty-management.sql) | `0324c08549d2fb98a7604a496d6e8b418141870a140c25a3798132368984242a` |
 | [class-student-discovery.sql](../apps/backend/database/class-student-discovery.sql) | `fc923dee522e8a5421954ce1f85682b42e62c12ff17c3f37f36da43b64662b3d` |
-| [collection-allocation.sql](../apps/backend/database/collection-allocation.sql) | `f7d003cbfcca8d4613e744a713df261abad1d9ed6e6e243582e5e5b7fffe8340` |
+| [collection-allocation.sql](../apps/backend/database/collection-allocation.sql) | `55b89279c0f0442f208b17ebfab9822c29855debf87515cafb023f540d31407d` |
 | [commercial-plan-limits.sql](../apps/backend/database/commercial-plan-limits.sql) | `b5dd6eb0f8d30806ff9828b39d084b7344194a02477394e28b3ce2e75fa1ed37` |
 | [content-catalog-api.sql](../apps/backend/database/content-catalog-api.sql) | `5ce209977842d152158a6a8ed855c8b3432dda54ff8929bdc2cfad518f3d96e5` |
 | [content-catalog.sql](../apps/backend/database/content-catalog.sql) | `60cda678c17c0521b6c4ca443126e998f4d242300d68ed96df199b1f1c44c7c6` |
@@ -516,6 +516,8 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [20261130115145_page_authorized_import_jobs.sql](../apps/backend/supabase/migrations/20261130115145_page_authorized_import_jobs.sql) | `31b25bfba6b73c7d2bea44ada68f92dee52ae5af1f40971714b5ba90d26f9c11` |
 | [20261130115343_page_scoped_finance_facts.sql](../apps/backend/supabase/migrations/20261130115343_page_scoped_finance_facts.sql) | `dcc656cb8d055c7491fcdfc1aada37035c3e02a596de42009521f934c8bd30bc` |
 | [20261130141144_page_authorized_entitlement_ledger.sql](../apps/backend/supabase/migrations/20261130141144_page_authorized_entitlement_ledger.sql) | `7620a0e1c45a81cd581ad9203da6205bf7648b375a82ec5e8066a02402838dfd` |
+| [20261130150024_use_payer_members_collection_allocation.sql](../apps/backend/supabase/migrations/20261130150024_use_payer_members_collection_allocation.sql) | `55b89279c0f0442f208b17ebfab9822c29855debf87515cafb023f540d31407d` |
+| [20261130150248_group_scoped_debt_balances.sql](../apps/backend/supabase/migrations/20261130150248_group_scoped_debt_balances.sql) | `284d20d9b1700847f45dc3a3331ab223fb14b6370132d5e737215e1adb85ed66` |
 | [member-profile-lifecycle.sql](../apps/backend/tests/fixtures/member-profile-lifecycle.sql) | `1cac25c1610482b03cb7e594e4c28a61903bd047ae86ff724623c600dbf858d0` |
 | [product-class-management-acceptance.sql](../apps/backend/tests/fixtures/product-class-management-acceptance.sql) | `52141944d8ff08008a71d20be6b69d79e55480fad3e387f4ad377ace15a274d1` |
 | [sale-discount-acceptance.sql](../apps/backend/tests/fixtures/sale-discount-acceptance.sql) | `aa10a2d25d56b1f6dd2d0540f0b4ca93746932b5bed1a14294280190bf0d0d8c` |

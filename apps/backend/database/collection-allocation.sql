@@ -7,6 +7,7 @@ create or replace function private.record_collection(
 declare
  payer uuid := (request->>'person_id')::uuid;
  payer_root uuid;
+ payer_members uuid[];
  payment_currency text := request->>'currency';
  remaining bigint := (request->>'amount_minor')::bigint;
  requested_debts uuid[];
@@ -22,6 +23,7 @@ begin
  payer_root := private.p07_person_root(org,payer);
  -- Aliases pay the same account. Serialize before discovering debts, even for surplus-only payments.
  perform pg_advisory_xact_lock(hashtextextended('collection.'||org||'.'||center||'.'||payer_root||'.'||payment_currency,0));
+ payer_members := private.p07_person_members(org,payer_root);
 
  if request->>'debt_ids' is not null then
   requested_debts := array(select x::uuid from jsonb_array_elements_text(request->'debt_ids') x);
@@ -30,7 +32,7 @@ begin
   end if;
   for debt in
    select d.* from core.debts d where d.org_id=org and d.center_id=center
-    and d.id=any(requested_debts) and private.p07_person_root(org,d.person_id)=payer_root
+    and d.id=any(requested_debts) and d.person_id=any(payer_members)
    order by d.due_at,d.created_at,d.id for update
   loop
    if debt.currency<>payment_currency then perform private.fail('CURRENCY_MISMATCH');end if;
@@ -44,7 +46,7 @@ begin
  else
   open payment_order for
    select d.id from core.debts d where d.org_id=org and d.center_id=center and d.currency=payment_currency
-    and private.p07_person_root(org,d.person_id)=payer_root
+    and d.person_id=any(payer_members)
    order by d.due_at,d.created_at,d.id for update;
  end if;
 
