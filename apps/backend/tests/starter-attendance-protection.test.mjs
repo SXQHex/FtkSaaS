@@ -1,6 +1,7 @@
 import './settings-domain-closure-acceptance.mjs';
 import './settings-behavior-acceptance.mjs';
 import test from 'node:test';
+import {verifyAttendanceCorrectionScope} from './attendance-correction-dependencies-acceptance.mjs';
 import {attendanceLockAcceptance} from './attendance-lock-acceptance.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -244,6 +245,7 @@ test('Starter package ledger, paid daily journey and closure atomicity',async t=
   const correction=await must(owner,'attendance_correct_preview_v1',scope({session_id:ses,corrections:[{reservation_id:rv,result:'no_show'}],reason:'Package result correction'}));
   await mut('attendance_correct_apply_v1',{preview:token(correction)});
   assert.equal((await rows('select state from core.entitlement_allocations where reservation_id=$1',[rv]))[0].state,'released');
+  await verifyAttendanceCorrectionScope({db,org,center,owner,account,person,student,target:p.p,sale,session:ses,reservation:rv,product,makeSession,book,scope,mut,fail,token});
  });
  await t.test('paid daily journey preserves money and rights through self-service races, closure and correction',async()=>{
   const learners=[await linked('daily-one'),await linked('daily-two')];

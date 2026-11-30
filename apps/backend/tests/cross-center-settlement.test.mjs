@@ -189,7 +189,9 @@ test('Cross-center payment, correction, reversal and scope chain',async t=>{
   const q=await get(approved.id),rec=q.record,al=rec.allocations[0];
   const cp={kind:'correction',original_record_id:rec.id,expected_version:rec.version,amount_minor:'40',allocations:[{allocation_id:al.id,expected_version:al.version,amount_minor:'40'}]};
   const before=(await movements()).items.find(x=>x.id===m1.id).open_minor;
+  const lessonPreview=await read('attendance_correct_preview_v1',{session_id:l1.sid,reason:'Correct attendance after settlement',corrections:[{reservation_id:l1.rid,result:'no_show'}]},l1.c);
   const p=await submit(cp);await decide(await get(p.primary_id));
+  await fail('attendance_correct_apply_v1',{preview:{id:lessonPreview.id,token:lessonPreview.token}},'PREVIEW_STALE',l1.c);
   const after=await get(approved.id);assert.equal(after.record.amount_minor,'100');assert.equal(after.record.allocations[0].unreversed_minor,'60');assert.equal(after.record.version,2);
   assert.equal(BigInt((await movements()).items.find(x=>x.id===m1.id).open_minor),BigInt(before)+40n);
   await fail('settlement_request_submit_v1',{from_center_id:A,to_center_id:B,currency:'TRY',proposal:cp,reason:'stale correction'},'PREVIEW_STALE');

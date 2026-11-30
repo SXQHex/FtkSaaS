@@ -130,3 +130,20 @@ test('S10 nonempty public form requirements pass native validation and reject un
   for(const required_fields of [['unknown'],['level','level'],[1],[null]])assert.equal(await valid([{...rule,required_fields}]),false);
  }finally{await db.end();}
 });
+
+test('all migrations leave the active collection rule identical to its canonical definition',async()=>{
+ const db=await connect();
+ const current=async()=>(await db.query(`select pg_get_functiondef(p.oid) definition,p.proacl::text grants,
+  has_function_privilege('anon',p.oid,'execute') anonymous,has_function_privilege('authenticated',p.oid,'execute') authenticated,
+  has_function_privilege('service_role',p.oid,'execute') service from pg_proc p
+  where p.oid='private.record_collection(jsonb,uuid,uuid,uuid,uuid,uuid[],integer)'::regprocedure`)).rows[0];
+ try{
+  await db.query('begin');
+  const installed=await current();
+  assert.equal(installed.anonymous,false);
+  assert.equal(installed.authenticated,false);
+  assert.equal(installed.service,true);
+  await db.query(migrationBody(fs.readFileSync('database/collection-allocation.sql','utf8')));
+  assert.deepEqual(await current(),installed);
+ }finally{await db.query('rollback');await db.end();}
+});
