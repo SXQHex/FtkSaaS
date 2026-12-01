@@ -324,7 +324,8 @@
         "apps/backend/supabase/migrations/20261130194602_move_expiry_to_bounded_worker_maintenance.sql",
         "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql",
         "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql",
-        "apps/backend/supabase/migrations/20261201090556_route_people_reads.sql"
+        "apps/backend/supabase/migrations/20261201090556_route_people_reads.sql",
+        "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -336,8 +337,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "adfc0d1c80c9302fe350d803b71e5e6428a1dcc051a1abc42ab15094606c2aed",
-        "reason": "Kişi ve rol dizini okumaları ortak oturum, organizasyon, merkez, plan ve hata denetiminden sonra alan okuyucularına geçer. Güncel ana dala alınan ekip testinin önceden onaylanmış 21 assertion parmak izi aynı kaynakla korunur."
+        "fingerprint": "f574bb789a15500d5890fdb915b47c2222049c6e6367bb49e4abc171bafb0ecf",
+        "reason": "Kişi ve rol dizini sınırları ve ekip testinin 21 onaylı assertion kaydı korunur. Şema karşılaştırması sahipleri, kalıcılığı, FK doğrulamasını ve görünüm bağımlılıklarını kapsar. Finans ve etkinlik testlerinin kaynak özetleri mevcut CI birimlerine bağlıdır."
       }
     },
     {
@@ -850,7 +851,8 @@
         "apps/backend/supabase/migrations/20261130203048_index_people_and_crm_search_predicates.sql",
         "apps/backend/supabase/migrations/20261130230036_resolve_directory_families_once.sql",
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
-        "apps/backend/supabase/migrations/20261201090556_route_people_reads.sql"
+        "apps/backend/supabase/migrations/20261201090556_route_people_reads.sql",
+        "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql"
       ],
       "operations": [
         "account_access_send_v1",
@@ -869,8 +871,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "9fdd3452967331cdc0dbf2294bffbbf279c938e8155105dcb2885c611145f6ad",
-        "reason": "Kişi listesi ve detayın mevcut görünürlük, filtre, cursor ve üye özeti kuralları kişi okuyucularına taşındı."
+        "fingerprint": "dfb95426604b343efb245f93ba6058d9425fc7fc2cf9a3d3629eff41ac0be143",
+        "reason": "Kişi listesi ve detayın mevcut görünürlük, filtre, cursor ve üye özeti kuralları kişi okuyucularına taşındı. Üye özeti aynı borç projeksiyonunu kullanıyor. Düzeltilmiş borç ve kullanılabilir ders hakkı diğer yerel API okumalarıyla eşleştirildi."
       }
     },
     {
@@ -1020,8 +1022,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "84df9d5678b9ea8d4ab77cf88dd3e828e02d93ab8522f777d392bd3fad074551",
-        "reason": "Satın alma önizlemesine sabitlenen gereksinimler, gösterilen sürüm ve satış kotası dönemlerinin anahtarları incelendi."
+        "fingerprint": "87565ab7c28a5b12b48eadb7a560df0777a49758dab4441dcfaafe992bc186ab",
+        "reason": "Satın alma önizlemesine sabitlenen gereksinimler, gösterilen sürüm ve satış kotası dönemlerinin anahtarları incelendi. Bağlı kabul satışın ardından ödeme düzeltmesini ve aynı satıştaki ders hakkı bakiyesini doğruluyor."
       }
     },
     {
@@ -1158,8 +1160,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "f703cb0cfe77acd19e7473e5e7f700b8f492a8f8b74b8e7363c6cc69d31e5606",
-        "reason": "Rezervasyon geçmişindeki kişi öneki, sıralama ve diğer organizasyonun rezervasyonuna erişim sınırı incelendi."
+        "fingerprint": "38f7a5ad4ce96507e5727468d0c74a7e23c8d4e9c18811b357920056dda7947d",
+        "reason": "Rezervasyon geçmişindeki kişi öneki, sıralama ve diğer organizasyonun rezervasyonuna erişim sınırı incelendi. Kapanmış rezervasyon düzeltmesinden sonra serbest kalan hak aynı satıştan okunuyor."
       }
     },
     {
@@ -1245,8 +1247,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "cb885e55f10d6ab1e700c45fa56c72c8214543fb20e908bc0f9adae50e192d5f",
-        "reason": "Katılım kapanınca kesin rezervasyonun aktif sayıdan tamamlanan sayıya geçişi, düzeltme ve işlem geri alınırken kaynağa eşitlik incelendi."
+        "fingerprint": "748ef36a6ba571d8a3c364dbe2d0ee8d034d5fe479970877c6450ca76accda27",
+        "reason": "Katılım kapanınca kesin rezervasyonun aktif sayıdan tamamlanan sayıya geçişi, düzeltme ve işlem geri alınırken kaynağa eşitlik incelendi. Yoklama düzeltmesinin hak tüketimi ve kazanç yansıması bağlı gerçek akışta doğrulanıyor."
       }
     },
     {
@@ -1319,7 +1321,8 @@
         "apps/backend/supabase/migrations/20261130150248_group_scoped_debt_balances.sql",
         "apps/backend/supabase/migrations/20261130184234_scope_finance_flows_and_carried_balances.sql",
         "apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql",
-        "apps/backend/supabase/migrations/20261130230452_read_scoped_ledger_components_once.sql"
+        "apps/backend/supabase/migrations/20261130230452_read_scoped_ledger_components_once.sql",
+        "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql"
       ],
       "operations": [
         "finance_get_v1",
@@ -1333,8 +1336,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "dbe0ec988456970961674c3e42727ec42805e500d408526040a9fb8db537e025",
-        "reason": "Borç neti, tahsil, iade ve öğrenci alacağının kendi merkez, kişi ve para biriminden aynı hareketlerden okunması incelendi."
+        "fingerprint": "fd6558a7db01a2054311b4dbb17672a9aa82ba0370e23e7dd09c519356686161",
+        "reason": "Borç neti, tahsil, iade ve öğrenci alacağının kendi merkez, kişi ve para biriminden aynı hareketlerden okunması incelendi. Kasa hareketi ve kök tahsilat raporu aynı işaret kuralına geçer. Ortak borç projeksiyonuna geçen üye özeti kasa ve raporla aynı senaryoda doğrulanıyor."
       }
     },
     {
@@ -1455,8 +1458,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "8168141cafc824b66da629c7d62fd340149c093486cd1aa4bd9e7448bd268307",
-        "reason": "Kamu başvurusunun yayımlanmış form ve onay kaynağını aynı organizasyona ve form kimliğine bağladığını inceledim."
+        "fingerprint": "6ff8bc79a4af4624ab29df77c5b225da8d5da7cde0d8d1aa6abfd954f0472d10",
+        "reason": "Kamu başvurusunun yayımlanmış form ve onay kaynağını aynı organizasyona ve form kimliğine bağladığını inceledim. İçe aktarmayla oluşan aynı kişi, satış ve tahsilat düzeltmesinden sonra da rapor ve kişi okumalarında doğrulanıyor."
       }
     },
     {
@@ -1542,7 +1545,8 @@
         "apps/backend/supabase/migrations/20261130230835_group_reports_by_business_day.sql",
         "apps/backend/supabase/migrations/20261201000551_build_bounded_csv_once.sql",
         "apps/backend/supabase/migrations/20261201000930_compress_new_report_and_media_payloads.sql",
-        "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql"
+        "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql",
+        "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql"
       ],
       "operations": [
         "report_get_v1",
@@ -1556,8 +1560,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "cbc460afd782739a2b9d6e43d82876aaa4f7ca80a13f11c5ccb724e7d48630fb",
-        "reason": "CSV hücrelerinin sırası, Türkçe karakterlerin bayt sınırı, seçilebilir sütunlar, dosya yayın işlemi ve eski indirme yolu incelendi."
+        "fingerprint": "8bd732bdaf90000cfbab051a61dec7b58a8e7c7d7a20eaec3381b8e9831db090",
+        "reason": "CSV hücrelerinin sırası, Türkçe karakterlerin bayt sınırı, seçilebilir sütunlar, dosya yayın işlemi ve eski indirme yolu incelendi. Tahsilat ve hakedişte filtreli rapor satırları ile gerçek CSV içeriği ortak kabulde karşılaştırılıyor."
       }
     },
     {
@@ -1655,8 +1659,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "76304fb43c0754cb2b19e360a85fb2f6763305fd19d7512ee354f3e805d5c120",
-        "reason": "İmzalı belgeyi saklayan satın alma önizlemeleri ile gelen kutusunda alıcı ve bildirim tercihinin kapsayıcı indeksleri incelendi."
+        "fingerprint": "f13ff1882d42f38b6d50bcd0b6dee73a1d65764e399d982484b1ef4f9e7eeaf2",
+        "reason": "İmzalı belgeyi saklayan satın alma önizlemeleri ile gelen kutusunda alıcı ve bildirim tercihinin kapsayıcı indeksleri incelendi. Belgeyle başlayan bağlı akışta finans mutabakatı eklendi. Mevcut belge ve bildirim beklentileri korunuyor."
       }
     },
     {
@@ -1962,8 +1966,8 @@
         "instructor_finance_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "ebdbbac9a18e770cfc08fea9179a108d61eb13c977baeea482fb650bb2bebe3b",
-        "reason": "Ortak belge kabul testindeki satın alma sürümü sorgusu ve bağımsız anlaşma kabulü ile değişmez imza içeriği incelendi."
+        "fingerprint": "ddc446f6d83018bd306677c817cf31289b139fb5a657ec442ed753408d0a82f1",
+        "reason": "Ortak belge kabul testindeki satın alma sürümü sorgusu ve bağımsız anlaşma kabulü ile değişmez imza içeriği incelendi. Düzeltilmiş hakediş tutarı native listede ve rapor/CSV satırında doğrulanıyor."
       }
     },
     {
@@ -2055,8 +2059,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "beafdeaa9f60c5093d917b87ad0c1ccb837ff9d4f3064ecb134f393a20791ff8",
-        "reason": "Etkinlik ve merkez yabancı anahtarlarının kayıt kişisini içeren benzersiz indeksten bulunması incelendi."
+        "fingerprint": "9f083e3bd6766f18f06995dab19f19d23c3bf11f76cd63d3083b1078deeae053",
+        "reason": "Etkinlik ve merkez yabancı anahtarlarının kayıt kişisini içeren benzersiz indeksten bulunması incelendi. Sentetik paketin geçerliliği etkinlik ve test tarihini kapsar. Q-E03 testindeki kilit sırası ve hak iadesi beklentileri korunur."
       }
     },
     {
@@ -2141,8 +2145,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "b0aa532fa7bb29d622539eda0c6c7c4bea5777ebbce3aa067e2816ddd61d8f39",
-        "reason": "Açık ve kapanmış adayın aşama ve etiketlerini, denetim geçmişini, merkez yetkisini ve arama alanlarını inceledim."
+        "fingerprint": "0805b5ae10b3b462f3eff99305d2cb9b0f5a058b2da0afd997a0d53eb225c005",
+        "reason": "Açık ve kapanmış adayın aşama ve etiketlerini, denetim geçmişini, merkez yetkisini ve arama alanlarını inceledim. Bağlı CRM uygulamasından çıkan kanonik öğrenci finans ve hak mutabakatında korunuyor."
       }
     },
     {
@@ -2415,8 +2419,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "a7be213bcc76309d84515e05a6d7cb5c36ab7ffb63403ce35acfedac5e5e0f4a",
-        "reason": "Aktif kesin rezervasyonlar ve süreli yer ile deneme teklifleri ortak karar anında toplam ve kategori kapasitesiyle karşılaştırıldı."
+        "fingerprint": "a4aac2d0213784528ee78b4670d46b59ec2c8860256ab9a2832e2c92752c8f77",
+        "reason": "Aktif kesin rezervasyonlar ve süreli yer ile deneme teklifleri ortak karar anında toplam ve kategori kapasitesiyle karşılaştırıldı. Bağlı akış, yoklama düzeltmesi sonrası bekleyen hak ayırma kaydı kalmadığını doğruluyor."
       }
     },
     {
@@ -2597,8 +2601,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "90ecc7071603ffddcaea8a27923b345ed48498f89c5684d9254287d0922fed0b",
-        "reason": "Güncel O10 pilotu Supabase Auth ve backend hesabını doğruladıktan sonra izole hedefte on aktörle on işlemi ölçer. Sağlayıcı sürelerinden işlem başına p95 hesaplanır, P06 rapor ve import sonuçları ayrı mutabakatla doğrulanır. Mevcut worker ve API yetkileri korunur."
+        "fingerprint": "9f87c3558f998aa082891d43ec0f2a9d11c518fa8c5dd7832fb5a27a33d0df9a",
+        "reason": "Güncel O10 pilotu Supabase Auth ve backend hesabını doğruladıktan sonra izole hedefte on aktörle on işlemi ölçer. Sağlayıcı sürelerinden işlem başına p95 hesaplanır, P06 rapor ve import sonuçları ayrı mutabakatla doğrulanır. Mevcut worker ve API yetkileri korunur. Bağlı uygulama testi, gerçek P06 işçisiyle iki rapor CSV’sini üretip okunan finans ve hakediş satırlarına bağlıyor."
       }
     }
   ]

@@ -38,6 +38,37 @@ test('documentation captures the same schema across search paths and detects ind
  }finally{await db.query('rollback');await db.end();}
 });
 
+test('schema comparison exposes view sources, ownership and foreign key validation',async()=>{
+ const db=await connect();
+ try{
+  await db.query('begin');
+  await db.query(`create table private.catalog_source_probe(id uuid primary key);
+   create table private.catalog_child_probe(parent_id uuid not null);
+   alter table private.catalog_child_probe add constraint catalog_parent_fk
+    foreign key (parent_id) references private.catalog_source_probe(id) not valid;
+   create view private.catalog_view_probe with (security_invoker=true) as
+    select p.id from private.catalog_source_probe p join private.catalog_child_probe c on c.parent_id=p.id`);
+  const relation=(catalog,name)=>catalog.relations.find(r=>r.schema==='private'&&r.name===name);
+  const before=await readLocalCatalog(db);
+  assert.deepEqual(relation(before,'catalog_view_probe').view_sources,[
+   {schema:'private',name:'catalog_child_probe'},{schema:'private',name:'catalog_source_probe'},
+  ]);
+  assert.equal(relation(before,'catalog_child_probe').constraints.find(c=>c.name==='catalog_parent_fk').validated,false);
+  assert.equal(relation(before,'catalog_child_probe').persistence,'p');
+  assert.equal(relation(before,'catalog_view_probe').owner,(await db.query('select current_user as role')).rows[0].role);
+
+  await db.query('alter table private.catalog_child_probe validate constraint catalog_parent_fk');
+  const validated=await readLocalCatalog(db);
+  assert.equal(relation(validated,'catalog_child_probe').constraints.find(c=>c.name==='catalog_parent_fk').validated,true);
+  assert.notEqual(structure(validated),structure(before));
+
+  await db.query('grant create on schema private to service_role; alter view private.catalog_view_probe owner to service_role');
+  const reassigned=await readLocalCatalog(db);
+  assert.equal(relation(reassigned,'catalog_view_probe').owner,'service_role');
+  assert.notEqual(structure(reassigned),structure(validated));
+ }finally{await db.query('rollback');await db.end();}
+});
+
 test('erasure prefix filter agrees with the full UUID search in keys, values and embedded text',async()=>{
  const db=await connect();
  const a='11111111-abcd-7000-8000-000000000001',b='11111111-abcd-7000-8000-000000000002';

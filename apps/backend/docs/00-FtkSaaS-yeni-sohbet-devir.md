@@ -10,6 +10,23 @@ PR #510, kişi liste ve detay okumalarını ortak yönlendiriciden özel işlevl
 
 Rol dizini listeleme ve izinli kişi adı eklemeyi ortak yönlendiriciden kendi okuyucusuna alır. 341 migration ile oluşturulmuş veriye 342. migration uygulandı. Aynı native oturumlarla sahibi, merkez yöneticisini, personeli ve dış kullanıcıyı kapsayan 33 çağrıda gövde ya da hata kodu eşleşti. Önceden verilmiş cursor aynı sayfayı döndürdü. Yeni işlevin doğrudan çalıştırma izni servis rolünde kaldı. [SQL kaynağı](../supabase/migrations/20261201100521_route_role_directory_read.sql).
 
+PR #511 ana dal `850a44b1ecbf174e8096ed8e44d7dcad0ef25c8c` ile teslim edildi. 342. migration `20261201100521` development veritabanının son kaydı olarak geri okundu. [Aday CI](https://github.com/SXQHex/FtkSaaS/actions/runs/46629346827) · [Ana dal kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46630608494) · [Development dağıtımı](https://github.com/SXQHex/FtkSaaS/actions/runs/46630693105).
+
+<a id="finans-hak-yasam-dongusu"></a>
+## Finans ve ders hakkı mutabakatı, yaşam döngüsü
+
+Kişi özeti, finans dizini ve raporlar kalan borcu aynı hareketlerden okur. Kasa ve rapor tahsilat düzeltmelerinde aynı işaret kuralını kullanır. Kasa düzeltmeyi kendi hareket tarihinde, rapor bağlı kök tahsilatın aralığında gösterir. Aynı sentetik öğrencide 1.000 kuruş tahsilat 75 kuruş düşürüldü. Kişi finansı, kasa ve rapor 75 kuruş kalan borçta uzlaştı. Kasa ve rapor net 925 kuruşu, tahsilat CSV’si aynı satırları verdi. Yoklama düzeltmesinde ayırma kalktı ve dört kullanılabilir hak hem paket hem kişi özetinde göründü. Düzeltilmiş 100 kuruş hakediş native listeye, rapora ve CSV’ye yansıdı. [SQL kaynağı](../supabase/migrations/20261201105640_share_finance_read_calculations.sql) · [Bağlı kabul testi](../tests/pro-lifecycle-earnings-acceptance.mjs).
+
+İşlem durumu, worker, bildirim, denetim, belge ve hold için [kaynak ve tüketici eşlemesi](remote-backend-setup.md#yasam-dongusu-kaynaklari) kaydedildi. Katalog karşılaştırması artık tablo ve fonksiyon sahiplerini, FK doğrulamasını ve görünüm bağımlılıklarını çıkarır. PostgreSQL kabulü, değişen bir sahip ile doğrulanan FK’nin katalog farkı verdiğini gösterdi. [Veritabanı testi](../tests/database.test.mjs).
+
+Sentetik verinin PostgreSQL arşivi uygulamaya bağlı olmayan ayrı bir deneme veritabanına açıldı. Seçilen 19 yaşam döngüsü tablosundaki 3.142 satırın içerik özetleri, 11 CSV’nin bayt özeti, 247 uygulama ilişkisi, 1.196 işlev ve 595 doğrulanmış yabancı anahtar eşleşti. Uygulama sahipleri, RLS ve izinler ayrı karşılaştırmada eşleşti. Yönetilen sağlayıcı rolleri ve scheduler kendi kurtarma kabulünde izlenir. [Kurtarma sınırı](remote-backend-setup.md#managed-restore-prosedürünün-sınırı).
+
+Yerel veritabanı, finans raporu, Pro ve Business ders akışı, saklama, bildirim ve P07 testlerinde 74 senaryo geçti. [Finans ve rapor](../tests/report-finance-tracking-acceptance.mjs) · [Saklama](../tests/export-retention-acceptance.mjs) · [P07](../tests/p07-lifecycle-acceptance.mjs).
+
+343. migration, 342 migration’lı dolu veritabanına uygulandı. Aynı öğrencinin düzeltilmiş tahsilatı, açık borcu, ders hakkı, üye özeti, merkez toplamları ve işlem makbuzu sayısı yükseltmenin iki yanında eşleşti. Uygulama kataloğu ve erişim izinleri ayrıca 343 migration’lı temiz kurulumla eşleşti. [İleri yönlü migration](../supabase/migrations/20261201105640_share_finance_read_calculations.sql).
+
+PR #512’nin ilk `api-9` koşusunda Q-E03 testinin ileri tarihli etkinliği 1 Ocak 2027’de biten sentetik paketin dışına çıktı. Native kayıt `ENTITLEMENT_UNAVAILABLE` döndürdüğü için iptal adımına geçilemedi. Aynı hata yerelde yeniden üretildi. Paket artık merkezin saat diliminde hem etkinliği hem test anını kapsıyor. Kilitte bekleme, kilit sonrası iptal anı ve tek hak iadesi dahil 55 etkinlik iptali testi yerelde geçti. [Başarısız CI işi](https://github.com/SXQHex/FtkSaaS/actions/runs/46634633481/job/142598148524) · [Test kaynağı](../tests/event-cancellation.test.mjs).
+
 <a id="is-kurallarinin-sadelestirilmesi"></a>
 ## İş kurallarının sadeleştirilmesi
 

@@ -186,15 +186,15 @@
     },
     {
       "path": "apps/backend/tests/event-cancellation.test.mjs",
-      "sha256": "79a5add73a3cc687fb689e8bbc76d8b2b367b6c0e213fb60f85c906a81770d82",
+      "sha256": "dd3f16c3d144e8acd3c5430a60b02fd7c0d8d6a2c1f6477e7651d19133675bfa",
       "shared": [
         [
           1,
-          126
+          132
         ],
         [
-          475,
-          476
+          481,
+          482
         ]
       ],
       "parts": [
@@ -202,12 +202,12 @@
           "id": "event-cancellation-center-money",
           "ranges": [
             [
-              127,
-              139
+              133,
+              145
             ],
             [
-              477,
-              477
+              483,
+              483
             ]
           ]
         },
@@ -215,12 +215,12 @@
           "id": "event-cancellation-participant-money",
           "ranges": [
             [
-              140,
-              152
+              146,
+              158
             ],
             [
-              478,
-              478
+              484,
+              484
             ]
           ]
         },
@@ -228,12 +228,12 @@
           "id": "event-cancellation-package",
           "ranges": [
             [
-              153,
-              181
+              159,
+              187
             ],
             [
-              479,
-              479
+              485,
+              485
             ]
           ]
         },
@@ -241,12 +241,12 @@
           "id": "event-cancellation-planned-time",
           "ranges": [
             [
-              182,
-              286
+              188,
+              292
             ],
             [
-              480,
-              480
+              486,
+              486
             ]
           ]
         },
@@ -254,12 +254,12 @@
           "id": "event-cancellation-actual-start",
           "ranges": [
             [
-              287,
-              373
+              293,
+              379
             ],
             [
-              481,
-              481
+              487,
+              487
             ]
           ]
         },
@@ -267,12 +267,12 @@
           "id": "event-cancellation-settlement-races",
           "ranges": [
             [
-              374,
-              474
+              380,
+              480
             ],
             [
-              482,
-              482
+              488,
+              488
             ]
           ]
         }
@@ -484,7 +484,7 @@
         {
           "line": 1,
           "path": "apps/backend/tests/pro-lifecycle-earnings-acceptance.mjs",
-          "sha256": "82994340054ff7132bf58c910ac5631eb54abdf47e2ec3cf98635b2ec08483bd"
+          "sha256": "985de3f7ba7f6843a8125ecf01d2c7d9217cb46a017c1767fbd7389d3648dc25"
         }
       ],
       "estimated_seconds": 780.97

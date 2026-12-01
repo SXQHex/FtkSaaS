@@ -62,9 +62,15 @@ async function cancellationFixture(t){
  async function packageRegistration(mode,{before='release',after='consume',manualPaid=null,timed=false,prior=false}={}){
   if(!product)product=(await mutate('product_publish_v1',{terms:{name:'Q-E02 shared credit',kind:'credits',booking_mode:'flexible',credits:1,price_minor:'1000',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson','event']}]}})).primary_id;
   const selectedProduct=timed?(await mutate('product_publish_v1',{terms:{name:'Q-E02 weekly',kind:'timed',booking_mode:'flexible',credits:null,quota:{period:'week',limit:1},price_minor:'1000',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson','event']}]}})).primary_id:product;
-  const p=await person(),pv=await must(owner,'sale_preview_v1',scoped({person_id:p,product_version_id:selectedProduct,start_date:'2026-01-01',end_date:'2027-01-01'}));
+  const interval=mode==='reserved'&&!prior?future():past();
+  const packageDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'});
+  const now=Date.now(),day=86400000;
+  const start_date=packageDate.format(new Date(Math.min(now,Date.parse(interval.starts_at))-day));
+  const end_date=packageDate.format(new Date(Math.max(now,Date.parse(interval.ends_at))+day));
+  const p=await person();
+  const pv=await must(owner,'sale_preview_v1',scoped({person_id:p,product_version_id:selectedProduct,start_date,end_date}));
   const sale=(await mutate('sale_apply_v1',{preview:{id:pv.id,token:pv.token}})).primary_id;
-  const e=await event({interval:mode==='reserved'&&!prior?future():past(),
+  const e=await event({interval,
    terms:{...terms,fee_minor:'1000',full_payment_required:false,allowed_product_version_ids:[selectedProduct],cancellation:{before_cutoff:before,after_cutoff:after,no_show:'consume'}}});
   const r=(await mutate('event_register_v1',{event_id:e,person_id:p,sale_id:sale})).primary_id;
   let manual=null;
