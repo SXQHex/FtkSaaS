@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
+import type { WithoutRequestId } from "../../lib/backend";
 import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
 import type {
   ProductView,
@@ -17,7 +18,7 @@ export interface SaleReview {
   scope: ClientScope;
   personId: string;
   product: ProductView;
-  request: Omit<RequestSalePreview, "request_id">;
+  request: WithoutRequestId<RequestSalePreview>;
   preview: SalePreview;
   purchase: { id: string; expiresAt: string };
   collectAfterSale: boolean;
@@ -55,7 +56,7 @@ export async function previewSale(
   const T = await getTemporal();
   T.PlainDate.from(value.startDate);
   T.PlainDate.from(value.endDate);
-  const request: Omit<RequestSalePreview, "request_id"> = {
+  const initialRequest = {
     client_api_version: 1,
     org_id: scope.orgId,
     center_id: scope.centerId,
@@ -64,7 +65,7 @@ export async function previewSale(
     start_date: value.startDate,
     end_date: value.endDate,
     ...(value.netMinor === "" ? {} : { net_minor: value.netMinor }),
-  };
+  } satisfies WithoutRequestId<RequestSalePreview>;
   const samePurchase =
     previous &&
     previous.scope.accountId === scope.accountId &&
@@ -72,8 +73,10 @@ export async function previewSale(
     previous.scope.centerId === scope.centerId &&
     Date.parse(previous.purchase.expiresAt) > Date.now() &&
     JSON.stringify({ ...previous.request, document_purchase_id: undefined }) ===
-      JSON.stringify(request);
-  if (samePurchase) request.document_purchase_id = previous.purchase.id;
+      JSON.stringify(initialRequest);
+  const request = samePurchase
+    ? { ...initialRequest, document_purchase_id: previous.purchase.id }
+    : initialRequest;
   const backend = await scopedBackend(scope),
     preview = await backend.call("sale_preview_v1", { ...request, request_id: uuidv7() });
   z.uuid().parse(preview.id);

@@ -76,6 +76,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-075 | Backend, kullanıcı kararı | Frontend | [Ekip davetinde aynı kişi kimliğine önceden rol atama](#xreq-075-ekip-davetinde-rol-atama) | Ekip sayfası mevcut davet ve rol komutlarını sırayla kullanır. | Backend teslimi kapalı · Frontend kabulü açık | [Backend kabulü](../apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md#xreq-075-backend-kabulu) · [WF04](workflows.md#wf04) |
 | XREQ-077 | Frontend · Ekip izin matrisi | Backend | [Ekip izinlerinin sayfalı okuması](#xreq-077) · [WF02](workflows.md#wf02) | Seçili merkezdeki yetkili kişilerin izin özetleri bir sayfa isteğinde okunur. | Backend adayı hazır · teslim doğrulaması bekleniyor | [Backend adayı](../apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md#xreq-077-backend-adayi) · [Frontend kabulü](../apps/web/docs/remaining-work.md) |
 | XREQ-078 | Backend | Frontend | [İzin, yoklama, satış ve etkinlik komutlarının istemci tipleri](#xreq-078) | Web ve UI tip kontrolü, yayımlanan istek tipleriyle geçer. | Frontend uyarlaması açık | [PR #492 uyumluluk koşusu](https://github.com/SXQHex/FtkSaaS/actions/runs/46270135666/job/141369033802) |
+| XREQ-079 | Frontend · Ekip Personel rolü | Backend | [Rol kaldırma önizlemesi ve açık iş devri](#xreq-079) · [WF02](workflows.md#wf02) | Personel rolü kaldırılmadan önce yetki kaybı ve etkilenen işler gösterilir. Gereken devir kararıyla rol kaldırma uygulanır. | Backend teslimi doğrulandı · frontend kabulü açık | [Backend teslimi](https://github.com/SXQHex/FtkSaaS/pull/485) · [Frontend kabulü](../apps/web/docs/remaining-work.md) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1132,7 +1133,7 @@ Ekip daveti sayfası aynı kişi ve merkez için mevcut davet ile rol atama komu
 
 **Backend teslimi.** Rol ataması isteğe bağlıdır. Önceden rol atanmadan davet kabul edilebilir. Hesabı bağlı kişiye mevcut komutlarla doğrudan rol atanabilir. [Kaynak, native CI ve development kanıtı](../apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md#xreq-075-backend-kabulu).
 
-**Frontend kapsamı.** Ekip ekranı daveti oluşturur ve seçilen rollerin atamasını yapar. Ekip listesi kayıtlı rollerden beslenir.
+**Frontend değerlendirmesi.** Ekip daveti oluşturur ve aynı kişiye seçilen rolleri kaydeder. Kabulden önceki rol atamaları native davet kaydına bağlıdır. Kullanılan `roles_list_v1` ekip okuyucusu bu atamaları davet kabulünden sonra gösterir. Davet kabulünü beklemeden kayıtlı rolü yeni oturumdan okuyabilmek için kişi ve merkez kapsamlı native okuma desteği gerekir. Ekip yüzeyinden davet durumu takibi yapılmaz. [Frontend kabulü](../apps/web/docs/remaining-work.md).
 
 ## XREQ-077
 
@@ -1145,3 +1146,11 @@ Ekip daveti sayfası aynı kişi ve merkez için mevcut davet ile rol atama komu
 ## XREQ-078
 
 Web istemcisi komutu hazırlayıp `request_id` eklerken seçilen istek biçiminin zorunlu alanlarını korumalı. Dört çağrı etkileniyor. `permission_set_v1` tek izin veya `grants` listesi, `attendance_mark_v1` tek rezervasyon veya aynı seansın `entries` listesi alır. `sale_preview_v1` ilk satış girdilerini veya belge kabulünden sonra özgün `document_purchase_id` değerini alır. `event_registration_cancel_v1` kesin kayıt veya ödeme hazırlığı kimliğinden birini alır. Ekip izinlerinin test verisi de tekli ve toplu biçimleri ayırt etmeli. [Yetki](workflows.md#wf02) · [Yoklama](workflows.md#wf07) · [Satış](workflows.md#wf05) · [Etkinlik](workflows.md#wf15)
+
+**Frontend değerlendirmesi.** [PR #479](https://github.com/SXQHex/FtkSaaS/pull/479) hazırlanan isteğin seçili biçimini `request_id` eklenene kadar korur. Ekip fixture’ı iki izin biçimini de işler. [Frontend kabulü](../apps/web/docs/remaining-work.md#xreq-078-istemci-uyumu) açık.
+
+## XREQ-079
+
+**Frontend talebi · Personel rolü kaldırma önizlemesi.** Ayarlar → Ekip, seçili merkezde Personel rolü kaldırılmadan önce kaybedilecek yetkileri, açık işleri ve gerekirse devir seçimini gösterebilmeli. `role_revoke_v1` aktif Personel atamasını kaldırabilir. Personel önizlemesi ve devir için [WF02’deki](workflows.md#wf02) aynı merkez sözleşmesi kullanılır. [Referans](../apps/web/design-reference/index.html) · [WF02](workflows.md#wf02).
+
+**Kabul.** Yetkili önizleme seçili merkezin gerçek Personel atamasını ve sürümünü kullanır. Diğer aktif roller hesaba katılarak kaybedilecek etkin yetkiler, kaldırmadan etkilenen açık işler ve gerekiyorsa uygun devir alıcıları döner. Yetki kaybı veya açık iş bulunmayan durumlar açıkça ayırt edilir. Gerekli devir ile rol kaldırma tutarlı biçimde uygulanır. Uygulama güncel atama, iş, alıcı ve yetki durumunu yeniden denetler. Değişen önizleme, uygunsuz alıcı veya başka merkez ve organizasyon kapsamı reddedilir. Başarı sonrası ilgili rol ve iş kaynakları yeniden okunabilir. Güncel istek ve yanıt biçiminin sahibi [WF02](workflows.md#wf02) ve makine sözleşmesidir. [Frontend kabulü](../apps/web/docs/remaining-work.md).

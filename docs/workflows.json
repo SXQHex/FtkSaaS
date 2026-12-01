@@ -336,8 +336,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "d66edcda2df999aeb6a7a8374758559aa33053347419c6e00a48cb40955e7951",
-        "reason": "Ortak yönlendiricinin rol listesi dalı ayrıldı. Oturum, organizasyon, merkez, plan ve hata zarfı geçitte korunur."
+        "fingerprint": "adfc0d1c80c9302fe350d803b71e5e6428a1dcc051a1abc42ab15094606c2aed",
+        "reason": "Kişi ve rol dizini okumaları ortak oturum, organizasyon, merkez, plan ve hata denetiminden sonra alan okuyucularına geçer. Güncel ana dala alınan ekip testinin önceden onaylanmış 21 assertion parmak izi aynı kaynakla korunur."
       }
     },
     {

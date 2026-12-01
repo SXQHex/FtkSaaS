@@ -1,3 +1,4 @@
+import { PanelOutlet } from "./panel-outlet";
 import {
   Dialog,
   I18nProvider,
@@ -14,7 +15,7 @@ import { useAuthSession } from "../features/auth/use-auth-session";
 import { calendarSessionReturn } from "../features/auth/calendar-session-return";
 import { PrivateSessionRevision } from "../features/auth/private-session-revision";
 import { observeQueryAccessFailures } from "../features/auth/query-access-recovery";
-import { RoutePendingPage } from "../features/states/route-state-pages";
+import { PanelPending, RoutePendingPage } from "../features/states/route-state-pages";
 import { StateView } from "../features/states/state-view";
 import { NetworkNotice } from "../features/states/network-notice";
 
@@ -77,6 +78,7 @@ export function RootLayout() {
     isDevelopment && new URLSearchParams(window.location.search).has("__form_example");
   const showStates =
     isDevelopment && new URLSearchParams(window.location.search).has("__states_example");
+  const routePending = unscopedRoute ? <RoutePendingPage /> : <PanelPending />;
   return (
     <I18nProvider locale={i18n.resolvedLanguage ?? i18n.language}>
       <AriaRouterProvider
@@ -94,16 +96,16 @@ export function RootLayout() {
         >
           <UNSAFE_PortalProvider getContainer={() => portalContainer}>
             {portalContainer && (
-              <Suspense fallback={<RoutePendingPage />}>
-                {privateAuthPending && !preserveCommandTree ? (
-                  <RoutePendingPage />
-                ) : showStates ? (
+              <Suspense fallback={privatePresentationHidden ? null : routePending}>
+                {privateAuthPending && !preserveCommandTree ? null : showStates ? (
                   <StateGallery />
                 ) : showExample ? (
                   <FormPreview />
                 ) : (
                   <PrivateSessionRevision value={sessionRevision}>
-                    <Outlet />
+                    <PanelOutlet>
+                      <Outlet />
+                    </PanelOutlet>
                   </PrivateSessionRevision>
                 )}
               </Suspense>

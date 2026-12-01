@@ -12,6 +12,8 @@ export async function mockFinanceDirectory(
   page: Page,
   options: { denied?: boolean; malformed?: boolean; creditDenied?: boolean } = {},
 ) {
+  const asOf = "2026-11-16T10:00:00Z";
+  await page.clock.setFixedTime(new Date(asOf));
   const studio = await mockStudio(page),
     requests: RequestFinanceDirectoryGet[] = [],
     personalReads: RequestFinanceGet[] = [];
@@ -136,7 +138,7 @@ export async function mockFinanceDirectory(
           req.view === "movements" && !req.page.cursor && !req.query && !req.kind && !req.method
             ? "native-next"
             : null,
-        as_of: "2026-11-16T10:00:00Z",
+        as_of: asOf,
         totals,
       };
       return send(data);
@@ -157,7 +159,7 @@ export async function mockFinanceDirectory(
             version: 2,
           },
         ],
-        movements: { items: [], next_cursor: null, as_of: "2026-11-16T10:00:00Z" },
+        movements: { items: [], next_cursor: null, as_of: asOf },
       });
     }
     if (op === "management_state_get_v1" && req.operation === "collection_record_v1") return deny();

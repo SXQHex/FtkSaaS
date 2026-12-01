@@ -83,8 +83,7 @@ export async function checkLockedWorkspaceScope(page: Page, checkSwitcher: () =>
 export async function openWorkspaceSearch(page: Page) {
   const search = page.getByRole("button", { name: "Ara… Ctrl K", exact: true });
   await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
-  if (hasTouchInput(page) || (await search.isVisible())) await activate(search);
-  else await page.keyboard.press("Control+k");
+  await activate(search);
 }
 const id = "019a7b00-0000-7000-8000-000000000001";
 const accountId = "019a7b00-0000-7000-8000-000000000002";
