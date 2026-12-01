@@ -91,3 +91,7 @@
   --now: oklch(0.704 0.191 22.216);
   color-scheme: dark;
 }
+
+:root[data-contrast="high"] { --border: oklch(0.5 0 0); --input: oklch(0.5 0 0); --muted-foreground: oklch(0.32 0 0); }
+@media (prefers-color-scheme: dark) { :root[data-contrast="high"]:not([data-theme="light"]) { --border: oklch(0.75 0 0); --input: oklch(0.75 0 0); --muted-foreground: oklch(0.86 0 0); } }
+:root[data-contrast="high"][data-theme="dark"] { --border: oklch(0.75 0 0); --input: oklch(0.75 0 0); --muted-foreground: oklch(0.86 0 0); }
