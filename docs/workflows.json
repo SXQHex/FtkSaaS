@@ -335,8 +335,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "1a9210975b402d53a8ba85ad0752a474274960129ad3c8f417173cbad18cc3ad",
-        "reason": "İlk yazım, eşzamanlı tekrar, farklı gövde, süresi dolmuş yanıt ve eski anahtar ile durum okuması incelendi."
+        "fingerprint": "efcb863a19f9446328135f904e6e0bbcc70e5124813dafbe396ca7f02d2168f7",
+        "reason": "İlk yazım, eşzamanlı tekrar, farklı gövde, süresi dolmuş yanıt ve eski anahtar ile durum okuması incelendi. Süresi dolan 287 kalite istisnası kaldırıldı ve kalan kayıtların içeriği ve sırası doğrulandı."
       }
     },
     {

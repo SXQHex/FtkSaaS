@@ -56,7 +56,9 @@ On organizasyonun her birinde 500 aktif öğrenci ve bir gerçek kullanıcı otu
 
 Temiz kurulumda 48 veritabanı ve 98 iş akışı testi geçti. Veritabanı denetimindeki iki uyarı önceki ana dalla aynı merkez okuma politikası ve ops_run fonksiyonu için geldi.
 
-Sözleşme, yönetişim ve geri yükleme paketinde 490 test, kalite aracının kendi paketinde 10 test geçti. CI araçlarında 149/150 geçti. Linux süreç belleği ölçümünü bekleyen gözlemci aynı ana dal sürümünde macOS üzerinde de başarısız oldu. Ortak kalite kontrolü 30 Kasım’da süresi dolan 287 istisna nedeniyle ana dalda ve adayda durdu. Bu dilimdeki değişiklikler üzerinde ham denetim sıfır bulgu verdi. İstisna listesi için ayrı onay bekleniyor. Aday CI, ana dal ve backend development kabulü bekleniyor.
+Sözleşme, yönetişim ve geri yükleme paketinde 490 test geçti. CI araçlarında 149/150 geçti. Linux süreç belleği ölçümünü bekleyen gözlemci aynı ana dal sürümünde macOS üzerinde de başarısız oldu.
+
+[PR #509’un ilk koşusunda](https://github.com/SXQHex/FtkSaaS/actions/runs/46547332989) çekirdek kontrolleri ve 12 API grubunun tamamı geçti. Kalite kontrolü 30 Kasım’da süresi dolan 287 istisnada durdu. Bu kayıtlar kullanıcı onayıyla kaldırıldı. Kalan 301 kayıt özgün içerik ve sırasıyla doğrulandı. Güncellenen PR farkında kalite denetimi sıfır bulgu verdi ve aracın 10 testi geçti. Yeni sürümün aday CI, ana dal ve backend development kabulü bekleniyor. Web uyumluluk işindeki beş tip hatası [XREQ-078](../../../docs/requests.md#xreq-078) kaydında izleniyor. [İlk kalite sonucu](https://github.com/SXQHex/FtkSaaS/actions/runs/46547332989/job/142301564865) · [Web uyumluluk sonucu](https://github.com/SXQHex/FtkSaaS/actions/runs/46547332997/job/142301573398)
 
 <a id="tablo-performansi-yedinci-dilim"></a>
 
