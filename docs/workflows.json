@@ -336,8 +336,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "2dbd00ecf51ff98a72dadd1005b37e0346c75efe7ea800fb5781b8d7ce70c8d4",
-        "reason": "Kişi okumaları ortak oturum ve organizasyon yetkisinden sonra ayrı bir okuyucuya geçer. Ortak hata ve yanıt sözleşmesi korunur."
+        "fingerprint": "9ed704c0d56d6f8062c827766b3b0e6253f88666c6afb1506f616f7dd747cc40",
+        "reason": "Kişi okumaları ortak oturum ve organizasyon yetkisinden sonra ayrı bir okuyucuya geçer. Ortak hata ve yanıt sözleşmesi korunur. Ekip testinin önceden onaylanan 21 assertion parmak izi aynı kaynakla korundu."
       }
     },
     {

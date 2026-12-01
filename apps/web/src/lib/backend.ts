@@ -5,6 +5,9 @@ import { getSupabaseClient } from "./supabase";
 import { fetchBackendOperation } from "./backend-read-transport";
 import { requireSupabasePublishableKey, requireSupabaseUrl } from "./public-config";
 
+// Keep each published request variant intact when preparing a command.
+export type WithoutRequestId<T> = T extends unknown ? Omit<T, "request_id"> : never;
+
 export class BackendError extends Error {
   readonly code: SafeError["code"] | "TRANSPORT_ERROR";
   readonly retryable: boolean;

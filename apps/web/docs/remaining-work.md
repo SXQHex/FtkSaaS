@@ -6,6 +6,18 @@
 
 **Kapanış kuralı:** Her `[ ]` ancak düzeltme + ilgili olumlu/olumsuz test + tam son kaynak ve zorunlu CI kanıtıyla `[x]` yapılır. Mock runtime/provider/hosted kabulünün yerine geçmez. `CONSTRAINTS.md`/CI politikası gevşetilemez. Başarılı önceki PR yeni davranış için otomatik kanıt değildir.
 
+## Ekip görsel ve native kabulü
+
+- [ ] **Ayarlar → Ekip.** Görsel kaynak [yerel HTML](../design-reference/index.html) ve bağlı JS/CSS. Kişiler, İzinler ve Düzenle aynı viewport ve veri durumunda önce koyu temada karşılaştırılır. Kişi davet et ve Düzenle çekmecelerinde Merkez yöneticisi ve Personel doğrudan rol olarak seçilir. Personel türü alanı her iki çekmeceden kaldırılmıştır. Sahip, organizasyon sahibinde salt okunur görünür. Düzenle’de rol ekleme Kaydet ile uygulanır ve güncel okuma doğrulanınca çekmece kapanır. Kişi ve hesap daveti, rol atamasından bağımsızdır. Davet `person_create_v1`, `person_get_v1` ve `account_access_send_v1` ile oluşturulur. Seçilen roller daha sonra aynı kişi ve merkez için `center_manager_assign_v1` ve `role_assign_v1` ile ayrı anahtarlarla kaydedilir. Belirsiz yanıtta aynı anahtar kullanılır. `job_status_get_v1` gönderim işinin ilk sonucunu doğrular. Ekip listesi etkin atamaları mevcut rol dizininden okur. Kabul öncesi atamaların yeniden okunması için [ortak okuma ihtiyacı](../../../docs/requests.md#xreq-075-ekip-davetinde-rol-atama) açık. [XREQ-075](../../../docs/requests.md#xreq-075-ekip-davetinde-rol-atama)
+- [ ] **Ekip İzinler matrisi.** Matris referanstaki tablo ve Kaydet/Vazgeç akışı içinde seçilen 12 tekil izni gösterir. [XREQ-077](../../../docs/requests.md#xreq-077) merkez dizini `management_state_get_v1` ile sayfa başına okunur. Merkez yöneticisi ve Sahip sütunları izinleri salt okunur tik ya da çizgiyle gösterir. Merkez yöneticisinin satış indirimi ayrı verilen izne göre işaretlenir. Aç/kapat anahtarı yalnız Personel sütununda, backend’in düzenlenebilir işaretlediği hücrelerde bulunur. Kaydet yalnız değişen hücreler için `permission_set_v1` çalıştırır. Aynı kişiye ait sonraki komut önceki komutun döndürdüğü kişi sürümünü kullanır. Belirsiz yanıtta aynı komut anahtarıyla devam edilir. Sonuç merkez dizini ilk sayfadan yeniden okunarak gösterilir. Dönen kişi sürümü komutun onayladığı sürüme ulaşmadıysa tekrar yalnız sonuç okunur. [WF02](../../../docs/workflows.md#wf02)
+- [ ] **XREQ-079 · Personel rolü kaldırma.** Düzenle, seçilen Personel atamasının kimliğini önizleme boyunca korur ve güncel sürümüyle `role_revoke_preview_v1` okur. Kaybedilecek izinler ve açık CRM işleri gösterilir. İş devri gerekiyorsa uygun alıcı seçilir. Açık onaydan sonra `role_revoke_v1` önizleme onayını ve varsa alıcıyı gönderir. Eski önizleme yenilenir ve yeni onay alınır. Onaydan sonra önizleme okumaları durur ve rol eklemeyle aynı kayıt döngüsü sonucu takip eder. Başarıda rolün pasif durumu doğrulanır ve bu okuma editörde yeniden kullanılır. Ekip ve çalışma alanı yenilenir. Etkilenen CRM sorguları yenilenmek üzere işaretlenir. Doğrulama tamamlanınca önizleme ve Düzenle kapanır, «Roller kaydedildi» bildirimi gösterilir. [WF02](../../../docs/workflows.md#wf02) · [Backend teslimi](https://github.com/SXQHex/FtkSaaS/pull/485)
+- [ ] **Sahibin Merkez yöneticisi rolünü üstlenmesi.** Seçili merkez için `manager_self_assign_center_v1` gönderilir. Belirsiz yazma sonucu aynı işlem anahtarı ve aynı hedefle tekrar denenebilir. Bekleyen işlem makbuzdan, onaylanmış işlem güncel çalışma alanından doğrulanır. Merkezin erişilebilir olduğu ve yönetime dahil olduğu okunduğunda kilit kalkar. [WF02](../../../docs/workflows.md#wf02) · [Regresyon](../src/features/settings/settings-center-assignment.test.tsx)
+- [ ] **Ekip API karşılıkları.** Personel görünümü ve Merkez yöneticisi rolü kaldırmanın etki/iş devri için ürün kararı ve sözleşme beklenir. [WF02](../../../docs/workflows.md#wf02)
+
+## Panel geçişi kabulü
+
+- [ ] **Yönetici, Eğitmen ve Üye paneli.** Aynı kapsamda sayfalar ve detaylar arası ileri/geri geçişte menü ve üst çubuk aynı DOM öğeleri olarak kalır. Yükleme ve hata içerik alanında gösterilir. Hesap, organizasyon ve merkez değişiminde erişim doğrulanır ve eski özel içerik gizlenir. Mobil menü gezinme başında kapanır ve hedef görünümün tıklama veya odağını engellemez. Oturum açılışında yükleme diyaloğu tek görünür durumdur. Komut paleti denetimi araç çubuğu hazır olduğunda açılır. [Panel düzeni](development.md#router-ve-query-veri-sahipliği) · [Tarayıcı regresyonu](../e2e/auth-spa-navigation.spec.ts)
+
 <a id="router-query-birlesik"></a>
 
 ## Router + Query birleşik veri yaşam döngüsü (kapalı)
@@ -90,6 +102,10 @@
 <a id="ortak-talep-kabulleri"></a>
 
 ## Ortak talep kabulleri
+
+<a id="xreq-078-istemci-uyumu"></a>
+
+- [ ] **XREQ-078 · İstemci uyumu.** Web komut hazırlıkları `request_id` eklenene kadar yayımlanmış istek biçiminin zorunlu alanlarını korur. Ekip izin fixture’ı tekli ve toplu yazmaları işler. Belge sonrasında satış önizlemesi aynı satın alma girdileriyle özgün belge satın alma kimliğini gönderir. Aynı adayda Web ve UI tip kontrolü, tarayıcı regresyonları ve SPA derlemesi geçer. [Ortak talep](../../../docs/requests.md#xreq-078) · [Aday](https://github.com/SXQHex/FtkSaaS/pull/479)
 
 - [x] **XREQ-071 · Platform ödeme onayı.** Yetkili sentetik operatörle eş koşullarda gerçek bekleyen test ödemeleri onaylandı. Son onaydan ACK ve doğrulanmış ekran sonucuna kadar geçen süre ve Edge istek sayısı önce ve sonra ölçüldü. [Kabul sözleşmesi](../../../docs/requests.md#xreq-071) · [Canlı ölçüm](handover.md#xreq-071-canli-kabul).
 - [x] **XREQ-042 · Yayımlı public başvuru.** Sentetik formda gerçek Turnstile, Worker gönderimi ve yetkili merkez gelen kutusu doğrulandı. [Canlı kabul](handover.md#xreq-042-canli-kabul).

@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   ready: true,
   pathname: "/login",
   overlay: "none",
+  outletPending: undefined as Promise<void> | undefined,
   password: vi.fn(),
   command: vi.fn<() => Promise<void>>(),
   commandMounted: vi.fn(),
@@ -44,9 +45,14 @@ vi.mock("../features/auth/query-access-recovery", () => ({
 }));
 vi.mock("@tanstack/react-router", () => ({
   useRouter: () => state.router,
-  useRouterState: () => state.pathname,
-  Outlet: () =>
-    state.pathname === "/mfa" || state.pathname === "/reset-password" ? (
+  useRouterState: ({
+    select,
+  }: {
+    select: (snapshot: { location: { pathname: string }; matches: [] }) => unknown;
+  }) => select({ location: { pathname: state.pathname }, matches: [] }),
+  Outlet: () => {
+    if (state.outletPending) throw state.outletPending;
+    return state.pathname === "/mfa" || state.pathname === "/reset-password" ? (
       <p>native-auth-gate</p>
     ) : state.pathname === "/login" ? (
       <LoginForm
@@ -59,7 +65,8 @@ vi.mock("@tanstack/react-router", () => ({
       <PrivateOverlay kind={state.overlay} />
     ) : (
       <p>private-account-fixture</p>
-    ),
+    );
+  },
 }));
 import { RootLayout } from "./root-layout";
 
@@ -128,6 +135,7 @@ afterEach(() => {
   state.pathname = "/login";
   state.router.latestLocation.pathname = "/login";
   state.overlay = "none";
+  state.outletPending = undefined;
   state.onSessionHandoff = undefined;
   state.onChecking = undefined;
   state.showLogin = undefined;
@@ -172,13 +180,30 @@ it("keeps the login form mounted while post-authentication account reading fails
 });
 it("immediately removes protected content during a session scope change", async () => {
   state.pathname = "/account";
-  const { rerender } = await renderRoot();
+  const { container, rerender } = await renderRoot();
   expect(screen.getByText("private-account-fixture")).toBeVisible();
   state.ready = false;
   await act(async () => rerender(<RootLayout />));
   expect(screen.queryByText("private-account-fixture")).not.toBeInTheDocument();
   expect(screen.getByRole("dialog", { name: /yükleniyor/i })).toBeVisible();
   expect(screen.getByRole("progressbar")).toBeVisible();
+  expect(container.querySelector("main")).toBeNull();
+});
+
+it("shows private route loading without adding a main landmark after the session is ready", async () => {
+  state.pathname = "/account";
+  let finish!: () => void;
+  state.outletPending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const { container } = await renderRoot();
+  expect(screen.getByRole("progressbar")).toBeVisible();
+  expect(container.querySelector("main")).toBeNull();
+  await act(async () => {
+    state.outletPending = undefined;
+    finish();
+  });
+  expect(screen.getByText("private-account-fixture")).toBeVisible();
 });
 
 it("keeps same-user native commands mounted but entirely hidden and inert until revalidation", async () => {

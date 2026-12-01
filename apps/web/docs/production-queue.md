@@ -6,7 +6,7 @@ Cache doğruluğu ve oturum kapsamı [kabul edildi](remaining-work.md#final-cach
 
 ## Aktif sıra
 
-Aktif frontend işi yok. [Kabul kaydı](remaining-work.md).
+Önce [XREQ-078 istemci uyumu](remaining-work.md#xreq-078-istemci-uyumu) ve [Ayarlar → Ekip](remaining-work.md#ekip-görsel-ve-native-kabulü) için #479’un güncel main adayını doğrula.
 
 Her teslim ayrı branch ve Draft PR ile başlar. Kod, test ve kabul aynı kaynak SHA'sına bağlıdır. Merge ve production değişikliği açık yetkiye bağlıdır.
 
