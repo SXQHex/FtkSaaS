@@ -7346,7 +7346,7 @@
       SHARED.dlg({ t: rot ? 'Yeni takvim bağlantın hazır' : 'Takvim bağlantın hazır', b: '<p class="muted" style="margin-top:0">Bu bağlantıyı yalnızca şimdi tam görürsün.</p><div class="field"><label class="label" for="ac-cal-u">Takvim bağlantısı</label><input class="input" id="ac-cal-u" readonly value="' + url(r) + '"></div>' });
     }
     window.addEventListener('hashchange', function () { if (location.hash === '#hesap') render(); });
-    try { new MutationObserver(render).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    new MutationObserver(render).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     SHARED.calLinkRender = render; render();
   })();
 
