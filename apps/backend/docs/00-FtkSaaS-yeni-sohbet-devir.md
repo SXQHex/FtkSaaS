@@ -1,5 +1,15 @@
 # Güncel kaynak ve kabul
 
+<a id="kisi-okumalari-kapanisi"></a>
+## Kişi liste ve detay okumaları
+
+PR #510, kişi liste ve detay okumalarını ortak yönlendiriciden özel işlevlere aldı. Yerel karşılaştırmada 38 eski/yeni sonuç, 53 native akış ve 48 veritabanı testi geçti. [Aday CI](https://github.com/SXQHex/FtkSaaS/actions/runs/46614421521), [ana dal kanıtı](https://github.com/SXQHex/FtkSaaS/actions/runs/46620862970), [merge kanıtı](https://github.com/SXQHex/FtkSaaS/actions/runs/46620862892) ve [development dağıtımı](https://github.com/SXQHex/FtkSaaS/actions/runs/46620968084) başarılı. Ana dal `cf7a5db74098b6729bb312f8e721807b5ac748b1` çıktısının 341. migration’ı `20261201090556` ve `private.people_list_read` development veritabanında geri okundu.
+
+<a id="rol-dizini-okuyucusu"></a>
+## Rol dizini
+
+Rol dizini listeleme ve izinli kişi adı eklemeyi ortak yönlendiriciden kendi okuyucusuna alır. 341 migration ile oluşturulmuş veriye 342. migration uygulandı. Aynı native oturumlarla sahibi, merkez yöneticisini, personeli ve dış kullanıcıyı kapsayan 33 çağrıda gövde ya da hata kodu eşleşti. Önceden verilmiş cursor aynı sayfayı döndürdü. Yeni işlevin doğrudan çalıştırma izni servis rolünde kaldı. [SQL kaynağı](../supabase/migrations/20261201100521_route_role_directory_read.sql).
+
 <a id="is-kurallarinin-sadelestirilmesi"></a>
 ## İş kurallarının sadeleştirilmesi
 
@@ -650,6 +660,10 @@ Canlı koşudaki imzalı restore alt testi geçti. R2 çağrıları üst testin 
 Snapshot ile doğrulanmış hosted uygulama okuması arasında 26 dakika 27 saniye geçti. Bu süre bu tatbikata aittir. Dış sağlayıcı yapılandırması ve sırları, bağımsız kalıcı imha sicili ve O10 pilot ölçümü kendi kabul kapsamlarında açık. Güvenli özet `.artifacts/o08-pr428-hosted-logical-restore.json` makbuzunda durur.
 
 <a id="o08-o10-hedef-on-kontrol"></a>
+<a id="o10-guncel-pilot"></a>
+
+**Güncel pilot hazırlığı.** 1 Aralık 2026’da izole Recovery’de her biri tam 500 aktif öğrencili 10 Business organizasyonu doğrulandı. Hedef 275 migration ve `backend-v1` v7’de. Karşılaştırılan ana dal ve development 341 migration’da. Bu 10 organizasyonda 200 rapor kaynak satırına ulaşan merkez ve geçerli içe aktarma önizlemesi bulunmadı. [Güncel koşucu ve mutabakat adımları](remote-backend-setup.md#o10-pilot-olcum) kaynak eşlemesi, geçerli test oturumları ve hazırlanmış işlem girdileri gerektiriyor. Güncel kaynakla tam bir hosted p95 sonucu henüz yok.
+
 26 Kasım 2026’da kişi listesi toplu okuma adayı `20261126140500` yalnız Recovery’ye uygulandı. Yerelde 66 eski/yeni RPC yanıtı eşleşti ve 18 native kabul geçti. Recovery’de dört tam sayfa karşılaştırması eşleşti. Beş eşzamanlı okumada ve karma yükte 5/5, on eşzamanlı okumada ve karma yükte 10/10 istek başarılıydı. On isteğe iki rapor başlatma dahil edildiğinde istemci p95 1,051 saniyeden 10,682 saniyeye çıktı. Aynı 50 aktörün karma dalgasında 24 başarı, 18 HTTP 503 ve sekiz istemci zaman aşımı görüldü. Başarısız 26 isteğin her biri kendi RPC 500 ve SQLSTATE `57014` kaydına eşleşti. Gateway 57 deneme bildirdi, havuz zaman aşımı sayacı yedi arttı. Altı rapor birer kez işlendi ve 50 oturum kapatıldı. İşlem bazında kanıt `.artifacts/p503-batch-20261126/requests.csv` dosyasındadır. O10 performans hedefi açık.
 
 26 Kasım 2026’da Recovery’de `person_get_v1` için dört sentetik tenant üzerinde, sürüm başına 12 ayrı PostgreSQL oturumunda ilk çağrı ve 72 sıcak çağrı karşılaştırıldı. Erişim kontrolünün ilk/sıcak medyanları 6,39/2,26 ms’den 4,39/1,11 ms’ye, kişi yanıtının hazırlanması 9,90/4,83 ms’den 8,27/2,94 ms’ye indi. İlk çağrıda iki adımın ayırdığı ek PostgreSQL bağlam belleği sırasıyla 1,520 → 1,452 MiB ve 2,196 → 1,477 MiB oldu. Sayaçlar adım sonunda ayrılmış belleği ölçtü. Aday yalnız ölçüm oturumunda çalıştı. Kalıcı hedef 269 migration’da kaldı. Yerelde kişi detayının 36 yanıt çifti ile 12 birleşmiş kişi örneğinde 192 projeksiyon karşılaştırması eşleşti. Gerçek Auth/Edge üzerinden kişi, takvim, rezervasyon ve rapor yollarında 100 test geçti. 50 eşzamanlı aktörle hosted 503 kabulü açıktır.

@@ -336,8 +336,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "9ed704c0d56d6f8062c827766b3b0e6253f88666c6afb1506f616f7dd747cc40",
-        "reason": "Kişi okumaları ortak oturum ve organizasyon yetkisinden sonra ayrı bir okuyucuya geçer. Ortak hata ve yanıt sözleşmesi korunur. Ekip testinin önceden onaylanan 21 assertion parmak izi aynı kaynakla korundu."
+        "fingerprint": "adfc0d1c80c9302fe350d803b71e5e6428a1dcc051a1abc42ab15094606c2aed",
+        "reason": "Kişi ve rol dizini okumaları ortak oturum, organizasyon, merkez, plan ve hata denetiminden sonra alan okuyucularına geçer. Güncel ana dala alınan ekip testinin önceden onaylanmış 21 assertion parmak izi aynı kaynakla korunur."
       }
     },
     {
@@ -532,6 +532,7 @@
         "apps/backend/database/availability-lifecycle.sql",
         "apps/backend/database/role-directory-filters.sql",
         "apps/backend/supabase/migrations/20261117152419_role_directory_filters.sql",
+        "apps/backend/supabase/migrations/20261201100521_route_role_directory_read.sql",
         "apps/backend/database/account-self-management-scope.sql",
         "apps/backend/supabase/migrations/20261118110633_account_self_management_scope.sql",
         "apps/backend/database/studio-setup-requests.sql",
@@ -586,8 +587,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "9dc3dc9a5c9ecc37eea2a8a715b1b42fb9dbe1cf722d9154f7d0377b94d978db",
-        "reason": "Uygunluk kuralları merkezdeki kaynak için okunuyor. Yetki ve merkez kurulumunun mevcut API testleri korunuyor. Eşit zamanda yayımlanan sürümler aynı kapsamda karşılaştırıldı."
+        "fingerprint": "1c1c766812ff49e3ddcd4b022a552c78a7988c4444ac06c859cfc044f2fcd843",
+        "reason": "Rol dizini aynı yetki kapsamı, filtre ve cursor ile ayrı okuyucudan gelir. Erişim, eski cursor ve kişi adı eşleşmesi native oturumlarla karşılaştırıldı."
       }
     },
     {
@@ -2596,8 +2597,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "c8ddc8324e0ce877807c2ab623ee4f30bf91ebfca329f3c78516e6794d8dd85c",
-        "reason": "Rapor işçisinin doğrulanmış dosyayı tek işlemde yayımlaması, işçi yetkisi ve eski işlem anahtarının kullanımı incelendi."
+        "fingerprint": "90ecc7071603ffddcaea8a27923b345ed48498f89c5684d9254287d0922fed0b",
+        "reason": "Güncel O10 pilotu Supabase Auth ve backend hesabını doğruladıktan sonra izole hedefte on aktörle on işlemi ölçer. Sağlayıcı sürelerinden işlem başına p95 hesaplanır, P06 rapor ve import sonuçları ayrı mutabakatla doğrulanır. Mevcut worker ve API yetkileri korunur."
       }
     }
   ]

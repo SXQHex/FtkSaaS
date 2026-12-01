@@ -144,3 +144,125 @@ test('pilot persists an ambiguous first wave and leaves later writes unissued',a
  assert.equal(waves[0].samples[0].provider_id,null);
  assert(!JSON.stringify(waves).includes('synthetic diagnostic'));
 });
+
+test('current O10 measures every scoped operation at ten concurrent actors with strict provider p95',async t=>{
+ const directory=fs.mkdtempSync(path.join(os.tmpdir(),'ftk-current-pilot-'));
+ t.after(()=>fs.rmSync(directory,{recursive:true,force:true}));
+ const config=hostedFixture();
+ config.profile='current';
+ config.actors=config.actors.filter((_,i)=>i%5===0).map(actor=>{
+  const auth_user_id=id();
+  return {...actor,auth_user_id,access_token:fixtureToken(config.projectRef,auth_user_id),
+   report_interval:actor.week,import_job_id:id(),
+   import_preview:{id:id(),token:'synthetic-preview-token'},import_selected_rows:[2,6]};
+ });
+ const actors=new Map(config.actors.map(actor=>['Bearer '+actor.access_token,actor]));
+ const keys=new Set(),provider=[],bookings=new Map();
+ let sessions=0,accountReads=0,peak=0,inflight=0;
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+  const actor=actors.get(init.headers.authorization);
+  assert(actor);
+  assert.equal(new URL(url).origin,'https://'+config.projectRef+'.supabase.co');
+  if(url.endsWith('/auth/v1/user')){
+   sessions++;
+   return Response.json({id:actor.auth_user_id});
+  }
+  if(url.endsWith('/account_get_v1')){
+   accountReads++;
+   return Response.json({ok:true,data:{id:actor.account}});
+  }
+  inflight++;
+  peak=Math.max(peak,inflight);
+  await new Promise(resolve=>setImmediate(resolve));
+  inflight--;
+  const operation=url.split('/').at(-1),body=JSON.parse(init.body),provider_id=id();
+  assert.equal(body.org_id,actor.org);
+  assert.equal(body.center_id,actor.center);
+  let data;
+  switch(operation){
+   case 'people_list_v1':data={items:Array(25).fill({})};break;
+   case 'person_get_v1':
+    assert.equal(body.include_member_summary,true);
+    data={id:actor.student,subscriber_number:'12345',member_summary:{}};
+    break;
+   case 'calendar_get_v1':data={items:[{},{}]};break;
+   case 'report_get_v1':
+    assert.equal(body.page.limit,200);
+    assert.deepEqual(body.filters.interval,actor.report_interval);
+    data={report_kind:'collections_debts',rows:{items:Array(200).fill({})},totals:[]};
+    break;
+   case 'report_export_start_v1':data={job_id:id()};break;
+   case 'collection_record_v1':data={primary_id:id()};break;
+   case 'reservation_create_v1':
+    data={primary_id:id(),version:2};
+    bookings.set(actor.account,data);
+    break;
+   case 'reservation_cancel_v1':
+    data=bookings.get(actor.account);
+    assert.equal(body.reservation_id,data.primary_id);
+    assert.equal(body.expected_version,data.version);
+    break;
+   case 'attendance_close_v1':data={primary_id:actor.attendance_session};break;
+   case 'import_apply_v1':
+    assert.deepEqual(body.preview,actor.import_preview);
+    assert.deepEqual(body.selected_row_numbers,actor.import_selected_rows);
+    data={job_id:actor.import_job_id};
+    break;
+   default:assert.fail('unexpected current pilot operation');
+  }
+  const read=['people_list_v1','person_get_v1','calendar_get_v1','report_get_v1'].includes(operation);
+  assert.equal(Boolean(body.operation_key),!read);
+  if(body.operation_key){
+   assert(!keys.has(body.operation_key));
+   keys.add(body.operation_key);
+  }
+  provider.push({operation,project_ref:config.projectRef,deployment_id:config.deploymentId,provider_id,execution_time_ms:999});
+  return Response.json({ok:true,data},{headers:{'sb-request-id':provider_id}});
+ });
+ const [first,...rest]=config.actors,mismatch=path.join(directory,'mismatch');
+ await assert.rejects(runHostedPilot({...config,actors:[{...first,account:id()},...rest]},mismatch),/PILOT_AUTH_SCOPE_MISMATCH/);
+ assert.equal(fs.existsSync(mismatch),false);
+ assert.equal(provider.length,0);
+ sessions=0;
+ accountReads=0;
+
+ const output=path.join(directory,'run');
+ await runHostedPilot(config,output);
+ assert.equal(sessions,10);
+ assert.equal(accountReads,10);
+ assert.equal(peak,10);
+ assert.equal(keys.size,60);
+ const persisted=fs.readFileSync(path.join(output,'waves.json'),'utf8'),waves=JSON.parse(persisted);
+ assert(waves.every(w=>w.profile==='current'&&new Set(w.samples.map(r=>r.organization)).size===10));
+ assert.equal(pilotPlan('current').flat().length,140);
+ const report=summarizePilot(waves,provider.toReversed());
+ assert.equal(report.profile,'current');
+ assert.equal(report.latency_and_responses_ok,true);
+ assert.deepEqual(report.results.map(r=>r.samples),[20,20,20,20,10,10,10,10,10,10]);
+ assert(report.results.every(r=>r.target_ms===1000&&r.within_target));
+ for(const result of report.results){
+  const late=provider.map(row=>({...row,execution_time_ms:row.operation===result.operation?1000:999}));
+  const rejected=summarizePilot(waves,late);
+  assert.equal(rejected.latency_and_responses_ok,false);
+  assert.equal(rejected.results.find(r=>r.operation===result.operation).within_target,false);
+ }
+ assert.throws(()=>summarizePilot([waves[0],{...waves[1],profile:'historical'},...waves.slice(2)],provider),/RUN_SCOPE_MISMATCH/);
+ assert(!persisted.includes('synthetic-preview-token'));
+ assert(!persisted.includes(config.actors[0].access_token));
+ const privateAcks=JSON.parse(fs.readFileSync(path.join(output,'ack-13.private.json'),'utf8'));
+ assert.equal(privateAcks.length,10);
+ assert(privateAcks.every(ack=>ack.operation==='import_apply_v1'&&ack.job_id===config.actors[ack.actor].import_job_id));
+});
+
+test('current O10 rejects incomplete report or import fixtures before Auth or measurement',async t=>{
+ const directory=fs.mkdtempSync(path.join(os.tmpdir(),'ftk-current-pilot-invalid-'));
+ t.after(()=>fs.rmSync(directory,{recursive:true,force:true}));
+ const config=hostedFixture();
+ config.profile='current';
+ config.actors=config.actors.filter((_,i)=>i%5===0).map(actor=>({...actor,auth_user_id:actor.account}));
+ const fetchMock=t.mock.method(globalThis,'fetch',async()=>assert.fail('Incomplete fixture reached the network'));
+ await assert.rejects(runHostedPilot(config,path.join(directory,'run')),/PILOT_CURRENT_FIXTURE_INVALID/);
+ config.actors[1]={...config.actors[1],org:config.actors[0].org};
+ await assert.rejects(runHostedPilot(config,path.join(directory,'run')),/PILOT_TENANT_PROFILE_MISMATCH/);
+ assert.equal(fetchMock.mock.callCount(),0);
+});
