@@ -45,6 +45,17 @@
     sparkle: '<polygon points="12 2 15.1 8.6 22 9.3 16.8 14 18.2 21 12 17.5 5.8 21 7.2 14 2 9.3 8.9 8.6 12 2"/>',
     zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>'
   });
+  /* Ortak "filtre sonucu yok" satırı: .state bileşeni + filtreleri temizle */
+  function emptyRow(cols, what) {
+    return '<tr class="empty-row"><td colspan="' + cols + '" style="padding:0"><div class="state" role="status"><span class="st-i">' + ic('search') + '</span><h3>Bu filtreye uyan ' + what + ' yok</h3><p>Filtre ya da aramayı değiştir. Kayıt olmadığını değil, filtrenin dar olduğunu gösterir.</p><div class="st-a"><button type="button" class="btn outline sm" data-clr="1">Filtreleri temizle</button></div></div></td></tr>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-clr]'); if (!b) return; var v = b.closest('section.view'); if (!v) return;
+    v.querySelectorAll('.searchbox input').forEach(function (i) { if (i.value) { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); } });
+    v.querySelectorAll('select.select').forEach(function (x) { if (x.selectedIndex) { x.selectedIndex = 0; x.dispatchEvent(new Event('change', { bubbles: true })); } });
+    v.querySelectorAll('.seg').forEach(function (g) { var f = g.querySelector('button'); if (f && /^(Tümü|Hepsi|Tüm)/.test(f.textContent.trim()) && f.getAttribute('aria-pressed') !== 'true') f.click(); });
+    toast('Filtreler temizlendi');
+  });
   function ic(n, c) {
     return '<svg class="ic ' + (c || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || '') + '</svg>';
   }
@@ -57,7 +68,7 @@
   var groups = [
     { g: 'Genel', items: [['genel-bakis', 'Genel bakış', 'layout'], ['program', 'Ders programı', 'calendar'], ['etkinlikler', 'Etkinlikler', 'sparkle'], ['uyeler', 'Üyeler', 'users'], ['adaylar', 'Adaylar', 'target', 4], ['otomasyon', 'Otomasyon', 'zap', 1], ['gelen-kutusu', 'Gelen kutusu', 'inbox', 3], ['talepler', 'Talepler', 'clock', 3]] },
     { g: 'Satış', items: [['paketler', 'Paketler', 'package'], ['finans', 'Finans', 'card'], ['hakedis', 'Hakediş', 'wallet'], ['raporlar', 'Raporlar', 'chart']] },
-    { g: 'Stüdyo', items: [['studyo', 'Stüdyo', 'building'], ['belgeler', 'Belgeler', 'filetext'], ['denetim', 'Denetim', 'shield', 3], ['ayarlar', 'Ayarlar', 'sliders']] }
+    { g: 'Stüdyo', items: [['studyo', 'Stüdyo', 'building'], ['merkezler', 'Merkezler', 'layout'], ['belgeler', 'Belgeler', 'filetext'], ['denetim', 'Denetim', 'shield', 3], ['ayarlar', 'Ayarlar', 'sliders']] }
   ];
   var titles = { durum: 'Durum', durumlar: 'Durum ekranları', hesap: 'Hesabım', etkinlik: 'Etkinlik detayı', seans: 'Seans detayı', uye: 'Üye profili', 'uye-birlestir': 'Kişileri birleştir', 'uye-hesaplar': 'Davetler ve hesaplar' };
   groups.forEach(function (g) { g.items.forEach(function (i) { titles[i[0]] = i[1]; }); });
@@ -135,7 +146,7 @@
   (function () {
     var r = document.documentElement, ids = ['f-tz', 'f-hb', 'f-ol', 'f-kn'];
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-    function apply() { r.style.zoom = document.getElementById('f-ol').value === '100' ? '' : String(+document.getElementById('f-ol').value / 100); if (document.getElementById('f-kn').value === 'high') r.setAttribute('data-contrast', 'high'); else r.removeAttribute('data-contrast'); }
+    function apply() { r.style.fontSize = document.getElementById('f-ol').value === '100' ? '' : String(+document.getElementById('f-ol').value) + '%'; if (document.getElementById('f-kn').value === 'high') r.setAttribute('data-contrast', 'high'); else r.removeAttribute('data-contrast'); }
     ids.forEach(function (id) { try { var v = localStorage.getItem('v2-' + id); if (v) document.getElementById(id).value = v; } catch (e) {} });
     apply();
     ids.forEach(function (id) { document.getElementById(id).addEventListener('change', function () { put('v2-' + id, this.value); apply(); toast('Görünüm tercihi uygulandı'); }); });
@@ -231,7 +242,7 @@
     if ($('att-save').disabled) return;
     fixing = false; fixed = true; $('att-badge').textContent = 'Yoklama düzeltildi';
     $('att-note').textContent = 'Yoklama 14:52\'de düzeltildi. Gerekçe: ' + $('att-why').value.trim();
-    refresh(); toast('Yoklama düzeltildi');
+    refresh(); toast('Yoklama düzeltildi'); if (SHARED.audit) SHARED.audit('Yoklama', 'Yoklama düzeltildi', SV.querySelector('h1').textContent, 'ok', 'Gerekçe: ' + $('att-why').value.trim());
   });
   $('p-search').addEventListener('input', renderPeople);
   $('att-list').addEventListener('click', function (e) {
@@ -251,7 +262,7 @@
     pick('yoklama'); refresh();
   });
   $('att-close').addEventListener('click', function () {
-    closed = true; $('att-badge').textContent = 'Yoklama kapandı'; $('att-note').textContent = 'Yoklama kapatıldı.'; refresh(); if (SHARED.hkClose) SHARED.hkClose(); toast('Yoklama kapatıldı');
+    closed = true; $('att-badge').textContent = 'Yoklama kapandı'; $('att-note').textContent = 'Yoklama kapatıldı.'; refresh(); if (SHARED.hkClose) SHARED.hkClose(); toast('Yoklama kapatıldı'); if (SHARED.audit) SHARED.audit('Yoklama', 'Yoklama kapatıldı', SV.querySelector('h1').textContent, 'ok', 'Hakediş satırı oluştu');
   });
 
   var SHARED = {};
@@ -533,8 +544,8 @@
     $('st-body').innerHTML = rows.map(function (s) {
       return '<tr tabindex="0" data-id="' + s.id + '" aria-selected="' + (sel === s.id) + '"><td><span class="who"><span class="avatar sm">' + s.a + '</span><span class="nm"><span>' + s.n + '</span><small>' + s.mail + '</small></span></span></td>' +
         '<td>' + badgeOn(s) + '</td><td>' + hakCell(s) + '</td><td class="tnum ' + (s.next ? '' : 'muted') + '">' + (s.next || '-') + '</td><td class="tnum">' + (s.debt ? '<span class="debt">' + TL(s.debt) + '</span>' : '<span class="muted">-</span>') + '</td></tr>';
-    }).join('') || '<tr><td colspan="5" class="muted" style="padding:32px 0;text-align:center">Aramana uygun üye yok.</td></tr>';
-    $('st-count').textContent = rows.length + ' üye gösteriliyor, ' + stu.filter(function (s) { return s.on; }).length + ' / 100 aktif';
+    }).join('') || emptyRow(5, 'üye');
+    $('st-count').textContent = rows.length + ' üye gösteriliyor, ' + stu.filter(function (s) { return s.on; }).length + (SHARED.memGhost ? SHARED.memGhost() : 0) + ' / ' + (SHARED.memLimit ? SHARED.memLimit() : 250) + ' aktif';
   }
   function cur() { return stu.filter(function (x) { return x.id === sel; })[0] || stu[1]; }
   function dock() {
@@ -612,12 +623,22 @@
     $('pf-side').innerHTML = '<div class="card"><div class="card-h"><h2>Kişi bilgileri</h2></div><div class="card-c">' +
       '<div class="cv"><div><span class="k">E-posta</span>' + s.mail + '</div><span class="badge ' + (s.verified ? 'ok' : 'soft') + '">' + (s.verified ? 'Doğrulandı' : 'Doğrulanmadı') + '</span></div>' +
       '<div class="cv"><div><span class="k">Telefon</span><span class="tnum">' + s.tel + '</span></div><span class="badge soft">Doğrulanmadı</span></div>' +
-      '<p class="note"><i data-i="lock"></i>Bu bilgileri yalnızca üyenin kendisi değiştirebilir.</p></div></div>';
+      '<p class="note"><i data-i="lock"></i>Bu bilgileri yalnızca üyenin kendisi değiştirebilir.</p></div></div>' +
+      (function () { var ic = SHARED.icsOf ? SHARED.icsOf(s.n) : { on: false }; return '<div class="card"><div class="card-h"><h2>Takvim bağlantısı</h2></div><div class="card-c"><div class="cv"><div><span class="k">Durum</span><span id="pf-ics">' + (ic.on ? ic.at + ' tarihinde oluşturuldu' : 'Bağlantı yok') + '</span></div><span class="badge ' + (ic.on ? 'ok' : 'soft') + '">' + (ic.on ? 'Etkin' : 'Yok') + '</span></div><p class="note"><i data-i="lock"></i>Bağlantıyı yalnızca üyenin kendisi oluşturur, yeniler ve kapatır.</p></div></div>'; })();
     swap($('pf-head')); swap($('pf-side'));
   }
   function panelRerender() { profile(); renderList(); dock(); }
   SHARED.refreshMembers = function () { panelRerender(); };
+  SHARED.memberAdd = function (o) {
+    var id = Math.max.apply(null, stu.map(function (x) { return x.id; })) + 1, mail = (o.mail || '').trim();
+    var nm = (o.n || '').trim() || mail.split('@')[0].replace(/[._-]+/g, ' ').replace(/(^|\s)\S/g, function (c) { return c.toLocaleUpperCase('tr'); });
+    var f = nm.split(' '), m = { id: id, n: nm, a: (f[0][0] + (f[1] ? f[1][0] : '')).toLocaleUpperCase('tr'), on: true, k: 'c', tot: 0, av: 0, rs: 0, cn: 0, next: '', debt: 0, pkg: 'Paket yok', per: '-', mail: mail, tel: o.tel || '', verified: false, joined: '4 Kas 2026', start: '', rez: [], pay: [], past: [], price: 0, nopkg: true };
+    stu.push(m); if (SHARED.accSet) SHARED.accSet(id, 'invited'); renderList(); return m;
+  };
+  SHARED.memVoid = function (name, a, why) { var m = stu.filter(function (x) { return x.n === name; })[0]; if (!m) return; m.debt = (m.debt || 0) + a; m.pay.unshift({ d: '4 Kas', t: 'Tahsilat iptali', m: 'Gerekçe: ' + why, a: a }); renderList(); };
+  SHARED.dropMember = function (id) { var i = stu.map(function (x) { return x.id; }).indexOf(id); if (i > -1) stu.splice(i, 1); renderList(); };
   SHARED.stu = function () { return stu; };
+  SHARED.pkgAct = function (n) { return stu.filter(function (x) { return x.on && !x.ended && x.pkg === n; }).length; };
   document.querySelectorAll('[data-ptab]').forEach(function (t) {
     t.addEventListener('click', function () {
       document.querySelectorAll('[data-ptab]').forEach(function (x) { x.setAttribute('aria-selected', String(x === t)); });
@@ -630,9 +651,9 @@
   /* ---------- Üye davet çekmecesi ---------- */
   var sh2 = $('sheet2'), sc2 = $('sheet2-scrim'), op2 = null;
   function closeS2() { sh2.hidden = true; sc2.hidden = true; if (op2) op2.focus(); }
-  $('st-add').addEventListener('click', function () { op2 = document.activeElement; $('s-eposta').value = ''; sh2.hidden = false; sc2.hidden = false; $('s-eposta').focus(); });
+  $('st-add').addEventListener('click', function () { if (SHARED.memActive && SHARED.memActive() >= SHARED.memLimit()) { SHARED.limitDlg(); return; } op2 = document.activeElement; $('s-eposta').value = ''; sh2.hidden = false; sc2.hidden = false; $('s-eposta').focus(); });
   $('s2-x').addEventListener('click', closeS2); $('s2-cancel').addEventListener('click', closeS2); sc2.addEventListener('click', closeS2);
-  $('s2-save').addEventListener('click', function () { if (!$('s-eposta').value.trim()) { toast('E-posta zorunlu'); return; } closeS2(); toast('Davet gönderildi'); });
+  $('s2-save').addEventListener('click', function () { if (!$('s-eposta').value.trim()) { toast('E-posta zorunlu'); return; } var em = $('s-eposta').value.trim(); closeS2(); if (stu.some(function (x) { return (x.mail || '').toLowerCase() === em.toLowerCase(); })) { toast('Bu e-posta ile üye zaten var'); return; } SHARED.memberAdd({ mail: em }); toast('Davet gönderildi, üye listede'); if (SHARED.audit) SHARED.audit('Üyeler', 'Üye davet edildi', em, 'ok', ''); });
 
   /* ---------- İşlem çekmecesi: satış, yenileme, süre uzatma, hak düzeltme, negatif limit, tahsilat ---------- */
   var sh3 = $('sheet3'), sc3 = $('sheet3-scrim'), op3 = null, mode = '', PK = [
@@ -824,7 +845,7 @@
     if (mode === 'collect') {
       var v = Math.round(+$('s3-amt').value); if (!(v > 0)) { toast('Geçerli bir tutar gir'); return; }
       var m = $('s3-m').querySelector('[aria-pressed="true"]').textContent;
-      s.pay.unshift({ d: '4 Kas', t: 'Tahsilat', m: m, a: -v }); s.debt = Math.max(0, s.debt - v); closeS3(); panelRerender(); toast('Tahsilat kaydedildi');
+      s.pay.unshift({ d: '4 Kas', t: 'Tahsilat', m: m, a: -v }); s.debt = Math.max(0, s.debt - v); if (SHARED.finPay) SHARED.finPay({ n: s.n, a: v, m: m }); closeS3(); panelRerender(); toast('Tahsilat kaydedildi'); if (SHARED.audit) SHARED.audit('Finans', 'Tahsilat kaydedildi', s.n + ' · ' + SHARED.tl(v), 'ok', 'Yöntem: ' + m.toLowerCase() + ' · Üye paneli');
     } else if (mode === 'alloc' || mode === 'renew') {
       var b = $('s3-body'), p = PK.filter(function (x) { return x.id === b.querySelector('input[name="pk"]:checked').value; })[0], pay = b.querySelector('input[name="pay"]:checked').value, led = ledgerOf(s);
       var st = mode === 'alloc' ? new Date($('s3-start').value + 'T00:00:00') : new Date(TODAY_ISO + 'T00:00:00'), en = addDays(st, p.days);
@@ -847,7 +868,7 @@
       gn.forEach(function (r) { r.r = 'cancelled'; r.y = ''; if (s.k === 'c') { s.rs = Math.max(0, s.rs - 1); s.av += 1; } });
       if (gn.length && s.next && gn.some(function (r) { return r.d.indexOf(s.next.split(' ')[1]) > -1; })) s.next = '';
       if (s.k === 'c') ledgerOf(s).unshift({ d: '4 Kas', t: 'Dondurma: ' + gw, n: '+' + gd + ' gün' });
-      closeS3(); panelRerender(); toast(g1 > TODAY_ISO ? 'Dondurma planlandı' : 'Hak donduruldu');
+      closeS3(); panelRerender(); toast(g1 > TODAY_ISO ? 'Dondurma planlandı' : 'Hak donduruldu'); if (SHARED.audit) SHARED.audit('Üyeler', g1 > TODAY_ISO ? 'Dondurma planlandı' : 'Hak donduruldu', s.n, 'ok', gd + ' gün');
     } else if (mode === 'unfreeze') {
       var pl2 = fzState(s) === 'plan', us = pl2 ? 0 : Math.round((pI(TODAY_ISO) - pI(s.fz.from)) / 864e5) + 1, bk = s.fz.days - us, ge2 = pEnd(s.k === 't' ? s.until : s.per.split(' - ')[1]);
       if (ge2 && bk) { var gx2 = addDays(ge2, -bk); if (s.k === 't') s.until = short(gx2); s.per = s.per.split(' - ')[0] + ' - ' + short(gx2); }
@@ -881,7 +902,7 @@
     } else {
       var c = Math.round(+$('s3-n').value), add = $('s3-m').querySelector('[aria-pressed="true"]').textContent === 'Hak ekle', sg = add ? 1 : -1;
       s.av += sg * c; s.tot += sg * c; ledgerOf(s).unshift({ d: '4 Kas', t: 'Hak düzeltme: ' + $('s3-why').value.trim(), n: (add ? '+' : '-') + c });
-      closeS3(); panelRerender(); toast('Hak düzeltmesi kaydedildi');
+      closeS3(); panelRerender(); toast('Hak düzeltmesi kaydedildi'); if (SHARED.audit) SHARED.audit('Üyeler', 'Hak düzeltildi', s.n, 'ok', (add ? '+' : '-') + c + ' hak · Gerekçe: ' + $('s3-why').value.trim());
     }
   });
 
@@ -920,6 +941,7 @@
       { id: 'n', d: 5, s: 15 * 60, l: 45, t: 'Özel ders · Burak Kaya', r: 'Stüdyo C', h: 1, c: 1, p: 1 }
     ];
     SHARED.cal = S;
+    SHARED.calEff = function (id, date) { var x = S.filter(function (q) { return q.id === id; })[0]; if (!x) return null; var k = key(x, mon(date)); return saved[k] || null; };
     SHARED.calAll = function () { var wk = mon(TODAY); return S.filter(function (x) { return live(x, wk); }).map(function (x) { return { s: ovrS(x, wk), x: isX(x, wk) }; }); };
     function isoD(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
     var coachF = '', view = 'week', anchor = new Date(TODAY), room = '', pending = {}, saved = {}, ovr = {};
@@ -929,6 +951,8 @@
     function hm(m) { return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2); }
     function same(a, b) { return a.toDateString() === b.toDateString(); }
     function key(s, wk) { return s.id + '@' + wk.getTime(); }
+    /* Pazar-ilk görünümde ilk sütun önceki haftanın Pazar'ıdır: o sütundaki seanslar önceki haftanın kaydıdır ve düzenlenebilir. */
+    function wkOf(el) { return el && el.closest && el.closest('.cal-col[data-pw]') ? addD(mon(anchor), -7) : mon(anchor); }
     function eff(s, wk) { var k = key(s, wk); return pending[k] || saved[k] || { d: s.d, s: s.s, l: s.l }; }
     function isPast(day, e) { return day < TODAY && !same(day, TODAY) || (same(day, TODAY) && e.s + e.l <= NOW); }
     function ovrS(s, wk) { var o = ovr[key(s, wk)]; return o ? Object.assign({}, s, o) : s; }
@@ -946,6 +970,28 @@
         if (p.d === q.d && p.r === q.r && p.a < q.b && q.a < p.b) { bad[p.k] = bad[q.k] = 1; msgs.push(p.r + ', ' + DN[p.d] + ' ' + hm(Math.max(p.a, q.a)) + ': ' + p.t + ' ile ' + q.t + ' çakışıyor'); }
       }
       return { bad: bad, msgs: msgs };
+    }
+    function tmin(t) { var p = t.split(':'); return +p[0] * 60 + +p[1]; }
+    function evItems(wk) {
+      if (coachF || !SHARED.ev) return [];
+      var out = [];
+      SHARED.ev.E.forEach(function (x) {
+        if (x.st !== 'pub' && x.st !== 'done' && x.st !== 'cancel') return;
+        var p = x.d.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]), dd = Math.round((dt - wk) / 864e5);
+        if (dd < 0 || dd > 6) return;
+        if (room && !(x.loc === 'in' && x.room === room)) return;
+        var a = tmin(x.s), b = tmin(x.e); a = Math.max(a, H0 * 60); b = Math.min(b, H1 * 60); if (b <= a) return;
+        out.push({ ev: x, e: { d: dd, s: a, l: b - a }, day: dt, k: 'ev' + x.id, x: x.st === 'cancel', past: x.st === 'done' || isPast(dt, { s: a, l: b - a }) });
+      });
+      return out;
+    }
+    function evoHtml(o, mine) {
+      var x = o.ev, top = (o.e.s - H0 * 60) * PX, h = o.e.l * PX - 2, w = 100 / o.n, bad = false;
+      if (x.loc === 'in' && !o.x) S.forEach(function (s) { if (!live(s, mon(o.day))) return; var q = eff(s, mon(o.day)), os = ovrS(s, mon(o.day)); if (!isX(s, mon(o.day)) && q.d === o.e.d && os.r === x.room && q.s < o.e.s + o.e.l && o.e.s < q.s + q.l) bad = true; });
+      var cls = 'ev eve' + (o.past ? ' past' : '') + (o.x ? ' cx' : '') + (bad ? ' bad' : '');
+      return '<div class="' + cls + '" tabindex="0" role="button" data-eid="' + x.id + '" style="top:' + top + 'px;height:' + h + 'px;left:calc(' + (o.lane * w) + '% + 2px);width:calc(' + w + '% - 4px)" aria-label="Etkinlik: ' + x.t + '">' +
+        '<span class="tm">' + hm(o.e.s) + ' - ' + hm(o.e.s + o.e.l) + (o.x ? ' · İptal' : '') + '</span><span class="tt">' + x.t + '</span>' +
+        (o.e.l < 45 ? '' : '<span class="mt"><span class="badge" style="padding:0 6px">Etkinlik</span> ' + (x.loc === 'in' ? x.room : 'Dışarıda') + (bad ? ' · Salon çakışması' : '') + '</span>') + '</div>';
     }
     function lanes(list) {
       list.sort(function (a, b) { return a.e.s - b.e.s; });
@@ -989,18 +1035,20 @@
       sel.innerHTML = '<option value="">Tüm eğitmenler</option>' + SHARED.sd.IN.filter(function (e) { return e.on; }).map(function (e) { var p = e.n.split(' '), sh = p[0] + ' ' + p[1][0] + '.'; return '<option value="' + sh + '"' + (sh === keep ? ' selected' : '') + '>' + sh + '</option>'; }).join('');
     };
     function render() {
-      var wk = mon(anchor), days = view === 'week' ? [0, 1, 2, 3, 4, 5, 6] : [(anchor.getDay() + 6) % 7], hrs = H1 - H0;
-      var list = items(wk), cf = conflicts(wk), html = '';
+      var wk = mon(anchor), sf = view === 'week' && document.getElementById('f-hb').value === '0', days = view === 'week' ? (sf ? [6, 0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6]) : [(anchor.getDay() + 6) % 7], hrs = H1 - H0;
+      function dayOf(d) { return sf && d === 6 ? addD(wk, -1) : addD(wk, d); }
+      var list = items(wk), evs = evItems(wk), cf = conflicts(wk), html = '', pw = sf ? items(addD(wk, -7)).filter(function (o) { return o.e.d === 6; }) : [];
+      if (sf) { var cfp = conflicts(addD(wk, -7)); cf = { bad: Object.assign({}, cf.bad, cfp.bad), msgs: cf.msgs.concat(cfp.msgs.filter(function (m) { return m.indexOf(', Paz ') > -1; })) }; }
       $c.style.setProperty('--n', days.length); $c.style.setProperty('--hrs', hrs);
-      html += '<div class="cal-h"></div>' + days.map(function (d) { var dd = addD(wk, d); return '<div class="cal-h' + (same(dd, TODAY) ? ' is-today' : '') + '">' + DN[d] + '<br><b>' + dd.getDate() + '</b></div>'; }).join('');
+      html += '<div class="cal-h"></div>' + days.map(function (d) { var dd = dayOf(d); return '<div class="cal-h' + (same(dd, TODAY) ? ' is-today' : '') + '">' + DN[d] + '<br><b>' + dd.getDate() + '</b></div>'; }).join('');
       var ax = ''; for (var h = H0 + 1; h < H1; h++) ax += '<span style="top:' + ((h - H0) * 56) + 'px">' + ('0' + h).slice(-2) + ':00</span>';
       html += '<div class="cal-axis" aria-hidden="true">' + ax + '</div>';
       days.forEach(function (d) {
-        var dd = addD(wk, d), mine = lanes(list.filter(function (o) { return o.e.d === d; }));
-        html += '<div class="cal-col' + (d > 4 ? ' off' : '') + '" data-d="' + d + '">' + (coachF ? naHtml(d, dd) : '') + mine.map(function (o) { return evHtml(o, cf.bad); }).join('') + (same(dd, TODAY) ? '<div class="cal-now" style="top:' + ((NOW - H0 * 60) * PX) + 'px"></div>' : '') + '</div>';
+        var dd = dayOf(d), prev = sf && d === 6, mine = lanes((prev ? pw : list.concat(evs)).filter(function (o) { return o.e.d === d; }));
+        html += '<div class="cal-col' + (d > 4 ? ' off' : '') + '" data-d="' + d + '"' + (prev ? ' data-pw="1"' : '') + '>' + (coachF ? naHtml(d, dd) : '') + mine.map(function (o) { return o.ev ? evoHtml(o) : evHtml(o, cf.bad); }).join('') + (same(dd, TODAY) ? '<div class="cal-now" style="top:' + ((NOW - H0 * 60) * PX) + 'px"></div>' : '') + '</div>';
       });
       $c.innerHTML = html; csHtml(list, wk);
-      var a = addD(wk, 6), e = addD(wk, 0), dl = anchor;
+      var a = dayOf(days[6] === undefined ? 6 : days[days.length - 1]), e = dayOf(days[0]), dl = anchor;
       document.getElementById('cal-range').textContent = view === 'week' ? (e.getMonth() === a.getMonth() ? e.getDate() + ' - ' + a.getDate() + ' ' + MN[a.getMonth()] : e.getDate() + ' ' + MN[e.getMonth()] + ' - ' + a.getDate() + ' ' + MN[a.getMonth()]) + ' ' + a.getFullYear() : dl.getDate() + ' ' + MN[dl.getMonth()] + ' ' + dl.getFullYear() + ', ' + DN[(dl.getDay() + 6) % 7];
       /* kaydet çubuğu */
       var n = Object.keys(pending).length, sb = document.getElementById('savebar'), bad = cf.msgs.length;
@@ -1013,18 +1061,20 @@
     /* sürükle / yeniden boyutlandır */
     var drag = null;
     function colAt(x) {
-      var cols = [].slice.call($c.querySelectorAll('.cal-col')), best = cols[0];
+      var cols = [].slice.call($c.querySelectorAll('.cal-col' + (drag && drag.pw ? '[data-pw]' : ':not([data-pw])'))), best = cols[0];
       cols.forEach(function (c) { var r = c.getBoundingClientRect(); if (x >= r.left) best = c; }); return best;
     }
     function snap(m) { return Math.round(m / SNAP) * SNAP; }
     $c.addEventListener('pointerdown', function (e) {
       var el = e.target.closest('.ev'); if (!el || e.button) return;
+      if (el.classList.contains('eve')) return;
       if (el.classList.contains('past') || el.classList.contains('cx')) { return; }
-      var wk = mon(anchor), id = el.getAttribute('data-id'), s = S.filter(function (x) { return x.id === id; })[0], ef = eff(s, wk), r = el.getBoundingClientRect();
-      drag = { el: el, s: s, wk: wk, ef: ef, x0: e.clientX, y0: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, on: false, rz: !!e.target.closest('.rz'), target: null, lastY: e.clientY };
+      var pwx = !!el.closest('.cal-col[data-pw]'), wk = wkOf(el), id = el.getAttribute('data-id'), s = S.filter(function (x) { return x.id === id; })[0], ef = eff(s, wk), r = el.getBoundingClientRect();
+      drag = { pw: pwx, el: el, s: s, wk: wk, ef: ef, x0: e.clientX, y0: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, on: false, rz: !!e.target.closest('.rz'), target: null, lastY: e.clientY };
       e.preventDefault();
     });
     $c.addEventListener('click', function (e) {
+      var ee = e.target.closest('.ev.eve'); if (ee) { SHARED.ev.open(+ee.getAttribute('data-eid')); return; }
       var el = e.target.closest('.ev.past, .ev.cx'); if (el) SHARED.openOcc(el);
     });
     window.addEventListener('pointermove', function (e) {
@@ -1064,14 +1114,16 @@
       if (t && !d.rz && !t.ok) toast('Geçmiş bir zamana taşınamaz');
       render();
     });
+    document.getElementById('f-hb').addEventListener('change', function () { render(); });
     window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && drag) { if (drag.g) drag.g.remove(); drag = null; document.body.style.cursor = ''; render(); } });
     /* klavye ile taşıma */
     $c.addEventListener('keydown', function (e) {
       var el = e.target.closest('.ev'); if (!el) return;
+      if (el.classList.contains('eve')) { if (e.key === 'Enter') SHARED.ev.open(+el.getAttribute('data-eid')); return; }
       if (e.key === 'Enter' && !e.shiftKey) { SHARED.openOcc(el); return; }
       if (!e.shiftKey || el.classList.contains('past') || el.classList.contains('cx') || e.key.indexOf('Arrow') !== 0) return;
       e.preventDefault();
-      var wk = mon(anchor), s = S.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0], ef = eff(s, wk), t = { d: ef.d, s: ef.s, l: ef.l };
+      var wk = wkOf(el), s = S.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0], ef = eff(s, wk), t = { d: ef.d, s: ef.s, l: ef.l };
       if (e.key === 'ArrowUp') t.s -= SNAP; if (e.key === 'ArrowDown') t.s += SNAP; if (view === 'week') { if (e.key === 'ArrowLeft') t.d--; if (e.key === 'ArrowRight') t.d++; }
       if (t.d < 0 || t.d > 6 || t.s < H0 * 60 || t.s + t.l > H1 * 60 || isPast(addD(wk, t.d), { s: t.s, l: t.l })) { toast('Buraya taşınamaz'); return; }
       drag = { s: s, wk: wk }; commit(t); drag = null; render();
@@ -1237,7 +1289,13 @@
     var mvd = document.getElementById('mv-dlg'), mvs = document.getElementById('mv-scrim');
     function closeMv() { mvd.hidden = true; mvs.hidden = true; }
     document.getElementById('sb-undo').addEventListener('click', function () { pending = {}; render(); toast('Değişiklikler geri alındı'); });
-    document.getElementById('sb-save').addEventListener('click', function () {
+    document.getElementById('sb-save').addEventListener('click', function (ev) {
+      var k0 = Object.keys(pending)[0];
+      if (SHARED.next409 && k0 && SHARED.conflict && !ev.__go) {
+        SHARED.next409 = false; var p0 = pending[k0], s0 = S.filter(function (x) { return x.id === k0.split('@')[0]; })[0];
+        SHARED.conflict({ who: 'Mehmet K.', at: '14:18', mine: DN[p0.d] + ' ' + hm(p0.s), theirs: DN[p0.d] + ' ' + hm(p0.s + 60), load: function () { pending = {}; render(); toast('Son sürüm yüklendi, değişikliğin atıldı'); }, over: function () { var e2 = new Event('click'); e2.__go = true; document.getElementById('sb-save').dispatchEvent(e2); } });
+        return;
+      }
       var wk = mon(anchor), aff = 0;
       document.getElementById('mv-list').innerHTML = Object.keys(pending).map(function (k) {
         var s = S.filter(function (x) { return x.id === k.split('@')[0]; })[0], p = pending[k], o = saved[k] || { d: s.d, s: s.s, l: s.l }; aff += s.h;
@@ -1250,7 +1308,7 @@
     document.getElementById('mv-ok').addEventListener('click', function () {
       var n = Object.keys(pending).length, nt = document.getElementById('mv-notify').checked;
       Object.keys(pending).forEach(function (k) { saved[k] = pending[k]; }); pending = {}; closeMv(); render();
-      toast(n + ' seans kaydedildi' + (nt ? ', üyelere bildirim gönderildi' : ''));
+      if (SHARED.audit) SHARED.audit('Program', 'Seans değişikliği kaydedildi', n + ' seans', 'ok', nt ? 'Üyelere bildirildi' : ''); toast(n + ' seans kaydedildi' + (nt ? ', üyelere bildirim gönderildi' : ''));
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !mvd.hidden) closeMv(); });
     /* ---------- Seans özeti: seri içinde tek seans değiştirme, kapsam seçimi, seri iptali ---------- */
@@ -1326,7 +1384,7 @@
       const TLAB = { view: 'Seans', edit: 'Seansı düzenle', cancel: 'Seansı iptal et', coach: 'Eğitmeni değiştir', ro: 'Sabit grup' };
       function openOcc(el) {
         const s = S.filter((x) => x.id === el.getAttribute('data-id'))[0]; if (!s) return;
-        const wk = mon(anchor);
+        const wk = wkOf(el);
         if (s.id === 'f' && wk.getTime() === WK0.getTime()) { location.hash = 'seans'; return; }
         const e = eff(s, wk), day = addD(wk, e.d);
         cur = { s: s, wk: wk, e: e, day: day, x: isX(s, wk), past: isPast(day, { s: e.s, l: e.l }) };
@@ -1603,7 +1661,9 @@
       $$('pk-kpi').innerHTML = k('Satışta', on.length + '<small> / ' + live.length + '</small>', 'paket') +
         k('Son 30 gün satış', String(sold), 'adet paket') + k('Son 30 gün ciro', money(rev), 'brüt tutar') + k('Aktif hak sahibi', String(act), 'üye');
     }
+    function syncUse() { PKS.forEach(function (p) { if (SHARED.pkgAct) p.act = SHARED.pkgAct(p.n); if (SHARED.finSold) p.sold = SHARED.finSold(p.n); }); }
     function render() {
+      syncUse();
       var q = $$('pk-search').value.trim().toLocaleLowerCase('tr');
       var rows = PKS.filter(function (p) {
         return (fil === 'all' ? !p.arc : status(p) === fil) && p.n.toLocaleLowerCase('tr').indexOf(q) > -1;
@@ -1616,7 +1676,7 @@
           '<td class="r tnum">' + money(p.fiyat) + (p.t === 'c' ? '<span class="pk-sub-p">' + money(Math.round(p.fiyat / p.ders)) + ' / ders</span>' : '') + '</td>' +
           '<td class="r tnum">' + (p.act || '<span class="muted">-</span>') + '</td>' +
           '<td>' + (p.arc ? '<span class="badge soft">Arşiv</span>' : '<input type="checkbox" class="switch" role="switch" data-sw="' + p.id + '" aria-label="' + p.n + ' satışta"' + (p.on ? ' checked' : '') + '>') + '</td></tr>';
-      }).join('') || '<tr><td colspan="6" class="muted" style="padding:32px 0;text-align:center">Bu filtreye uygun paket yok.</td></tr>';
+      }).join('') || emptyRow(6, 'paket');
       var live = PKS.filter(function (p) { return !p.arc; }).length;
       $$('pk-count').textContent = rows.length + ' paket gösteriliyor, ' + live + ' etkin paket';
       kpis();
@@ -1707,9 +1767,9 @@
     $$('pk-save').addEventListener('click', function () {
       if ($$('pk-save').disabled || problem() !== null) return;
       var d = collect();
-      if (!editing) { d.id = nextId++; d.arc = false; d.act = 0; d.sold = 0; d.ver = 1; d.hist = [{ v: 1, d: '4 Kas', note: 'İlk yayın', ch: [] }]; PKS.unshift(d); toast('Paket eklendi'); closeSheet(); render(); return; }
+      if (!editing) { d.id = nextId++; d.arc = false; d.act = 0; d.sold = 0; d.ver = 1; d.hist = [{ v: 1, d: '4 Kas', note: 'İlk yayın', ch: [] }]; PKS.unshift(d); if (SHARED.audit) SHARED.audit('Paketler', 'Paket eklendi', d.n, 'ok', 'Yeni paket'); toast('Paket eklendi'); closeSheet(); render(); return; }
       if (commChanged()) { prepPub(d); view(2); return; }
-      editing.n = d.n; editing.on = d.on; closeSheet(); render(); toast('Paket güncellendi');
+      editing.n = d.n; editing.on = d.on; if (SHARED.audit) SHARED.audit('Paketler', 'Paket güncellendi', d.n, 'ok', ''); closeSheet(); render(); toast('Paket güncellendi');
     });
     /* Sürüm yayını: etki -> onay -> yayın */
     var pubD = null;
@@ -1730,7 +1790,7 @@
       if ($$('pk-go').disabled) return; var p = editing, ch = diff(p, pubD);
       Object.assign(p, pubD, { on: pubD.on }); p.ver++; p.draft = null;
       p.hist.unshift({ v: p.ver, d: '4 Kas', note: $$('pk-pub-note').value.trim(), ch: ch });
-      closeSheet(); render(); toast(p.n + ' v' + p.ver + ' yayınlandı');
+      closeSheet(); render(); if (SHARED.audit) SHARED.audit('Paketler', 'Paket sürümü yayınlandı', p.n, 'ok', 'v' + p.ver); toast(p.n + ' v' + p.ver + ' yayınlandı');
     });
 
     /* Arşivle diyaloğu */
@@ -1738,13 +1798,13 @@
     function closeDlg() { dlg.hidden = true; dsc.hidden = true; }
     $$('pk-arc').addEventListener('click', function () {
       if (!editing) return;
-      if (editing.arc) { editing.arc = false; closeSheet(); render(); toast('Paket arşivden çıkarıldı, satışa kapalı'); return; }
+      if (editing.arc) { editing.arc = false; if (SHARED.audit) SHARED.audit('Paketler', 'Paket arşivden çıkarıldı', editing.n, 'ok', 'Satışa kapalı'); closeSheet(); render(); toast('Paket arşivden çıkarıldı, satışa kapalı'); return; }
       $$('pk-dlg-title').textContent = 'Paketi arşivle';
       $$('pk-dlg-sub').textContent = editing.n + ' satıştan kalkar' + (editing.act ? '. ' + editing.act + ' üyenin mevcut hakları sürer.' : '.');
       dlg.hidden = false; dsc.hidden = false; $$('pk-dlg-ok').focus();
     });
     $$('pk-dlg-cancel').addEventListener('click', closeDlg); dsc.addEventListener('click', closeDlg);
-    $$('pk-dlg-ok').addEventListener('click', function () { editing.arc = true; editing.on = false; closeDlg(); closeSheet(); render(); toast('Paket arşivlendi'); });
+    $$('pk-dlg-ok').addEventListener('click', function () { editing.arc = true; editing.on = false; if (SHARED.audit) SHARED.audit('Paketler', 'Paket arşivlendi', editing.n, 'ok', ''); closeDlg(); closeSheet(); render(); toast('Paket arşivlendi'); });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       if (!dlg.hidden) closeDlg(); else if (!sheet.hidden) closeSheet();
@@ -1755,7 +1815,7 @@
       var sw = e.target.closest('[data-sw]');
       if (sw) {
         var p = PKS.filter(function (x) { return x.id === +sw.getAttribute('data-sw'); })[0];
-        p.on = sw.checked; render(); toast(p.on ? p.n + ' satışa açıldı' : p.n + ' satışa kapatıldı'); return;
+        p.on = sw.checked; if (SHARED.audit) SHARED.audit('Paketler', p.on ? 'Satışa açıldı' : 'Satışa kapatıldı', p.n, 'ok', ''); render(); toast(p.on ? p.n + ' satışa açıldı' : p.n + ' satışa kapatıldı'); return;
       }
       var tr = e.target.closest('tr[data-id]'); if (!tr) return;
       openSheet(PKS.filter(function (x) { return x.id === +tr.getAttribute('data-id'); })[0]);
@@ -1785,6 +1845,7 @@
       cem: 'Cem Demir', selin: 'Selin Aksoy', burak: 'Burak Kaya', merve: 'Merve Tan', derya: 'Derya Sönmez', ece: 'Ece Mutlu',
       kerem: 'Kerem Zorlu', nehir: 'Nehir Gür', tolga: 'Tolga Yıldız', emre: 'Emre Vural'
     };
+    (SHARED.renamers = SHARED.renamers || []).push(function (o, n) { Object.keys(M).forEach(function (k) { if (M[k] === o) M[k] = n; }); if (typeof render === 'function' && $$('fn-body')) render(); });
     var R = [], rid = 1;
     function sale(n, u, item, a) { R.push({ id: rid++, n: n, u: u, k: 's', m: item, a: a, void: false }); }
     function pay(n, u, method, a) { R.push({ id: rid++, n: n, u: u, k: 't', m: method, a: a, void: false, why: '' }); }
@@ -1812,6 +1873,13 @@
     function debtors() { return Object.keys(M).map(function (u) { return { u: u, d: debtOf(u) }; }).filter(function (x) { return x.d > 0; }); }
     function creditors() { return Object.keys(M).map(function (u) { return { u: u, c: creditOf(u) }; }).filter(function (x) { return x.c > 0; }); }
 
+    SHARED.finSold = function (name) { return R.filter(function (r) { return r.k === 's' && !r.void && r.m === name && r.n >= 4; }).length; };
+    SHARED.finTotals = function () {
+      var nov = R.filter(function (r) { return !r.void && isNov(r.n); });
+      var s = nov.filter(function (r) { return r.k === 's'; }).reduce(function (a, r) { return a + r.a; }, 0) - nov.filter(function (r) { return r.k === 'r'; }).reduce(function (a, r) { return a + r.a; }, 0);
+      var t = nov.filter(function (r) { return r.k === 't'; }).reduce(function (a, r) { return a + r.a; }, 0);
+      return { ciro: s, tah: t, borc: debtors().reduce(function (a, x) { return a + x.d; }, 0) };
+    };
     function kpis() {
       var nov = R.filter(function (r) { return !r.void && isNov(r.n); });
       var s = nov.filter(function (r) { return r.k === 's'; }).reduce(function (a, r) { return a + r.a; }, 0) - nov.filter(function (r) { return r.k === 'r'; }).reduce(function (a, r) { return a + r.a; }, 0);
@@ -1835,7 +1903,7 @@
         return '<tr class="' + (r.void ? 'void' : '') + '"><td class="tnum">' + dl(r.n) + '</td><td>' + M[r.u] + '</td><td>' + KN[r.k] + (r.void ? ' <span class="badge soft" title="' + (r.why || '').replace(/"/g, '&quot;') + '">İptal edildi</span>' : '') + (r.refunded ? ' <span class="badge soft">İade edildi</span>' : '') + (r.corr ? ' <span class="badge soft" title="' + r.corr + '">Düzeltildi</span>' : '') + '</td>' +
           '<td class="muted">' + r.m + (r.note ? ' · ' + r.note : '') + '</td><td class="r tnum amt ' + (tah && !r.void ? 'pos' : '') + '">' + sgn + money(r.a) + '</td>' +
           '<td class="act">' + act + '</td></tr>';
-      }).join('') || '<tr><td colspan="6" class="muted" style="padding:32px 0;text-align:center">Bu filtreye uygun kayıt yok.</td></tr>';
+      }).join('') || emptyRow(6, 'kayıt');
       $$('fn-count').textContent = rows.length + ' kayıt gösteriliyor';
       var ds = debtors().sort(function (a, b) { return b.d - a.d; });
       $$('fn-debt').innerHTML = ds.map(function (x) {
@@ -1861,6 +1929,10 @@
         R.push({ id: rid++, n: n, u: u, k: 's', m: lab, a: o.a, void: false, ev: o.title });
         if (o.how === 'paid') { R.push({ id: rid++, n: n, u: u, k: 't', m: o.m || 'Havale', a: o.a, void: false, why: '', note: o.title, ev: o.title }); if (m) m.pay.unshift({ d: dstr, t: 'Etkinlik ödemesi', m: o.title + ' · ' + (o.m || 'Havale'), a: o.a }); }
         else if (m) m.debt = (m.debt || 0) + o.a;
+      } else if (o.how === 'collect') {
+        R.push({ id: rid++, n: n, u: u, k: 't', m: o.m || 'Havale', a: o.a, void: false, why: '', note: o.title, ev: o.title });
+        if (SHARED.audit) SHARED.audit('Finans', 'Etkinlik ödemesi alındı', o.n + ' · ' + money(o.a), 'ok', o.title + ' · ' + (o.m || 'Havale').toLowerCase());
+        if (m) { m.debt = Math.max(0, (m.debt || 0) - o.a); m.pay.unshift({ d: dstr, t: 'Etkinlik ödemesi', m: o.title + ' · ' + (o.m || 'Havale'), a: o.a }); }
       } else if (o.how === 'cancel-paid') {
         CC[u] = (CC[u] || 0) + o.a; R.push({ id: rid++, n: n, u: u, k: 'r', m: 'İade: ' + o.title, a: o.a, void: false, sign: '-', note: 'Etkinlik kaydı iptali, alacak', ev: o.title });
         if (m) m.cr = (m.cr || 0) + o.a;
@@ -1870,6 +1942,13 @@
       }
       sortR(); if (SHARED.refreshMembers) SHARED.refreshMembers(); if ($$('fn-body')) render();
     };
+
+    SHARED.finPay = function (o) {
+      var u = keyOf(o.n), n = Math.round((TODAY - new Date(2026, 9, 1)) / 864e5);
+      R.push({ id: rid++, n: n, u: u, k: 't', m: o.m || 'Havale', a: o.a, void: false, why: '', note: o.note || 'Üye panelinden' }); sortR(); if ($$('fn-body')) render();
+    };
+    SHARED.finDebt = function (name, a, why) { if (!a) return; var u = keyOf(name); DD[u] = (DD[u] || 0) + a; addRec(u, 'd', 'Borç artırıldı', a, '+', why || 'Kayıt birleştirme'); if ($$('fn-body')) render(); };
+    SHARED.finEvRows = function () { return R.filter(function (r) { return r.ev && !r.void && (r.k === 's' || r.k === 't'); }).map(function (r) { return { d: new Date(2026, 9, 1 + r.n), a: r.a, k: r.k, ev: r.ev }; }); };
 
     /* Tahsilat çekmecesi */
     var sheet = $$('fn-sheet'), scrim = $$('fn-scrim'), opener = null;
@@ -1896,7 +1975,9 @@
       var n = Math.round((TODAY - new Date(2026, 9, 1)) / 864e5);
       R.unshift({ id: rid++, n: n, u: u, k: 't', m: m, a: amt(), void: false, why: '', note: nt });
       var sorted = R.slice().sort(function (a, b) { return b.n - a.n || b.id - a.id; }); R.length = 0; sorted.forEach(function (r) { R.push(r); });
-      close(); render(); toast(money(amt()) + ' tahsilat kaydedildi, ' + M[u]);
+      var a0 = amt(); close(); render(); toast(money(a0) + ' tahsilat kaydedildi, ' + M[u]);
+      var mm = SHARED.stu().filter(function (x) { return x.n === M[u]; })[0];
+      if (mm) { mm.debt = Math.max(0, (mm.debt || 0) - a0); mm.pay.unshift({ d: '4 Kas', t: 'Tahsilat', m: m, a: -a0 }); if (SHARED.refreshMembers) SHARED.refreshMembers(); if (!mm.debt && mm.n === 'Kerem Zorlu' && SHARED.ibDone) { SHARED.ibDone(3); SHARED.ibDone(10); } } if (SHARED.audit) SHARED.audit('Finans', 'Tahsilat kaydedildi', M[u] + ' · ' + money(a0), 'ok', 'Yöntem: ' + m.toLowerCase() + (nt ? ' · ' + nt : ''));
     });
 
 
@@ -1983,7 +2064,8 @@
     $$('fn-dlg-cancel').addEventListener('click', closeDlg); dsc.addEventListener('click', closeDlg);
     $$('fn-dlg-ok').addEventListener('click', function () {
       if (!voiding) return; voiding.void = true; voiding.why = $$('fn-why').value.trim(); var r = voiding; closeDlg(); render();
-      toast('Tahsilat iptal edildi, ' + money(r.a) + ' ' + M[r.u] + ' borcuna eklendi');
+      toast('Tahsilat iptal edildi, ' + money(r.a) + ' ' + M[r.u] + ' borcuna eklendi'); if (r.ev && r.k === 't' && SHARED.ev && SHARED.ev.unpay) SHARED.ev.unpay(r.ev, M[r.u], r.a);
+      if (!r.ev && r.k === 't' && SHARED.memVoid) SHARED.memVoid(M[r.u], r.a, r.why); if (SHARED.audit) SHARED.audit('Finans', 'Tahsilat iptal edildi', M[r.u] + ' · ' + money(r.a), 'ok', 'Gerekçe: ' + r.why);
     });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
@@ -2047,7 +2129,7 @@
         ctx: [['Üye', 'Onur Çelik'], ['Paket', '8 derslik paket, 20 Aralık\'a kadar'], ['Kullanılabilir', '2 hak']], acts: [['Üyelere git', '#uyeler']] },
       { id: 6, kind: 'Bilgi', title: 'Ece Mutlu daveti kabul etti', time: '2 Kas', read: true, todo: false, done: false,
         body: 'Ece Mutlu davetini kabul etti ve profilini tamamladı. Üye aktif, aylık sınırsız hakkı 15 Kasım\'da başlayacak.',
-        ctx: [['Üye', 'Ece Mutlu'], ['Durum', 'Aktif'], ['Aktif üye', '10 / 100']], acts: [['Üyelere git', '#uyeler']] },
+        ctx: [['Üye', 'Ece Mutlu'], ['Durum', 'Aktif'], ['Aktif üye', '10 / 250']], acts: [['Üyelere git', '#uyeler']] },
       { id: 7, kind: 'Bilgi', title: 'Cuma Salsa orta seansı iptal edildi', time: '30 Eki', read: true, todo: false, done: false,
         body: 'Cum 6 Kasım 18:00 Salsa orta seansı iptal edildi. Rezervasyonu olan üye yoktu, bildirim gönderilmedi.',
         ctx: [['Seans', 'Salsa orta, Cum 18:00'], ['Etkilenen üye', '0']], acts: [['Programı aç', '#program']] },
@@ -2058,9 +2140,10 @@
         body: 'Kerem Zorlu tango seansında sırada ama açık borcu var. Borç kapanana kadar teklif verilmez, yer açılınca sıradaki uygun üyeye geçilir.',
         ctx: [['Üye', 'Kerem Zorlu'], ['Sıra', '1. sıra'], ['Açık borç', '₺450']], acts: [['Finansa git', '#finans'], ['Seansı aç', '#seans']] }
     ];
-    var fil = 'all', sel = 1;
+    var fil = 'all', sel = 1, chk = {}, lastChk = null, shown = [], undo = null, undoT = null;
     function byId(id) { return IT.filter(function (x) { return x.id === id; })[0]; }
-    function unread() { return IT.filter(function (x) { return !x.read; }).length; }
+    function unread() { return IT.filter(function (x) { return !x.read && !x.arch; }).length; }
+    function nSel() { return Object.keys(chk).length; }
     function counts() {
       var n = unread(), c = document.querySelector('[data-route="gelen-kutusu"] .count');
       if (c) { c.textContent = n; c.hidden = !n; }
@@ -2069,15 +2152,19 @@
     function list() {
       var q = $$('ib-search').value.trim().toLocaleLowerCase('tr');
       var rows = IT.filter(function (x) {
-        return (fil === 'all' || (fil === 'unread' && !x.read) || (fil === 'todo' && x.todo && !x.done)) && (x.title + ' ' + x.body).toLocaleLowerCase('tr').indexOf(q) > -1;
+        return (fil === 'arch' ? !!x.arch : !x.arch && (fil === 'all' || (fil === 'unread' && !x.read) || (fil === 'todo' && x.todo && !x.done))) && (x.title + ' ' + x.body).toLocaleLowerCase('tr').indexOf(q) > -1;
       });
+      shown = rows.map(function (x) { return x.id; });
+      Object.keys(chk).forEach(function (k) { if (shown.indexOf(+k) < 0) delete chk[k]; });
       $$('ib-rows').innerHTML = rows.map(function (x) {
         var pv = x.reply ? x.body : x.body.split('. ')[0].replace(/\.$/, '');
-        return '<button type="button" class="ib-row ' + (x.read ? 'read' : '') + '" data-id="' + x.id + '" aria-selected="' + (sel === x.id) + '"><span class="ib-dot" aria-hidden="true"></span>' +
+        return '<div class="ib-item' + (chk[x.id] ? ' sel' : '') + '"><label class="ib-chk"><input type="checkbox" data-ck="' + x.id + '"' + (chk[x.id] ? ' checked' : '') + ' aria-label="' + esc(x.title) + ' iletisini seç"></label><button type="button" class="ib-row ' + (x.read ? 'read' : '') + '" data-id="' + x.id + '" aria-selected="' + (sel === x.id) + '"><span class="ib-dot" aria-hidden="true"></span>' +
           '<span><span class="ib-t">' + esc(x.title) + (x.read ? '' : '<span class="sr-only"> (okunmadı)</span>') + '</span><span class="ib-p">' + esc(pv) + '</span></span>' +
-          '<span class="ib-meta"><span class="tnum">' + x.time + '</span>' + (x.todo && !x.done ? '<span class="badge">İşlem bekliyor</span>' : x.done ? '<span class="badge soft">Tamamlandı</span>' : '<span class="badge soft">' + x.kind + '</span>') + '</span></button>';
-      }).join('') || '<p class="muted" style="padding:32px 20px;text-align:center">Bu süzgece uygun ileti yok.</p>';
-      $$('ib-count').textContent = rows.length + ' ileti gösteriliyor, ' + unread() + ' okunmamış';
+          '<span class="ib-meta"><span class="tnum">' + x.time + '</span>' + (x.todo && !x.done ? '<span class="badge">İşlem bekliyor</span>' : x.done ? '<span class="badge soft">Tamamlandı</span>' : '<span class="badge soft">' + x.kind + '</span>') + '</span></button></div>';
+      }).join('') || (fil === 'arch' ? '<div class="state" role="status"><span class="st-i">' + ic('package') + '</span><h3>Arşivde ileti yok</h3><p>Arşivlediğin iletiler burada durur, silinmez.</p></div>' : fil === 'all' && !q ? '<div class="state" role="status"><span class="st-i">' + ic('check') + '</span><h3>Gelen kutusu boş</h3><p>Yeni mesaj ya da işlem gerektiren uyarı gelince burada görünür.</p></div>' : emptyRow(1, 'ileti').replace(/^<tr[^>]*><td[^>]*>/, '').replace(/<\/td><\/tr>$/, ''));
+      $$('ib-count').textContent = rows.length + (fil === 'arch' ? ' arşivli ileti' : ' ileti gösteriliyor, ' + unread() + ' okunmamış');
+      var n = nSel(); $$('ib-sa').checked = n > 0 && n === shown.length; $$('ib-sa').indeterminate = n > 0 && n < shown.length; $$('ib-sa').disabled = !shown.length;
+      $$('ib-bt').textContent = n ? n + ' seçili' : 'Tümünü seç'; $$('ib-bulk').hidden = !n; $$('ib-bk-arch').textContent = fil === 'arch' ? 'Arşivden çıkar' : 'Arşivle';
       counts();
     }
     function detail() {
@@ -2090,15 +2177,35 @@
         (x.reply ? (x.sent ? '<div class="ib-sent"><i data-i="check"></i><div><b style="font-weight:500">Yanıtladın</b><p class="muted">' + esc(x.sent) + '</p></div></div>' :
           '<div class="field"><label class="label" for="ib-reply">Yanıt<span class="hint">Üyeye e-postayla gider</span></label><textarea class="input" id="ib-reply" rows="3" placeholder="Yanıtını yaz"></textarea></div>') : '') + '</div>' +
         '<div class="card-f"><div style="display:flex;gap:8px;flex-wrap:wrap">' + x.acts.map(function (a) { return '<a class="btn outline sm" href="' + a[1] + '">' + a[0] + '</a>'; }).join('') +
-        (x.todo && !x.done && !x.reply ? '<button type="button" class="btn sm" id="ib-done">İşlem tamamlandı</button>' : '') +
+        (x.corr && x.corr.st === 'wait' ? '<button type="button" class="btn sm" id="ib-cok">Talebi kabul et</button><button type="button" class="btn outline sm" id="ib-cno">Reddet</button>' : '') +
+        (x.todo && !x.done && !x.reply && !(x.corr && x.corr.st === 'wait') ? '<button type="button" class="btn sm" id="ib-done">İşlem tamamlandı</button>' : '') +
         (x.reply && !x.sent ? '<button type="button" class="btn sm" id="ib-send" disabled>Yanıtla</button>' : '') + '</div>' +
-        '<button type="button" class="btn ghost sm" id="ib-unread">' + (x.read ? 'Okunmadı yap' : 'Okundu yap') + '</button></div>';
+        '<div style="display:flex;gap:4px;flex-wrap:wrap"><button type="button" class="btn ghost sm" id="ib-unread">' + (x.read ? 'Okunmadı yap' : 'Okundu yap') + '</button><button type="button" class="btn ghost sm" id="ib-arch">' + (x.arch ? 'Arşivden çıkar' : 'Arşivle') + '</button><button type="button" class="btn ghost sm" id="ib-del">Sil</button></div></div>';
       swap(d);
     }
     function open(id, narrow) {
       sel = id; var x = byId(id); x.read = true; list(); detail();
       if (narrow) { view.classList.add('ib-open'); window.scrollTo(0, 0); }
     }
+    function undoShow(msg, fn) { undo = fn; $$('ib-undo-t').textContent = msg; $$('ib-undo').hidden = false; clearTimeout(undoT); undoT = setTimeout(function () { undo = null; $$('ib-undo').hidden = true; }, 7000); }
+    $$('ib-undo-b').addEventListener('click', function () { if (undo) undo(); undo = null; $$('ib-undo').hidden = true; clearTimeout(undoT); list(); detail(); toast('İşlem geri alındı'); });
+    function act(ids, kind) {
+      var xs = ids.map(byId).filter(Boolean), prev = xs.map(function (x) { return { x: x, read: x.read, arch: x.arch }; }), pend = xs.filter(function (x) { return x.todo && !x.done; }).length;
+      if (kind === 'read' || kind === 'unread') { xs.forEach(function (x) { x.read = kind === 'read'; }); toast(xs.length + ' ileti ' + (kind === 'read' ? 'okundu' : 'okunmadı') + ' yapıldı'); }
+      else if (kind === 'arch') { var to = fil !== 'arch'; xs.forEach(function (x) { x.arch = to; if (to) x.read = true; }); undoShow(xs.length + ' ileti ' + (to ? 'arşivlendi' : 'arşivden çıkarıldı') + (to && pend ? ', ' + pend + ' tanesinde işlem bekliyor' : ''), function () { prev.forEach(function (p) { p.x.arch = p.arch; p.x.read = p.read; }); }); }
+      else if (kind === 'del') { var idx = xs.map(function (x) { return IT.indexOf(x); }); IT = IT.filter(function (x) { return xs.indexOf(x) < 0; }); undoShow(xs.length + ' ileti silindi' + (pend ? ', ' + pend + ' tanesinde işlem bekliyordu' : ''), function () { xs.forEach(function (x, i) { IT.splice(Math.min(idx[i], IT.length), 0, x); }); }); }
+      chk = {}; if (xs.some(function (x) { return x.id === sel && (kind === 'del' || (kind === 'arch' && ((fil === 'arch') !== !!x.arch))); })) sel = null; list(); detail();
+    }
+    $$('ib-sa').addEventListener('change', function () { chk = {}; if (this.checked) shown.forEach(function (id) { chk[id] = 1; }); list(); });
+    $$('ib-bulk').addEventListener('click', function (e) { var b = e.target.closest('[data-bk]'); if (b) act(Object.keys(chk).map(Number), b.getAttribute('data-bk')); });
+    $$('ib-rows').addEventListener('change', function (e) {
+      var c = e.target.closest('[data-ck]'); if (!c) return; var id = +c.getAttribute('data-ck');
+      if (window.__ibShift && lastChk != null && shown.indexOf(lastChk) > -1) { var a = shown.indexOf(lastChk), z = shown.indexOf(id), lo = Math.min(a, z), hi = Math.max(a, z); for (var i = lo; i <= hi; i++) { if (c.checked) chk[shown[i]] = 1; else delete chk[shown[i]]; } }
+      else if (c.checked) chk[id] = 1; else delete chk[id];
+      lastChk = id; list();
+      var f = $$('ib-rows').querySelector('[data-ck="' + id + '"]'); if (f) f.focus();
+    });
+    $$('ib-rows').addEventListener('click', function (e) { window.__ibShift = e.shiftKey; });
     $$('ib-rows').addEventListener('click', function (e) {
       var r = e.target.closest('.ib-row'); if (r) open(+r.getAttribute('data-id'), window.matchMedia('(max-width: 1180px)').matches);
     });
@@ -2106,17 +2213,24 @@
       var x = byId(sel); if (!x) return;
       if (e.target.closest('#ib-back')) { view.classList.remove('ib-open'); return; }
       if (e.target.closest('#ib-done')) { x.done = true; list(); detail(); toast('İşlem tamamlandı olarak işaretlendi'); }
+      if (e.target.closest('#ib-cok')) { x.corr.st = 'ok'; x.done = true; x.ctx = x.ctx.concat([['Karar', 'Kabul edildi. Yoklamayı Seans detayından düzelt.']]); CORR[x.corr.sn] = { st: 'ok', why: '' }; if (SHARED.audit) SHARED.audit('Yoklama', 'Düzeltme talebi kabul edildi', x.corr.sn, 'ok', 'Elif K.'); list(); detail(); toast('Talep kabul edildi, eğitmene bildirildi'); return; }
+      if (e.target.closest('#ib-cno')) { SHARED.dlg({ t: 'Düzeltme talebi reddedilsin mi?', b: '<div class="field"><label class="label" for="ib-cw">Gerekçe<span class="hint">Zorunlu, eğitmene gösterilir</span></label><textarea class="input" id="ib-cw" rows="3" style="height:auto;padding:8px 12px"></textarea></div>', ok: 'Reddet', dis: true, fn: function () { var w = $$('ib-cw').value.trim(); x.corr.st = 'no'; x.done = true; x.ctx = x.ctx.concat([['Karar', 'Reddedildi: ' + w]]); CORR[x.corr.sn] = { st: 'no', why: w }; if (SHARED.audit) SHARED.audit('Yoklama', 'Düzeltme talebi reddedildi', x.corr.sn, 'ok', w); list(); detail(); toast('Talep reddedildi, eğitmene bildirildi'); } }); return; }
       if (e.target.closest('#ib-send')) { var t = $$('ib-reply').value.trim(); if (!t) return; x.sent = t; x.done = true; list(); detail(); toast('Yanıt gönderildi, ' + x.title); }
+      if (e.target.closest('#ib-arch')) { act([x.id], 'arch'); return; }
+      if (e.target.closest('#ib-del')) { act([x.id], 'del'); return; }
       if (e.target.closest('#ib-unread')) { x.read = !x.read; list(); detail(); toast(x.read ? 'Okundu olarak işaretlendi' : 'Okunmadı olarak işaretlendi'); }
     });
+    $$('tm-dlg').addEventListener('input', function (e) { if (e.target.id === 'ib-cw') $$('tm-dok').disabled = e.target.value.trim().length < 4; });
     $$('ib-detail').addEventListener('input', function (e) { if (e.target.id === 'ib-reply') $$('ib-send').disabled = !e.target.value.trim(); });
-    $$('ib-all').addEventListener('click', function () { IT.forEach(function (x) { x.read = true; }); list(); detail(); toast('Tüm iletiler okundu olarak işaretlendi'); });
+    $$('ib-all').addEventListener('click', function () { IT.forEach(function (x) { if (!x.arch) x.read = true; }); list(); detail(); toast('Tüm iletiler okundu olarak işaretlendi'); });
     $$('ib-search').addEventListener('input', list);
     $$('ib-filter').addEventListener('click', function (e) {
       var b = e.target.closest('button[data-f]'); if (!b) return; fil = b.getAttribute('data-f');
       $$('ib-filter').querySelectorAll('button').forEach(function (z) { z.setAttribute('aria-pressed', String(z === b)); }); list();
     });
     window.addEventListener('hashchange', function () { if (location.hash !== '#gelen-kutusu') view.classList.remove('ib-open'); });
+    SHARED.ibAdd = function (o) { var id = IT.reduce(function (m, x) { return Math.max(m, x.id); }, 0) + 1; IT.unshift({ id: id, kind: o.kind || 'Talep', title: o.title, time: '14:20', read: false, todo: true, done: false, body: o.body, ctx: o.ctx || [], acts: o.acts || [], corr: o.corr || null }); list(); if (sel) detail(); return id; };
+    var CORR = {}; SHARED.corrOf = function (sn) { return CORR[sn] || null; }; SHARED.corrClear = function (sn) { delete CORR[sn]; };
     SHARED.ibDone = function (id) { var x = byId(id); if (x) { x.done = true; x.read = true; list(); detail(); } };
     byId(sel).read = true; list(); detail(); swap(view);
   })();
@@ -2183,9 +2297,10 @@
       $$('ay-py-slug-h').textContent = okS ? 'Küçük harf, rakam ve tire, 3-40 karakter.' : 'Adres küçük harf, rakam ve tireden oluşmalı, 3-40 karakter.'; $$('ay-py-slug-h').style.color = okS ? '' : 'var(--destructive)';
       $$('ay-py-cons-h').textContent = okC ? 'Cümle değişince form sürümü artar. Eski başvurular kendi sürümüyle kalır.' : 'Başvuru formu açıkken onay cümlesi en az 20 karakter olmalı.'; $$('ay-py-cons-h').style.color = okC ? '' : 'var(--destructive)';
       $$('ay-py-ver').textContent = 'Form sürüm ' + (c !== PUBC.cons ? PUBV + 1 + ' (kayıtta)' : PUBV);
+      if (okS && s !== PUBC.slug) { $$('ay-py-slug-h').textContent = $$('ay-py-on').checked ? 'Adres değişirse eski bağlantı çalışmaz, paylaştığın bağlantılar kırılır.' : 'Sayfa kapalı. Yeni adres yayına alınınca geçerli olur, eski adres kapalı kalır.'; $$('ay-py-slug-h').style.color = 'var(--warning, var(--muted-foreground))'; }
       return okS && okC;
     }
-    bind($$('ay-yayin'), pubOk, 'Yayın ayarları kaydedildi', function () { var n = pubRead(); if (n.cons !== PUBC.cons) PUBV++; n.ver = PUBV; PUBC = n; $$('ay-py-ver').textContent = 'Form sürüm ' + PUBV; if (SHARED.pubRender) SHARED.pubRender(); });
+    bind($$('ay-yayin'), pubOk, 'Yayın ayarları kaydedildi', function () { var n = pubRead(); if (n.cons !== PUBC.cons) PUBV++; n.ver = PUBV; if (n.slug !== PUBC.slug) { if (SHARED.audit) SHARED.audit('Ayarlar', 'Sayfa adresi değişti', PUBC.slug + ' → ' + n.slug, 'ok', n.on ? 'Eski bağlantı çalışmaz' : 'Sayfa kapalı, yeni adres yayında geçerli'); toast(n.on ? 'Adres değişti, eski bağlantı artık çalışmıyor' : 'Adres kaydedildi, sayfa kapalı olduğu için yayına alınınca geçerli'); } PUBC = n; $$('ay-py-ver').textContent = 'Form sürüm ' + PUBV; if (SHARED.pubRender) SHARED.pubRender(); });
     $$('ay-py-pv').addEventListener('click', function () { SHARED.roleTo('pub'); });
     $$('ay-py-cp').addEventListener('click', function () {
       var u = 'ftksaas.example/s/' + PUBC.slug;
@@ -2307,13 +2422,30 @@
     function roleBadges(p) { return (p.own ? '<span class="badge solid">Sahip</span> ' : '') + (p.my ? '<span class="badge">Merkez yöneticisi</span> ' : '') + (p.st ? '<span class="badge soft">Personel · ' + p.type + '</span>' : ''); }
     function roleShort(p) { return p.own && p.my ? 'Sahip, M. yöneticisi' : p.my ? 'M. yöneticisi' : p.st ? 'Personel · ' + p.type : 'Yalnız Sahip'; }
     function planAdm() { var n = admins(0), el = $$('ay-pl-adm'), b = $$('ay-pl-adm-b'); if (el) { el.textContent = n + ' / ' + ADMIN_LIMIT; b.style.width = Math.round(n / ADMIN_LIMIT * 100) + '%'; } }
+    function ownNames() { return TEAM.filter(function (p) { return !p.inv; }).map(function (p) { var w = p.n.split(' '); return w[0] + ' ' + w[w.length - 1][0] + '.'; }); }
+    SHARED.ownersRefresh = function () {
+      var nm = ownNames();
+      [['au-own', 0, []], ['tk-own', 0, ['Elif K.']], ['lb-own', 1, ['Elif K.']], ['lt-own', 1, ['Elif K.']]].forEach(function (c) {
+        var el = $$(c[0]); if (!el) return; var cur = el.value, all = nm.concat(c[2].filter(function (x) { return nm.indexOf(x) < 0; }));
+        el.innerHTML = (c[1] ? '<option value="">Tüm sorumlular</option>' : '') + all.map(function (x) { return '<option>' + x + '</option>'; }).join(''); if (all.indexOf(cur) > -1 || (c[1] && cur === '')) el.value = cur;
+      });
+    };
+    SHARED.ownerSet = function (short) {
+      var nw = TEAM.filter(function (p) { var w = p.n.split(' '); return w[0] + ' ' + w[w.length - 1][0] + '.' === short; })[0]; if (!nw) return;
+      TEAM.forEach(function (p) { if (p.own) { p.own = false; p.my = true; p.work = p.work || []; } }); nw.own = true;
+      peopleRender(); if (SHARED.ownersRefresh) SHARED.ownersRefresh();
+    };
     function peopleRender() {
       $$('tm-body').innerHTML = TEAM.map(function (p) {
         return '<tr><td><b style="font-weight:500">' + eh(p.n) + '</b><span class="muted" style="display:block;font-size:12px">' + eh(p.m) + '</span></td><td>' + roleBadges(p) + '</td><td>' + (p.inv ? '<span class="badge soft">Davet bekliyor</span>' : '<span class="badge ok">Aktif</span>') + '</td>' +
-          '<td class="r" style="white-space:nowrap">' + (p.own && !p.my ? '<button type="button" class="btn outline sm" data-tmself="' + p.id + '">Merkez yöneticisi rolünü üstlen</button> ' : '') + '<button type="button" class="btn outline sm" data-tmedit="' + p.id + '">Düzenle</button></td></tr>';
+          '<td class="r" style="white-space:nowrap">' + (p.own && !p.my ? '<button type="button" class="btn outline sm" data-tmself="' + p.id + '">Merkez yöneticisi rolünü üstlen</button> ' : '') + '' + (p.st && !p.inv ? '<button type="button" class="btn ghost sm" data-tmact="' + p.id + '">Bu kişi olarak görüntüle</button> ' : '') + '<button type="button" class="btn outline sm" data-tmedit="' + p.id + '">Düzenle</button></td></tr>';
       }).join('');
-      $$('tm-n').textContent = TEAM.length; planAdm(); permRender(); swap($$('tm-body'));
+      $$('tm-n').textContent = TEAM.length; planAdm(); permRender(); swap($$('tm-body')); if (SHARED.ownersRefresh) SHARED.ownersRefresh();
     }
+    $$('tm-body').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tmact]'); if (!b) return; var p = tOf(+b.getAttribute('data-tmact'));
+      SHARED.actAs(p.n, PM.map(function (x, i) { return eff(p, i); }));
+    });
     /* İzin matrisi: kendi tek kaydet çubuğu */
     var izBase = '';
     function izSnap() { return Array.prototype.map.call($$('ay-izin').querySelectorAll('input[type=checkbox]'), function (c) { return c.checked ? '1' : '0'; }).join(''); }
@@ -2449,7 +2581,7 @@
       { at: '15 Eki 16:30', by: 'Mehmet K.', sec: 'Bildirimler', lines: ['Günlük özet: Açık → Kapalı'] }
     ];
     var HSEC = ['Genel', 'Rezervasyon', 'Politikalar', 'Salonlar', 'Bildirimler', 'Şablonlar', 'Yayın', 'Ekip', 'Plan'];
-    function hist(sec, lines) { HIST.unshift({ at: '4 Kas 14:' + (HCLK++), by: 'Ayşe Y.', sec: sec, lines: lines && lines.length ? lines : ['Değişiklik kaydedildi'] }); histRender(); }
+    function hist(sec, lines) { if (SHARED.audit && sec === 'Ekip') SHARED.audit('Ekip', (lines && lines[0]) || 'Ekip değişikliği', 'Ekip', 'ok', ''); HIST.unshift({ at: '4 Kas 14:' + (HCLK++), by: 'Ayşe Y.', sec: sec, lines: lines && lines.length ? lines : ['Değişiklik kaydedildi'] }); histRender(); }
     function histRender() {
       var f = $$('hs-f').value, rows = HIST.filter(function (h) { return !f || h.sec === f; });
       $$('hs-body').innerHTML = rows.map(function (h) { return '<tr><td class="tnum" style="white-space:nowrap">' + h.at + '</td><td>' + eh(h.by) + '</td><td><span class="badge soft">' + h.sec + '</span></td><td>' + h.lines.map(function (l) { return '<span style="display:block">' + eh(l) + '</span>'; }).join('') + '</td></tr>'; }).join('') || '<tr><td colspan="4" class="muted">Bu bölümde kayıt yok.</td></tr>';
@@ -2593,22 +2725,72 @@
     tpRender(); histRender();
 
     /* Abonelik: plan değiştir, kart, fatura, iptal */
-    var PLS = { baslangic: { n: 'Başlangıç', p: 490, mem: 30, sal: 2, adm: 1 }, studyo: { n: 'Stüdyo', p: 990, mem: 100, sal: 5, adm: 3 }, isletme: { n: 'İşletme', p: 1990, mem: 500, sal: 15, adm: 10 } };
+    var PLS = { baslangic: { n: 'Başlangıç', p: 490, mem: 100, sal: 1, adm: 1 }, studyo: { n: 'Stüdyo', p: 990, mem: 250, sal: 5, adm: 3 }, isletme: { n: 'İşletme', p: 1990, mem: 1250, sal: 15, adm: 10 } };
     var PO = ['baslangic', 'studyo', 'isletme'], SUB = { cur: 'studyo', pend: null, cancel: false, card: 'Visa •••• 4242', exp: '08/28' }, USE = { mem: 10, sal: 3 }, plCur = null, plOp = null;
-    var INV = [['1 Kas', 990], ['1 Eki', 990], ['1 Eyl', 990]];
+    var INV = [['1 Kas', 990], ['1 Eki', 990], ['1 Eyl', 990]], plInv = [];
     function tl(n) { return '₺' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+    /* ---- Plan kısıt katmanı (Faz B1) ---- */
+    var RANK = { baslangic: 0, studyo: 1, isletme: 2 }, GHOST = 0;
+    var FEAT = { events: [1, 'Etkinlik ve atölye'], payroll: [1, 'Eğitmen hakedişi'], automation: [1, 'Segment ve otomasyon'], waitlist: [1, 'Bekleme listesi ve yer teklifi'], freeze: [1, 'Dondurma, paket değişimi ve hak sonlandırma'], perms: [1, 'Personel izinleri'], reminders: [1, 'Üye hatırlatmaları'], crmadv: [1, 'Ortak başvuru kutusu ve deneme teklifi'], settle: [2, 'Merkezler arası hesaplaşma'], multiroom: [1, 'Birden fazla salon'], multicenter: [2, 'Birden fazla merkez'], multiins: [1, 'Birden fazla eğitmen'] };
+    function planHas(f) { return RANK[SUB.cur] >= (FEAT[f] ? FEAT[f][0] : 0); }
+    SHARED.planHas = planHas;
+    SHARED.planNeed = function (f) { return PLS[PO[FEAT[f] ? FEAT[f][0] : 0]].n; };
+    SHARED.memLimit = function () { return PLS[SUB.cur].mem; };
+    SHARED.memGhost = function () { return GHOST; };
+    SHARED.orgActive = function () { return SHARED.memActive() + (planHas('multicenter') && SHARED.orgExtra ? SHARED.orgExtra() : 0); };
+    SHARED.memActive = function () { return SHARED.stu().filter(function (x) { return x.on; }).length + GHOST; };
+    SHARED.planGhost = function (n) { GHOST = n; plRender(); if (SHARED.refreshMembers) SHARED.refreshMembers(); };
+    var PAGEF = { etkinlikler: 'events', etkinlik: 'events', hakedis: 'payroll', otomasyon: 'automation', merkezler: 'multicenter' };
+    SHARED.planPage = function (name) { return !PAGEF[name] || planHas(PAGEF[name]) ? '' : PAGEF[name]; };
+    var HIDE = [['.sb-nav .sb-item[data-route="etkinlikler"]', 'events'], ['.sb-nav .sb-item[data-route="hakedis"]', 'payroll'], ['.sb-nav .sb-item[data-route="otomasyon"]', 'automation'], ['.sb-nav .sb-item[data-route="merkezler"]', 'multicenter'], ['[data-view="seans"] [data-stab="bekleme"]', 'waitlist'], ['#tm-tabs [data-tm="perm"]', 'perms'], ['[data-rt="egitmen"]', 'payroll'], ['[data-lt="apps"]', 'crmadv'], ['#ay-hat', 'reminders'], ['#cal-room', 'multiroom'], ['#ld-offer-w', 'crmadv'], ['#ld-trial-w', 'crmadv'], ['.row:has(#ay-py-etk)', 'events']];
+    var LOCK = [['#rm-add', 'multiroom'], ['#sd-add', 'multiins'], ['[data-act="freeze"], [data-act="unfreeze"], [data-act="change"], [data-act="terminate"]', 'freeze']];
+    var applying = false, apT = null;
+    function applyPlan() {
+      applying = true;
+      HIDE.forEach(function (h) { document.querySelectorAll(h[0]).forEach(function (el) { el.style.display = planHas(h[1]) ? '' : 'none'; }); });
+      document.querySelectorAll('.sb-nav .sb-group').forEach(function (g) { g.style.display = [].some.call(g.querySelectorAll('.sb-item'), function (a) { return a.style.display !== 'none'; }) ? '' : 'none'; });
+      LOCK.forEach(function (l) { document.querySelectorAll(l[0]).forEach(function (el) {
+        var on = !planHas(l[1]), has = el.getAttribute('data-feat');
+        if (on && !has) { el.setAttribute('data-feat', l[1]); el.setAttribute('aria-disabled', 'true'); el.classList.add('plan-lock'); el.title = SHARED.planNeed(l[1]) + ' planında'; el.insertAdjacentHTML('beforeend', '<span class="plock" aria-hidden="true"> ' + SHARED.planNeed(l[1]) + '</span>'); }
+        else if (!on && has) { el.removeAttribute('data-feat'); el.removeAttribute('aria-disabled'); el.classList.remove('plan-lock'); el.removeAttribute('title'); var pl = el.querySelector('.plock'); if (pl) pl.remove(); }
+      }); });
+      var nb = $$('ld-basic'); if (nb) nb.hidden = planHas('crmadv'); var pn = $$('ay-py-note'); if (pn) pn.hidden = planHas('events'); var rb = $$('rp-basic'); if (rb) rb.hidden = planHas('payroll'); var nt = $$('ay-nt-basic'); if (nt) nt.hidden = planHas('reminders');
+      applying = false;
+    }
+    SHARED.dlg = tmDlg; SHARED.teamNames = ownNames; SHARED.planHas = planHas; SHARED.planKeep = function () { return planHas('multiroom') ? null : (SUB.keep || {}); };
+    var _pc = SHARED.pubCfg; SHARED.pubCfg = function () { var c = _pc(); return planHas('events') ? c : Object.assign({}, c, { etk: false }); };
+    new MutationObserver(function () { if (applying) return; clearTimeout(apT); apT = setTimeout(applyPlan, 30); }).observe(document.body, { childList: true, subtree: true });
+    function lockDlg(f) {
+      var need = SHARED.planNeed(f), top = FEAT[f] ? FEAT[f][1] : 'Bu özellik';
+      plOpen({ t: top + ' ' + need + ' planında', sub: 'Şu an ' + PLS[SUB.cur].n + ' planındasın', body: '<p class="muted" style="margin:0">' + top + ', ' + need + ' ve üzeri planlarda açılır. Yükseltme hemen geçer, verilerin değişmez.</p>', ok: 'Planı yükselt', onOk: function () { plClose(); location.hash = '#ayarlar'; setTimeout(function () { var t = document.querySelector('[data-stab="plan"]'); if (t) t.click(); }, 0); } });
+    }
+    document.addEventListener('click', function (e) { var b = e.target.closest('.plan-lock'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); lockDlg(b.getAttribute('data-feat')); }, true);
+    SHARED.lockDlg = lockDlg;
+    SHARED.limitDlg = function () {
+      var P = PLS[SUB.cur], nxt = PO[RANK[SUB.cur] + 1];
+      plOpen({ t: 'Aktif üye limiti doldu', sub: P.n + ' planı, ' + SHARED.memActive() + ' / ' + P.mem, body: '<ul class="aff" style="margin-top:0"><li><span class="row-l"><span>Yeni üye eklenemez</span><b class="tnum">' + SHARED.memActive() + ' / ' + P.mem + '</b></span><span class="ch">Davet, içe aktarma ve üyeyi yeniden etkinleştirme kapalı.</span></li><li><span class="row-l"><span>Seçenek 1</span><b>Üyeleri pasifleştir</b></span><span class="ch">Pasif üyeler limite sayılmaz, geçmişleri korunur.</span></li><li><span class="row-l"><span>Seçenek 2</span><b>' + (nxt ? PLS[nxt].n + ' planına geç' : 'Planı gözden geçir') + '</b></span><span class="ch">' + (nxt ? PLS[nxt].mem + ' aktif üyeye kadar.' : 'Bu en yüksek plan.') + '</span></li></ul>', ok: nxt ? 'Planı yükselt' : 'Tamam', onOk: function () { plClose(); if (nxt) { location.hash = '#ayarlar'; setTimeout(function () { var t = document.querySelector('[data-stab="plan"]'); if (t) t.click(); }, 0); } } });
+    };
+    SHARED.lockText = function (f) { return (FEAT[f] ? FEAT[f][1] : 'Bu özellik') + ', ' + SHARED.planNeed(f) + ' ve üzeri planlarda açılır. Şu an ' + PLS[SUB.cur].n + ' planındasın.'; };
     function plRender() {
+      if (SHARED.centersPlan) SHARED.centersPlan(SUB.cur, SUB.keep && SUB.keep.k);
+      USE.mem = SHARED.orgActive();
       var P = PLS[SUB.cur], nx = SUB.pend ? PLS[SUB.pend] : P;
       $$('ay-pl-badge').textContent = P.n; $$('ay-pl-mem').textContent = USE.mem + ' / ' + P.mem; $$('ay-pl-mem-b').style.width = Math.round(USE.mem / P.mem * 100) + '%';
       $$('ay-pl-sal').textContent = USE.sal + ' / ' + P.sal; $$('ay-pl-sal-b').style.width = Math.round(USE.sal / P.sal * 100) + '%'; ADMIN_LIMIT = P.adm; planAdm();
-      $$('ay-pl-st').textContent = SUB.cancel ? 'Abonelik 30 Kas\'ta sona erer, sonraki fatura yok.' : 'Sonraki fatura: 1 Aralık, ' + tl(nx.p);
+      var pay = SUB.pay, pst = pay ? (pay.st === 'wait' ? ' · Havale bildirimi inceleniyor (' + pay.ref + ')' : pay.st === 'ok' ? ' · Havale doğrulandı (' + pay.ref + '), dönem uzatıldı' : ' · Havale bildirimi reddedildi: ' + pay.note) : '';
+      $$('ay-pl-st').textContent = SUB.ended ? 'Abonelik 30 Kas\'ta sona erdi. Fatura kesilmiyor.' : (SUB.cancel ? 'Abonelik 30 Kas\'ta sona erer, sonraki fatura yok.' : 'Sonraki fatura: ' + (SUB.paidTo ? '1 Ocak' : '1 Aralık') + ', ' + tl(nx.p)) + pst;
       var note = '';
-      if (SUB.cancel) note = '<div class="mnote warn"><span><b>Abonelik dönem sonunda sona eriyor.</b><br><span class="muted">30 Kas\'a kadar her şey çalışır. Sonrasında panel salt okunur olur.</span></span><button type="button" class="btn outline sm" id="ay-pl-undo">İptali geri al</button></div>';
-      else if (SUB.pend) note = '<div class="mnote"><span><b>' + nx.n + ' planına geçiş planlandı.</b><br><span class="muted">1 Aralık\'ta geçer, o güne kadar ' + P.n + ' limitleri geçerli.</span></span><button type="button" class="btn outline sm" id="ay-pl-undo">Geçişi iptal et</button></div>';
-      $$('ay-pl-note').innerHTML = note; if ($$('ay-pl-undo')) $$('ay-pl-undo').onclick = function () { var c = SUB.cancel; SUB.pend = null; SUB.cancel = false; plRender(); hist('Plan', [c ? 'Abonelik iptali geri alındı' : 'Planlanan geçiş iptal edildi']); toast('Geri alındı'); };
-      $$('ay-pl-cs').textContent = SUB.cancel ? 'İptal edildi, 30 Kas\'ta sona erer.' : 'Abonelik etkin.'; $$('ay-pl-cancel').hidden = SUB.cancel;
+      if (SUB.cancel) note = '<div class="mnote warn"><span><b>Abonelik dönem sonunda sona eriyor.</b><br><span class="muted">30 Kas\'a kadar her şey çalışır. Sonrasında panel salt okunur olur.</span></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost sm" id="ay-pl-end">Dönem sonuna git (demo)</button><button type="button" class="btn outline sm" id="ay-pl-undo">İptali geri al</button></span></div>';
+      if (SUB.ended) note = '<div class="mnote warn"><span><b>Abonelik 30 Kas\'ta sona erdi, panel salt okunur.</b><br><span class="muted">Verilerin saklanıyor. Yeni rezervasyon, satış ve davet kapalı. Aboneliği yeniden başlatınca her şey açılır.</span></span><button type="button" class="btn" id="ay-pl-restart">Aboneliği yeniden başlat</button></div>';
+      else if (SUB.pend) note = '<div class="mnote"><span><b>' + nx.n + ' planına geçiş planlandı.</b><br><span class="muted">1 Aralık\'ta geçer, o güne kadar ' + P.n + ' limitleri geçerli.' + (SUB.keep && SUB.keep.k ? ' Tutulacak merkez: ' + SUB.keep.k + '.' : '') + (SUB.pend === 'baslangic' && SUB.keep && SUB.keep.s ? ' Tutulacak: ' + SUB.keep.s + ', ' + SUB.keep.c + ', ' + SUB.keep.d + ', ' + SUB.keep.m + ' üye.' : '') + '</span></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost sm" id="ay-pl-now">Dönem sonuna git (demo)</button><button type="button" class="btn outline sm" id="ay-pl-undo">Geçişi iptal et</button></span></div>';
+      $$('ay-pl-note').innerHTML = note; if (typeof applyPlan === 'function') { applyPlan(); if (SHARED.planUI) SHARED.planUI(); if (SHARED.refreshMembers) SHARED.refreshMembers(); if ($$('sh2-lim')) $$('sh2-lim').textContent = 'Aktif üye: ' + USE.mem + ' / ' + P.mem; } if ($$('ay-pl-now')) $$('ay-pl-now').onclick = function () { var o = PLS[SUB.cur].n; SUB.cur = SUB.pend; SUB.pend = null; hist('Plan', ['Dönem sonu: ' + o + ' → ' + PLS[SUB.cur].n, 'Yeni limitler geçerli']); plRender(); toast(PLS[SUB.cur].n + ' planı başladı'); };
+      if ($$('ay-pl-end')) $$('ay-pl-end').onclick = function () { SUB.ended = true; SUB.cancel = false; document.body.setAttribute('data-ro', '1'); $$('ro-bar').hidden = false; hist('Plan', ['Abonelik sona erdi', 'Panel salt okunur']); plRender(); toast('Abonelik sona erdi, panel salt okunur'); };
+      if ($$('ay-pl-restart')) $$('ay-pl-restart').onclick = function () { SHARED.dlg({ t: 'Abonelik yeniden başlatılsın mı?', b: '<ul class="aff"><li><span class="row-l"><span>Plan</span><b>' + PLS[SUB.cur].n + '</b></span></li><li><span class="row-l"><span>İlk fatura</span><b class="tnum">' + tl(PLS[SUB.cur].p) + '</b></span><span class="ch">' + SUB.card + ' kartından hemen alınır. Veriler olduğu gibi geri açılır.</span></li></ul>', ok: 'Yeniden başlat', fn: function () { SUB.ended = false; document.body.removeAttribute('data-ro'); $$('ro-bar').hidden = true; hist('Plan', ['Abonelik yeniden başlatıldı']); plRender(); toast('Abonelik yeniden başladı'); } }); };
+      if ($$('ay-pl-undo')) $$('ay-pl-undo').onclick = function () { var c = SUB.cancel; SUB.pend = null; SUB.cancel = false; plRender(); hist('Plan', [c ? 'Abonelik iptali geri alındı' : 'Planlanan geçiş iptal edildi']); toast('Geri alındı'); };
+      $$('ay-pl-cs').textContent = SUB.cancel ? 'İptal edildi, 30 Kas\'ta sona erer.' : 'Abonelik etkin.'; $$('ay-pl-cancel').hidden = SUB.cancel || !!SUB.ended;
       $$('ay-pl-card').textContent = SUB.card; $$('ay-pl-card-d').textContent = 'Son kullanma ' + SUB.exp + ' · Sonraki fatura bu karttan alınır.';
-      $$('ay-pl-inv').innerHTML = '<ul class="lines" style="padding:0">' + INV.map(function (v, i) { return '<li><div><b style="font-weight:500">' + v[0] + ' 2026 faturası</b><p class="s">' + PLS.studyo.n + ' planı · Ödendi</p></div><span style="display:flex;align-items:center;gap:12px"><span class="tnum">' + tl(v[1]) + '</span><button type="button" class="btn ghost sm" data-inv="' + i + '">İndir</button></span></li>'; }).join('') + '</ul>';
+      plInv = SHARED.invOf ? SHARED.invOf(1) : [];
+      $$('ay-pl-inv').innerHTML = '<ul class="lines" style="padding:0">' + (plInv.map(function (v, i) { return '<li><div><b style="font-weight:500">Fatura ' + v.no + '</b><p class="s tnum">' + v.d + ' · ' + v.ext.toUpperCase() + ' dosyası</p></div><span style="display:flex;align-items:center;gap:12px"><span class="badge soft">Yayında</span><button type="button" class="btn ghost sm" data-inv="' + i + '">İndir</button></span></li>'; }).join('') || '<li><div><p class="s">Henüz yayınlanmış fatura yok. Platform ekibi faturayı yayınlayınca burada görünür.</p></div></li>') + '</ul>';
     }
     function plOpen(o) { plCur = o; plOp = document.activeElement; $$('pl-t').textContent = o.t; $$('pl-sub').textContent = o.sub || ''; $$('pl-b').innerHTML = o.body; $$('pl-ok').textContent = o.ok; $$('pl-ok').className = 'btn' + (o.danger ? ' danger' : ''); $$('pl-sheet').hidden = $$('pl-scrim').hidden = false; swap($$('pl-sheet')); if (o.chk) o.chk(); else $$('pl-ok').disabled = false; ($$('pl-sheet').querySelector('input,select') || $$('pl-ok')).focus(); }
     function plClose() { $$('pl-sheet').hidden = $$('pl-scrim').hidden = true; plCur = null; if (plOp && plOp.focus && document.contains(plOp)) plOp.focus(); }
@@ -2616,7 +2798,45 @@
     $$('pl-ok').addEventListener('click', function () { if (!$$('pl-ok').disabled && plCur) plCur.onOk(); });
     $$('pl-sheet').addEventListener('input', function () { if (plCur && plCur.chk) plCur.chk(); }); $$('pl-sheet').addEventListener('change', function () { if (plCur && plCur.chk) plCur.chk(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$$('pl-sheet').hidden) plClose(); });
-    function plWhy(k) { var q = PLS[k], r = []; if (USE.mem > q.mem) r.push('üye ' + USE.mem + ' > ' + q.mem); if (USE.sal > q.sal) r.push('salon ' + USE.sal + ' > ' + q.sal); if (admins(0) > q.adm) r.push('yönetici ' + admins(0) + ' > ' + q.adm); return r.length ? 'Kullanımın limiti aşıyor: ' + r.join(', ') + '.' : ''; }
+    function plWhy(k) { var q = PLS[k], r = []; if (k !== 'baslangic' && USE.mem > q.mem) r.push('üye ' + USE.mem + ' > ' + q.mem); if (k !== 'baslangic' && USE.sal > q.sal) r.push('salon ' + USE.sal + ' > ' + q.sal); if (k !== 'baslangic' && admins(0) > q.adm) r.push('yönetici ' + admins(0) + ' > ' + q.adm); return r.length ? 'Kullanımın limiti aşıyor: ' + r.join(', ') + '.' : ''; }
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+    var KM = {}, MQ = '', MP = 0, MZ = false, MN = null;
+    function memNames() { if (MN && MN.length === USE.mem) return MN; var r = SHARED.stu ? SHARED.stu().filter(function (x) { return x.on; }).map(function (x) { return x.n; }) : []; for (var i = r.length; i < USE.mem; i++) r.push('Örnek Üye ' + (100 + i)); MN = r.slice(0, USE.mem); return MN; }
+    function memCnt() { return Object.keys(KM).length; }
+    function memOkPick() { var cap = PLS.baslangic.mem; return USE.mem <= cap || (memCnt() <= cap && (memCnt() > 0 || MZ)); }
+    function memDraw() {
+      var el = $$('pl-mem'); if (!el) return; var all = memNames().filter(function (n) { return !MQ || n.toLocaleLowerCase('tr').indexOf(MQ.toLocaleLowerCase('tr')) > -1; }), per = 8, pg = Math.max(1, Math.ceil(all.length / per)); if (MP >= pg) MP = pg - 1; var rows = all.slice(MP * per, MP * per + per), cap = PLS.baslangic.mem, n = memCnt();
+      el.innerHTML = '<p class="sub" style="margin:12px 0 4px">Tutulacak üyeler</p><p class="muted" style="margin:0 0 8px;font-size:13px">' + USE.mem + ' aktif üyeden en çok ' + cap + ' tanesini seç. Seçilmeyenler pasifleşir, geçmişleri, hakları ve borçları korunur.</p>' +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input class="input" id="pl-mq" placeholder="Üye ara" aria-label="Üye ara" value="' + esc(MQ) + '" style="max-width:14rem"' + (MZ ? ' disabled' : '') + '><button type="button" class="btn outline sm" id="pl-mpg"' + (MZ ? ' disabled' : '') + '>Bu sayfayı seç</button><span class="status tnum" id="pl-mc" role="status" style="margin-left:auto;' + (n > cap ? 'color:var(--destructive)' : '') + '">' + n + ' / ' + cap + ' seçildi</span></div>' +
+        '<ul class="aff" id="pl-ml">' + (rows.map(function (nm) { return '<li><label class="row-l" style="cursor:pointer"><span><input type="checkbox" data-mn="' + esc(nm) + '"' + (KM[nm] ? ' checked' : '') + (MZ ? ' disabled' : '') + '> ' + esc(nm) + '</span></label></li>'; }).join('') || '<li><span class="ch">Eşleşen üye yok.</span></li>') + '</ul>' +
+        '<div style="display:flex;align-items:center;gap:8px"><button type="button" class="btn outline sm" id="pl-mprev"' + (MP <= 0 ? ' disabled' : '') + '>Önceki</button><span class="status tnum">' + (MP + 1) + ' / ' + pg + '</span><button type="button" class="btn outline sm" id="pl-mnext"' + (MP >= pg - 1 ? ' disabled' : '') + '>Sonraki</button></div>' +
+        '<label class="opt-row" style="margin-top:12px;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="pl-m0"' + (MZ ? ' checked' : '') + '><span>Hiç üye tutmadan geç<small class="muted" style="display:block">Tüm üyeler pasifleşir. Bilerek seçmen gerekir.</small></span></label>' + (n === 0 && !MZ ? '<p class="mg-warn"><i data-i="ban"></i><span>En az bir üye seç ya da hiç üye tutmayacağını işaretle.</span></p>' : '');
+      var q = $$('pl-mq'); if (q && document.activeElement && document.activeElement.id === 'pl-mq') { q.focus(); }
+    }
+    function cenDraw(need) {
+      var el = $$('pl-cen'); if (!el) return; if (!need) { el.innerHTML = ''; el.removeAttribute('data-on'); return; } if (el.getAttribute('data-on')) { var o = SHARED.settleOpen ? SHARED.settleOpen() : 0, w = $$('pl-cw'); if (w) w.hidden = !o; return; } el.setAttribute('data-on', '1');
+      var C = SHARED.centers().filter(function (c) { return c.on; }), o2 = SHARED.settleOpen ? SHARED.settleOpen() : 0;
+      el.innerHTML = '<p class="sub" style="margin:12px 0 4px">Tutulacak merkez</p><div class="field"><label class="label" for="pl-kcn">Merkez</label><select class="select" id="pl-kcn"><option value="">Seç</option>' + C.map(function (c) { return '<option>' + esc(c.n) + '</option>'; }).join('') + '</select></div>' +
+        '<ul class="aff"><li><span class="row-l"><span>Diğer merkezler</span><b>' + (C.length - 1) + ' arşive alınır</b></span><span class="ch">Kişi, hak, borç ve geçmiş silinmez. Yeniden yükseltince merkezler geri açılır. Merkez otomatik seçilmez.</span></li></ul>' +
+        '<p class="mg-warn" id="pl-cw"' + (o2 ? '' : ' hidden') + '><i data-i="ban"></i><span>Merkezler arası ' + (o2 || '') + ' açık hesaplaşma kaydı var. Önce Merkezler > Hesaplaşma sekmesinde kapat, sonra planı düşür.</span></p>'; swap(el);
+      el.addEventListener('change', function () { if (plCur && plCur.chk) plCur.chk(); });
+    }
+    function cenOk(need) { return !need || !!($$('pl-kcn') && $$('pl-kcn').value && !(SHARED.settleOpen && SHARED.settleOpen())); }
+    var KS = ['Salon A', 'Salon B', 'Stüdyo C'], KD = ['Salsa', 'Bachata', 'Arjantin tango', 'Pilates'];
+    function pickDraw(need) {
+      var el = $$('pl-pick'); if (!el) return; if (!need) { el.innerHTML = ''; return; } if (el.getAttribute('data-on')) return; el.setAttribute('data-on', '1');
+      var cs = (SHARED.sd && SHARED.sd.IN ? SHARED.sd.IN.filter(function (e) { return e.on; }).map(function (e) { return e.n; }) : ['Elif Kara', 'Mert Aydın', 'Kaan Soylu']), kp = SUB.keep || {};
+      function sel(id, lab, arr, cur) { return '<div class="field"><label class="label" for="' + id + '">' + lab + '</label><select class="select" id="' + id + '"><option value="">Seç</option>' + arr.map(function (x) { return '<option' + (x === cur ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>'; }
+      el.innerHTML = '<p class="sub" style="margin:12px 0 4px">Başlangıç planında tek kaynak çalışır. Hangisinin kalacağını sen seç, otomatik seçilmez.</p><div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + sel('pl-ks', 'Salon', KS, kp.s) + sel('pl-kc', 'Eğitmen', cs, kp.c) + sel('pl-kd', 'Disiplin', KD, kp.d) + '</div>' +
+        '<ul class="aff"><li><span class="row-l"><span>Üye</span><b class="tnum">' + USE.mem + ' / ' + PLS.baslangic.mem + '</b></span><span class="ch">' + (USE.mem <= PLS.baslangic.mem ? 'Tüm aktif üyeler kalır, seçim gerekmez.' : 'Limiti aşıyor, tutulacak üyeleri seçmeden geçilemez.') + '</span></li>' +
+        '<li><span class="row-l"><span>Kapanan özellikler</span><b>7</b></span><span class="ch">Etkinlik, hakediş, otomasyon, bekleme listesi, dondurma, hatırlatma, personel izinleri. Verilerin saklanır, yükseltince geri gelir.</span></li>' +
+        '<li><span class="row-l"><span>Seçilmeyen kaynaklar</span><b>Korunur</b></span><span class="ch">Geçmiş seans, rezervasyon ve hakediş silinmez; yeni seans ve atama yapılamaz.</span></li></ul>';
+      el.addEventListener('change', function () { if (plCur && plCur.chk) plCur.chk(); });
+      var me = $$('pl-mem');
+      me.addEventListener('input', function (e) { if (e.target.id === 'pl-mq') { MQ = e.target.value; MP = 0; memDraw(); var q = $$('pl-mq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } });
+      me.addEventListener('change', function (e) { var t = e.target; if (t.getAttribute('data-mn')) { if (t.checked) KM[t.getAttribute('data-mn')] = 1; else delete KM[t.getAttribute('data-mn')]; memDraw(); } else if (t.id === 'pl-m0') { MZ = t.checked; if (MZ) KM = {}; memDraw(); } if (plCur && plCur.chk) plCur.chk(); });
+      me.addEventListener('click', function (e) { var id = e.target.id; if (id === 'pl-mnext') { MP++; memDraw(); } else if (id === 'pl-mprev') { MP--; memDraw(); } else if (id === 'pl-mpg') { [].forEach.call($$('pl-ml').querySelectorAll('input[data-mn]'), function (i) { KM[i.getAttribute('data-mn')] = 1; }); memDraw(); if (plCur && plCur.chk) plCur.chk(); } });
+    }
     function plEff(k) {
       var P = PLS[SUB.cur], q = PLS[k], up = q.p > P.p, rows;
       if (k === (SUB.pend || SUB.cur)) return '<p class="muted">Bu zaten ' + (SUB.pend ? 'planlanan' : 'mevcut') + ' planın.</p>';
@@ -2626,11 +2846,30 @@
     }
     $$('ay-plan').addEventListener('click', function () {
       var tgt = SUB.pend || SUB.cur;
-      var body = '<div class="field"><div class="scope" role="radiogroup" aria-label="Plan seç">' + PO.map(function (k) { var q = PLS[k], w = k === SUB.cur ? '' : plWhy(k); return '<label class="opt' + (w ? ' ap-off' : '') + '"><input type="radio" name="pl-p" value="' + k + '"' + (k === tgt ? ' checked' : '') + (w ? ' disabled' : '') + '><span><b>' + q.n + ' · ' + tl(q.p) + '/ay' + (k === SUB.cur ? ' (mevcut)' : '') + '</b><small>' + (w || q.mem + ' üye · ' + q.sal + ' salon · ' + q.adm + ' yönetici') + '</small></span></label>'; }).join('') + '</div></div><div id="pl-eff"></div>';
-      plOpen({ t: 'Planı değiştir', sub: 'Yükseltme hemen, düşürme dönem sonunda geçer', body: body, ok: 'Planı değiştir', chk: function () { var r = $$('pl-b').querySelector('input[name="pl-p"]:checked'); $$('pl-eff').innerHTML = r ? plEff(r.value) : ''; $$('pl-ok').disabled = !r || r.value === (SUB.pend || SUB.cur); },
+      var body = '<div class="field"><div class="scope" role="radiogroup" aria-label="Plan seç">' + PO.map(function (k) { var q = PLS[k], w = k === SUB.cur ? '' : plWhy(k); return '<label class="opt' + (w ? ' ap-off' : '') + '"><input type="radio" name="pl-p" value="' + k + '"' + (k === tgt ? ' checked' : '') + (w ? ' disabled' : '') + '><span><b>' + q.n + ' · ' + tl(q.p) + '/ay' + (k === SUB.cur ? ' (mevcut)' : '') + '</b><small>' + (w || q.mem + ' üye · ' + q.sal + ' salon · ' + q.adm + ' yönetici') + '</small></span></label>'; }).join('') + '</div></div><div id="pl-eff"></div><div id="pl-cen"></div><div id="pl-pick"></div><div id="pl-mem"></div>';
+      plOpen({ t: 'Planı değiştir', sub: 'Yükseltme hemen, düşürme dönem sonunda geçer', body: body, ok: 'Planı değiştir', chk: function () { var r = $$('pl-b').querySelector('input[name="pl-p"]:checked'); $$('pl-eff').innerHTML = r ? plEff(r.value) : ''; var need = !!r && r.value === 'baslangic' && SUB.cur !== 'baslangic', needC = !!r && SUB.cur === 'isletme' && r.value !== 'isletme' && SHARED.centers().filter(function (c) { return c.on; }).length > 1; cenDraw(needC); pickDraw(need); if (need && USE.mem > PLS.baslangic.mem && !$$('pl-mem').innerHTML) { KM = {}; MQ = ''; MP = 0; MZ = false; memDraw(); } if (!need) $$('pl-mem').innerHTML = ''; var okPick = (!need || ($$('pl-ks').value && $$('pl-kc').value && $$('pl-kd').value && memOkPick())) && cenOk(needC); $$('pl-ok').disabled = !r || r.value === (SUB.pend || SUB.cur) && !need || !okPick; },
         onOk: function () { var k = $$('pl-b').querySelector('input[name="pl-p"]:checked').value, q = PLS[k], P = PLS[SUB.cur];
-          if (q.p > P.p) { SUB.cur = k; SUB.pend = null; hist('Plan', ['Plan: ' + P.n + ' → ' + q.n, 'Hemen geçti']); } else if (k === SUB.cur) { SUB.pend = null; hist('Plan', ['Planlanan geçiş iptal edildi']); } else { SUB.pend = k; hist('Plan', ['Plan geçişi planlandı: ' + P.n + ' → ' + q.n, '1 Aralık']); }
+          var kc = (SUB.cur === 'isletme' && k !== 'isletme' && $$('pl-kcn')) ? $$('pl-kcn').value : '';
+          if (k === 'baslangic' && SUB.cur !== 'baslangic') SUB.keep = { s: $$('pl-ks').value, c: $$('pl-kc').value, d: $$('pl-kd').value, m: USE.mem > PLS.baslangic.mem ? memCnt() : USE.mem };
+          if (kc) SUB.keep = Object.assign(SUB.keep || {}, { k: kc });
+          if (q.p > P.p) { SUB.cur = k; SUB.pend = null; hist('Plan', ['Plan: ' + P.n + ' → ' + q.n, 'Hemen geçti']); } else if (k === SUB.cur) { SUB.pend = null; hist('Plan', ['Planlanan geçiş iptal edildi']); } else { SUB.pend = k; hist('Plan', ['Plan geçişi planlandı: ' + P.n + ' → ' + q.n, '1 Aralık'].concat(SUB.keep && k === 'baslangic' ? ['Tutulan: ' + SUB.keep.s + ', ' + SUB.keep.c + ', ' + SUB.keep.d + ', ' + SUB.keep.m + ' üye'] : [])); }
           plClose(); plRender(); toast(SUB.pend ? 'Geçiş 1 Aralık için planlandı' : 'Plan güncellendi'); } });
+    });
+    SHARED.saasState = function (st, note) { if (!SUB.pay) return; SUB.pay.st = st; SUB.pay.note = note || ''; if (st === 'ok') SUB.paidTo = true; if (typeof plRender === 'function') plRender(); };
+    $$('ay-pl-pay').addEventListener('click', function () {
+      if (SUB.pay && SUB.pay.st === 'wait') { SHARED.dlg({ t: 'Bildirim zaten inceleniyor', b: '<p class="muted">' + SUB.pay.ref + ' referanslı havale bildirimi operatör ekibinde doğrulama bekliyor. Aynı ödeme için ikinci bildirim açılmaz.</p>' }); return; }
+      var amt = PLS[SUB.pend || SUB.cur].p;
+      SHARED.dlg({ t: 'Havale bildir', b: '<input type="hidden" id="ph-q"><p class="muted">Havale yaptıysan referansı yaz. Operatör banka kaydıyla eşleştirince dönem uzar.</p><div class="field"><label class="label" for="ph-a">Tutar</label><input class="input" id="ph-a" value="' + tl(amt) + '" readonly></div><div class="field"><label class="label" for="ph-r">Havale referansı</label><input class="input" id="ph-r" autocomplete="off" placeholder="HV-00000"></div>', ok: 'Bildirimi gönder', dis: true, fn: function () { var ref = $$('ph-r').value.trim(); SUB.pay = { st: 'wait', ref: ref, note: '' }; if (SHARED.saasSubmit) SHARED.saasSubmit(amt, ref); plRender(); toast('Havale bildirimi gönderildi'); } });
+      $$('tm-dlg').addEventListener('input', function f() { var r = $$('ph-r'); if (!r) { $$('tm-dlg').removeEventListener('input', f); return; } $$('tm-dok').disabled = r.value.trim().length < 4; });
+    });
+    /* Fatura bilgileri */
+    var BILL = { title: 'Ritim Dans Stüdyosu Ltd. Şti.', vd: 'Kadıköy', no: '1234567890', addr: 'Caferağa Mah. Moda Cad. 12/3, Kadıköy / İstanbul', mail: 'muhasebe@ornek.test' };
+    function billR() { $$('ay-bl').innerHTML = [['Unvan', BILL.title], ['Vergi dairesi', BILL.vd], [BILL.no.length === 11 ? 'T.C. kimlik no' : 'Vergi no', BILL.no], ['Adres', BILL.addr], ['Fatura e-postası', BILL.mail]].map(function (r) { return '<li><span class="row-l"><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></span></li>'; }).join(''); }
+    billR();
+    $$('ay-bl-edit').addEventListener('click', function () {
+      SHARED.dlg({ t: 'Fatura bilgilerini düzenle', b: '<input type="hidden" id="bl-q"><div class="field"><label class="label" for="bl-t">Unvan</label><input class="input" id="bl-t" value="' + esc(BILL.title) + '" autocomplete="off"></div><div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="field"><label class="label" for="bl-vd">Vergi dairesi</label><input class="input" id="bl-vd" value="' + esc(BILL.vd) + '" autocomplete="off"></div><div class="field"><label class="label" for="bl-n">Vergi no / T.C. kimlik no</label><input class="input tnum" id="bl-n" inputmode="numeric" value="' + BILL.no + '" autocomplete="off"></div></div><div class="field"><label class="label" for="bl-a">Adres</label><input class="input" id="bl-a" value="' + esc(BILL.addr) + '" autocomplete="off"></div><div class="field"><label class="label" for="bl-m">Fatura e-postası</label><input class="input" id="bl-m" type="email" value="' + esc(BILL.mail) + '" autocomplete="off"></div><p class="mg-warn" id="bl-e" hidden><i data-i="ban"></i><span></span></p><p class="muted" style="font-size:13px">Kesilmiş faturalar değişmez. Yeni bilgi bir sonraki faturadan geçerli olur.</p>', ok: 'Kaydet', fn: function () { BILL = { title: $$('bl-t').value.trim(), vd: $$('bl-vd').value.trim(), no: $$('bl-n').value.trim(), addr: $$('bl-a').value.trim(), mail: $$('bl-m').value.trim() }; billR(); $$('ay-bl-st').textContent = 'Son güncelleme: 4 Kas, Ayşe Y.'; if (SHARED.audit) SHARED.audit('Ayarlar', 'Fatura bilgisi güncellendi', BILL.title, 'ok', 'Vergi no ' + BILL.no); toast('Fatura bilgileri kaydedildi'); } });
+      var ok = $$('tm-dok'), f = function g() { if (!$$('bl-q')) { $$('tm-dlg').removeEventListener('input', g); return; } var n = $$('bl-n').value.trim(), er = $$('bl-e'), msg = ''; if (!$$('bl-t').value.trim()) msg = 'Unvan boş olamaz.'; else if (!$$('bl-vd').value.trim()) msg = 'Vergi dairesi boş olamaz.'; else if (!/^\d{10}$|^\d{11}$/.test(n)) msg = 'Vergi no 10 hane, T.C. kimlik no 11 hane olmalı.'; else if (!/^\S+@\S+\.\S+$/.test($$('bl-m').value.trim())) msg = 'Geçerli bir e-posta yaz.'; er.hidden = !msg; if (msg) er.querySelector('span').textContent = msg; ok.disabled = !!msg; };
+      $$('tm-dlg').addEventListener('input', f);
     });
     $$('ay-pl-cardb').addEventListener('click', function () {
       plOpen({ t: 'Kartı güncelle', sub: 'Kart bilgisi bu tasarımda kaydedilmez', ok: 'Kartı kaydet', body: '<div class="field"><label class="label" for="pc-n">Kart numarası</label><input class="input" id="pc-n" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000"><span class="hint" id="pc-nh"></span></div><div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="field"><label class="label" for="pc-e">Son kullanma</label><input class="input" id="pc-e" inputmode="numeric" autocomplete="cc-exp" placeholder="AA/YY"></div><div class="field"><label class="label" for="pc-c">CVC</label><input class="input" id="pc-c" inputmode="numeric" autocomplete="cc-csc" maxlength="4"></div></div>',
@@ -2641,9 +2880,662 @@
       plOpen({ t: 'Aboneliği iptal et', sub: 'İptal dönem sonunda geçerli olur', ok: 'Aboneliği iptal et', danger: true, body: '<ul class="aff"><li><span class="row-l"><span>Kullanım</span><b class="tnum">30 Kas\'a kadar</b></span><span class="ch">Üyeler ve yönetim çalışmaya devam eder.</span></li><li><span class="row-l"><span>Sonraki fatura</span><b class="tnum">Yok</b></span><span class="ch">İade yapılmaz.</span></li><li><span class="row-l"><span>Veriler</span><b class="tnum">Saklanır</b></span><span class="ch">Sona erince panel salt okunur olur, istediğin zaman yeniden başlatabilirsin.</span></li></ul><div class="field" style="margin-top:12px"><label class="label" for="pc-w">İptal nedeni<span class="hint">İsteğe bağlı</span></label><select class="select" id="pc-w"><option>Seçmek istemiyorum</option><option>Çok pahalı</option><option>Kullanmıyorum</option><option>Başka bir araca geçiyorum</option></select></div>',
         onOk: function () { SUB.cancel = true; plClose(); plRender(); hist('Plan', ['Abonelik iptal edildi', '30 Kas\'ta sona erer']); toast('Abonelik dönem sonunda sona erecek'); } });
     });
-    $$('ay-pl-inv').addEventListener('click', function (e) { var b = e.target.closest('[data-inv]'); if (b) toast(INV[+b.getAttribute('data-inv')][0] + ' faturası indirilecek (PDF, tasarımda dosya yok)'); });
-    plRender();
+    $$('ay-pl-inv').addEventListener('click', function (e) { var b = e.target.closest('[data-inv]'); if (b) { var iv = plInv[+b.getAttribute('data-inv')]; if (iv) toast('Fatura ' + iv.no + ' ' + iv.ext.toUpperCase() + ' dosyası indirilecek (tasarımda dosya yok)'); } });
+    $$('ro-go').addEventListener('click', function () { setTimeout(function () { var t = document.querySelector('[data-stab="plan"]'); if (t) t.click(); }, 60); });
+    SHARED.plRender = plRender; plRender(); applyPlan(); SHARED.planUI = function () { if (SHARED.sd) SHARED.sd.render(); if (SHARED.roomsRender) SHARED.roomsRender(); if (SHARED.centerSync) SHARED.centerSync(); };
     swap(view);
+  })();
+
+  /* ---------- Merkezler (C1): Business. Kurgusal veri; tek mock kaynak, yöneticiler Ekip'ten ---------- */
+  (function () {
+    var $$ = function (id) { return document.getElementById(id); };
+    var view = document.querySelector('[data-view="merkezler"]');
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+    var MAXC = 5;
+    var CEN = [
+      { id: 1, n: 'Moda Merkez', loc: 'Kadıköy, İstanbul', tel: '+90 216 000 00 01', mgr: ['Ayşe Y.'], on: true, mem: 0, sal: 3 },
+      { id: 2, n: 'Bostancı Şube', loc: 'Kadıköy, İstanbul', tel: '+90 216 000 00 02', mgr: ['Mehmet K.'], on: true, mem: 84, sal: 2 },
+      { id: 3, n: 'Beşiktaş Şube', loc: 'Beşiktaş, İstanbul', tel: '+90 212 000 00 03', mgr: ['Zeynep A.'], on: true, mem: 61, sal: 2 }
+    ], cid = 4, edit = null, tab = 'list', SEL = 1, OM = ['Mehmet K.'], opener = null;
+    var POL = [
+      { id: 'iptal', n: 'Rezervasyon iptal süresi', d: 'Seanstan en geç kaç saat önce ücretsiz iptal edilir.', opts: ['2 saat', '6 saat', '12 saat', '24 saat'], v: '6 saat', mode: 'adv', ov: { 2: '12 saat' } },
+      { id: 'gec', n: 'Geç iptalde hak düşer', d: 'İptal süresi geçtikten sonra iptal edilen rezervasyonun hakkı.', opts: ['Evet', 'Hayır'], v: 'Evet', mode: 'adv', ov: {} },
+      { id: 'borc', n: 'Borçlu üyenin rezervasyonu', d: 'Açık borcu olan üyenin yeni rezervasyon yapabilmesi.', opts: ['İzinli', 'Engelli'], v: 'İzinli', mode: 'adv', ov: { 3: 'Engelli' } },
+      { id: 'den', n: 'Deneme dersi', d: 'Aynı kişinin kaç kez deneme dersi alabileceği.', opts: ['Kişi başı bir kez', 'Sınırsız'], v: 'Kişi başı bir kez', mode: 'req', ov: {} }
+    ];
+    var DISC = { 'Salsa': [1, 2, 3], 'Bachata': [1, 2], 'Arjantin tango': [1, 3], 'Pilates': [2, 3] }, DLOCK = { 'Salsa|1': 'Moda Merkez\'de planlı Salsa seansları var', 'Pilates|2': 'Bostancı Şube\'de aktif Pilates paketi satışı var' };
+    function cOf(id) { return CEN.filter(function (c) { return c.id === id; })[0]; }
+    function actC() { return CEN.filter(function (c) { return c.on; }); }
+    function team() { return SHARED.teamNames ? SHARED.teamNames() : ['Ayşe Y.', 'Mehmet K.']; }
+    function aud(act, obj, det) { if (SHARED.audit) SHARED.audit('Merkezler', act, obj, 'ok', det || ''); }
+    function mem(c) { return c.id === 1 && SHARED.memActive ? SHARED.memActive() : c.mem; }
+    function opt(list, cur) { return list.map(function (x) { return '<option' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); }
+    /* Merkezler sekmesi */
+    function listR() {
+      $$('mc-n').textContent = CEN.length; $$('mc-count').textContent = CEN.length + ' / ' + MAXC + ' merkez kullanılıyor.';
+      $$('mc-body').innerHTML = CEN.map(function (c) {
+        return '<tr tabindex="0" data-c="' + c.id + '" class="' + (c.on ? '' : 'off') + '"><td><b style="font-weight:500">' + esc(c.n) + '</b></td><td class="muted">' + esc(c.loc) + '</td><td>' + esc(c.mgr.join(', ') || '-') + '</td><td class="r tnum">' + mem(c) + '</td><td class="r tnum">' + c.sal + '</td><td>' + (c.on ? '<span class="badge">Aktif</span>' : '<span class="badge soft">Pasif</span>') + '</td></tr>';
+      }).join('');
+    }
+    /* Sheet */
+    function sOpen(c) {
+      opener = document.activeElement; edit = c ? c.id : 0;
+      $$('mc-title').textContent = c ? 'Merkezi düzenle' : 'Merkez ekle'; $$('mc-sub').textContent = c ? c.n : CEN.length + ' / ' + MAXC + ' merkez, bu eklemeyle ' + (CEN.length + 1) + ' olur.';
+      $$('mc-n2').value = c ? c.n : ''; $$('mc-loc').value = c ? c.loc : ''; $$('mc-tel').value = c ? c.tel : ''; $$('mc-on').checked = c ? c.on : true;
+      $$('mc-mgr2').innerHTML = opt(team(), c ? c.mgr[0] : team()[0]); $$('mc-mgr2').disabled = !!c; $$('mc-mgr2').parentNode.querySelector('.hint').textContent = c ? 'Yöneticiler sekmesinden değişir' : 'Ekip\'ten seç';
+      sCheck(); $$('mc-sheet').hidden = $$('mc-scrim').hidden = false; swap($$('mc-sheet')); $$('mc-n2').focus();
+    }
+    function sClose() { $$('mc-sheet').hidden = $$('mc-scrim').hidden = true; if (opener && opener.focus && document.contains(opener)) opener.focus(); }
+    function sCheck() {
+      var n = $$('mc-n2').value.trim(), l = $$('mc-loc').value.trim(), er = '';
+      if (n.length < 3) er = 'Merkez adı en az 3 karakter olmalı.';
+      else if (CEN.some(function (c) { return c.id !== edit && c.n.toLocaleLowerCase('tr') === n.toLocaleLowerCase('tr'); })) er = 'Bu adla bir merkez zaten var.';
+      else if (!l) er = 'Konum gerekli.';
+      else if (edit && !$$('mc-on').checked && actC().length === 1 && cOf(edit).on) er = 'En az bir aktif merkez kalmalı.';
+      var e = $$('mc-err'); e.hidden = !er || (!n && !l); e.querySelector('span').textContent = er;
+      $$('mc-save').disabled = !!er;
+    }
+    $$('mc-form').addEventListener('input', sCheck); $$('mc-form').addEventListener('change', sCheck); $$('mc-form').addEventListener('submit', function (e) { e.preventDefault(); });
+    $$('mc-x').addEventListener('click', sClose); $$('mc-cancel').addEventListener('click', sClose); $$('mc-scrim').addEventListener('click', sClose);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$$('mc-sheet').hidden) sClose(); });
+    $$('mc-save').addEventListener('click', function () {
+      if ($$('mc-save').disabled) return; var f = { n: $$('mc-n2').value.trim(), loc: $$('mc-loc').value.trim(), tel: $$('mc-tel').value.trim(), on: $$('mc-on').checked };
+      if (edit) { var c = cOf(edit), was = c.on; c.n = f.n; c.loc = f.loc; c.tel = f.tel; c.on = f.on; aud(was !== f.on ? (f.on ? 'Merkez etkinleştirildi' : 'Merkez pasifleştirildi') : 'Merkez güncellendi', c.n); toast('Merkez güncellendi'); }
+      else { var nc = { id: cid++, n: f.n, loc: f.loc, tel: f.tel, mgr: [$$('mc-mgr2').value], on: f.on, mem: 0, sal: 0 }; CEN.push(nc); aud('Merkez eklendi', nc.n, 'Yönetici ' + nc.mgr[0]); toast('Merkez eklendi'); }
+      sClose(); all(); if (SHARED.centerSync) SHARED.centerSync();
+    });
+    $$('mc-add').addEventListener('click', function () {
+      if (CEN.length >= MAXC) { SHARED.dlg({ t: '6. merkez eklenemez', b: '<p class="muted">İşletme planında en fazla ' + MAXC + ' merkez vardır (' + CEN.length + ' / ' + MAXC + '). Özel limit tanımlanmaz. Yeni merkez için kullanılmayan bir merkezi pasifleştirip geçmişini koruyabilirsin, ama pasif merkez de sayıya girer.</p>' }); return; }
+      sOpen(null);
+    });
+    $$('mc-body').addEventListener('click', function (e) { var r = e.target.closest('tr[data-c]'); if (r) sOpen(cOf(+r.getAttribute('data-c'))); });
+    $$('mc-body').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { var r = e.target.closest('tr[data-c]'); if (r) { e.preventDefault(); sOpen(cOf(+r.getAttribute('data-c'))); } } });
+    /* Yöneticiler */
+    function mgrR() {
+      var t = team();
+      $$('mc-mgr').innerHTML =
+        '<div class="card"><div class="card-h"><h2>Sahip</h2><p>Plan, ekip ve hesap. Sahip kimliği tek başına finans ya da merkez operasyon yetkisi vermez.</p></div><div class="card-c"><ul class="aff"><li><span class="row-l"><span>Ayşe Yılmaz</span><b>Sahip</b></span><span class="ch">Devretmek ayrı akıştır (organizasyon yaşam döngüsü).</span></li></ul></div></div>' +
+        '<div class="card"><div class="card-h"><h2>Organizasyon yöneticileri</h2><p>Tüm merkezleri görür ve organizasyon ayarlarını yönetir. Bir merkezin finans ve operasyon işi için ayrıca o merkezin yöneticisi olmak gerekir.</p></div><div class="card-c"><ul class="aff">' +
+        (OM.map(function (n) { return '<li><span class="row-l"><span>' + esc(n) + '</span><button type="button" class="btn ghost sm" data-omx="' + esc(n) + '">Kaldır</button></span></li>'; }).join('') || '<li><span class="ch">Organizasyon yöneticisi yok.</span></li>') + '</ul>' +
+        '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><select class="select" id="mc-om-s" aria-label="Kişi" style="width:12rem;height:32px">' + opt(t.filter(function (n) { return OM.indexOf(n) < 0; }), '') + '</select><button type="button" class="btn outline sm" id="mc-om-a">Ata</button></div></div></div>' +
+        '<div class="card"><div class="card-h"><h2>Merkez yöneticileri</h2><p>Her aktif merkezin en az bir yöneticisi olmalı. Yetki yalnızca atandığı merkez için geçerlidir.</p></div><div class="card-c table-wrap"><table class="list static"><thead><tr><th>Merkez</th><th>Yöneticiler</th><th class="r">Ekle</th></tr></thead><tbody>' +
+        CEN.map(function (c) { return '<tr><td>' + esc(c.n) + (c.on ? '' : ' <span class="badge soft">Pasif</span>') + '</td><td>' + (c.mgr.map(function (n) { return '<span class="badge soft" style="margin:0 4px 4px 0">' + esc(n) + ' <button type="button" class="btn ghost icon sm" style="height:18px;width:18px;padding:0" data-mx="' + c.id + '|' + esc(n) + '" aria-label="' + esc(n) + ' yöneticiliğini kaldır">×</button></span>'; }).join('') || '<span class="muted">-</span>') + '</td><td class="r"><span style="display:inline-flex;gap:6px"><select class="select" data-ms="' + c.id + '" aria-label="' + esc(c.n) + ' için kişi" style="width:9rem;height:32px">' + opt(t.filter(function (n) { return c.mgr.indexOf(n) < 0; }), '') + '</select><button type="button" class="btn outline sm" data-ma="' + c.id + '">Ata</button></span></td></tr>'; }).join('') + '</tbody></table></div></div>' +
+        '<p class="note"><i data-i="lock"></i><span>Kişiler Ayarlar > Ekip listesinden gelir. Önce kişiyi Ekip\'te davet etmelisin.</span></p>';
+      swap($$('mc-mgr'));
+    }
+    $$('mc-mgr').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.id === 'mc-om-a') { var v = $$('mc-om-s').value; if (!v) { toast('Atanacak kişi kalmadı'); return; } OM.push(v); aud('Organizasyon yöneticisi atandı', v); toast(v + ' organizasyon yöneticisi oldu'); mgrR(); }
+      else if (b.getAttribute('data-omx')) { var n = b.getAttribute('data-omx'); SHARED.dlg({ t: 'Organizasyon yöneticiliği kaldırılsın mı?', b: '<p class="muted">' + esc(n) + ' tüm merkezleri görme ve organizasyon ayarı yetkisini kaybeder. Merkez yöneticisi olduğu merkezler etkilenmez.</p>', ok: 'Kaldır', danger: true, fn: function () { OM = OM.filter(function (x) { return x !== n; }); aud('Organizasyon yöneticisi kaldırıldı', n); toast('Yetki kaldırıldı'); mgrR(); } }); }
+      else if (b.getAttribute('data-ma')) { var c = cOf(+b.getAttribute('data-ma')), sel = view.querySelector('[data-ms="' + c.id + '"]').value; if (!sel) { toast('Atanacak kişi kalmadı'); return; } c.mgr.push(sel); aud('Merkez yöneticisi atandı', c.n, sel); toast(sel + ', ' + c.n + ' yöneticisi oldu'); mgrR(); listR(); }
+      else if (b.getAttribute('data-mx')) {
+        var p = b.getAttribute('data-mx').split('|'), cc = cOf(+p[0]);
+        if (cc.on && cc.mgr.length === 1) { SHARED.dlg({ t: 'Son merkez yöneticisi kaldırılamaz', b: '<p class="muted">' + esc(cc.n) + ' aktif ve tek yöneticisi ' + esc(p[1]) + '. Önce başka bir yönetici ata ya da merkezi pasifleştir.</p>' }); return; }
+        SHARED.dlg({ t: 'Merkez yöneticiliği kaldırılsın mı?', b: '<p class="muted">' + esc(p[1]) + ', ' + esc(cc.n) + ' için operasyon ve finans yetkisini kaybeder. Diğer merkezlerdeki yetkisi değişmez.</p>', ok: 'Kaldır', danger: true, fn: function () { cc.mgr = cc.mgr.filter(function (x) { return x !== p[1]; }); aud('Merkez yöneticisi kaldırıldı', cc.n, p[1]); toast('Yetki kaldırıldı'); mgrR(); listR(); } });
+      }
+    });
+    /* Politikalar */
+    function efv(p, c) { return p.mode === 'req' ? p.v : (p.ov[c.id] || p.v); }
+    function polR() {
+      var ac = actC();
+      $$('mc-pol').innerHTML = '<p class="note" style="margin:0"><i data-i="lock"></i><span>Organizasyon değeri bütün merkezlere miras kalır. <b>Zorunlu</b> politikada merkez değer değiştiremez, <b>Tavsiye</b> politikada izinli olarak kendi değerini seçer.</span></p>' + POL.map(function (p) {
+        return '<div class="card"><div class="card-h" style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap"><div style="margin-right:auto"><h2>' + esc(p.n) + '</h2><p>' + esc(p.d) + '</p></div>' +
+          '<select class="select" data-pv="' + p.id + '" aria-label="' + esc(p.n) + ' organizasyon değeri" style="width:11rem;height:32px">' + opt(p.opts, p.v) + '</select>' +
+          '<div class="seg" role="group" aria-label="Miras kipi"><button type="button" data-pm="' + p.id + '|req" aria-pressed="' + (p.mode === 'req') + '">Zorunlu</button><button type="button" data-pm="' + p.id + '|adv" aria-pressed="' + (p.mode === 'adv') + '">Tavsiye</button></div></div>' +
+          '<div class="card-c table-wrap"><table class="list static"><thead><tr><th>Merkez</th><th>Geçerli değer</th><th>Kaynak</th><th class="r">Merkez değeri</th></tr></thead><tbody>' +
+          ac.map(function (c) { var own = p.mode === 'adv' && p.ov[c.id]; return '<tr><td>' + esc(c.n) + '</td><td class="tnum">' + esc(efv(p, c)) + '</td><td>' + (own ? '<span class="badge">Merkez değeri</span>' : '<span class="badge soft">Miras</span>') + '</td><td class="r"><select class="select" data-po="' + p.id + '|' + c.id + '" aria-label="' + esc(c.n) + ' ' + esc(p.n) + '" style="width:12rem;height:32px"' + (p.mode === 'req' ? ' disabled title="Zorunlu politikada merkez değeri değişmez"' : '') + '><option value="">Organizasyondan miras</option>' + opt(p.opts, p.ov[c.id] || '') + '</select></td></tr>'; }).join('') + '</tbody></table></div></div>';
+      }).join('');
+      swap($$('mc-pol'));
+    }
+    function polOf(id) { return POL.filter(function (p) { return p.id === id; })[0]; }
+    $$('mc-pol').addEventListener('change', function (e) {
+      var t = e.target, id;
+      if ((id = t.getAttribute('data-pv'))) { var p = polOf(id); p.v = t.value; aud('Politika yayınlandı', p.n, 'Organizasyon değeri: ' + p.v); toast('Organizasyon değeri güncellendi'); polR(); }
+      else if ((id = t.getAttribute('data-po'))) { var q = id.split('|'), pp = polOf(q[0]), c = cOf(+q[1]); if (t.value) pp.ov[c.id] = t.value; else delete pp.ov[c.id]; aud('Merkez politika değeri', c.n + ' · ' + pp.n, t.value || 'Miras'); toast(c.n + ': ' + (t.value || 'miras')); polR(); }
+    });
+    $$('mc-pol').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pm]'); if (!b) return; var q = b.getAttribute('data-pm').split('|'), p = polOf(q[0]); if (p.mode === q[1]) return;
+      if (q[1] === 'req') {
+        var ov = Object.keys(p.ov);
+        var go = function () { p.mode = 'req'; p.ov = {}; aud('Politika kipi değişti', p.n, 'Zorunlu'); toast('Zorunlu yapıldı'); polR(); };
+        if (ov.length) SHARED.dlg({ t: 'Zorunlu yapılsın mı?', b: '<p class="muted">' + ov.length + ' merkezin kendi değeri sıfırlanır ve organizasyon değeri (' + esc(p.v) + ') geçerli olur:</p><ul class="aff">' + ov.map(function (k) { var c = cOf(+k); return '<li><span class="row-l"><span>' + esc(c.n) + '</span><b>' + esc(p.ov[k]) + ' → ' + esc(p.v) + '</b></span></li>'; }).join('') + '</ul>', ok: 'Zorunlu yap', fn: go }); else go();
+      } else { p.mode = 'adv'; aud('Politika kipi değişti', p.n, 'Tavsiye'); toast('Tavsiye yapıldı, merkezler değer seçebilir'); polR(); }
+    });
+    /* Disiplinler */
+    function disR() {
+      var ac = actC();
+      $$('mc-dis').innerHTML = '<div class="card"><div class="card-h"><h2>Disiplinler</h2><p>Disiplin organizasyon düzeyinde tanımlanır, her merkez kendi sunduklarını açar.</p></div><div class="card-c"><div class="table-wrap"><table class="list static"><thead><tr><th>Disiplin</th>' + ac.map(function (c) { return '<th class="r">' + esc(c.n) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        Object.keys(DISC).map(function (d) { return '<tr><td>' + esc(d) + '</td>' + ac.map(function (c) { return '<td class="r"><input type="checkbox" class="switch" role="switch" data-dc="' + esc(d) + '|' + c.id + '" aria-label="' + esc(d) + ', ' + esc(c.n) + '"' + (DISC[d].indexOf(c.id) > -1 ? ' checked' : '') + '></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
+        '<p class="mg-warn" id="mc-derr" hidden><i data-i="ban"></i><span></span></p>' +
+        '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><input class="input" id="mc-dn" placeholder="Yeni disiplin adı" aria-label="Yeni disiplin adı" style="width:14rem;height:32px"><button type="button" class="btn outline sm" id="mc-da" disabled>Disiplin ekle</button></div></div></div>';
+      swap($$('mc-dis'));
+    }
+    $$('mc-dis').addEventListener('input', function (e) { if (e.target.id !== 'mc-dn') return; var v = e.target.value.trim(), dup = Object.keys(DISC).some(function (d) { return d.toLocaleLowerCase('tr') === v.toLocaleLowerCase('tr'); }); $$('mc-da').disabled = v.length < 2 || dup; });
+    $$('mc-dis').addEventListener('click', function (e) { if (e.target.id !== 'mc-da' || e.target.disabled) return; var v = $$('mc-dn').value.trim(); DISC[v] = []; aud('Disiplin eklendi', v, 'Hiçbir merkezde açık değil'); toast('Disiplin eklendi, merkezlerde aç'); disR(); });
+    $$('mc-dis').addEventListener('change', function (e) {
+      var k = e.target.getAttribute('data-dc'); if (!k) return; var q = k.split('|'), c = cOf(+q[1]), on = e.target.checked;
+      if (!on && DLOCK[q[0] + '|' + c.id]) { e.target.checked = true; var er = $$('mc-derr'); er.hidden = false; er.querySelector('span').textContent = q[0] + ' kapatılamaz: ' + DLOCK[q[0] + '|' + c.id] + '. Önce seansları ve satışları kapat.'; return; }
+      $$('mc-derr').hidden = true; if (on) DISC[q[0]].push(c.id); else DISC[q[0]] = DISC[q[0]].filter(function (x) { return x !== c.id; });
+      aud('Merkez disiplini', c.n + ' · ' + q[0], on ? 'Açıldı' : 'Kapatıldı'); toast(c.n + ': ' + q[0] + (on ? ' açıldı' : ' kapatıldı'));
+    });
+    /* Sekmeler */
+    function all() { listR(); if (tab === 'mgr') mgrR(); if (tab === 'pol') polR(); if (tab === 'dis') disR(); if (SHARED.mcExtra) SHARED.mcExtra(tab); }
+    $$('mc-tabs').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mct]'); if (!b) return; tab = b.getAttribute('data-mct');
+      [].forEach.call($$('mc-tabs').querySelectorAll('[data-mct]'), function (x) { x.setAttribute('aria-selected', String(x === b)); });
+      [].forEach.call(view.querySelectorAll('[data-mcp]'), function (p) { p.hidden = p.getAttribute('data-mcp') !== tab; }); all();
+    });
+    window.addEventListener('hashchange', function () { if (location.hash === '#merkezler') all(); });
+    /* Merkez seçici (kenar çubuğu) */
+    var studioBtn = document.querySelector('#sidebar .studio'), pop = document.createElement('div');
+    pop.id = 'ctr-pop'; pop.className = 'card'; pop.setAttribute('role', 'menu'); pop.hidden = true; pop.style.cssText = 'position:fixed;z-index:60;width:16rem;padding:6px;box-shadow:0 8px 24px oklch(0 0 0 / 14%)'; document.body.appendChild(pop);
+    document.body.insertAdjacentHTML('beforeend', '<div id="ctr-bar" class="pvbar" role="status" hidden style="position:sticky;top:0;z-index:29"><span id="ctr-bar-t"></span><button type="button" class="btn outline sm" id="ctr-bar-b">Moda Merkez\'e dön</button></div>');
+    function biz() { return SHARED.planHas && SHARED.planHas('multicenter'); }
+    SHARED.centerLabel = function () { return biz() ? (SEL ? cOf(SEL).n : 'Tüm merkezler') : 'Merkez şube'; };
+    SHARED.centerSync = function () {
+      if (!biz()) SEL = 1; else if (SEL && (!cOf(SEL) || !cOf(SEL).on)) SEL = (CEN.filter(function (c) { return c.on; })[0] || { id: 1 }).id;
+      var sm = studioBtn.querySelector('.studio-txt small'); if (sm && document.body.className.indexOf('role-egt') < 0) sm.textContent = SHARED.centerLabel();
+      studioBtn.setAttribute('aria-haspopup', biz() ? 'menu' : 'false'); studioBtn.setAttribute('aria-label', biz() ? 'Merkez seç, şu an ' + SHARED.centerLabel() : 'Stüdyo'); studioBtn.title = biz() ? 'Merkez değiştir' : 'Tek merkez, çoklu merkez İşletme planında';
+      var bar = $$('ctr-bar'), away = biz() && SEL !== 1; bar.hidden = !away; if (away) $$('ctr-bar-t').textContent = (SEL ? cOf(SEL).n : 'Tüm merkezler') + ' görünümü. Bu önizlemede örnek veri yalnızca Moda Merkez için tanımlı, sayfalar Moda Merkez verisiyle açılır.';
+      if (view && !view.hidden) all();
+    };
+    function popR() {
+      pop.innerHTML = '<p class="sb-label" style="padding:6px 8px 2px">Merkez</p>' + [{ id: 0, n: 'Tüm merkezler' }].concat(actC()).map(function (c) { return '<button type="button" role="menuitemradio" aria-checked="' + (SEL === c.id) + '" data-pc="' + c.id + '" class="sb-item" style="width:100%;justify-content:space-between"><span>' + esc(c.n) + '</span>' + (SEL === c.id ? '<i data-i="check"></i>' : '') + '</button>'; }).join('') + '<div style="border-top:1px solid var(--border);margin:6px 0"></div><a class="sb-item" href="#merkezler" data-pc="manage">Merkezleri yönet</a>'; swap(pop);
+    }
+    function popClose() { pop.hidden = true; studioBtn.setAttribute('aria-expanded', 'false'); }
+    studioBtn.addEventListener('click', function (e) {
+      if (!biz()) { toast('Tek merkez. Çoklu merkez İşletme planında'); return; } e.stopPropagation();
+      if (!pop.hidden) { popClose(); return; } popR(); var r = studioBtn.getBoundingClientRect(); pop.style.left = r.left + 'px'; pop.style.top = (r.bottom + 4) + 'px'; pop.hidden = false; studioBtn.setAttribute('aria-expanded', 'true'); var f = pop.querySelector('[aria-checked="true"]'); if (f) f.focus();
+    });
+    pop.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pc]'); if (!b) return; var v = b.getAttribute('data-pc'); popClose();
+      if (v === 'manage') return; SEL = +v; SHARED.centerSync(); toast((SEL ? cOf(SEL).n : 'Tüm merkezler') + ' görünümü'); aud('Merkez değiştirildi', SEL ? cOf(SEL).n : 'Tüm merkezler');
+    });
+    document.addEventListener('click', function (e) { if (!pop.hidden && !pop.contains(e.target) && !studioBtn.contains(e.target)) popClose(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { popClose(); studioBtn.focus(); } });
+    $$('ctr-bar-b').addEventListener('click', function () { SEL = 1; SHARED.centerSync(); });
+    SHARED.centersPlan = function (cur, keepName) {
+      if (cur === 'isletme') { CEN.forEach(function (c) { if (c.arch) { c.arch = false; c.on = true; } }); return; }
+      var keep = CEN.filter(function (c) { return c.n === keepName; })[0] || CEN.filter(function (c) { return c.on; })[0];
+      CEN.forEach(function (c) { if (c !== keep && c.on) { c.on = false; c.arch = true; } });
+    };
+    SHARED.centers = function () { return CEN; }; SHARED.centerDisc = function () { return DISC; }; SHARED.centerMgr = function (id) { return (cOf(id) || { mgr: [] }).mgr; };
+    listR(); swap(view); SHARED.centerSync();
+  })();
+
+  /* ---------- Birleşik kişi ve organizasyon başvuru kutusu (C2). Kurgusal veri ---------- */
+  (function () {
+    var $$ = function (id) { return document.getElementById(id); };
+    var view = document.querySelector('[data-view="merkezler"]');
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+    function CE() { return SHARED.centers(); }
+    function cn(id) { var c = CE().filter(function (x) { return x.id === id; })[0]; return c ? c.n : '-'; }
+    function aud(a, o, d) { if (SHARED.audit) SHARED.audit('Kişiler', a, o, 'ok', d || ''); }
+    var ACTC = 0, q = '', VAL = null, deny = '';
+    var PPL = [
+      { no: 'AB-10041', n: 'Selin Aksoy', mail: 'selin.aksoy@ornek.test', tel: '+90 532 000 00 02', src: 'Web formu', cons: 'Kayıt ve katılım şartları v3, 12 Eki', rec: [{ c: 1, st: 'Üye', d: '2 Haz 2026' }, { c: 2, st: 'Aday', d: '20 Eki 2026' }], hist: [['2 Haz 2026', 1, 'Üye oldu, katılım şartları v2 kabul edildi'], ['20 Eki 2026', 2, 'Aday olarak eklendi (Instagram)'], ['12 Eki 2026', 1, 'Katılım şartları v3 yeniden kabul edildi']] },
+      { no: 'AB-10042', n: 'Kerem Zorlu', mail: 'kerem.zorlu@ornek.test', tel: '+90 532 000 00 07', src: 'Tavsiye', cons: 'Kayıt ve katılım şartları v3, 14 Eki', rec: [{ c: 1, st: 'Üye', d: '9 Mar 2026' }], hist: [['9 Mar 2026', 1, 'Üye oldu']] },
+      { no: 'AB-10043', n: 'Deniz Yalçın', mail: 'deniz.yalcin@ornek.test', tel: '+90 533 000 00 11', src: 'Web formu', cons: 'Kayıt ve katılım şartları v3, 3 Kas', rec: [{ c: 2, st: 'Üye', d: '14 Nis 2026' }, { c: 3, st: 'Üye', d: '1 Eyl 2026' }], hist: [['14 Nis 2026', 2, 'Üye oldu'], ['1 Eyl 2026', 3, 'İkinci merkezde üye oldu, aynı kişi kaydı kullanıldı']] },
+      { no: 'AB-10044', n: 'Ece Mutlu', mail: 'ece.mutlu@ornek.test', tel: '+90 532 000 00 15', src: 'Instagram', cons: 'Kayıt ve katılım şartları v3, 20 Eki', rec: [{ c: 1, st: 'Üye', d: '22 Haz 2026' }], hist: [['22 Haz 2026', 1, 'Üye oldu']] },
+      { no: 'AB-10045', n: 'Burak Kaya', mail: 'burak.kaya@ornek.test', tel: '+90 534 000 00 21', src: 'Yoldan geçen', cons: '-', rec: [{ c: 3, st: 'Aday', d: '2 Kas 2026' }], hist: [['2 Kas 2026', 3, 'Aday olarak eklendi']] },
+      { no: 'AB-10047', n: 'Onur Çelik', mail: 'onur.celik@ornek.test', tel: '+90 535 000 00 33', src: 'Tavsiye', cons: 'Kayıt ve katılım şartları v3, 5 Kas', rec: [{ c: 2, st: 'Üye', d: '5 Kas 2026' }], hist: [['5 Kas 2026', 2, 'Üye oldu']] },
+      { no: 'AB-10051', n: 'Selin Aksoy', mail: 's.aksoy@ornek.test', tel: '+90 532 000 00 02', src: 'Instagram', cons: '-', rec: [{ c: 2, st: 'Aday', d: '3 Kas 2026' }, { c: 3, st: 'Aday', d: '3 Kas 2026' }], hist: [['3 Kas 2026', 2, 'Aday olarak eklendi'], ['3 Kas 2026', 3, 'Aday olarak eklendi']] }
+    ];
+    var MG = [{ id: 1, a: 'AB-10041', b: 'AB-10051', why: 'Aynı telefon numarası', appr: {}, st: 'open', keep: 'AB-10041' }];
+    var APPS = [
+      { id: 1, n: 'Gamze Işık', ct: 'gamze.isik@ornek.test · +90 536 000 00 41', int: 'Bachata', src: 'Organizasyon formu', at: '3 Kas 10:12', cons: 'Başvuru onayı v2', c: 0, st: 'new', hint: '' },
+      { id: 2, n: 'Tuna Öz', ct: 'tuna.oz@ornek.test · +90 537 000 00 52', int: 'Pilates', src: 'Organizasyon formu', at: '3 Kas 16:40', cons: 'Başvuru onayı v2', c: 0, st: 'new', hint: '' },
+      { id: 3, n: 'Selin A.', ct: '+90 532 000 00 02', int: 'Salsa', src: 'Organizasyon formu', at: '4 Kas 08:05', cons: 'Başvuru onayı v2', c: 0, st: 'new', hint: 'Aynı telefon AB-10041 kişisinde var. Öneri, otomatik birleşmez.' },
+      { id: 4, n: 'Haluk Er', ct: 'haluk.er@ornek.test', int: 'Arjantin tango', src: 'Organizasyon formu', at: '2 Kas 12:30', cons: 'Başvuru onayı v2', c: 3, st: 'asg', hint: '' }
+    ];
+    function recs(p) { return ACTC ? p.rec.filter(function (r) { return r.c === ACTC; }) : p.rec; }
+    function seen() { return PPL.filter(function (p) { return !ACTC || p.rec.some(function (r) { return r.c === ACTC; }); }).filter(function (p) { var t = (p.no + ' ' + p.n + ' ' + p.mail + ' ' + p.tel).toLocaleLowerCase('tr'); return !q || t.indexOf(q.toLocaleLowerCase('tr')) > -1; }); }
+    function badges(p) { return recs(p).map(function (r) { return '<span class="badge' + (r.st === 'Üye' ? '' : ' soft') + '" style="margin:0 4px 4px 0">' + esc(cn(r.c)) + ' · ' + r.st + '</span>'; }).join('') + (ACTC && p.rec.length > recs(p).length ? '<span class="muted" style="font-size:12px">+' + (p.rec.length - recs(p).length) + ' merkez görünmez</span>' : ''); }
+    function pOf(no) { return PPL.filter(function (p) { return p.no === no; })[0]; }
+    function involved(m) { var o = {}; pOf(m.a).rec.concat(pOf(m.b).rec).forEach(function (r) { o[r.c] = 1; }); return Object.keys(o).map(Number); }
+    function actSel(k) { return '<select class="select" id="mc-act-' + k + '" aria-label="Görüntüleyen rol" style="width:21rem;max-width:100%;height:32px"><option value="0"' + (ACTC === 0 ? ' selected' : '') + '>Organizasyon yöneticisi (Mehmet K.)</option>' + CE().filter(function (c) { return c.on; }).map(function (c) { return '<option value="' + c.id + '"' + (ACTC === c.id ? ' selected' : '') + '>' + esc(c.n) + ' yöneticisi</option>'; }).join('') + '</select>'; }
+    function mgR() {
+      var open = MG.filter(function (m) { return m.st === 'open' && (!ACTC || involved(m).indexOf(ACTC) > -1); });
+      return open.map(function (m) {
+        var inv = involved(m), all = inv.every(function (c) { return m.appr[c]; }), a = pOf(m.a), b = pOf(m.b);
+        return '<div class="card"><div class="card-h"><h2>Olası kopya kişi</h2><p>' + esc(a.n) + ' (' + a.no + ') ve ' + esc(b.n) + ' (' + b.no + '): ' + esc(m.why) + '. Birleşim için ilgili her merkezin yöneticisi onaylamalı.</p></div><div class="card-c"><ul class="aff">' +
+          inv.map(function (c) { return '<li><span class="row-l"><span>' + esc(cn(c)) + '</span><b>' + (m.appr[c] ? 'Onayladı' : 'Onay bekliyor') + '</b></span>' + (m.appr[c] ? '' : '<span class="ch">' + esc(SHARED.centerMgr(c).join(', ')) + ' onaylar.</span>') + '</li>'; }).join('') + '</ul>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn outline sm" data-mgv="' + m.id + '">İncele</button>' +
+          (ACTC && inv.indexOf(ACTC) > -1 && !m.appr[ACTC] ? '<button type="button" class="btn sm" data-mga="' + m.id + '">' + esc(cn(ACTC)) + ' adına onayla</button>' : '') +
+          (!ACTC ? '<button type="button" class="btn sm" data-mgo="' + m.id + '"' + (all ? '' : ' disabled title="Önce tüm merkezler onaylamalı"') + '>Birleştir</button>' : '') +
+          '<button type="button" class="btn ghost sm" data-mgn="' + m.id + '">Kopya değil</button></div></div></div>';
+      }).join('');
+    }
+    function pplR() {
+      $$('mc-ppl').innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="muted" style="font-size:13px">Bakış açısı</span>' + actSel('p') + '</div>' +
+        '<p class="note" style="margin:0"><i data-i="lock"></i><span>Tek kişi kaydı organizasyonda tutulur, Abone No değişmez. Hak, ödeme ve borç kendi merkezinde kalır, merkezler arası taşınmaz. Merkez yöneticisi yalnızca kendi merkezinde kaydı olan kişileri görür. İletişim bilgisini yalnızca kişinin kendisi düzenler.</span></p>' + mgR() +
+        '<div class="card"><div class="toolbar"><div style="margin-right:auto"><h2>Kişiler</h2><p class="muted" style="font-size:13px" id="mc-pc"></p></div><div class="searchbox"><i data-i="search"></i><input class="input" id="mc-pq" placeholder="Ad, Abone No ya da telefon" aria-label="Kişi ara" value="' + esc(q) + '"></div></div>' +
+        '<div class="table-wrap" style="padding:0 20px 4px"><table class="list" style="min-width:44rem"><thead><tr><th>Abone No</th><th>Kişi</th><th>Merkezler</th><th>Kaynak</th></tr></thead><tbody id="mc-pb"></tbody></table></div><div class="card-f"><span class="status">Satıra tıklayarak kaynak ve onay geçmişini aç.</span></div></div>';
+      swap($$('mc-ppl')); pRows();
+    }
+    function pRows() {
+      var l = seen(), d = '';
+      if (ACTC && q && !l.length) { var hid = PPL.filter(function (p) { return p.no.toLocaleLowerCase('tr') === q.trim().toLocaleLowerCase('tr'); })[0]; if (hid) d = '<tr><td colspan="4"><div style="padding:16px"><b style="font-weight:500">Bu kişi için merkezinde kayıt yok</b><p class="muted" style="margin:4px 0 0">Başka bir merkeze ait kişi bilgisi gösterilmez. Gerekirse organizasyon yöneticisinden iste.</p></div></td></tr>'; }
+      $$('mc-pc').textContent = l.length + ' kişi' + (ACTC ? ', ' + cn(ACTC) : ', tüm organizasyon');
+      $$('mc-pb').innerHTML = d || l.map(function (p) { return '<tr tabindex="0" data-pn="' + p.no + '"><td class="tnum">' + p.no + '</td><td><b style="font-weight:500">' + esc(p.n) + '</b><br><span class="muted" style="font-size:12px">' + esc(p.mail) + '</span></td><td>' + badges(p) + '</td><td class="muted">' + esc(p.src) + '</td></tr>'; }).join('') || '<tr><td colspan="4"><div style="padding:16px" class="muted">Kişi bulunamadı.</div></td></tr>';
+    }
+    function detail(no) {
+      var p = pOf(no); if (!p) return;
+      if (ACTC && !p.rec.some(function (r) { return r.c === ACTC; })) { SHARED.dlg({ t: 'Erişim yok', b: '<p class="muted">Bu kişinin ' + esc(cn(ACTC)) + ' merkezinde kaydı yok. Başka merkezin kişi bilgisi gösterilmez.</p>' }); return; }
+      var h = p.hist.filter(function (x) { return !ACTC || x[1] === ACTC; });
+      SHARED.dlg({ t: p.n + ' · ' + p.no, b: '<ul class="aff"><li><span class="row-l"><span>İletişim</span><b>' + esc(p.mail) + '</b></span><span class="ch">' + esc(p.tel) + ' · Kişi bilgisini yalnızca kişinin kendisi düzenler.</span></li><li><span class="row-l"><span>Kaynak</span><b>' + esc(p.src) + '</b></span><span class="ch">Onay: ' + esc(p.cons) + '</span></li></ul><p class="sub">Merkez kayıtları</p><ul class="aff">' + recs(p).map(function (r) { return '<li><span class="row-l"><span>' + esc(cn(r.c)) + '</span><b>' + r.st + '</b></span><span class="ch">' + r.d + (ACTC ? '' : ', hak ve borç bu merkezde tutulur') + '</span></li>'; }).join('') + '</ul><p class="sub">Kaynak ve onay geçmişi</p><ul class="aff">' + h.map(function (x) { return '<li><span class="row-l"><span>' + x[0] + '</span><b>' + esc(cn(x[1])) + '</b></span><span class="ch">' + esc(x[2]) + '</span></li>'; }).join('') + '</ul>' + (ACTC && p.rec.length > recs(p).length ? '<p class="muted" style="font-size:13px">Diğer merkezlerdeki kayıtlar bu bakış açısında görünmez.</p>' : '') });
+    }
+    function mgOf(id) { return MG.filter(function (m) { return m.id === id; })[0]; }
+    function preview(m) {
+      var a = pOf(m.a), b = pOf(m.b), k = m.keep, kp = pOf(k), dp = k === a.no ? b : a;
+      SHARED.dlg({ t: 'Birleşim önizlemesi', b: '<ul class="aff"><li><span class="row-l"><span>Kalan kayıt</span><b>' + kp.no + ' · ' + esc(kp.n) + '</b></span><span class="ch">Abone No korunur. İletişim bilgisi kalan kaydınkidir (' + esc(kp.mail) + ').</span></li><li><span class="row-l"><span>Silinen kayıt</span><b>' + dp.no + '</b></span><span class="ch">Geçmişi kalan kayda taşınır, kaynak ve onay geçmişi birleşir.</span></li><li><span class="row-l"><span>Merkez kayıtları</span><b>' + (function () { var o = {}; kp.rec.concat(dp.rec).forEach(function (r) { o[r.c] = 1; }); return Object.keys(o).length; })() + ' merkez</b></span><span class="ch">Aynı merkezdeki iki aday kaydı tek kayda iner. Hak, ödeme ve borç merkezler arasında taşınmaz.</span></li></ul>' + (kp.no === a.no ? '' : '') });
+    }
+    function apply(m) {
+      var kp = pOf(m.keep), dp = pOf(m.keep === m.a ? m.b : m.a);
+      dp.rec.forEach(function (r) { var ex = kp.rec.filter(function (x) { return x.c === r.c; })[0]; if (!ex) kp.rec.push(r); else if (ex.st !== 'Üye' && r.st === 'Üye') ex.st = 'Üye'; });
+      var ap = involved(m).map(cn).join(', '); kp.hist = kp.hist.concat(dp.hist); m.st = 'done'; PPL.splice(PPL.indexOf(dp), 1);
+      aud('Kişi kayıtları birleştirildi', kp.no, dp.no + ' silindi · onaylayan merkezler: ' + ap); toast('Kayıtlar birleştirildi, Abone No ' + kp.no); pplR();
+    }
+    $$('mc-ppl').addEventListener('change', function (e) { if (e.target.id === 'mc-act-p') { ACTC = +e.target.value; pplR(); } });
+    $$('mc-ppl').addEventListener('input', function (e) { if (e.target.id === 'mc-pq') { q = e.target.value; pRows(); } });
+    $$('mc-ppl').addEventListener('click', function (e) {
+      var r = e.target.closest('tr[data-pn]'); if (r) { detail(r.getAttribute('data-pn')); return; }
+      var b = e.target.closest('button'); if (!b) return; var id;
+      if ((id = b.getAttribute('data-mgv'))) preview(mgOf(+id));
+      else if ((id = b.getAttribute('data-mga'))) { var m = mgOf(+id); m.appr[ACTC] = true; aud('Birleşim onaylandı', cn(ACTC), m.a + ' + ' + m.b); toast(cn(ACTC) + ' onayladı'); pplR(); }
+      else if ((id = b.getAttribute('data-mgo'))) { var m2 = mgOf(+id); SHARED.dlg({ t: 'Kayıtlar birleştirilsin mi?', b: '<p class="muted">' + m2.b + ' kaydı silinir, ' + m2.a + ' kalır. Bu işlem geri alınmaz. Tüm merkezler onayladı.</p>', ok: 'Birleştir', danger: true, fn: function () { apply(m2); } }); }
+      else if ((id = b.getAttribute('data-mgn'))) { var m3 = mgOf(+id); SHARED.dlg({ t: 'Bu iki kayıt farklı kişi mi?', b: '<p class="muted">Öneri bir daha gösterilmez. Kayıtlar olduğu gibi kalır.</p>', ok: 'Kopya değil', fn: function () { m3.st = 'no'; aud('Birleşim önerisi reddedildi', m3.a + ' / ' + m3.b); toast('Kopya değil olarak işaretlendi'); pplR(); } }); }
+    });
+    /* Başvurular */
+    function offers(d) { var D = SHARED.centerDisc(); return CE().filter(function (c) { return c.on && (D[d] || []).indexOf(c.id) > -1; }); }
+    function appR() {
+      var l = APPS.filter(function (a) { return !ACTC ? a.st !== 'closed' : a.c === ACTC; }), nw = APPS.filter(function (a) { return a.st === 'new'; }).length;
+      $$('mc-n-app').textContent = nw; $$('mc-n-app').hidden = !nw;
+      $$('mc-app').innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="muted" style="font-size:13px">Bakış açısı</span>' + actSel('a') + '</div><p class="note" style="margin:0"><i data-i="lock"></i><span>Organizasyonun herkese açık formundan gelen başvurular önce burada bekler. Organizasyon yöneticisi merkeze atar; başvuru merkezin aday listesine yalnızca atanınca düşer. Telefon eşleşmesi öneridir, kişiler otomatik birleşmez.</span></p>' +
+        '<div class="card"><div class="toolbar"><div style="margin-right:auto"><h2>Başvurular</h2><p class="muted" style="font-size:13px">' + nw + ' atanmamış, ' + l.length + ' kayıt gösteriliyor</p></div></div><div class="table-wrap" style="padding:0 20px 8px"><table class="list static" style="min-width:48rem"><thead><tr><th>Başvuran</th><th>İlgi</th><th>Gönderim</th><th>Öneri ve izin</th><th>Durum</th><th class="r">Eylem</th></tr></thead><tbody>' +
+        (l.map(function (a) { return '<tr><td><b style="font-weight:500">' + esc(a.n) + '</b><br><span class="muted" style="font-size:12px">' + esc(a.ct) + '</span></td><td>' + esc(a.int) + '</td><td class="tnum muted">' + a.at + '</td><td class="muted" style="font-size:13px">' + (a.hint ? esc(a.hint) + '<br>' : '') + 'İzin: ' + esc(a.cons) + '</td><td>' + (a.st === 'new' ? '<span class="badge">Atanmamış</span>' : '<span class="badge soft">' + esc(cn(a.c)) + '</span>') + '</td><td class="r">' + (ACTC ? '<span class="muted">Salt okunur</span>' : a.st === 'new' ? '<button type="button" class="btn outline sm" data-aa="' + a.id + '">Merkeze ata</button> <button type="button" class="btn ghost sm" data-ac="' + a.id + '">Kapat</button>' : '<button type="button" class="btn ghost sm" data-at="' + a.id + '">Aktar</button>') + '</td></tr>'; }).join('') || '<tr><td colspan="6"><div style="padding:16px" class="muted">Başvuru yok.</div></td></tr>') + '</tbody></table></div></div>';
+      swap($$('mc-app'));
+    }
+    function aOf(id) { return APPS.filter(function (a) { return a.id === id; })[0]; }
+    function form(t, body, val, ok, fn) { VAL = val; SHARED.dlg({ t: t, b: body, ok: ok, dis: true, fn: function () { VAL = null; fn(); } }); }
+    $$('tm-dlg').addEventListener('input', function () { if (VAL) $$('tm-dok').disabled = !VAL(); }); $$('tm-dlg').addEventListener('change', function () { if (VAL) $$('tm-dok').disabled = !VAL(); });
+    $$('mc-app').addEventListener('change', function (e) { if (e.target.id === 'mc-act-a') { ACTC = +e.target.value; appR(); } });
+    $$('mc-app').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return; var id;
+      if ((id = b.getAttribute('data-aa'))) {
+        var a = aOf(+id), of = offers(a.int);
+        form('Merkeze ata', '<p class="muted">' + esc(a.n) + ' · ' + esc(a.int) + '. Yalnızca bu disiplini sunan aktif merkezler listelenir.</p>' + (of.length ? '<div class="field"><label class="label" for="mc-dsel">Merkez</label><select class="select" id="mc-dsel"><option value="">Seç</option>' + of.map(function (c) { return '<option value="' + c.id + '">' + esc(c.n) + '</option>'; }).join('') + '</select></div>' : '<p class="mg-warn"><i data-i="ban"></i><span>' + esc(a.int) + ' hiçbir aktif merkezde açık değil. Önce Disiplinler sekmesinde bir merkezde aç.</span></p>'), function () { return !!($$('mc-dsel') && $$('mc-dsel').value); }, 'Ata', function () { a.c = +$$('mc-dsel').value; a.st = 'asg'; aud('Başvuru merkeze atandı', a.n, cn(a.c)); toast(a.n + ', ' + cn(a.c) + ' adaylarına eklendi'); appR(); });
+      } else if ((id = b.getAttribute('data-at'))) {
+        var a2 = aOf(+id), of2 = offers(a2.int).filter(function (c) { return c.id !== a2.c; });
+        form('Başka merkeze aktar', '<p class="muted">' + esc(a2.n) + ' şu an ' + esc(cn(a2.c)) + ' merkezinde. Aktarım nedeni geçmişe yazılır.</p>' + (of2.length ? '<div class="field"><label class="label" for="mc-dsel">Yeni merkez</label><select class="select" id="mc-dsel"><option value="">Seç</option>' + of2.map(function (c) { return '<option value="' + c.id + '">' + esc(c.n) + '</option>'; }).join('') + '</select></div><div class="field"><label class="label" for="mc-dwhy">Neden<span class="hint">Zorunlu</span></label><input class="input" id="mc-dwhy" autocomplete="off"></div>' : '<p class="mg-warn"><i data-i="ban"></i><span>' + esc(a2.int) + ' başka bir merkezde açık değil.</span></p>'), function () { return !!($$('mc-dsel') && $$('mc-dsel').value && $$('mc-dwhy').value.trim()); }, 'Aktar', function () { var o = cn(a2.c); a2.c = +$$('mc-dsel').value; aud('Başvuru aktarıldı', a2.n, o + ' → ' + cn(a2.c) + ' · ' + $$('mc-dwhy').value.trim()); toast('Aktarıldı: ' + cn(a2.c)); appR(); });
+      } else if ((id = b.getAttribute('data-ac'))) {
+        var a3 = aOf(+id); form('Başvuruyu kapat', '<p class="muted">' + esc(a3.n) + ' başvurusu hiçbir merkeze atanmadan kapatılır.</p><div class="field"><label class="label" for="mc-dwhy">Neden<span class="hint">Zorunlu</span></label><input class="input" id="mc-dwhy" autocomplete="off" placeholder="Örn. Spam, mükerrer"></div>', function () { return !!$$('mc-dwhy').value.trim(); }, 'Kapat', function () { a3.st = 'closed'; aud('Başvuru kapatıldı', a3.n, $$('mc-dwhy').value.trim()); toast('Başvuru kapatıldı'); appR(); });
+      }
+    });
+    (SHARED.renamers = SHARED.renamers || []).push(function (o, n) { PPL.forEach(function (p) { if (p.no === 'AB-10041' && p.n === o) p.n = n; }); });
+    SHARED.pplShared = function () { return PPL.filter(function (p) { return p.rec.filter(function (r) { return r.st === 'Üye'; }).length > 1; }).length; };
+    SHARED.mcExtra = function (t) { if (t === 'ppl') pplR(); if (t === 'app') appR(); };
+    appR();
+  })();
+
+  /* ---------- Merkezler arası hesaplaşma (C3) ve birleşik rapor (C4). Kurgusal veri ---------- */
+  (function () {
+    var $$ = function (id) { return document.getElementById(id); };
+    var view = document.querySelector('[data-view="merkezler"]');
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+    function CE() { return SHARED.centers(); }
+    function cn(id) { var c = CE().filter(function (x) { return x.id === id; })[0]; return c ? c.n : '-'; }
+    function tl(n) { return SHARED.tl ? SHARED.tl(n) : '₺' + Math.abs(n).toLocaleString('tr-TR'); }
+    function aud(a, o, d) { if (SHARED.audit) SHARED.audit('Hesaplaşma', a, o, 'ok', d || ''); }
+    var sub = 'mov', ACT = 'Ayşe Y.', mfil = 'all', VAL = null, seq = { r: 3, m: 10 }, rep = { who: 'org' };
+    var AUTH = { 1: ['Ayşe Y.'], 2: ['Mehmet K.'], 3: [] }, DEL = [{ c: 2, who: 'Zeynep A.', until: '30 Kas' }];
+    var PROD = [{ n: '12 derslik paket', use: [1, 2, 3], val: 150, sold: 'Sınırsız merkez satışı' }, { n: '8 derslik paket', use: [1], val: 150 }, { n: 'Aylık sınırsız', use: [1, 2], val: 125 }, { n: 'Deneme dersi', use: [1, 2, 3], val: 200 }];
+    var MOV = [
+      { id: 1, d: '1 Kas', m: 'Deniz Yalçın', no: 'AB-10043', pr: '12 derslik paket', sold: 2, used: 3, ls: 'Salsa 19:00', v: 150, st: 'open', k: 'r-101' },
+      { id: 2, d: '2 Kas', m: 'Deniz Yalçın', no: 'AB-10043', pr: '12 derslik paket', sold: 3, used: 2, ls: 'Bachata 18:30', v: 150, st: 'open', k: 'r-102' },
+      { id: 3, d: '2 Kas', m: 'Selin Aksoy', no: 'AB-10041', pr: '12 derslik paket', sold: 1, used: 2, ls: 'Bachata 20:00', v: 150, st: 'requested', k: 'r-103', rq: 2 },
+      { id: 4, d: '3 Kas', m: 'Ece Mutlu', no: 'AB-10044', pr: 'Aylık sınırsız', sold: 1, used: 2, ls: 'Salsa 19:00', v: 125, st: 'open', k: 'r-104' },
+      { id: 5, d: '3 Kas', m: 'Kerem Zorlu', no: 'AB-10042', pr: 'Aylık sınırsız', sold: 1, used: 2, ls: 'Salsa 19:00', v: 125, st: 'open', k: 'r-105' },
+      { id: 6, d: '28 Eki', m: 'Onur Çelik', no: 'AB-10047', pr: '12 derslik paket', sold: 2, used: 1, ls: 'Tango 18:00', v: 150, st: 'settled', k: 'r-090', rq: 1 }
+    ];
+    var REQ = [
+      { id: 1, cr: 1, db: 2, mv: [6], amt: 150, st: 'accepted', by: 'Ayşe Y.', at: '29 Eki', dec: 'Mehmet K.', why: '', note: 'Ekim hesaplaşması' },
+      { id: 2, cr: 2, db: 1, mv: [3], amt: 150, st: 'pending', by: 'Mehmet K.', at: '4 Kas', dec: '', why: '', note: 'Kasım ilk hafta' }
+    ];
+    function can(who, c) { return AUTH[c].indexOf(who) > -1 || DEL.some(function (d) { return d.c === c && d.who === who; }); }
+    function team() { return SHARED.teamNames ? SHARED.teamNames() : ['Ayşe Y.', 'Mehmet K.']; }
+    function mOf(id) { return MOV.filter(function (m) { return m.id === id; })[0]; }
+    function rOf(id) { return REQ.filter(function (r) { return r.id === id; })[0]; }
+    (SHARED.renamers = SHARED.renamers || []).push(function (o, n) { MOV.forEach(function (m) { if (m.no === 'AB-10041' && m.m === o) m.m = n; }); });
+    SHARED.settleOpen = function () { return MOV.filter(function (m) { return m.st !== 'settled'; }).length + REQ.filter(function (r) { return r.st === 'pending'; }).length; };
+    SHARED.orgExtra = function () { var t = CE().filter(function (c) { return c.on && c.id !== 1; }).reduce(function (s, c) { return s + c.mem; }, 0); return t - (SHARED.pplShared ? SHARED.pplShared() : 0); };
+    function deny(t, b) { SHARED.dlg({ t: t, b: '<p class="muted">' + b + '</p>' }); }
+    function actSel() { return '<select class="select" id="mc-sa" aria-label="İşlemi yapan kişi" style="width:12rem;height:32px">' + team().map(function (n) { return '<option' + (n === ACT ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>'; }
+    function form(t, body, val, ok, fn) { VAL = val; SHARED.dlg({ t: t, b: body, ok: ok, dis: true, fn: function () { VAL = null; fn(); } }); }
+    $$('tm-dlg').addEventListener('input', function () { if (VAL && $$('tm-dok') && $$('mc-sq')) $$('tm-dok').disabled = !VAL(); }); $$('tm-dlg').addEventListener('change', function () { if (VAL && $$('tm-dok') && $$('mc-sq')) $$('tm-dok').disabled = !VAL(); });
+    var ST = { open: ['soft', 'Açık'], requested: ['', 'Talepte'], settled: ['soft', 'Kapandı'] };
+    /* --- Hesaplaşma --- */
+    function pairs() {
+      var o = {}; MOV.filter(function (m) { return m.st !== 'settled'; }).forEach(function (m) { var k = m.sold + '>' + m.used; o[k] = (o[k] || 0) + m.v; });
+      var done = {}, out = []; Object.keys(o).forEach(function (k) { var p = k.split('>'), r = p[1] + '>' + p[0]; if (done[k]) return; done[k] = done[r] = 1; var a = o[k] || 0, b = o[r] || 0; out.push({ a: +p[0], b: +p[1], ab: a, ba: b }); }); return out;
+    }
+    function setR() {
+      var h = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="muted" style="font-size:13px">İşlemi yapan</span>' + actSel() + '</div>' +
+        '<p class="note" style="margin:0"><i data-i="lock"></i><span>Sahip ve organizasyon yöneticisi kimliği tek başına hesaplaşma yetkisi vermez. Her merkezin yetkilisi ayrı ve açıkça atanır. Aynı kullanım iki kez hareket üretmez. Ödeme merkezler kendi hesaplarında yapar, bu ekran mutabakatı tutar.</span></p>' +
+        '<div class="tabs" id="mc-st" role="tablist" aria-label="Hesaplaşma bölümleri" style="max-width:100%;overflow-x:auto;justify-self:start">' + [['mov', 'Hareketler'], ['req', 'Talepler'], ['scp', 'Kullanım kapsamı'], ['aut', 'Yetki']].map(function (t) { return '<button type="button" role="tab" data-ss="' + t[0] + '" aria-selected="' + (sub === t[0]) + '">' + t[1] + (t[0] === 'req' ? '<span class="pill-n tnum">' + REQ.filter(function (r) { return r.st === 'pending'; }).length + '</span>' : '') + '</button>'; }).join('') + '</div>';
+      if (sub === 'mov') h += movR(); else if (sub === 'req') h += reqR(); else if (sub === 'scp') h += scpR(); else h += autR();
+      $$('mc-set').innerHTML = h; swap($$('mc-set'));
+    }
+    function movR() {
+      var pr = pairs(), l = MOV.filter(function (m) { return mfil === 'all' || m.st === mfil; });
+      return '<div class="card"><div class="card-h"><h2>Merkezler arası açık bakiye</h2><p>Bir merkezin sattığı hakkın başka merkezde kullanılması. Değer, hakkın ders başı değeridir.</p></div><div class="card-c table-wrap"><table class="list static"><thead><tr><th>Merkez çifti</th><th class="r">Brüt</th><th class="r">Brüt (ters yön)</th><th class="r">Net</th></tr></thead><tbody>' +
+        (pr.map(function (p) { var net = p.ab - p.ba, a = net >= 0 ? p.a : p.b, b = net >= 0 ? p.b : p.a; return '<tr><td>' + esc(cn(p.a)) + ' ↔ ' + esc(cn(p.b)) + '</td><td class="r tnum">' + esc(cn(p.a)) + ' → ' + esc(cn(p.b)) + ' ' + tl(p.ab) + '</td><td class="r tnum">' + esc(cn(p.b)) + ' → ' + esc(cn(p.a)) + ' ' + tl(p.ba) + '</td><td class="r tnum">' + (net === 0 ? 'Denk' : esc(cn(a)) + ', ' + esc(cn(b)) + ' merkezine ' + tl(Math.abs(net)) + ' borçlu') + '</td></tr>'; }).join('') || '<tr><td colspan="4" class="muted">Açık bakiye yok.</td></tr>') + '</tbody></table></div></div>' +
+        '<div class="card"><div class="toolbar"><h2 style="margin-right:auto">Hareketler</h2><div class="seg" role="group" aria-label="Durum" id="mc-mf">' + [['all', 'Tümü'], ['open', 'Açık'], ['requested', 'Talepte'], ['settled', 'Kapandı']].map(function (f) { return '<button type="button" data-mf="' + f[0] + '" aria-pressed="' + (mfil === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div><button type="button" class="btn outline sm" id="mc-demo">Kullanım geldi (demo)</button></div>' +
+        '<div class="table-wrap" style="padding:0 20px 8px"><table class="list static" style="min-width:48rem"><thead><tr><th>Tarih</th><th>Üye</th><th>Hak</th><th>Satan</th><th>Kullanılan</th><th class="r">Değer</th><th>Durum</th></tr></thead><tbody>' +
+        (l.map(function (m) { return '<tr><td class="tnum muted">' + m.d + '</td><td>' + esc(m.m) + '<br><span class="muted tnum" style="font-size:12px">' + m.no + '</span></td><td>' + esc(m.pr) + '<br><span class="muted" style="font-size:12px">' + esc(m.ls) + '</span></td><td>' + esc(cn(m.sold)) + '</td><td>' + esc(cn(m.used)) + '</td><td class="r tnum">' + tl(m.v) + '</td><td><span class="badge ' + ST[m.st][0] + '">' + ST[m.st][1] + '</span></td></tr>'; }).join('') || '<tr><td colspan="7" class="muted">Bu filtrede hareket yok.</td></tr>') + '</tbody></table></div></div>';
+    }
+    function reqR() {
+      return '<div class="card"><div class="toolbar"><div style="margin-right:auto"><h2>Hesaplaşma talepleri</h2><p class="muted" style="font-size:13px">Alacaklı merkez ister, karşı merkezin yetkilisi kabul ya da gerekçeli reddeder.</p></div><button type="button" class="btn" id="mc-rn"><i data-i="plus"></i>Talep oluştur</button></div><div class="table-wrap" style="padding:0 20px 8px"><table class="list static" style="min-width:48rem"><thead><tr><th>Talep</th><th>Alacaklı</th><th>Borçlu</th><th class="r">Tutar</th><th>Durum</th><th class="r">Eylem</th></tr></thead><tbody>' +
+        (REQ.slice().reverse().map(function (r) { var s = { pending: ['', 'Karar bekliyor'], accepted: ['soft', 'Kabul edildi'], rejected: ['soft', 'Reddedildi'], withdrawn: ['soft', 'Geri çekildi'] }[r.st]; return '<tr><td>#' + r.id + '<br><span class="muted" style="font-size:12px">' + esc(r.by) + ', ' + r.at + (r.note ? ' · ' + esc(r.note) : '') + '</span></td><td>' + esc(cn(r.cr)) + '</td><td>' + esc(cn(r.db)) + '</td><td class="r tnum">' + tl(r.amt) + '<br><span class="muted" style="font-size:12px">' + r.mv.length + ' hareket</span></td><td><span class="badge ' + s[0] + '">' + s[1] + '</span>' + (r.dec ? '<br><span class="muted" style="font-size:12px">' + esc(r.dec) + (r.why ? ': ' + esc(r.why) : '') + '</span>' : '') + '</td><td class="r">' + (r.st === 'pending' ? '<button type="button" class="btn outline sm" data-rk="' + r.id + '">Kabul et</button> <button type="button" class="btn ghost sm" data-rr="' + r.id + '">Reddet</button> <button type="button" class="btn ghost sm" data-rw="' + r.id + '">Geri çek</button>' : '') + '</td></tr>'; }).join('')) + '</tbody></table></div></div>';
+    }
+    function scpR() {
+      var C = CE().filter(function (c) { return c.on; });
+      return '<div class="card"><div class="card-h"><h2>Ürün kullanım kapsamı</h2><p>Bir ürünün hangi merkezlerde kullanılabileceği. Satış merkezi değişmez; kapsam yalnızca yeni kullanımları etkiler.</p></div><div class="card-c"><div class="table-wrap"><table class="list static"><thead><tr><th>Ürün</th><th class="r">Ders başı değer</th>' + C.map(function (c) { return '<th class="r">' + esc(c.n) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        PROD.map(function (p) { return '<tr><td>' + esc(p.n) + '</td><td class="r tnum">' + tl(p.val) + '</td>' + C.map(function (c) { return '<td class="r"><input type="checkbox" class="switch" role="switch" data-sc="' + esc(p.n) + '|' + c.id + '" aria-label="' + esc(p.n) + ', ' + esc(c.n) + '"' + (p.use.indexOf(c.id) > -1 ? ' checked' : '') + '></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div><p class="mg-warn" id="mc-se" hidden><i data-i="ban"></i><span></span></p></div></div>';
+    }
+    function autR() {
+      return '<div class="card"><div class="card-h"><h2>Hesaplaşma yetkilileri</h2><p>Her merkez için talep oluşturma ve karar verme yetkisi ayrıdır. Yetkiyi yalnızca Sahip ve organizasyon yöneticisi atar.</p></div><div class="card-c table-wrap"><table class="list static"><thead><tr><th>Merkez</th><th>Yetkililer</th><th class="r">Ekle</th></tr></thead><tbody>' +
+        CE().filter(function (c) { return c.on; }).map(function (c) { return '<tr><td>' + esc(c.n) + '</td><td>' + (AUTH[c.id].map(function (n) { return '<span class="badge soft" style="margin:0 4px 4px 0">' + esc(n) + ' <button type="button" class="btn ghost icon sm" style="height:18px;width:18px;padding:0" data-ax="' + c.id + '|' + esc(n) + '" aria-label="' + esc(n) + ' yetkisini kaldır">×</button></span>'; }).join('') || '<span class="badge bad">Yetkili yok</span> <span class="muted" style="font-size:12px">Bu merkeze talep gelirse karar verilemez.</span>') + '</td><td class="r"><span style="display:inline-flex;gap:6px"><select class="select" data-as="' + c.id + '" aria-label="' + esc(c.n) + ' için kişi" style="width:9rem;height:32px">' + team().filter(function (n) { return AUTH[c.id].indexOf(n) < 0; }).map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select><button type="button" class="btn outline sm" data-aa="' + c.id + '">Yetkilendir</button></span></td></tr>'; }).join('') + '</tbody></table></div></div>' +
+        '<div class="card"><div class="card-h"><h2>Devredilen yetki</h2><p>Merkezin yetkilisi, süreli olarak başka birine devredebilir. Süre bitince yetki kendiliğinden kapanır.</p></div><div class="card-c"><ul class="aff">' +
+        (DEL.map(function (d, i) { return '<li><span class="row-l"><span>' + esc(d.who) + ' · ' + esc(cn(d.c)) + '</span><b>' + d.until + '\'e kadar</b></span><button type="button" class="btn ghost sm" data-dx="' + i + '">Geri al</button></li>'; }).join('') || '<li><span class="ch">Devredilmiş yetki yok.</span></li>') + '</ul><div style="margin-top:12px"><button type="button" class="btn outline sm" id="mc-dn2">Yetkiyi devret</button></div></div></div>';
+    }
+    $$('mc-set').addEventListener('change', function (e) {
+      var t = e.target;
+      if (t.id === 'mc-sa') { ACT = t.value; return; }
+      var k = t.getAttribute('data-sc'); if (!k) return; var q = k.split('|'), p = PROD.filter(function (x) { return x.n === q[0]; })[0], c = +q[1], on = t.checked;
+      if (!on) { var open = MOV.filter(function (m) { return m.pr === p.n && m.used === c && m.st !== 'settled'; }).length; if (open) { t.checked = true; var er = $$('mc-se'); er.hidden = false; er.querySelector('span').textContent = p.n + ' için ' + cn(c) + ' merkezinde ' + open + ' açık hesaplaşma hareketi var. Önce hareketleri kapat.'; return; } }
+      $$('mc-se').hidden = true; if (on) p.use.push(c); else p.use = p.use.filter(function (x) { return x !== c; }); aud('Kullanım kapsamı', p.n + ' · ' + cn(c), on ? 'Açıldı' : 'Kapatıldı'); toast(p.n + ': ' + cn(c) + (on ? ' açıldı' : ' kapatıldı'));
+    });
+    $$('mc-set').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return; var id;
+      if (b.getAttribute('data-ss')) { sub = b.getAttribute('data-ss'); setR(); }
+      else if (b.getAttribute('data-mf')) { mfil = b.getAttribute('data-mf'); setR(); }
+      else if (b.id === 'mc-demo') {
+        var key = 'r-new'; if (MOV.some(function (m) { return m.k === key; })) { toast('Bu kullanım zaten kayıtlı, ikinci hareket oluşmadı'); return; }
+        MOV.unshift({ id: seq.m++, d: '4 Kas', m: 'Merve Tan', no: 'AB-10046', pr: 'Aylık sınırsız', sold: 1, used: 2, ls: 'Salsa 19:00', v: 125, st: 'open', k: key }); aud('Hareket oluştu', 'Merve Tan', 'Moda Merkez → Bostancı Şube · r-new'); toast('Hareket oluştu. Aynı kullanım tekrar gelirse yazılmaz'); setR();
+      }
+      else if (b.id === 'mc-rn') reqNew();
+      else if ((id = b.getAttribute('data-rk'))) decide(rOf(+id), true);
+      else if ((id = b.getAttribute('data-rr'))) decide(rOf(+id), false);
+      else if ((id = b.getAttribute('data-rw'))) { var r = rOf(+id); if (!can(ACT, r.cr)) { deny('Geri çekilemez', esc(ACT) + ' ' + esc(cn(r.cr)) + ' merkezinde hesaplaşma yetkilisi değil. Talebi yalnızca alacaklı merkezin yetkilisi geri çeker.'); return; } SHARED.dlg({ t: 'Talep geri çekilsin mi?', b: '<p class="muted">#' + r.id + ' talebindeki hareketler yeniden açık olur.</p>', ok: 'Geri çek', fn: function () { r.st = 'withdrawn'; r.mv.forEach(function (i) { var m = mOf(i); m.st = 'open'; delete m.rq; }); aud('Talep geri çekildi', '#' + r.id, ACT); toast('Talep geri çekildi'); setR(); } }); }
+      else if ((id = b.getAttribute('data-ax'))) { var q = id.split('|'); if (ACT !== 'Ayşe Y.' && ACT !== 'Mehmet K.') { deny('Yetki atanamaz', 'Hesaplaşma yetkisini yalnızca Sahip ve organizasyon yöneticisi değiştirir.'); return; } AUTH[+q[0]] = AUTH[+q[0]].filter(function (n) { return n !== q[1]; }); aud('Hesaplaşma yetkisi kaldırıldı', cn(+q[0]), q[1]); toast('Yetki kaldırıldı'); setR(); }
+      else if ((id = b.getAttribute('data-aa'))) { if (ACT !== 'Ayşe Y.' && ACT !== 'Mehmet K.') { deny('Yetki atanamaz', 'Hesaplaşma yetkisini yalnızca Sahip ve organizasyon yöneticisi değiştirir.'); return; } var s = view.querySelector('[data-as="' + id + '"]'); if (!s || !s.value) { toast('Atanacak kişi kalmadı'); return; } AUTH[+id].push(s.value); aud('Hesaplaşma yetkisi verildi', cn(+id), s.value); toast(s.value + ' yetkilendirildi'); setR(); }
+      else if ((id = b.getAttribute('data-dx'))) { DEL.splice(+id, 1); aud('Devredilen yetki geri alındı', '', ACT); toast('Devir geri alındı'); setR(); }
+      else if (b.id === 'mc-dn2') {
+        var cs = CE().filter(function (c) { return c.on && can(ACT, c.id); });
+        if (!cs.length) { deny('Devredilemez', esc(ACT) + ' hiçbir merkezde hesaplaşma yetkilisi değil. Yetkisi olmayan kişi yetki devredemez; Sahip ve organizasyon yöneticisi de bunun istisnası değildir.'); return; }
+        form('Yetkiyi devret', '<input type="hidden" id="mc-sq"><div class="field"><label class="label" for="mc-dc">Merkez</label><select class="select" id="mc-dc">' + cs.map(function (c) { return '<option value="' + c.id + '">' + esc(c.n) + '</option>'; }).join('') + '</select></div><div class="field"><label class="label" for="mc-dw">Kişi</label><select class="select" id="mc-dw"><option value="">Seç</option>' + team().filter(function (n) { return n !== ACT; }).map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select></div><div class="field"><label class="label" for="mc-du">Süre</label><select class="select" id="mc-du"><option>7 gün</option><option>30 gün</option></select></div>', function () { return !!$$('mc-dw').value; }, 'Devret', function () { var c = +$$('mc-dc').value, w = $$('mc-dw').value; DEL.push({ c: c, who: w, until: $$('mc-du').value === '7 gün' ? '11 Kas' : '4 Ara' }); aud('Hesaplaşma yetkisi devredildi', cn(c), ACT + ' → ' + w + ', ' + $$('mc-du').value); toast(w + ' için yetki devredildi'); setR(); });
+      }
+    });
+    function reqNew() {
+      var C = CE().filter(function (c) { return c.on; });
+      form('Hesaplaşma talebi', '<input type="hidden" id="mc-sq"><p class="muted">Alacaklı merkez, kendi dersine gelen başka merkez haklarının bedelini ister.</p><div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="field"><label class="label" for="mc-rc">Alacaklı merkez</label><select class="select" id="mc-rc"><option value="">Seç</option>' + C.map(function (c) { return '<option value="' + c.id + '">' + esc(c.n) + '</option>'; }).join('') + '</select></div><div class="field"><label class="label" for="mc-rd">Borçlu merkez</label><select class="select" id="mc-rd"><option value="">Seç</option>' + C.map(function (c) { return '<option value="' + c.id + '">' + esc(c.n) + '</option>'; }).join('') + '</select></div></div><div id="mc-rl"></div><p class="mg-warn" id="mc-re" hidden><i data-i="ban"></i><span></span></p><div class="field"><label class="label" for="mc-rnn">Not<span class="hint">İsteğe bağlı</span></label><input class="input" id="mc-rnn" autocomplete="off"></div>',
+        function () { var cr = +$$('mc-rc').value, db = +$$('mc-rd').value, er = $$('mc-re'), msg = ''; var ch = [].slice.call($$('mc-rl').querySelectorAll('input:checked'));
+          if (cr && db && cr === db) msg = 'Alacaklı ve borçlu merkez farklı olmalı.'; else if (cr && !can(ACT, cr)) msg = ACT + ', ' + cn(cr) + ' merkezinde hesaplaşma yetkilisi değil. Sahip ya da organizasyon yöneticisi olmak yetmez.';
+          er.hidden = !msg; if (msg) er.querySelector('span').textContent = msg;
+          if (cr && db && cr !== db && !$$('mc-rl').getAttribute('data-k') !== (cr + '>' + db)) { if ($$('mc-rl').getAttribute('data-k') !== cr + '>' + db) { $$('mc-rl').setAttribute('data-k', cr + '>' + db); var l = MOV.filter(function (m) { return m.st === 'open' && m.used === cr && m.sold === db; }); $$('mc-rl').innerHTML = l.length ? '<p class="sub">Açık hareketler</p><ul class="aff">' + l.map(function (m) { return '<li><label class="row-l" style="cursor:pointer"><span><input type="checkbox" value="' + m.id + '"> ' + esc(m.m) + ', ' + esc(m.ls) + ' (' + m.d + ')</span><b class="tnum">' + tl(m.v) + '</b></label></li>'; }).join('') + '</ul>' : '<p class="muted">Bu çiftte talep edilebilecek açık hareket yok.</p>'; } }
+          return !msg && cr && db && ch.length > 0; }, 'Talep gönder', function () { var cr = +$$('mc-rc').value, db = +$$('mc-rd').value, ids = [].slice.call($$('mc-rl').querySelectorAll('input:checked')).map(function (i) { return +i.value; }); var amt = ids.reduce(function (s, i) { return s + mOf(i).v; }, 0); REQ.push({ id: seq.r++, cr: cr, db: db, mv: ids, amt: amt, st: 'pending', by: ACT, at: '4 Kas', dec: '', why: '', note: $$('mc-rnn').value.trim() }); ids.forEach(function (i) { var m = mOf(i); m.st = 'requested'; m.rq = seq.r - 1; }); aud('Talep gönderildi', '#' + (seq.r - 1), cn(cr) + ' → ' + cn(db) + ' · ' + tl(amt)); toast('Talep gönderildi, ' + cn(db) + ' kararını bekliyor'); setR(); });
+    }
+    function decide(r, ok) {
+      if (!r) return;
+      if (!AUTH[r.db].length && !DEL.some(function (d) { return d.c === r.db; })) { deny('Karar verilemez', esc(cn(r.db)) + ' merkezinde hesaplaşma yetkilisi yok. Önce Yetki sekmesinden bir yetkili atanmalı. Sahip ve organizasyon yöneticisi kimliği tek başına karar yetkisi vermez.'); return; }
+      if (!can(ACT, r.db)) { deny('Karar yetkin yok', esc(ACT) + ' ' + esc(cn(r.db)) + ' merkezinde hesaplaşma yetkilisi değil. Karşı merkezin yetkilisi karar verir; bir merkezin yetkisi diğerine geçmez.'); return; }
+      if (ok) SHARED.dlg({ t: 'Talep kabul edilsin mi?', b: '<ul class="aff"><li><span class="row-l"><span>Alacaklı</span><b>' + esc(cn(r.cr)) + '</b></span></li><li><span class="row-l"><span>Borçlu</span><b>' + esc(cn(r.db)) + '</b></span></li><li><span class="row-l"><span>Tutar</span><b class="tnum">' + tl(r.amt) + '</b></span><span class="ch">' + r.mv.length + ' hareket kapanır. Ödeme merkezler arasında kendi hesaplarında yapılır.</span></li></ul>', ok: 'Kabul et', fn: function () { r.st = 'accepted'; r.dec = ACT; r.mv.forEach(function (i) { mOf(i).st = 'settled'; }); aud('Talep kabul edildi', '#' + r.id, ACT + ' · ' + tl(r.amt)); toast('Talep kabul edildi, hareketler kapandı'); setR(); } });
+      else form('Talep reddedilsin mi?', '<input type="hidden" id="mc-sq"><p class="muted">#' + r.id + ' talebi (' + tl(r.amt) + ') reddedilir, hareketler yeniden açık olur.</p><div class="field"><label class="label" for="mc-rw">Gerekçe<span class="hint">Zorunlu</span></label><input class="input" id="mc-rw" autocomplete="off"></div>', function () { return !!$$('mc-rw').value.trim(); }, 'Reddet', function () { r.st = 'rejected'; r.dec = ACT; r.why = $$('mc-rw').value.trim(); r.mv.forEach(function (i) { var m = mOf(i); m.st = 'open'; delete m.rq; }); aud('Talep reddedildi', '#' + r.id, ACT + ' · ' + r.why); toast('Talep reddedildi'); setR(); });
+    }
+    /* --- Birleşik rapor (C4) --- */
+    var FIN = { 1: { ciro: 18450, tah: 16900, borc: 1550, dol: 74 }, 2: { ciro: 22100, tah: 21300, borc: 800, dol: 81 }, 3: { ciro: 15900, tah: 15900, borc: 0, dol: 68 } };
+    function repR() {
+      var C = CE().filter(function (c) { return c.on; }), w = rep.who, sel = '<select class="select" id="mc-rw2" aria-label="Kapsam" style="width:18rem;height:32px"><option value="org"' + (w === 'org' ? ' selected' : '') + '>Organizasyon yöneticisi: tüm organizasyon</option>' + C.map(function (c) { return '<option value="' + c.id + '"' + (w == c.id ? ' selected' : '') + '>' + esc(c.n) + ' yöneticisi: yalnız kendi merkezi</option>'; }).join('') + '</select>';
+      var shared = SHARED.pplShared ? SHARED.pplShared() : 0, rows = C.filter(function (c) { return w === 'org' || +w === c.id; }), f = function (c) { var b = FIN[c.id] || { ciro: 0, tah: 0, borc: 0, dol: 0 }; if (c.id === 1 && SHARED.finTotals) { var t = SHARED.finTotals(); return { ciro: t.ciro, tah: t.tah, borc: t.borc, dol: b.dol }; } return b; };
+      var sum = function (k) { return rows.reduce(function (s, c) { return s + f(c)[k]; }, 0); }, mem = function (c) { return c.id === 1 && SHARED.memActive ? SHARED.memActive() : c.mem; }, memSum = rows.reduce(function (s, c) { return s + mem(c); }, 0), uniq = memSum - (w === 'org' ? shared : 0);
+      var x = {}; MOV.forEach(function (m) { if (m.sold !== m.used) { var k = cn(m.sold) + ' → ' + cn(m.used); x[k] = (x[k] || 0) + 1; } });
+      $$('mc-rep').innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="muted" style="font-size:13px">Bakış açısı</span>' + sel + '<span class="status">Dönem: 1 - 4 Kasım 2026</span></div>' +
+        '<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))">' + [['Aktif üye', (w === 'org' ? uniq : memSum), w === 'org' ? 'Ortak kişi tek sayıldı' : 'Bu merkezde'], ['Ciro', tl(sum('ciro')), 'Satış merkezine yazılır'], ['Tahsilat', tl(sum('tah')), ''], ['Açık borç', tl(sum('borc')), ''], ['Doluluk', '%' + Math.round(sum('dol') / rows.length), 'Ortalama']].map(function (k) { return '<div class="card kpi"><div class="card-c"><p class="muted" style="font-size:13px;margin:0">' + k[0] + '</p><b class="tnum" style="font-size:22px;font-weight:500">' + k[1] + '</b><p class="muted" style="font-size:12px;margin:2px 0 0">' + k[2] + '</p></div></div>'; }).join('') + '</div>' +
+        '<div class="card"><div class="card-h"><h2>Merkez kırılımı</h2><p>Her merkez kendi satış ve tahsilatını gösterir. Merkezler arası kullanım ciroyu değiştirmez, hesaplaşmada ayrı izlenir. Moda Merkez rakamları Finans kayıtlarından gelir (Kasım, iade düşülmüş), diğer merkezler örnek veridir.</p></div><div class="card-c table-wrap"><table class="list static"><thead><tr><th>Merkez</th><th class="r">Aktif üye</th><th class="r">Ciro</th><th class="r">Tahsilat</th><th class="r">Açık borç</th><th class="r">Doluluk</th></tr></thead><tbody>' +
+        rows.map(function (c) { return '<tr><td>' + esc(c.n) + '</td><td class="r tnum">' + mem(c) + '</td><td class="r tnum">' + tl(f(c).ciro) + '</td><td class="r tnum">' + tl(f(c).tah) + '</td><td class="r tnum">' + tl(f(c).borc) + '</td><td class="r tnum">%' + f(c).dol + '</td></tr>'; }).join('') + '</tbody>' +
+        (w === 'org' ? '<tfoot><tr><td>Genel toplam</td><td class="r tnum">' + uniq + '</td><td class="r tnum">' + tl(sum('ciro')) + '</td><td class="r tnum">' + tl(sum('tah')) + '</td><td class="r tnum">' + tl(sum('borc')) + '</td><td class="r tnum">%' + Math.round(sum('dol') / rows.length) + '</td></tr></tfoot>' : '') + '</table></div></div>' +
+        (w === 'org' ? '<div class="card"><div class="card-h"><h2>Mutabakat</h2><p>Merkez toplamları ile genel toplam arasındaki fark açıklanabilir olmalı.</p></div><div class="card-c"><ul class="aff"><li><span class="row-l"><span>Ciro, tahsilat, borç</span><b>Merkez toplamı = genel toplam</b></span><span class="ch">Fark ' + tl(0) + '.</span></li><li><span class="row-l"><span>Aktif üye</span><b class="tnum">' + memSum + ' → ' + uniq + '</b></span><span class="ch">' + shared + ' ortak kişi birden fazla merkezde üye. Kişi bazında tek sayılır, Abone No ile eşleşir.</span></li><li><span class="row-l"><span>Plan kotası</span><b class="tnum">' + uniq + ' / 1.250</b></span><span class="ch">Kota merkez toplamına değil, tekil aktif kişiye göre işler.</span></li></ul></div></div>' : '<p class="note"><i data-i="lock"></i><span>Merkez yöneticisi yalnızca kendi merkezini görür. Organizasyon toplamı, ortak kişi sayısı ve diğer merkezlerin rakamları yalnızca Sahip ve organizasyon yöneticisine açıktır.</span></p>') +
+        '<div class="card"><div class="card-h"><h2>Merkezler arası kullanım</h2><p>Başka merkezde kullanılan haklar, hareket sayısı olarak.</p></div><div class="card-c"><ul class="aff">' + (w === 'org' ? (Object.keys(x).map(function (k) { return '<li><span class="row-l"><span>' + esc(k) + '</span><b class="tnum">' + x[k] + ' kullanım</b></span></li>'; }).join('') || '<li><span class="ch">Kullanım yok.</span></li>') : MOV.filter(function (m) { return m.sold !== m.used && (m.sold === +w || m.used === +w); }).map(function (m) { return '<li><span class="row-l"><span>' + esc(cn(m.sold)) + ' → ' + esc(cn(m.used)) + '</span><b class="tnum">' + tl(m.v) + '</b></span><span class="ch">' + esc(m.m) + ', ' + m.d + '</span></li>'; }).join('') || '<li><span class="ch">Kullanım yok.</span></li>') + '</ul></div></div>';
+      swap($$('mc-rep'));
+    }
+    $$('mc-rep').addEventListener('change', function (e) { if (e.target.id === 'mc-rw2') { rep.who = e.target.value; repR(); } });
+    var prev = SHARED.mcExtra; SHARED.mcExtra = function (t) { if (prev) prev(t); if (t === 'set') setR(); if (t === 'rep') repR(); };
+  })();
+
+  /* ---------- Organizasyon yaşam döngüsü (C5): sahiplik devri, kapatma, silme. Kurgusal veri ---------- */
+  (function () {
+    var $$ = function (id) { return document.getElementById(id); };
+    var root = $$('org-root'); if (!root) return;
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+    function aud(a, o, d) { if (SHARED.audit) SHARED.audit('Organizasyon', a, o, 'ok', d || ''); }
+    var SUSP = null, ORG = 'Ritim Dans Stüdyosu', OWNER = 'Ayşe Y.', ACT = 'Ayşe Y.', TR = null, CLOSED = null, DEL = null, EXP = null, VAL = null, FRESH = false;
+    var STEPS = ['Üyeler ve kişi kayıtları', 'Finans ve ödeme kayıtları', 'Takvim ve rezervasyonlar', 'Yüklenen dosyalar', 'Abonelik ve fatura'];
+    function biz() { return SHARED.planHas && SHARED.planHas('multicenter'); }
+    function team() { return (SHARED.teamNames ? SHARED.teamNames() : ['Ayşe Y.', 'Mehmet K.']); }
+    function form(t, body, val, ok, fn, danger) { VAL = val; SHARED.dlg({ t: t, b: body, ok: ok, dis: true, danger: danger, fn: function () { VAL = null; fn(); } }); }
+    function chk() { if (VAL && $$('tm-dok') && $$('org-q')) $$('tm-dok').disabled = !VAL(); }
+    $$('tm-dlg').addEventListener('input', chk); $$('tm-dlg').addEventListener('change', chk);
+    function deny(t, b) { SHARED.dlg({ t: t, b: '<p class="muted">' + b + '</p>' }); }
+    function bar() {
+      var b = $$('org-bar'); if (!b) { document.body.insertAdjacentHTML('beforeend', '<div id="org-bar" class="pvbar" role="status" hidden style="position:sticky;top:0;z-index:30"><span id="org-bar-t"></span></div>'); b = $$('org-bar'); }
+      document.body.classList.toggle('org-closed', !!(CLOSED || DEL || SUSP)); b.hidden = !CLOSED && !DEL && !SUSP; $$('org-bar-t').textContent = SUSP ? 'Organizasyon platform tarafından askıya alındı. Gerekçe: ' + SUSP.why + '. Veriler korunuyor, yeni işlemler kapalı. Yeniden açmak için destek ekibiyle iletişime geç.' : DEL ? (DEL.st === 'done' ? 'Organizasyon silindi.' : 'Organizasyon siliniyor. Yeni kayıt ve değişiklik kapalı.') : CLOSED ? 'Organizasyon kapalı. Veriler korunuyor, yeni rezervasyon, satış ve davet kapalı. Yeniden açma: Ayarlar > Organizasyon.' : '';
+    }
+    function sel() { return '<select class="select" id="org-a" aria-label="İşlemi yapan kişi" style="width:12rem;height:32px">' + team().map(function (n) { return '<option' + (n === ACT ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>'; }
+    function imp() {
+      var items = [], open = SHARED.settleOpen ? SHARED.settleOpen() : 0;
+      items.push(['Yaklaşan seanslar', '14 seans', 'Rezervasyon alınmaz, üyelere iptal bildirimi gider.']);
+      items.push(['Bekleyen talepler', '3 talep', 'Gelen kutusunda cevapsız kalır.']);
+      items.push(['Abonelik', SHARED.planUI ? 'Yenileme durur' : '', 'Dönem sonuna kadar plan geçerli, yenilenmez. Ücret iadesi yapılmaz.']);
+      if (biz()) { items.push(['Merkezler', SHARED.centers().filter(function (c) { return c.on; }).length + ' merkez', 'Tüm merkezler birlikte kapanır. Tek merkez kapatmak için Merkezler sayfasını kullan.']); items.push(['Merkezler arası hesaplaşma', open + ' açık kayıt', open ? 'Açık hareket ve bekleyen talepler kapanmadan kapatılamaz.' : 'Açık kayıt yok.']); }
+      return { items: items, block: biz() && open > 0 };
+    }
+    function R() {
+      var h = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="muted" style="font-size:13px">İşlemi yapan</span>' + sel() + '<span class="status">' + (ACT === OWNER ? 'Sahip' : 'Yönetici') + '</span></div>';
+      /* sahiplik */
+      h += '<div class="card"><div class="card-h"><h2>Sahiplik</h2><p>Organizasyonun tek bir Sahibi vardır. Sahip abonelik, kapatma ve silme kararlarını verir.</p></div><div class="card-c"><ul class="aff"><li><span class="row-l"><span>Şu anki Sahip</span><b>' + esc(OWNER) + '</b></span></li>' +
+        (TR ? '<li><span class="row-l"><span>Bekleyen devir</span><b>' + esc(TR.to) + '</b></span><span class="ch">' + esc(TR.by) + ' gönderdi, kabul bekleniyor. Süre: 7 gün (11 Kas). Kabul edilene kadar yetki sende kalır.</span></li>' : '') + '</ul><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
+        (TR ? '<button type="button" class="btn outline sm" id="org-tx">Devri geri çek</button><button type="button" class="btn ghost sm" id="org-ta">Alıcı kabul etti (demo)</button>' : '<button type="button" class="btn outline sm" id="org-tn">Sahipliği devret</button>') + '</div></div></div>';
+      /* kapat */
+      var I = imp();
+      h += '<div class="card"><div class="card-h"><h2>' + (CLOSED ? 'Organizasyon kapalı' : 'Organizasyonu kapat') + '</h2><p>' + (CLOSED ? CLOSED.at + ' tarihinde ' + esc(CLOSED.by) + ' kapattı. Gerekçe: ' + esc(CLOSED.why) + '. Veriler saklanıyor, yeniden açılabilir.' : 'Kapatma geri alınabilir. Veriler silinmez, yeni işlem durur.') + '</p></div><div class="card-c">';
+      if (!CLOSED) h += '<ul class="aff">' + I.items.map(function (i) { return '<li><span class="row-l"><span>' + i[0] + '</span><b class="tnum">' + i[1] + '</b></span><span class="ch">' + i[2] + '</span></li>'; }).join('') + '</ul>' + (I.block ? '<p class="mg-warn" id="org-cb"><i data-i="ban"></i><span>Merkezler arası açık hesaplaşma var. Merkezler > Hesaplaşma sekmesinde kapat, sonra organizasyonu kapat.</span></p>' : '') + '<div style="margin-top:12px"><button type="button" class="btn outline" id="org-cl"' + ((DEL || SUSP) ? ' disabled' : '') + '>Kapatmayı önizle</button></div>';
+      else h += '<ul class="aff"><li><span class="row-l"><span>Yeniden açma koşulu</span><b>Aktif abonelik</b></span><span class="ch">Abonelik dönemi bitmişse yeniden açarken ödeme bildirimi gerekir. Kapalı kalma süresi: en fazla 90 gün, sonra silme planlanır.</span></li></ul><div style="margin-top:12px"><button type="button" class="btn" id="org-ro"' + (DEL ? ' disabled' : '') + '>Yeniden aç</button></div>';
+      h += '</div></div>';
+      /* sil */
+      h += '<div class="card"><div class="card-h"><h2>Organizasyonu sil</h2><p>Kalıcıdır, geri alınamaz. Önce verini dışa aktar. Silme için yakın zamanda parola doğrulaması gerekir.</p></div><div class="card-c">';
+      if (!DEL) {
+        h += '<ul class="aff"><li><span class="row-l"><span>Dışa aktarma</span><b>' + (EXP ? 'Hazır' : 'Hazırlanmadı') + '</b></span><span class="ch">' + (EXP ? '<a href="#" id="org-ex-l" class="link">ritim-export-2026-11-04.zip</a> bağlantısı 7 gün geçerli. Bağlantıyı bilen indirir, paylaşma.' : 'Üye, finans ve takvim kayıtları CSV olarak hazırlanır.') + '</span></li></ul><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn outline sm" id="org-ep">' + (EXP ? 'Yeniden hazırla' : 'Dışa aktarma hazırla') + '</button><button type="button" class="btn danger" id="org-dl">Silmeyi önizle</button></div>';
+      } else {
+        var lab = { running: ['', 'Devam ediyor'], partial: ['bad', 'Kısmen tamamlandı'], retry: ['soft', 'Yeniden deneme bekliyor'], done: ['soft', 'Tamamlandı'] }[DEL.st];
+        h += '<p style="margin:0 0 8px"><span class="badge ' + lab[0] + '">' + lab[1] + '</span> <span class="muted" style="font-size:13px">' + (DEL.st === 'done' ? 'Tüm adımlar bitti, organizasyon silindi.' : 'Bu durum tamamlandı sayılmaz. Veriler tamamen silinmedi.') + '</span></p><ul class="aff">' + STEPS.map(function (s, i) { var st = DEL.s[i]; return '<li><span class="row-l"><span>' + s + '</span><b>' + { ok: 'Silindi', fail: 'Hata', wait: 'Sırada', retry: 'Yeniden denenecek' }[st] + '</b></span></li>'; }).join('') + '</ul><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' + (DEL.st === 'partial' ? '<button type="button" class="btn outline sm" id="org-rt">Yeniden dene</button>' : '') + (DEL.st === 'retry' ? '<button type="button" class="btn ghost sm" id="org-rs">Deneme zamanı geldi (demo)</button>' : '') + (DEL.st === 'done' ? '<button type="button" class="btn ghost sm" id="org-rr">Demoyu sıfırla</button>' : '') + '</div>';
+      }
+      h += '</div></div><div class="card"><div class="card-h"><h2>Platform operatörü</h2><p>SaaS operatör ekibinin konsolu müşteri ekranı değildir.</p></div><div class="card-c"><button type="button" class="btn outline sm" id="org-op">Konsol önizlemesini aç</button></div></div>';
+      root.innerHTML = h; if (window.swapIcons) window.swapIcons(root); else if (typeof swap === 'function') swap(root); bar();
+    }
+    function fresh(ok) { /* taze yetki: parola */
+      if (FRESH) { ok(); return; }
+      form('Parolanı doğrula', '<input type="hidden" id="org-q"><p class="muted">Bu işlem için yakın zamanda doğrulama gerekir. Doğrulama 10 dakika geçerli.</p><div class="field"><label class="label" for="org-pw">Parola</label><input class="input" id="org-pw" type="password" autocomplete="off"></div>', function () { return $$('org-pw').value.length >= 6; }, 'Doğrula', function () { FRESH = true; ok(); });
+    }
+    SHARED.orgSusp = function (v) { SUSP = v; if (root) R(); };
+    function ownerOnly(what) { if (ACT !== OWNER) { deny('Yetkin yok', esc(ACT) + ' Sahip değil. ' + what + ' yalnızca Sahip yapar. Organizasyon yöneticisi olmak yetmez.'); return false; } return true; }
+    root.addEventListener('change', function (e) { if (e.target.id === 'org-a') { ACT = e.target.value; R(); } });
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return; var id = b.id;
+      if (id === 'org-tn') { if (!ownerOnly('Sahipliği devretmeyi')) return; var c = team().filter(function (n) { return n !== OWNER; });
+        fresh(function () { form('Sahipliği devret', '<input type="hidden" id="org-q"><p class="muted">Alıcı kabul edene kadar Sahip sensin. Kabulden sonra sen Yönetici olursun, abonelik ve silme yetkisi alıcıya geçer.</p><div class="field"><label class="label" for="org-to">Yeni Sahip</label><select class="select" id="org-to"><option value="">Seç</option>' + c.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select></div><div class="field"><label class="label" for="org-nm">Onay için organizasyon adını yaz</label><input class="input" id="org-nm" autocomplete="off" placeholder="' + esc(ORG) + '"></div>', function () { return !!$$('org-to').value && $$('org-nm').value.trim() === ORG; }, 'Devri gönder', function () { TR = { to: $$('org-to').value, by: ACT }; aud('Sahiplik devri gönderildi', ORG, ACT + ' → ' + TR.to); toast('Devir gönderildi, ' + TR.to + ' kabul etmeli'); R(); }); }); }
+      else if (id === 'org-tx') { if (!ownerOnly('Devri geri çekmeyi')) return; TR = null; aud('Sahiplik devri geri çekildi', ORG, ACT); toast('Devir geri çekildi'); R(); }
+      else if (id === 'org-ta') { var o = OWNER; OWNER = TR.to; if (SHARED.ownerSet) SHARED.ownerSet(OWNER); aud('Sahiplik devredildi', ORG, o + ' → ' + OWNER); toast(OWNER + ' artık Sahip. ' + o + ' Yönetici'); ACT = OWNER; TR = null; FRESH = false; R(); }
+      else if (id === 'org-cl') { if (!ownerOnly('Organizasyonu kapatmayı')) return; var I = imp(); if (I.block) { R(); return; }
+        form('Organizasyon kapatılsın mı?', '<input type="hidden" id="org-q"><ul class="aff">' + I.items.map(function (i) { return '<li><span class="row-l"><span>' + i[0] + '</span><b>' + i[1] + '</b></span></li>'; }).join('') + '</ul><div class="field"><label class="label" for="org-w">Gerekçe<span class="hint">Zorunlu</span></label><input class="input" id="org-w" autocomplete="off"></div><div class="field"><label class="label" for="org-nm">Onay için organizasyon adını yaz</label><input class="input" id="org-nm" autocomplete="off" placeholder="' + esc(ORG) + '"></div>', function () { return !!$$('org-w').value.trim() && $$('org-nm').value.trim() === ORG; }, 'Kapat', function () { CLOSED = { by: ACT, at: '4 Kas', why: $$('org-w').value.trim() }; aud('Organizasyon kapatıldı', ORG, CLOSED.why); toast('Organizasyon kapatıldı'); R(); }, true); }
+      else if (id === 'org-ro') { if (!ownerOnly('Yeniden açmayı')) return; SHARED.dlg({ t: 'Organizasyon yeniden açılsın mı?', b: '<p class="muted">Rezervasyon, satış ve davetler yeniden açılır. İptal edilen seanslar geri gelmez.</p>', ok: 'Yeniden aç', fn: function () { CLOSED = null; aud('Organizasyon yeniden açıldı', ORG, ACT); toast('Organizasyon yeniden açıldı'); R(); } }); }
+      else if (id === 'org-ep') { b.disabled = true; b.textContent = 'Hazırlanıyor…'; setTimeout(function () { EXP = true; aud('Dışa aktarma hazırlandı', ORG, ''); toast('Dışa aktarma hazır'); R(); }, 600); }
+      else if (id === 'org-dl') { if (!ownerOnly('Silmeyi')) return; if (!EXP) { deny('Önce dışa aktar', 'Silmeden önce verinin dışa aktarması hazır olmalı. Silinen veri geri getirilemez.'); return; } if (!CLOSED) { deny('Önce kapat', 'Silme, kapalı organizasyonda başlar. Önce organizasyonu kapat.'); return; }
+        fresh(function () { form('Organizasyon kalıcı silinsin mi?', '<input type="hidden" id="org-q"><p class="mg-warn"><i data-i="ban"></i><span>Geri alınamaz. ' + STEPS.length + ' adımda silinir, bir adım hata verirse durum tamamlandı sayılmaz.</span></p><ul class="aff"><li><span class="row-l"><span>Üye</span><b class="tnum">' + (SHARED.orgActive ? SHARED.orgActive() : 0) + ' aktif</b></span></li><li><span class="row-l"><span>Dışa aktarma</span><b>Hazır</b></span></li></ul><div class="field"><label class="label" for="org-nm">Onay için organizasyon adını yaz</label><input class="input" id="org-nm" autocomplete="off" placeholder="' + esc(ORG) + '"></div>', function () { return $$('org-nm').value.trim() === ORG; }, 'Kalıcı sil', function () { DEL = { st: 'running', s: ['wait', 'wait', 'wait', 'wait', 'wait'] }; R(); var n = 0, t = setInterval(function () { if (n < 3) { DEL.s[n++] = 'ok'; R(); } else { clearInterval(t); DEL.s[3] = 'fail'; DEL.st = 'partial'; aud('Silme kısmen tamamlandı', ORG, '4. adım hata'); toast('Silme kısmen tamamlandı'); R(); } }, 350); }, true); }); }
+      else if (id === 'org-rt') { DEL.s[3] = 'retry'; DEL.st = 'retry'; toast('Yeniden deneme sıraya alındı'); R(); }
+      else if (id === 'org-rs') { DEL.s[3] = 'ok'; DEL.s[4] = 'ok'; DEL.st = 'done'; aud('Organizasyon silindi', ORG, ''); toast('Organizasyon silindi'); R(); }
+      else if (id === 'org-op') { location.hash = '#o-organizasyonlar'; }
+      else if (id === 'org-rr') { DEL = null; CLOSED = null; EXP = null; OWNER = 'Ayşe Y.'; ACT = OWNER; FRESH = false; R(); }
+    });
+    var pt = document.querySelector('[data-stab="org"]'); if (pt) pt.addEventListener('click', R);
+    R();
+  })();
+
+  /* ---------- Platform operatörü (C6): SaaS operatörü konsolu. Müşteri ekranı değildir. Kurgusal veri ---------- */
+  (function () {
+    var $$ = function (id) { return document.getElementById(id); };
+    var root = $$('op-root'); if (!root) return;
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+    function tl(n) { return '₺' + Math.abs(n).toLocaleString('tr-TR'); }
+    function aud(a, o, d) { if (SHARED.audit) SHARED.audit('Platform', a, o, 'ok', d || '', '', WHO === 'd' ? 'Destek: Burak S.' : 'Platform: Selma O.'); LOG.unshift({ t: '4 Kas 14:20', who: WHO === 'x' ? 'Müşteri Sahibi' : WHO === 'd' ? 'Destek: Burak S.' : 'Platform: Selma O.', a: a, o: o, d: d || '' }); if (LOG.length > 30) LOG.pop(); }
+    var WHO = 'p', VAL = null, FRESH = false, tab = 'org', LOG = [], seq = 5, det = 0;
+    var ORGS = [
+      { id: 1, n: 'Ritim Dans Stüdyosu', plan: 'İşletme', st: 'Aktif', own: 'Ayşe Yılmaz', mem: 154, end: '1 Ara', gr: 0 },
+      { id: 2, n: 'Mavi Salsa', plan: 'Stüdyo', st: 'Süre aşımı', own: 'Deniz Tunç', mem: 82, end: '30 Eki', gr: 0 },
+      { id: 3, n: 'Nefes Pilates', plan: 'Başlangıç', st: 'Aktif', own: 'Gül Aydın', mem: 41, end: '12 Ara', gr: 0 },
+      { id: 4, n: 'Kuzey Tango', plan: 'Stüdyo', st: 'Süre aşımı', own: 'Emre Sönmez', mem: 63, end: '2 Kas', gr: 0 }
+    ];
+    var PAY = [
+      { id: 1, o: 2, amt: 2400, ref: 'HV-88231', per: 'Kasım 2026', st: 'wait', note: '' },
+      { id: 2, o: 3, amt: 900, ref: 'HV-88190', per: 'Kasım 2026', st: 'ok', note: 'Banka kaydıyla eşleşti' },
+      { id: 3, o: 4, amt: 2400, ref: 'HV-88305', per: 'Kasım 2026', st: 'wait', note: '' }
+    ];
+    var PO = [{ n: 'Selma Oral', e: 'selma@platform.test' }, { n: 'Kaan Demir', e: 'kaan@platform.test' }];
+    var INVS = [{ id: 1, o: 1, no: 'RD-2026-0114', d: '1 Kas 2026', ext: 'pdf', kb: 84, st: 'pub' }, { id: 2, o: 1, no: 'RD-2026-0098', d: '1 Eki 2026', ext: 'pdf', kb: 82, st: 'pub' }, { id: 3, o: 1, no: 'RD-2026-0081', d: '1 Eyl 2026', ext: 'pdf', kb: 82, st: 'pub' }], ivSeq = 4, PRE = 0;
+    var SETUPS = [{ id: 1, n: 'Kaya Dans Atölyesi', e: 'deniz@ornek.test', c: 'Kadıköy', st: 'open' }, { id: 2, n: 'Pera Latin Dans', e: 'gizem@ornek.test', c: 'Beyoğlu', st: 'open' }], suSeq = 3;
+    var VERIFIED = { 'selma@platform.test': 'Selma Oral', 'kaan@platform.test': 'Kaan Demir', 'burak@platform.test': 'Burak Sönmez', 'deniz@ornek.test': 'Deniz Kaya', 'gizem@ornek.test': 'Gizem Aras', 'ayse@ornek.test': 'Ayşe Yılmaz' };
+    SHARED.invOf = function (oid) { return INVS.filter(function (i) { return i.o === oid && i.st === 'pub'; }); };
+    SHARED.setupAdd = function (n, e, c) { if (SETUPS.some(function (x) { return x.e === e && x.n === n; })) return; SETUPS.push({ id: suSeq++, n: n, e: e, c: c || '', st: 'open' }); VERIFIED[e] = VERIFIED[e] || n; };
+    function sum8(t) { var h = 7; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return ('00000000' + h.toString(16)).slice(-8); }
+    function trD(iso) { var q = iso.split('-'); return (+q[2]) + ' ' + ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'][+q[1] - 1] + ' ' + q[0]; }
+    SHARED.saasSubmit = function (amt, ref) { PAY.unshift({ id: seq++, o: 1, amt: amt, ref: ref, per: 'Aralık 2026', st: 'wait', note: '', mine: true }); if (tab === 'pay' || true) { } };
+    function oOf(id) { return ORGS.filter(function (o) { return o.id === id; })[0]; }
+    function pOf(id) { return PAY.filter(function (p) { return p.id === id; })[0]; }
+    function can(lv) { return WHO === 'p' || (WHO === 'd' && lv === 'd'); }
+    function form(t, body, val, ok, fn, danger) { VAL = val; SHARED.dlg({ t: t, b: body, ok: ok, dis: true, danger: danger, fn: function () { VAL = null; fn(); } }); }
+    function chk() { if (VAL && $$('tm-dok') && $$('op-q')) $$('tm-dok').disabled = !VAL(); }
+    $$('tm-dlg').addEventListener('input', chk); $$('tm-dlg').addEventListener('change', chk);
+    function deny(t, b) { SHARED.dlg({ t: t, b: '<p class="muted">' + b + '</p>' }); }
+    function fresh(ok) { if (FRESH) { ok(); return; } form('Parolanı doğrula', '<input type="hidden" id="op-q"><p class="muted">Platform sahibi işlemleri için yakın zamanda doğrulama gerekir.</p><div class="field"><label class="label" for="op-pw">Parola</label><input class="input" id="op-pw" type="password" autocomplete="off"></div>', function () { return $$('op-pw').value.length >= 6; }, 'Doğrula', function () { FRESH = true; ok(); }); }
+    function addDays(n) { var d = new Date(2026, 10, 4 + n); return d.getDate() + ' ' + ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'][d.getMonth()]; }
+    var STB = { 'Aktif': 'soft', 'Süre aşımı': 'bad', 'Ek süre': '', 'Davet bekliyor': '', 'Askıda': 'bad' };
+    function R(name) {
+      if (name) tab = { 'o-organizasyonlar': 'org', 'o-odemeler': 'pay', 'o-sahipler': 'own' }[name] || 'org';
+      var h = '<div class="pvbar" role="note"><span>Önizleme: platform operatörü konsolu. Müşteri değil SaaS operatörü içindir. Veriler kurgusal.</span><span style="display:flex;gap:8px;align-items:center"><select class="select" id="op-w" aria-label="Operatör kimliği" style="width:14rem;height:32px"><option value="p"' + (WHO === 'p' ? ' selected' : '') + '>Platform sahibi: Selma O.</option><option value="d"' + (WHO === 'd' ? ' selected' : '') + '>Destek: Burak S.</option><option value="x"' + (WHO === 'x' ? ' selected' : '') + '>Müşteri Sahibi (yetkisiz)</option></select><button type="button" class="btn outline sm" id="op-back">Yönetime dön</button></span></div>';
+      if (WHO === 'x') { root.innerHTML = h + '<div class="op-w" style="padding:48px 16px;max-width:36rem;margin:0 auto"><h1 style="font-size:20px;font-weight:500">Bu sayfaya erişimin yok</h1><p class="muted">Platform konsolu yalnızca SaaS operatör ekibine açıktır. Organizasyon Sahibi veya yöneticisi olmak bu erişimi vermez.</p></div>'; wire(); return; }
+      h += '<div class="op-w" style="max-width:72rem;margin:0 auto;padding:20px 16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)"><div><h1 style="font-size:20px;font-weight:500;margin:0">Platform konsolu</h1><p class="muted" style="margin:2px 0 0;font-size:13px">Organizasyonlar, SaaS ödemeleri ve platform sahipleri.</p></div>';
+      h += '<div class="tabs" role="tablist" aria-label="Platform bölümleri" style="max-width:100%;overflow-x:auto;justify-self:start">' + [['org', 'Organizasyonlar'], ['pay', 'Ödemeler'], ['own', 'Platform sahipleri']].map(function (t) { return '<button type="button" role="tab" data-ot="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + (t[0] === 'pay' ? '<span class="pill-n tnum">' + PAY.filter(function (p) { return p.st === 'wait'; }).length + '</span>' : '') + '</button>'; }).join('') + '</div>';
+      if (tab === 'org') h += det ? detR() : orgR(); else if (tab === 'pay') h += payR(); else h += ownR();
+      h += '<div class="card"><div class="card-h"><h2>Operatör işlem kaydı</h2><p>Bu oturumdaki platform işlemleri.</p></div><div class="card-c"><ul class="aff" id="op-log">' + (LOG.map(function (l) { return '<li><span class="row-l"><span>' + esc(l.a) + ' · ' + esc(l.o) + '</span><b class="tnum">' + l.t + '</b></span><span class="ch">' + esc(l.who) + (l.d ? ': ' + esc(l.d) : '') + '</span></li>'; }).join('') || '<li><span class="ch">Henüz işlem yok.</span></li>') + '</ul></div></div></div>';
+      root.innerHTML = h; if (typeof swap === 'function') swap(root); wire();
+    }
+    function queueCard() {
+      var q = SETUPS.filter(function (x) { return x.st === 'open'; });
+      return '<div class="card"><div class="card-h"><h2>Kurulum kuyruğu</h2><p>Kayıt olup stüdyo kurulumunu açan hesaplar. Kaydı seçip organizasyonu oluştur.</p></div><div class="card-c"><ul class="aff" id="op-queue">' + (q.map(function (x) { return '<li><span class="row-l"><span>' + esc(x.n) + (x.c ? ' · ' + esc(x.c) : '') + '</span><b>' + esc(x.e) + '</b></span><button type="button" class="btn outline sm" data-su="' + x.id + '">Organizasyon oluştur</button></li>'; }).join('') || '<li><span class="ch">Bekleyen kurulum kaydı yok.</span></li>') + '</ul></div></div>';
+    }
+    function invCard(o) {
+      var L = INVS.filter(function (i) { return i.o === o.id; });
+      return '<div class="card"><div class="toolbar"><div style="margin-right:auto"><h2>Faturalar</h2><p class="muted" style="font-size:13px">Elle yüklenen platform faturaları. Yayınlanınca organizasyon Sahibi Plan sayfasında görür.</p></div><button type="button" class="btn" id="op-ivu"><i data-i="plus"></i>Fatura yükle</button></div><div class="card-c"><ul class="aff" id="op-ivl">' +
+        (L.map(function (i) { return '<li><span class="row-l"><span>' + i.no + ' · ' + i.d + '</span><b class="tnum">' + i.ext.toUpperCase() + ', ' + i.kb + ' KB</b></span><span class="ch">Sağlama özeti ' + sum8(i.no + i.kb) + '</span><span style="display:flex;gap:8px;align-items:center"><span class="badge ' + (i.st === 'pub' ? 'soft' : '') + '">' + (i.st === 'pub' ? 'Yayında' : 'Yüklendi, yayınlanmadı') + '</span>' + (i.st === 'pub' ? '' : '<button type="button" class="btn outline sm" data-ip="' + i.id + '">Yayınla</button>') + '</span></li>'; }).join('') || '<li><span class="ch">Bu organizasyon için fatura yok.</span></li>') + '</ul></div></div>';
+    }
+    function orgR() { return queueCard() + orgR0(); }
+    function orgR0() {
+      return '<div class="card"><div class="toolbar"><div style="margin-right:auto"><h2>Organizasyonlar</h2><p class="muted" style="font-size:13px">' + ORGS.length + ' organizasyon</p></div><button type="button" class="btn" id="op-new"><i data-i="plus"></i>Organizasyon oluştur</button></div><div class="table-wrap" style="padding:0 20px 8px"><table class="list static" style="min-width:46rem"><thead><tr><th>Organizasyon</th><th>Plan</th><th>Durum</th><th>Sahip</th><th class="r">Aktif üye</th><th>Dönem sonu</th><th class="r">Eylem</th></tr></thead><tbody>' +
+        ORGS.map(function (o) { return '<tr><td><button type="button" class="btn ghost sm" style="padding:0 4px;font-weight:500" data-od="' + o.id + '">' + esc(o.n) + '</button></td><td>' + o.plan + '</td><td><span class="badge ' + (STB[o.st] || '') + '">' + o.st + (o.gr ? ' · ' + o.gr + ' gün' : '') + '</span></td><td>' + esc(o.own) + '</td><td class="r tnum">' + o.mem + '</td><td class="tnum">' + o.end + '</td><td class="r">' + (o.st === 'Süre aşımı' || o.st === 'Ek süre' ? '<button type="button" class="btn outline sm" data-gr="' + o.id + '">Ek süre ver</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    }
+    function detR() { return detR0() + invCard(oOf(det)); }
+    function detR0() {
+      var o = oOf(det), ps = PAY.filter(function (p) { return p.o === o.id; }), S = { wait: 'Doğrulama bekliyor', ok: 'Doğrulandı', no: 'Reddedildi' };
+      var act = '';
+      if (o.st === 'Askıda') act += '<button type="button" class="btn outline sm" id="op-un">Askıyı kaldır</button>'; else if (o.st !== 'Davet bekliyor') act += '<button type="button" class="btn danger sm" id="op-su">Askıya al</button>';
+      if (o.st === 'Süre aşımı' || o.st === 'Ek süre') act += ' <button type="button" class="btn outline sm" data-gr="' + o.id + '">Ek süre ver</button>';
+      if (o.st === 'Davet bekliyor') act += '<button type="button" class="btn outline sm" id="op-inv">Daveti yeniden gönder</button>';
+      return '<div><button type="button" class="btn ghost sm" id="op-dback">← Organizasyonlar</button></div><div class="card"><div class="card-h"><h2>' + esc(o.n) + '</h2><p><span class="badge ' + (STB[o.st] || '') + '">' + o.st + (o.gr ? ' · ' + o.gr + ' gün ek süre' : '') + '</span></p></div><div class="card-c"><ul class="aff"><li><span class="row-l"><span>Plan</span><b>' + o.plan + '</b></span></li><li><span class="row-l"><span>Sahip</span><b>' + esc(o.own) + '</b></span>' + (o.st === 'Davet bekliyor' ? '<span class="ch">Davet kabul edilmedi.</span>' : '') + '</li><li><span class="row-l"><span>Aktif üye</span><b class="tnum">' + o.mem + '</b></span></li><li><span class="row-l"><span>Dönem sonu</span><b class="tnum">' + o.end + '</b></span></li>' + (o.susp ? '<li><span class="row-l"><span>Askı</span><b class="tnum">' + o.susp.at + '</b></span><span class="ch">' + esc(o.susp.by) + ': ' + esc(o.susp.why) + '. Veri silinmez, organizasyon yeni işlem kabul etmez.</span></li>' : '') + '</ul>' + (act ? '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' + act + '</div>' : '') + '</div></div><div class="card"><div class="card-h"><h2>Ödemeler</h2></div><div class="card-c"><ul class="aff">' + (ps.map(function (p) { return '<li><span class="row-l"><span>' + p.per + ' · ' + p.ref + '</span><b class="tnum">' + tl(p.amt) + '</b></span><span class="ch">' + S[p.st] + (p.note ? ': ' + esc(p.note) : '') + '</span></li>'; }).join('') || '<li><span class="ch">Ödeme bildirimi yok.</span></li>') + '</ul></div></div>';
+    }
+    function payR() {
+      var S = { wait: ['', 'Doğrulama bekliyor'], ok: ['soft', 'Doğrulandı'], no: ['bad', 'Reddedildi'] };
+      return '<div class="card"><div class="card-h"><h2>SaaS ödeme bildirimleri</h2><p>Organizasyonların havale bildirimi. Banka kaydıyla eşleşince doğrula. Aynı bildirim iki kez dönem uzatmaz.</p></div><div class="table-wrap" style="padding:0 20px 8px"><table class="list static" style="min-width:46rem"><thead><tr><th>Organizasyon</th><th>Dönem</th><th>Referans</th><th class="r">Tutar</th><th>Durum</th><th class="r">Eylem</th></tr></thead><tbody>' +
+        PAY.map(function (p) { var s = S[p.st]; return '<tr><td>' + esc(oOf(p.o).n) + '</td><td>' + p.per + '</td><td class="tnum">' + p.ref + '</td><td class="r tnum">' + tl(p.amt) + '</td><td><span class="badge ' + s[0] + '">' + s[1] + '</span>' + (p.note ? '<br><span class="muted" style="font-size:12px">' + esc(p.note) + '</span>' : '') + '</td><td class="r">' + (p.st === 'wait' ? '<button type="button" class="btn outline sm" data-pv="' + p.id + '">Doğrula</button> <button type="button" class="btn ghost sm" data-pr="' + p.id + '">Reddet</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    }
+    function ownR() {
+      return '<div class="card"><div class="toolbar"><div style="margin-right:auto"><h2>Platform sahipleri</h2><p class="muted" style="font-size:13px">Bu konsolun tam yetkili kişileri. En az bir sahip kalmalı.</p></div><button type="button" class="btn" id="op-po-add"><i data-i="plus"></i>Sahip ekle</button></div><div class="card-c"><ul class="aff">' +
+        PO.map(function (p, i) { return '<li><span class="row-l"><span>' + esc(p.n) + '</span><b>' + esc(p.e) + '</b></span><button type="button" class="btn ghost sm" data-px="' + i + '">Kaldır</button></li>'; }).join('') + '</ul></div></div>';
+    }
+    function acHint() { var e = $$('op-e'), h = $$('op-ah'); if (!e || !h) return; var v = e.value.trim().toLowerCase(); h.textContent = !/^\S+@\S+\.\S+$/.test(v) ? '' : VERIFIED[v] ? 'Doğrulanmış hesap bulundu: ' + VERIFIED[v] + '. Sahip olarak bağlanır.' : 'Doğrulanmış hesap yok. Sahip davet bağlantısıyla hesap açar.'; }
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return; var v;
+      if (b.id === 'op-new' && PRE) { var pre = PRE; PRE = 0; setTimeout(function () { var se = $$('op-su-s'); if (se) { se.value = String(pre); se.dispatchEvent(new Event('change', { bubbles: true })); } }, 0); return; }
+      if ((v = b.getAttribute('data-su'))) { PRE = +v; var nb = $$('op-new'); if (nb) nb.click(); return; }
+      if (b.id === 'op-ivu') {
+        if (!can('p')) { deny('Yetkin yok', 'Faturayı yalnızca Platform sahibi yükler.'); return; }
+        var o = oOf(det);
+        form('Fatura yükle', '<input type="hidden" id="op-q"><p class="muted">' + esc(o.n) + '</p><div class="field"><label class="label" for="op-in">Fatura numarası</label><input class="input" id="op-in" autocomplete="off"></div><div class="field"><label class="label" for="op-id">Düzenleme tarihi</label><input class="input" id="op-id" type="date" value="2026-11-04"></div><div class="field"><label class="label" for="op-if">Dosya<span class="hint">PDF ya da ZIP. Sağlama özeti dosyadan hesaplanır</span></label><input class="input" id="op-if" type="file" accept=".pdf,.zip,application/pdf,application/zip"></div><p class="mg-warn" id="op-ier" hidden><i data-i="ban"></i><span></span></p>', function () {
+          var n = $$('op-in').value.trim(), f = $$('op-if').files && $$('op-if').files[0], msg = '';
+          if (n && INVS.some(function (i) { return i.o === o.id && i.no.toLowerCase() === n.toLowerCase(); })) msg = 'Bu fatura numarası bu organizasyonda zaten var.';
+          else if (f && !/\.(pdf|zip)$/i.test(f.name)) msg = 'Yalnızca PDF ya da ZIP yüklenebilir.';
+          $$('op-ier').hidden = !msg; if (msg) $$('op-ier').querySelector('span').textContent = msg;
+          return !msg && n.length > 2 && !!$$('op-id').value && !!f;
+        }, 'Yükle', function () {
+          var f = $$('op-if').files[0], n = $$('op-in').value.trim();
+          INVS.unshift({ id: ivSeq++, o: o.id, no: n, d: trD($$('op-id').value), ext: /\.zip$/i.test(f.name) ? 'zip' : 'pdf', kb: Math.max(1, Math.round(f.size / 1024)), st: 'draft' });
+          aud('Fatura yüklendi', o.n, n + ', yayınlanmadı'); toast('Fatura yüklendi, yayınlayınca organizasyon görür'); R();
+        }); return;
+      }
+      if ((v = b.getAttribute('data-ip'))) {
+        if (!can('p')) { deny('Yetkin yok', 'Faturayı yalnızca Platform sahibi yayınlar.'); return; }
+        var iv = INVS.filter(function (i) { return i.id === +v; })[0], og = oOf(iv.o);
+        SHARED.dlg({ t: 'Fatura yayınlansın mı?', b: '<ul class="aff"><li><span class="row-l"><span>' + esc(og.n) + '</span><b class="tnum">' + iv.no + '</b></span><span class="ch">Yayınlayınca organizasyon Sahibi faturayı Plan sayfasında görür ve indirir. Yayın tek sefer sonuç verir.</span></li></ul>', ok: 'Yayınla', fn: function () { if (iv.st === 'pub') return; iv.st = 'pub'; aud('Fatura yayınlandı', og.n, iv.no); toast('Fatura yayınlandı'); if (SHARED.plRender) SHARED.plRender(); R(); } });
+      }
+    });
+    root.addEventListener('change', function (e) {
+      if (e.target.id === 'op-su-s') { var x = SETUPS.filter(function (q) { return String(q.id) === e.target.value; })[0], n = $$('op-n'), m = $$('op-e'); n.value = x ? x.n : ''; m.value = x ? x.e : ''; n.readOnly = m.readOnly = !!x; acHint(); chk(); }
+    });
+    $$('tm-dlg').addEventListener('change', function (e) {
+      if (e.target.id === 'op-su-s') { var x = SETUPS.filter(function (q) { return String(q.id) === e.target.value; })[0], n = $$('op-n'), m = $$('op-e'); n.value = x ? x.n : ''; m.value = x ? x.e : ''; n.readOnly = m.readOnly = !!x; acHint(); chk(); }
+    });
+    $$('tm-dlg').addEventListener('input', function (e) { if (e.target.id === 'op-e') acHint(); });
+    SHARED.plRender && SHARED.plRender();
+    function wire() {
+      var w = $$('op-w'); if (w) w.addEventListener('change', function () { WHO = w.value; FRESH = false; R(); });
+      $$('op-back').addEventListener('click', function () { SHARED.roleTo('admin'); });
+    }
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return; var id = b.id, v;
+      if ((v = b.getAttribute('data-ot'))) { tab = v; det = 0; R(); return; }
+      if ((v = b.getAttribute('data-od'))) { det = +v; R(); return; }
+      if (id === 'op-dback') { det = 0; R(); return; }
+      if (id === 'op-new') { if (!can('p')) { deny('Yetkin yok', 'Organizasyonu yalnızca Platform sahibi oluşturur.'); return; }
+        form('Organizasyon oluştur', '<input type="hidden" id="op-q"><div class="field"><label class="label" for="op-su-s">Kurulum kaydı<span class="hint">Kuyruktaki kaydı seçersen ad ve Sahip e-postası ondan gelir</span></label><select class="select" id="op-su-s"><option value="">Kurulum kaydı yok, elle gir</option>' + SETUPS.filter(function (x) { return x.st === 'open'; }).map(function (x) { return '<option value="' + x.id + '">' + esc(x.n) + ' · ' + esc(x.e) + '</option>'; }).join('') + '</select></div><div class="field"><label class="label" for="op-n">Organizasyon adı</label><input class="input" id="op-n" autocomplete="off"></div><div class="field"><label class="label" for="op-e">İlk Sahibin e-postası</label><input class="input" id="op-e" type="email" autocomplete="off"><span class="hint" id="op-ah"></span></div><div class="field"><label class="label" for="op-p">Plan</label><select class="select" id="op-p"><option>Başlangıç</option><option selected>Stüdyo</option><option>İşletme</option></select></div><p class="mg-warn" id="op-er" hidden><i data-i="ban"></i><span></span></p><p class="muted" style="font-size:13px">Sahip, davet bağlantısıyla hesabını kabul edene kadar organizasyon "Davet bekliyor" durumunda kalır.</p>', function () { var n = $$('op-n').value.trim(), m = $$('op-e').value.trim(), er = $$('op-er'), msg = ''; if (n && ORGS.some(function (o) { return o.n.toLowerCase() === n.toLowerCase(); })) msg = 'Bu adla bir organizasyon zaten var. İkinci kayıt oluşmaz.'; er.hidden = !msg; if (msg) er.querySelector('span').textContent = msg; return !msg && n.length > 1 && /^\S+@\S+\.\S+$/.test(m); }, 'Oluştur', function () { var o = { id: seq++, n: $$('op-n').value.trim(), plan: $$('op-p').value, st: 'Davet bekliyor', own: $$('op-e').value.trim(), mem: 0, end: '-', gr: 0 }; ORGS.push(o); var su = SETUPS.filter(function (x) { return String(x.id) === $$('op-su-s').value; })[0]; if (su) su.st = 'used'; aud('Organizasyon oluşturuldu', o.n, o.plan + ', Sahip daveti ' + o.own); toast('Organizasyon oluşturuldu, davet gönderildi'); R(); }); }
+      else if ((v = b.getAttribute('data-pv'))) { var p = pOf(+v); if (!can('d')) { deny('Yetkin yok', 'Ödeme doğrulama operatör ekibine açıktır.'); return; } if (p.st !== 'wait') { toast('Bu bildirim zaten sonuçlandı, dönem ikinci kez uzatılmadı'); return; }
+        SHARED.dlg({ t: 'Ödeme doğrulansın mı?', b: '<ul class="aff"><li><span class="row-l"><span>' + esc(oOf(p.o).n) + '</span><b class="tnum">' + tl(p.amt) + '</b></span><span class="ch">Referans ' + p.ref + '. Doğrulayınca dönem uzar, Süre aşımı kalkar. Bu işlem tek sefer sonuç verir.</span></li></ul>', ok: 'Doğrula', fn: function () { if (p.st !== 'wait') return; p.st = 'ok'; p.note = 'Doğrulandı, banka kaydıyla eşleşti'; var o = oOf(p.o); o.st = 'Aktif'; o.gr = 0; o.end = p.mine ? '1 Oca' : '30 Kas'; if (p.mine && SHARED.saasState) SHARED.saasState('ok'); aud('Ödeme doğrulandı', o.n, p.ref + ' · ' + tl(p.amt)); toast(o.n + ' dönemi uzatıldı'); R(); } }); }
+      else if ((v = b.getAttribute('data-pr'))) { var q = pOf(+v); if (!can('d')) { deny('Yetkin yok', 'Ödeme reddetme operatör ekibine açıktır.'); return; }
+        form('Ödeme bildirimi reddedilsin mi?', '<input type="hidden" id="op-q"><p class="muted">' + esc(oOf(q.o).n) + ', ' + q.ref + ', ' + tl(q.amt) + '</p><div class="field"><label class="label" for="op-w2">Gerekçe<span class="hint">Zorunlu, organizasyona gösterilir</span></label><input class="input" id="op-w2" autocomplete="off"></div>', function () { return !!$$('op-w2').value.trim(); }, 'Reddet', function () { q.st = 'no'; q.note = $$('op-w2').value.trim(); if (q.mine && SHARED.saasState) SHARED.saasState('no', q.note); aud('Ödeme reddedildi', oOf(q.o).n, q.ref + ' · ' + q.note); toast('Bildirim reddedildi'); R(); }); }
+      else if ((v = b.getAttribute('data-gr'))) { var o2 = oOf(+v); if (!can('d')) { deny('Yetkin yok', 'Ek süre vermek operatör ekibine açıktır.'); return; }
+        var left = 30 - o2.gr; if (left <= 0) { deny('Üst sınıra ulaşıldı', esc(o2.n) + ' için toplam ek süre 30 günü doldu. Daha fazlası için ödeme gerekir.'); return; }
+        form('Ek süre ver', '<input type="hidden" id="op-q"><p class="muted">' + esc(o2.n) + ', verilen ek süre ' + o2.gr + ' / 30 gün. Ek süre boyunca organizasyon çalışır, yenileme ödemesi beklenir.</p><div class="field"><label class="label" for="op-d">Gün</label><select class="select" id="op-d">' + [3, 7, 14].filter(function (d) { return d <= left; }).map(function (d) { return '<option value="' + d + '">' + d + ' gün</option>'; }).join('') + '</select></div><div class="field"><label class="label" for="op-gw">Gerekçe<span class="hint">Zorunlu</span></label><input class="input" id="op-gw" autocomplete="off"></div>', function () { return !!$$('op-gw').value.trim(); }, 'Ek süre ver', function () { var d = +$$('op-d').value; o2.gr += d; o2.st = 'Ek süre'; o2.end = addDays(o2.gr); aud('Ek süre verildi', o2.n, d + ' gün · ' + $$('op-gw').value.trim()); toast(o2.n + ': ' + d + ' gün ek süre'); R(); }); }
+      else if (id === 'op-su') { var os = oOf(det); if (!can('p')) { deny('Yetkin yok', 'Organizasyonu askıya almak yalnızca Platform sahibinin yetkisindedir. Destek ekibi bu işlemi yapamaz.'); return; }
+        fresh(function () { form('Organizasyon askıya alınsın mı?', '<input type="hidden" id="op-q"><p class="muted">' + esc(os.n) + ' yeni rezervasyon, satış ve davet alamaz, üyeler ve yönetici veriyi görüntüler. Veri silinmez. Askı kaldırılana kadar süren devam eder.</p><div class="field"><label class="label" for="op-sw">Gerekçe<span class="hint">Zorunlu, organizasyona gösterilir</span></label><input class="input" id="op-sw" autocomplete="off"></div>', function () { return !!$$('op-sw').value.trim(); }, 'Askıya al', function () { os.prev = os.st; os.st = 'Askıda'; os.susp = { at: '4 Kas', by: 'Platform: Selma O.', why: $$('op-sw').value.trim() }; if (os.id === 1 && SHARED.orgSusp) SHARED.orgSusp(os.susp); aud('Organizasyon askıya alındı', os.n, os.susp.why); toast(os.n + ' askıya alındı'); R(); }, true); }); }
+      else if (id === 'op-un') { var ou = oOf(det); if (!can('p')) { deny('Yetkin yok', 'Askıyı yalnızca Platform sahibi kaldırır.'); return; }
+        SHARED.dlg({ t: 'Askı kaldırılsın mı?', b: '<p class="muted">' + esc(ou.n) + ' yeniden işlem alabilir. Önceki durum: ' + (ou.prev || 'Aktif') + '.</p>', ok: 'Askıyı kaldır', fn: function () { ou.st = ou.prev || 'Aktif'; ou.susp = null; if (ou.id === 1 && SHARED.orgSusp) SHARED.orgSusp(null); aud('Askı kaldırıldı', ou.n, ''); toast('Askı kaldırıldı'); R(); } }); }
+      else if (id === 'op-inv') { var oi = oOf(det); aud('Davet yeniden gönderildi', oi.n, oi.own); toast('Davet yeniden gönderildi: ' + oi.own); }
+      else if (id === 'op-po-add') { if (!can('p')) { deny('Yetkin yok', 'Platform sahibi yalnızca mevcut Platform sahibi tarafından atanır.'); return; }
+        fresh(function () { var av = Object.keys(VERIFIED).filter(function (m) { return !PO.some(function (x) { return x.e === m; }); });
+          form('Platform sahibi ekle', '<input type="hidden" id="op-q"><div class="field"><label class="label" for="op-pa">Doğrulanmış hesap<span class="hint">Yalnız e-postası doğrulanmış hesaplar seçilir</span></label><select class="select" id="op-pa"><option value="">Hesap seç</option>' + av.map(function (m) { return '<option value="' + m + '">' + esc(VERIFIED[m]) + ' · ' + m + '</option>'; }).join('') + '</select></div>' + (av.length ? '' : '<p class="muted" style="font-size:13px">Seçilecek doğrulanmış hesap yok. Kişi önce kayıt olup e-postasını doğrulamalı.</p>') + '<div class="field"><label class="label" for="op-pr">Gerekçe<span class="hint">Zorunlu, kayda yazılır</span></label><input class="input" id="op-pr" autocomplete="off"></div>', function () { return !!$$('op-pa').value && $$('op-pr').value.trim().length > 3; }, 'Ekle', function () { var m = $$('op-pa').value; PO.push({ n: VERIFIED[m], e: m }); aud('Platform sahibi eklendi', VERIFIED[m], $$('op-pr').value.trim()); toast('Platform sahibi eklendi'); R(); }); }); }
+      else if ((v = b.getAttribute('data-px'))) { if (!can('p')) { deny('Yetkin yok', 'Platform sahibini yalnızca Platform sahibi kaldırır.'); return; } if (PO.length < 2) { deny('Son Platform sahibi kaldırılamaz', 'Konsolun yönetimsiz kalmaması için en az bir Platform sahibi olmalı. Önce başka bir sahip ekle.'); return; }
+        fresh(function () { var x = PO[+v]; form('Platform sahibi kaldırılsın mı?', '<input type="hidden" id="op-q"><p class="muted">' + esc(x.n) + ' konsola erişemez. Bu kişinin geçmiş işlemleri kayıtta kalır.</p><div class="field"><label class="label" for="op-pr">Gerekçe<span class="hint">Zorunlu, kayda yazılır</span></label><input class="input" id="op-pr" autocomplete="off"></div>', function () { return $$('op-pr').value.trim().length > 3; }, 'Kaldır', function () { PO.splice(+v, 1); aud('Platform sahibi kaldırıldı', x.n, $$('op-pr').value.trim()); toast('Platform sahibi kaldırıldı'); R(); }, true); }); }
+    });
+    SHARED.opRender = R; R('o-organizasyonlar');
+    var ent = $$('org-op'); if (ent) ent.addEventListener('click', function () { location.hash = '#o-organizasyonlar'; });
   })();
 
   /* ---------- Otomasyon (A6): segment, otomasyon, son işler. Kurgusal veri; üyeler Üyeler ile aynı kaynaktan ---------- */
@@ -2787,7 +3679,11 @@
     }
     function runApply(a, p, q) {
       var at = '4 Kas 14:' + (tick++), lines = [];
-      p.el.forEach(function (s) { a.sent[s.id] = 4; lines.push({ n: s.n, s: 'ok', t: a.act === 'mail' ? (q ? 'E-posta sırada, gönderim ' + REM.qb : 'E-posta kabul edildi, teslim bekleniyor') : a.act === 'task' ? 'Takip görevi oluşturuldu, sorumlu ' + a.own : 'Gelen kutusu uyarısı oluşturuldu' }); });
+      p.el.forEach(function (s) {
+        var made = a.act === 'task' && SHARED.taskAdd ? SHARED.taskAdd(s.id, a.tx, a.own) : true; a.sent[s.id] = 4;
+        if (!made) { lines.push({ n: s.n, s: 'skip', t: 'Atlandı: açık takip görevi zaten var' }); return; }
+        lines.push({ n: s.n, s: 'ok', t: a.act === 'mail' ? (q ? 'E-posta sırada, gönderim ' + REM.qb : 'E-posta kabul edildi, teslim bekleniyor') : a.act === 'task' ? 'Takip görevi oluşturuldu (Adaylar > Takipler), sorumlu ' + a.own : 'Gelen kutusu uyarısı oluşturuldu' });
+      });
       p.sk.forEach(function (x) { lines.push({ n: x[0].n, s: 'skip', t: 'Atlandı: ' + x[1] }); });
       JOBS.unshift({ id: jid++, a: a.id, at: at, by: 'Ayşe Y., elle', st: q ? 'wait' : 'done', m: a.act === 'mail' ? { acc: q ? 0 : p.el.length, del: 0, of: p.el.length } : null, retry: false, hist: [], lines: lines });
       render(); toast(a.n + ' çalıştırıldı, ' + p.el.length + ' üye');
@@ -3079,7 +3975,8 @@
       $$('es-ae').hidden = !(!closed && miss > 0); $$('es-ae').textContent = miss + ' üye işaretlenmedi. Yoklamayı kapatmak için hepsini işaretle. İşaretlerin taslak olarak saklanır, sayfadan çıksan da kaybolmaz.';
       $$('es-close').hidden = closed; $$('es-close').disabled = miss > 0 || !nm.length;
       $$('es-fix').hidden = !closed || !!o.req; 
-      $$('es-hint').textContent = closed ? (o.req ? 'Düzeltme talebin yöneticide: ' + o.req : 'Hatalı işaret varsa gerekçeyle düzeltme iste.') : 'Kapatınca hak tüketimi uygulanır ve hakediş satırı oluşur.';
+      var cr = SHARED.corrOf ? SHARED.corrOf((cur.s && cur.s.t) || 'Seans') : null; if (cr && cr.st === 'no' && o.req) { o.req = ''; o.rej = cr.why; }
+      $$('es-hint').textContent = closed ? (o.req ? 'Düzeltme talebin yöneticide: ' + o.req + (cr && cr.st === 'ok' ? ' · Yönetici kabul etti, yoklamayı düzeltecek.' : '') : o.rej ? 'Düzeltme talebin reddedildi: ' + o.rej + ' Yeni gerekçeyle tekrar isteyebilirsin.' : 'Hatalı işaret varsa gerekçeyle düzeltme iste.') : 'Kapatınca hak tüketimi uygulanır ve hakediş satırı oluşur.'; $$('es-fix').hidden = !closed || !!o.req;
     }
     $$('es-act').addEventListener('input', renderSeans); $$('es-why').addEventListener('input', renderSeans);
     $$('es-go').addEventListener('click', function () {
@@ -3109,11 +4006,25 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !dl.hidden) dClose(); });
     $$('egt-dok').addEventListener('click', function () {
       if ($$('egt-dok').disabled) return; var x = S(cur.s, cur.d);
-      if (dMode === 'close') { var att = x.names().filter(function (p) { return x.mark(p) === 'attended'; }).length; dClose(); x.close(att); renderSeans(); toast('Yoklama kapatıldı, hakedişin eklendi'); }
-      else { x.o.req = $$('egt-dwhy').value.trim(); dClose(); renderSeans(); toast('Düzeltme talebi yöneticiye gönderildi'); }
+      if (dMode === 'close') { var att = x.names().filter(function (p) { return x.mark(p) === 'attended'; }).length; dClose(); x.close(att); renderSeans(); toast('Yoklama kapatıldı, hakedişin eklendi'); if (SHARED.audit) SHARED.audit('Yoklama', 'Yoklama kapatıldı', (cur.s && cur.s.t) || 'Seans', 'ok', att + ' kişi geldi · Eğitmen paneli'); }
+      else { x.o.req = $$('egt-dwhy').value.trim(); x.o.rej = ''; var sn = (cur.s && cur.s.t) || 'Seans'; if (SHARED.corrClear) SHARED.corrClear(sn); if (SHARED.ibAdd) SHARED.ibAdd({ kind: 'Talep', title: 'Elif K. yoklama düzeltmesi istedi: ' + sn, body: 'Elif K. kapanmış ' + sn + ' yoklamasında düzeltme istiyor. Gerekçe: ' + x.o.req + ' Kapalı yoklamayı yalnızca yönetici değiştirir; düzeltince hak ve hakediş yeniden hesaplanır.', ctx: [['Eğitmen', 'Elif K.'], ['Seans', sn], ['Gerekçe', x.o.req]], acts: [['Programı aç', '#program']], corr: { st: 'wait', sn: sn } }); if (SHARED.audit) SHARED.audit('Yoklama', 'Düzeltme istendi', sn, 'ok', 'Elif K.'); dClose(); renderSeans(); toast('Düzeltme talebi yöneticiye gönderildi'); }
     });
     $$('es-close').addEventListener('click', function () { if (!$$('es-close').disabled) dOpen('close'); });
     $$('es-fix').addEventListener('click', function () { dOpen('fix'); });
+
+    /* Dijital anlaşma kabulü: metin içerik kataloğundaki instructor.agreement; yayınlı metin yoksa kabul üretilemez */
+    function agrBlock() {
+      var a = SHARED.agrAcc ? SHARED.agrAcc(ME) : null; if (!a) return '';
+      var h = '<div class="row" style="padding:12px 0 0;margin-top:12px;border-top:1px solid var(--border)"><div><p class="t">Anlaşma metni' + (a.rev ? ' · r' + a.rev : '') + '</p><p class="d">';
+      if (a.st === 'cfg') return h + 'Stüdyo henüz onaylı bir anlaşma metni yayınlamadı. Ücret koşullarını yukarıdan okuyabilirsin, kabul metin yayınlanınca açılır.</p></div><span class="badge soft">Metin yok</span></div>';
+      if (a.st === 'ok') return h + 'Bu revizyonu ' + a.at + ' tarihinde kabul ettin.</p></div><span class="badge ok"><i data-i="check"></i>Kabul edildi</span></div>';
+      return h + (a.st === 'old' ? 'Metin güncellendi (r' + a.acc + ' kabul etmiştin). Yeni revizyonu okuyup yeniden kabul et.' : 'Henüz kabul etmedin. Okuyup kabul et.') + '</p></div><button type="button" class="btn sm" id="eh-agr-b">Oku ve kabul et</button></div>';
+    }
+    $$('eh-agr').addEventListener('click', function (e) {
+      if (!e.target.closest('#eh-agr-b')) return; var a = SHARED.agrAcc(ME), c = SHARED.catGet('instructor.agreement');
+      SHARED.dlg({ t: 'Eğitmen anlaşması · r' + c.rev, b: '<div style="border:1px solid var(--border);border-radius:10px;padding:12px;max-height:14rem;overflow:auto"><p class="muted">' + esc(c.txt) + '</p></div><label class="opt" style="margin-top:12px"><input type="checkbox" id="eh-agr-ok"><span><b>Okudum ve kabul ediyorum</b><small>Kabulün revizyon ve zaman bilgisiyle kaydedilir.</small></span></label>', ok: 'Kabul et', dis: true, fn: function () { SHARED.agrAccept(ME); renderHk(); toast('Anlaşma kabul edildi'); } });
+      $$('eh-agr-ok').addEventListener('change', function () { $$('tm-dok').disabled = !this.checked; });
+    });
 
     /* Hakedişim */
     function renderHk() {
@@ -3123,7 +4034,7 @@
       var tot = rows.reduce(function (a, r) { return a + r.x.amt; }, 0), pd = rows.reduce(function (a, r) { return a + r.paid; }, 0);
       function kpi(l, v, sub, c) { return '<div class="kpi card"><span class="l">' + l + '</span><b class="tnum"' + (c ? ' style="color:' + c + '"' : '') + '>' + v + '</b><span class="sub">' + sub + '</span></div>'; }
       $$('eh-kpi').innerHTML = kpi('Toplam hakediş', money(tot), rows.length + ' kapanan seans') + kpi('Ödenen', money(pd), 'Ödemeler satırlara sırayla uygulanır') + kpi('Kalan', money(tot - pd), tot - pd ? 'Ödeme bekliyor' : 'Borç yok', tot - pd ? 'var(--destructive)' : '');
-      var g = H.agr; $$('eh-agr').innerHTML = g ? '<div class="row" style="padding:0"><div><p class="t">Geçerli anlaşman</p><p class="d">' + H.rate + ' · v' + g.v + ', ' + g.from.split('-').reverse().slice(0, 2).join('.') + ' tarihinden beri. Ücret değişikliği yeni sürüm olarak yöneticide yayınlanır, eski seanslar eski ücretle kalır.</p></div></div>' : '';
+      var g = H.agr; $$('eh-agr').innerHTML = g ? '<div class="row" style="padding:0"><div><p class="t">Geçerli anlaşman</p><p class="d">' + H.rate + ' · v' + g.v + ', ' + g.from.split('-').reverse().slice(0, 2).join('.') + ' tarihinden beri. Ücret değişikliği yeni sürüm olarak yöneticide yayınlanır, eski seanslar eski ücretle kalır.</p></div></div>' + agrBlock() : '';
       $$('eh-lines').innerHTML = '<table class="list static"><thead><tr><th>Tarih</th><th>Seans</th><th>Hesap</th><th class="r">Tutar</th><th>Durum</th></tr></thead><tbody>' + (rows.map(function (r) {
         var x = r.x, st = r.paid >= x.amt ? '<span class="badge ok">Ödendi</span>' : r.paid > 0 ? '<span class="badge">Kısmi</span>' : '<span class="badge soft">Bekliyor</span>', d = x.d.split('-');
         return '<tr><td class="tnum">' + (+d[2]) + ' ' + MN[+d[1] - 1] + (x.live ? ' <span class="badge solid">Yeni</span>' : '') + '</td><td><span class="nm"><span>' + esc(x.t) + '</span><small class="tnum">' + x.l + ' dk · ' + x.att + ' katılımcı</small></span></td><td class="muted">' + esc(x.basis) + ' · v' + x.v + '</td><td class="r tnum">' + money(x.amt) + '</td><td>' + st + '</td></tr>';
@@ -3158,12 +4069,25 @@
     function setRole(r) {
       role = r; document.body.classList.toggle('role-egt', r === 'egt'); document.body.classList.toggle('role-uye', r === 'uye');
       nav.hidden = foot.hidden = r !== 'admin'; eNav.hidden = eFoot.hidden = r !== 'egt';
-      document.querySelector('.app').hidden = r === 'uye' || r === 'pub' || r === 'auth'; $$('mshell').hidden = r !== 'uye'; $$('pubshell').hidden = r !== 'pub'; $$('authshell').hidden = r !== 'auth'; document.body.classList.toggle('role-pub', r === 'pub'); document.body.classList.toggle('role-auth', r === 'auth');
+      document.querySelector('.app').hidden = r === 'uye' || r === 'pub' || r === 'auth' || r === 'op'; $$('opshell').hidden = r !== 'op'; $$('mshell').hidden = r !== 'uye'; $$('pubshell').hidden = r !== 'pub'; $$('authshell').hidden = r !== 'auth'; document.body.classList.toggle('role-pub', r === 'pub'); document.body.classList.toggle('role-auth', r === 'auth');
       document.querySelectorAll('[data-role]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-role') === r)); });
       var cr = document.querySelector('#topbar .crumbs .muted'); if (cr) cr.textContent = r === 'egt' ? 'Eğitmen paneli' : 'Stüdyo yönetimi';
-      var lg = sbEl.querySelector('.studio .studio-txt small'); if (lg) lg.textContent = r === 'egt' ? 'Eğitmen paneli' : 'Merkez şube';
+      var lg = sbEl.querySelector('.studio .studio-txt small'); if (lg) lg.textContent = r === 'egt' ? 'Eğitmen paneli' : (SHARED.centerLabel ? SHARED.centerLabel() : 'Merkez şube');
+      var pf = r === 'egt' ? ['Elif', 'Kara', 'Elif Kara', 'elif.kara@ornek.test', '+90 532 000 00 07'] : r === 'admin' ? ['Ayşe', 'Yılmaz', 'Ayşe Yılmaz', 'ayse@ornek.test', '+90 532 000 00 00'] : null;
+      if (pf) ['f-ad', 'f-soyad', 'f-gorunen', 'f-posta', 'f-tel'].forEach(function (id, i) { var el = $$(id); if (el) el.value = pf[i]; });
       cnt();
     }
+    /* Personel izinleri → sayfa görünürlüğü (Ekip > "Bu kişi olarak görüntüle") */
+    var ACT = null, PAGEP = { uyeler: [0], uye: [0], 'uye-birlestir': [1], 'uye-hesaplar': [1], program: [2, 3], seans: [2, 3], etkinlikler: [3], etkinlik: [3], paketler: [4], finans: [4], hakedis: [5], adaylar: [6], otomasyon: [7], raporlar: [8], studyo: [9] }, OWN = ['denetim', 'ayarlar', 'merkezler'];
+    function actOk(name) { if (!ACT) return true; if (OWN.indexOf(name) > -1) return false; var need = PAGEP[name]; return !need || need.some(function (i) { return ACT.ok[i]; }); }
+    SHARED.actAs = function (n, ok) {
+      ACT = n ? { n: n, ok: ok } : null; $$('act-bar').hidden = !ACT; if (ACT) $$('act-t').textContent = n + ' olarak görüntülüyorsun. Yalnız bu kişinin izinleri olan sayfalar görünür.';
+      document.querySelectorAll('.sb-nav .sb-item').forEach(function (a) { a.style.display = actOk(a.getAttribute('data-route')) ? '' : 'none'; });
+      document.querySelectorAll('.sb-nav .sb-group').forEach(function (g) { g.style.display = [].some.call(g.querySelectorAll('.sb-item'), function (a) { return a.style.display !== 'none'; }) ? '' : 'none'; });
+      if (location.hash === '#genel-bakis') window.dispatchEvent(new Event('hashchange')); else location.hash = '#genel-bakis';
+      toast(ACT ? n + ' olarak görüntüleniyor' : 'Yönetici görünümü');
+    };
+    $$('act-off').addEventListener('click', function () { SHARED.actAs(null); });
     function roleTo(r) {
       if (r === role) return; setRole(r); var h = r === 'egt' ? '#egt-bugun' : r === 'uye' ? '#m-dersler' : r === 'pub' ? '#p-takvim' : r === 'auth' ? '#a-giris' : '#genel-bakis';
       if (location.hash === h) window.dispatchEvent(new Event('hashchange')); else location.hash = h;
@@ -3174,6 +4098,8 @@
     titles['egt-bugun'] = 'Bugün'; titles['egt-program'] = 'Programım'; titles['egt-seans'] = 'Seans yoklaması'; titles['egt-hakedis'] = 'Hakedişim';
     function after() {
       var name = (location.hash || '#genel-bakis').slice(1);
+      if (name.indexOf('o-') === 0 && role !== 'op') { setRole('op'); window.dispatchEvent(new Event('hashchange')); return; }
+      if (role === 'op') { if (name.indexOf('o-') !== 0) { location.hash = '#o-organizasyonlar'; return; } SHARED.opRender(name); return; }
       if (name.indexOf('a-') === 0 && role !== 'auth') { setRole('auth'); window.dispatchEvent(new Event('hashchange')); return; }
       if (role === 'auth') { if (name.indexOf('a-') !== 0) { location.hash = '#a-giris'; return; } SHARED.authRender(name); return; }
       if (name.indexOf('p-') === 0 && role !== 'pub') { setRole('pub'); window.dispatchEvent(new Event('hashchange')); return; }
@@ -3181,6 +4107,8 @@
       if (name.indexOf('m-') === 0 && role !== 'uye') { setRole('uye'); window.dispatchEvent(new Event('hashchange')); return; }
       if (role === 'uye') { if (name.indexOf('m-') !== 0) { location.hash = '#m-dersler'; return; } SHARED.memberRender(); return; }
       if (name.indexOf('egt-') === 0 && role !== 'egt') { setRole('egt'); window.dispatchEvent(new Event('hashchange')); return; }
+      if (role === 'admin' && SHARED.planPage && SHARED.planPage(name)) { window.__stateShow('plan', name, SHARED.planPage(name)); return; }
+      if (role === 'admin' && ACT && !actOk(name) && name !== 'durumlar') { window.__stateShow('403', name, ACT.n); return; }
       if (role === 'egt' && ALLOWED.indexOf(name) < 0) { if (name !== 'durumlar') { window.__stateShow('403', name); return; } }
       if (role !== 'egt') return;
       if (name === 'egt-seans') document.querySelectorAll('[data-route]').forEach(function (a) { if (a.getAttribute('data-route') === from) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -3218,7 +4146,12 @@
 
     /* Seanslar ve kayıtlar */
     function sess() { return SHARED.cal.filter(function (x) { return !x.once && !x.from && !x.p; }); }
-    function sessOn(d) { var i = dow(d); return sess().filter(function (x) { return x.d === i; }).sort(function (a, b) { return a.s - b.s; }); }
+    /* Yönetici programında kaydedilen tek seans taşımaları (saat/gün) üye görünümüne yansır */
+    function sessOn(d) {
+      var i = dow(d), out = [];
+      sess().forEach(function (x) { var m = SHARED.calEff ? SHARED.calEff(x.id, d) : null, y = m ? Object.assign({}, x, { d: m.d, s: m.s, l: m.l, moved: true }) : x; if (y.d === i) out.push(y); });
+      return out.sort(function (a, b) { return a.s - b.s; });
+    }
     function byId(id) { return sess().filter(function (x) { return x.id === id; })[0]; }
     function key(s, d) { return s.id + '|' + iso(d); }
     function isGrp(s) { return !!s.grp && s.grp.indexOf(ME) > -1; }
@@ -3347,9 +4280,9 @@
 
     /* Özel ders */
     var REQ = [
-      { id: 1, d: '2026-11-06', s: 16 * 60, l: 60, c: 'Deniz Y.', st: 'wait', at: '3 Kas 19:40', note: '' },
-      { id: 2, d: '2026-11-09', s: 17 * 60, l: 60, c: 'Deniz Y.', st: 'alt', at: '2 Kas 11:10', note: '', alt: { d: '2026-11-09', s: 17 * 60 + 30 } },
-      { id: 3, d: '2026-10-21', s: 12 * 60 + 30, l: 45, c: 'Deniz Y.', st: 'ok', at: '18 Eki 10:05', note: '' }
+      { id: 1, lr: 1, d: '2026-11-06', s: 16 * 60, l: 60, c: 'Deniz Y.', st: 'wait', at: '3 Kas 19:40', note: '' },
+      { id: 2, lr: 8, d: '2026-11-10', s: 17 * 60, l: 60, c: 'Deniz Y.', st: 'alt', at: '2 Kas 11:10', note: '', alt: { d: '2026-11-10', s: 17 * 60 + 30 } },
+      { id: 3, lr: 9, d: '2026-10-21', s: 12 * 60 + 30, l: 45, c: 'Deniz Y.', st: 'ok', at: '18 Eki 10:05', note: '' }
     ], rid = 4;
     var RS = { wait: ['badge', 'Yanıt bekliyor'], alt: ['badge solid', 'Alternatif önerildi'], ok: ['badge ok', 'Onaylandı'], no: ['badge soft', 'Reddedildi'], wd: ['badge soft', 'Geri çekildi'] };
     function reqRow(r) {
@@ -3364,7 +4297,7 @@
     var prof = { tel: '', mail: '', pend: '' }, NP = { r1: true, r2: true, low: true, ann: false };
     function renderHesap() {
       var s = me(); if (!prof.base) { prof.base = { tel: s.tel, mail: s.mail }; prof.tel = s.tel; prof.mail = s.mail; }
-      $$('mk-ad').value = s.n; if (document.activeElement !== $$('mk-tel')) $$('mk-tel').value = prof.tel; if (document.activeElement !== $$('mk-mail')) $$('mk-mail').value = prof.mail;
+      if (document.activeElement !== $$('mk-ad')) $$('mk-ad').value = s.n; if (document.activeElement !== $$('mk-tel')) $$('mk-tel').value = prof.tel; if (document.activeElement !== $$('mk-mail')) $$('mk-mail').value = prof.mail;
       $$('mk-mail-b').innerHTML = prof.pend ? '<span class="badge">Doğrulama bekliyor</span>' : s.verified ? '<span class="badge ok">Doğrulandı</span>' : '<span class="badge soft">Doğrulanmadı</span>';
       $$('mk-mail-h').textContent = prof.pend ? prof.pend + ' adresine doğrulama bağlantısı gönderildi. Doğrulayana kadar ' + s.mail + ' kullanılır.' : '';
       mkCheck();
@@ -3378,16 +4311,19 @@
       renderIcs(); swap($$('mk-docs'));
     }
     function mkCheck() {
-      var dirty = $$('mk-tel').value.trim() !== prof.tel || $$('mk-mail').value.trim() !== prof.mail;
+      var nm0 = $$('mk-ad').value.trim(), okN = /^\S+(\s+\S+)+$/.test(nm0) && nm0.length <= 60, dirty = $$('mk-tel').value.trim() !== prof.tel || $$('mk-mail').value.trim() !== prof.mail || nm0 !== me().n;
+      $$('mk-ad-h').textContent = nm0 !== me().n && !okN ? 'Ad ve soyadını yaz.' : '';
       var okT = /^[+0-9 ()-]{10,}$/.test($$('mk-tel').value.trim()), okM = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($$('mk-mail').value.trim());
       $$('mk-tel-h').textContent = dirty && !okT ? 'Geçerli bir telefon yaz.' : ''; $$('mk-mail-h').textContent = dirty && !okM ? 'Geçerli bir e-posta yaz.' : $$('mk-mail-h').textContent;
       $$('mk-st').textContent = dirty ? 'Kaydedilmemiş değişiklik var.' : 'Değişiklik yok.'; $$('mk-st').className = 'status' + (dirty ? ' dirty' : '');
-      $$('mk-undo').disabled = !dirty; $$('mk-save').disabled = !(dirty && okT && okM);
+      $$('mk-undo').disabled = !dirty; $$('mk-save').disabled = !(dirty && okT && okM && okN);
     }
     $$('mk-form').addEventListener('input', mkCheck); $$('mk-form').addEventListener('submit', function (e) { e.preventDefault(); });
-    $$('mk-undo').addEventListener('click', function () { $$('mk-tel').value = prof.tel; $$('mk-mail').value = prof.mail; renderHesap(); });
+    $$('mk-undo').addEventListener('click', function () { $$('mk-ad').value = me().n; $$('mk-tel').value = prof.tel; $$('mk-mail').value = prof.mail; renderHesap(); });
     $$('mk-save').addEventListener('click', function () {
       if ($$('mk-save').disabled) return; var s = me(), nm = $$('mk-mail').value.trim(), nt = $$('mk-tel').value.trim();
+      var na = $$('mk-ad').value.trim().replace(/\s+/g, ' ');
+      if (na !== s.n) { var old = s.n; (SHARED.renamers || []).forEach(function (f) { f(old, na); }); s.n = na; s.a = na.split(' ').map(function (x) { return x[0]; }).join('').slice(0, 2).toUpperCase(); SHARED.cal.forEach(function (x) { if (x.t && x.t.indexOf(old) > -1) x.t = x.t.split(old).join(na); if (x.grp) x.grp = x.grp.map(function (g) { return g === old ? na : g; }); }); ME = na; if (SHARED.audit) SHARED.audit('Üye', 'Ad değişti', na, 'ok', old + ' → ' + na, '', na); if (SHARED.ibAdd) SHARED.ibAdd({ kind: 'Bilgi', title: old + ' adını değiştirdi', body: 'Üye kendi kişi bilgisini düzenledi. Yeni ad tüm kayıtlarda görünür, geçmiş kayıtlar üye numarasıyla izlenir.', ctx: [['Üye', na], ['Önceki ad', old]] }); if (SHARED.refreshMembers) SHARED.refreshMembers(); }
       if (nt !== prof.tel) { s.tel = nt; prof.tel = nt; }
       if (nm !== prof.mail) { prof.pend = nm; prof.mail = nm; }
       SHARED.refreshMembers(); renderHesap(); toast(prof.pend ? 'Kaydedildi, e-postanı doğrula' : 'Bilgilerin kaydedildi');
@@ -3411,9 +4347,10 @@
         body: '<div class="field"><label class="label" for="ics-u">Takvim bağlantısı</label><input class="input" id="ics-u" readonly value="' + esc(u) + '"></div><ul class="aff"><li><span class="row-l"><span>Google Takvim</span></span><span class="ch">Diğer takvimler > URL ile ekle</span></li><li><span class="row-l"><span>Apple Takvim</span></span><span class="ch">Dosya > Yeni takvim aboneliği</span></li><li><span class="row-l"><span>Outlook</span></span><span class="ch">Takvim ekle > İnternetten abone ol</span></li></ul>',
         onOk: function () { var done = function () { toast('Bağlantı kopyalandı'); }, sel = function () { $$('ics-u').select(); toast('Bağlantıyı seçtim, kopyala'); }; try { navigator.clipboard.writeText(u).then(done, sel); } catch (e) { sel(); } } });
     }
-    function icsMake(rot) { ICS.on = true; ICS.tok = icsTok(); ICS.at = fd(TODAY); renderIcs(); icsShow(rot ? 'Yeni takvim bağlantın hazır' : 'Takvim bağlantın hazır'); }
+    SHARED.icsOf = function (name) { return name === ME ? { on: ICS.on, at: ICS.at } : { on: false, at: '' }; };
+    function icsMake(rot) { ICS.on = true; ICS.tok = icsTok(); ICS.at = fd(TODAY); if (SHARED.audit) SHARED.audit('Takvim', rot ? 'Takvim bağlantısı yenilendi' : 'Takvim bağlantısı oluşturuldu', ME, 'ok', 'Üye: yaklaşan rezervasyonlar', '', ME); renderIcs(); icsShow(rot ? 'Yeni takvim bağlantın hazır' : 'Takvim bağlantın hazır'); }
     function icsRotate() { openSheet({ t: 'Bağlantıyı yenile', sub: 'Eski bağlantı hemen çalışmaz olur', okTxt: 'Yenile', danger: true, body: aff([['Eski bağlantı', 'Kapanır', 'Takvimlerin güncellenmeyi bırakır.'], ['Yeni bağlantı', 'Oluşur', 'Takvim uygulamalarına yeniden eklemen gerekir.']]), onOk: function () { icsMake(true); } }); }
-    function icsOff() { openSheet({ t: 'Bağlantıyı kapat', sub: 'Takvimlerin güncellenmeyi bırakır', okTxt: 'Kapat', danger: true, body: aff([['Bağlantı', 'Silinir', 'Daha sonra yenisini oluşturabilirsin.'], ['Takvimdeki dersler', 'Kalır', 'Uygulamandan elle silebilirsin.']]), onOk: function () { ICS.on = false; ICS.tok = ''; closeSheet(); renderIcs(); toast('Takvim bağlantısı kapatıldı'); } }); }
+    function icsOff() { openSheet({ t: 'Bağlantıyı kapat', sub: 'Takvimlerin güncellenmeyi bırakır', okTxt: 'Kapat', danger: true, body: aff([['Bağlantı', 'Silinir', 'Daha sonra yenisini oluşturabilirsin.'], ['Takvimdeki dersler', 'Kalır', 'Uygulamandan elle silebilirsin.']]), onOk: function () { ICS.on = false; ICS.tok = ''; if (SHARED.audit) SHARED.audit('Takvim', 'Takvim bağlantısı iptal edildi', ME, 'ok', 'Üye', '', ME); closeSheet(); renderIcs(); toast('Takvim bağlantısı kapatıldı'); } }); }
     $$('mk-notif').addEventListener('change', function (e) { var c = e.target.closest('[data-np]'); if (!c) return; NP[c.getAttribute('data-np')] = c.checked; toast('Tercih kaydedildi'); });
 
     /* Çekmece */
@@ -3473,7 +4410,7 @@
       var body = '<div class="form-grid two-col"><div class="field wide"><label class="label" for="mq-c">Eğitmen</label><select class="select" id="mq-c">' + cs.map(function (e) { return '<option value="' + esc(e.n) + '">' + esc(e.n) + '</option>'; }).join('') + '</select></div><div class="field"><label class="label" for="mq-d">Tarih</label><input class="input" id="mq-d" type="date" min="' + mn + '" max="' + mx + '"></div><div class="field"><label class="label" for="mq-t">Başlangıç</label><input class="input tnum" id="mq-t" type="time" step="900" value="16:00"></div><div class="field wide"><span class="label">Süre</span><div class="seg" id="mq-l" role="group" aria-label="Süre"><button type="button" data-l="45" aria-pressed="true">45 dk</button><button type="button" data-l="60" aria-pressed="false">60 dk</button></div></div><div class="field wide"><label class="label" for="mq-n">Not<span class="hint">İsteğe bağlı</span></label><textarea class="input" id="mq-n" rows="2" placeholder="Örn. düğün dansı için hazırlık"></textarea></div></div><p class="note" id="mq-e" role="alert" hidden style="color:var(--destructive)"></p>' + aff([['Hak', 'Onaylanınca 1 ders', 'Paketine göre kullanılır. Talep göndermek hakkını ayırmaz.']]);
       openSheet({ t: 'Özel ders talebi', sub: 'Stüdyo C. Uygun değilse alternatif öneririz.', body: body, okTxt: 'Talebi gönder', chk: reqChk, onOk: function () {
         var d = $$('mq-d').value, l = +$$('mq-l').querySelector('[aria-pressed="true"]').getAttribute('data-l'), c = $$('mq-c').value;
-        REQ.unshift({ id: rid++, d: d, s: pm($$('mq-t').value), l: l, c: c.split(' ')[0] + ' ' + c.split(' ')[1][0] + '.', st: 'wait', at: fd(TODAY) + ' ' + hm(NOW), note: $$('mq-n').value.trim() }); closeSheet(); renderOzel(); toast('Talebin gönderildi');
+        var nr = { id: rid++, d: d, s: pm($$('mq-t').value), l: l, c: c.split(' ')[0] + ' ' + c.split(' ')[1][0] + '.', st: 'wait', at: fd(TODAY) + ' ' + hm(NOW), note: $$('mq-n').value.trim() }; REQ.unshift(nr); if (SHARED.lrFromMember) nr.lr = SHARED.lrFromMember({ n: me().n, d: d, s: nr.s, l: l, c: nr.c, note: nr.note }); closeSheet(); renderOzel(); toast('Talebin gönderildi');
       } });
       $$('mq-l').addEventListener('click', function (e) { var b = e.target.closest('button[data-l]'); if (!b) return; $$('mq-l').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); reqChk(); });
     }
@@ -3492,7 +4429,7 @@
     $$('mo-new').addEventListener('click', reqSheet);
     function docSheet(id) {
       var d = (SHARED.docsOf ? SHARED.docsOf(ME) : []).filter(function (x) { return x.id === id; })[0]; if (!d) return;
-      openSheet({ t: d.n, sub: 'Sürüm ' + d.v + (d.date ? ', yayın ' + d.date : ''), body: '<div class="card-c" style="border:1px solid var(--border);border-radius:10px;max-height:14rem;overflow:auto"><p class="muted">Bu belge ' + esc(d.need.join(' ve ').toLocaleLowerCase('tr')) + ' için gereklidir. Tam metin stüdyo tarafından yayınlanan sürümdür; tasarım önizlemesinde özet gösterilir.</p></div><label class="opt"><input type="checkbox" id="md-ok"><span><b>Okudum ve kabul ediyorum</b><small>Kabulün sürüm ve zaman bilgisiyle kaydedilir.</small></span></label>', okTxt: 'Kabul et', chk: function () { $$('m-sh-ok').disabled = !$$('md-ok').checked; }, onOk: function () { SHARED.docAccept(ME, id); closeSheet(); render(); toast('Belge kabul edildi'); } });
+      openSheet({ t: d.n, sub: 'Sürüm ' + d.v + (d.date ? ', yayın ' + d.date : ''), body: '<div class="card-c" style="border:1px solid var(--border);border-radius:10px;max-height:14rem;overflow:auto"><p class="muted">' + (d.kind === 'txt' && d.txt ? esc(d.txt) : 'Bu belge ' + esc(d.need.join(' ve ').toLocaleLowerCase('tr')) + ' için gereklidir. Tam metin stüdyo tarafından yayınlanan sürümdür; tasarım önizlemesinde özet gösterilir.') + '</p></div><label class="opt"><input type="checkbox" id="md-ok"><span><b>Okudum ve kabul ediyorum</b><small>Kabulün sürüm ve zaman bilgisiyle kaydedilir.</small></span></label>', okTxt: 'Kabul et', chk: function () { $$('m-sh-ok').disabled = !$$('md-ok').checked; }, onOk: function () { SHARED.docAccept(ME, id); closeSheet(); render(); toast('Belge kabul edildi'); } });
     }
 
     /* Tıklama yönlendirme */
@@ -3507,18 +4444,47 @@
     });
     function reqAct(a, id) {
       var r = REQ.filter(function (x) { return x.id === id; })[0]; if (!r) return; var d = pd(r.d);
-      if (a === 'rwd') openSheet({ t: 'Talebi geri çek', sub: DL[dow(d)] + ', ' + fd(d) + ' ' + hm(r.s), body: aff([['Talep', 'Geri çekilir', 'Stüdyo yanıtlamadan önce geri çekebilirsin. Hakkın etkilenmez.']]), okTxt: 'Geri çek', danger: true, onOk: function () { r.st = 'wd'; closeSheet(); renderOzel(); toast('Talebin geri çekildi'); } });
-      else if (a === 'racc') { var ad = pd(r.alt.d); openSheet({ t: 'Alternatifi kabul et', sub: DL[dow(ad)] + ', ' + fd(ad) + ' ' + hm(r.alt.s), body: aff([['Yeni saat', hm(r.alt.s) + ' - ' + hm(r.alt.s + r.l), 'Önceki isteğin (' + hm(r.s) + ') iptal olur.'], ['Hak', 'Onayla ayrılır', 'Kabul ettiğinde 1 ders ayrılır.']]), okTxt: 'Kabul et', onOk: function () { r.d = r.alt.d; r.s = r.alt.s; r.alt = null; r.st = 'ok'; closeSheet(); renderOzel(); toast('Özel dersin onaylandı'); } }); }
-      else openSheet({ t: 'Alternatifi reddet', sub: DL[dow(d)] + ', ' + fd(d) + ' ' + hm(r.s), body: aff([['Talep', 'Kapanır', 'Alternatifi reddedince bu talep kapanır, yeni talep açabilirsin.']]), okTxt: 'Reddet', danger: true, onOk: function () { r.st = 'no'; r.alt = null; r.note = 'Alternatifi reddettin'; closeSheet(); renderOzel(); toast('Alternatif reddedildi'); } });
+      if (a === 'rwd') openSheet({ t: 'Talebi geri çek', sub: DL[dow(d)] + ', ' + fd(d) + ' ' + hm(r.s), body: aff([['Talep', 'Geri çekilir', 'Stüdyo yanıtlamadan önce geri çekebilirsin. Hakkın etkilenmez.']]), okTxt: 'Geri çek', danger: true, onOk: function () { r.st = 'wd'; if (SHARED.lrMemberAct) SHARED.lrMemberAct(r.lr, 'wd'); closeSheet(); renderOzel(); toast('Talebin geri çekildi'); } });
+      else if (a === 'racc') { var ad = pd(r.alt.d); openSheet({ t: 'Alternatifi kabul et', sub: DL[dow(ad)] + ', ' + fd(ad) + ' ' + hm(r.alt.s), body: aff([['Yeni saat', hm(r.alt.s) + ' - ' + hm(r.alt.s + r.l), 'Önceki isteğin (' + hm(r.s) + ') iptal olur.'], ['Hak', 'Onayla ayrılır', 'Kabul ettiğinde 1 ders ayrılır.']]), okTxt: 'Kabul et', onOk: function () { r.d = r.alt.d; r.s = r.alt.s; r.alt = null; r.st = 'ok'; if (SHARED.lrMemberAct) SHARED.lrMemberAct(r.lr, 'ok', { d: r.d, s: r.s, l: r.l }); closeSheet(); renderOzel(); toast('Özel dersin onaylandı'); } }); }
+      else openSheet({ t: 'Alternatifi reddet', sub: DL[dow(d)] + ', ' + fd(d) + ' ' + hm(r.s), body: aff([['Talep', 'Kapanır', 'Alternatifi reddedince bu talep kapanır, yeni talep açabilirsin.']]), okTxt: 'Reddet', danger: true, onOk: function () { r.st = 'no'; r.alt = null; r.note = 'Alternatifi reddettin'; if (SHARED.lrMemberAct) SHARED.lrMemberAct(r.lr, 'rej'); closeSheet(); renderOzel(); toast('Alternatif reddedildi'); } });
     }
 
     /* Render ve rota */
     function render() {
       var name = (location.hash || '').slice(1);
-      if (name === 'm-dersler') renderDers(); else if (name === 'm-rez') renderRez(); else if (name === 'm-haklarim') renderHak(); else if (name === 'm-ozel') renderOzel(); else if (name === 'm-hesap') renderHesap();
+      if (name === 'm-dersler') renderDers(); else if (name === 'm-rez') renderRez(); else if (name === 'm-haklarim') renderHak(); else if (name === 'm-ozel') renderOzel(); else if (name === 'm-hesap') renderHesap(); else if (name === 'm-bildirim') renderBil();
       renderCnt();
     }
-    function renderCnt() { var c = $$('m-cnt'), n = Object.keys(WL).filter(function (k) { return WL[k].offer; }).length; if (c) { c.textContent = n; c.hidden = !n; } }
+    function renderCnt() { var c = $$('m-cnt'), n = Object.keys(WL).filter(function (k) { return WL[k].offer; }).length; if (c) { c.textContent = n; c.hidden = !n; } var b = $$('m-bell-n'), u = notifs().filter(function (x) { return !NR[x.id]; }).length; if (b) { b.textContent = u; b.hidden = !u; } }
+    /* Bildirim merkezi: teklif, talep yanıtı ve hatırlatmalar aynı kaynaklardan türer; okundu durumu burada tutulur */
+    var NR = {};
+    function notifs() {
+      var L = [];
+      Object.keys(WL).forEach(function (k) { if (WL[k].offer) { var q = parseKey(k); L.push({ id: 'o' + k, t: 'Yer teklifi: ' + q.s.t, d: when(q.s, q.d) + '. Süre dolmadan yanıtla.', tm: 'Şimdi', h: '#m-rez', hot: true }); } });
+      REQ.forEach(function (r) {
+        var dd = fd(pd(r.d));
+        if (r.st === 'alt') L.push({ id: 'q' + r.id + 'alt', t: 'Özel ders için alternatif saat önerildi', d: dd + ' için stüdyo yeni saat önerdi.', tm: '2 Kas', h: '#m-ozel', hot: true });
+        else if (r.st === 'ok' && r.id !== 3) L.push({ id: 'q' + r.id + 'ok', t: 'Özel ders talebin onaylandı', d: dd + ', ' + hm(r.s) + '. Seans oluşturuldu.', tm: '4 Kas', h: '#m-rez' });
+        else if (r.st === 'no') L.push({ id: 'q' + r.id + 'no', t: 'Özel ders talebin reddedildi', d: dd + ', ' + hm(r.s) + '. ' + (r.note || ''), tm: '4 Kas', h: '#m-ozel' });
+      });
+      L.push({ id: 'h1', t: 'Ders hatırlatması', d: 'Çar 4 Kas 19:00, Salsa. Dersten 2 saat önce.', tm: '4 Kas 17:00', h: '#m-rez', em: NP.r1 ? 'sent' : 'off' });
+      L.push({ id: 'h2', t: 'Hakkın azalıyor', d: '8 derslik paketinde 2 ders kaldı.', tm: '3 Kas', h: '#m-haklarim', em: NP.low ? 'queued' : 'off' });
+      L.forEach(function (n) { if (!n.em) n.em = /reddedildi/.test(n.t) ? 'fail' : 'sent'; });
+      return L;
+    }
+    function renderBil() {
+      var L = notifs(); $$('mb-list').innerHTML = L.map(function (n) { var u = !NR[n.id]; return '<li class="slot"><div class="time"><span class="tnum">' + esc(n.tm) + '</span></div><div><h3>' + (u ? '<span class="badge solid" style="margin-right:6px">Yeni</span>' : '') + esc(n.t) + '</h3><p class="meta">' + esc(n.d) + ' <span class="badge soft" style="margin-left:4px">E-posta: ' + ({ sent: 'gönderildi', queued: 'kuyrukta', fail: 'gönderilemedi, yeniden denenecek', off: 'kapalı' })[n.em] + '</span></p></div><a class="btn outline sm" href="' + n.h + '" data-nr="' + n.id + '">Aç</a></li>'; }).join('') || '<li class="slot empty"><span class="muted">Bildirimin yok.</span></li>';
+      renderCnt();
+    }
+    $$('mb-list').addEventListener('click', function (e) { var a = e.target.closest('[data-nr]'); if (a) { NR[a.getAttribute('data-nr')] = 1; renderCnt(); } });
+    $$('mb-all').addEventListener('click', function () { notifs().forEach(function (n) { NR[n.id] = 1; }); renderBil(); toast('Tümü okundu'); });
+    SHARED.lrFromAdmin = function (lr, st, o) {
+      var r = REQ.filter(function (x) { return x.lr === lr; })[0]; if (!r) return; r.st = st; o = o || {};
+      if (st === 'alt') r.alt = { d: o.d, s: o.s }; else r.alt = null;
+      if (st === 'no') r.note = 'Stüdyo reddetti: ' + (o.why || '');
+      if (st === 'ok' && o.d) { r.d = o.d; r.s = o.s; }
+      renderCnt();
+    };
     SHARED.memberRender = render;
     $$('m-theme').addEventListener('click', function () { $$('theme-btn').click(); $$('m-theme').innerHTML = ic(document.documentElement.getAttribute('data-theme') === 'dark' ? 'sun' : 'moon'); });
     $$('m-role').addEventListener('click', function (e) { var b = e.target.closest('button[data-role]'); if (b && SHARED.roleTo) SHARED.roleTo(b.getAttribute('data-role')); });
@@ -3568,12 +4534,31 @@
       var ev = c.etk && SHARED.ev ? SHARED.ev.E.filter(function (e) { return e.st === 'pub' && e.d >= iso(TODAY); }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }) : [];
       $$('pt-ev').innerHTML = ev.length ? '<p class="pday">Etkinlikler ve atölyeler</p><div class="card">' + ev.map(function (e) {
         var p = e.d.split('-'), dd = new Date(+p[0], +p[1] - 1, +p[2]), l = e.cap - e.reg.length;
-        return '<div class="pev"><h3>' + esc(e.t) + '</h3><p class="meta muted">' + DL[dow(dd)] + ', ' + fd(dd) + ' · ' + esc(e.s) + ' - ' + esc(e.e) + ' · ' + esc(e.room) + '</p><p><span class="badge">' + (e.fee ? money(e.fee) : 'Ücretsiz') + '</span> <span class="badge soft">' + (l <= 0 ? 'Dolu' : c.yer === 'sayi' ? l + ' yer' : 'Müsait') + '</span></p></div>';
+        return '<div class="pev"><h3>' + esc(e.t) + '</h3><p class="meta muted">' + DL[dow(dd)] + ', ' + fd(dd) + ' · ' + esc(e.s) + ' - ' + esc(e.e) + ' · ' + esc(e.room) + '</p><p><span class="badge">' + (e.fee ? money(e.fee) : 'Ücretsiz') + '</span> <span class="badge soft">' + (l <= 0 ? 'Dolu' : c.yer === 'sayi' ? l + ' yer' : 'Müsait') + '</span></p>' + (l <= 0 ? '' : '<p><button type="button" class="btn outline sm" data-pev="' + e.id + '">Kayıt ol</button></p>') + '<div id="pev-f-' + e.id + '"></div></div>';
       }).join('') + '</div>' : '';
       if (!c.ders && !ev.length) $$('pt-days').innerHTML = '<div class="card card-c"><p class="muted">Şu an yayınlanan bir içerik yok. Başvuru bırakabilirsin.</p></div>';
       $$('pt-cta').hidden = !c.form;
     }
     function err(id, m) { $$(id).textContent = m || ''; }
+    var PEVD = {};
+    function pevForm(id) {
+      var e = SHARED.ev.E.filter(function (x) { return x.id === id; })[0], box = $$('pev-f-' + id); if (!e || !box) return;
+      if (box.innerHTML) { box.innerHTML = ''; return; }
+      var c = cfg();
+      if (PEVD[id]) { box.innerHTML = '<div class="mnote hi" role="status"><p><b>Kaydın alındı.</b> ' + esc(PEVD[id]) + '</p></div>'; return; }
+      box.innerHTML = '<form class="pev-form" data-pevf="' + id + '" novalidate style="display:grid;gap:8px;margin-top:8px"><div class="field"><label class="label" for="pe-n-' + id + '">Ad soyad</label><input class="input" id="pe-n-' + id + '" autocomplete="name"></div><div class="field"><label class="label" for="pe-c-' + id + '">E-posta veya telefon</label><input class="input" id="pe-c-' + id + '" autocomplete="email"></div><label class="opt"><input type="checkbox" id="pe-o-' + id + '"><span><b>' + esc(c.cons || 'İletişim bilgilerimin bu etkinlik için kullanılmasını onaylıyorum.') + '</b></span></label><span class="hint pf-e" id="pe-e-' + id + '" role="alert"></span><div><button type="submit" class="btn sm">Kaydımı gönder</button></div></form>';
+    }
+    function pevSend(f) {
+      var id = +f.getAttribute('data-pevf'), e = SHARED.ev.E.filter(function (x) { return x.id === id; })[0], n = $$('pe-n-' + id).value.trim(), ct = $$('pe-c-' + id).value.trim(), er = '';
+      var mail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ct), tel = ct.replace(/\D/g, '').length >= 10;
+      if (n.length < 3 || n.indexOf(' ') < 0) er = 'Adını ve soyadını yaz.'; else if (!mail && !tel) er = 'Geçerli bir e-posta veya telefon yaz.'; else if (!$$('pe-o-' + id).checked) er = 'Devam etmek için onay gerekli.';
+      $$('pe-e-' + id).textContent = er; if (er) return;
+      var c = cfg(), r = SHARED.appAdd({ n: n, mail: mail ? ct : '', tel: mail ? '' : ct, int: 'Etkinlik: ' + e.t, msg: 'Etkinlik kaydı: ' + e.t + ' (' + fd(new Date(e.d)) + ')', at: fd(TODAY) + ' ' + hm(NOW), cons: 'İletişim izni verildi', consAt: fd(TODAY) + ' ' + hm(NOW) + ' · form sürüm ' + c.ver });
+      PEVD[id] = r === 'dup' ? 'Bu iletişim bilgisiyle bekleyen bir kaydın var, tekrar yazmadık.' : 'Stüdyo ' + (mail ? 'e-posta' : 'telefon') + ' ile ödeme ve yer bilgisini iletecek.';
+      f.parentNode.innerHTML = '<div class="mnote hi" role="status"><p><b>Kaydın alındı.</b> ' + esc(PEVD[id]) + '</p></div>';
+    }
+    document.addEventListener('click', function (e) { var b = e.target.closest('[data-pev]'); if (b && $$('pubshell').contains(b)) pevForm(+b.getAttribute('data-pev')); });
+    document.addEventListener('submit', function (e) { var f = e.target.closest && e.target.closest('[data-pevf]'); if (f) { e.preventDefault(); pevSend(f); } });
     function basvuru() {
       var c = cfg(); $$('pf-form').hidden = !c.form || done; $$('pf-done').hidden = !done; $$('pf-closed').hidden = c.form;
       $$('pf-closed-p').textContent = 'Bize ' + $$('ay-tel').value.trim() + ' numarasından ya da ' + $$('ay-posta').value.trim() + ' adresinden ulaşabilirsin.';
@@ -3642,6 +4627,18 @@
       return { label: dd(pdt(CX.d1)) + ' - ' + dd(pdt(CX.d2)), weeks: weeks, pk: pk, cls: cls };
     }
     function curD() { return cur === 'x' ? customData() : D[cur]; }
+    function evRev(len) {
+      var end = cur === 'x' ? pdt(CX.d2) : TODAYD, days = cur === 'x' ? cxDays() : cur, a = new Date(end); a.setDate(a.getDate() - days + 1);
+      var o = { sales: 0, coll: 0, by: {}, wk: [], n: 0 }, i; for (i = 0; i < len; i++) o.wk.push(0);
+      (SHARED.finEvRows ? SHARED.finEvRows() : []).forEach(function (r) {
+        if (r.d < a || r.d > end) return;
+        if (r.k === 't') { o.coll += r.a; return; }
+        o.sales += r.a; o.n++; o.by[r.ev] = (o.by[r.ev] || 0) + r.a;
+        var m = new Date(r.d); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); var off = Math.round((new Date(2026, 10, 2) - m) / 6048e5), ix = len - 1 - off;
+        if (ix >= 0 && ix < len) o.wk[ix] += r.a;
+      });
+      return o;
+    }
     SHARED.rpPeriod = function () { return cur === 'x' ? { label: customData().label, days: cxDays() } : { label: D[cur].label, days: cur }; };
     function weekLabels(n) {
       var out = [], last = new Date(2026, 10, 2);
@@ -3667,27 +4664,28 @@
     function render() {
       if (cur === 'x' && cxErr()) { $$('rp-dh').textContent = cxErr(); $$('rp-dh').className = 'status dirty'; return; }
       $$('rp-dh').textContent = cxDays() + ' gün'; $$('rp-dh').className = 'status';
-      var d = curD(), rev = d.weeks.reduce(function (a, b) { return a + b; }, 0);
+      var d0 = curD(), EV = evRev(d0.weeks.length), d = Object.assign({}, d0, { weeks: d0.weeks.map(function (v, i) { return v + EV.wk[i]; }) }), rev = d.weeks.reduce(function (a, b) { return a + b; }, 0);
       var names = Object.keys(d.pk), cnt = names.reduce(function (a, k) { return a + d.pk[k]; }, 0);
       var pkRev = names.reduce(function (a, k) { return a + d.pk[k] * PRICE[k]; }, 0);
       var ses = d.cls.reduce(function (a, c) { return a + c[1]; }, 0);
       var occ = Math.round(d.cls.reduce(function (a, c) { return a + c[1] * c[2]; }, 0) / ses);
       var att = Math.round(d.cls.reduce(function (a, c) { return a + c[1] * c[3]; }, 0) / ses);
       function k(l, v, s) { return '<div class="kpi card"><span class="l">' + l + '</span><b class="tnum">' + v + '</b><span class="sub">' + s + '</span></div>'; }
-      $$('rp-kpi').innerHTML = k('Ciro', money(rev), d.label + ', brüt') + k('Satılan paket', String(cnt), 'adet') + k('Ortalama doluluk', '%' + occ, ses + ' seans') + k('Gelen oranı', '%' + att, 'Yoklaması kapanan seanslar');
+      $$('rp-kpi').innerHTML = k('Ciro', money(rev), d.label + ', brüt' + (EV.sales ? ' · etkinlik ' + money(EV.sales) : '')) + k('Satılan paket', String(cnt), 'adet') + k('Ortalama doluluk', '%' + occ, ses + ' seans') + k('Gelen oranı', '%' + att, 'Yoklaması kapanan seanslar');
       $$('rp-sub').textContent = d.label + ' için satış, doluluk ve yoklama özeti.';
       $$('rp-chart').innerHTML = chart(d.weeks);
-      $$('rp-pk-sub').textContent = cnt + ' paket, ' + money(pkRev);
-      var top = Math.max.apply(null, names.map(function (k) { return d.pk[k] * PRICE[k]; }));
+      $$('rp-pk-sub').textContent = cnt + ' paket, ' + money(pkRev) + (EV.sales ? ' · etkinlik ' + money(EV.sales) : '');
+      var top = Math.max.apply(null, names.map(function (k) { return d.pk[k] * PRICE[k]; }).concat([EV.sales]));
       $$('rp-pk').innerHTML = names.map(function (k) {
         var r = d.pk[k] * PRICE[k];
         return '<div><div class="rp-bar-h"><b>' + k + '</b><span>' + d.pk[k] + ' adet · ' + money(r) + '</span></div><div class="rp-bar-t" role="img" aria-label="' + k + ' ' + money(r) + '"><i style="width:' + Math.round(r / top * 100) + '%"></i></div></div>';
-      }).join('');
-      renderTab(d, rev, pkRev);
+      }).join('') + (EV.sales ? '<div><div class="rp-bar-h"><b>Etkinlikler</b><span>' + EV.n + ' kayıt · ' + money(EV.sales) + '</span></div><div class="rp-bar-t" role="img" aria-label="Etkinlikler ' + money(EV.sales) + '"><i style="width:' + Math.round(EV.sales / top * 100) + '%"></i></div></div>' : '');
+      renderTab(d, rev, pkRev, EV);
       $$('rp-body').innerHTML = d.cls.slice().sort(function (a, b) { return b[2] - a[2]; }).map(function (c) {
         return '<tr><td>' + c[0] + '</td><td class="r tnum">' + c[1] + '</td><td><span class="minibar tnum"><span class="bar"><i style="width:' + c[2] + '%"></i></span>%' + c[2] + '</span></td><td class="r tnum">%' + c[3] + '</td></tr>';
       }).join('');
     }
+    window.addEventListener('hashchange', function () { if (location.hash === '#raporlar') render(); });
     $$('rp-range').addEventListener('click', function (e) {
       var b = e.target.closest('button[data-r]'); if (!b) return; var v = b.getAttribute('data-r'); cur = v === 'x' ? 'x' : +v; $$('rp-custom').hidden = cur !== 'x';
       $$('rp-range').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); render();
@@ -3698,21 +4696,23 @@
     function showTab() { $$('rp-tabs').querySelectorAll('[data-rt]').forEach(function (x) { x.setAttribute('aria-selected', String(x.getAttribute('data-rt') === RT)); }); ['ozet', 'tahsilat', 'egitmen', 'islem'].forEach(function (k) { $$('rp-p-' + k).hidden = k !== RT; }); $$('rp-range').parentNode.style.visibility = RT === 'islem' ? 'hidden' : ''; if (RT === 'islem') jobsRender(); }
     $$('rt-by').addEventListener('click', function (e) { var b = e.target.closest('[data-b]'); if (!b) return; BY = b.getAttribute('data-b'); $$('rt-by').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); render(); });
     var EG = [['Elif Kara', 17, 7250, 5450], ['Mert Aydın', 14, 4200, 4200], ['Ceren Bulut', 9, 2700, 1350], ['Kaan Sezer', 12, 3600, 3600]];
-    function renderTab(d, rev, pkRev) {
+    function renderTab(d, rev, pkRev, EV) {
+      if (SHARED.hkReport) EG = SHARED.hkReport();
+      EV = EV || { sales: 0, coll: 0, n: 0, by: {} };
       var stu = SHARED.stu(), f = (cur === 'x' ? cxDays() : cur) / 30, debtors = stu.filter(function (x) { return x.debt > 0; }).sort(function (a, b) { return b.debt - a.debt; });
-      var debt = debtors.reduce(function (a, x) { return a + x.debt; }, 0), cr = stu.reduce(function (a, x) { return a + (x.cr || 0); }, 0), col = Math.round(rev * 0.86);
+      var debt = debtors.reduce(function (a, x) { return a + x.debt; }, 0), cr = stu.reduce(function (a, x) { return a + (x.cr || 0); }, 0), col = Math.round((rev - EV.sales) * 0.86) + EV.coll;
       function k(l, v, s2, c) { return '<div class="kpi card"><span class="l">' + l + '</span><b class="tnum">' + v + '</b><span class="sub">' + s2 + '</span></div>'; }
       $$('rt-kpi').innerHTML = k('Tahsil edilen', money(col), d.label) + k('Açık borç', money(debt), debtors.length + ' üye') + k('Alacak', money(cr), 'İade veya mahsup bekliyor') + k('Tahsilat oranı', '%' + Math.round(col / (col + debt) * 100), 'Tahsil / (tahsil + borç)');
       var h, rows;
       if (BY === 'uye') { $$('rt-sub').textContent = 'Açık borcu olan üyeler, en yüksekten.'; h = '<tr><th>Üye</th><th>Hak</th><th>Son ödeme</th><th class="r">Açık borç</th></tr>'; rows = debtors.length ? debtors.map(function (x) { return '<tr><td>' + x.n + '</td><td class="muted">' + (x.pkg || '-') + '</td><td class="tnum muted">' + (x.pay && x.pay[0] ? x.pay[0].d : '-') + '</td><td class="r tnum">' + money(x.debt) + '</td></tr>'; }).join('') : '<tr><td colspan="4" class="muted">Açık borcu olan üye yok.</td></tr>'; }
       else if (BY === 'egt') { $$('rt-sub').textContent = 'Seans katılımından doğan ciro, eğitmene göre.'; h = '<tr><th>Eğitmen</th><th class="r">Seans</th><th class="r">Katılım</th><th class="r">Ciro payı</th></tr>'; rows = EG.map(function (e, i) { return '<tr><td>' + e[0] + '</td><td class="r tnum">' + Math.round(e[1] * f) + '</td><td class="r tnum">' + Math.round(e[1] * f * (9 - i)) + '</td><td class="r tnum">' + money(Math.round(rev * [0.34, 0.28, 0.2, 0.18][i])) + '</td></tr>'; }).join(''); }
-      else { $$('rt-sub').textContent = 'Satılan paketler ve brüt tutar.'; h = '<tr><th>Paket</th><th class="r">Adet</th><th class="r">Brüt tutar</th></tr>'; rows = Object.keys(d.pk).map(function (n) { return '<tr><td>' + n + '</td><td class="r tnum">' + d.pk[n] + '</td><td class="r tnum">' + money(d.pk[n] * PRICE[n]) + '</td></tr>'; }).join(''); }
+      else { $$('rt-sub').textContent = 'Satılan paketler ve brüt tutar.'; h = '<tr><th>Paket</th><th class="r">Adet</th><th class="r">Brüt tutar</th></tr>'; rows = Object.keys(d.pk).map(function (n) { return '<tr><td>' + n + '</td><td class="r tnum">' + d.pk[n] + '</td><td class="r tnum">' + money(d.pk[n] * PRICE[n]) + '</td></tr>'; }).join('') + (EV.sales ? '<tr><td>Etkinlikler</td><td class="r tnum">' + EV.n + '</td><td class="r tnum">' + money(EV.sales) + '</td></tr>' : ''); }
       $$('rt-h').innerHTML = h; $$('rt-body').innerHTML = rows;
       var hk = EG.reduce(function (a, e) { return a + e[2]; }, 0), pd = EG.reduce(function (a, e) { return a + e[3]; }, 0);
       $$('re-kpi').innerHTML = k('Toplam hakediş', money(hk), '4 eğitmen') + k('Ödenen', money(pd), 'Ödeme kayıtları') + k('Kalan', money(hk - pd), 'Ödeme bekliyor') + k('Ders başı ortalama', money(Math.round(hk / EG.reduce(function (a, e) { return a + e[1]; }, 0))), 'Kapanan seans');
       $$('re-body').innerHTML = EG.map(function (e) { return '<tr><td>' + e[0] + '</td><td class="r tnum">' + e[1] + '</td><td class="r tnum">' + money(e[2]) + '</td><td class="r tnum">' + money(e[3]) + '</td><td class="r tnum">' + (e[2] - e[3] ? money(e[2] - e[3]) : '-') + '</td></tr>'; }).join('');
-      var fn = [['Yeni aday', 24], ['Deneme dersi', 11], ['Üye oldu', 6]], src = [['Instagram', 9], ['Tavsiye', 7], ['Web formu', 5], ['Yoldan geçen', 3]];
-      $$('re-crm').innerHTML = '<div class="rp-bars">' + fn.map(function (x) { return '<div><div class="rp-bar-h"><b>' + x[0] + '</b><span>' + x[1] + ' kişi</span></div><div class="rp-bar-t" role="img" aria-label="' + x[0] + ' ' + x[1] + '"><i style="width:' + Math.round(x[1] / 24 * 100) + '%"></i></div></div>'; }).join('') + '</div><p class="status" style="margin:12px 0 0">Dönüşüm %25. Kaynaklar: ' + src.map(function (x) { return x[0] + ' ' + x[1]; }).join(', ') + '.</p>';
+      var CS = SHARED.crmStats ? SHARED.crmStats() : null, fn = CS ? CS.fn : [['Yeni aday', 24], ['Deneme dersi', 11], ['Üye oldu', 6]], src = CS ? CS.src : [['Instagram', 9], ['Tavsiye', 7], ['Web formu', 5], ['Yoldan geçen', 3]], top0 = Math.max(1, fn[0][1]);
+      $$('re-crm').innerHTML = '<div class="rp-bars">' + fn.map(function (x) { return '<div><div class="rp-bar-h"><b>' + x[0] + '</b><span>' + x[1] + ' kişi</span></div><div class="rp-bar-t" role="img" aria-label="' + x[0] + ' ' + x[1] + '"><i style="width:' + Math.round(x[1] / top0 * 100) + '%"></i></div></div>'; }).join('') + '</div><p class="status" style="margin:12px 0 0">Dönüşüm %' + Math.round(fn[2][1] / top0 * 100) + '. Kaynaklar: ' + src.map(function (x) { return x[0] + ' ' + x[1]; }).join(', ') + '.</p>';
     }
     /* Dışa aktarma işleri (report_export_start / report_file_get) */
     var JOBS = [], JID = 0, IMPS = [], io = null, ioOp = null;
@@ -3748,11 +4748,11 @@
     /* Dışa aktar */
     $$('rp-exp').addEventListener('click', function () {
       if (cur === 'x' && cxErr()) { toast(cxErr()); return; }
-      var P = SHARED.rpPeriod(), def = RT === 'tahsilat' ? 'tahsilat' : RT === 'egitmen' ? 'hakedis' : 'ozet', long = P.days > 180;
+      var P = SHARED.rpPeriod(), pay = !SHARED.planHas || SHARED.planHas('payroll'), def = RT === 'tahsilat' ? 'tahsilat' : RT === 'egitmen' && pay ? 'hakedis' : 'ozet', long = P.days > 180;
       ioOpen({ t: 'Raporu dışa aktar', sub: P.label + ' · CSV', ok: 'Dışa aktarmayı başlat',
-        body: '<div class="field"><label class="label" for="ex-r">Rapor</label><select class="select" id="ex-r">' + Object.keys(REPS).map(function (k) { return '<option value="' + k + '"' + (k === def ? ' selected' : '') + '>' + REPS[k] + '</option>'; }).join('') + '</select></div><div id="ex-eff"></div>',
+        body: '<div class="field"><label class="label" for="ex-r">Rapor</label><select class="select" id="ex-r">' + Object.keys(REPS).filter(function (k) { return pay || k !== 'hakedis'; }).map(function (k) { return '<option value="' + k + '"' + (k === def ? ' selected' : '') + '>' + REPS[k] + '</option>'; }).join('') + '</select></div><div id="ex-eff"></div>',
         chk: function () { var k = $$('ex-r').value, pii = k === 'uye'; $$('ex-eff').innerHTML = '<ul class="aff"><li><span class="row-l"><span>Dönem</span><b class="tnum">' + P.days + ' gün</b></span><span class="ch">' + P.label + '</span></li><li><span class="row-l"><span>Dosya</span><b class="tnum">CSV</b></span><span class="ch">UTF-8, noktalı virgül ayraçlı, Excel\'de açılır.</span></li><li><span class="row-l"><span>Hazırlık</span><b class="tnum">' + (long ? 'Uzun sürebilir' : 'Birkaç saniye') + '</b></span><span class="ch">Dosyalar sekmesinden izlersin, sayfadan ayrılabilirsin.</span></li></ul>' + (pii ? '<p class="note" role="note"><i data-i="lock"></i><span>Bu dosya üyelerin adı ve borç bilgisini içerir. 24 saat sonra silinir, güvenli sakla.</span></p>' : ''); swap($$('ex-eff')); $$('io-ok').disabled = false; },
-        onOk: function () { var k = $$('ex-r').value; jobStart({ n: REPS[k], r: P.label, pii: k === 'uye', rows: k === 'uye' ? SHARED.stu().filter(function (x) { return x.debt > 0; }).length : 6 + (P.days > 90 ? 6 : 0), fail: long }); ioClose(); toast('Dışa aktarma başlatıldı'); } });
+        onOk: function () { var k = $$('ex-r').value; if (SHARED.audit) SHARED.audit('Raporlar', 'Rapor dışa aktarma başlatıldı', REPS[k], 'ok', P.label + (k === 'uye' ? ' · kişisel veri içerir' : '')); jobStart({ n: REPS[k], r: P.label, pii: k === 'uye', rows: k === 'uye' ? SHARED.stu().filter(function (x) { return x.debt > 0; }).length : 6 + (P.days > 90 ? 6 : 0), fail: long }); ioClose(); toast('Dışa aktarma başlatıldı'); } });
     });
     /* İçe aktar sihirbazı (import_upload_prepare / preview / apply / rows_list) */
     var SAMPLE = 'Ad Soyad;E-posta;Telefon\nBurcu Yalçın;burcu.yalcin@ornek.test;0532 111 22 33\nSelin Aksoy;selin.aksoy@ornek.test;0532 000 00 02\nTolga Eren;tolga.eren@ornek.test;\nDeniz Kaya;deniz.kaya@@ornek.test;0533 444 55 66\nÖykü Tan;oyku.tan@ornek.test;12\nTolga Eren;tolga.eren@ornek.test;0535 222 33 44\nMelis Arda;melis.arda@ornek.test;0536 333 44 55\n;;0537 000 11 22\nCan Polat;can.polat@ornek.test;0538 555 66 77\nEce Sönmez;ece.sonmez@ornek.test;0539 666 77 88\nBarış Akın;baris.akin;0530 777 88 99\nNil Duman;nil.duman@ornek.test;0531 888 99 00';
@@ -3763,13 +4763,13 @@
       var ci = hd.map(function (x) { return /e-?posta|mail/.test(x) ? 'm' : /telefon|gsm/.test(x) ? 't' : /ad/.test(x) ? 'n' : ''; });
       if (ci.indexOf('m') < 0) return { e: 'E-posta sütunu bulunamadı. Başlık satırında "E-posta" olmalı.' };
       if (lines.length - 1 > 500) return { e: 'En fazla 500 satır içe aktarılır. Dosyada ' + (lines.length - 1) + ' satır var.' };
-      var existing = {}; SHARED.stu().forEach(function (x) { if (x.mail) existing[x.mail.toLowerCase()] = 1; }); var seen = {}, room = 100 - SHARED.stu().filter(function (x) { return x.on; }).length, rows = [];
+      var existing = {}; SHARED.stu().forEach(function (x) { if (x.mail) existing[x.mail.toLowerCase()] = 1; }); var seen = {}, room = SHARED.memLimit() - SHARED.memActive(), rows = [];
       lines.slice(1).forEach(function (l, i) {
         var c = l.split(sep), r = { i: i + 2, n: '', m: '', t: '', st: 'ok', why: '' }; ci.forEach(function (k, j) { if (k && c[j] !== undefined) r[k] = c[j].trim(); });
         var ml = r.m.toLowerCase();
         if (!r.m) { r.st = 'err'; r.why = 'E-posta boş.'; } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.m)) { r.st = 'err'; r.why = 'E-posta geçerli değil.'; }
         else if (existing[ml] || IMPMAIL[ml]) { r.st = 'dup'; r.why = 'Bu e-posta ile üye ya da davet var.'; } else if (seen[ml]) { r.st = 'dup'; r.why = 'Dosyada ' + seen[ml] + '. satırla aynı.'; }
-        else if (room <= 0) { r.st = 'lim'; r.why = 'Aktif üye limiti (100) doldu.'; } else { seen[ml] = r.i; room--; if (r.t && !/^[+0-9 ()-]{10,}$/.test(r.t)) { r.st = 'warn'; r.t = ''; r.why = 'Telefon geçersiz, boş aktarılır.'; } }
+        else if (room <= 0) { r.st = 'lim'; r.why = 'Aktif üye limiti (' + SHARED.memLimit() + ') doldu.'; } else { seen[ml] = r.i; room--; if (r.t && !/^[+0-9 ()-]{10,}$/.test(r.t)) { r.st = 'warn'; r.t = ''; r.why = 'Telefon geçersiz, boş aktarılır.'; } }
         rows.push(r);
       });
       return { rows: rows, file: name };
@@ -3799,10 +4799,11 @@
       $$('io-ok').disabled = true; $$('io-t').textContent = 'İçe aktarılıyor'; $$('io-sub').textContent = 'Adım 3 / 3'; $$('io-cancel').hidden = true; var p = 0;
       $$('io-b').innerHTML = '<p class="muted" style="margin-top:0">Satırlar işleniyor. Bu pencereyi kapatsan da iş sürer.</p><div class="bar"><i id="im-b" style="width:0"></i></div><p class="status tnum" id="im-p" style="margin-top:8px">%0</p>';
       (function tick() { p = Math.min(100, p + 25); $$('im-b').style.width = p + '%'; $$('im-p').textContent = '%' + p; if (p < 100) { setTimeout(tick, 300); return; }
-        R.rows.forEach(function (r) { if (r.st === 'ok' || r.st === 'warn') IMPMAIL[r.m.toLowerCase()] = 1; });
+        R.rows.forEach(function (r) { if (r.st === 'ok' || r.st === 'warn') { IMPMAIL[r.m.toLowerCase()] = 1; if (SHARED.memberAdd) SHARED.memberAdd({ n: r.n, mail: r.m, tel: r.t }); } });
+        if (SHARED.audit) SHARED.audit('Üyeler', 'Üyeler içe aktarıldı', R.file, 'ok', ok + ' aktarıldı, ' + skip + ' atlandı');
         var rec = { file: R.file, at: '4 Kas 14:20', ok: ok, skip: skip, rows: R.rows }; IMPS.unshift(rec); jobsRender(); if (SHARED.hist) { /* Ayarlar geçmişine yazılmaz: denetim ekranına kalır */ }
         $$('io-t').textContent = 'İçe aktarma tamamlandı'; $$('io-sub').textContent = R.file; $$('io-cancel').hidden = false; $$('io-cancel').textContent = 'Kapat'; $$('io-ok').hidden = false; $$('io-ok').textContent = 'Satırları gör'; $$('io-ok').disabled = false;
-        $$('io-b').innerHTML = '<ul class="aff"><li><span class="row-l"><span>Aktarılan</span><b class="tnum">' + ok + '</b></span><span class="ch">Davet e-postası gönderildi. Kişiler hesabını kendisi tamamlar.</span></li><li><span class="row-l"><span>Atlanan</span><b class="tnum">' + skip + '</b></span><span class="ch">' + (skip ? 'Hatalı, tekrar ya da limit nedeniyle.' : 'Yok.') + '</span></li></ul>' + (skip ? '<button type="button" class="btn outline sm" id="im-dl" style="margin-top:12px">Atlanan satırları indir</button>' : '');
+        $$('io-b').innerHTML = '<ul class="aff"><li><span class="row-l"><span>Aktarılan</span><b class="tnum">' + ok + '</b></span><span class="ch">Davet e-postası gönderildi. Kişiler hesabını kendisi tamamlar.</span></li><li><span class="row-l"><span>Atlanan</span><b class="tnum">' + skip + '</b></span><span class="ch">' + (skip ? 'Hatalı, tekrar ya da limit nedeniyle.' : 'Yok.') + '</span></li><li><span class="row-l"><span>Paket ve rezervasyon</span><b class="tnum">Yok</b></span><span class="ch">Aktarılan üyelerin paketi ve rezervasyonu olmaz. Satışı Üyeler sayfasından yaparsın.</span></li></ul>' + (skip ? '<button type="button" class="btn outline sm" id="im-dl" style="margin-top:12px">Atlanan satırları indir</button>' : '');
         if ($$('im-dl')) $$('im-dl').onclick = function () { toast('Atlanan ' + skip + ' satır CSV olarak indirilecek'); }; io.onOk = function () { impRows(rec); };
       })();
     }
@@ -3818,7 +4819,8 @@
   /* ---------- Giriş ve hesap (S01): kurgusal hesaplar, gerçek kimlik doğrulama yok ---------- */
   (function () {
     var $$ = function (id) { return document.getElementById(id); };
-    var ACC = { 'ayse@ornek.test': { pw: 'Parola123!', role: 'admin', n: 'Ayşe Yılmaz', ver: true, mfa: false }, 'elif.kara@ornek.test': { pw: 'Parola123!', role: 'egt', n: 'Elif Kara', ver: true, mfa: false }, 'selin.aksoy@ornek.test': { pw: 'Parola123!', role: 'uye', n: 'Selin Aksoy', ver: true, mfa: false }, 'yeni@ornek.test': { pw: 'Parola123!', role: 'admin', n: 'Yeni Kullanıcı', ver: false, mfa: false } };
+    var ACC = { 'ayse@ornek.test': { pw: 'Parola123!', role: 'admin', n: 'Ayşe Yılmaz', ver: true, mfa: false }, 'elif.kara@ornek.test': { pw: 'Parola123!', role: 'egt', n: 'Elif Kara', ver: true, mfa: false }, 'selin.aksoy@ornek.test': { pw: 'Parola123!', role: 'uye', n: 'Selin Aksoy', ver: true, mfa: false }, 'yeni@ornek.test': { pw: 'Parola123!', role: 'admin', n: 'Yeni Kullanıcı', ver: false, mfa: false }, 'cok@ornek.test': { pw: 'Parola123!', role: 'admin', n: 'Murat Yıldız', ver: true, mfa: false, orgs: [{ n: 'Ritim Dans Stüdyosu', r: 'Yönetici', role: 'admin', ctr: ['Merkez şube', 'Kadıköy şube'] }, { n: 'Kadıköy Salsa Evi', r: 'Eğitmen', role: 'egt', ctr: ['Merkez'] }, { n: 'Boğaz Tango Kulübü', r: 'Yönetici', role: 'admin', ctr: ['Merkez'], hold: 'Abonelik ödemesi bekliyor, stüdyo yöneticisi çözene kadar açılmaz.' }] }, 'erisim@ornek.test': { pw: 'Parola123!', role: 'admin', n: 'Gizem Aras', ver: true, mfa: false, orgs: [] } };
+    (SHARED.renamers = SHARED.renamers || []).push(function (o, n) { Object.keys(ACC).forEach(function (k) { if (ACC[k].n === o) ACC[k].n = n; }); });
     var CUR = 'ayse@ornek.test', FAIL = {}, MFAF = 0, PEND = null, VMAIL = '', RESET = null, RC = [], RCUSED = {}, CLK = 31, flash = '';
     var SEC = [['Giriş', 'Chrome, Windows', '4 Kas 08:12'], ['Parola değişti', 'Chrome, Windows', '4 Ağu 10:40'], ['Giriş', 'Safari, iPhone', '4 Kas 12:20'], ['Oturum açıldı, yeni cihaz', 'Firefox, macOS', '23 Eki 09:05']];
     function secAdd(t, dev) { SEC.unshift([t, dev || 'Chrome, Windows', '4 Kas 14:' + String(20 + CLK++ % 40).padStart(2, '0')]); secRender(); }
@@ -3828,8 +4830,60 @@
     function rules(inp, ul) { var v = $$(inp).value, ok = { len: v.length >= 10, let: /[A-Za-z]/.test(v) && /\d/.test(v) }; $$(ul).querySelectorAll('li').forEach(function (li) { li.setAttribute('data-ok', ok[li.getAttribute('data-r')] ? '1' : '0'); }); return ok.len && ok.let; }
     function msg(id, t) { var e = $$(id); e.textContent = t || ''; e.hidden = !t; }
     function go(h) { location.hash = '#' + h; }
+    var KS = 1, KD = {};
+    function ksShow() {
+      var T = [['Stüdyonu tanıt', 'Üyelerin ve ziyaretçilerin göreceği bilgiler. Sonra Ayarlar\'dan değiştirebilirsin.'], ['İlk salon ve ders', 'Programı kurmak için bir salon ve bir ders türü yeter.'], ['Hazırsın', 'Özeti kontrol et, panele geç.']];
+      document.querySelectorAll('[data-ks]').forEach(function (d) { d.hidden = +d.getAttribute('data-ks') !== KS; });
+      $$('ax-kp').textContent = 'Adım ' + KS + ' / 3'; $$('ax-kh').textContent = T[KS - 1][0]; $$('ax-kl').textContent = T[KS - 1][1]; $$('ax-kb').style.width = Math.round(KS / 3 * 100) + '%';
+      $$('ax-kback').hidden = KS === 1; $$('ax-kgo').textContent = KS === 3 ? 'Panele geç' : 'Devam'; $$('ax-kskip').hidden = KS === 3;
+      if (KS === 3) $$('ax-ks').innerHTML = [['Stüdyo', KD.n || 'Adlandırılmadı', KD.c || '-'], ['Salon', KD.r || 'Salon A', 'Kapasite ' + (KD.k || 16)], ['Ders türü', KD.i || 'Sonra eklenir', 'Programda ilk seansı sen eklersin.']].map(function (x) { return '<li><span class="row-l"><span>' + x[0] + '</span><b>' + x[1].replace(/</g, '&lt;') + '</b></span><span class="ch">' + x[2].replace(/</g, '&lt;') + '</span></li>'; }).join('');
+    }
+    function ksEnter(skip) {
+      var a = ACC[CUR]; if (a) a.setup = false;
+      if (KD.n) { $$('ay-ad').value = KD.n; var n = document.querySelector('.studio-txt b'); if (n) n.textContent = KD.n; }
+      if (KD.c) { $$('ay-sube').value = KD.c; var sm = document.querySelector('.studio-txt small'); if (sm) sm.textContent = KD.c; }
+      if (KD.t) $$('ay-tel').value = KD.t;
+      if (SHARED.setupAdd) SHARED.setupAdd(KD.n || (a ? a.n + ' stüdyosu' : 'Adsız stüdyo'), CUR, KD.c);
+      if (SHARED.audit) SHARED.audit('Ayarlar', skip ? 'Kurulum sihirbazı atlandı' : 'Kurulum sihirbazı tamamlandı', KD.n || 'Stüdyo', 'ok', skip ? 'Varsayılan bilgiler' : 'Stüdyo, salon, ders türü', '', a ? a.n : 'Yönetici');
+      toast(skip ? 'Kurulumu Ayarlar\'dan tamamlayabilirsin' : 'Kurulum tamamlandı'); SHARED.roleTo('admin');
+    }
+    $$('ax-kf').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (KS === 1) { var n = $$('ax-kn').value.trim(); msg('ax-kn-h', n.length < 2 ? 'Stüdyonun adını yaz.' : ''); if (n.length < 2) return; KD.n = n; KD.c = $$('ax-kc').value.trim(); KD.t = $$('ax-kt').value.trim(); KS = 2; ksShow(); return; }
+      if (KS === 2) { var r = $$('ax-kr').value.trim(), k = +$$('ax-kk').value.replace(/\D/g, ''); msg('ax-kr-h', r ? '' : 'Salon adını yaz.'); msg('ax-kk-h', k >= 1 && k <= 50 ? '' : '1 ile 50 arasında bir sayı yaz.'); if (!r || !(k >= 1 && k <= 50)) return; KD.r = r; KD.k = k; KD.i = $$('ax-ki').value; KS = 3; ksShow(); return; }
+      ksEnter(false);
+    });
+    $$('ax-kback').addEventListener('click', function () { KS = Math.max(1, KS - 1); ksShow(); });
+    $$('ax-kskip').addEventListener('click', function () { ksEnter(true); });
+    /* Stüdyo ve merkez seçimi: birden fazla organizasyonda üyelik, hiç erişim yok durumu */
+    var alO = null;
+    function alShow() {
+      var a = ACC[CUR], L = a.orgs || []; alO = null;
+      $$('ax-al-1').hidden = !L.length; $$('ax-al-2').hidden = true; $$('ax-al-0').hidden = !!L.length; $$('ax-al-go').disabled = true; msg('ax-al-h', '');
+      $$('ax-al-l').innerHTML = '<legend class="label">Stüdyo</legend>' + L.map(function (o, i) { return '<label class="opt' + (o.hold ? ' ap-off' : '') + '"><input type="radio" name="ax-al" value="' + i + '"' + (o.hold ? ' disabled' : '') + '><span><b>' + o.n + '</b><small>' + (o.hold ? o.hold : o.r + (o.ctr.length > 1 ? ', ' + o.ctr.length + ' merkez' : '')) + '</small></span></label>'; }).join('');
+      go('a-alan');
+    }
+    function alEnter(o, c) {
+      var a = ACC[CUR]; var n = document.querySelector('.studio-txt b'); if (n) n.textContent = o.n; var sm = document.querySelector('.studio-txt small'); if (sm) sm.textContent = c;
+      if (SHARED.audit) SHARED.audit('Hesap', 'Stüdyo seçildi', o.n + ' · ' + c, 'ok', o.r, '', a.n);
+      toast(o.n + ', ' + c); SHARED.roleTo(o.role);
+    }
+    $$('ax-al-l').addEventListener('change', function () { $$('ax-al-go').disabled = !$$('ax-al-l').querySelector('input:checked'); });
+    $$('ax-alf').addEventListener('submit', function (e) {
+      e.preventDefault(); var i = $$('ax-al-l').querySelector('input:checked'); if (!i) { msg('ax-al-h', 'Bir stüdyo seç.'); return; }
+      alO = ACC[CUR].orgs[+i.value];
+      if (alO.ctr.length === 1) { alEnter(alO, alO.ctr[0]); return; }
+      $$('ax-al-1').hidden = true; $$('ax-al-2').hidden = false; $$('ax-al-t2').textContent = alO.n + ': merkez seç'; $$('ax-al-go2').disabled = true;
+      $$('ax-al-c').innerHTML = '<legend class="label">Merkez</legend>' + alO.ctr.map(function (c, k) { return '<label class="opt"><input type="radio" name="ax-ac" value="' + k + '"><span><b>' + c + '</b></span></label>'; }).join('');
+    });
+    $$('ax-al-c').addEventListener('change', function () { $$('ax-al-go2').disabled = false; });
+    $$('ax-alf2').addEventListener('submit', function (e) { e.preventDefault(); var i = $$('ax-al-c').querySelector('input:checked'); if (i) alEnter(alO, alO.ctr[+i.value]); });
+    $$('ax-al-back').addEventListener('click', function () { $$('ax-al-1').hidden = false; $$('ax-al-2').hidden = true; });
+    $$('ax-al-ask').addEventListener('click', function () { toast('Stüdyoya haber verildi'); });
     function done(email) {
       var a = ACC[email]; CUR = email; FAIL[email] = 0; MFAF = 0; PEND = null; secAdd('Giriş', 'Chrome, Windows'); $$('ax-lp').value = '';
+      if (a.setup) { KS = 1; go('a-kurulum'); toast('Hesabın hazır, stüdyonu kuralım'); return; }
+      if (a.orgs && a.orgs.length !== 1) { alShow(); return; }
       toast('Hoş geldin, ' + a.n.split(' ')[0]); SHARED.roleTo(a.role);
     }
     /* Giriş */
@@ -3849,7 +4903,7 @@
       e.preventDefault(); var n = $$('ax-sn').value.trim(), em = $$('ax-se').value.trim().toLowerCase(), bad = false;
       msg('ax-sn-h', n.indexOf(' ') < 1 ? 'Adını ve soyadını yaz.' : ''); msg('ax-se-h', mailOk(em) ? '' : 'Geçerli bir e-posta yaz.'); msg('ax-sc-h', $$('ax-sc').checked ? '' : 'Devam etmek için onay gerekli.');
       if (n.indexOf(' ') < 1 || !mailOk(em) || !$$('ax-sc').checked || !rules('ax-sp', 'ax-sr')) { if (!rules('ax-sp', 'ax-sr')) $$('ax-sp').focus(); return; }
-      if (!ACC[em]) ACC[em] = { pw: $$('ax-sp').value, role: 'admin', n: n, ver: false, mfa: false };
+      if (!ACC[em]) ACC[em] = { pw: $$('ax-sp').value, role: 'admin', n: n, ver: false, mfa: false, setup: true };
       VMAIL = em; $$('ax-sp').value = ''; go('a-dogrula');
     });
     /* E-posta doğrulama (hesap var olsa da olmasa da aynı sonuç) */
@@ -3894,6 +4948,7 @@
       document.querySelectorAll('#authshell .view').forEach(function (v) { v.hidden = v.getAttribute('data-view') !== name; });
       if (name === 'a-giris') { msg('ax-lerr', ''); $$('ax-flash').hidden = !flash; $$('ax-flash').textContent = flash; flash = ''; }
       if (name === 'a-dogrula') vState();
+      if (name === 'a-kurulum') { if (!ACC[CUR] || !ACC[CUR].setup) { go('a-giris'); return; } ksShow(); }
       if (name === 'a-parola') { $$('ax-p1').hidden = false; $$('ax-p2').hidden = true; }
       if (name === 'a-mfa') { rcMode = false; $$('ax-mc').value = ''; $$('ax-mc').maxLength = 6; $$('ax-mc-l').textContent = 'Doğrulama kodu'; $$('ax-mrc').textContent = 'Kurtarma kodu kullan'; $$('ax-m-p').textContent = 'Doğrulama uygulamandaki 6 haneli kodu yaz.'; msg('ax-mc-h', ''); if (!PEND) { go('a-giris'); return; } }
       if (name === 'a-yeni-parola' && !RESET) { go('a-parola'); return; }
@@ -3979,7 +5034,8 @@
       return out.sort(function (a, b) { return b.k - a.k; });
     }
     var EXTRA = [], PER = 30, LIM = 12, SHOW = LIM;
-    function auditAdd(mod, act, obj, res, d, op) { var m = 20 + (AID++ % 40); EXTRA.push({ k: NOW + (AID % 7), at: '4 Kas 14:' + m, by: 'Ayşe Y.', mod: mod, act: act, obj: obj, res: res, d: d || '', op: op || '', id: 'AU-' + AID }); }
+    function auditAdd(mod, act, obj, res, d, op, by0) { var m = 20 + (AID++ % 40); EXTRA.push({ k: NOW + (AID % 7), at: '4 Kas 14:' + m, by: by0 || 'Ayşe Y.', mod: mod, act: act, obj: obj, res: res, d: d || '', op: op || '', id: 'AU-' + AID }); }
+    SHARED.audit = auditAdd; SHARED.tl = function (n) { return '₺' + Math.abs(n).toLocaleString('tr-TR'); };
     var RES = { ok: ['ok', 'Başarılı'], fail: ['bad', 'Başarısız'], denied: ['', 'Reddedildi'] };
     var OPS = [
       { id: 'OP-2041', n: 'Seans taşıma: Salsa orta, 6 Kas 18:00 → 19:00', st: 'preview', left: 11 * 60, note: '12 üyeye bildirim gider, çakışma yok.' },
@@ -4064,23 +5120,25 @@
   (function () {
     var $$ = function (id) { return document.getElementById(id); };
     function st(o) { return '<div class="state' + (o.bad ? ' bad' : '') + '" role="' + (o.bad ? 'alert' : 'status') + '"><span class="st-i">' + ic(o.i) + '</span><' + (o.h || 'h2') + '>' + o.t + '</' + (o.h || 'h2') + '><p>' + o.p + '</p>' + (o.code ? '<code>' + o.code + '</code>' : '') + (o.a ? '<div class="st-a">' + o.a + '</div>' : '') + '</div>'; }
-    window.__stateShow = function (kind, name) {
+    window.__stateShow = function (kind, name, actor) {
       document.querySelectorAll('section.view').forEach(function (v) { v.hidden = true; }); $$('sx-body').parentNode.hidden = false;
       var t = titles[name] || name, o;
       if (kind === '404') o = { i: 'search', t: 'Sayfa bulunamadı', p: '#' + name + ' adresinde bir sayfa yok. Bağlantı eski ya da yanlış olabilir.', a: '<a class="btn" href="#genel-bakis">Genel bakışa dön</a><a class="btn outline" href="#yardim">Yardım</a>' };
+      else if (kind === 'plan') o = { i: 'lock', t: t + ' mevcut planında yok', p: SHARED.lockText(actor), a: '<button type="button" class="btn" id="sx-up">Planı yükselt</button><a class="btn outline" href="#genel-bakis">Genel bakışa dön</a>' };
+      else if (actor) o = { i: 'lock', t: 'Bu sayfaya erişimi yok', p: actor + ' kişisinin izinlerinde <b>' + t + '</b> sayfası yok. İzinleri Ayarlar > Ekip > İzin matrisinden değiştirebilirsin.', a: '<a class="btn" href="#genel-bakis">Genel bakışa dön</a>' };
       else o = { i: 'lock', t: 'Bu sayfaya erişimin yok', p: 'Eğitmen rolünde <b>' + t + '</b> sayfası yok. Erişim gerekiyorsa stüdyo yöneticisine yaz.', a: '<a class="btn" href="#egt-bugun">Bugünkü derslerime dön</a><a class="btn outline" href="#yardim">Yardım</a>' };
       $$('sx-body').innerHTML = '<div class="card">' + st(o) + '</div>'; swap($$('sx-body'));
-      document.getElementById('crumb').textContent = kind === '404' ? 'Sayfa bulunamadı' : 'Erişim yok'; document.querySelectorAll('[data-route]').forEach(function (a) { a.removeAttribute('aria-current'); });
+      document.getElementById('crumb').textContent = kind === '404' ? 'Sayfa bulunamadı' : kind === 'plan' ? 'Planında yok' : 'Erişim yok'; var up = $$('sx-up'); if (up) up.onclick = function () { SHARED.lockDlg(actor); }; document.querySelectorAll('[data-route]').forEach(function (a) { a.removeAttribute('aria-current'); });
     };
     var sk = '<div style="padding:20px;display:grid;gap:12px"><div class="sk" style="width:40%"></div><div class="sk"></div><div class="sk" style="width:85%"></div><div class="sk" style="width:60%"></div></div>';
     var CAT = [
-      ['Yükleniyor', 'Liste ya da kart verisi gelirken. Boş görünüm yerine iskelet; 400 ms altında gösterilmez.', sk, '<button type="button" class="btn outline sm" data-sd="load">Yeniden yükle</button>'],
+      ['Yükleniyor', 'Liste ya da kart verisi gelirken. Boş görünüm yerine iskelet; 400 ms altında gösterilmez.', sk, '<button type="button" class="btn outline sm" data-sd="load">Yeniden yükle</button> <button type="button" class="btn outline sm" data-sd="pg-load">Üyeler listesinde dene</button>'],
       ['Boş: henüz kayıt yok', 'İlk kullanım. Ne olduğunu söyler, tek birincil eylem sunar.', st({ i: 'users', h: 'h3', t: 'Henüz üye yok', p: 'İlk üyeni davet et ya da üye listeni CSV ile içe aktar.', a: '<a class="btn sm" href="#uyeler">Üye davet et</a>' }), ''],
       ['Boş: filtre sonucu yok', 'Filtre ya da arama hiçbir şey bulmadığında. Kayıt olmadığını değil, filtrenin dar olduğunu söyler.', st({ i: 'search', h: 'h3', t: 'Bu filtreye uyan kayıt yok', p: 'Filtreleri değiştir ya da temizle.', a: '<button type="button" class="btn outline sm" data-sd="clr">Filtreleri temizle</button>' }), ''],
-      ['Hata: sunucu', 'İşlem başarısız ya da veri yüklenemedi. Ne olduğunu, tekrar denenebilir mi ve işlem kimliğini söyler.', st({ i: 'x', h: 'h3', bad: true, t: 'Liste yüklenemedi', p: 'Sunucuya ulaşılamadı. Girdiğin hiçbir şey kaybolmadı.', code: 'İşlem kimliği OP-7F3A-21', a: '<button type="button" class="btn outline sm" data-sd="retry">Tekrar dene</button>' }), ''],
+      ['Hata: sunucu', 'İşlem başarısız ya da veri yüklenemedi. Ne olduğunu, tekrar denenebilir mi ve işlem kimliğini söyler.', st({ i: 'x', h: 'h3', bad: true, t: 'Liste yüklenemedi', p: 'Sunucuya ulaşılamadı. Girdiğin hiçbir şey kaybolmadı.', code: 'İşlem kimliği OP-7F3A-21', a: '<button type="button" class="btn outline sm" data-sd="retry">Tekrar dene</button>' }), '<button type="button" class="btn outline sm" data-sd="pg-err">Üyeler listesinde dene</button>'],
       ['Çevrimdışı', 'Bağlantı kesilince üst çubukta çıkar. Kaydet düğmeleri kapanmaz, hata verirse yukarıdaki durum anlatır.', st({ i: 'zap', h: 'h3', t: 'Bağlantı yok', p: 'Bağlantı gelince değişiklikler tekrar denenebilir. Gerçek kesintide bu çubuk kendiliğinden açılır.', a: '<button type="button" class="btn outline sm" data-sd="off">Çubuğu göster</button>' }), ''],
-      ['Sürüm çakışması (409)', 'Başkası aynı kaydı kaydetmişse. Sessizce üzerine yazılmaz; iki değer yan yana gösterilir.', st({ i: 'merge', h: 'h3', t: 'Kayıt başka biri tarafından değiştirildi', p: 'Kaydederken sürüm uyuşmadı. Seçimini sen yaparsın.', a: '<button type="button" class="btn outline sm" data-sd="conf">Çakışmayı aç</button>' }), ''],
-      ['Plan limiti', 'Plan sınırına ulaşınca eylem kapanır, nedeni ve çıkış yolu yazılır.', st({ i: 'package', h: 'h3', t: 'Aktif üye limiti doldu', p: 'Stüdyo planında 100 aktif üye var, şu an 100 / 100. Üyeleri pasifleştir ya da planı yükselt.', a: '<a class="btn sm" href="#ayarlar" data-sd="plan">Planı yükselt</a><a class="btn outline sm" href="#uyeler">Üyelere git</a>' }), ''],
+      ['Sürüm çakışması (409)', 'Başkası aynı kaydı kaydetmişse. Sessizce üzerine yazılmaz; iki değer yan yana gösterilir.', st({ i: 'merge', h: 'h3', t: 'Kayıt başka biri tarafından değiştirildi', p: 'Kaydederken sürüm uyuşmadı. Seçimini sen yaparsın.', a: '<button type="button" class="btn outline sm" data-sd="conf">Çakışmayı aç</button>' }), '<button type="button" class="btn outline sm" data-sd="pg-409">Programda dene: sonraki kayıt çakışsın</button>'],
+      ['Plan limiti', 'Plan sınırına ulaşınca eylem kapanır, nedeni ve çıkış yolu yazılır.', st({ i: 'package', h: 'h3', t: 'Aktif üye limiti doldu', p: 'Stüdyo planında 250 aktif üye var, şu an 250 / 250. Üyeleri pasifleştir ya da planı yükselt.', a: '<button type="button" class="btn sm" data-sd="plan">Limiti doldur (demo)</button><a class="btn outline sm" href="#uyeler">Üyelere git</a>' }), ''],
       ['Yetkisiz erişim (403)', 'Rolün sayfayı görmeye yetmiyorsa. Eğitmen rolünde bir yönetim sayfasına gidilince bu çıkar.', st({ i: 'lock', h: 'h3', t: 'Bu sayfaya erişimin yok', p: 'Eğitmen rolünde Finans sayfası yok.', a: '<button type="button" class="btn outline sm" data-sd="403">Eğitmen olarak dene</button>' }), ''],
       ['Kapalı erişim', 'Abonelik sona erince ya da hesap askıdayken. Panel salt okunur, veriler saklanır.', st({ i: 'ban', h: 'h3', t: 'Panel salt okunur', p: 'Aboneliğin sona erdi. Görüntüleyebilir ve dışa aktarabilirsin, değişiklik yapamazsın.', a: '<button type="button" class="btn outline sm" data-sd="ro">Üst çubuğu göster</button>' }), ''],
       ['Sayfa bulunamadı (404)', 'Adres yanlış ya da kayıt silinmişse.', st({ i: 'search', h: 'h3', t: 'Sayfa bulunamadı', p: 'Bağlantı eski ya da yanlış olabilir.', a: '<button type="button" class="btn outline sm" data-sd="404">Gerçek ekranı aç</button>' }), ''],
@@ -4102,13 +5160,21 @@
       if (k === 'retry') { card.innerHTML = sk; setTimeout(function () { card.innerHTML = '<div style="padding:20px"><b style="font-weight:500">Liste yüklendi</b><p class="muted" style="margin:4px 0 0">İkinci denemede başarılı oldu.</p></div>'; setTimeout(function () { card.innerHTML = orig; swap(card); }, 1600); }, 1000); }
       if (k === 'off') { $$('off-bar').hidden = false; setTimeout(function () { $$('off-bar').hidden = true; }, 3500); }
       if (k === 'conf') dlgOpen();
-      if (k === 'plan') toast('Planı yükselt: Ayarlar > Plan');
+      if (k === 'plan') { var gh = SHARED.memGhost(); SHARED.planGhost(gh ? 0 : SHARED.memLimit() - SHARED.stu().filter(function (x) { return x.on; }).length); b.textContent = gh ? 'Limiti doldur (demo)' : 'Limiti boşalt (demo)'; toast(gh ? 'Demo kaydı kaldırıldı' : 'Demo: aktif üye ' + SHARED.memActive() + ' / ' + SHARED.memLimit()); }
       if (k === '403') { SHARED.roleTo('egt'); location.hash = '#finans'; }
-      if (k === 'ro') { $$('ro-bar').hidden = false; }
+      if (k === 'ro') { $$('ro-bar').hidden = false; document.body.setAttribute('data-ro', '1'); toast('Panel salt okunur, değişiklik düğmeleri kapandı'); }
+      if (k === 'pg-load' || k === 'pg-err') { SHARED.simLoad = k === 'pg-load' ? 'load' : 'err'; toast('Üyeler sayfasına geçiliyor'); location.hash = '#uyeler'; }
+      if (k === 'pg-409') { SHARED.next409 = true; toast('Program sayfasında değiştirip Kaydet de, sonraki kayıt çakışır'); location.hash = '#program'; }
       if (k === '404') location.hash = '#bu-sayfa-yok';
       if (k === 'dup') { var now = Date.now(); dupN++; if (now - dupAt < 2000) { toast('Bu işlem zaten alındı, ikinci kayıt oluşturulmadı'); } else { toast('Tahsilat kaydedildi'); } dupAt = now; }
     });
-    $$('ro-off').addEventListener('click', function () { $$('ro-bar').hidden = true; });
+    $$('ro-off').addEventListener('click', function () { $$('ro-bar').hidden = true; document.body.removeAttribute('data-ro'); });
+    function memFill() { SHARED.simLoad = ''; if (SHARED.refreshMembers) SHARED.refreshMembers(); }
+    function memSk() { $$('st-body').innerHTML = '<tr><td colspan="9" style="padding:0">' + sk + '</td></tr>'; }
+    function memErr() { $$('st-body').innerHTML = '<tr><td colspan="9"><div style="padding:28px 16px;text-align:center"><b style="font-weight:500">Liste yüklenemedi</b><p class="muted" style="margin:6px 0 2px">Sunucuya ulaşılamadı. Girdiğin hiçbir şey kaybolmadı.</p><p class="muted tnum" style="margin:0 0 12px;font-size:12px">İşlem kimliği OP-7F3A-21</p><button type="button" class="btn outline sm" id="st-retry">Tekrar dene</button></div></td></tr>'; $$('st-retry').onclick = function () { memSk(); setTimeout(function () { memFill(); toast('Liste ikinci denemede yüklendi'); }, 900); }; }
+    window.addEventListener('hashchange', function () { if (location.hash !== '#uyeler' || !SHARED.simLoad) return; setTimeout(function () { if (SHARED.simLoad === 'load') { memSk(); setTimeout(memFill, 1100); } else { var k = SHARED.simLoad; memErr(); SHARED.simLoad = ''; } }, 0); });
+    $$('st-load').addEventListener('click', function () { if (SHARED.onConf) { var f = SHARED.onConf; SHARED.onConf = null; f.load(); } }); $$('st-over').addEventListener('click', function () { if (SHARED.onConf) { var f = SHARED.onConf; SHARED.onConf = null; f.over(); } });
+    SHARED.conflict = function (o) { $$('st-dlg').querySelector('.card-h p').textContent = 'Sen düzenlerken ' + o.who + ' aynı kaydı kaydetti (' + o.at + ').'; var li = $$('st-dlg').querySelectorAll('.aff li'); li[0].querySelector('b').textContent = o.mine; li[1].querySelector('.row-l span').textContent = o.who + ' değişikliği'; li[1].querySelector('b').textContent = o.theirs; li[1].querySelector('.ch').textContent = 'Başlangıç saati, ' + o.at; SHARED.onConf = o; dlgOpen(); };
     window.addEventListener('offline', function () { $$('off-bar').hidden = false; }); window.addEventListener('online', function () { $$('off-bar').hidden = true; toast('Bağlantı geri geldi'); });
   })();
 
@@ -4116,11 +5182,11 @@
   (function () {
     var $$ = function (id) { return document.getElementById(id); };
     function fold(t) { return String(t).toLocaleLowerCase('tr').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u'); }
-    var ASET = [['genel', 'Genel'], ['rezervasyon', 'Rezervasyon'], ['politika', 'Politikalar'], ['salonlar', 'Salonlar'], ['bildirim', 'Bildirimler'], ['sablon', 'Şablonlar'], ['yayin', 'Yayın'], ['ekip', 'Ekip'], ['plan', 'Plan ve abonelik'], ['gecmis', 'Değişiklik geçmişi']];
+    var ASET = [['genel', 'Genel'], ['rezervasyon', 'Rezervasyon'], ['politika', 'Politikalar'], ['salonlar', 'Salonlar'], ['bildirim', 'Bildirimler'], ['sablon', 'Şablonlar'], ['yayin', 'Yayın'], ['ekip', 'Ekip'], ['plan', 'Plan ve abonelik'], ['org', 'Organizasyon: sahiplik, kapatma, silme'], ['gecmis', 'Değişiklik geçmişi']];
     var EGT = ['egt-bugun', 'egt-program', 'egt-hakedis', 'hesap', 'yardim'];
     function items() {
       var egt = document.body.classList.contains('role-egt'), out = [];
-      groups.forEach(function (g) { g.items.forEach(function (i) { out.push({ g: 'Sayfalar', t: i[1], k: i[0], run: function () { location.hash = '#' + i[0]; } }); }); });
+      groups.forEach(function (g) { g.items.forEach(function (i) { if (SHARED.planPage && SHARED.planPage(i[0])) return; out.push({ g: 'Sayfalar', t: i[1], k: i[0], run: function () { location.hash = '#' + i[0]; } }); }); });
       [['hesap', 'Hesabım'], ['yardim', 'Yardım'], ['durumlar', 'Durum ekranları'], ['uye-birlestir', 'Kişileri birleştir'], ['uye-hesaplar', 'Davetler ve hesaplar']].forEach(function (x) { out.push({ g: 'Sayfalar', t: x[1], k: x[0], run: function () { location.hash = '#' + x[0]; } }); });
       if (egt) return [{ g: 'Sayfalar', t: 'Bugün', run: function () { location.hash = '#egt-bugun'; } }, { g: 'Sayfalar', t: 'Programım', run: function () { location.hash = '#egt-program'; } }, { g: 'Sayfalar', t: 'Hakedişim', run: function () { location.hash = '#egt-hakedis'; } }, { g: 'Sayfalar', t: 'Hesabım', run: function () { location.hash = '#hesap'; } }, { g: 'Sayfalar', t: 'Yardım', run: function () { location.hash = '#yardim'; } }];
       ASET.forEach(function (a) { out.push({ g: 'Ayarlar', t: a[1], sub: 'Ayarlar', run: function () { location.hash = '#ayarlar'; setTimeout(function () { var b = document.querySelector('[data-stab="' + a[0] + '"]'); if (b) b.click(); }, 0); } }); });
@@ -4263,8 +5329,10 @@
         return '<tr tabindex="0" data-id="' + e.id + '" class="' + (e.on ? '' : 'off') + '"><td><span class="who"><span class="avatar sm">' + ini(e.n) + '</span><span class="nm"><span>' + esc(e.n) + '</span><small>' + esc(e.mail) + '</small></span></span></td>' +
           '<td>' + e.d.map(function (d) { return '<span class="badge soft" style="margin:0 4px 4px 0">' + d + '</span>'; }).join('') + '</td><td class="r tnum">' + (e.pending || !e.on ? '<span class="muted">-</span>' : wk(e)) + '</td>' +
           '<td>' + (e.pending ? '<span class="badge">Davet bekliyor</span>' : e.on ? '<span class="badge">Aktif</span>' : '<span class="badge soft">Pasif</span>') + '</td></tr>';
-      }).join('') || '<tr><td colspan="4" class="muted" style="padding:32px 0;text-align:center">Bu süzgece uygun eğitmen yok.</td></tr>';
+      }).join('') || emptyRow(4, 'eğitmen');
       $$('sd-count').textContent = rows.length + ' eğitmen gösteriliyor, ' + IN.filter(function (e) { return e.on; }).length + ' aktif';
+      var kp = SHARED.planKeep ? SHARED.planKeep() : null;
+      if (kp) { $$('sd-count').textContent = 'Başlangıç planında 1 eğitmen çalışır' + (kp.c ? ': ' + kp.c : '') + '. Diğerlerinin kayıtları korunur.'; [].forEach.call($$('sd-body').querySelectorAll('tr'), function (tr) { var nm = tr.querySelector('.nm span'); if (nm && kp.c && nm.textContent !== kp.c) { tr.classList.add('off'); nm.insertAdjacentHTML('afterend', '<span class="badge soft" style="margin-left:6px">Planda kapalı</span>'); } }); }
       if (SHARED.sdCls) SHARED.sdCls(); if (SHARED.sdSetup) SHARED.sdSetup();
     }
 
@@ -4327,7 +5395,7 @@
     var view = document.querySelector('[data-view="studyo"]');
     var SD = SHARED.sd, TYPES = SD.TYPES, IN = SD.IN, S = SHARED.cal;
     var DAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'], MON = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-    var TODAY = '2026-11-04', PLAN_MAX = 5;
+    var TODAY = '2026-11-04'; function PMAX() { return SHARED.planHas && !SHARED.planHas('multiroom') ? 1 : 5; }
     function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
     function pd(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
     function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -4402,13 +5470,16 @@
     }
     function rooms() {
       var on = activeRooms().length;
-      $$('rm-plan').textContent = ROOMS.length + ' / ' + PLAN_MAX + ' salon kullanılıyor (plan sınırı).';
-      $$('rm-add').disabled = ROOMS.length >= PLAN_MAX; $$('rm-add').title = ROOMS.length >= PLAN_MAX ? 'Planın salon sınırına ulaştın' : '';
+      var kp = SHARED.planKeep ? SHARED.planKeep() : null;
+      $$('rm-plan').textContent = kp ? 'Başlangıç planında 1 salon çalışır' + (kp.s ? ': ' + kp.s : '') + '. Diğer salonların kayıtları korunur.' : ROOMS.length + ' / ' + PMAX() + ' salon kullanılıyor (plan sınırı).';
+      $$('rm-add').disabled = !kp && ROOMS.length >= PMAX(); $$('rm-add').title = $$('rm-add').disabled ? 'Planın salon sınırına ulaştın' : '';
       $$('rm-body').innerHTML = ROOMS.map(function (r, i) {
         var u = roomUse(r.n).filter(function (t) { return t.on; }).map(function (t) { return t.n; });
         return '<tr tabindex="0" data-i="' + i + '" class="' + (r.on ? '' : 'off') + '"><td>' + esc(r.n) + '</td><td class="muted">' + r.kind + '</td><td class="r tnum">' + r.cap + '</td><td class="muted">' + (u.length ? esc(u.join(', ')) : '-') + '</td><td>' + (r.on ? '<span class="badge">Açık</span>' : '<span class="badge soft">Kapalı</span>') + '</td></tr>';
       }).join('');
+      if (kp) [].forEach.call($$('rm-body').querySelectorAll('tr'), function (tr) { var n = tr.firstChild.textContent; if (kp.s ? n !== kp.s : tr.getAttribute('data-i') !== '0') { tr.classList.add('off'); tr.firstChild.insertAdjacentHTML('beforeend', ' <span class="badge soft">Planda kapalı</span>'); } });
     }
+    SHARED.roomsRender = rooms;
     var mxs = null, mxBase = '';
     function mxInit() { mxs = {}; TYPES.forEach(function (t) { mxs[t.n] = t.allow.slice(); }); mxBase = JSON.stringify(mxs); }
     function matrix() {
@@ -4497,12 +5568,12 @@
     }
     function rOpen(r) {
       rcur = r || null; $$('rm-title').textContent = r ? r.n : 'Salon ekle';
-      $$('rm-sub').textContent = r ? (roomWeekly(r.n) ? 'Haftada ' + roomWeekly(r.n) + ' seans burada.' : 'Bu salonda planlı seans yok.') : ROOMS.length + ' / ' + PLAN_MAX + ' salon kullanılıyor.';
+      $$('rm-sub').textContent = r ? (roomWeekly(r.n) ? 'Haftada ' + roomWeekly(r.n) + ' seans burada.' : 'Bu salonda planlı seans yok.') : ROOMS.length + ' / ' + PMAX() + ' salon kullanılıyor.';
       $$('rm-n').value = r ? r.n : ''; $$('rm-cap').value = r ? r.cap : 10; $$('rm-kind').value = r ? r.kind : 'Grup dersi'; $$('rm-on').checked = r ? r.on : true; $$('rm-on-w').hidden = !r;
       $$('rm-save').textContent = r ? 'Kaydet' : 'Salonu ekle'; rbase = rsig(); $$('rm-err').hidden = true; $$('rm-save').disabled = true; rm.open(); $$('rm-n').focus();
     }
     $$('rm-form').addEventListener('input', rcheck); $$('rm-form').addEventListener('change', rcheck); $$('rm-form').addEventListener('submit', function (e) { e.preventDefault(); });
-    $$('rm-add').addEventListener('click', function () { if (ROOMS.length < PLAN_MAX) rOpen(null); });
+    $$('rm-add').addEventListener('click', function () { if (ROOMS.length < PMAX()) rOpen(null); });
     rowKeys($$('rm-body'), function (i) { rOpen(ROOMS[i]); });
     $$('rm-save').addEventListener('click', function () {
       if (rcheck() !== null) return; var v = { n: $$('rm-n').value.trim(), cap: +$$('rm-cap').value, kind: $$('rm-kind').value, on: $$('rm-on').checked };
@@ -4693,6 +5764,7 @@
         att: { on: false, act: '', why: '', marks: {}, closed: false, fix: false }, dv: { 'Elif K.': 'wait' } }
     ];
     E[3].reg.forEach(function (r) { E[3].att.marks[r.n] = r.mk; });
+    (SHARED.renamers = SHARED.renamers || []).push(function (o, n) { if (MEM[o]) { MEM[n] = MEM[o]; delete MEM[o]; } E.forEach(function (e) { e.reg.forEach(function (r) { if (r.n === o) r.n = n; }); if (e.att && e.att.marks && o in e.att.marks) { e.att.marks[n] = e.att.marks[o]; delete e.att.marks[o]; } }); });
     var cur = 1, eid = 6, flt = 'all', tab = 'kat';
     var ST = { draft: ['soft', 'Taslak'], pub: ['', 'Yayında'], done: ['ok', 'Tamamlandı'], cancel: ['bad', 'İptal edildi'] };
     function ev(id) { return E.filter(function (x) { return x.id === id; })[0]; }
@@ -4714,7 +5786,7 @@
       $$('ev-body').innerHTML = rows.map(function (e) {
         var n = act(e).length, b = ST[e.st];
         return '<tr tabindex="0" data-id="' + e.id + '"><td><span class="nm"><span>' + esc(e.t) + '</span><small>' + (e.type === 'pratik' ? 'Paketli Pratik' : 'Atölye') + '</small></span></td><td class="tnum">' + fdw(e.d) + '<span class="pk-sub-p">' + e.s + ' - ' + e.e + '</span></td><td>' + where(e) + '</td><td class="r tnum">' + n + ' / ' + capT(e) + '</td><td class="tnum">' + feeT(e) + '</td><td><span class="badge ' + b[0] + '">' + b[1] + '</span></td></tr>';
-      }).join('') || '<tr><td colspan="6" class="muted" style="padding:32px 0;text-align:center">Aramana uygun etkinlik yok.</td></tr>';
+      }).join('') || emptyRow(6, 'etkinlik');
       $$('ev-cnt').textContent = rows.length + ' etkinlik';
     }
     $$('ev-q').addEventListener('input', renderL);
@@ -4743,7 +5815,7 @@
       $$('ed-radd').disabled = !can || full; $$('ed-radd').title = e.st === 'draft' ? 'Yayınlanınca kayıt alınır' : full ? 'Kontenjan dolu' : '';
       $$('ed-kb').innerHTML = e.reg.map(function (r) {
         var m = MEM[r.n] || { a: '?', pk: '-' }, off = r.st !== 'ok';
-        return '<tr' + (off ? ' class="off"' : '') + '><td><span class="who"><span class="avatar sm">' + m.a + '</span><span class="nm"><span>' + r.n + '</span>' + (r.warn && !off ? '<small style="color:var(--destructive)">' + esc(r.warn) + '</small>' : '') + '</span></span></td><td class="muted">' + m.pk + '</td><td>' + (off ? '<span class="badge soft">İptal edildi</span>' : payB(r) + (r.m ? '<span class="pk-sub-p">' + r.m + '</span>' : '')) + '</td><td>' + attB(e, r) + '</td><td class="act">' + (!off && can ? '<button type="button" class="btn ghost sm" data-rc="' + esc(r.n) + '">Kaydı iptal et</button>' : '') + '</td></tr>';
+        return '<tr' + (off ? ' class="off"' : '') + '><td><span class="who"><span class="avatar sm">' + m.a + '</span><span class="nm"><span>' + r.n + '</span>' + (r.warn && !off ? '<small style="color:var(--destructive)">' + esc(r.warn) + '</small>' : '') + '</span></span></td><td class="muted">' + m.pk + '</td><td>' + (off ? '<span class="badge soft">İptal edildi</span>' : payB(r) + (r.m ? '<span class="pk-sub-p">' + r.m + '</span>' : '')) + '</td><td>' + attB(e, r) + '</td><td class="act">' + (!off && can && r.pay === 'due' ? '<button type="button" class="btn outline sm" data-rpay="' + esc(r.n) + '">Ödemeyi al</button> ' : '') + (!off && can ? '<button type="button" class="btn ghost sm" data-rc="' + esc(r.n) + '">Kaydı iptal et</button>' : '') + '</td></tr>';
       }).join('') || '<tr><td colspan="5" class="muted" style="padding:24px 0">' + (e.st === 'draft' ? 'Yayınlanınca kayıtlar burada görünür.' : 'Henüz kayıt yok.') + '</td></tr>';
       $$('ed-tabs').querySelectorAll('[role=tab]').forEach(function (t) { t.setAttribute('aria-selected', String(t.getAttribute('data-et') === tab)); });
       vD.querySelectorAll('[data-edp]').forEach(function (p) { p.hidden = p.getAttribute('data-edp') !== tab; });
@@ -4756,7 +5828,7 @@
       h += '<div class="card"><div class="card-h"><h2>Görevliler</h2></div><div class="card-c" style="display:grid;gap:12px">' + e.duty.map(function (c) {
         var ok = e.dv[c] === 'ok', ready = e.att.closed && e.st === 'pub';
         return '<div style="display:flex;align-items:center;gap:12px"><span class="avatar sm">' + c.slice(0, 2).toUpperCase() + '</span><div style="flex:1;min-width:0"><b style="font-weight:500">' + esc(SHARED.coachFull ? SHARED.coachFull(c) : c) + '</b><p class="muted" style="font-size:13px">' + (ok ? 'Görev doğrulandı' : ready ? 'Doğrulama bekliyor' : 'Yoklama kapanınca doğrulanır') + '</p></div>' + (ok ? '<span class="badge ok">Doğrulandı</span>' : e.st === 'pub' ? '<button type="button" class="btn outline sm" data-dv="' + esc(c) + '"' + (ready ? '' : ' disabled') + '>Doğrula</button>' : '') + '</div>';
-      }).join('') + '</div></div>';
+      }).join('') + '<p class="hint" style="margin:0">Etkinlik tamamlanınca, görevi doğrulanan eğitmenin hakedişi anlaşmasına göre Hakediş sayfasına yazılır.</p></div></div>';
       h += '<div class="card"><div class="card-h"><h2>Koşullar</h2></div><div class="card-c" style="display:grid;gap:8px">' + (e.type === 'pratik'
         ? '<p class="muted" style="font-size:13px">İzinli ürünler</p><div style="display:flex;gap:6px;flex-wrap:wrap">' + e.prods.map(function (p) { return '<span class="badge soft">' + p + '</span>'; }).join('') + '</div><p class="hint">Ücretsiz. Pratik ders hakkı tüketmez. Üyenin ürünü uygunluğunu kaybederse kayıt uyarı alır.</p>'
         : '<p class="muted" style="font-size:13px">Ücret</p><b class="tnum" style="font-weight:500">' + money(e.fee) + '</b><p class="muted" style="font-size:13px;margin-top:4px">Belge</p><b style="font-weight:500">' + (e.doc || 'Belge istenmez') + '</b>') + '</div></div>';
@@ -4793,7 +5865,7 @@
     $$('ed-why').addEventListener('input', function () { var e = ev(cur); e.att._why = $$('ed-why').value; renderA(e); });
     $$('ed-al').addEventListener('click', function (x) { var b = x.target.closest('button[data-m]'); if (!b || b.disabled) return; var e = ev(cur); e.att.marks[b.getAttribute('data-n')] = b.getAttribute('data-m'); renderD(); });
     $$('ed-astart').addEventListener('click', function () { var e = ev(cur); if ($$('ed-astart').disabled) return; e.att.on = true; e.att.act = $$('ed-act').value; e.att.why = $$('ed-why').value.trim(); e.att._act = e.att._why = null; renderD(); toast('Yoklama başladı, fiilî başlangıç ' + e.att.act + ' kaydedildi'); });
-    $$('ed-aclose').addEventListener('click', function () { var e = ev(cur); e.att.closed = true; renderD(); toast('Yoklama kapatıldı'); });
+    $$('ed-aclose').addEventListener('click', function () { var e = ev(cur); e.att.closed = true; renderD(); toast('Yoklama kapatıldı'); if (SHARED.audit) SHARED.audit('Yoklama', 'Etkinlik yoklaması kapatıldı', e.t, 'ok', ''); });
     $$('ed-aedit').addEventListener('click', function () { var e = ev(cur); e.att.fix = true; e.att._snap = JSON.stringify([e.att.marks, e.att.act]); e.att._why = ''; e.att._act = e.att.act; renderD(); $$('ed-why').placeholder = 'Düzeltme gerekçesi'; });
     $$('ed-acancel').addEventListener('click', function () { var e = ev(cur), s = JSON.parse(e.att._snap); e.att.marks = s[0]; e.att.act = s[1]; e.att.fix = false; e.att._act = e.att._why = null; renderD(); });
     $$('ed-asave').addEventListener('click', function () { var e = ev(cur); if ($$('ed-asave').disabled) return; e.att.fix = false; e.att.act = $$('ed-act').value || e.att.act; e.att.why = $$('ed-why').value.trim(); e.att._act = e.att._why = null; renderD(); toast('Yoklama düzeltildi, gerekçe geçmişe yazıldı'); });
@@ -4814,24 +5886,32 @@
 
     vD.addEventListener('click', function (x) {
       var e = ev(cur), t;
+      if ((t = x.target.closest('[data-rpay]'))) {
+        var rp = e.reg.filter(function (q) { return q.n === t.getAttribute('data-rpay'); })[0];
+        dlg({ t: 'Ödemeyi al', body: '<p class="muted" style="margin-bottom:12px"><b style="font-weight:500;color:var(--foreground)">' + esc(rp.n) + '</b> için ' + esc(e.t) + ' ücreti tahsil edilir.</p>' +
+          '<div class="field" style="margin-bottom:12px"><label class="label" for="ed-pm">Ödeme yöntemi</label><select class="input" id="ed-pm"><option>Havale</option><option>Nakit</option><option>Kart</option></select></div>' +
+          aff([['Tahsilat', money(rp.amt), 'Finans tahsilatlarına yazılır.'], ['Üye borcu', '−' + money(rp.amt), 'Üye kaydında açık borç düşer.'], ['Kayıt durumu', 'Ödeme bekliyor → Ödendi']]), ok: 'Ödemeyi al',
+          go: function () { var m = $$('ed-pm') ? $$('ed-pm').value : 'Havale'; rp.pay = 'paid'; rp.m = m; SHARED.finEvent({ n: rp.n, title: e.t, a: rp.amt, how: 'collect', m: m }); renderD(); toast(rp.n + ' ödemesi alındı, ' + money(rp.amt)); } });
+        return;
+      }
       if ((t = x.target.closest('[data-rc]'))) {
         var r = e.reg.filter(function (q) { return q.n === t.getAttribute('data-rc'); })[0], n = act(e).length;
         dlg({ t: 'Kaydı iptal et', body: '<p class="muted" style="margin-bottom:12px"><b style="font-weight:500;color:var(--foreground)">' + r.n + '</b> için ' + esc(e.t) + ' kaydı iptal edilir.</p>' + aff([['Kontenjan', n + ' → ' + (n - 1), e.cap == null ? 'Sınırsız etkinlik.' : 'Boşalan yer yeni kayıta açılır.'], r.pay === 'paid' ? ['Ödeme', money(r.amt) + ' ödenmişti', 'Alacak olarak üyenin hesabına yazılır. İade Finans üzerinden yapılır.'] : r.pay === 'due' ? ['Ödeme', money(r.amt) + ' bekliyordu', 'Borç kaydı silinir.'] : ['Hak', 'Değişmez', 'Pratik ders hakkı tüketmez.']]), why: true, ok: 'Kaydı iptal et', danger: true,
           go: function (w) { if (r.pay === 'paid' || r.pay === 'due') SHARED.finEvent({ n: r.n, title: e.t, a: r.amt, how: 'cancel-' + r.pay }); r.st = 'cancel'; r.why = w; renderD(); toast(r.n + ' kaydı iptal edildi'); } });
-      } else if ((t = x.target.closest('[data-dv]'))) { var c = t.getAttribute('data-dv'); e.dv[c] = 'ok'; renderD(); toast(c + ' görevi doğrulandı'); }
+      } else if ((t = x.target.closest('[data-dv]'))) { var c = t.getAttribute('data-dv'); e.dv[c] = 'ok'; if (SHARED.audit) SHARED.audit('Etkinlikler', 'Görev doğrulandı', e.t, 'ok', c); renderD(); toast(c + ' görevi doğrulandı'); }
       else if (x.target.closest('#ed-edit')) openEd(e);
       else if (x.target.closest('#ed-pub')) {
         var v = val(e, true), ok = !v.err;
         dlg({ t: 'Etkinliği yayınla', body: '<p class="muted" style="margin-bottom:12px">Yayınlanınca üyeler ' + (e.type === 'pratik' ? 'izinli ürünüyle' : 'üye panelinden') + ' kayıt olabilir.</p>' + aff([['Mekân ve saat', fdw(e.d) + ' ' + e.s, v.err ? v.err : 'Çakışma yok'], ['Kontenjan', capT(e), e.loc === 'out' ? 'Dış mekan, oda sınırı yok.' : ''], ['Ücret', feeT(e), e.type === 'pratik' ? 'Sıfır ücret, izinli ürün: ' + e.prods.join(', ') : '']]), ok: 'Yayınla', block: !ok,
-          go: function () { e.st = 'pub'; renderD(); toast('Etkinlik yayınlandı'); } });
+          go: function () { e.st = 'pub'; if (SHARED.audit) SHARED.audit('Etkinlikler', 'Etkinlik yayınlandı', e.t, 'ok', ''); renderD(); toast('Etkinlik yayınlandı'); } });
       } else if (x.target.closest('#ed-cx')) {
         var A = act(e), paid = sum(A.filter(function (r) { return r.pay === 'paid'; }), function (r) { return r.amt; }), dd = sum(due(e), function (r) { return r.amt; });
         dlg({ t: 'Etkinliği iptal et', body: '<p class="muted" style="margin-bottom:12px">İptal geri alınamaz. Etki aşağıdadır.</p>' + aff([['Kayıtlar', A.length + ' kayıt iptal olur', 'Üyelere bildirim gider.'], e.type === 'pratik' ? ['Hak', 'Değişmez', 'Pratik ders hakkı tüketmez.'] : ['Ödenen', money(paid), paid ? 'Alacak olarak üye hesaplarına yazılır, iade Finans üzerinden yapılır.' : 'Ödenen tutar yok.'], ['Bekleyen ödeme', money(dd), dd ? 'Borç kayıtları silinir.' : 'Yok']]), why: true, conf: 'Etkinliği iptal etmek istiyorum', ok: 'Etkinliği iptal et', danger: true,
-          go: function (w) { e.st = 'cancel'; e.why = w; A.forEach(function (r) { if (r.pay === 'paid' || r.pay === 'due') SHARED.finEvent({ n: r.n, title: e.t, a: r.amt, how: 'cancel-' + r.pay }); r.st = 'cancel'; }); renderD(); toast('Etkinlik iptal edildi'); } });
+          go: function (w) { e.st = 'cancel'; e.why = w; A.forEach(function (r) { if (r.pay === 'paid' || r.pay === 'due') SHARED.finEvent({ n: r.n, title: e.t, a: r.amt, how: 'cancel-' + r.pay }); r.st = 'cancel'; }); if (SHARED.audit) SHARED.audit('Etkinlikler', 'Etkinlik iptal edildi', e.t, 'ok', w || ''); renderD(); toast('Etkinlik iptal edildi'); } });
       } else if (x.target.closest('#ed-done')) {
         var dn = due(e).length, dvOk = e.duty.every(function (c) { return e.dv[c] === 'ok'; }), ck = [['Yoklama kapandı', e.att.closed], ['Görevler doğrulandı', dvOk], ['Bekleyen ödeme yok', dn === 0]];
         dlg({ t: 'Etkinliği tamamla', body: '<p class="muted" style="margin-bottom:12px">Tamamlanan etkinlik düzenlenemez.</p><ul class="aff">' + ck.map(function (k) { return '<li><span class="row-l"><span>' + k[0] + '</span><b>' + (k[1] ? 'Tamam' : (k[0] === 'Bekleyen ödeme yok' ? dn + ' kayıtta ödeme bekliyor' : 'Eksik')) + '</b></span></li>'; }).join('') + '</ul>', ok: 'Etkinliği tamamla', block: ck.some(function (k) { return !k[1]; }),
-          go: function () { e.st = 'done'; renderD(); toast('Etkinlik tamamlandı'); } });
+          go: function () { e.st = 'done'; if (SHARED.audit) SHARED.audit('Etkinlikler', 'Etkinlik tamamlandı', e.t, 'ok', ''); renderD(); toast('Etkinlik tamamlandı'); } });
       }
     });
 
@@ -4840,7 +5920,8 @@
     function eligible(e, n) {
       var m = MEM[n]; if (m.bad) return m.bad;
       if (e.type === 'pratik' && e.prods.indexOf(m.pk) < 0) return 'Bu Pratik için izinli ürün yok. Üyenin hakkı: ' + m.pk + '.';
-      if (e.doc && !m.doc) return 'Belge onayı yok: ' + e.doc + '. Üye kabul etmeli.';
+      var eds = e.doc && SHARED.evDocState ? SHARED.evDocState(n, e.doc) : null;
+      if (e.doc && (eds === null ? !m.doc : !eds)) return 'Belge onayı yok: ' + e.doc + '. Üye kabul etmeli.';
       return '';
     }
     function rSteps(e) { return e.type === 'pratik' || e.fee === 0 ? [1, 3] : [1, 2, 3]; }
@@ -4950,7 +6031,11 @@
       else { var n = { id: eid++, st: 'draft', reg: [], att: { on: false, act: '', why: '', marks: {}, closed: false, fix: false }, dv: {} }; for (var k2 in d) n[k2] = d[k2]; n.duty.forEach(function (c) { n.dv[c] = 'wait'; }); E.push(n); cur = n.id; eClose(); renderL(); toast('Taslak kaydedildi'); openE(n.id); }
     });
     document.addEventListener('keydown', function (x) { if (x.key !== 'Escape') return; if (!dl.hidden) dClose(); else if (!rSh.hidden) rClose(); else if (!eSh.hidden) eClose(); });
-    SHARED.ev = { E: E };
+    SHARED.ev = { E: E, open: openE, unpay: function (title, who, amt) {
+      var e = E.filter(function (x) { return x.t === title; })[0], r = e && e.reg.filter(function (x) { return x.n === who && x.pay === 'paid' && x.st !== 'cancel'; })[0]; if (!r) return false;
+      r.pay = 'due'; r.m = ''; var m = SHARED.stu().filter(function (x) { return x.n === who; })[0]; if (m) m.debt = (m.debt || 0) + (amt || r.amt);
+      if (cur === e.id && !vD.hidden) renderD(); return true;
+    } };
     /* Mevcut ücretli etkinlik kayıtlarını Finans ve üye kayıtlarına bir kez işle */
     E.forEach(function (e) { if (e.type === 'pratik' || e.st === 'cancel' || !e.fee) return; e.reg.forEach(function (r) { if ((r.pay === 'paid' || r.pay === 'due') && r.st !== 'cancel') SHARED.finEvent({ n: r.n, title: e.t, a: r.amt, how: r.pay, m: r.m, day: 33 }); }); });
     renderL(); renderD(); swap(vL); swap(eSh); swap(rSh);
@@ -4998,7 +6083,23 @@
       }
       LINES.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.id - b.id; });
     })();
-    function sumTo(c, upto) { return LINES.filter(function (x) { return x.c === c && x.d <= upto; }).reduce(function (a, x) { return a + x.amt; }, 0); }
+    /* Etkinlik görevi: yoklaması kapanmış ve görevi doğrulanmış etkinlik, eğitmenin anlaşmasına göre hakediş satırı üretir. İkinci kez satır yazılmaz. */
+    function syncEv() {
+      if (!SHARED.ev || !SHARED.ev.E) return;
+      SHARED.ev.E.forEach(function (e) {
+        if (e.st !== 'done') return;
+        e.duty.forEach(function (c) {
+          if (e.dv[c] !== 'ok' || LINES.some(function (x) { return x.ev === e.id && x.c === c; })) return;
+          var a = agrAt(c, e.d), t1 = e.s.split(':'), t2 = e.e.split(':'), len = (+t2[0] * 60 + +t2[1]) - (+t1[0] * 60 + +t1[1]), att = 0;
+          Object.keys(e.att.marks || {}).forEach(function (k) { if (e.att.marks[k] === 'attended') att++; });
+          LINES.push({ id: lid++, d: e.d, t: e.t, c: c, l: len, att: att, v: a ? a.v : 0, basis: basis(a, len, att), amt: calc(a, len, att), ev: e.id, live: hkReady });
+        });
+      });
+    }
+    var hkReady = false; setTimeout(function () { hkReady = true; }, 0);
+    SHARED.hkSync = syncEv;
+    SHARED.hkReport = function () { syncEv(); var cs = []; LINES.forEach(function (x) { if (cs.indexOf(x.c) < 0) cs.push(x.c); }); return cs.map(function (c) { var ls = LINES.filter(function (x) { return x.c === c; }); return [c, ls.length, ls.reduce(function (a, x) { return a + x.amt; }, 0), PAYS.filter(function (p) { return p.c === c; }).reduce(function (a, p) { return a + p.amt; }, 0)]; }); };
+    function sumTo(c, upto) { syncEv(); return LINES.filter(function (x) { return x.c === c && x.d <= upto; }).reduce(function (a, x) { return a + x.amt; }, 0); }
     var PAYS = [], pid = 1;
     function addPay(c, d, amt, m, note, kind, ref) { PAYS.push({ id: pid++, c: c, d: d, amt: amt, m: m, note: note || '', kind: kind || 'p', ref: ref || 0 }); return pid - 1; }
     addPay('Elif K.', '2026-10-26', sumTo('Elif K.', '2026-10-25'), 'Havale', 'Ekim ilk 3 hafta');
@@ -5010,6 +6111,7 @@
 
     function coaches() { return IN.filter(function (e) { return e.on && AGR[sh(e.n)]; }).map(function (e) { return sh(e.n); }); }
     function alloc(c) {
+      syncEv();
       var ls = LINES.filter(function (x) { return x.c === c; }), net = PAYS.filter(function (p) { return p.c === c; }).reduce(function (a, p) { return a + p.amt; }, 0), left = net, tot = 0;
       var out = ls.map(function (x) { var p = Math.min(Math.max(left, 0), x.amt); left -= p; tot += x.amt; return { x: x, paid: p }; });
       return { rows: out, total: tot, paid: net, rem: Math.max(0, tot - net), over: Math.max(0, net - tot) };
@@ -5032,7 +6134,7 @@
       rows.sort(function (a, b) { return a.x.d < b.x.d ? 1 : a.x.d > b.x.d ? -1 : b.x.id - a.x.id; });
       $$('hk-lines').innerHTML = rows.slice(0, shown).map(function (r) {
         var x = r.x, rem = x.amt - r.paid, st = r.paid >= x.amt ? '<span class="badge ok">Ödendi</span>' : r.paid > 0 ? '<span class="badge">Kısmi</span>' : '<span class="badge soft">Bekliyor</span>';
-        return '<tr><td class="tnum">' + fdw(x.d) + '</td><td><span class="nm"><span>' + esc(x.t) + '</span><small class="tnum">' + hm(0).slice(0, 0) + x.l + ' dk · ' + x.att + ' katılımcı</small></span></td><td>' + x.c + '</td><td class="muted tnum">' + esc(x.basis) + '<span class="pk-sub-p">v' + x.v + '</span></td><td class="r tnum">' + money(x.amt) + '</td><td class="r tnum">' + money(r.paid) + '</td><td class="r tnum">' + (rem ? money(rem) : '<span class="muted">-</span>') + '</td><td>' + (x.live ? '<span class="badge">Yeni</span> ' : '') + st + '</td></tr>';
+        return '<tr><td class="tnum">' + fdw(x.d) + '</td><td><span class="nm"><span>' + esc(x.t) + '</span><small class="tnum">' + (x.ev ? 'Etkinlik görevi · ' : '') + x.l + ' dk · ' + x.att + ' katılımcı</small></span></td><td>' + x.c + '</td><td class="muted tnum">' + esc(x.basis) + '<span class="pk-sub-p">v' + x.v + '</span></td><td class="r tnum">' + money(x.amt) + '</td><td class="r tnum">' + money(r.paid) + '</td><td class="r tnum">' + (rem ? money(rem) : '<span class="muted">-</span>') + '</td><td>' + (x.live ? '<span class="badge">Yeni</span> ' : '') + st + '</td></tr>';
       }).join('') || '<tr><td colspan="8" class="muted" style="padding:32px 0;text-align:center">Bu dönemde hakediş satırı yok.</td></tr>';
       $$('hk-more').hidden = rows.length <= shown; $$('hk-more').textContent = 'Daha fazla göster (' + (rows.length - shown) + ')';
       var ps = PAYS.filter(function (p) { return (!who || p.c === who) && inPer(p.d); }).sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : b.id - a.id; });
@@ -5104,8 +6206,8 @@
     });
     $$('hp-ok').addEventListener('click', function () {
       if ($$('hp-ok').disabled) return;
-      if (mode === 'new') { var c = $$('hp-who2').value, amt = num('hp-amt'); addPay(c, $$('hp-d').value, amt, segV('hp-m'), $$('hp-note').value.trim()); close(); render(); toast(c + ' için ' + money(amt) + ' ödeme kaydedildi'); }
-      else { var p = PAYS.filter(function (x) { return x.id === fixId; })[0], dec = segV('hp-k') === 'Azalt', f = num('hp-famt'); addPay(p.c, TODAY, dec ? -f : f, p.m, $$('hp-why').value.trim(), 'c', p.id); close(); render(); toast('Düzeltme kaydedildi, özgün ödeme korunur'); }
+      if (mode === 'new') { var c = $$('hp-who2').value, amt = num('hp-amt'); addPay(c, $$('hp-d').value, amt, segV('hp-m'), $$('hp-note').value.trim()); close(); render(); toast(c + ' için ' + money(amt) + ' ödeme kaydedildi'); if (SHARED.audit) SHARED.audit('Hakediş', 'Hakediş ödemesi kaydedildi', c + ' · ' + money(amt), 'ok', 'Yöntem: ' + segV('hp-m').toLowerCase()); }
+      else { var p = PAYS.filter(function (x) { return x.id === fixId; })[0], dec = segV('hp-k') === 'Azalt', f = num('hp-famt'); addPay(p.c, TODAY, dec ? -f : f, p.m, $$('hp-why').value.trim(), 'c', p.id); close(); render(); toast('Düzeltme kaydedildi, özgün ödeme korunur'); if (SHARED.audit) SHARED.audit('Hakediş', 'Hakediş ödemesi düzeltildi', p.c + ' · ' + (dec ? '-' : '+') + money(f), 'ok', 'Gerekçe: ' + $$('hp-why').value.trim() + ' · Özgün ödeme korunur'); }
     });
 
     /* Stüdyo > Anlaşmalar */
@@ -5115,7 +6217,7 @@
       var b = $$('ag-body'); if (!b) return;
       b.innerHTML = IN.filter(function (e) { return e.on; }).map(function (e) {
         var c = sh(e.n), g = agrAt(c, TODAY), pend = (AGR[c] || []).filter(function (a) { return a.from > TODAY; })[0];
-        return '<tr tabindex="0" data-c="' + esc(c) + '"><td><span class="nm"><span>' + esc(e.n) + '</span><small>' + c + '</small></span></td><td>' + (g ? MODEL[g.model] : '<span class="muted">Anlaşma yok</span>') + '</td><td class="tnum">' + (g ? rate(g) : '-') + '</td><td class="tnum">' + (g ? fd(g.from) + (pend ? '<span class="pk-sub-p">Sonraki: ' + fd(pend.from) + ', v' + pend.v + '</span>' : '') : '-') + '</td><td class="tnum">' + (g ? 'v' + g.v : '-') + '</td><td class="r tnum">' + (g ? money(weekly(c, g)) : '-') + '</td></tr>';
+        return '<tr tabindex="0" data-c="' + esc(c) + '"><td><span class="nm"><span>' + esc(e.n) + '</span><small>' + c + (SHARED.agrAcc ? (function () { var a = SHARED.agrAcc(c); return a.st === 'ok' ? ' · metin kabul edildi' : a.st === 'cfg' ? ' · metin yayınlanmadı' : ' · metin kabulü bekliyor'; })() : '') + '</small></span></td><td>' + (g ? MODEL[g.model] : '<span class="muted">Anlaşma yok</span>') + '</td><td class="tnum">' + (g ? rate(g) : '-') + '</td><td class="tnum">' + (g ? fd(g.from) + (pend ? '<span class="pk-sub-p">Sonraki: ' + fd(pend.from) + ', v' + pend.v + '</span>' : '') : '-') + '</td><td class="tnum">' + (g ? 'v' + g.v : '-') + '</td><td class="r tnum">' + (g ? money(weekly(c, g)) : '-') + '</td></tr>';
       }).join('');
     }
     var ag = (function () { var sh2 = $$('ag-sheet'), sc = $$('ag-scrim'), op = null; function cl() { sh2.hidden = true; sc.hidden = true; if (op) op.focus(); } $$('ag-x').addEventListener('click', cl); $$('ag-cancel').addEventListener('click', cl); sc.addEventListener('click', cl); document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sh2.hidden) cl(); }); return { open: function () { op = document.activeElement; sh2.hidden = false; sc.hidden = false; }, close: cl }; })();
@@ -5150,13 +6252,14 @@
     var f = { c: 'Elif K.', t: 'Arjantin tango teknik', l: 60, att: 8 }, fa = agrAt(f.c, TODAY);
     if ($$('att-hint')) $$('att-hint').textContent = 'Yoklamayı kapatınca hak tüketimi uygulanır. Hakediş: ' + f.c + ' için ' + money(calc(fa, f.l, f.att)) + ' oluşur.';
     SHARED.hkClose = function () {
+      if (SHARED.planHas && !SHARED.planHas('payroll')) { $$('att-note').textContent = 'Yoklama kapatıldı. Başlangıç planında hakediş satırı oluşmaz.'; return; }
       var a = agrAt(f.c, TODAY); LINES.push({ id: lid++, d: TODAY, t: f.t, c: f.c, l: f.l, att: f.att, v: a.v, basis: basis(a, f.l, f.att), amt: calc(a, f.l, f.att), live: true });
       $$('att-note').textContent = 'Yoklama kapatıldı. Hakediş: ' + f.c + ' ' + money(calc(a, f.l, f.att)) + ' oluştu.'; render(); agRender();
     };
     SHARED.hkRefresh = function () { agRender(); render(); };
     SHARED.hkOf = function (c) { var a = alloc(c), g = agrAt(c, TODAY); return { rows: a.rows, total: a.total, paid: a.paid, rem: a.rem, pays: PAYS.filter(function (p) { return p.c === c; }), agr: g, rate: rate(g) }; };
     SHARED.hkCalc = function (c, l, att) { var g = agrAt(c, TODAY); return { amt: calc(g, l, att), basis: basis(g, l, att) }; };
-    SHARED.hkAdd = function (c, d, t, l, att) { var g = agrAt(c, d); LINES.push({ id: lid++, d: d, t: t, c: c, l: l, att: att, v: g ? g.v : 0, basis: basis(g, l, att), amt: calc(g, l, att), live: true }); render(); agRender(); };
+    SHARED.hkAdd = function (c, d, t, l, att) { if (SHARED.planHas && !SHARED.planHas('payroll')) return; var g = agrAt(c, d); LINES.push({ id: lid++, d: d, t: t, c: c, l: l, att: att, v: g ? g.v : 0, basis: basis(g, l, att), amt: calc(g, l, att), live: true }); render(); agRender(); };
     window.addEventListener('hashchange', function () { if (location.hash === '#hakedis' || location.hash === '#studyo') { agRender(); render(); } });
     render(); agRender(); swap(view); swap($$('hp-sheet')); swap($$('ag-sheet'));
   })();
@@ -5166,6 +6269,7 @@
     var $$ = function (id) { return document.getElementById(id); };
     var view = document.querySelector('[data-view="belgeler"]');
     var M = ['Cem Demir', 'Selin Aksoy', 'Burak Kaya', 'Merve Tan', 'Onur Çelik', 'Derya Sönmez', 'Ece Mutlu', 'Kerem Zorlu', 'Nehir Gür', 'Tolga Yıldız'];
+    (SHARED.renamers = SHARED.renamers || []).push(function (o, n) { var i = M.indexOf(o); if (i > -1) M[i] = n; if (typeof render === 'function') render(); });
     var DOCS = [
       { id: 1, n: 'Kayıt ve katılım şartları', v: 3, need: ['Satış', 'Rezervasyon'], date: '12 Eki', st: 'on', hist: [[3, '12 Eki 2026', 'Yeniden kabul istendi'], [2, '3 Ağu 2026', 'Yeniden kabul istenmedi'], [1, '2 Haz 2026', 'İlk yayın']] },
       { id: 2, n: 'Sağlık ve sorumluluk beyanı', v: 2, need: ['Rezervasyon'], date: '1 Eyl', st: 'on', hist: [[2, '1 Eyl 2026', 'Yeniden kabul istendi'], [1, '2 Haz 2026', 'İlk yayın']] },
@@ -5178,7 +6282,7 @@
       3: ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok'],
       4: ['none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none']
     };
-    var nextId = 5, lastPub = '12 Eki', tab = 'docs', fil = 'pend', cur = null, mode = 'new', fileInfo = null, shown = false;
+    var nextId = 5, lastPub = '12 Eki', tab = 'docs', fil = 'pend', cur = null, mode = 'new', fileInfo = null, shown = false, kind = 'file', catSel = null;
     function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
     function ini(n) { var p = n.split(' '); return (p[0][0] + p[1][0]).toLocaleUpperCase('tr'); }
     function okN(d) { return ACC[d.id].filter(function (x) { return x === 'ok'; }).length; }
@@ -5197,7 +6301,7 @@
       $$('bd-pill').textContent = String(pendingRows().length);
       $$('bd-body').innerHTML = DOCS.map(function (d) {
         var on = d.st === 'on';
-        return '<tr tabindex="0" data-id="' + d.id + '"><td><span class="bd-name"><i data-i="filetext"></i><span class="nm"><span>' + esc(d.n) + '</span></span></span></td>' +
+        return '<tr tabindex="0" data-id="' + d.id + '"><td><span class="bd-name"><i data-i="filetext"></i><span class="nm"><span>' + esc(d.n) + '</span>' + (d.kind === 'txt' ? ' <span class="badge soft">Dijital</span>' : '') + '</span></span></td>' +
           '<td>' + d.need.map(function (n) { return '<span class="badge soft" style="margin:0 4px 4px 0">' + n + '</span>'; }).join('') + '</td>' +
           '<td class="tnum">v' + d.v + '</td><td class="muted tnum">' + (d.date || '-') + '</td>' +
           '<td>' + (on ? '<span class="minibar"><span class="bar"><i style="width:' + okN(d) * 10 + '%"></i></span><span class="tnum">' + okN(d) + ' / 10</span></span>' : '<span class="muted">-</span>') + '</td>' +
@@ -5219,7 +6323,8 @@
     var sheet = $$('bd-sheet'), scrim = $$('bd-scrim'), opener = null;
     function needs() { return Array.prototype.slice.call($$('bd-need').querySelectorAll('input:checked')).map(function (i) { return i.value; }); }
     function renew() { return mode === 'version' && document.querySelector('input[name="bd-r"]:checked').value === 'yes'; }
-    function valid() { return !!($$('bd-ad').value.trim() && fileInfo && needs().length); }
+    function valid() { return !!($$('bd-ad').value.trim() && (kind === 'txt' ? $$('bd-txt').value.trim().length >= 20 : fileInfo) && needs().length); }
+    function setKind(k) { kind = k; $$('bd-kind').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === k)); }); $$('bd-txt-w').hidden = k !== 'txt'; $$('bd-file-w').hidden = k === 'txt'; }
     function sync() {
       $$('bd-show').disabled = !valid(); $$('bd-show').hidden = shown;
       $$('bd-pub').hidden = !shown; $$('bd-pub').disabled = !$$('bd-ok').checked;
@@ -5244,7 +6349,7 @@
       shown = true; $$('bd-ok').checked = false; $$('bd-stale').hidden = true; sync();
     }
     function open(d, m) {
-      opener = document.activeElement; cur = d || null; mode = m; shown = false; fileInfo = d && m === 'draft' ? d.file : null;
+      opener = document.activeElement; cur = d || null; mode = m; shown = false; fileInfo = d && m === 'draft' ? d.file : null; setKind(d && d.kind === 'txt' ? 'txt' : 'file'); $$('bd-txt').value = d && d.txt ? d.txt : ''; $$('bd-kind').querySelectorAll('button').forEach(function (b) { b.disabled = m === 'version'; });
       $$('bd-title').textContent = m === 'new' ? 'Belge yükle' : d.n;
       $$('bd-sub').textContent = m === 'new' ? 'Yeni belge ilk sürüm olarak yayınlanır.' : m === 'draft' ? 'Taslak, henüz yayınlanmadı.' : 'Şu an v' + d.v + ' yayında. Yeni sürüm yüklersen geçmiş sürümler korunur.';
       $$('bd-hist-wrap').hidden = m !== 'version';
@@ -5275,21 +6380,22 @@
     $$('bd-form').addEventListener('input', function (e) { if (e.target.id !== 'bd-ok' && e.target.id !== 'bd-dosya') invalidate(); sync(); });
     $$('bd-form').addEventListener('change', function (e) { if (e.target.id !== 'bd-ok' && e.target.id !== 'bd-dosya') invalidate(); sync(); });
     $$('bd-form').addEventListener('submit', function (e) { e.preventDefault(); });
+    $$('bd-kind').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (!b || b.disabled) return; setKind(b.getAttribute('data-v')); err(''); invalidate(); sync(); });
     $$('bd-show').addEventListener('click', function () { if (!$$('bd-show').disabled) preview(); });
     $$('bd-pub').addEventListener('click', function () {
       if ($$('bd-pub').disabled) return;
       var n = needs(), t = $$('bd-ad').value.trim(), msg;
       if (mode === 'version') {
-        var rn = renew(); cur.v++; cur.date = '4 Kas'; cur.need = n; cur.hist.unshift([cur.v, '4 Kas 2026', rn ? 'Yeniden kabul istendi' : 'Yeniden kabul istenmedi']);
+        var rn = renew(); cur.v++; cur.date = '4 Kas'; cur.need = n; if (cur.kind === 'txt') cur.txt = $$('bd-txt').value.trim(); cur.hist.unshift([cur.v, '4 Kas 2026', rn ? 'Yeniden kabul istendi' : 'Yeniden kabul istenmedi']);
         if (rn) ACC[cur.id] = ACC[cur.id].map(function (x) { return x === 'ok' ? 'old' : x; });
         msg = cur.n + ' v' + cur.v + ' yayınlandı';
       } else if (mode === 'draft') {
-        cur.n = t; cur.need = n; cur.st = 'on'; cur.date = '4 Kas'; cur.hist = [[1, '4 Kas 2026', 'İlk yayın']]; msg = t + ' yayınlandı';
+        cur.n = t; cur.need = n; cur.kind = kind; cur.txt = kind === 'txt' ? $$('bd-txt').value.trim() : ''; cur.file = kind === 'txt' ? '' : cur.file; cur.st = 'on'; cur.date = '4 Kas'; cur.hist = [[1, '4 Kas 2026', 'İlk yayın']]; msg = t + ' yayınlandı';
       } else {
-        var id = nextId++; DOCS.push({ id: id, n: t, v: 1, need: n, date: '4 Kas', st: 'on', hist: [[1, '4 Kas 2026', 'İlk yayın']] });
+        var id = nextId++; DOCS.push({ id: id, n: t, v: 1, need: n, kind: kind, txt: kind === 'txt' ? $$('bd-txt').value.trim() : '', date: '4 Kas', st: 'on', hist: [[1, '4 Kas 2026', 'İlk yayın']] });
         ACC[id] = M.map(function () { return 'none'; }); msg = t + ' yayınlandı';
       }
-      lastPub = '4 Kas'; close(); render(); toast(msg);
+      lastPub = '4 Kas'; if (SHARED.audit) SHARED.audit('Belgeler', 'Belge yayınlandı', t, 'ok', ''); close(); render(); toast(msg);
     });
     $$('bd-add').addEventListener('click', function () { open(null, 'new'); });
     $$('bd-x').addEventListener('click', close); $$('bd-cancel').addEventListener('click', close); scrim.addEventListener('click', close);
@@ -5312,13 +6418,55 @@
       var b = e.target.closest('button[data-f]'); if (!b) return; fil = b.getAttribute('data-f');
       $$('bd-filter').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); render();
     });
-    SHARED.docsOf = function (name) { var i = M.indexOf(name); if (i < 0) return []; return live().map(function (d) { return { id: d.id, n: d.n, v: d.v, need: d.need, s: ACC[d.id][i], date: d.date }; }); };
+    SHARED.docsOf = function (name) { var i = M.indexOf(name); if (i < 0) return []; return live().map(function (d) { return { id: d.id, n: d.n, v: d.v, need: d.need, s: ACC[d.id][i], date: d.date, kind: d.kind, txt: d.txt }; }); };
     SHARED.docAccept = function (name, id) { var i = M.indexOf(name); if (i < 0 || !ACC[id]) return; ACC[id][i] = 'ok'; render(); };
     SHARED.pendingDocs = function (name, op) {
       var i = M.indexOf(name); if (i < 0) return [];
       return live().filter(function (d) { return d.need.indexOf(op) > -1 && ACC[d.id][i] !== 'ok'; }).map(function (d) { return d.n + ' v' + d.v; });
     };
-    render(); swap(sheet);
+    /* İçerik kataloğu: kod + kanal başına sürümlü metin (taslak, yayın, kaldırma, geçersiz kılma) */
+    var CAT = [
+      { code: 'instructor.agreement', n: 'Eğitmen anlaşması', ch: 'Uygulama', rev: 3, st: 'pub', txt: 'Eğitmen anlaşması. Ders başına ücret, iptal ve telafi kuralları Hakediş bölümündeki koşullarla birlikte geçerlidir. Stüdyo ödemeleri ay sonunda hakediş dökümüne göre yapar. Eğitmen, kendi derslerinde yoklamayı aynı gün içinde kapatmayı kabul eder.' },
+      { code: 'member.event_terms', n: 'Etkinlik katılım onayı', ch: 'Uygulama', rev: 1, st: 'draft', txt: 'Etkinliğe katılarak, etkinlik sırasında çekilebilecek fotoğraf ve videoların stüdyo tarafından tanıtımda kullanılabileceğini, iptalin etkinlikten 48 saat öncesine kadar ücretsiz olduğunu kabul edersin.' },
+      { code: 'member.privacy', n: 'Gizlilik bildirimi', ch: 'Uygulama ve e-posta', rev: 2, st: 'pub', txt: 'Kişisel verilerin yalnızca üyelik, rezervasyon ve ödeme işlemlerini yürütmek için işlenir. Verilerini istediğin zaman dışa aktarabilir ya da silinmesini isteyebilirsin.' }
+    ];
+    var CST = { pub: ['Yayında', 'badge'], draft: ['Taslak', 'badge soft'], ret: ['Kaldırıldı', 'badge soft'], inv: ['Geçersiz', 'badge bad'] };
+    function catDraw() {
+      $$('bd-cat').innerHTML = CAT.map(function (c) { var t = CST[c.st]; return '<tr tabindex="0" data-code="' + c.code + '"><td>' + esc(c.n) + '</td><td class="muted tnum">' + c.code + '</td><td>' + c.ch + '</td><td class="tnum">r' + c.rev + '</td><td><span class="' + t[1] + '">' + t[0] + '</span></td></tr>'; }).join('');
+      $$('bd-cat-count').textContent = CAT.length + ' içerik, ' + CAT.filter(function (c) { return c.st === 'pub'; }).length + ' yayında';
+      swap(view);
+    }
+    function catOpen(code) {
+      var c = CAT.filter(function (x) { return x.code === code; })[0]; if (!c) return; catSel = c;
+      var ro = c.st === 'inv' || c.st === 'ret';
+      SHARED.dlg({ t: c.n + ' · r' + c.rev, b: '<p class="muted" style="margin-bottom:8px">' + esc(c.code) + ' · ' + esc(c.ch) + '</p><label class="label" for="bc-t">Metin</label><textarea class="input" id="bc-t" rows="7" style="height:auto;padding:8px 12px"' + (ro ? ' readonly' : '') + '>' + esc(c.txt) + '</textarea><p class="hint" style="margin-top:8px">' + (c.st === 'pub' ? 'Yayınlı metni değiştirmek yeni taslak revizyonu açar.' : c.st === 'draft' ? 'Taslak yayınlanınca üyeler bu metni okuyup kabul eder.' : 'Bu içerik kullanımda değil.') + '</p>', ok: ro ? '' : (c.st === 'pub' ? 'Yeni taslak kaydet' : 'Yayınla'), fn: function () {
+        var v = $$('bc-t').value.trim(); if (v.length < 20) { toast('Metin en az 20 karakter olmalı'); return; }
+        if (c.st === 'pub') { c.txt = v; c.rev++; c.st = 'draft'; act('Taslak kaydedildi', c); toast(c.n + ' taslağı r' + c.rev + ' kaydedildi'); }
+        else { c.txt = v; c.st = 'pub'; act('Yayınlandı', c); toast(c.n + ' r' + c.rev + ' yayınlandı'); }
+        catDraw();
+      } });
+      if (c.st === 'pub' || c.st === 'draft') {
+        var f = $$('tm-dok').parentNode; Array.prototype.slice.call(f.querySelectorAll('.bc-x')).forEach(function (x) { x.remove(); });
+        [['Kaldır', 'ret'], ['Geçersiz kıl', 'inv']].forEach(function (a) {
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'btn outline bc-x'; b.textContent = a[0];
+          b.addEventListener('click', function () { b.parentNode.querySelectorAll('.bc-x').forEach(function (x) { x.remove(); }); $$('tm-dcancel').click(); c.st = a[1]; act(a[0], c); catDraw(); toast(c.n + (a[1] === 'ret' ? ' kaldırıldı' : ' geçersiz kılındı')); });
+          f.insertBefore(b, $$('tm-dcancel'));
+        });
+      }
+    }
+    function act(a, c) { if (SHARED.audit) SHARED.audit('Belgeler', 'İçerik ' + a.toLocaleLowerCase('tr'), c.code + ' r' + c.rev, 'ok', ''); }
+    $$('bd-cat').addEventListener('click', function (e) { var tr = e.target.closest('tr[data-code]'); if (tr) catOpen(tr.getAttribute('data-code')); });
+    $$('bd-cat').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { var tr = e.target.closest('tr[data-code]'); if (tr) { e.preventDefault(); catOpen(tr.getAttribute('data-code')); } } });
+    var AGA = { 'Elif K.': 2, 'Mert A.': 3, 'Kaan S.': 2, 'Deniz Y.': 3 }, AGT = { 'Elif K.': '2 Eki', 'Mert A.': '14 Eki', 'Kaan S.': '3 Eyl', 'Deniz Y.': '20 Eki' };
+    SHARED.agrAcc = function (c) {
+      var k = SHARED.catGet('instructor.agreement'), pub = k && k.st === 'pub'; if (!pub) return { st: 'cfg', rev: 0 };
+      var r = AGA[c]; if (!r) return { st: 'none', rev: k.rev }; return r === k.rev ? { st: 'ok', rev: k.rev, at: AGT[c] + ' 2026' } : { st: 'old', rev: k.rev, acc: r };
+    };
+    SHARED.agrAccept = function (c) { var k = SHARED.catGet('instructor.agreement'); if (!k || k.st !== 'pub') return; AGA[c] = k.rev; AGT[c] = '4 Kas'; if (SHARED.audit) SHARED.audit('Hakediş', 'Anlaşma metni kabul edildi', c + ' r' + k.rev, 'ok', '', 'Eğitmen', c); };
+    SHARED.catGet = function (code) { var c = CAT.filter(function (x) { return x.code === code; })[0]; return c ? { n: c.n, st: c.st, rev: c.rev, txt: c.txt } : null; };
+    /* Etkinlik köprüsü: adı Belgeler'de yayında olan belge için kabul durumu */
+    SHARED.evDocState = function (name, docName) { var d = live().filter(function (x) { return x.n === docName && x.need.indexOf('Etkinlik kaydı') > -1; })[0], i = M.indexOf(name); if (!d || i < 0) return null; return ACC[d.id][i] === 'ok'; };
+    render(); catDraw(); swap(sheet);
   })();
 
   /* ---------- Özel ders talepleri (kurgusal veri; üyeler, belgeler ve Stüdyo ile tutarlı) ---------- */
@@ -5332,10 +6480,28 @@
       { id: 4, n: 'Merve Tan', a: 'MT', day: 'Cmt 7 Kas', t: '11:00 - 12:00', coach: 'Deniz Y.', asked: '2 Kas', st: 'alt', alt: 'Cmt 7 Kas, 12:00 - 13:00', until: '6 Kas 18:00', note: 'Cumartesi sabahı olabilir mi?', hak: 'Aylık sınırsız', debt: 0, cok: true },
       { id: 5, n: 'Cem Demir', a: 'CD', day: 'Pzt 9 Kas', t: '10:00 - 11:00', coach: 'Deniz Y.', asked: '31 Eki', st: 'ok', res: 'Özel ders seansı oluşturuldu: Pzt 9 Kas, 10:00 - 11:00, Stüdyo C.', note: 'Sahne öncesi çalışma.', hak: 'Aylık sınırsız', debt: 0, cok: true },
       { id: 6, n: 'Nehir Gür', a: 'NG', day: 'Per 5 Kas', t: '15:00 - 16:00', coach: 'Deniz Y.', asked: '30 Eki', st: 'no', res: 'Reddedildi: Eğitmen o gün izinli.', note: '', hak: '12 derslik paket, 10 hak kaldı', debt: 0, cok: true },
+      { id: 8, n: 'Selin Aksoy', a: 'SA', day: 'Sal 10 Kas', t: '17:00 - 18:00', coach: 'Deniz Y.', asked: '2 Kas', st: 'alt', alt: 'Sal 10 Kas, 17:30 - 18:30', until: '6 Kas 18:00', note: '', hak: '8 derslik paket, 5 hak kaldı', debt: 0, cok: true },
+      { id: 9, n: 'Selin Aksoy', a: 'SA', day: 'Çar 21 Eki', t: '12:30 - 13:15', coach: 'Deniz Y.', asked: '18 Eki', st: 'ok', res: 'Özel ders seansı oluşturuldu: Çar 21 Eki, 12:30 - 13:15, Stüdyo C.', note: '', hak: '8 derslik paket, 5 hak kaldı', debt: 0, cok: true },
       { id: 7, n: 'Tolga Yıldız', a: 'TY', day: 'Sal 3 Kas', t: '18:00 - 19:00', coach: 'Deniz Y.', asked: '29 Eki', st: 'wd', res: 'Üye talebi geri çekti.', note: '', hak: '8 derslik paket, 6 hak kaldı', debt: 0, cok: true }
     ];
+    (SHARED.renamers = SHARED.renamers || []).push(function (o, n) { R.forEach(function (r) { if (r.n === o) { r.n = n; r.a = n.split(' ').map(function (x) { return x[0]; }).join('').slice(0, 2).toUpperCase(); } }); if (typeof render === 'function') render(); });
     var BD = { pend: '<span class="badge">Bekliyor</span>', alt: '<span class="badge soft">Üyenin yanıtı bekleniyor</span>', ok: '<span class="badge ok"><i data-i="check"></i>Onaylandı</span>', no: '<span class="badge bad">Reddedildi</span>', wd: '<span class="badge soft">Geri çekildi</span>' };
-    var fil = 'pend', cur = null, step = 'view', opener = null;
+    var fil = 'pend', cur = null, step = 'view', opener = null, rSeq = 10;
+    var DS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'], MS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+    function dlab(iso) { var p = iso.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]); return DS[(d.getDay() + 6) % 7] + ' ' + d.getDate() + ' ' + MS[d.getMonth()]; }
+    function hh(m) { return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2); }
+    SHARED.lrFromMember = function (o) {
+      var id = rSeq++, ini = o.n.split(' ').map(function (x) { return x[0]; }).join('').slice(0, 2);
+      R.unshift({ id: id, n: o.n, a: ini, day: dlab(o.d), t: hh(o.s) + ' - ' + hh(o.s + o.l), coach: o.c, asked: '4 Kas', st: 'pend', note: o.note, hak: 'Hak bilgisi üye kaydından', debt: 0, cok: true });
+      render(); return id;
+    };
+    SHARED.lrMemberAct = function (id, act, o) {
+      var r = R.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+      if (act === 'wd') { r.st = 'wd'; r.res = 'Üye talebi geri çekti.'; }
+      else if (act === 'rej') { r.st = 'wd'; r.res = 'Üye alternatifi reddetti, talep kapandı.'; }
+      else if (act === 'ok') { r.st = 'ok'; r.day = dlab(o.d); r.t = hh(o.s) + ' - ' + hh(o.s + o.l); r.alt = ''; r.res = 'Özel ders seansı oluşturuldu: ' + r.day + ', ' + r.t + ', Stüdyo C.'; }
+      render();
+    };
     function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
     function n(st) { return R.filter(function (x) { return x.st === st; }).length; }
     function elig(r) {
@@ -5401,9 +6567,9 @@
       else if (id === 'tl-close') close();
       else if (id === 'tl-send') {
         var r = cur;
-        if (step === 'reject') { r.st = 'no'; r.res = 'Reddedildi: ' + $$('tl-why').value.trim(); close(); render(); toast('Talep reddedildi, üyeye iletildi'); }
-        else if (step === 'alt') { var d = $$('tl-ad').value.split('-'), h = +$$('tl-at').value.split(':')[0]; r.st = 'alt'; r.alt = d[2] + '.' + d[1] + ' ' + h + ':00 - ' + (h + 1) + ':00'; r.until = '2 gün içinde'; close(); render(); toast('Alternatif üyeye gönderildi'); }
-        else { r.st = 'ok'; r.res = 'Özel ders seansı oluşturuldu: ' + r.day + ', ' + r.t + ', Stüdyo C.'; close(); render(); toast('Talep onaylandı, seans oluşturuldu'); }
+        if (step === 'reject') { r.st = 'no'; r.res = 'Reddedildi: ' + $$('tl-why').value.trim(); if (SHARED.lrFromAdmin && r.id) SHARED.lrFromAdmin(r.id, 'no', { why: $$('tl-why').value.trim() }); close(); render(); toast('Talep reddedildi, üyeye iletildi'); }
+        else if (step === 'alt') { var d = $$('tl-ad').value.split('-'), h = +$$('tl-at').value.split(':')[0]; r.st = 'alt'; r.alt = d[2] + '.' + d[1] + ' ' + h + ':00 - ' + (h + 1) + ':00'; r.until = '2 gün içinde'; if (SHARED.lrFromAdmin) SHARED.lrFromAdmin(r.id, 'alt', { d: $$('tl-ad').value, s: h * 60 }); close(); render(); toast('Alternatif üyeye gönderildi'); }
+        else { r.st = 'ok'; r.res = 'Özel ders seansı oluşturuldu: ' + r.day + ', ' + r.t + ', Stüdyo C.'; if (SHARED.lrFromAdmin) SHARED.lrFromAdmin(r.id, 'ok'); close(); render(); toast('Talep onaylandı, seans oluşturuldu'); }
       }
     });
     sheet.addEventListener('input', function (e) {
@@ -5468,7 +6634,9 @@
     const OPEN = ['new', 'talk', 'trial', 'done'];
     const STB = { new: 'badge solid', talk: 'badge', trial: 'badge', done: 'badge', won: 'badge ok', lost: 'badge soft' };
     const SRC = ['Instagram', 'Web formu', 'Tavsiye', 'Yürüyerek', 'Diğer'];
+    SHARED.crmStats = () => ({ fn: [['Yeni aday', LEADS.length], ['Deneme dersi', LEADS.filter((l) => ['trial', 'done', 'won'].indexOf(l.st) > -1).length], ['Üye oldu', LEADS.filter((l) => l.st === 'won').length]], src: SRC.map((k) => [k, LEADS.filter((l) => l.src === k).length]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]) });
     const INT = ['Bachata', 'Salsa', 'Tango', 'Özel ders', 'Henüz bilmiyor'];
+    const tfree = (t) => Math.max(0, parseInt(t[1], 10) - LEADS.filter((l) => l.st === 'trial' && l.trial === t[0]).length) + ' yer boş';
     const TRIALS = [['Çar 4 Kas 18:30 Bachata başlangıç', '3 yer boş'], ['Çar 4 Kas 19:00 Salsa başlangıç', '9 yer boş'], ['Per 5 Kas 19:00 Bachata başlangıç', '4 yer boş'], ['Cum 6 Kas 19:00 Salsa başlangıç', '7 yer boş']];
     const LOSS = ['Fiyat', 'Zamanı uymadı', 'Başka stüdyo', 'Yanıt vermedi', 'Diğer'];
 
@@ -5482,6 +6650,7 @@
     ];
     const ACC = {};
     stu.forEach((s) => { ACC[s.id] = s.id === 8 ? 'invited' : s.id === 11 ? 'none' : 'linked'; });
+    SHARED.accSet = (id, v) => { ACC[id] = v; };
     const LAST = ['Bugün', 'Dün', '3 gün önce', '2 hafta önce'];
     const lastIn = (s) => (s.id === 10 ? '5 ay önce' : LAST[s.id % 4]);
 
@@ -5529,7 +6698,7 @@
           a === 'invited' ? '<button type="button" class="btn ghost sm" data-act="relink">Daveti yeniden gönder</button>' :
             '<button type="button" class="btn outline sm" data-act="link">Bağlama daveti gönder</button>';
         return '<tr data-sid="' + s.id + '"><td><span class="who"><span class="avatar sm">' + s.a + '</span><span class="nm"><span>' + esc(s.n) + (s.on ? '' : ' <span class="badge soft" style="margin-left:4px">Pasif</span>') + '</span><small>' + esc(s.mail) + '</small></span></span></td><td>' + ACB[a] + '</td><td class="tnum ' + (a === 'linked' ? '' : 'muted') + '">' + (a === 'linked' ? s.joined : '-') + '</td><td class="tnum ' + (a === 'linked' ? '' : 'muted') + '">' + (a === 'linked' ? lastIn(s) : '-') + '</td><td class="act">' + act + '</td></tr>';
-      }).join('') || '<tr><td colspan="5" class="muted" style="padding:32px 0;text-align:center">Aramana uygun üye yok.</td></tr>';
+      }).join('') || emptyRow(5, 'üye');
       swap(g('uh-abody'));
     }
     function uhRender() { uhKpi(); invRows(); accRows(); }
@@ -5593,7 +6762,14 @@
       { id: 3, st: 'open', why: 'Aynı ad ve soyad, aynı telefon',
         r: [rec(byId(4), 'Kendisi, 20 Haz 2025'), { n: 'Merve Tan', mail: 'merve.tan2@ornek.test', tel: byId(4).tel, acct: true, by: 'Kendisi, 14 Eki 2026', st: 'Aktif', hak: '12 derslik paket, 12 hak kaldı', rez: 2, pay: 1, debt: 0, docs: 'Tümü kabul' }] }
     ];
-    MG.forEach((p) => { p.keep = 0; p.reason = ''; p.okc = false; });
+    MG[2].r[1].st = 'Pasif';
+    MG.forEach((p) => {
+      p.keep = 0; p.reason = ''; p.okc = false;
+      const D = p.r[1], id = Math.max.apply(null, stu.map((x) => x.id)) + 1;
+      stu.push({ id: id, n: D.n, a: D.n.split(' ').map((w) => w[0]).join(''), on: false, k: 'c', tot: 1, av: 0, rs: 0, cn: 0, next: '', debt: D.debt, pkg: D.hak.split(',')[0], per: '-', mail: D.mail, tel: D.tel, verified: false, joined: '2 Kas 2026', start: '', rez: [], pay: [], past: [], price: 0, nopkg: true, dup: p.id });
+      ACC[id] = D.acct ? 'linked' : 'none'; D.sid = id;
+    });
+    if (SHARED.refreshMembers) SHARED.refreshMembers();
     let mfil = 'open', msel = 1;
     const mcur = () => MG.filter((p) => p.id === msel)[0];
     const mshown = () => MG.filter((p) => (mfil === 'open') === (p.st === 'open'));
@@ -5672,6 +6848,9 @@
       if (e.target.id === 'mg-go' && !e.target.disabled) {
         const K = p.r[p.keep], D = p.r[1 - p.keep];
         p.st = 'done'; p.res = 'Birleştirildi: Kayıt ' + (2 - p.keep) + ' silindi, ' + D.hak + ', ' + D.rez + ' rezervasyon ve ' + D.pay + ' ödeme kaydı Kayıt ' + (p.keep + 1) + ' kaydına taşındı.' + (D.debt ? ' Açık borç ' + TL(D.debt) + ' kalan kayda eklendi.' : '');
+        const dupS = stu.filter((x) => x.dup === p.id)[0], orig = byId(p.r[0].sid);
+        if (dupS && orig) { orig.debt = (orig.debt || 0) + (dupS.debt || 0); if (dupS.debt && SHARED.finDebt) SHARED.finDebt(orig.n, dupS.debt, 'Kopya kaydın borcu birleştirmeyle taşındı'); if (p.keep === 1) { if (dupS.mail) orig.mail = dupS.mail; orig.tel = dupS.tel; } stu.splice(stu.indexOf(dupS), 1); delete ACC[dupS.id]; p.r[p.keep].sid = orig.id; if (SHARED.refreshMembers) SHARED.refreshMembers(); }
+        if (SHARED.audit) SHARED.audit('Üyeler', 'Kişi kayıtları birleştirildi', p.r[0].n, 'ok', 'Kayıt ' + (2 - p.keep) + ' silindi · Gerekçe: ' + p.reason.trim());
         const f = mshown()[0]; if (f) msel = f.id; mgAll(); toast('Kayıtlar birleştirildi');
       } else if (e.target.id === 'mg-no') {
         dlgOpen({ t: 'Bu iki kayıt farklı kişiler mi?', b: '<p>Bu öneri bir daha gösterilmez. Gerekirse Tamamlanan sekmesinden görürsün.</p>', ok: 'Kopya değil', cb: () => { p.st = 'no'; p.res = 'Kopya değil olarak işaretlendi. Bu iki kayıt bir daha önerilmeyecek.'; const f = mshown()[0]; if (f) msel = f.id; mgAll(); toast('Öneri kapatıldı'); } });
@@ -5719,9 +6898,9 @@
         g('ld-sub').textContent = isNew ? 'Üye olmadan önce ilgilenen kişi' : ST[l.st] + ' · ' + l.src + ' · ' + l.owner;
         g('ld-n').value = isNew ? '' : l.n; g('ld-mail').value = isNew ? '' : l.mail; g('ld-tel').value = isNew ? '' : l.tel;
         g('ld-src').innerHTML = opts(SRC, isNew ? 'Instagram' : l.src); g('ld-int').innerHTML = opts(INT, isNew ? 'Henüz bilmiyor' : l.int);
-        g('ld-st').innerHTML = (closed ? Object.keys(ST) : OPEN).map((k) => '<option value="' + k + '"' + (k === (isNew ? 'new' : l.st) ? ' selected' : '') + '>' + ST[k] + '</option>').join('');
-        g('ld-trial').innerHTML = TRIALS.map((t) => '<option>' + t[0] + ' (' + t[1] + ')</option>').join('');
-        if (!isNew && l.trial) { const m = TRIALS.filter((t) => t[0] === l.trial)[0]; g('ld-trial').value = m ? m[0] + ' (' + m[1] + ')' : g('ld-trial').value; }
+        g('ld-st').innerHTML = (closed ? Object.keys(ST) : OPEN.filter((k) => k === 'new' || k === 'talk' || k === (isNew ? 'new' : l.st))).map((k) => '<option value="' + k + '"' + (k === (isNew ? 'new' : l.st) ? ' selected' : '') + '>' + ST[k] + '</option>').join('');
+        g('ld-trial').innerHTML = TRIALS.map((t) => '<option>' + t[0] + ' (' + tfree(t) + ')</option>').join('');
+        if (!isNew && l.trial) { const m = TRIALS.filter((t) => t[0] === l.trial)[0]; g('ld-trial').value = m ? m[0] + ' (' + tfree(m) + ')' : g('ld-trial').value; }
         g('ld-next').value = isNew ? '' : l.next; g('ld-due').value = !isNew && l.due ? '2026-11-' + pad(l.due) : ''; g('ld-note').value = isNew ? '' : l.note;
         ['ld-n', 'ld-mail', 'ld-tel', 'ld-src', 'ld-int', 'ld-st', 'ld-trial', 'ld-next', 'ld-due', 'ld-note'].forEach((i) => { g(i).disabled = closed; });
         g('ld-trial-w').hidden = g('ld-st').value !== 'trial';
@@ -5783,7 +6962,7 @@
         l.n = g('ld-n').value.trim(); l.mail = g('ld-mail').value.trim(); l.tel = g('ld-tel').value.trim(); l.src = g('ld-src').value; l.int = g('ld-int').value; l.next = g('ld-next').value.trim(); l.due = +g('ld-due').value.slice(8); l.note = g('ld-note').value.trim(); l.st = st;
         l.a = l.n.split(' ').map((w) => w[0]).slice(0, 2).join('').toLocaleUpperCase('tr');
         lbPrimary(l);
-        if (st === 'trial') { l.trial = g('ld-trial').value.replace(/ \([^)]*\)$/, ''); }
+        if (st === 'trial') { l.trial = g('ld-trial').value.replace(/ \([^)]*\)$/, ''); } else if (was === 'trial') { l.trial = ''; l.offer = null; }
         if (st !== was) l.hist.unshift(['4 Kas', st === 'trial' ? 'Deneme dersi planlandı: ' + l.trial : 'Aşama: ' + ST[was] + ' → ' + ST[st]]);
         ldClose(); ldRender(); toast('Aday güncellendi' + (st === 'trial' && st !== was ? ', deneme dersi için 1 yer ayrıldı' : ''));
       } else if (id === 'ld-send') {
@@ -5895,7 +7074,7 @@
       const r = whoRec(t), isL = t.who.t === 'l', name = isL ? r.n : r.n, sub = isL ? 'Aday · ' + ST[r.st] : 'Üye · ' + (r.pkg || '');
       return '<tr data-tk="' + t.id + '"><td><span class="who"><span class="avatar sm">' + (isL ? r.a : r.a) + '</span><span class="nm"><span>' + esc(name) + '</span><small>' + esc(sub) + '</small></span></span></td><td><span class="nm"><span>' + esc(t.text) + '</span><small>' + t.kind + '</small></span></td><td class="tnum"><span class="' + (t.due < BASE ? 'due-late' : t.due === BASE ? 'due-today' : '') + '">' + dueFull(t.due) + '</span></td><td class="muted">' + esc(t.owner) + '</td><td class="act"><button type="button" class="btn outline sm" data-tkd="' + t.id + '">Tamamla</button> <button type="button" class="btn ghost sm" data-tks="' + t.id + '">Ertele</button></td></tr>';
     }
-    const renewals = () => stu.filter((s) => s.on && ((s.k === 'c' && s.av != null && s.av <= 2) || (s.k === 't' && /Kas|Ara/.test(s.until || '') && s.until.indexOf('Ara') === -1)));
+    const renewals = () => stu.filter((s) => s.on && !s.nopkg && ((s.k === 'c' && s.av != null && s.av <= 2) || (s.k === 't' && /Kas|Ara/.test(s.until || '') && s.until.indexOf('Ara') === -1)));
     const idle = () => stu.filter((s) => !s.on || (s.on && !s.next && !s.debt));
     const mReason = (s, kind) => kind === 'r' ? (s.k === 'c' ? s.av + ' hak kaldı, ' + s.per.split(' - ')[1] + '\'e kadar' : s.until + '\'de biter') : (!s.on ? 'Pasif, ' + lastIn(s) + ' geldi' : 'Planlı ders yok, ' + lastIn(s) + ' geldi');
     function mRow(s, kind) {
@@ -6009,14 +7188,14 @@
     g('ld-p-offer').addEventListener('input', ofCheck); g('ld-p-offer').addEventListener('change', ofCheck);
     function offerPaint() {
       const l = ldCur; g('ld-title').textContent = 'Deneme teklifi'; g('ld-sub').textContent = l.n;
-      g('ld-of-s').innerHTML = TRIALS.map((t) => '<option>' + t[0] + ' (' + t[1] + ')</option>').join(''); g('ld-of-v').value = '3'; g('ld-of-d').value = '0'; g('ld-of-w').value = '';
+      g('ld-of-s').innerHTML = TRIALS.map((t) => '<option>' + t[0] + ' (' + tfree(t) + ')</option>').join(''); g('ld-of-v').value = '3'; g('ld-of-d').value = '0'; g('ld-of-w').value = '';
       g('ld-foot').innerHTML = '<button type="button" class="btn outline" id="ld-back">Geri</button><button type="button" class="btn" id="ld-osend" disabled>Teklifi gönder</button>'; ofCheck();
     }
     function confPaint() {
       const l = ldCur, o = l.offer;
       g('ld-title').textContent = 'Deneme kaydını onayla'; g('ld-sub').textContent = l.n;
       g('ld-cf-o').innerHTML = '<li><span class="row-l"><span>Ders</span><b>' + esc(trialShort(o.s)) + '</b></span><span class="ch">' + esc(o.s.split(' ').slice(4).join(' ')) + '</span></li><li><span class="row-l"><span>İndirim</span><b>' + DISC[o.d] + '</b></span>' + (o.w ? '<span class="ch">' + esc(o.w) + '</span>' : '') + '</li>';
-      g('ld-cf-eff').innerHTML = [['Kontenjan', '1 yer ayrılır', TRIALS.filter((t) => t[0] === o.s)[0] ? TRIALS.filter((t) => t[0] === o.s)[0][1] + ', onaydan sonra 1 azalır.' : ''], ['Aşama', 'Deneme planlı', 'Aday kartı Deneme planlı sütununa geçer.'], ['Satış', 'Oluşmaz', 'Deneme kaydı üyelik, satış ya da tahsilat değildir. Dönüşüm ayrıca onaylanır.']].map((r) => '<li><span class="row-l"><span>' + r[0] + '</span><b>' + r[1] + '</b></span><span class="ch">' + esc(r[2]) + '</span></li>').join('');
+      g('ld-cf-eff').innerHTML = [['Kontenjan', '1 yer ayrılır', TRIALS.filter((t) => t[0] === o.s)[0] ? tfree(TRIALS.filter((t) => t[0] === o.s)[0]) + ', onaydan sonra 1 azalır.' : ''], ['Aşama', 'Deneme planlı', 'Aday kartı Deneme planlı sütununa geçer.'], ['Satış', 'Oluşmaz', 'Deneme kaydı üyelik, satış ya da tahsilat değildir. Dönüşüm ayrıca onaylanır.']].map((r) => '<li><span class="row-l"><span>' + r[0] + '</span><b>' + r[1] + '</b></span><span class="ch">' + esc(r[2]) + '</span></li>').join('');
       g('ld-foot').innerHTML = '<button type="button" class="btn outline" id="ld-back">Geri</button><button type="button" class="btn" id="ld-ocok">Deneme kaydını onayla</button>';
     }
     function offerBlock(l) {
@@ -6126,6 +7305,10 @@
     g('ba-body').addEventListener('keydown', (e) => { const tr = e.target.closest('tr[data-ba]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); baOpen(APPS.filter((x) => x.id === +tr.getAttribute('data-ba'))[0]); } });
 
     /* ---- Sekmeler ve ortak yenileme ---- */
+    SHARED.taskAdd = function (sid, text, owner) {
+      if (TASKS.some((t) => !t.done && t.who.t === 'm' && t.who.sid === sid && t.text === text)) return false;
+      tkAdd(M(sid), 'Arama', text, BASE + 3, owner); lbAll(); return true;
+    };
     function lbAll() {
       g('lt-n-tasks').textContent = TASKS.filter((t) => !t.done && taskLive(t)).length;
       g('lt-tabs').querySelectorAll('[role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.getAttribute('data-lt') === ltab)));
@@ -6137,4 +7320,34 @@
 
     uhRender(); mgAll(); ldRender(); swap(g('uh-dlg')); swap(sheet); swap(g('tk-sheet')); swap(g('ba-sheet'));
   })();
+  /* ---------- Takvim bağlantısı: yönetici (tüm program) ve eğitmen (kendi seansları) ---------- */
+  (function () {
+    var $$ = function (id) { return document.getElementById(id); };
+    var ST = { admin: { on: false, tok: '', at: '', n: 0 }, egt: { on: false, tok: '', at: '', n: 0 } };
+    function role() { return document.body.classList.contains('role-egt') ? 'egt' : 'admin'; }
+    function tok(r) { var x = ST[r]; x.n++; var a = 'k7m2xq9ta4vh8rzc3wnj5bpd6ygf', t = ''; for (var i = 0; i < 24; i++) t += a[(i * 5 + x.n * 11 + i * i * 3 + (r === 'egt' ? 7 : 0)) % a.length]; return t; }
+    function url(r) { return 'https://ftksaas.example/takvim/' + (r === 'egt' ? 'egitmen' : 'program') + '/' + ST[r].tok + '.ics'; }
+    function cnt(r) { var c = SHARED.cal || []; if (r === 'admin') return c.length; return c.filter(function (x) { return SHARED.coachOf && SHARED.coachOf(x) === 'Elif K.'; }).length; }
+    function by(r) { return r === 'egt' ? 'Elif K.' : 'Ayşe Y.'; }
+    function aud(r, act, d) { if (SHARED.audit) SHARED.audit('Takvim', act, r === 'egt' ? 'Eğitmen: Elif K.' : 'Yönetici: tüm program', 'ok', d, '', by(r)); }
+    function render() {
+      var el = $$('ac-cal-b'); if (!el) return; var r = role(), x = ST[r];
+      $$('ac-cal-p').textContent = r === 'egt' ? 'Kendi seanslarını Google, Apple veya Outlook takviminde gör.' : 'Stüdyonun tüm programını takvim uygulamanda gör.';
+      var scope = r === 'egt' ? 'Yalnızca sana atanan seanslar, haftalık ' + cnt(r) + ' ders' : 'Tüm program, haftalık ' + cnt(r) + ' seans';
+      el.innerHTML = (x.on ? '<div class="mnote" style="margin:0 0 12px"><span><b>Bağlantı etkin</b><br><span class="muted">' + x.at + ' tarihinde oluşturuldu · …' + x.tok.slice(-4) + ' · ' + scope + '</span></span><span class="badge ok">Etkin</span></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn outline" id="ac-cal-rot">Bağlantıyı yenile</button><button type="button" class="btn outline" id="ac-cal-off">Bağlantıyı iptal et</button></div>'
+        : '<p class="muted" style="margin:0 0 12px">Bağlantı yok. ' + scope + ' takvimine düşer. Üye adları takvimde görünmez.</p><button type="button" class="btn" id="ac-cal-new">Bağlantı oluştur</button>') +
+        '<p class="hint" style="margin:12px 0 0">Bağlantıyı bilen herkes seans saatlerini görür, kimseyle paylaşma. Takvim uygulamaları birkaç saatte bir yeniler.</p>';
+      if ($$('ac-cal-new')) $$('ac-cal-new').onclick = function () { make(false); };
+      if ($$('ac-cal-rot')) $$('ac-cal-rot').onclick = function () { SHARED.dlg({ t: 'Bağlantıyı yenile', b: '<p class="muted">Eski bağlantı hemen çalışmaz olur. Takvim uygulamalarına yenisini yeniden eklemen gerekir.</p>', ok: 'Yenile', danger: true, fn: function () { make(true); } }); };
+      if ($$('ac-cal-off')) $$('ac-cal-off').onclick = function () { SHARED.dlg({ t: 'Bağlantıyı iptal et', b: '<p class="muted">Takvimlerin güncellenmeyi bırakır. Takvimdeki seanslar kalır, uygulamandan elle silebilirsin.</p>', ok: 'İptal et', danger: true, fn: function () { var rr = role(); ST[rr].on = false; ST[rr].tok = ''; aud(rr, 'Takvim bağlantısı iptal edildi', ''); render(); toast('Takvim bağlantısı iptal edildi'); } }); };
+    }
+    function make(rot) {
+      var r = role(); ST[r].on = true; ST[r].tok = tok(r); ST[r].at = '4 Kas'; aud(r, rot ? 'Takvim bağlantısı yenilendi' : 'Takvim bağlantısı oluşturuldu', cnt(r) + ' seans'); render();
+      SHARED.dlg({ t: rot ? 'Yeni takvim bağlantın hazır' : 'Takvim bağlantın hazır', b: '<p class="muted" style="margin-top:0">Bu bağlantıyı yalnızca şimdi tam görürsün.</p><div class="field"><label class="label" for="ac-cal-u">Takvim bağlantısı</label><input class="input" id="ac-cal-u" readonly value="' + url(r) + '"></div>' });
+    }
+    window.addEventListener('hashchange', function () { if (location.hash === '#hesap') render(); });
+    new MutationObserver(render).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    SHARED.calLinkRender = render; render();
+  })();
+
 })();

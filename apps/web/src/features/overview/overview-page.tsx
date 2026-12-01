@@ -76,7 +76,7 @@ function OverviewPage({
       onSignOut={() => {
         void signOut();
       }}
-      pageTitle={t(($) => $.overview.title)}
+      pageTitle={t(($) => $.workspace.links.overview)}
       scopeControl={{
         organizationId,
         centerId: selectedCenterId,

@@ -1,10 +1,18 @@
 # Web geliştirme
 
-`apps/web` ürün Vite SPA'sıdır. Dosya tabanlı TanStack Router, TanStack Query, native Supabase Auth ve Edge istemcisi kullanır. Türkçe kaynak ve selector tipleri `src/i18n` altındadır. [Tasarım arşivi](../design-reference/README.md) salt okunur uygulama referansıdır.
+`apps/web` ürün Vite SPA'sıdır. Dosya tabanlı TanStack Router, TanStack Query, native Supabase Auth ve Edge istemcisi kullanır. Türkçe kaynak ve selector tipleri `src/i18n` altındadır.
+
+## Hedef çizimler
+
+[`design-reference/index.html`](../design-reference/index.html) ve bağlı [CSS](../design-reference/app.css), [tema tokenları](../design-reference/tokens.css) ve [JavaScript](../design-reference/app.js), kapsadıkları frontend ekranlarının hedef çizimleridir. Ürün ekranı çizimdeki düzeni, görsel hiyerarşiyi, ölçüleri, tipografiyi, renkleri, ikonları, eylemleri ve etkileşim durumlarını karşılar. HTML, CSS ve JavaScript birlikte okunur. [Çizim kaynakları](../design-reference/README.md) salt okunur tutulur.
+
+Hedef, ürünün bileşenleriyle uygulanır. Ekrandaki veri, yetki, plan ve komut sonucu yayımlanmış iş akışına ve API sözleşmesine dayanır. Çizimdeki bir durum mevcut sözleşmede karşılanamıyorsa, karşılığı ve karar ihtiyacı ilgili [kabul maddesine](remaining-work.md#hedef-cizim-uyumu) yazılır.
 
 ## Ortak kaynaklar
 
 - `@ftksaas/ui` React Aria/shadcn bileşenlerini ve ortak UI yardımcılarını taşır. Sahiplik `packages/ui` altındadır. Uygulamanın Tailwind giriş dosyası oradaki sınıfları tarar.
+- Frontend arayüz işlerinde [`shadcn`](../../../.agents/skills/shadcn/SKILL.md) becerisi her zaman aktiftir. İlk tercih shadcn/ui bileşenleridir. Önce kurulu bileşenleri kullan, eksikleri shadcn CLI ile ekle.
+- Türetilmiş bileşenleri [`frontend-ui-engineering`](../../../.agents/skills/frontend-ui-engineering/SKILL.md) rehberiyle yalnızca `apps/web/src/components` altında tanımla. Sayfa dosyaları bileşenleri import edip yerleştirir. Ortak görsel durumları bileşen varyantları ve tema tokenlarıyla ifade et.
 - `@ftksaas/api-contracts` DTO, operasyon ve hata tiplerini sağlar. Transport, browser Auth ve uygulamaya özel hata/indirme davranışı için Web'in Edge adapter'ını kullanır. Gerçek yetki, tenant ve plan kararı API'dedir. [İstemci protokolü](../../../docs/client-integration.md)
 - Web ve ortak UI, React ve Vitest dahil ortak sürüm pinleri için [kök workspace kataloğunu](../../../pnpm-workspace.yaml) kullanır. React ve React DOM için UI'ın peer bildirimi de aynı pini kullanır. TypeScript seçenekleri `@ftksaas/typescript-config` paketinden gelir. pnpm tek kök lockfile ile kurar.
 

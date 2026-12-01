@@ -106,6 +106,7 @@
                   <div style="display:flex;gap:8px"><button type="button" class="btn outline" id="cancel">Vazgeç</button><button type="submit" class="btn" id="save">Değişiklikleri kaydet</button></div>
                 </div>
               </form>
+              <div class="card" id="ac-cal"><div class="card-h"><h2>Takvim bağlantısı</h2><p id="ac-cal-p"></p></div><div class="card-c" id="ac-cal-b"></div></div>
               <div class="card">
                 <div class="card-h"><h2>Görünüm</h2><p>Bu cihazda geçerli, ayrıca kaydetmen gerekmez.</p></div>
                 <div class="card-c">
@@ -676,15 +677,67 @@
                 <button type="button" data-f="all" aria-pressed="true">Tümü</button>
                 <button type="button" data-f="unread" aria-pressed="false">Okunmamış</button>
                 <button type="button" data-f="todo" aria-pressed="false">İşlem bekleyen</button>
+                <button type="button" data-f="arch" aria-pressed="false">Arşiv</button>
               </div>
             </div>
+            <div class="ib-hd"><label><input type="checkbox" id="ib-sa" aria-label="Görünen iletilerin tümünü seç"><span id="ib-bt">Tümünü seç</span></label>
+              <div class="ib-bulk" id="ib-bulk" hidden><button type="button" class="btn outline sm" data-bk="read">Okundu yap</button><button type="button" class="btn outline sm" data-bk="unread">Okunmadı yap</button><button type="button" class="btn outline sm" data-bk="arch" id="ib-bk-arch">Arşivle</button><button type="button" class="btn outline sm" data-bk="del">Sil</button></div></div>
             <div id="ib-rows"></div>
+            <div class="ib-undo" id="ib-undo" role="status" hidden><span id="ib-undo-t"></span><button type="button" class="btn ghost sm" id="ib-undo-b" style="margin-left:auto">Geri al</button></div>
             <div class="card-f"><span class="status tnum" id="ib-count"></span></div>
           </div>
           <aside class="card ib-detail" id="ib-detail" aria-label="İleti ayrıntısı"></aside>
         </div>
       </section>
 
+
+      <!-- Merkezler (C1): Business planı. Merkez listesi, yöneticiler, politika mirası, disiplinler -->
+      <section class="view" data-view="merkezler" hidden>
+        <div class="page-head">
+          <div>
+            <h1>Merkezler</h1>
+            <p>Organizasyonun merkezleri, yöneticileri, politika mirası ve disiplinleri. Bir merkezin operasyon ve finans yetkisi diğerine geçmez.</p>
+          </div>
+          <div class="page-actions"><button type="button" class="btn" id="mc-add"><i data-i="plus"></i><span>Merkez ekle</span></button></div>
+        </div>
+        <div class="tabs" id="mc-tabs" role="tablist" aria-label="Merkez bölümleri" style="max-width:100%;overflow-x:auto;margin-bottom:16px">
+          <button type="button" role="tab" data-mct="list" aria-selected="true">Merkezler<span class="pill-n tnum" id="mc-n"></span></button>
+          <button type="button" role="tab" data-mct="mgr" aria-selected="false">Yöneticiler</button>
+          <button type="button" role="tab" data-mct="pol" aria-selected="false">Politikalar</button>
+          <button type="button" role="tab" data-mct="dis" aria-selected="false">Disiplinler</button>
+          <button type="button" role="tab" data-mct="ppl" aria-selected="false">Kişiler</button>
+          <button type="button" role="tab" data-mct="app" aria-selected="false">Başvurular<span class="pill-n tnum" id="mc-n-app"></span></button>
+          <button type="button" role="tab" data-mct="set" aria-selected="false">Hesaplaşma</button>
+          <button type="button" role="tab" data-mct="rep" aria-selected="false">Birleşik rapor</button>
+        </div>
+        <div data-mcp="list">
+          <div class="card">
+            <div class="toolbar"><div style="margin-right:auto"><h2>Merkezler</h2><p class="muted" style="font-size:13px" id="mc-count"></p></div></div>
+            <div class="table-wrap" style="padding:0 20px 4px"><table class="list" style="min-width:44rem"><thead><tr><th>Merkez</th><th>Konum</th><th>Merkez yöneticisi</th><th class="r">Aktif üye</th><th class="r">Salon</th><th>Durum</th></tr></thead><tbody id="mc-body"></tbody></table></div>
+            <div class="card-f"><span class="status">Satıra tıklayarak düzenle. İşletme planında en fazla 5 merkez vardır, özel limit yoktur.</span></div>
+          </div>
+        </div>
+        <div data-mcp="mgr" hidden><div id="mc-mgr" style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)"></div></div>
+        <div data-mcp="pol" hidden><div id="mc-pol" style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)"></div></div>
+        <div data-mcp="dis" hidden><div id="mc-dis" style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)"></div></div>
+        <div data-mcp="ppl" hidden><div id="mc-ppl" style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)"></div></div>
+        <div data-mcp="app" hidden><div id="mc-app" style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)"></div></div>
+        <div data-mcp="set" hidden><div id="mc-set" style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)"></div></div>
+        <div data-mcp="rep" hidden><div id="mc-rep" style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)"></div></div>
+        <div id="mc-scrim" class="sheet-scrim" hidden></div>
+        <aside id="mc-sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="mc-title" hidden>
+          <div class="sheet-h"><div><h2 id="mc-title"></h2><p class="muted" id="mc-sub"></p></div><button type="button" class="btn ghost icon sm" id="mc-x" aria-label="Kapat"><i data-i="x"></i></button></div>
+          <form class="sheet-b" id="mc-form" novalidate style="display:grid;gap:16px;align-content:start">
+            <div class="field"><label class="label" for="mc-n2">Merkez adı</label><input class="input" id="mc-n2" autocomplete="off"></div>
+            <div class="field"><label class="label" for="mc-loc">Konum<span class="hint">İlçe, şehir</span></label><input class="input" id="mc-loc" autocomplete="off"></div>
+            <div class="field"><label class="label" for="mc-tel">Telefon</label><input class="input tnum" id="mc-tel" inputmode="tel" autocomplete="off"></div>
+            <div class="field"><label class="label" for="mc-mgr2">İlk merkez yöneticisi<span class="hint">Ekip'ten seç</span></label><select class="select" id="mc-mgr2"></select></div>
+            <div class="opt-row"><div><p class="t"><label for="mc-on">Merkez aktif</label></p><p class="d">Pasif merkezde yeni rezervasyon ve satış yapılamaz. Geçmiş, hak ve borç korunur.</p></div><input type="checkbox" class="switch" id="mc-on" role="switch" checked></div>
+            <p class="mg-warn" id="mc-err" hidden><i data-i="ban"></i><span></span></p>
+          </form>
+          <div class="sheet-f"><button type="button" class="btn outline" id="mc-cancel">Vazgeç</button><button type="button" class="btn" id="mc-save" disabled>Kaydet</button></div>
+        </aside>
+      </section>
 
       <!-- Otomasyon: segmentler, otomasyonlar, son işler -->
       <section class="view" data-view="otomasyon" hidden>
@@ -746,6 +799,7 @@
             <button type="button" role="tab" data-stab="yayin" aria-selected="false"><i data-i="monitor"></i>Yayın</button>
             <button type="button" role="tab" data-stab="ekip" aria-selected="false"><i data-i="users"></i>Ekip</button>
             <button type="button" role="tab" data-stab="plan" aria-selected="false"><i data-i="package"></i>Plan</button>
+            <button type="button" role="tab" data-stab="org" aria-selected="false"><i data-i="building"></i>Organizasyon</button>
             <button type="button" role="tab" data-stab="gecmis" aria-selected="false"><i data-i="clock"></i>Geçmiş</button>
           </div>
           <div>
@@ -829,6 +883,7 @@
                 <div class="card-c"><div class="rows" id="ay-notif"></div></div>
               </div>
 
+              <p class="note" id="ay-nt-basic" hidden style="margin:0"><i data-i="lock"></i><span>Başlangıç planında üyelere yalnızca işlem bildirimleri gider: rezervasyon onayı, iptal, ödeme makbuzu. Hatırlatma ve sessiz saatler Stüdyo planında açılır.</span></p>
               <form id="ay-hat" class="card" novalidate>
                 <div class="card-h"><h2>Üye hatırlatmaları</h2><p>Üyelere giden otomatik hatırlatmalar. Bu bölüm tek çubukla kaydedilir.</p></div>
                 <div class="card-c" style="display:grid;gap:20px">
@@ -869,6 +924,7 @@
                               <div class="rows" style="margin-top:16px">
                                 <div class="row"><div><p class="t"><label for="ay-py-ders">Ders programını göster</label></p><p class="d">Önümüzdeki iki haftanın grup dersleri. Özel dersler hiç gösterilmez.</p></div><input type="checkbox" class="switch" id="ay-py-ders" role="switch" checked></div>
                                 <div class="row"><div><p class="t"><label for="ay-py-etk">Etkinlikleri göster</label></p><p class="d">Yalnızca yayınlanmış etkinlik ve atölyeler.</p></div><input type="checkbox" class="switch" id="ay-py-etk" role="switch" checked></div>
+                                <p class="note" id="ay-py-note" hidden style="margin:8px 0 0"><i data-i="lock"></i><span>Başlangıç planında herkese açık sayfada yalnızca ders programı ve başvuru formu yer alır. Etkinlikler Stüdyo planında açılır.</span></p>
                                 <div class="row"><div><p class="t"><label for="ay-py-egt">Eğitmen adlarını göster</label></p><p class="d">Kapalıyken derslerde eğitmen yazmaz.</p></div><input type="checkbox" class="switch" id="ay-py-egt" role="switch" checked></div>
                                 <div class="row"><div><p class="t"><label for="ay-py-form">Başvuru formunu aç</label></p><p class="d">Gelen başvurular Adaylar > Başvurular kutusuna düşer, otomatik aday ya da üye oluşmaz.</p></div><input type="checkbox" class="switch" id="ay-py-form" role="switch" checked></div>
                               </div>
@@ -907,6 +963,7 @@
               </form>
             </div>
 
+            <div class="stack" data-spanel="org" hidden><div id="org-root" style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)"></div></div>
             <div class="stack" data-spanel="gecmis" hidden>
               <div class="card">
                 <div class="card-h"><h2>Değişiklik geçmişi</h2><p>Ayarlarda kimin neyi ne zaman değiştirdiği.</p></div>
@@ -921,15 +978,19 @@
                 <div class="card-h" style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px"><div><h2>Plan ve kullanım</h2><p>Stüdyo planı, aylık faturalanır.</p></div><span class="badge solid" id="ay-pl-badge">Stüdyo</span></div>
                 <div class="card-c">
                   <div id="ay-pl-note"></div>
-                  <div class="ent"><div class="ent-h"><b>Aktif üye</b><span class="tnum muted" id="ay-pl-mem">10 / 100</span></div><div class="bar"><i id="ay-pl-mem-b" style="width:10%"></i></div></div>
+                  <div class="ent"><div class="ent-h"><b>Aktif üye</b><span class="tnum muted" id="ay-pl-mem">10 / 250</span></div><div class="bar"><i id="ay-pl-mem-b" style="width:4%"></i></div></div>
                   <div class="ent"><div class="ent-h"><b>Salon</b><span class="tnum muted" id="ay-pl-sal">3 / 5</span></div><div class="bar"><i id="ay-pl-sal-b" style="width:60%"></i></div></div>
                   <div class="ent"><div class="ent-h"><b>Yönetici hesabı</b><span class="tnum muted" id="ay-pl-adm">1 / 3</span></div><div class="bar"><i id="ay-pl-adm-b" style="width:33%"></i></div></div>
                 </div>
-                <div class="card-f"><span class="status" id="ay-pl-st">Sonraki fatura: 1 Aralık, ₺990</span><button type="button" class="btn outline sm" id="ay-plan">Planı değiştir</button></div>
+                <div class="card-f"><span class="status" id="ay-pl-st">Sonraki fatura: 1 Aralık, ₺990</span><span style="display:inline-flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost sm" id="ay-pl-pay">Havale bildir</button><button type="button" class="btn outline sm" id="ay-plan">Planı değiştir</button></span></div>
               </div>
               <div class="card"><div class="card-h"><h2>Fatura ve ödeme</h2><p>Ödeme yöntemi ve geçmiş faturalar.</p></div>
                 <div class="card-c rows"><div class="row"><div><p class="t" id="ay-pl-card">Visa •••• 4242</p><p class="d" id="ay-pl-card-d">Son kullanma 08/28 · Sonraki fatura bu karttan alınır.</p></div><button type="button" class="btn outline sm" id="ay-pl-cardb">Kartı güncelle</button></div></div>
                 <div class="card-c" id="ay-pl-inv" style="padding-top:0"></div>
+              </div>
+              <div class="card"><div class="card-h"><h2>Fatura bilgileri</h2><p>Faturalarda görünen unvan ve vergi bilgisi. Değişiklik yalnızca sonraki faturaları etkiler, kesilmiş faturalar aynı kalır.</p></div>
+                <div class="card-c"><ul class="aff" id="ay-bl"></ul></div>
+                <div class="card-f"><span class="status" id="ay-bl-st">Son güncelleme: 12 Eki, Ayşe Y.</span><button type="button" class="btn outline sm" id="ay-bl-edit">Düzenle</button></div>
               </div>
               <div class="card"><div class="card-h"><h2>Aboneliği iptal et</h2><p>Dönem sonuna kadar kullanmaya devam edersin, verilerin silinmez.</p></div><div class="card-f"><span class="status" id="ay-pl-cs">Abonelik etkin.</span><button type="button" class="btn outline sm" id="ay-pl-cancel">Aboneliği iptal et</button></div></div>
             </div>
@@ -958,6 +1019,7 @@
           <div class="field"><label class="label" for="rp-d1">Başlangıç</label><input class="input" type="date" id="rp-d1" value="2026-10-01" max="2026-11-04"></div>
           <div class="field"><label class="label" for="rp-d2">Bitiş</label><input class="input" type="date" id="rp-d2" value="2026-11-04" max="2026-11-04"></div>
           <span class="status" id="rp-dh" role="status">35 gün</span></div></div>
+        <p class="note" id="rp-basic" hidden style="margin:0 0 12px"><i data-i="lock"></i><span>Başlangıç planında temel raporlar var: satış, doluluk, tahsilat ve borç. Eğitmen hakedişi raporu Stüdyo planında açılır.</span></p>
         <div class="tabs" role="tablist" aria-label="Rapor bölümleri" id="rp-tabs" style="margin-bottom:16px">
           <button type="button" role="tab" data-rt="ozet" aria-selected="true">Özet</button>
           <button type="button" role="tab" data-rt="tahsilat" aria-selected="false">Tahsilat ve borç</button>
@@ -1101,6 +1163,7 @@
             <div class="tabs" role="tablist" aria-label="Belge bölümleri">
               <button type="button" role="tab" data-bt="docs" aria-selected="true">Belgeler</button>
               <button type="button" role="tab" data-bt="acc" aria-selected="false">Kabul durumu<span class="pill-n tnum" id="bd-pill"></span></button>
+              <button type="button" role="tab" data-bt="cat" aria-selected="false">İçerik kataloğu</button>
             </div>
             <div class="seg" role="group" aria-label="Kabul süzgeci" id="bd-filter" hidden style="margin-left:auto">
               <button type="button" data-f="pend" aria-pressed="true">Bekleyen</button>
@@ -1115,6 +1178,15 @@
               </table>
             </div>
             <div class="card-f"><span class="status tnum" id="bd-count"></span><span class="status">Satıra tıklayarak sürüm geçmişini aç ya da yeni sürüm yükle.</span></div>
+          </div>
+          <div data-bpanel="cat" hidden>
+            <div class="table-wrap" style="padding:0 20px 4px">
+              <table class="list">
+                <thead><tr><th>İçerik</th><th>Kod</th><th>Kanal</th><th>Revizyon</th><th>Durum</th></tr></thead>
+                <tbody id="bd-cat"></tbody>
+              </table>
+            </div>
+            <div class="card-f"><span class="status tnum" id="bd-cat-count"></span><span class="status">Yayınlanan metin sürümlenir. Eski revizyon korunur, kabuller hangi revizyona verildiğini taşır.</span></div>
           </div>
           <div data-bpanel="acc" hidden>
             <div class="table-wrap" style="padding:0 20px 4px">
@@ -1254,6 +1326,7 @@
               <button type="button" role="tab" data-lt="list" aria-selected="false">Liste</button>
             </div>
           </div>
+          <p class="note" id="ld-basic" hidden style="margin:0 20px 12px"><i data-i="lock"></i><span>Başlangıç planında temel aday takibi var: aday ekle, not düş, takip planla, üyeye çevir. Deneme teklifi, ortak başvuru kutusu ve segmentler Stüdyo planında açılır.</span></p>
           <div data-lp="board">
             <div class="toolbar">
               <span class="status" id="lb-msg">Kartı sürükle ya da Alt + ok tuşlarıyla aşama değiştir.</span>
@@ -1307,7 +1380,7 @@
           <div class="card-h" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="margin-right:auto"><h2 id="su-t">Kurulum</h2><p id="su-s"></p></div><span class="status tnum" id="su-n"></span><button type="button" class="btn ghost sm" id="su-hide" hidden>Gizle</button></div>
           <div class="card-c"><div class="rp-bar-t" aria-hidden="true"><i id="su-bar" style="width:0"></i></div><ul class="su-list" id="su-list"></ul></div>
         </div>
-        <div style="margin-bottom:16px"><div class="tabs" role="tablist" aria-label="Stüdyo bölümleri" id="sd-tabs">
+        <div style="margin-bottom:16px;max-width:100%;overflow-x:auto"><div class="tabs" role="tablist" aria-label="Stüdyo bölümleri" id="sd-tabs">
           <button type="button" role="tab" data-sdtab="ins" aria-selected="true">Eğitmenler</button>
           <button type="button" role="tab" data-sdtab="cls" aria-selected="false">Dersler ve salonlar</button>
           <button type="button" role="tab" data-sdtab="av" aria-selected="false">Uygunluk</button>
@@ -1400,6 +1473,7 @@
       </nav>
       <div class="mhead-r">
         <div class="seg sm" id="m-role" role="group" aria-label="Rol görünümü (tasarım önizlemesi)"><button type="button" data-role="admin" aria-pressed="false">Yönetici</button><button type="button" data-role="egt" aria-pressed="false">Eğitmen</button><button type="button" data-role="uye" aria-pressed="true">Üye</button></div>
+        <a class="btn ghost icon sm" id="m-bell" href="#m-bildirim" aria-label="Bildirimler" style="position:relative"><i data-i="bell"></i><span id="m-bell-n" class="tnum" hidden style="position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;border-radius:8px;background:var(--now);color:var(--primary-foreground,#fff);font-size:10px;line-height:16px;text-align:center;padding:0 3px"></span></a>
         <button type="button" class="btn ghost icon sm" id="m-theme" aria-label="Temayı değiştir"><i data-i="moon"></i></button>
       </div>
     </div>
@@ -1431,12 +1505,16 @@
       <div class="card"><ul class="timeline" id="mo-list" style="padding-top:0"></ul></div>
     </section>
 
+    <section class="view" data-view="m-bildirim" hidden>
+      <div class="mhd" style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px"><div><h1>Bildirimler</h1><p>Yer teklifleri, talep yanıtları ve hatırlatmalar. Tercihlerini Hesabım'dan değiştirirsin.</p></div><button type="button" class="btn outline sm" id="mb-all">Tümünü okundu yap</button></div>
+      <div class="card"><ul class="timeline" id="mb-list" style="padding-top:0"></ul></div>
+    </section>
     <section class="view" data-view="m-hesap" hidden>
       <div class="mhd" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h1>Hesabım</h1><p>Kişi bilgilerin, belgelerin ve bildirim tercihlerin.</p></div><button type="button" class="btn outline" id="mk-out">Çıkış yap</button></div>
       <div class="stack">
         <div class="card"><div class="card-h"><h2>Kişi bilgileri</h2><p>Bu bilgileri yalnızca sen düzenlersin, stüdyo görür ama değiştiremez.</p></div>
           <form class="card-c" id="mk-form" novalidate><div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-            <div class="field"><label class="label" for="mk-ad">Ad soyad<span class="hint">Değiştirmek için stüdyoya yaz</span></label><input class="input" id="mk-ad" readonly></div>
+            <div class="field"><label class="label" for="mk-ad">Ad soyad<span class="hint">Yalnızca sen düzenlersin</span></label><input class="input" id="mk-ad" autocomplete="off"><p class="hint" id="mk-ad-h" style="margin:4px 0 0"></p></div>
             <div class="field"><label class="label" for="mk-tel">Telefon</label><input class="input" id="mk-tel" inputmode="tel" autocomplete="tel"><span class="hint" id="mk-tel-h"></span></div>
             <div class="field wide"><label class="label" for="mk-mail">E-posta<span id="mk-mail-b"></span></label><input class="input" id="mk-mail" type="email" autocomplete="email"><span class="hint" id="mk-mail-h"></span></div>
           </div></form>
@@ -1476,6 +1554,7 @@
   <div class="sheet-f"><button type="button" class="btn outline" id="m-sh-cancel">Vazgeç</button><button type="button" class="btn" id="m-sh-ok"></button></div>
 </aside>
 <!-- Giriş ve hesap (S01): ayrı kabuk, login-02 / signup-02 düzeni -->
+<div id="opshell" class="authshell" hidden><div id="op-root"></div></div>
 <div id="authshell" class="authshell" hidden>
   <div class="pvbar" role="note"><span>Önizleme: giriş ekranları. Hesaplar kurgusal.</span><button type="button" class="btn outline sm" id="ax-back">Yönetime dön</button></div>
   <div class="ax-grid">
@@ -1538,6 +1617,24 @@
           </form>
           <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><button type="button" class="btn ghost sm" id="ax-mrc">Kurtarma kodu kullan</button><a href="#a-giris">Girişe dön</a></div>
         </section>
+        <section class="view ax-card" data-view="a-kurulum" hidden>
+          <div><p class="status tnum" id="ax-kp" style="margin:0 0 4px">Adım 1 / 3</p><h1 id="ax-kh">Stüdyonu tanıt</h1><p class="lead" id="ax-kl">Üyelerin ve ziyaretçilerin göreceği bilgiler. Sonra Ayarlar'dan değiştirebilirsin.</p></div>
+          <div class="bar" aria-hidden="true"><i id="ax-kb" style="width:33%"></i></div>
+          <form id="ax-kf" novalidate>
+            <div data-ks="1">
+              <div class="field"><label class="label" for="ax-kn">Stüdyo adı</label><input class="input" id="ax-kn" autocomplete="organization"><span class="hint ax-err" id="ax-kn-h"></span></div>
+              <div class="field"><label class="label" for="ax-kc">Şube veya semt<span class="hint">İsteğe bağlı</span></label><input class="input" id="ax-kc"></div>
+              <div class="field"><label class="label" for="ax-kt">Telefon<span class="hint">İsteğe bağlı</span></label><input class="input" id="ax-kt" inputmode="tel" autocomplete="tel"></div>
+            </div>
+            <div data-ks="2" hidden>
+              <div class="field"><label class="label" for="ax-kr">İlk salon</label><input class="input" id="ax-kr" value="Salon A"><span class="hint ax-err" id="ax-kr-h"></span></div>
+              <div class="field"><label class="label" for="ax-kk">Salon kapasitesi</label><input class="input tnum" id="ax-kk" inputmode="numeric" value="16"><span class="hint ax-err" id="ax-kk-h"></span></div>
+              <div class="field"><label class="label" for="ax-ki">İlk ders türü</label><select class="select" id="ax-ki"><option>Salsa başlangıç</option><option>Bachata başlangıç</option><option>Arjantin tango</option><option>Pilates</option><option>Başka bir tür</option></select></div>
+            </div>
+            <div data-ks="3" hidden><ul class="aff" id="ax-ks"></ul><p class="note" role="note"><i data-i="lock"></i><span>Başlangıç planındasın, kart gerekmez. Planı Ayarlar &gt; Plan'dan istediğin zaman değiştirirsin.</span></p></div>
+            <div style="display:flex;gap:8px;justify-content:space-between;margin-top:16px"><button type="button" class="btn outline" id="ax-kback" hidden>Geri</button><span style="margin-left:auto;display:flex;gap:8px"><button type="button" class="btn ghost" id="ax-kskip">Sonra yaparım</button><button type="submit" class="btn" id="ax-kgo">Devam</button></span></div>
+          </form>
+        </section>
         <section class="view ax-card" data-view="a-davet" hidden>
           <div><h1>Daveti kabul et</h1><p class="lead"><b>Örnek Dans Stüdyosu</b> seni <b>Eğitmen</b> olarak davet etti.</p></div>
           <form id="ax-df" novalidate>
@@ -1551,6 +1648,16 @@
         <section class="view ax-card" data-view="a-davet-bitti" hidden>
           <div><h1>Davetin süresi dolmuş</h1><p class="lead">Davet bağlantıları 7 gün geçerlidir. Stüdyodan yeni bir davet iste.</p></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="ax-dnew">Stüdyoya haber ver</button><a class="btn outline" href="#a-giris">Girişe dön</a></div>
+        </section>
+        <section class="view ax-card" data-view="a-alan" hidden>
+          <div id="ax-al-1"><h1>Hangi stüdyoyla devam edeceksin?</h1><p class="lead" id="ax-al-p">Birden fazla stüdyoya erişimin var. İstediğin zaman çıkıp başkasına geçebilirsin.</p>
+            <form id="ax-alf" novalidate style="margin-top:16px;display:grid;gap:12px"><fieldset class="scope" id="ax-al-l"></fieldset><span class="hint ax-err" id="ax-al-h" role="alert"></span><button type="submit" class="btn" id="ax-al-go" disabled>Devam et</button></form>
+          </div>
+          <div id="ax-al-2" hidden><h1 id="ax-al-t2">Merkez seç</h1><p class="lead">Bu stüdyonun birden fazla merkezi var. Verileri merkez bazında görürsün.</p>
+            <form id="ax-alf2" novalidate style="margin-top:16px;display:grid;gap:12px"><fieldset class="scope" id="ax-al-c"></fieldset><div style="display:flex;gap:8px"><button type="button" class="btn outline" id="ax-al-back">Geri</button><button type="submit" class="btn" id="ax-al-go2" disabled>Merkezi aç</button></div></form>
+          </div>
+          <div id="ax-al-0" hidden><h1>Erişimin yok</h1><p class="lead">Bu hesap hiçbir stüdyoya bağlı değil ya da erişimin kaldırıldı. Stüdyodan yeni bir davet iste.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="ax-al-ask">Stüdyoya haber ver</button><a class="btn outline" href="#a-giris">Girişe dön</a></div></div>
         </section>
         <section class="view ax-card" data-view="a-silindi" hidden>
           <div><h1>Hesabın silindi</h1><p class="lead">Kişisel bilgilerin kaldırıldı. Mali kayıtlar stüdyoda yasal süre boyunca kalır. Aynı e-postayla yeniden kayıt olabilirsin.</p></div>
@@ -1576,6 +1683,7 @@
   <div class="card-c"><ul class="aff"><li><span class="row-l"><span>Senin değişikliğin</span><b class="tnum">Cuma 19:00</b></span><span class="ch">Başlangıç saati</span></li><li><span class="row-l"><span>Mehmet K.'nin değişikliği</span><b class="tnum">Cuma 20:00</b></span><span class="ch">Başlangıç saati, 14:18</span></li></ul><p class="note" role="note"><span>Üzerine yazarsan Mehmet K.'nin değişikliği kaybolur. Önce son sürümü yükleyip farkı gözden geçirmen daha güvenli.</span></p></div>
   <div class="card-f"><button type="button" class="btn outline" id="st-load">Son sürümü yükle</button><button type="button" class="btn danger" id="st-over">Benimkini kaydet</button></div>
 </div>
+<div id="act-bar" class="pvbar" role="status" hidden style="position:sticky;top:0;z-index:30"><span id="act-t"></span><button type="button" class="btn outline sm" id="act-off">Yönetici görünümüne dön</button></div>
 <div id="ro-bar" class="pvbar" role="status" hidden style="position:sticky;top:0;z-index:30"><span>Aboneliğin sona erdi, panel salt okunur. Verilerin saklanıyor.</span><a class="btn outline sm" href="#ayarlar" id="ro-go">Planı yenile</a><button type="button" class="btn outline sm" id="ro-off">Kapat (önizleme)</button></div>
 <div id="off-bar" class="pvbar" role="alert" hidden style="position:sticky;top:0;z-index:31;background:var(--destructive)"><span>Bağlantı yok. Değişikliklerin kaydedilmedi, bağlantı gelince tekrar dene.</span></div>
 <div id="dn-scrim" class="sheet-scrim" hidden></div>
@@ -1675,7 +1783,7 @@
   <form class="sheet-b" id="s2-form" novalidate>
     <div class="field"><label class="label" for="s-eposta">E-posta</label><input class="input" id="s-eposta" type="email" placeholder="ad@ornek.test"></div>
     <div class="opt-row">
-      <div><p class="t">Davet kabul edilince üyeyi etkinleştir</p><p class="d tnum">Aktif üye: 10 / 100</p></div>
+      <div><p class="t">Davet kabul edilince üyeyi etkinleştir</p><p class="d tnum" id="sh2-lim">Aktif üye: 10 / 250</p></div>
       <input type="checkbox" class="switch" id="s-act" role="switch" aria-label="Davet kabul edilince üyeyi etkinleştir" checked>
     </div>
   </form>
@@ -1915,12 +2023,15 @@
       <ul class="aff" id="bd-hist"></ul>
     </div>
     <div class="field"><label class="label" for="bd-ad">Belge adı<span class="hint" id="bd-ad-h"></span></label><input class="input" id="bd-ad" placeholder="Örn. Kayıt ve katılım şartları" autocomplete="off"></div>
-    <div class="field"><label class="label" for="bd-dosya">Dosya<span class="hint">PDF ya da düz metin, en çok 2 MiB</span></label><input class="input" id="bd-dosya" type="file" accept=".pdf,.txt,application/pdf,text/plain"><span class="hint" id="bd-file-info"></span></div>
+    <div class="field"><span class="label">Biçim</span><div class="seg" role="group" aria-label="Belge biçimi" id="bd-kind"><button type="button" data-v="file" aria-pressed="true">Dosya</button><button type="button" data-v="txt" aria-pressed="false">Dijital metin</button></div></div>
+    <div class="field" id="bd-txt-w" hidden><label class="label" for="bd-txt">Metin<span class="hint">Üye uygulamada okuyup kabul eder. En az 20 karakter.</span></label><textarea class="input" id="bd-txt" rows="7" style="height:auto;padding:8px 12px"></textarea></div>
+    <div class="field" id="bd-file-w"><label class="label" for="bd-dosya">Dosya<span class="hint">PDF ya da düz metin, en çok 2 MiB</span></label><input class="input" id="bd-dosya" type="file" accept=".pdf,.txt,application/pdf,text/plain"><span class="hint" id="bd-file-info"></span></div>
     <fieldset class="scope" id="bd-need">
       <legend class="label">Üye hangi işlemden önce kabul etmeli</legend>
       <label class="opt"><input type="checkbox" value="Satış"><span><b>Satış</b><small>Paket ya da hak tahsis edilirken</small></span></label>
       <label class="opt"><input type="checkbox" value="Rezervasyon"><span><b>Rezervasyon</b><small>Seansa kayıt olurken</small></span></label>
       <label class="opt"><input type="checkbox" value="Yoklama"><span><b>Yoklama</b><small>Seansa katılım işaretlenirken</small></span></label>
+      <label class="opt"><input type="checkbox" value="Etkinlik kaydı"><span><b>Etkinlik kaydı</b><small>Etkinliğe katılımcı eklenirken ya da kayıt olurken</small></span></label>
     </fieldset>
     <fieldset class="scope" id="bd-renew" hidden>
       <legend class="label">Yeni sürümde kabul</legend>
@@ -2185,7 +2296,7 @@
         <div class="field"><label class="label" for="ld-tel">Telefon</label><input class="input tnum" id="ld-tel" autocomplete="off" placeholder="+90 5xx xxx xx xx"></div>
         <div class="field"><label class="label" for="ld-src">Kaynak</label><select class="select" id="ld-src"></select></div>
         <div class="field"><label class="label" for="ld-int">İlgilendiği ders</label><select class="select" id="ld-int"></select></div>
-        <div class="field wide"><label class="label" for="ld-st">Aşama</label><select class="select" id="ld-st"></select></div>
+        <div class="field wide"><label class="label" for="ld-st">Aşama<span class="hint">Deneme ve üyelik aşamaları kendi akışıyla ilerler</span></label><select class="select" id="ld-st"></select></div>
         <div class="field wide" id="ld-trial-w" hidden><label class="label" for="ld-trial">Deneme dersi<span class="hint">Kontenjandan 1 yer ayrılır</span></label><select class="select" id="ld-trial"></select></div>
         <div class="field wide"><label class="label" for="ld-next">Sonraki adım</label><input class="input" id="ld-next" autocomplete="off" placeholder="Örn. Programı WhatsApp ile gönder"></div>
         <div class="field"><label class="label" for="ld-due">Ne zaman</label><input class="input tnum" id="ld-due" type="date" min="2026-11-04" max="2026-11-30"></div>

@@ -42,6 +42,7 @@ const itemVariants = cva(
         default: "border-transparent",
         outline: "border-border",
         muted: "border-transparent bg-muted/50",
+        accent: "border-transparent bg-accent text-accent-foreground",
       },
       size: {
         default: "gap-3.5 px-4 py-3.5",
@@ -134,14 +135,29 @@ function ItemTitle({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
+const itemDescriptionVariants = cva(
+  "break-words text-left font-normal text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+  {
+    variants: {
+      size: {
+        default: "text-sm",
+        sm: "text-[0.8125rem] leading-normal",
+        xs: "text-xs leading-normal",
+      },
+    },
+    defaultVariants: { size: "default" },
+  },
+);
+
+function ItemDescription({
+  className,
+  size,
+  ...props
+}: React.ComponentProps<"p"> & VariantProps<typeof itemDescriptionVariants>) {
   return (
     <p
       data-slot="item-description"
-      className={cn(
-        "break-words text-left text-sm font-normal text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
-        className,
-      )}
+      className={cn(itemDescriptionVariants({ size }), className)}
       {...props}
     />
   );
