@@ -1081,7 +1081,7 @@ G03 backend kabulünün ardından O03–O10 aktif işletim paketidir. [Kaynak ve
 <a id="o10"></a>
 ### O10 — Yük ve kurtarma hedeflerini ölç
 
-- [ ] **Durum:** [Hosted RPO/RTO kabulü geçti](00-FtkSaaS-yeni-sohbet-devir.md#o10-hosted-kurtarma-olcumu). Güncel kaynakla yapılan hosted okuma ölçümünde üç işlemin p95’i eşiği aştı. Tam 140 istek, kuyruk ve finans mutabakatı açık. [İzole hedef ve ölçüm sonuçları](00-FtkSaaS-yeni-sohbet-devir.md#o10-guncel-pilot) · **Tür:** D/H · **Plan:** Tümü · **Özellik:** F01,F08,F19,F28,F33
+- [ ] **Durum:** [Hosted RPO/RTO kabulü geçti](00-FtkSaaS-yeni-sohbet-devir.md#o10-hosted-kurtarma-olcumu). [Nano okuma kapasitesi deneyi tamamlandı](00-FtkSaaS-yeni-sohbet-devir.md#o10-nano-kapasite-deneyi). 10 kullanıcıyla işlem başına 1 saniye altı p95, tam 140 istek ve kuyruk/finans mutabakatı açık. [İzole hedef ve ölçüm sonuçları](00-FtkSaaS-yeni-sohbet-devir.md#o10-guncel-pilot) · **Tür:** D/H · **Plan:** Tümü · **Özellik:** F01,F08,F19,F28,F33
 - **Bağımlılık:** O02,O08
 - **Kabul:** Ayrı altyapı projesinde belirlenecek veri hacmi ve iş karışımıyla gecikme/queue/finans doğruluğu ve kurtarma hedefleri ölçülür. G02/G01/G03 için plan başına ayrı işletim kabulü oluşturmaz.
 - **Sınır/olumsuz durum:** Öğrenci sayısı eşzamanlı kullanıcı sayısı değildir; onaylanmamış SLA/eşik uydurulmaz.
