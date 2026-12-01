@@ -341,5 +341,6 @@
   "20261201002612_accelerate_exact_erasure_reference_checks.sql": "cd84ae082b0594ddf850e9d71a8fb9d6aeb923a3d9a9409383c4dc60fab9cc5e",
   "20261201090556_route_people_reads.sql": "e9b8a5d3369c536131afd5f813e01b0f967c9814838c8b1bec9540385c225e88",
   "20261201100521_route_role_directory_read.sql": "3514e25537a911db637a41f483575320a8d897ff555d77f9bdcce8ecb7d40c77",
-  "20261201105640_share_finance_read_calculations.sql": "47125da9dd96663d9f668ddcbe61cc8c1f4acbb5873c24f2b6cf4a5e126a8bc7"
+  "20261201105640_share_finance_read_calculations.sql": "47125da9dd96663d9f668ddcbe61cc8c1f4acbb5873c24f2b6cf4a5e126a8bc7",
+  "20261201115152_route_domain_operations.sql": "106a94804f0abc507132dec4cca45744e73c23c34327e6ff0f34b95278f987f3"
 }

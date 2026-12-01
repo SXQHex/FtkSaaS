@@ -1,5 +1,27 @@
 # Güncel kaynak ve kabul
 
+<a id="alan-islemleri-kapanisi"></a>
+## Alan işlemlerinin yönlendirilmesi
+
+344. migration 100 işlemi dört özel işlevde toplar. Bu işlevler kişi ve ekibi, ders planlama ve rezervasyonu, satış ve hakları, disiplin ve ayarları yönetir. Satış önizleme ve onayının etki denetimi ortak geçitte yapılır, onaylı satışın kayıtları kendi işlevinde yazılır. Ortak geçit canlı yetkiyi, makbuz tekrarını, denetim kaydını ve outbox yazımını aynı işlemde yönetir. Davet kabulünün güncel aktör kişisi, rol atamasının etkin merkezi ve komutun denetim gerekçesi ortak geçide geri taşınır. [SQL kaynağı](../supabase/migrations/20261201115152_route_domain_operations.sql).
+
+Kişi, satış, tahsilat ve rezervasyon girişleri `private.staff_grant` ile aynı bağlı rol ve etkin izin kuralını kullanır. CRM akışı mevcut katalogdan canlı ön doğrulamayı ve özgün işlem anahtarını kullanır, aşamadan önceki ve sonraki değerleri kendi komutunda denetime bağlar. Şablon çözümleme yetki denetiminde hesapladığı isteği döndürür. Satışın indirimli net tutarı bir kez hesaplanır ve aynı tutar satış ile ilk borca yazılır. Katılım politikası ve hesaplaşma, satışla birlikte kesinleşir.
+
+Rezervasyon hedef seans ve hak hesabı kilitlerini, tahsilat borç ve hesap kilitlerini mevcut işlevlerinden alır. Program önizlemesi canlı isteği, uygulama kaydedilmiş önizleme isteğini kullanır. Kullanıcı işlemleri API geçidinden yürür ve alan işlevlerinin doğrudan çalıştırma yetkisi servis rolüne verilir. [Ortak protokol](../../../docs/workflows.md#wf00) · [Rezervasyon yarışı](../tests/reservation-lock-acceptance.mjs) · [Canlı CRM yetkisi](../tests/crm-lifecycle-authority-acceptance.mjs).
+
+| Alan | Karar kaynağı ve tüketicileri |
+| --- | --- |
+| Kişi ve ekip | `person_for` etkin hesap bağını, `person_center_relationships` merkez ilişkisini ve `active_linked_role_assignments` doğrulanmış rolü çözer. Kişi ve ekip dizini ile yazma izinleri bu kapsamı kullanır. [WF02](../../../docs/workflows.md#wf02) · [WF04](../../../docs/workflows.md#wf04). |
+| CRM ve ayarlar | `p04_access` CRM işini, `crm_pipeline_catalog` organizasyon aşamalarını ve izinli merkez etiketlerini çözer. `frontend_settings_read` ve `frontend_settings_execute` alanları kendi scope ve sürümleri üzerinden okur ve yazar. [WF12](../../../docs/workflows.md#wf12) · [WF16](../../../docs/workflows.md#wf16). |
+| Ders ve rezervasyon | `schedule_validate` ve `schedule_write` seans, kaynak ve atama değişikliklerini yürütür. Rezervasyon, iptal, teklifler ve yoklama seans kapsamı ile mevcut hak defterini kullanır. [WF03](../../../docs/workflows.md#wf03) · [WF06](../../../docs/workflows.md#wf06) · [WF19](../../../docs/workflows.md#wf19). |
+| Satış ve hak | Satışın ürünü ve fiyatı sürümlü ürün kaynağından, kullanılabilir hak ve borç kendi hareketlerinden gelir. İlk satış, değişim, iade ve tahsilat ilgili hak ve finans işlevlerine yönlenir. [WF05](../../../docs/workflows.md#wf05) · [WF08](../../../docs/workflows.md#wf08). |
+
+343 migration’lı dolu veritabanı 344’e yükseltildi. Sekiz mevcut veri kümesinin içerik özetleri değişmedi. Eşlenmiş 82 native yanıt ve sekiz yazma yan etkisi karşılaştırıldı. Önizleme belirteci, kapsam hash’i ve zaman damgaları normalize edildi. Alan işlevlerinin doğrudan erişim yetkisi ve yönlendiricinin mevcut kimliği, sahibi ve yetkileri doğrulandı. Yükseltilen ve 344 migration’lı temiz veritabanlarının uygulama kataloğu ile izinleri eşleşti.
+
+Geniş yerel koşuda canlı rol iptali, CRM devri, rezervasyon yarışı ve ayar devralma geçti. Son migration ile temiz kurulumda 61 hedefli test geçti. Göç geçmişinin bayt doğrulaması, satış önizlemesi, plan ve izin kaybı, indirimli borç, ders hakları ve Pro/Business hesaplaşma aynı koşuda doğrulandı. [Veritabanı kabulü](../tests/database.test.mjs) · [Satış önizleme ve onayı](../tests/sale-preview-impact-acceptance.mjs) · [Ders hakkı ve hakediş](../tests/pro-lifecycle-earnings-acceptance.mjs).
+
+Aday CI, ana dal kabulü ve development dağıtımı aynı kaynak üzerinden doğrulanır. İşlem performansı ve yük altında servis bütçesi [O10](remaining-work.md#o10) kapsamında ölçülür.
+
 <a id="kisi-okumalari-kapanisi"></a>
 ## Kişi liste ve detay okumaları
 
@@ -26,6 +48,8 @@ Yerel veritabanı, finans raporu, Pro ve Business ders akışı, saklama, bildir
 343. migration, 342 migration’lı dolu veritabanına uygulandı. Aynı öğrencinin düzeltilmiş tahsilatı, açık borcu, ders hakkı, üye özeti, merkez toplamları ve işlem makbuzu sayısı yükseltmenin iki yanında eşleşti. Uygulama kataloğu ve erişim izinleri ayrıca 343 migration’lı temiz kurulumla eşleşti. [İleri yönlü migration](../supabase/migrations/20261201105640_share_finance_read_calculations.sql).
 
 PR #512’nin ilk `api-9` koşusunda Q-E03 testinin ileri tarihli etkinliği 1 Ocak 2027’de biten sentetik paketin dışına çıktı. Native kayıt `ENTITLEMENT_UNAVAILABLE` döndürdüğü için iptal adımına geçilemedi. Aynı hata yerelde yeniden üretildi. Paket artık merkezin saat diliminde hem etkinliği hem test anını kapsıyor. Kilitte bekleme, kilit sonrası iptal anı ve tek hak iadesi dahil 55 etkinlik iptali testi yerelde geçti. [Başarısız CI işi](https://github.com/SXQHex/FtkSaaS/actions/runs/46634633481/job/142598148524) · [Test kaynağı](../tests/event-cancellation.test.mjs).
+
+PR #512 ana dal `23782fb7e78bd0739f358b6f83e975557f872a13` ile teslim edildi. 343. migration `20261201105640` ve ortak kasa işaret işlevi development veritabanından geri okundu. [Aday CI](https://github.com/SXQHex/FtkSaaS/actions/runs/46636740251) · [Ana dal kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46638587315) · [Development dağıtımı](https://github.com/SXQHex/FtkSaaS/actions/runs/46638694614).
 
 <a id="is-kurallarinin-sadelestirilmesi"></a>
 ## İş kurallarının sadeleştirilmesi

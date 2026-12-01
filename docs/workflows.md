@@ -28,6 +28,8 @@ HTTP200 tek başına başarı değildir; `ok`, typed data ve SafeError değerlen
 
 request_id transport denemesine, operation_key tek iş niyetine aittir. Preview iş verisini kesinleştirmez. Domain değişikliği, receipt, audit ve gerekli outbox atomiktir; dış teslimat iş başarısının koşulu değildir. Başarılı komuttan sonra yalnız etkilenen liste/detay/bakiye yeniden okunur. Cursor farklı filtre/aktör/kapsama taşınmaz. DTO, sürüm ve yeniden deneme ayrıntısı alan devrindedir; test dosyası çalıştırılmış kabul yerine geçmez.
 
+Ortak yönlendirici oturum, organizasyon, merkez ve çağrı yetkisini doğrular. Kişi ve ekip, ders planlama, satış ve yapılandırma işlevleri bu kapsamla çalışır. İşlem makbuzu, ortak denetim ve outbox aynı veritabanı işlemi içinde kesinleşir. Rezervasyon seans ve hak hesabını, tahsilat ilgili borç ve hesabı yazım süresince kilitler. [Alan işlevleri](../apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql).
+
 ## WF01
 
 **Amaç/aktör:** Kendi hesabına giriş, profil ve güvenlik yönetimi. Hesap ile stüdyodaki kişi/öğrencilik aynı varlık değildir.
@@ -51,6 +53,8 @@ Stüdyo uygunluk ve kapanış okuyucularında `selector.key.resources` tekil `re
 `roles_list_v1(include_person_display_names:true)` görünür atama sayfasına `person_display_name` ekleyebilir. Ad, aynı organizasyon ve istek merkeziyle bağımsız `person_get_v1` okuması izinliyse canonical kayıttan gelir. Bu seçenek cursor kapsamına dahildir.
 
 Ortak sunucu geçidi oturum, organizasyon, merkez ve planı doğruladıktan sonra rol dizini mevcut filtreleri, sayfa sırasını ve görünürlüğü kendi okuyucusunda uygular. Önceki cursor aynı istek kapsamı ve canlı yetkiyle kullanılabilir. [Rol dizini okuyucusu](../apps/backend/supabase/migrations/20261201100521_route_role_directory_read.sql).
+
+Kişi oluşturma ve güncelleme, öğrenci ilişkileri, davet ve rol işlemleri aynı kapsamla kişi ve ekip işlevine yönlenir. Ekip matrisi ile personel adına yapılan kişi, satış, tahsilat ve rezervasyon işlemleri etkin personel iznini aynı rol ve override kuralından çözer. [Ortak izin kuralı](../apps/backend/supabase/migrations/20261129005705_unify_linked_role_and_staff_permission_reads.sql).
 
 Kesin merkez okumasında `centers_list_v1(center_id,page)` mevcut görünürlükle tek satır, saat dilimi ve sürüm döndürür. Erişilemeyen görünürlük kapsamı boş kalır. Ekip için `management_state_get_v1` üzerinden `permission_set_v1` seçicisinde `key:{person_id,permission_summary:true}` kullanılır. Dönen kişi canonical kimliktir. `versions` yazmanın kişi sürümünü, `permission_overrides` kayıtlı seçimi ve varsa override sürümünü taşır. `effective_staff_grant` canlı personel grant kontrolünün sonucudur. Her komut kendi ek plan, rol ve politika koşullarını uygular.
 
