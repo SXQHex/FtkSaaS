@@ -302,7 +302,7 @@ export function StudioView({
         >
           <TabsList
             aria-label={t(($) => $.studio.sections)}
-            className="h-9! gap-0.5 rounded-lg [&_[data-slot=tabs-trigger]]:flex-none [&_[data-slot=tabs-trigger]]:rounded-md [&_[data-slot=tabs-trigger]]:px-3 [&_[data-slot=tabs-trigger]]:data-selected:after:bottom-0 [&_[data-slot=tabs-trigger]]:data-selected:after:border-b-2 [&_[data-slot=tabs-trigger]]:data-selected:after:opacity-0 [&_[data-slot=tabs-trigger]]:forced-colors:data-selected:after:opacity-100"
+            className="h-9! gap-0.5 rounded-lg [&_[data-slot=tabs-trigger]]:flex-none [&_[data-slot=tabs-trigger]]:rounded-md [&_[data-slot=tabs-trigger]]:px-3 [&_[data-slot=tabs-trigger]]:text-foreground [&_[data-slot=tabs-trigger]]:data-selected:after:bottom-0 [&_[data-slot=tabs-trigger]]:data-selected:after:border-b-2 [&_[data-slot=tabs-trigger]]:data-selected:after:opacity-0 [&_[data-slot=tabs-trigger]]:forced-colors:data-selected:after:opacity-100"
           >
             <TabsTrigger id="instructors">{t(($) => $.studio.instructors)}</TabsTrigger>
             <TabsTrigger id="resources" data-studio-tab="resources">
