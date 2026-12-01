@@ -323,7 +323,8 @@
         "apps/backend/supabase/migrations/20261130192742_report_queue_state_owner.sql",
         "apps/backend/supabase/migrations/20261130194602_move_expiry_to_bounded_worker_maintenance.sql",
         "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql",
-        "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql"
+        "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql",
+        "apps/backend/supabase/migrations/20261201090556_route_people_reads.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -335,8 +336,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "efcb863a19f9446328135f904e6e0bbcc70e5124813dafbe396ca7f02d2168f7",
-        "reason": "İlk yazım, eşzamanlı tekrar, farklı gövde, süresi dolmuş yanıt ve eski anahtar ile durum okuması incelendi. Süresi dolan 287 kalite istisnası kaldırıldı ve kalan kayıtların içeriği ve sırası doğrulandı."
+        "fingerprint": "2dbd00ecf51ff98a72dadd1005b37e0346c75efe7ea800fb5781b8d7ce70c8d4",
+        "reason": "Kişi okumaları ortak oturum ve organizasyon yetkisinden sonra ayrı bir okuyucuya geçer. Ortak hata ve yanıt sözleşmesi korunur."
       }
     },
     {
@@ -847,7 +848,8 @@
         "apps/backend/supabase/migrations/20261130194602_move_expiry_to_bounded_worker_maintenance.sql",
         "apps/backend/supabase/migrations/20261130203048_index_people_and_crm_search_predicates.sql",
         "apps/backend/supabase/migrations/20261130230036_resolve_directory_families_once.sql",
-        "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql"
+        "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
+        "apps/backend/supabase/migrations/20261201090556_route_people_reads.sql"
       ],
       "operations": [
         "account_access_send_v1",
@@ -866,8 +868,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "542e239e5872278f67070434082c782e89cea77a263b2a14a56fd793876f4465",
-        "reason": "Kişi birleştirme onaylarında organizasyon ve talep önekini kapsayan benzersiz merkez indeksi ile ters FK araması incelendi."
+        "fingerprint": "9fdd3452967331cdc0dbf2294bffbbf279c938e8155105dcb2885c611145f6ad",
+        "reason": "Kişi listesi ve detayın mevcut görünürlük, filtre, cursor ve üye özeti kuralları kişi okuyucularına taşındı."
       }
     },
     {
