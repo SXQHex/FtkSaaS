@@ -703,7 +703,17 @@ Snapshot ile doğrulanmış hosted uygulama okuması arasında 26 dakika 27 sani
 <a id="o08-o10-hedef-on-kontrol"></a>
 <a id="o10-guncel-pilot"></a>
 
-**Güncel pilot hazırlığı.** 1 Aralık 2026’da izole Recovery’de her biri tam 500 aktif öğrencili 10 Business organizasyonu doğrulandı. Hedef 275 migration ve `backend-v1` v7’de. Karşılaştırılan ana dal ve development 341 migration’da. Bu 10 organizasyonda 200 rapor kaynak satırına ulaşan merkez ve geçerli içe aktarma önizlemesi bulunmadı. [Güncel koşucu ve mutabakat adımları](remote-backend-setup.md#o10-pilot-olcum) kaynak eşlemesi, geçerli test oturumları ve hazırlanmış işlem girdileri gerektiriyor. Güncel kaynakla tam bir hosted p95 sonucu henüz yok.
+**Güncel hosted doğrulama.** 1 Aralık 2026’da izole Recovery, [ana dal kaynağına](https://github.com/SXQHex/FtkSaaS/commit/4e072a66fb90d439db3b33d0b978320f777e7820) yükseltildi. İki eski P06 kilit denemesi ve kişi listesi RLS denemesi kaldırıldı. 344 migration içeriği, development ile 1.201 işlev ve prosedür tanımı ve `backend-v1` v8 kaynak baytları eşleşti. JWT doğrulaması etkin. Her birinde 500 aktif öğrenci olan 10 Business organizasyonu ve 10 ayrı sentetik yöneticinin native Auth ile backend hesap kimliği doğrulandı. [Ana dal kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46650658592) · [Development dağıtımı](https://github.com/SXQHex/FtkSaaS/actions/runs/46650740002).
+
+| İşlem | İlk backend p95 | `ANALYZE` sonrası backend p95 | Son koşuda HTTP 503 |
+|---|---:|---:|---:|
+| Kişi listesi | 17.040 ms | 10.108 ms | 1 |
+| Paket özetli kişi detayı | 15.858 ms | 10.113 ms | 1 |
+| Haftalık takvim | 16.154 ms | 9.801 ms | 0 |
+
+İki okuma koşusunun her birinde 10 eşzamanlı kullanıcıyla üç dalgada 30 istek ölçüldü. İsteklerin tamamı sağlayıcı kaydında Recovery v8 ile eşleşti. İlk koşu 30/30, istatistik yenilemesi sonrası koşu 28/30 başarılıydı. Aradaki tanı koşusunda bir tekil ve üç eşzamanlı dalga 22/31 başarılıydı. Dokuz Edge 503, işlem bazında dokuz RPC 500 ve PostgreSQL’de dokuz `57014` sorgu zaman aşımıyla aynı ölçüm penceresinde kaydedildi. Sonuçlar 1.000 ms eşiğini aştı. Ölçüm, kaynak sınırlaması ile sorgu maliyetinin ayrı ayrı etkisini henüz belirlemedi.
+
+Tam pilot için rapor, seans ve içe aktarma girdileri açık. Rapor kapsamındaki en büyük merkezde 10 grup vardı. Gelecekteki rezervasyon seansı, hazır import önizlemesi ve takvim haftasında seans bulunmadı. Bu yüzden tam 140 istek ve P06/finans mutabakatı için bir kabul kaydı yok. [Pilot girdileri ve ölçüm adımları](remote-backend-setup.md#o10-pilot-olcum) · [Geçen kurtarma ölçümü](#o10-hosted-kurtarma-olcumu).
 
 26 Kasım 2026’da kişi listesi toplu okuma adayı `20261126140500` yalnız Recovery’ye uygulandı. Yerelde 66 eski/yeni RPC yanıtı eşleşti ve 18 native kabul geçti. Recovery’de dört tam sayfa karşılaştırması eşleşti. Beş eşzamanlı okumada ve karma yükte 5/5, on eşzamanlı okumada ve karma yükte 10/10 istek başarılıydı. On isteğe iki rapor başlatma dahil edildiğinde istemci p95 1,051 saniyeden 10,682 saniyeye çıktı. Aynı 50 aktörün karma dalgasında 24 başarı, 18 HTTP 503 ve sekiz istemci zaman aşımı görüldü. Başarısız 26 isteğin her biri kendi RPC 500 ve SQLSTATE `57014` kaydına eşleşti. Gateway 57 deneme bildirdi, havuz zaman aşımı sayacı yedi arttı. Altı rapor birer kez işlendi ve 50 oturum kapatıldı. İşlem bazında kanıt `.artifacts/p503-batch-20261126/requests.csv` dosyasındadır. O10 performans hedefi açık.
 
