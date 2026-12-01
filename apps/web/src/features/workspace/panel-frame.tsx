@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type CSSProperties,
 } from "react";
+import { useRouter } from "@tanstack/react-router";
 import { SidebarInset, SidebarProvider, useSidebar } from "@ftksaas/ui/components/sidebar";
 import { PanelPending } from "../states/route-state-pages";
 import { MemberShellView } from "../member/member-shell-view";
@@ -22,26 +23,29 @@ import {
   type RenderChrome,
 } from "./panel-context";
 
-function CloseMobileNavigation({ routeKey }: { routeKey?: string }) {
+function CloseMobileNavigation() {
+  const router = useRouter();
   const { setOpenMobile } = useSidebar();
-  useLayoutEffect(() => {
-    if (routeKey) setOpenMobile(false);
-  }, [routeKey, setOpenMobile]);
+  useLayoutEffect(
+    () =>
+      router.subscribe("onBeforeNavigate", ({ hrefChanged }) => {
+        if (hrefChanged) setOpenMobile(false);
+      }),
+    [router, setOpenMobile],
+  );
   return null;
 }
 
 export function WorkspaceFrame({
   chrome,
-  routeKey,
   children,
 }: {
   chrome?: WorkspaceChrome;
-  routeKey?: string;
   children: ReactNode;
 }) {
   return (
     <SidebarProvider style={{ "--sidebar-width-icon": "3.5rem" } as CSSProperties}>
-      <CloseMobileNavigation routeKey={routeKey} />
+      <CloseMobileNavigation />
       {chrome?.sidebar}
       <SidebarInset className="min-w-0">
         {chrome?.toolbar}
@@ -104,10 +108,7 @@ export function ActivePanel({ route, children }: { route: PanelRoute; children: 
   return (
     <PanelContext value={context}>
       {route.kind === "workspace" ? (
-        <WorkspaceFrame
-          routeKey={route.id}
-          chrome={chrome?.kind === "workspace" ? chrome : undefined}
-        >
+        <WorkspaceFrame chrome={chrome?.kind === "workspace" ? chrome : undefined}>
           {content}
         </WorkspaceFrame>
       ) : (

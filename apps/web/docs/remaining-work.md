@@ -16,7 +16,7 @@
 
 ## Panel geçişi kabulü
 
-- [ ] **Yönetici, Eğitmen ve Üye paneli.** Aynı kapsamda sayfalar ve detaylar arası ileri/geri geçişte menü ve üst çubuk aynı DOM öğeleri olarak kalır. Yükleme ve hata içerik alanında gösterilir. Hesap, organizasyon ve merkez değişiminde erişim doğrulanır ve eski özel içerik gizlenir. [Panel düzeni](development.md#router-ve-query-veri-sahipliği) · [Tarayıcı regresyonu](../e2e/auth-spa-navigation.spec.ts)
+- [ ] **Yönetici, Eğitmen ve Üye paneli.** Aynı kapsamda sayfalar ve detaylar arası ileri/geri geçişte menü ve üst çubuk aynı DOM öğeleri olarak kalır. Yükleme ve hata içerik alanında gösterilir. Hesap, organizasyon ve merkez değişiminde erişim doğrulanır ve eski özel içerik gizlenir. Mobil menü gezinme başında kapanır ve hedef görünümün tıklama veya odağını engellemez. Oturum açılışında yükleme diyaloğu tek görünür durumdur. Komut paleti denetimi araç çubuğu hazır olduğunda açılır. [Panel düzeni](development.md#router-ve-query-veri-sahipliği) · [Tarayıcı regresyonu](../e2e/auth-spa-navigation.spec.ts)
 
 <a id="router-query-birlesik"></a>
 

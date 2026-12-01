@@ -51,7 +51,9 @@ export function AppSidebar({
   pathname: string;
 }) {
   const { t } = useTranslation();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, openMobile, setOpenMobile } = useSidebar();
+  // An interrupted WebKit exit transition can leave the modal over the next page.
+  if (isMobile && !openMobile) return null;
   const closeMobileNavigation = () => {
     if (isMobile) setOpenMobile(false);
   };
