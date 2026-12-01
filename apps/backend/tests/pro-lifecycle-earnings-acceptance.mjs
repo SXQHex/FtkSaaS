@@ -261,5 +261,50 @@ test('G02 Pro imported application becomes the same documented paid learner in l
   const exported=await api('report_export_start_v1',{report:'collections_debts',filters,format:'csv'});await drain();const descriptor=await api('report_file_get_v1',{job_id:exported.job_id});
   const download=await fetch(context().env.API_URL+descriptor.download_path,{method:'POST',headers:{apikey:context().env.ANON_KEY,authorization:'Bearer '+owner.jwt,'content-type':'application/json'},body:JSON.stringify(f.scope({client_api_version:1,request_id:key(),operation_key:key(),job_id:exported.job_id}))});assert(download.ok);const output=await download.text();assert(output.includes('subscriber_number'));assert(output.split('\r\n').some(row=>row.includes(person)&&row.includes('"'+number+'"')&&row.includes('"1000"')));
   assert.equal((await api('person_get_v1',{person_id:person})).subscriber_number,number);assert.equal((await db.query('select source_sale_id from core.reservations where id=$1',[reservation])).rows[0].source_sale_id,sale);
+
+  const {id:cash}=finance.movements.items.find(movement=>movement.kind==='collection');
+  const adjustment=await api('collection_correct_preview_v1',{cash_movement_id:cash,
+   correction:{amount_minor:'75',currency:'TRY',direction:'decrease',occurred_at:new Date().toISOString()},
+   reason:'Synthetic reconciliation of a linked collection correction'});
+  assert.deepEqual(adjustment.blockers,[]);
+  const adjustmentKey=key(),adjustmentBody={preview:token(adjustment)};
+  const adjusted=await api('collection_correct_apply_v1',adjustmentBody,adjustmentKey);
+  const repeated=await api('collection_correct_apply_v1',adjustmentBody,adjustmentKey);
+  assert.equal(repeated.primary_id,adjusted.primary_id);
+  assert.equal(repeated.replayed,true);
+
+  const member=await api('person_get_v1',{person_id:person,include_member_summary:true},key(),student);
+  const rights=(await api('entitlements_get_v1',{person_id:person,ledger_sale_id:sale,ledger_page:{limit:20}},key(),student)).find(right=>right.sale_id===sale);
+  assert.equal(rights.reserved,0);
+  assert.equal(rights.available,4);
+  assert.equal(member.member_summary.rights.available_credits,String(rights.available));
+  const selfFinance=await api('finance_get_v1',{person_id:person,currency:'TRY',page:{limit:20}},key(),student);
+  assert.deepEqual(selfFinance.movements.items.filter(m=>m.previous_id===cash).map(m=>[m.kind,m.amount_minor]),[['correction_out','75']]);
+  assert.equal(selfFinance.debts.find(d=>d.id===debt).remaining_minor,'75');
+  assert.deepEqual(member.member_summary.debt.by_currency,[{currency:'TRY',remaining_minor:'75'}]);
+
+  const directory=await api('finance_directory_get_v1',{view:'movements',interval:filters.interval,page:{limit:20}});
+  const totals=directory.totals.find(row=>row.currency==='TRY');
+  assert.equal(totals.collections_minor,'925');
+  assert.equal(totals.debt_minor,'75');
+  const correctedReport=await api('report_get_v1',{report:'collections_debts',filters:{...filters,currency:'TRY'},page:{limit:20}});
+  const personFacts=correctedReport.rows.items.filter(row=>row.person_id===person);
+  assert.equal(personFacts.find(row=>row.group_key==='collections').amount_minor,totals.collections_minor);
+  assert.equal(personFacts.find(row=>row.group_key==='outstanding_debt').amount_minor,totals.debt_minor);
+
+  for(const [kind,facts] of [['collections_debts',personFacts],['earnings',payReport.rows.items.filter(row=>row.person_id===teacher.person)]]){
+   assert(facts.length>0);
+   const columns=['group_key','person_id','currency','amount_minor'];
+   const job=await api('report_export_start_v1',{report:kind,filters:{...filters,currency:'TRY'},format:'csv',columns});
+   await drain();
+   const {download_path}=await api('report_file_get_v1',{job_id:job.job_id});
+   const response=await fetch(context().env.API_URL+download_path,{method:'POST',
+    headers:{apikey:context().env.ANON_KEY,authorization:'Bearer '+owner.jwt,'content-type':'application/json'},
+    body:JSON.stringify(f.scope({client_api_version:1,request_id:key(),operation_key:key(),job_id:job.job_id}))});
+   assert(response.ok);
+   const csvRows=(await response.text()).split('\r\n').filter(Boolean);
+   assert.equal(csvRows[0],columns.join(','));
+   for(const fact of facts)assert(csvRows.includes(columns.map(column=>'"'+(fact[column]??'')+'"').join(',')));
+  }
  }finally{if(worker)await worker.end();await db.query('delete from private.p06_worker_scopes where db_role=$1',[role]);await db.query(`drop role if exists "${role}"`);await db.end();}
 });

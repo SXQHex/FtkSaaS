@@ -319,6 +319,8 @@ Taslak yoklama hak tüketmez. `attendance_start_v1` gerçek başlangıç snapsho
 
 ## WF08
 
+Kişi özeti, ayrıntılı finans okuması ve raporlar borcun güncel bakiyesini aynı hareketlerden hesaplar. Kasa ve tahsilat raporu aynı işaret kuralını kullanır. Kasa her hareketi kendi işlem tarihinde, tahsilat raporu bağlı düzeltmeleri kök tahsilatın döneminde okur. [Finans okuma kaynağı](../apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql).
+
 Finans dizininde önceki sürümden alınan `next_cursor` aynı hesap, merkez ve filtrelerle kullanılabilir. Başka sayfadaki görünür kişi adının değişmesi `VERSION_CONFLICT` döndürür. Kullanıcıya kapalı bir ad değiştiğinde sayfalama devam eder.
 
 Seçimli tahsilatta borçların tamamı kişi, merkez ve para birimi için doğrulanıp ödeme sırasıyla kilitlenir. İlk borçta tutar tükenmiş olsa bile uygunsuz bir sonraki borç ödemeyi geri aldırır. Aynı kişi, merkez ve para birimine gelen tahsilatlar birleştirilmiş kişi kayıtlarını da kapsayan tek bakiye üzerinde sıralanır. Otomatik dağıtım vade, kayıt zamanı ve kimlik sırasını izler. Artan tutar öğrenci alacağına yazılır.

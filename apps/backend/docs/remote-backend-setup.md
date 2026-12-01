@@ -159,7 +159,23 @@ Saklama sınıfları, başlangıç olayları ve varsayılan süreler [teknik sö
 
 O04–O09 kayıtları eksik ortam ayarlarının ve uygulanmış imha kanıtının sahibidir. Makbuzda yalnız yöntem, kapsam, sonuç ve doğrulamaya gerekli asgari referans tutulur.
 
+<a id="yasam-dongusu-kaynaklari"></a>
+### İşlem ve saklama tablolarının sahipliği
+
+| Yüzey | Kalıcı kaynak ve yazan yol | Okuma ve geri yükleme bağı |
+|---|---|---|
+| İşlem durumu | Komut geçidi `core.operation_receipts` içinde hesap, kapsam ve işlem sonucunu bağlar. | Durum sorgusu ve aynı anahtarla tekrar aynı makbuzu kullanır. Sonuç süresi dolduğunda işlem kimliği ve denetim bağı korunur. [Makbuz kaynağı](../supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql). |
+| Worker işi ve dosya | `core.outbox_jobs` claim, lease ve son kuyruk durumunu tutar. `private.p06_jobs` yürütme girdisini, `core.report_jobs` yayımlanan raporu, `core.import_jobs` içe aktarmanın iş sonucunu tutar. | Canlı durum kuyruktan okunur. Eski rapor durumu ve dosya yayını saklanır. `private.p06_export_files` ile `core.files` bağı ve checksum doğrulanır. [Kuyruk kaynağı](../supabase/migrations/20261130192742_report_queue_state_owner.sql) · [Native iş ve dosya testi](../tests/p06-acceptance.mjs). |
+| Bildirim | Domain işlemi `core.notifications` içinde alıcı ve kaynak bağıyla bildirim oluşturur. `core.outbox_jobs` teslimatı yürütür, `core.notification_preferences` alıcı tercihini tutar. | Gelen kutusu canlı alıcı yetkisiyle okur. Arşivden çıkarma okundu durumunu korur. Teslimat tekrarı yeni domain bildirimi oluşturmaz. [Bildirim kaynağı](../database/p05-notifications.sql) · [Gelen kutusu testi](../tests/ledger-inbox-automation-acceptance.mjs). |
+| Denetim | `core.audit_events` domain komutuyla aynı işlemde yazılır ve `core.operation_receipts` kaydına bağlanır. | Liste ve CSV alanın güncel yetkisini uygular. Sonuç kopyası temizlendiğinde denetim ve makbuz bağı korunur. [Denetim okuyucuları](../database/audit-export-tracking-results.sql). |
+| Belge ve geçici kopya | `core.document_versions`, `core.document_requirements` ve `core.document_acceptances` sürüm ve kabul kanıtını tutar. `core.files` dosya üstverisidir. `private.preview_payloads` geçici içeriği `core.previews` kaydına bağlar. | Belge erişimi canlı kapsamı denetler. Geçici kopyanın süresi ve hold kararı imzalı belge kanıtından ayrı uygulanır. Geri yükleme sürüm, dosya, kabul ve işlem bağlantılarını korur. [Belge kaynağı](../database/p05-documents.sql) · [Saklama testi](../tests/export-retention-acceptance.mjs). |
+| Hold ve imha kaydı | `core.retention_holds` ile özel kapsam tabloları engeli, `core.privacy_requests` ve worker makbuzları yürütülen imhayı tutar. Bağımsız imha sicili yedek dışında saklanır. | Kopya temizliği, account/org imhası ve restore etkin engelleri yeniden okur. [Privacy worker](../database/p07-privacy-workers.sql) · [Restore koruması](#restore-ve-yeniden-canlanma-engeli). |
+
+Fiziksel karşılaştırma için [katalog okuyucusu](../scripts/documentation-catalog.sql) tablo ve fonksiyon sahibini, tablo kalıcılığını, FK tanımı ve doğrulama durumunu, RLS ve grant bilgilerini ve görünümün doğrudan ilişki bağımlılıklarını çıkarır. İşlev gövdelerindeki SQL tüketicileri kaynak eşlemesi ve davranış testleriyle izlenir. [PostgreSQL bağımlılık kataloğu](https://www.postgresql.org/docs/17/catalog-pg-depend.html).
+
 ## Managed restore prosedürünün sınırı
+
+Uygulama işlevi ayrı bir role aitse hedefte o sahip ve özgün çalıştırma izinleri geri kurulur. Yönetilen `postgres` rolüyle sahiplik devri gerektiğinde, devir için kullanılan geçici şema yazma yetkisini aynı işlemde kaldır ve uygulama izinlerini kaynak kataloğuyla karşılaştır.
 
 Kaynak ve hedef ayrı ve açık tanımlanır; deneme hedefi izole olmalıdır. Managed Auth/Storage şema sahiplerini platform kurar. Uygulama şema/rol/owner/ACL/RLS/policy/fonksiyon güvenlik ayarları korunur; `--no-owner/--no-acl` ile güvenlik farkı gizlenmez. Aynı read-only snapshot’tan veri ve uygulama migration geçmişi alınır; sağlayıcının kendi migration tabloları hedef platforma bırakılır. Rol üyelikleri mevcut grant zinciriyle karşılaştırılır, gereksiz grant tekrarları yapılmaz. Worker parolası veya provider secret’ı SQL dump’tan geri gelmiş sayılmaz.
 

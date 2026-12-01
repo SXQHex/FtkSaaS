@@ -484,7 +484,7 @@
         {
           "line": 1,
           "path": "apps/backend/tests/pro-lifecycle-earnings-acceptance.mjs",
-          "sha256": "82994340054ff7132bf58c910ac5631eb54abdf47e2ec3cf98635b2ec08483bd"
+          "sha256": "985de3f7ba7f6843a8125ecf01d2c7d9217cb46a017c1767fbd7389d3648dc25"
         }
       ],
       "estimated_seconds": 780.97
