@@ -1,6 +1,12 @@
 # Web geliştirme
 
-`apps/web` ürün Vite SPA'sıdır. Dosya tabanlı TanStack Router, TanStack Query, native Supabase Auth ve Edge istemcisi kullanır. Türkçe kaynak ve selector tipleri `src/i18n` altındadır. [Tasarım arşivi](../design-reference/README.md) salt okunur uygulama referansıdır.
+`apps/web` ürün Vite SPA'sıdır. Dosya tabanlı TanStack Router, TanStack Query, native Supabase Auth ve Edge istemcisi kullanır. Türkçe kaynak ve selector tipleri `src/i18n` altındadır.
+
+## Hedef çizimler
+
+[`design-reference/index.html`](../design-reference/index.html) ve bağlı [CSS](../design-reference/app.css), [tema tokenları](../design-reference/tokens.css) ve [JavaScript](../design-reference/app.js), kapsadıkları frontend ekranlarının hedef çizimleridir. Ürün ekranı çizimdeki düzeni, görsel hiyerarşiyi, ölçüleri, tipografiyi, renkleri, ikonları, eylemleri ve etkileşim durumlarını karşılar. HTML, CSS ve JavaScript birlikte okunur. [Çizim kaynakları](../design-reference/README.md) salt okunur tutulur.
+
+Hedef, ürünün bileşenleriyle uygulanır. Ekrandaki veri, yetki, plan ve komut sonucu yayımlanmış iş akışına ve API sözleşmesine dayanır. Çizimdeki bir durum mevcut sözleşmede karşılanamıyorsa, karşılığı ve karar ihtiyacı ilgili [kabul maddesine](remaining-work.md#hedef-cizim-uyumu) yazılır.
 
 ## Ortak kaynaklar
 
