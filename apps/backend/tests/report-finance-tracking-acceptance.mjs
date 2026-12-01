@@ -18,6 +18,26 @@ test('W1-BE-33 manager directory discovers historical instructor ledgers and pre
  let first=await read({view:'earnings',page:{limit:1}});assert.equal(first.items[0].earning.id,root);assert.equal(first.items[0].display_name,(await db.query('select display_name from core.people where id=$1',[person])).rows[0].display_name);assert.equal(first.items[0].earning.remaining_minor,'30');assert.equal(first.items[0].agreement_id,null);assert.equal(first.items[0].session_name,null);assert(first.next_cursor);
  assert.deepEqual(first.totals.map(x=>[x.currency,x.earned_minor,x.paid_minor,x.remaining_minor]),[['TRY','80','50','30'],['USD','200','0','200']]);
  assert.equal((await read({view:'earnings',page:{limit:1,cursor:first.next_cursor}})).items[0].earning.id,usd);
+ const allEarnings=await read({view:'earnings',page:{limit:200}});
+ const oldHash=(await db.query('select md5($1::jsonb::text) hash',[JSON.stringify(allEarnings.items)])).rows[0].hash;
+ const token=JSON.parse(Buffer.from(first.next_cursor,'hex'));
+ const oldCursor=Buffer.from(JSON.stringify({...token,fingerprint:oldHash})).toString('hex');
+ assert.equal((await read({view:'earnings',page:{limit:1,cursor:oldCursor}})).items[0].earning.id,usd);
+ await db.query('begin');
+ try{
+  const snapshot=async page=>(await db.query(`select private.instructor_finance_directory($1,o.id,$2,o.owner_person_id,l.account_id)->'data' as data
+   from core.organizations o join core.account_links l on l.org_id=o.id and l.person_id=o.owner_person_id where o.id=$3`,
+   [{org_id:org,center_id:center,view:'earnings',page},center,org])).rows[0].data;
+  const currentCursor=(await snapshot({limit:1})).next_cursor;
+  const previousCursor=Buffer.from(JSON.stringify({...JSON.parse(Buffer.from(currentCursor,'hex')),fingerprint:oldHash})).toString('hex');
+  assert.equal((await snapshot({limit:1,cursor:previousCursor})).items[0].earning.id,usd);
+  await earning(key(),person,1,'USD','2025-02-01T00:00:00Z','subtract',usd);
+  for(const cursor of [previousCursor,currentCursor]){
+   await db.query('savepoint stale_cursor');
+   await assert.rejects(snapshot({limit:1,cursor}),/VERSION_CONFLICT/);
+   await db.query('rollback to stale_cursor');
+  }
+ }finally{await db.query('rollback');}
  const people=await read({view:'instructors',page:{}});assert.equal(people.items.length,1);assert.equal(people.items[0].person_id,person);assert.deepEqual(people.items[0].agreement_ids,[]);
  const closed=await read({view:'instructors',include_closed_session_count:true,page:{limit:1}});
  const selected=await read({view:'instructors',person_id:person,page:{}});
@@ -123,6 +143,15 @@ test('W1-BE-30/34 real private CSV worker exposes whole-file filters and only th
  const before=await api('import_directory_get_v1',{page:{limit:1}});assert.equal(before.items[0].job_id,job.job_id);assert.equal(before.items[0].phase,'preview');await worker.drain();
  const status=await api('job_status_get_v1',{job_id:job.job_id});assert.equal(status.state,'succeeded');assert.equal(status.progress_count,2);const preview=await api('preview_get_v1',{preview_id:status.result_reference.id});assert(preview.token);
  const first=await api('import_rows_list_v1',{job_id:job.job_id,include_details:true,page:{limit:1}});assert.equal(first.items.length,1);assert(first.next_cursor);assert.equal(first.items[0].student_preview.display_name,'Synthetic CSV first');assert.deepEqual(first.items[0].student_preview.contacts,[{kind:'email',value:'first@example.invalid'}]);
+ await db.query('begin');
+ try{
+  await db.query("update core.import_rows set source_key='a' where org_id=$1 and job_id=$2 and row_number=2",[org,job.job_id]);
+  const {rows:[{page}]}=await db.query(`select private.import_rows_page($3,j,l.person_id,j.requester_account_id) page
+   from core.import_jobs j join core.account_links l on l.org_id=j.org_id and l.account_id=j.requester_account_id and l.state='active'
+   where j.org_id=$1 and j.id=$2`,[org,job.job_id,{query:'second',state:'valid',include_details:true,page:{limit:1}}]);
+  assert.equal(page.items.length,1);
+  assert.deepEqual(page.items[0].student_preview.warnings,['duplicate_source_key']);
+ }finally{await db.query('rollback');}
  const filtered=await api('import_rows_list_v1',{job_id:job.job_id,include_details:true,query:'second',state:'valid',page:{limit:1}});assert.equal(filtered.items.length,1);assert.equal(filtered.items[0].row_number,2);assert.equal(filtered.next_cursor,null);
  const jobs=await api('tracking_directory_get_v1',{kind:'job',page:{limit:1}});assert.equal(jobs.items[0].id,job.job_id);assert.equal(jobs.items[0].progress_count,2);assert.equal(jobs.summary.jobs,1);assert.equal(jobs.summary.attention,1);assert.equal(jobs.summary.running,0);assert.equal(jobs.summary.retry,0);assert(jobs.summary.completed>0);const previews=await api('tracking_directory_get_v1',{kind:'preview',page:{}});assert(previews.items.some(x=>x.id===status.result_reference.id));assert(!JSON.stringify(previews).includes(preview.token));
  const trackJob=async id=>(await api('tracking_directory_get_v1',{kind:'job',query:id,page:{}})).items[0];
@@ -160,6 +189,32 @@ test('W1-BE-30/34 real private CSV worker exposes whole-file filters and only th
  await db.query("insert into core.sales(id,org_id,center_id,person_id,product_version_id,net_minor,currency,valid_from,state,terms_hash,start_date,end_date,timezone,paid_days,created_at) values($1,$2,$3,$4,$5,100,'TRY','2026-01-01','active',$6,'2026-01-01','2026-02-01','UTC',31,'2026-01-12T10:00:00Z')",[key(),org,center,csvBuyer,csvProduct,'c'.repeat(64)]);
  const interval={starts_at:'2026-01-01T00:00:00Z',ends_at:'2027-01-01T00:00:00Z'};const exported=await api('report_export_start_v1',{report:'sales',filters:{interval,center_ids:[center],breakdown:'product'},format:'csv',columns:['group_key','product_name','currency','amount_minor']});await worker.drain();assert.equal((await api('job_status_get_v1',{job_id:exported.job_id})).state,'succeeded');const descriptor=await api('report_file_get_v1',{job_id:exported.job_id});assert(descriptor.file_id);const bytes=(await db.query('select body from private.p06_export_files where file_id=$1',[descriptor.file_id])).rows[0].body.toString();assert.equal(bytes,`group_key,product_name,currency,amount_minor\r\n"gross_sales:${csvProduct}","'=Synthetic, ""CSV"" package","TRY","100"\r\n`);
  await api('student_activate_v1',{person_id:csvBuyer});
+ // The same instant belongs to different business weeks on the two sides of the Atlantic.
+ const datedSale=key();
+ for(const [saleId,instant] of [[datedSale,'2026-03-30T00:15Z'],[key(),'2026-03-30T00:30Z']]){
+  await db.query(`insert into core.sales(id,org_id,center_id,person_id,product_version_id,net_minor,currency,
+   valid_from,state,terms_hash,start_date,end_date,timezone,paid_days,created_at)
+   values($1,$2,$3,$4,$5,111,'TRY','2026-03-29','active',$6,'2026-03-29','2026-04-29','UTC',31,$7)`,
+  [saleId,org,center,csvBuyer,csvProduct,'d'.repeat(64),instant]);
+ }
+ const dailyFilter={interval:{starts_at:'2026-03-29T00:00:00Z',ends_at:'2026-03-30T00:30:00Z'},
+  center_ids:[center],person_ids:[csvBuyer],currency:'TRY'};
+ const weekly=async()=> (await api('report_get_v1',{report:'sales',filters:dailyFilter,page:{limit:10}})).rows.items
+  .map(row=>[row.period_start,row.count,row.amount_minor]);
+ const originalZone=(await db.query('select timezone from core.centers where id=$1',[center])).rows[0].timezone;
+ try{
+  await db.query("update core.centers set timezone='America/New_York' where id=$1",[center]);
+  assert.deepEqual(await weekly(),[['2026-03-23',1,'111']]);
+  await db.query("update core.centers set timezone='Europe/Berlin' where id=$1",[center]);
+  await db.query('update core.sales set net_minor=118 where org_id=$1 and id=$2',[org,datedSale]);
+  assert.deepEqual(await weekly(),[['2026-03-30',1,'118']]);
+  const job=await api('report_export_start_v1',{report:'sales',filters:dailyFilter,format:'csv',
+   columns:['group_key','currency','count','amount_minor']});
+  await worker.drain();
+  const file=await api('report_file_get_v1',{job_id:job.job_id});
+  const {rows:[{body}]}=await db.query('select body from private.p06_export_files where file_id=$1',[file.file_id]);
+  assert.equal(body.toString(),'group_key,currency,count,amount_minor\r\n"gross_sales:2026-03-30","TRY","1","118"\r\n');
+ }finally{await db.query('update core.centers set timezone=$2 where id=$1',[center,originalZone]);}
  await api('collection_record_v1',{
   person_id:csvBuyer,amount_minor:'25',currency:'TRY',occurred_at:'2026-01-12T12:00:00Z',
   debt_ids:[],payment:{method:'cash'}
@@ -175,6 +230,27 @@ test('W1-BE-30/34 real private CSV worker exposes whole-file filters and only th
   'select body from private.p06_export_files where file_id=$1',[collectionFile.file_id]
  );
  assert.equal(collectionCsv.toString(),'group_key,currency,count,amount_minor\r\n"collections","TRY","1","25"\r\n');
+ const earningPerson=(await api('person_create_v1',{display_name:'Synthetic CSV instructor',contacts:[]})).primary_id;
+ const {rows:[receipt]}=await db.query('select id from core.operation_receipts where org_id=$1 order by id limit 1',[org]);
+ const chain=[key(),key(),key()];
+ for(const [i,amount] of [100,30,10].entries()){
+  await db.query("insert into core.earnings(id,org_id,center_id,person_id,amount_minor,currency,basis,operation_id,direction,previous_id,created_at) values($1,$2,$3,$4,$5,'TRY',$6,$7,$8,$9,$10)",
+   [chain[i],org,center,earningPerson,amount,{source:'event_fee',currency:'TRY',quantity:1,excluded_blocked:0},receipt.id,
+    i===1?'subtract':'add',i?chain[i-1]:null,i?'2027-02-01T00:00:00Z':'2026-05-01T00:00:00Z']);
+ }
+ const earningFilter={interval,center_ids:[center],person_ids:[earningPerson],currency:'TRY'};
+ const hidden=await call(f.owner,'report_get_v1',{org_id:org,center_id:center,report:'earnings',filters:earningFilter,page:{limit:10}});
+ assert.equal(hidden.result.error?.code,'NOT_FOUND');
+ const teacher=await authUser('csv-earning-instructor'),teacherAccount=await must(teacher,'account_get_v1');
+ await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,teacherAccount.id,earningPerson]);
+ await api('role_assign_v1',{person_id:earningPerson,role:'instructor',scope:{center_id:center}});
+ const screen=await api('report_get_v1',{report:'earnings',filters:earningFilter,page:{limit:10}});
+ assert.deepEqual(screen.rows.items.map(x=>[x.group_key,x.currency,x.amount_minor]),[['earning_accrual','TRY','80']]);
+ const earningsExport=await api('report_export_start_v1',{report:'earnings',filters:earningFilter,format:'csv',columns:['group_key','currency','amount_minor']});
+ await worker.drain();
+ const earningsFile=await api('report_file_get_v1',{job_id:earningsExport.job_id});
+ const {rows:[{body:earningsCsv}]}=await db.query('select body from private.p06_export_files where file_id=$1',[earningsFile.file_id]);
+ assert.equal(earningsCsv.toString(),'group_key,currency,amount_minor\r\n"earning_accrual","TRY","80"\r\n');
 });
 test('W1-BE-34 center audit keeps per-subject financial gates and tracking rechecks original account grants',async t=>{
  const {lifecycleFixture}=await import('./crm-lifecycle-fixture.mjs');const f=await lifecycleFixture(t),{db,org,center,api,person}=f;

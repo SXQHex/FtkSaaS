@@ -159,9 +159,11 @@ async function earningsFixture(t){
   const replacement={supersedes_id:agreement.primary_id,expected_version:agreement.version,valid:{starts_at:new Date(Date.now()-30000).toISOString(),ends_at:'2030-01-01T00:00:00Z'}};
   agreement=await agree(terms([fixed(9999)]),replacement);
   const originalEarning=(await earningRows(sid))[0],payment=key();
+  const req={session_id:sid,corrections:[{reservation_id:rid,result:'no_show'}],reason:'Correct the observed attendance'};
+  const beforePayment=await must(owner,'attendance_correct_preview_v1',scope(req));
   await db.query("insert into core.instructor_payments(id,org_id,center_id,person_id,amount_minor,currency,occurred_at,reason) values($1,$2,$3,$4,500,'TRY',now(),'Historical payment fixture')",[payment,org,center,instructor.p]);
   await db.query('insert into core.earning_allocations(id,org_id,center_id,payment_id,earning_id,amount_minor) values($1,$2,$3,$4,$5,500)',[key(),org,center,payment,originalEarning.id]);
-  const req={session_id:sid,corrections:[{reservation_id:rid,result:'no_show'}],reason:'Correct the observed attendance'};
+  await fail('attendance_correct_apply_v1',{preview:token(beforePayment)},'PREVIEW_STALE');
   const p=await must(owner,'attendance_correct_preview_v1',scope(req));assert(p.effects.some(x=>x.amount_minor==='100'&&x.action==='reverse'));
   const stale=await must(owner,'attendance_correct_preview_v1',scope(req));
   const k=key(),res=await Promise.all([1,2].map(()=>mut('attendance_correct_apply_v1',{preview:token(p)},k)));assert.equal(res.filter(x=>x.replayed).length,1);

@@ -9,7 +9,19 @@ test('CRM file preview and selected import preserve provenance/onay and never cr
  const baseline=await counts(),proof=[{purpose:'marketing',accepted:false,version:'synthetic-v1',occurred_at:'2026-01-01T00:00:00Z'}],rows=[{source_key:'legacy-a',consents:proof},{source_key:'legacy-b'},{source_key:'legacy-c',phone:'05550000003'}];
  const p=await preview(rows);assert.equal(await count(),0);assert.equal(p.preview.import_summary.new_people,0);assert.equal(p.preview.import_summary.new_applications,2);
  const mapped=await api('import_rows_list_v1',{job_id:p.job,page:{limit:100}});assert.equal(mapped.items[0].application.source.channel,'legacy_import');assert.equal(mapped.items[0].application.phone_matches[0].person_id,existing);assert.equal(mapped.items[0].application.intake.consents[0].accepted,false);assert.equal(mapped.items[2].application,null);assert(mapped.items[2].field_errors.includes('phone'));
+ const requestPage={job_id:p.job,page:{limit:1}};
+ const firstPage=await api('import_rows_list_v1',requestPage);
+ const legacyFingerprint=(await db.query('select md5($1::jsonb::text) value',[JSON.stringify(mapped.items)])).rows[0].value;
+ const cursor=JSON.parse(Buffer.from(firstPage.next_cursor,'hex'));
+ const legacyCursor=Buffer.from(JSON.stringify({...cursor,fingerprint:legacyFingerprint})).toString('hex');
+ for(const token of [legacyCursor,firstPage.next_cursor]){
+  const next=await api('import_rows_list_v1',{...requestPage,page:{limit:1,cursor:token}});
+  assert.deepEqual(next.items,[mapped.items[1]]);
+ }
  const k=key();assert.equal((await apply(p,[1],k)).selected_rows_count,1);assert.equal((await apply(p,[1],k)).job_id,p.job);await work();assert.equal(await count(),1);assert.deepEqual(await counts(),baseline);
+ for(const token of [legacyCursor,firstPage.next_cursor]){
+  await f.denied('import_rows_list_v1',{...requestPage,page:{limit:1,cursor:token}},'VERSION_CONFLICT');
+ }
  const result=await api('import_rows_list_v1',{job_id:p.job,page:{limit:100}});assert.equal(result.items[0].state,'applied');assert.equal(result.items[1].state,'valid');
  const {apply_summary}=await api('import_rows_list_v1',{job_id:p.job,page:{limit:1},include_apply_summary:true});
  assert.deepEqual(apply_summary,{total_rows:3,applied_rows:1,skipped_rows:2,failed_rows:0,replayed_rows:0});
@@ -26,6 +38,21 @@ test('CRM file preview and selected import preserve provenance/onay and never cr
  assert.equal((await apply(unordered,[1,3],setKey)).job_id,unordered.job);
  await f.denied('import_apply_v1',{...request,selected_row_numbers:[2,3]},'IDEMPOTENCY_PAYLOAD_MISMATCH',setKey);
  assert.equal((await db.query('select count(*) n from core.import_rows where org_id=$1 and job_id=$2',[org,p.job])).rows[0].n,'3');assert(center);
+});
+
+test('selected import applies only the approved rows across a preview batch boundary',async t=>{
+ const {api,preview,apply,work}=await importFixture(t);
+ const rows=Array.from({length:35},(_,i)=>({source_key:'approved-range-'+i}));
+ const job=await preview(rows);
+ const selected=rows.map((_,i)=>i+1).filter(n=>n%5!==0);
+ const operationKey=key();
+ await apply(job,selected,operationKey);
+ await work();
+ assert.equal((await apply(job,selected,operationKey)).job_id,job.job);
+ const result=await api('import_rows_list_v1',{job_id:job.job,include_apply_summary:true,page:{limit:100}});
+ assert.deepEqual(result.items.filter(row=>row.state==='applied').map(row=>row.row_number),selected);
+ assert.deepEqual(result.items.filter(row=>row.state==='valid').map(row=>row.row_number),[5,10,15,20,25,30,35]);
+ assert.deepEqual(result.apply_summary,{total_rows:35,applied_rows:28,skipped_rows:7,failed_rows:0,replayed_rows:0});
 });
 
 test('P10 runner reconciles real Auth/Edge/worker import and scoped duplicate warnings',{timeout:300000},async t=>{

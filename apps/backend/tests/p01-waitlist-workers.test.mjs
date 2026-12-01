@@ -3,6 +3,7 @@ import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
 import {tick} from '../scripts/p01-worker.mjs';import pg from 'pg';import {randomBytes} from 'node:crypto';import {execFile,spawn} from 'node:child_process';import {promisify} from 'node:util';
 import {createInterface} from 'node:readline';
+import {cancellationAndOffers} from './cancellation-offer-lock-acceptance.mjs';
 const execute=promisify(execFile);
 test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and cleanup',async t=>{
  const {platform,plan}=await fixturePlatform(),owner=await authUser('wait-owner'),foreign=await authUser('wait-foreign');
@@ -56,6 +57,13 @@ test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and c
    await new Promise(resolve=>setTimeout(resolve,Math.max(0,effectiveAt-Date.now()+30)));
    const recovered=await tick(worker,org);assert.equal(recovered.length,1);assert.equal(recovered[0].ok,true);
    const same=(await view(sid))[0];assert.equal(same.id,joined.primary_id);assert.equal(same.state,'offered');assert.equal(await holds(sid),1);
+   const atExpiry=await rows(`select delta, (p.capacity->>'held')::int as page, h.total::int as locked_read
+    from core.seat_offers o cross join (values (-1),(0),(1)) as sample(delta)
+    cross join lateral private.capacity_view(o.org_id,array[o.session_id],o.expires_at+delta*interval '1 microsecond') p
+    cross join lateral private.session_occupancy(o.org_id,o.session_id,o.expires_at+delta*interval '1 microsecond') h
+    where o.org_id=$1 and o.session_id=$2 and o.state='active' order by delta`,[org,sid]);
+   assert.deepEqual(atExpiry,[{delta:-1,page:1,locked_read:1},{delta:0,page:0,locked_read:0},{delta:1,page:0,locked_read:0}]);
+   assert.deepEqual(await rows('select session_id from private.capacity_view($1,$2,now())',[key(),[sid]]),[]);
    assert.deepEqual(await jobs(),[{state:'succeeded',attempts:1}]);
   }finally{
    const current=(await rows('select version::int version from core.waitlist_entries where id=$1',[joined.primary_id]))[0];
@@ -223,6 +231,65 @@ test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and c
   await mut('seat_offer_accept_v1',{offer_id:offer.id,expected_version:offer.version},first.u);
   assert.equal((await rows("select booking_category from core.reservations where session_id=$1 and person_id=$2 and state='active'",[sid,first.p]))[0].booking_category,'male');
   const result=await call(owner,'reservation_create_v1',scope({session_id:sid,person_id:second.p,mode:'flexible',booking_category:'male'}),key());assert.equal(result.result.error.code,'CAPACITY_FULL');
+  const [capacity]=await rows('select private.capacity_view($1,$2) as value',[org,sid]);
+  assert.deepEqual(capacity.value,{total:2,categories:{male:1,female:1},held:2,remaining:0,
+   category_held:{male:1,female:1},category_remaining:{male:0,female:0},room_capacity:null});
+  const [counts]=await rows(`select private.capacity_holds($1,$2)::int total,
+   private.capacity_holds($1,$2,'male')::int male, private.capacity_holds($1,$2,'female')::int female`,[org,sid]);
+  assert.deepEqual(counts,{total:2,male:1,female:1});
+  await db.query('begin');
+  try{
+   await db.query("set local track_functions='all'");
+   await db.query('select private.capacity_view($1,$2)',[org,sid]);
+   const [scan]=await rows(`select calls::int from pg_stat_xact_user_functions
+    where funcid='private.session_occupancy(uuid,uuid,timestamptz)'::regprocedure`);
+   assert.equal(scan.calls,1);
+   // Expire the offer after the outer statement starts, before its capacity reads.
+   await db.query(`create function pg_temp.expire_then_read(org uuid,sid uuid)
+    returns table(expiry timestamptz,started timestamptz,held int,actual_key text,expected_key text)
+    language plpgsql as $$
+    begin
+     update core.seat_offers o set expires_at=clock_timestamp()
+      where o.org_id=org and o.session_id=sid and o.state='active' returning o.expires_at into strict expiry;
+     return query select expiry,statement_timestamp(),(private.capacity_view(org,sid)->>'held')::int,
+      private.capacity_discovery_key(org,sid),private.capacity_discovery_key(org,sid,1,0);
+    end $$`);
+   const [expired]=await rows('select expiry>started as expired_during_statement,held,actual_key,expected_key from pg_temp.expire_then_read($1,$2)',[org,sid]);
+   assert.equal(expired.expired_during_statement,true);
+   assert.equal(expired.held,1);
+   assert.equal(expired.actual_key,expired.expected_key);
+  }finally{await db.query('rollback');}
+  const [boundary]=await rows(`
+   select to_jsonb(before_expiry) as before_expiry, to_jsonb(at_expiry) as at_expiry,
+          to_jsonb(other_org) as other_org
+   from core.seat_offers s
+   cross join lateral private.session_occupancy(s.org_id,s.session_id,s.expires_at-interval '1 microsecond') before_expiry
+   cross join lateral private.session_occupancy(s.org_id,s.session_id,s.expires_at) at_expiry
+   cross join lateral private.session_occupancy($3,s.session_id,s.expires_at-interval '1 microsecond') other_org
+   where s.org_id=$1 and s.session_id=$2 and s.state='active'`,[org,sid,key()]);
+  assert.deepEqual(boundary.before_expiry,{total:2,reservations:1,offers:1,trials:0,male:1,female:1});
+  assert.deepEqual(boundary.at_expiry,{total:1,reservations:1,offers:0,trials:0,male:1,female:0});
+  assert.deepEqual(boundary.other_org,{total:0,reservations:0,offers:0,trials:0,male:0,female:0});
+  const grants=await rows(`select role, has_function_privilege(role,'private.session_occupancy(uuid,uuid,timestamptz)','execute') occupancy,
+    has_function_privilege(role,'private.capacity_discovery_key(uuid,uuid,bigint,bigint)','execute') discovery
+    from unnest(array['anon','authenticated']) role order by role`);
+  assert.deepEqual(grants,[{role:'anon',occupancy:false,discovery:false},{role:'authenticated',occupancy:false,discovery:false}]);
+  const adjacent=(await must(owner,'center_create_v1',{org_id:org,name:'Adjacent rooms',timezone:'UTC'},key())).primary_id;
+  const localRoom=key(),adjacentRoom=key();
+  await db.query(`insert into core.rooms(id,org_id,center_id,name,state,capacity)
+   values($1,$3,$4,'Local room','active',18),($2,$3,$5,'Other center','active',1)`,[localRoom,adjacentRoom,org,center,adjacent]);
+  // A legacy polymorphic resource ID can reference a room owned by another center.
+  for(const room of [localRoom,adjacentRoom]){
+   await db.query(`insert into core.resource_bookings(id,org_id,center_id,session_id,resource_kind,resource_id,starts_at,ends_at,state)
+    select $1,org_id,center_id,id,'room',$2,starts_at,ends_at,'active' from core.sessions where id=$3`,[key(),room,sid]);
+  }
+  const scopedRoom=async()=>(await rows(`select (private.capacity_view($1,$2)->>'room_capacity')::int room,
+   private.capacity_discovery_key($1,$2) fingerprint`,[org,sid]))[0];
+  const original=await scopedRoom();
+  assert.equal(original.room,18);
+  await db.query('update core.rooms set capacity=2 where org_id=$1 and center_id=$2 and id=$3',[org,adjacent,adjacentRoom]);
+  assert.deepEqual(await scopedRoom(),original);
  });
+ await t.test('cancellation and seat-offer transaction boundaries',t=>cancellationAndOffers(t,{db,org,center,owner,worker,workerUrl,session,person,join,view,drain,mut}));
  }finally{if(worker)await worker.end();await db.query('delete from private.p01_worker_scopes where db_role=$1',[role]);await db.query(`drop role if exists "${role}"`);await db.end();}
 });

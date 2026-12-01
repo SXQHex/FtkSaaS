@@ -71,6 +71,45 @@ export async function reservationLockTests(t, {db, org, c1, c2, d2, platform, ow
   }
 
   const saleA=await sale(version,self.p),saleB=await sale(version,other.p);
+  await t.test('a shared monthly quota serializes the last right and follows clipped windows across DST',async()=>{
+   const terms={name:'Monthly quota race',kind:'timed',booking_mode:'flexible',credits:null,quota:{period:'month',limit:1},
+    price_minor:'0',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},
+    scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson']}]};
+   const product=(await mut('product_publish_v1',{center_id:c1,terms})).primary_id;
+   const pool=await sale(product,self.p);
+   const first=booking(await session(),self.p,pool),second=booking(await session(),self.p,pool);
+   const [winner,loser]=await overlap(c=>rpc(c,create,first),c=>rpc(c,create,second),{wait:true,commit:true});
+   assert.equal(loser.error?.code,'ENTITLEMENT_UNAVAILABLE',JSON.stringify(loser));
+   await expectSingleWrite(winner,second);
+   await db.query('begin');
+   try{
+    const march='2027-03-29 12:00:00+02',april='2027-04-01 00:00:00+02';
+    const setDate=at=>db.query("update core.sessions set starts_at=$2,ends_at=$2::timestamptz+interval '1 hour' where id=$1",[first.session_id,at]);
+    const ensure=at=>db.query('select private.ensure_quota($1,$2,$3,$4)',[org,pool,at,key()]);
+    const available=async at=>Number((await db.query('select private.available_for($1,$2,$3) n',[org,pool,at])).rows[0].n);
+    const reconcile=async()=>{
+     const diff=await db.query(`select q.id from core.quota_buckets q
+      cross join lateral private.quota_source_usage(q.org_id,q.sale_id,q.starts_at,q.ends_at) u
+      where q.org_id=$1 and q.sale_id=$2 and (q.reserved_count,q.consumed_count)<>(u.reserved,u.consumed)`,[org,pool]);
+     assert.deepEqual(diff.rows,[]);
+    };
+    await db.query("update core.sales set timezone='Europe/Berlin',start_date='2027-03-01',end_date='2027-04-05',valid_from='2027-03-01 00:00+01',valid_until='2027-04-05 00:00+02' where id=$1",[pool]);
+    await setDate(march);await ensure(march);await reconcile();
+    const {rows:[period]}=await db.query('select extract(epoch from ends_at-starts_at)/3600 hours from core.quota_buckets where sale_id=$1 and starts_at<=$2 and $2<ends_at',[pool,march]);
+    assert.equal(Number(period.hours),743);
+    await setDate(april);await ensure(april);await reconcile();
+    assert.equal(await available(march),1);assert.equal(await available(april),0);
+    await db.query("update core.sales set end_date='2027-04-20',valid_until='2027-04-20 00:00+02' where id=$1",[pool]);
+    assert.equal(await available(april),0);
+    await ensure(april);
+    await db.query("update core.entitlement_allocations set state='consumed' where org_id=$1 and reservation_id=$2",[org,winner.data.primary_id]);
+    await reconcile();
+    await db.query("update core.entitlement_allocations set state='released' where org_id=$1 and reservation_id=$2",[org,winner.data.primary_id]);
+    await db.query("update core.sales set end_date='2027-04-05',valid_until='2027-04-05 00:00+02' where id=$1",[pool]);
+    await reconcile();assert.equal(await available(april),1);
+   }finally{await db.query('rollback');}
+  });
+
   await t.test('independent bookings and capacity overrides finish while another booking is uncommitted',async()=>{
    const outcomes=[];
    for (const [a,b] of [[create,create],[create,override],[override,create],[override,override]]) {

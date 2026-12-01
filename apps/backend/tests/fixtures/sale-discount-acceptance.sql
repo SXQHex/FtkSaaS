@@ -1,4 +1,5 @@
 -- Synthetic fixtures only; caller uses BEGIN/ROLLBACK.
+set local track_functions='all';
 create function pg_temp.bank(n int) returns uuid[] language plpgsql volatile security invoker set search_path='' as $$
 declare result uuid[]:='{}';b bytea;ms bigint;i int;j int;
 begin
@@ -152,6 +153,8 @@ begin
  insert into core.accounts(id,auth_user_id,state) values(ids[9],ids[7],'active');
  insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values(ids[10],c.org,ids[9],c.source,'active',now());
  update pg_temp.sda_context set auth=ids[7],session=ids[8],actor=c.source;
+ r:=pg_temp.sda_call('entitlements_get_v1',request||jsonb_build_object('ledger_page',jsonb_build_object('limit',1,'cursor',cursor_value)));
+ if r#>>'{error,code}' is distinct from 'VALIDATION_FAILED' then raise exception 'LEDGER_MANAGER_CURSOR_AS_STUDENT';end if;
  r:=pg_temp.sda_call('audit_list_v1',jsonb_build_object('subject',jsonb_build_object('type','sales','id',selected_sale),'interval',jsonb_build_object('starts_at','2020-01-01T00:00:00Z','ends_at','2032-01-01T00:00:00Z'),'page',jsonb_build_object('limit',1)));
  if r#>>'{error,code}' is distinct from 'FORBIDDEN' then raise exception 'SELF_LEDGER_FIXTURE_HAS_AUDIT_AUTHORITY %',r;end if;
  with_ledger:=pg_temp.sda_must('entitlements_get_v1',request);
@@ -170,6 +173,69 @@ begin
  if r-'membership_started_at' is distinct from baseline then raise exception 'MEMBERSHIP_CHANGED_PERSON_PROJECTION';end if;
  r:=pg_temp.sda_must('person_get_v1',jsonb_build_object('person_id',ids[4],'include_membership_date',true));if r->'membership_started_at' is distinct from 'null'::jsonb then raise exception 'MEMBERSHIP_DATE_FABRICATED';end if;
 end$ledger_membership_acceptance$;
+
+-- An existing MD5 cursor must cross the upgrade. Both cursor formats detect a
+-- new movement after the page even when its balance effect is zero.
+do $ledger_cursor_acceptance$
+declare
+ c pg_temp.sda_context; sale uuid; receipt uuid; args jsonb; ledger jsonb; all_items jsonb;
+ first_cursor text; legacy_cursor text; scope text; candidate text; response jsonb; before_calls bigint;
+begin
+ select * into strict c from pg_temp.sda_context;
+ select s.id,m.operation_id into strict sale,receipt from core.sales s
+ join core.entitlement_movements m on m.org_id=s.org_id and m.sale_id=s.id and m.kind='grant'
+ where s.org_id=c.org and s.person_id=c.source and s.net_minor=0;
+ args:=jsonb_build_object('person_id',c.source,'ledger_sale_id',sale);
+ select x#>'{movements,items}' into strict all_items from jsonb_array_elements(pg_temp.sda_must('entitlements_get_v1',
+  args||jsonb_build_object('ledger_page',jsonb_build_object('limit',200)))) x where x->>'sale_id'=sale::text;
+ select coalesce(sum(calls),0) into before_calls from pg_stat_xact_user_functions
+  where schemaname='private' and funcname='entitlement_ledger_item';
+ select x->'movements' into strict ledger from jsonb_array_elements(pg_temp.sda_must('entitlements_get_v1',
+  args||jsonb_build_object('ledger_page',jsonb_build_object('limit',1)))) x where x->>'sale_id'=sale::text;
+ if (select coalesce(sum(calls),0) from pg_stat_xact_user_functions where schemaname='private'
+  and funcname='entitlement_ledger_item')-before_calls<>1 then raise exception 'LEDGER_PROJECTED_OUTSIDE_PAGE';end if;
+ first_cursor:=ledger->>'next_cursor';
+ scope:=(convert_from(decode(first_cursor,'hex'),'UTF8')::jsonb)->>'scope';
+ legacy_cursor:=private.p06_page(all_items,'{"limit":1}',scope,statement_timestamp())->>'next_cursor';
+ if first_cursor is null or legacy_cursor is null or first_cursor=legacy_cursor then raise exception 'LEDGER_CURSOR_FORMATS';end if;
+ foreach candidate in array array[first_cursor,legacy_cursor] loop
+  select x->'movements' into strict ledger from jsonb_array_elements(pg_temp.sda_must('entitlements_get_v1',
+   args||jsonb_build_object('ledger_page',jsonb_build_object('limit',200,'cursor',candidate)))) x where x->>'sale_id'=sale::text;
+  if ledger->'items' is distinct from (all_items-0) or ledger->'next_cursor' is distinct from 'null'::jsonb then
+   raise exception 'LEDGER_LAST_PAGE_MISMATCH';end if;
+ end loop;
+ select x->'movements' into strict ledger from jsonb_array_elements(pg_temp.sda_must('entitlements_get_v1',
+  args||jsonb_build_object('ledger_page',jsonb_build_object('limit',1,'cursor',legacy_cursor)))) x where x->>'sale_id'=sale::text;
+ if not coalesce(starts_with(convert_from(decode(ledger->>'next_cursor','hex'),'UTF8')::jsonb->>'fingerprint','v2:'),false) then
+  raise exception 'LEDGER_LEGACY_CONTINUATION';end if;
+ insert into core.entitlement_movements(id,org_id,sale_id,person_id,kind,quantity,operation_id,created_at)
+  values((pg_temp.bank(1))[1],c.org,sale,c.source,'release',1,receipt,clock_timestamp()+interval '1 second');
+ foreach candidate in array array[first_cursor,legacy_cursor] loop
+  response:=pg_temp.sda_call('entitlements_get_v1',args||jsonb_build_object('ledger_page',jsonb_build_object('limit',1,'cursor',candidate)));
+  if response#>>'{error,code}' is distinct from 'VERSION_CONFLICT' then raise exception 'LEDGER_STALE_CURSOR_ACCEPTED';end if;
+ end loop;
+end$ledger_cursor_acceptance$;
+
+do $people_page_acceptance$
+declare
+ response jsonb; whole jsonb;page jsonb;continuation text;before_calls bigint;
+ args jsonb:='{"query":"Match","page":{"limit":1}}';
+begin
+ whole:=pg_temp.sda_must('people_list_v1',args||'{"page":{"limit":200}}');
+ if jsonb_array_length(whole->'items')<2 then raise exception 'PEOPLE_LOOKAHEAD_FIXTURE';end if;
+ select coalesce(sum(calls),0) into before_calls from pg_stat_xact_user_functions
+  where schemaname='private' and funcname='person_name_field_policy';
+ page:=pg_temp.sda_must('people_list_v1',args);
+ if (select coalesce(sum(calls),0) from pg_stat_xact_user_functions where schemaname='private'
+  and funcname='person_name_field_policy')-before_calls<>1 then raise exception 'PEOPLE_PROJECTED_OUTSIDE_PAGE';end if;
+ continuation:=page->>'next_cursor';
+ if continuation is null or page->'items' is distinct from jsonb_build_array(whole#>'{items,0}') then raise exception 'PEOPLE_FIRST_PAGE_FIELDS';end if;
+ page:=pg_temp.sda_must('people_list_v1',args||jsonb_build_object('page',jsonb_build_object('limit',200,'cursor',continuation)));
+ if page->'items' is distinct from ((whole->'items')-0) or page->'next_cursor' is distinct from 'null'::jsonb then
+  raise exception 'PEOPLE_LAST_PAGE_FIELDS';end if;
+ response:=pg_temp.sda_call('people_list_v1',jsonb_build_object('query','Match A','page',jsonb_build_object('limit',1,'cursor',continuation)));
+ if response#>>'{error,code}' is distinct from 'VALIDATION_FAILED' then raise exception 'PEOPLE_CURSOR_FILTER_REBOUND';end if;
+end$people_page_acceptance$;
 do $finance_directory_acceptance$
 declare c pg_temp.sda_context;ids uuid[]:=pg_temp.bank(16);request jsonb;base_view jsonb;r jsonb;read jsonb;usd jsonb;try_total jsonb;cursor_value jsonb;lo timestamptz:=clock_timestamp()-interval '1 day';hi timestamptz:=clock_timestamp()+interval '1 day';alias_person uuid;receipt_id uuid;v bigint;source_name text;student_auth uuid;student_session uuid;
 begin
@@ -189,6 +255,27 @@ begin
  if usd->>'sales_minor'<>'0' or usd->>'collections_minor'<>'300' or usd->>'debt_minor'<>'400' or usd->>'credit_minor'<>'200'
   or try_total->>'sales_minor'<>'100000' or try_total->>'collections_minor'<>'40000' or try_total->>'debt_minor'<>'0' or try_total->>'credit_minor'<>'40500' then raise exception 'FINANCE_CURRENCY_TOTALS_WRONG %',base_view->'totals';end if;
  read:=pg_temp.sda_must('finance_directory_get_v1',request||jsonb_build_object('page',jsonb_build_object('limit',100)));
+ declare
+  decoded jsonb:=convert_from(decode(base_view->>'next_cursor','hex'),'UTF8')::jsonb;
+  legacy text; cursor_token text; next_page jsonb; changed_person uuid; original_name text;
+ begin
+  if not starts_with(decoded->>'fingerprint','v2:') then raise exception 'FINANCE_VERSIONED_CURSOR_MISSING';end if;
+  legacy:=encode(convert_to((decoded||jsonb_build_object('fingerprint',md5((read->'items')::text)))::text,'UTF8'),'hex');
+  foreach cursor_token in array array[base_view->>'next_cursor',legacy] loop
+   next_page:=pg_temp.sda_must('finance_directory_get_v1',request||jsonb_build_object('page',jsonb_build_object('limit',100,'cursor',cursor_token)));
+   if next_page->'items' is distinct from (read->'items')-0 or next_page->>'next_cursor' is not null
+    or next_page->'totals' is distinct from read->'totals' then raise exception 'FINANCE_CURSOR_PAGE_PARITY';end if;
+  end loop;
+  select (x->>'person_id')::uuid into strict changed_person from jsonb_array_elements(read->'items') x
+   where x->>'person_id'<>base_view#>>'{items,0,person_id}' and x->>'display_name' is not null limit 1;
+  select display_name into original_name from core.people where org_id=c.org and id=changed_person;
+  update core.people set display_name='Changed visible name on another page' where org_id=c.org and id=changed_person;
+  foreach cursor_token in array array[base_view->>'next_cursor',legacy] loop
+   next_page:=pg_temp.sda_call('finance_directory_get_v1',request||jsonb_build_object('page',jsonb_build_object('limit',1,'cursor',cursor_token)));
+   if next_page#>>'{error,code}' is distinct from 'VERSION_CONFLICT' then raise exception 'FINANCE_VISIBLE_NAME_CHANGE_MISSED %',next_page;end if;
+  end loop;
+  update core.people set display_name=original_name where org_id=c.org and id=changed_person;
+ end;
  if not exists(select 1 from jsonb_array_elements(read->'items') x where x->>'kind'='sale' and x->>'amount_minor'='100000' and x->>'source_sale_id' is not null and x->>'product_name'='Synthetic explicit discounted sale')
   or not exists(select 1 from jsonb_array_elements(read->'items') x where x->>'kind'='collection' and x->>'amount_minor'='100' and x->>'currency'='USD' and x->>'method'='bank_transfer') then raise exception 'FINANCE_SOURCE_ROWS_MISSING %',read;end if;
  read:=pg_temp.sda_must('finance_directory_get_v1',request||jsonb_build_object('query','no such synthetic person','page',jsonb_build_object('limit',100)));
@@ -219,6 +306,23 @@ begin
  insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values(ids[6],c.org,ids[5],c.target,'active',now());
  insert into core.role_assignments(id,org_id,person_id,role,scope_center_id,state,account_link_id) values(ids[7],c.org,c.target,'center_manager',c.center,'active',ids[6]);
  update pg_temp.sda_context set auth=ids[3],session=ids[4],actor=c.target;
+ declare first_page jsonb;all_rows jsonb;next_page jsonb;
+ begin
+  insert into core.people(id,org_id,display_name,state) values(ids[10],c.org,'Historical finance name','active');
+  insert into core.center_relationships(id,org_id,center_id,person_id,kind,state,started_at,ended_at)
+   values(ids[11],c.org,c.center,ids[10],'student','inactive',lo,lo);
+  insert into core.cash_movements(id,org_id,center_id,person_id,kind,amount_minor,currency,occurred_at,operation_id)
+   values(ids[12],c.org,c.center,ids[10],'collection',1,'TRY',clock_timestamp(),receipt_id);
+  first_page:=pg_temp.sda_must('finance_directory_get_v1',request);
+  all_rows:=pg_temp.sda_must('finance_directory_get_v1',request||jsonb_build_object('page',jsonb_build_object('limit',100)));
+  if not exists(select 1 from jsonb_array_elements(all_rows->'items') x where x->>'id'=ids[12]::text and x->'display_name'='null'::jsonb)
+   then raise exception 'FINANCE_HISTORICAL_NAME_MASK';end if;
+  r:=pg_temp.sda_must('finance_directory_get_v1',request||jsonb_build_object('query','Historical finance name'));
+  if jsonb_array_length(r->'items')<>0 or r->'totals' is distinct from all_rows->'totals' then raise exception 'FINANCE_MASKED_NAME_SEARCH';end if;
+  update core.people set display_name='Renamed hidden financial identity' where org_id=c.org and id=ids[10];
+  next_page:=pg_temp.sda_must('finance_directory_get_v1',request||jsonb_build_object('page',jsonb_build_object('limit',100,'cursor',first_page->'next_cursor')));
+  if next_page->'items' is distinct from (all_rows->'items')-0 then raise exception 'FINANCE_HIDDEN_NAME_CHANGED_CURSOR';end if;
+ end;
  r:=pg_temp.sda_call('finance_directory_get_v1',request||jsonb_build_object('center_id',c.other_center));if r#>>'{error,code}' is distinct from 'FORBIDDEN' then raise exception 'FINANCE_OTHER_CENTER_GRANTED %',r;end if;
  -- Collection authority alone remains insufficient for whole-center finance.
  update core.role_assignments set state='inactive',version=version+1 where id=ids[7];

@@ -850,3 +850,9 @@ test('W1-BE-42 organization management scope is an opt-in closed self projection
  assert(valid('OrganizationView',{...org,self_management_scope:null}));
  assert(!valid('OrganizationView',{...org,self_management_scope:{...scope,account_id:id}}));
 });
+
+test('the latest collection allocation migration is generated from the current SQL rule',()=>{
+ const migrations=fs.readdirSync('supabase/migrations').filter(name=>name.endsWith('_collection_allocation.sql')).sort();
+ assert.ok(migrations.length>0);
+ assert.equal(fs.readFileSync('supabase/migrations/'+migrations.at(-1),'utf8'),fs.readFileSync('database/collection-allocation.sql','utf8'));
+});

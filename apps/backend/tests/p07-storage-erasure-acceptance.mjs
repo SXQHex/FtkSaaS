@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import {createHash,randomBytes} from 'node:crypto';
 import pg from 'pg';
+import {competingTransactions} from './competing-transactions.mjs';
 import {preparationFixture} from './starter-preparation-fixture.mjs';
 import {authUser,context,must} from './api-client.mjs';
-import {eraseExpiredImportObject} from '../scripts/p07-storage-erasure.mjs';
+import {eraseExpiredImportObject,prepareStorageErasure} from '../scripts/p07-storage-erasure.mjs';
 import {recoverLegacyImportEvidence} from '../scripts/legacy-import-erasure-evidence.mjs';
 import {tick as buildReports} from '../scripts/p06-worker.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
@@ -348,8 +349,46 @@ export async function verifyNativeStorageErasure(){
   const direct=await fetch(base+bucket+'/'+processed.file.path,{method:'DELETE',headers});
   assert.equal(direct.ok,false);
   await direct.body?.cancel();
-  const [{result:sourcePreparation}]=(await worker.query('select private.p07_storage_erasure_prepare($1,$2) result',[request,processed.file.id])).rows;
-  assert.equal(sourcePreparation.linked_import_attestation,true);
+  // Another tenant can keep an import outbox write and a hold open through this preparation.
+  await db.query('begin');
+  try{
+   const foreignJob=key();
+   await db.query("insert into core.outbox_jobs(id,org_id,kind,dedupe_key,state,attempts) values($1,$2,'p06.import',$3,'pending',0)",
+    [foreignJob,foreignOrg,'p06.import:'+foreignJob]);
+   await db.query("insert into core.retention_holds(id,org_id,subject_table,subject_id,reason,authority_reference,review_at) values($1,$2,'files',$3,'Synthetic foreign hold','isolated acceptance',now())",
+    [key(),foreignOrg,control.id]);
+   const independent=(await worker.query('select private.p07_storage_erasure_prepare($1,$2) result',[request,processed.file.id])).rows[0].result;
+   assert.equal(independent.state,'ready');
+   assert.equal(independent.linked_import_attestation,true);
+  }finally{await db.query('rollback');}
+  const accountHold=key();
+  await db.query('begin');
+  try{
+   await db.query("insert into core.retention_holds(id,org_id,subject_table,subject_id,reason,authority_reference,review_at) values($1,$2,'core.accounts',$3,'Synthetic cross-tenant account hold','isolated acceptance',now())",
+    [accountHold,foreignOrg,account.id]);
+   await assert.rejects(worker.query('select private.p07_storage_erasure_prepare($1,$2)',[request,processed.file.id]),{code:'55P03'});
+   await db.query('commit');
+   assert.deepEqual(await invoke(processed.file.id),{state:'held'});
+  }finally{await db.query('rollback');await db.query('delete from core.retention_holds where id=$1',[accountHold]);}
+  // Release the competing writer only after PostgreSQL refuses the first preparation.
+  let released=false;
+  await db.query('begin');
+  try{
+   assert.equal((await db.query('update core.outbox_jobs set attempts=attempts where org_id=$1 and id=$2',[org,processed.jobId])).rowCount,1);
+   const competingWorker={async query(sql,args){
+    try{return await worker.query(sql,args);}
+    catch(error){
+     if(!released && error.code==='55P03'){
+      await db.query('rollback');
+      released=true;
+     }
+     throw error;
+    }
+   }};
+   const sourcePreparation=await prepareStorageErasure(competingWorker,request,processed.file.id);
+   assert.equal(released,true);
+   assert.equal(sourcePreparation.linked_import_attestation,true);
+  }finally{if(!released)await db.query('rollback');}
   const unverified=await fetch(base+bucket+'/'+processed.file.path,{method:'DELETE',headers});
   assert.equal(unverified.ok,false);
   await unverified.body?.cancel();
@@ -358,11 +397,19 @@ export async function verifyNativeStorageErasure(){
   await assert.rejects(attestor.query(witness,[request,processed.file.id,'authorize','0'.repeat(64),bytes.length]),/FORBIDDEN/);
   assert.equal(await byteHash(await read(processed.file)),checksum);
   const sourceHold=key();
-  const retainSource=()=>db.query(`insert into core.retention_holds(id,org_id,subject_table,subject_id,reason,authority_reference,review_at)
+  const retainSource=(client=db)=>client.query(`insert into core.retention_holds(id,org_id,subject_table,subject_id,reason,authority_reference,review_at)
    values($1,$2,'core.import_rows',$3,'Synthetic retained imported row','isolated acceptance',clock_timestamp()-interval '1 day')`,
   [sourceHold,org,processingBefore.id]);
   const releaseSource=()=>db.query('delete from core.retention_holds where id=$1',[sourceHold]);
-  await retainSource();
+  const holdWriter=new pg.Client({connectionString:DB_URL});
+  await holdWriter.connect();
+  try{
+   const [prepared,hold]=await competingTransactions(db,worker,holdWriter,
+    client=>client.query('select private.p07_storage_erasure_prepare($1,$2) result',[request,processed.file.id]),
+    retainSource,{wait:true});
+   assert.equal(prepared.rows[0].result.state,'ready');
+   assert.equal(hold.rowCount,1);
+  }finally{await holdWriter.end();}
   try{assert.deepEqual(await invoke(processed.file.id),{state:'held'});}finally{await releaseSource();}
   await assert.rejects(invoke(processed.file.id,async(url,options)=>{
    if(options.method!=='DELETE')return fetch(url,options);

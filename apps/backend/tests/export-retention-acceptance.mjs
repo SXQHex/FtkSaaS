@@ -29,7 +29,11 @@ test('Export expiry and account purge preserve holds, provenance, leases and ten
  const expire=async file=>{await db.query("update core.files set expires_at=clock_timestamp()-interval '1 second' where id=$1",[file.id]);await db.query("update core.report_jobs set expires_at=clock_timestamp()-interval '1 second' where id=$1",[file.job]);};
  const setHold=async(table,id,scope=org,holdId=hold,connection=db)=>connection.query("insert into core.retention_holds(id,org_id,subject_table,subject_id,reason,authority_reference,review_at) values($1,$2,$3,$4,'Synthetic export hold','native acceptance',clock_timestamp()-interval '1 day')",[holdId,scope,table,id]);
  const releaseHold=(holdId=hold)=>db.query('delete from core.retention_holds where id=$1',[holdId]);
- const claim=()=>worker.query('select private.p06_jobs_claim($1,$2,1)',[org,bank()]);
+ const maintain=(limit=100)=>worker.query('select private.p06_maintenance($1,$2)',[org,limit]);
+ const claim=async()=>{
+  await worker.query('select private.p06_jobs_claim($1,$2,1)',[org,bank()]);
+  await maintain();
+ };
  let command;
  const renew=async()=>{
   const lease=randomBytes(32).toString('hex');command={client_api_version:1,request_id:key(),org_id:null,job_id:job,operation_key:key(),lease_token:lease};
@@ -51,12 +55,16 @@ test('Export expiry and account purge preserve holds, provenance, leases and ten
   await assert.rejects(worker.query('select * from private.p06_export_files'),/permission denied/);
   await assert.rejects(worker.query('select private.account_export_erasure($1)',[request]),/permission denied/);
   await assert.rejects(worker.query('select private.p06_jobs_claim($1,$2,1)',[key(),bank()]),/FORBIDDEN/);
+  await assert.rejects(worker.query('select private.p06_maintenance($1)',[key()]),/FORBIDDEN/);
+  await assert.rejects(worker.query('select private.ops_expire_windows()'),/permission denied/);
   const first=await exportFile(),second=await exportFile(),foreign=await exportFile(other.id,person);
   const source=key();await db.query("insert into core.files(id,org_id,center_id,owner_person_id,object_key,mime,size_bytes,checksum,purpose,state) values($1,$2,$3,$4,$5,'text/csv',$6,$7,'import','ready')",[source,org,center,studentPerson,org+'/'+source,body.length,checksum]);
   await db.query('insert into private.p06_files values($1,$2,$3)',[source,account.id,'synthetic-source.csv']);
   const tenantBefore=await q('select * from core.people where org_id=$1 order by id',[org]);
   const holdOrg=(await must(f.platform,'organization_create_v1',{verified_account_id:other.id,name:'Synthetic hold scope',initial_plan_id:f.plan},key())).primary_id;
   await expire(first);
+  await worker.query('select private.p06_jobs_claim($1,$2,1)',[org,bank()]);
+  assert.equal(await exists(first.id),1);
   await t.test('expiry honors every hold family even after review_at, then writes byte proof once',async()=>{
    for(const [table,id,scope] of [['accounts',account.id,null],['core.files',first.id,org],['report_jobs',first.job,org],['private.p06_jobs',first.job,org],['organizations',org,org],['accounts',account.id,holdOrg]]){
     await setHold(table,id,scope);try{await claim();assert.equal(await exists(first.id),1);}finally{await releaseHold();}
@@ -81,6 +89,12 @@ test('Export expiry and account purge preserve holds, provenance, leases and ten
     await count('private.p06_previews','preview_id=$1',[item.preview]),
     await count('private.p06_contexts','receipt_id=$1',[item.receipt])
    ];
+   const batches=[await tracking(other.id,org,'-4 weeks'),await tracking(other.id,org,'-3 weeks')];
+   await maintain(1);
+   assert.deepEqual(await copies(batches[0]),[0,0]);
+   assert.deepEqual(await copies(batches[1]),[1,1]);
+   await maintain(1);
+   assert.deepEqual(await copies(batches[1]),[0,0]);
    const target=await tracking(account.id,org,'-1 hour');
    const expired=await tracking(other.id,org,'-1 hour');
    const live=await tracking(other.id,org,'1 hour');
@@ -171,7 +185,7 @@ test('Export expiry and account purge preserve holds, provenance, leases and ten
    const url=new URL(context().env.DB_URL);url.username=role;url.password=password;expirer=new pg.Client({connectionString:url.href,statement_timeout:10000});await expirer.connect();
    const expiryPid=(await expirer.query('select pg_backend_pid() pid')).rows[0].pid,privacyPid=(await worker.query('select pg_backend_pid() pid')).rows[0].pid;
    raceTrigger='export_race_'+key().replaceAll('-','');await db.query(`create function private.${raceTrigger}() returns trigger language plpgsql as $$begin if NEW.file_id='${race.id}'::uuid then perform pg_advisory_xact_lock(${barrier}::bigint);end if;return NEW;end$$`);await db.query(`create trigger ${raceTrigger} before insert on private.p06_export_purges for each row execute function private.${raceTrigger}()`);
-   const expiring=expirer.query('select private.p06_jobs_claim($1,$2,1)',[org,bank()]);await waitLock(expiryPid,'advisory');
+   const expiring=expirer.query('select private.p06_maintenance($1)',[org]);await waitLock(expiryPid,'advisory');
    await renew();const erasing=execute();await waitLock(privacyPid,'transactionid');await blocker.query('select pg_advisory_unlock($1::bigint)',[barrier]);
    const results=await Promise.allSettled([expiring,erasing]);assert(results.every(x=>x.status==='fulfilled'),'Concurrent expiry/privacy must not deadlock');assert.equal(results[1].value.ok,true,results[1].value.error?.code);
    assert.equal(await exists(race.id),0);assert.equal(await exists(second.id),1);assert.equal((await stage()).state,'held');

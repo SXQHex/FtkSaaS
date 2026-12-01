@@ -90,6 +90,32 @@ test('P06 actual Auth/private CSV/preview/ledger/report/recovery/scoped worker a
   const page=await mut('import_rows_list_v1',{job_id:job,page:{limit:1},include_apply_summary:true});
   assert.equal(page.apply_summary,undefined);assert.equal((await skippedCsv(owner,job)).status,404);
  });
+ await t.test('simultaneous export commands share one receipt and preserve the expired operation key',async()=>{
+  const body={report:'collections_debts',filters,format:'csv'},operation='report_export_start_v1',operationKey=key();
+  const [first,second]=await Promise.all([mut(operation,body,operationKey),mut(operation,body,operationKey)]);
+  assert.equal(first.job_id,second.job_id);
+  const receipts=await rows(`select id,business_reference,result from core.operation_receipts
+   where org_id=$1 and operation=$2 and key_hash=encode(extensions.digest($3,'sha256'),'hex')`,[org,operation,operationKey]);
+  assert.equal(receipts.length,1);
+  assert.equal(receipts[0].business_reference,first.job_id);
+  await drain();
+  await db.query("update core.operation_receipts set result_expires_at=clock_timestamp()-interval '1 second' where id=$1",[receipts[0].id]);
+  const status=await must(owner,'operation_status_get_v1',{org_id:org,operation,key:operationKey});
+  assert.equal(status.status,'result_expired');
+  assert.equal(status.result_available,false);
+  await fail(operation,body,'OPERATION_RESULT_EXPIRED',owner,operationKey);
+  await fail(operation,{...body,columns:['count']},'IDEMPOTENCY_PAYLOAD_MISMATCH',owner,operationKey);
+  assert.deepEqual(await rows('select id,business_reference,result from core.operation_receipts where id=$1',[receipts[0].id]),receipts);
+ });
+ await t.test('an expired preview copy cannot authorize an import while its cleanup is delayed',async()=>{
+  const [copy]=await rows('select expires_at::text as expiry from private.p06_previews where preview_id=$1',[preview.id]);
+  try{
+   await db.query("update private.p06_previews set expires_at=statement_timestamp()-interval '1 second' where preview_id=$1",[preview.id]);
+   await fail('preview_get_v1',{preview_id:preview.id},'NOT_FOUND');
+   await fail('import_apply_v1',{preview:{id:preview.id,token:preview.token}},'PREVIEW_STALE');
+   assert.equal((await rows('select count(*)::int n from private.p06_previews where preview_id=$1',[preview.id]))[0].n,1);
+  }finally{await db.query('update private.p06_previews set expires_at=$2 where preview_id=$1',[preview.id,copy.expiry]);}
+ });
  await t.test('preview dependency changes reject apply; late audit failure rolls back the whole batch',async()=>{
   await db.query('update private.p06_configuration set max_import_rows=4999 where org_id=$1',[org]);await fail('import_apply_v1',{preview:{id:preview.id,token:preview.token}},'PREVIEW_STALE');await db.query('update private.p06_configuration set max_import_rows=5000 where org_id=$1',[org]);
   await mut('import_apply_v1',{preview:{id:preview.id,token:preview.token}});
@@ -171,6 +197,11 @@ test('P06 actual Auth/private CSV/preview/ledger/report/recovery/scoped worker a
   await db.query("update core.report_jobs set state='retry_wait' where id=$1",[old]);
   await fail('report_export_start_v1',retry,'OPERATION_IN_PROGRESS');
   await db.query("update core.outbox_jobs set state='failed',attempts=3 where id=$1",[old]);
+  const terminal=await rows(`select r.state publication,q.state technical,
+   (private.p06_report_retry_source(p.job_id,p.org_id,p.center_id,p.person_id,p.account_id)).job_id retry_id
+   from private.p06_jobs p join core.report_jobs r on r.org_id=p.org_id and r.id=p.job_id
+   join core.outbox_jobs q on q.org_id=p.org_id and q.id=p.job_id where p.job_id=$1`,[old]);
+  assert.deepEqual(terminal,[{publication:'retry_wait',technical:'failed',retry_id:old}]);
   await db.query("update core.report_jobs set state='failed' where id=$1",[old]);
   await fail('report_export_start_v1',{...retry,filters},'VALIDATION_FAILED');
   const k=key(),fresh=(await mut('report_export_start_v1',retry,k)).job_id;
@@ -192,6 +223,47 @@ test('P06 actual Auth/private CSV/preview/ledger/report/recovery/scoped worker a
   const headers=['source_key','display_name','person_ref','opening_credits','opening_credit_value_minor','opening_debt_minor','currency','product_version_ref','start_date','end_date'];const file=await upload(headers.join(',')+'\nnegative-open,Existing learner,'+target+',5,1000,100,TRY,'+creditProduct+','+new Date().toISOString().slice(0,10)+','+new Date(Date.now()+7*86400000).toISOString().slice(0,10)+'\n');
   const pending=await beginPreview(file,'p06-negative',{columns:headers.map(target=>({source_column:target,target}))});await drain();const p=await getPreview(pending.job_id);await mut('import_apply_v1',{preview:{id:p.id,token:p.token}});await drain();const result=await must(owner,'import_rows_list_v1',scope({job_id:pending.job_id,page:{}}));assert.equal(result.items[0].state,'applied',JSON.stringify(result));const sale=result.items[0].created_references.find(x=>x.type==='sales');assert(sale);assert.equal((await rows('select private.credit_available($1,$2)::int n',[org,sale.id]))[0].n,1);assert.equal((await rows("select amount_minor::text amount from private.settlement_movements where org_id=$1 and source_sale_id=$2 and kind='accrual'",[org,sale.id]))[0].amount,'100');assert.equal((await rows("select count(*)::int n from core.credit_deficits where org_id=$1 and person_id=$2 and state='settled'",[org,target]))[0].n,4);
   assert.equal((await rows('select count(*)::int n from core.attendance_entries where org_id=$1',[org]))[0].n,oldAttendance);assert.equal((await rows('select count(*)::int n from core.earnings where org_id=$1',[org]))[0].n,oldEarnings);assert.equal((await rows('select count(*)::int n from core.cash_movements where org_id=$1',[org]))[0].n,0);
+ });
+ await t.test('separate workers lease two jobs in one tenant while closure and grant revocation wait',async()=>{
+  const jobs=[];
+  for(let i=0;i<2;i++)jobs.push((await mut('report_export_start_v1',{report:'collections_debts',filters,format:'csv'})).job_id);
+  const peer=new pg.Client({connectionString:u.href,statement_timeout:4000});await peer.connect();
+  try{
+   await worker.query('begin');const [first]=await claim();
+   await peer.query('begin');
+   const [second]=(await peer.query('select private.p06_jobs_claim($1,$2,1) jobs',[org,bank()])).rows[0].jobs;
+   assert.deepEqual(new Set([first.request.job_id,second.request.job_id]),new Set(jobs));
+   await assert.rejects(db.query('select id from core.organizations where id=$1 for update nowait',[org]),{code:'55P03'});
+   await assert.rejects(db.query('select db_role from private.p06_worker_scopes where db_role=$1 and org_id=$2 for update nowait',[role,org]),{code:'55P03'});
+   await peer.query('commit');await worker.query('commit');
+   // These independent publications can run together. The queue and each CSV stay paired.
+   await worker.query('begin');const a=await invoke(first);assert.equal(a.ok,true);
+   const b=(await peer.query('select private.p06_worker_execute($1,$2,$3) result',[second.operation,second.request,bank()])).rows[0].result;
+   assert.equal(b.ok,true);await worker.query('commit');
+   assert.equal((await rows('select count(*)::int n from private.p06_export_files where job_id=any($1)',[jobs]))[0].n,2);
+  }finally{await worker.query('rollback');await peer.query('rollback');await peer.end();}
+ });
+ await t.test('revocation during a lifecycle lock wait finishes before the worker can take another job',async()=>{
+  const [pid]=(await worker.query('select pg_backend_pid() id')).rows;
+  let attempt;
+  await db.query('begin');
+  try{
+   await db.query("set local lock_timeout='2s'");
+   await db.query('select id from core.organizations where id=$1 for update',[org]);
+   attempt=claim().then(()=>({granted:true}),e=>({code:e.code,reason:e.message}));
+   let blocked=false;
+   for(const until=Date.now()+3000;Date.now()<until&&!blocked;){
+    blocked=(await rows('select pg_backend_pid()=any(pg_blocking_pids($1)) waiting',[pid.id]))[0].waiting;
+    if(!blocked)await new Promise(resolve=>setTimeout(resolve,10));
+   }
+   assert.equal(blocked,true);
+   const revoked=await db.query('delete from private.p06_worker_scopes where db_role=$1 and org_id=$2',[role,org]);
+   assert.equal(revoked.rowCount,1);await db.query('commit');
+   assert.deepEqual(await attempt,{code:'P0001',reason:'FORBIDDEN'});
+  }finally{
+   await db.query('rollback');if(attempt)await attempt;
+   await db.query('insert into private.p06_worker_scopes values($1,$2) on conflict do nothing',[role,org]);
+  }
  });
  await t.test('expired lease reclaim fences the old request and a changed replay payload',async()=>{
   const id=(await mut('report_export_start_v1',{report:'collections_debts',filters,format:'csv'})).job_id,old=(await claim())[0];assert.equal(old.request.job_id,id);

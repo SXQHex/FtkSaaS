@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `5300bbf211c8fdfd770e1a3ebc6fd8f0762c991a3f17f7d58736ae6837de6a8c`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `e8e6c35834d2bb60b482381f16fbbacf8e6763fc97844233483647e1c9251f01`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 289. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 340. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -297,3 +297,54 @@ Sıralı migration: 289. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261129114434_event_payment_withdrawal.sql](../apps/backend/supabase/migrations/20261129114434_event_payment_withdrawal.sql) | `7583553ea9ed0d166a0792a9221d0704c1055a7a5ac1e343d94e68d7aa3f8f6a` |
 | [20261129161554_route_settings_reads.sql](../apps/backend/supabase/migrations/20261129161554_route_settings_reads.sql) | `984c176d3816c231e3809678b1a5a8bbb07e3086b030e549fb043bbe660e7ea8` |
 | [20261129210637_reservation_domain_locks.sql](../apps/backend/supabase/migrations/20261129210637_reservation_domain_locks.sql) | `ea1ab57ad962651a1d74888c8a3bfcda173aafa312892a15889b074d06507d62` |
+| [20261130012850_shared_session_occupancy_and_attendance.sql](../apps/backend/supabase/migrations/20261130012850_shared_session_occupancy_and_attendance.sql) | `a0bae83144104eeb387b526d1bedee52e5da850415be494567ca25ec99e5b320` |
+| [20261130093115_reservation_cancellation_and_seat_offers.sql](../apps/backend/supabase/migrations/20261130093115_reservation_cancellation_and_seat_offers.sql) | `272d2b8674d9fb8ef952b7b03b7d9a8abe318f9ea38ac74b5f9779e7160676e3` |
+| [20261130093133_scope_attendance_writes_to_the_session.sql](../apps/backend/supabase/migrations/20261130093133_scope_attendance_writes_to_the_session.sql) | `156c33a5868db14ec151b9d41e65c0c884ecc11a9463dbfb8f47f0cf6f15ac51` |
+| [20261130101830_collection_allocation.sql](../apps/backend/supabase/migrations/20261130101830_collection_allocation.sql) | `f7d003cbfcca8d4613e744a713df261abad1d9ed6e6e243582e5e5b7fffe8340` |
+| [20261130101909_route_collection_record.sql](../apps/backend/supabase/migrations/20261130101909_route_collection_record.sql) | `2cb6649265e1a35f6793beed69ab680043055e433be50eef81f37741f852fa2d` |
+| [20261130102249_scoped_import_erasure_evidence.sql](../apps/backend/supabase/migrations/20261130102249_scoped_import_erasure_evidence.sql) | `11c2d5e2d8c9d267b1a57e3fd1e383f9c846f670c79dcc71499f87f1b97a3005` |
+| [20261130102554_attendance_correction_dependencies.sql](../apps/backend/supabase/migrations/20261130102554_attendance_correction_dependencies.sql) | `3e672ef64ecc81f3b9c5759850b48562c229702a7e9e204a1a00e39900039fac` |
+| [20261130114253_share_session_and_policy_reads.sql](../apps/backend/supabase/migrations/20261130114253_share_session_and_policy_reads.sql) | `1f1a22bdf89fad8dbfe2af2876a2811b9524f4770758fbbc0f1a5213101ed63f` |
+| [20261130114541_batch_attendance_session_checks.sql](../apps/backend/supabase/migrations/20261130114541_batch_attendance_session_checks.sql) | `12016dce5050c7a45a714fb5ab96cb183344ba42f65c36c742e3d093aeb0665e` |
+| [20261130114922_scoped_lesson_credit_members.sql](../apps/backend/supabase/migrations/20261130114922_scoped_lesson_credit_members.sql) | `2692eaf974c5c197260c195c8dc5778ee27edfd6aedad3e0076540254852fb76` |
+| [20261130115047_reuse_locked_session_for_offers.sql](../apps/backend/supabase/migrations/20261130115047_reuse_locked_session_for_offers.sql) | `b50401e61ea85fa8c16667d02ec3723f837d548a95122592ae6a66049c665f11` |
+| [20261130115145_page_authorized_import_jobs.sql](../apps/backend/supabase/migrations/20261130115145_page_authorized_import_jobs.sql) | `31b25bfba6b73c7d2bea44ada68f92dee52ae5af1f40971714b5ba90d26f9c11` |
+| [20261130115343_page_scoped_finance_facts.sql](../apps/backend/supabase/migrations/20261130115343_page_scoped_finance_facts.sql) | `dcc656cb8d055c7491fcdfc1aada37035c3e02a596de42009521f934c8bd30bc` |
+| [20261130141144_page_authorized_entitlement_ledger.sql](../apps/backend/supabase/migrations/20261130141144_page_authorized_entitlement_ledger.sql) | `7620a0e1c45a81cd581ad9203da6205bf7648b375a82ec5e8066a02402838dfd` |
+| [20261130141200_page_visible_calendar_and_people.sql](../apps/backend/supabase/migrations/20261130141200_page_visible_calendar_and_people.sql) | `4c064bdd53bac1ba37bf55227b6bda97415a429abccd8dc487cdc5012a595d76` |
+| [20261130145554_index_invitation_token_and_delivery_job.sql](../apps/backend/supabase/migrations/20261130145554_index_invitation_token_and_delivery_job.sql) | `d3ae7a4c0c6412cf9fa321f3a8a76e026d89d32ff769d9e25f89af1aaa7c3981` |
+| [20261130150024_use_payer_members_collection_allocation.sql](../apps/backend/supabase/migrations/20261130150024_use_payer_members_collection_allocation.sql) | `55b89279c0f0442f208b17ebfab9822c29855debf87515cafb023f540d31407d` |
+| [20261130150248_group_scoped_debt_balances.sql](../apps/backend/supabase/migrations/20261130150248_group_scoped_debt_balances.sql) | `284d20d9b1700847f45dc3a3331ab223fb14b6370132d5e737215e1adb85ed66` |
+| [20261130150823_index_erasure_receipts_and_accounts.sql](../apps/backend/supabase/migrations/20261130150823_index_erasure_receipts_and_accounts.sql) | `91915dbd2bd383a2d340285546b7c0b5596841363e663261b8b2b723f2956388` |
+| [20261130150929_remove_duplicate_business_indexes.sql](../apps/backend/supabase/migrations/20261130150929_remove_duplicate_business_indexes.sql) | `58f7ea8e30174aadefc6baf237aac00f06e92fbcc7523788e0b3252a47921e01` |
+| [20261130164159_index_scheduling_resource_windows.sql](../apps/backend/supabase/migrations/20261130164159_index_scheduling_resource_windows.sql) | `488608967e9d04858c2b17883dc4b0e3da8276a74cfc83a49d65434437f46571` |
+| [20261130164339_index_effective_business_versions.sql](../apps/backend/supabase/migrations/20261130164339_index_effective_business_versions.sql) | `cb3ce901dcf97789499b71ba46425001815dd0a41afbcc26f4c70327186e877f` |
+| [20261130164729_batch_visible_session_and_event_occupancy.sql](../apps/backend/supabase/migrations/20261130164729_batch_visible_session_and_event_occupancy.sql) | `16440390a4dc0a3dd20e9c3f2f2ce76063198aba38be302567c598d4aeb6058e` |
+| [20261130165454_unify_public_address_lookups.sql](../apps/backend/supabase/migrations/20261130165454_unify_public_address_lookups.sql) | `85be02d5003c1e96d114d699fade57b0f8265de2c4c04947a208814a561155f7` |
+| [20261130183024_page_authorized_management_directories.sql](../apps/backend/supabase/migrations/20261130183024_page_authorized_management_directories.sql) | `15d3f1cb071c28d8ea3b13485f4a9f8b54086034c8763509bca7dea03294c2ff` |
+| [20261130184234_scope_finance_flows_and_carried_balances.sql](../apps/backend/supabase/migrations/20261130184234_scope_finance_flows_and_carried_balances.sql) | `1d3f75d11b00db2d89a6a4032fe449c22b4b8b42b0ed46e483872f2c4406d5f6` |
+| [20261130184525_scope_notification_work_to_recipient_page.sql](../apps/backend/supabase/migrations/20261130184525_scope_notification_work_to_recipient_page.sql) | `49f02920c33b619e859c56bb19efdc065de494f637e67c532b3192d3140064c8` |
+| [20261130185043_page_import_results_and_approved_rows.sql](../apps/backend/supabase/migrations/20261130185043_page_import_results_and_approved_rows.sql) | `c4188e25f9acaacbe26dc885e61251af60f4ba2172b66b55548f594e583bf007` |
+| [20261130192742_report_queue_state_owner.sql](../apps/backend/supabase/migrations/20261130192742_report_queue_state_owner.sql) | `1e01b22b019f56606b4121f123bb2a5d83a13c4560b4d72f07b12909f198560d` |
+| [20261130192948_index_due_jobs_and_expired_leases.sql](../apps/backend/supabase/migrations/20261130192948_index_due_jobs_and_expired_leases.sql) | `b8a24a211bd377af08c25ea9c2b7a3e1f993c49297b4b74c25a78b26a92b95cb` |
+| [20261130193413_attach_in_app_delivery_context_on_enqueue.sql](../apps/backend/supabase/migrations/20261130193413_attach_in_app_delivery_context_on_enqueue.sql) | `ce05290d0d7e151a65b9d8ccdf80c6613293c7076b1a3cf61e097611fa748451` |
+| [20261130194406_seek_authorized_worker_scope.sql](../apps/backend/supabase/migrations/20261130194406_seek_authorized_worker_scope.sql) | `4085a572d6bfddd648c057da1f0abaac0504fb1ebb058b4a9eab60806668b6e7` |
+| [20261130194602_move_expiry_to_bounded_worker_maintenance.sql](../apps/backend/supabase/migrations/20261130194602_move_expiry_to_bounded_worker_maintenance.sql) | `1a1344d63ddeb87263a6b7a3ba37facde3f45973bb5f24cadc3972202d4374ad` |
+| [20261130194813_allow_independent_worker_jobs_to_progress.sql](../apps/backend/supabase/migrations/20261130194813_allow_independent_worker_jobs_to_progress.sql) | `077de05a13bef0bd635e9216a7b3ee9ceec675db2fdf99ddb860d29cba4bc548` |
+| [20261130202359_typed_setting_scope_and_entry_positions.sql](../apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql) | `a2632dda1cef1e96557a4d454be00c4fc46116976a6e1623b08423b825a3ddcd` |
+| [20261130202925_typed_crm_lead_stage_and_tag_membership.sql](../apps/backend/supabase/migrations/20261130202925_typed_crm_lead_stage_and_tag_membership.sql) | `fd377c871db91079709ecceab9e4f0cd2a04c999a214fee3652f71b28b04e37e` |
+| [20261130203048_index_people_and_crm_search_predicates.sql](../apps/backend/supabase/migrations/20261130203048_index_people_and_crm_search_predicates.sql) | `851312937c3580b45c8c9cac93c01e786eb9c80800e6dcd404d44b4cbf2de196` |
+| [20261130214813_scope_attendance_closure_revision_facts.sql](../apps/backend/supabase/migrations/20261130214813_scope_attendance_closure_revision_facts.sql) | `d603f77e68fcf125e19ec598443621eccb570691e80fff19537a3cacfb21547c` |
+| [20261130215312_maintain_period_quota_deltas.sql](../apps/backend/supabase/migrations/20261130215312_maintain_period_quota_deltas.sql) | `5a8b90f5368430f2b7eef9799cad5d8e6632f74faf20b06b2b0b1b016c39fd72` |
+| [20261130215834_evaluate_posted_credit_movements.sql](../apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql) | `8fb7a63bd81be2f45693e3ece189a5899009e95eaa0041c32bbb90fb16637cfd` |
+| [20261130220108_batch_earning_chains_and_settlement_lookups.sql](../apps/backend/supabase/migrations/20261130220108_batch_earning_chains_and_settlement_lookups.sql) | `229f9bf6c81dce944c0cdbec1bdc02c5352e56ae8bc61ed946071d6e223d74b9` |
+| [20261130230036_resolve_directory_families_once.sql](../apps/backend/supabase/migrations/20261130230036_resolve_directory_families_once.sql) | `1be7b8dd4e059dabfe0153cf30b772f09b1b5178f90724d40d1e4a63601ab30f` |
+| [20261130230452_read_scoped_ledger_components_once.sql](../apps/backend/supabase/migrations/20261130230452_read_scoped_ledger_components_once.sql) | `fa25b4db6082358f6bc1d0f9e50c58f16cae0ef317c6b3e4927b1039306b5574` |
+| [20261130230640_maintain_confirmed_session_counts.sql](../apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql) | `88d3041738979f32926b76811c3dee8334500b5cd86ee8d44055ef411bf6163a` |
+| [20261130230835_group_reports_by_business_day.sql](../apps/backend/supabase/migrations/20261130230835_group_reports_by_business_day.sql) | `fabcae83a33ddac69a73d1376af09cd72f092ea7a71b6178b1f57ce0b62f8051` |
+| [20261201000340_index_pinned_document_versions.sql](../apps/backend/supabase/migrations/20261201000340_index_pinned_document_versions.sql) | `0875aaa7145f2a20a7faa514c0b4524a87e1c3f1c794202bbeac9d12b3aa769a` |
+| [20261201000551_build_bounded_csv_once.sql](../apps/backend/supabase/migrations/20261201000551_build_bounded_csv_once.sql) | `92183d14f47e4d6f87698e11b2ba50c041e8c325278be1cde6f3ff52e75329ad` |
+| [20261201000930_compress_new_report_and_media_payloads.sql](../apps/backend/supabase/migrations/20261201000930_compress_new_report_and_media_payloads.sql) | `c20122d7fe21cec21712112f4601a2846e9632a49947b804ab0658b632467812` |
+| [20261201001044_retire_covered_lookup_indexes.sql](../apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql) | `b5c72f6a7f71da364e4d9169dc415029eec1da3f75edf94cf37357bd0dffa970` |
+| [20261201001158_seek_receipts_by_operation_identity.sql](../apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql) | `8a8bfe47c35c6dc7b246c2a5079e822d5654cd0f4e33a729fcac095c068f762a` |
+| [20261201002612_accelerate_exact_erasure_reference_checks.sql](../apps/backend/supabase/migrations/20261201002612_accelerate_exact_erasure_reference_checks.sql) | `cd84ae082b0594ddf850e9d71a8fb9d6aeb923a3d9a9409383c4dc60fab9cc5e` |

@@ -1,5 +1,8 @@
 -- Metadata only. Never select application, Auth, Storage or configuration rows.
 -- app-owned schemas; provider-owned public/auth/storage are separate acceptance.
+-- Pin name resolution for all PostgreSQL definitions in this read-only transaction.
+select pg_catalog.set_config('search_path', 'pg_catalog', true);
+
 with app_relations as (
  select c.oid,n.nspname as schema,c.relname as name,c.relkind,c.relrowsecurity,c.relforcerowsecurity
  from pg_class c join pg_namespace n on n.oid=c.relnamespace

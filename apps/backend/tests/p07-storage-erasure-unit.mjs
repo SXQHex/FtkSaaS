@@ -39,6 +39,20 @@ test('Storage erasure requires exact native DELETE acknowledgement and absence b
  const missing=()=>Response.json({statusCode:'404',error:'not_found',message:'Object not found'},{status:400});
  assert.deepEqual(await invoke(removed,missing),{state:'completed'});
  assert.deepEqual(calls,['prepare','GET','DELETE','GET','confirm']);
+ const busy=Object.assign(Error('preparation lock busy'),{code:'55P03'});
+ const denied=Object.assign(Error('FORBIDDEN'),{code:'P0001'});
+ const busyOnce=next=>({async query(...args){
+  if(!calls.length){calls.push('busy');throw busy;}
+  return next(...args);
+ }});
+ assert.deepEqual(await invoke(removed,missing,{db:busyOnce((...args)=>db.query(...args))}),{state:'completed'});
+ assert.deepEqual(calls,['busy','prepare','GET','DELETE','GET','confirm']);
+ await assert.rejects(invoke(removed,missing,{db:busyOnce(()=>{calls.push('revoked');throw denied;})}),e=>e===denied);
+ assert.deepEqual(calls,['busy','revoked']);
+ await assert.rejects(invoke(removed,missing,{db:{async query(){calls.push('busy');throw busy;}}}),e=>e===busy);
+ assert.deepEqual(calls,Array(6).fill('busy'));
+ await assert.rejects(invoke(removed,missing,{attestor:{async query(){calls.push('confirm');throw busy;}}}),e=>e===busy);
+ assert.deepEqual(calls,['prepare','GET','DELETE','GET','confirm']);
  await assert.rejects(invoke(()=>{throw Error('Interrupted');},missing),/STORAGE_DELETE_UNCONFIRMED/);
  assert.deepEqual(calls,['prepare','GET','DELETE']);
  await assert.rejects(invoke(()=>new Response('{"ok":true}'),missing),/STORAGE_DELETE_UNCONFIRMED/);

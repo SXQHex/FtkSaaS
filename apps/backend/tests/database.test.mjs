@@ -3,6 +3,81 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 const p=JSON.parse(fs.readFileSync('../../packages/api-contracts/schema/contract.json'));
 import {migrationBatch,migrationBody,migrationPlan,migrationTransportProbe} from '../scripts/ci/deploy-development.mjs';
 import {trialConfigurationSQL} from '../scripts/p04-trial-config.mjs';
+import {readLocalCatalog,structure} from '../scripts/capture-docs.mjs';
+
+test('documentation captures the same schema across search paths and detects index changes',async()=>{
+ const db=await connect();
+ async function capture(path){
+  await db.query('begin isolation level repeatable read read only');
+  try{
+   await db.query("select pg_catalog.set_config('search_path',$1,true)",[path]);
+   const {rows}=await db.query("select pg_get_indexdef('core.people_name_substring'::regclass) as definition");
+   return {definition:rows[0].definition,catalog:await readLocalCatalog(db)};
+  }finally{await db.query('rollback');}
+ }
+ try{
+  const originalPath=(await db.query('show search_path')).rows[0].search_path;
+  const visible=await capture('pg_catalog, extensions');
+  const hidden=await capture('pg_catalog');
+  assert.match(visible.definition,/ gin_trgm_ops\)/);
+  assert.match(hidden.definition,/ extensions\.gin_trgm_ops\)/);
+  const baseline=structure(visible.catalog);
+  assert.ok(baseline===structure(hidden.catalog),'connection defaults changed the captured schema');
+  for(const [table,index] of [['people','people_name_substring'],['leads','leads_text_substring']]){
+   const relation=visible.catalog.relations.find(r=>r.schema==='core'&&r.name===table);
+   const definition=relation.indexes.find(value=>value.startsWith('CREATE INDEX '+index+' '));
+   assert.match(definition,/ extensions\.gin_trgm_ops\)/);
+  }
+  assert.equal((await db.query('show search_path')).rows[0].search_path,originalPath);
+
+  await db.query('begin');
+  await db.query('create index documentation_drift_probe on core.people (id) where false');
+  const changed=await readLocalCatalog(db);
+  assert.ok(changed.relations.find(r=>r.schema==='core'&&r.name==='people').indexes.some(i=>i.includes('documentation_drift_probe')));
+  assert.ok(structure(changed)!==baseline,'a new physical index must change the captured schema');
+ }finally{await db.query('rollback');await db.end();}
+});
+
+test('erasure prefix filter agrees with the full UUID search in keys, values and embedded text',async()=>{
+ const db=await connect();
+ const a='11111111-abcd-7000-8000-000000000001',b='11111111-abcd-7000-8000-000000000002';
+ const many=Array.from({length:9},(_,i)=>i.toString().repeat(8)+'-abcd-7000-8000-000000000009');
+ const compare=async(ids,needle,want,groups)=>{
+  const {rows:[row]}=await db.query(`with args as (
+   select lower($2::text) as body,array_to_string($1::uuid[],'|') as pattern,private.erasure_reference_prefixes($1) as prefixes
+  ) select private.erasure_reference_match(body,pattern,prefixes) as matched,body~pattern as original,
+   cardinality(prefixes) as groups from args`,[ids,needle]);
+  assert.deepEqual(row,{matched:want,original:want,groups});
+ };
+ try{
+  await compare([a,b],JSON.stringify({[a.toUpperCase()]:'value'}),true,1);
+  await compare([a,b],'before/'+b+'/after',true,1);
+  await compare([a,b],'11111111-abcd-7000-8000-000000000003',false,1);
+  await compare(many,'text '+many[8].toUpperCase(),true,null);
+  await compare(many,a,false,null);
+  await compare([null,b,b],a,false,1);
+  const denied=await db.query("select has_function_privilege('authenticated','private.erasure_reference_match(text,text,text[])','execute') as allowed");
+  assert.equal(denied.rows[0].allowed,false);
+ }finally{await db.end();}
+});
+
+test('report CSV enforces the exact UTF-8 byte limit for ordered, quoted and empty rows',async()=>{
+ const db=await connect();
+ const columns=['display_name','group_key','count'];
+ const rows=[{display_name:'Şule, "A"',group_key:'=1',count:0},{display_name:null,group_key:'a\nb'}];
+ const expected=Buffer.from('display_name,group_key,count\r\n"Şule, ""A""","\'=1","0"\r\n"","a\nb",""\r\n');
+ const csv=async(items,fields,limit)=>(await db.query('select private.work_report_csv($1,$2,$3) as bytes',
+  [JSON.stringify(items),JSON.stringify(fields),limit])).rows[0].bytes;
+ try{
+  assert.deepEqual(await csv(rows,columns,expected.length),expected);
+  await assert.rejects(csv(rows,columns,expected.length-1),/PLAN_LIMIT_REACHED/);
+  const header=Buffer.from('count\r\n');
+  assert.deepEqual(await csv([],['count'],header.length),header);
+  await assert.rejects(csv([],['count'],header.length-1),/PLAN_LIMIT_REACHED/);
+  await assert.rejects(csv([],['unsupported_column'],100),/VALIDATION_FAILED/);
+ }finally{await db.end();}
+});
+
 test('atomic migration transport applies exact SQL/history together and rolls back late failures',async()=>{
  const db=await connect();
  const history=async()=>(await db.query('select version,name,statements from supabase_migrations.schema_migrations order by version')).rows;
@@ -129,4 +204,86 @@ test('S10 nonempty public form requirements pass native validation and reject un
   for(const field of ['interest','message','partner_name','mode','level'])assert.equal(await valid([{...rule,required_fields:[field]}]),true);
   for(const required_fields of [['unknown'],['level','level'],[1],[null]])assert.equal(await valid([{...rule,required_fields}]),false);
  }finally{await db.end();}
+});
+
+test('invitation and erasure lookups have a leading index and the four business keys stay unique',async()=>{
+ const db=await connect();
+ try{
+  const lookups=[
+   ['core.invitations','token_hash'],['private.invitation_deliveries','job_id'],
+   ['private.p07_lifecycle_events','operation_id'],['private.p07_account_events','account_id'],
+   ['private.account_session_labels','account_id'],['private.account_contact_projections','account_id'],
+   ['private.p07_lifecycle_previews','account_id']
+  ];
+  for(const [table,column] of lookups){
+   const indexed=await db.query(`select i.indexrelid from pg_index i join pg_attribute a
+    on a.attrelid=i.indrelid and a.attnum=i.indkey[0]
+    where i.indrelid=$1::regclass and a.attname=$2 and i.indisvalid and i.indisready and i.indpred is null`,[table,column]);
+   assert.ok(indexed.rowCount>0,table+'.'+column);
+  }
+  const keys=[
+   ['core.credit_deficits','reservation_id','core.ix_132_credit_deficits'],
+   ['core.entitlement_accounts','sale_id','core.ix_117_entitlement_accounts'],
+   ['core.merge_requests','preview_id','core.ix_38_merge_requests'],
+   ['core.trial_usages','offer_id','core.ix_206_trial_usages']
+  ];
+  for(const [table,column,removedIndex] of keys){
+   const sameKey=await db.query(`select to_regclass($3) is null as removed,exists(
+    select 1 from pg_index i where i.indrelid=$1::regclass and i.indisunique
+     and i.indisvalid and i.indpred is null and i.indnkeyatts=2
+     and pg_get_indexdef(i.indexrelid,1,true)='org_id' and pg_get_indexdef(i.indexrelid,2,true)=$2
+   ) as retained`,[table,column,removedIndex]);
+   assert.deepEqual(sameKey.rows,[{removed:true,retained:true}],table);
+  }
+  const view=await db.query(`select 'security_invoker=true'=any(reloptions) as invoker,
+   has_table_privilege('anon',oid,'select') as anon,has_table_privilege('authenticated',oid,'select') as authenticated,
+   has_table_privilege('service_role',oid,'select') as service from pg_class where oid='private.debt_balance_facts'::regclass`);
+  assert.deepEqual(view.rows,[{invoker:true,anon:false,authenticated:false,service:true}]);
+ }finally{await db.end();}
+});
+
+test('capacity and public address reads keep invoker scope and backend-only access',async()=>{
+ const db=await connect();
+ try{
+  for(const relation of ['private.session_occupancy_sources','private.public_page_routes','private.reservation_count_source','private.student_credit_components']){
+   const {rows}=await db.query(`select 'security_invoker=true'=any(reloptions) invoker,
+    has_table_privilege('anon',oid,'SELECT') anon,has_table_privilege('authenticated',oid,'SELECT') member,
+    has_table_privilege('service_role',oid,'SELECT') backend from pg_class where oid=$1::regclass`,[relation]);
+   assert.deepEqual(rows,[{invoker:true,anon:false,member:false,backend:true}],relation);
+  }
+  const {rows:[counts]}=await db.query(`select relrowsecurity and relforcerowsecurity as isolated,
+   has_table_privilege('anon',oid,'SELECT, INSERT, UPDATE, DELETE') as anonymous,
+   has_table_privilege('authenticated',oid,'SELECT, INSERT, UPDATE, DELETE') as member,
+   has_table_privilege('service_role',oid,'SELECT') as backend
+   from pg_class where oid='private.session_booking_counts'::regclass`);
+  assert.deepEqual(counts,{isolated:true,anonymous:false,member:false,backend:true});
+  for(const routine of ['private.capacity_view(uuid,uuid[],timestamptz)','private.claim_public_address(uuid,text,uuid)',
+   'private.member_lesson_item(uuid,uuid,uuid,uuid,boolean,jsonb)','private.person_members_from_root(uuid,uuid)',
+   'private.merged_people_page_items(uuid,uuid,uuid[],boolean[])','private.posted_lesson_amount(text,numeric)',
+   'private.posted_student_amount(text,numeric)',
+   'private.calendar_session_summaries(uuid,uuid,uuid[])','private.sync_session_booking_counts()',
+   'private.session_hold_counts(uuid,uuid[],timestamptz)','private.report_daily_occupancy(uuid,uuid[],timestamptz,timestamptz,text)']){
+   const {rows}=await db.query(`select not prosecdef invoker,has_function_privilege('anon',oid,'EXECUTE') anon,
+    has_function_privilege('authenticated',oid,'EXECUTE') member,has_function_privilege('service_role',oid,'EXECUTE') backend
+    from pg_proc where oid=$1::regprocedure`,[routine]);
+   assert.deepEqual(rows,[{invoker:true,anon:false,member:false,backend:true}],routine);
+  }
+ }finally{await db.end();}
+});
+
+test('all migrations leave the active collection rule identical to its canonical definition',async()=>{
+ const db=await connect();
+ const current=async()=>(await db.query(`select pg_get_functiondef(p.oid) definition,p.proacl::text grants,
+  has_function_privilege('anon',p.oid,'execute') anonymous,has_function_privilege('authenticated',p.oid,'execute') authenticated,
+  has_function_privilege('service_role',p.oid,'execute') service from pg_proc p
+  where p.oid='private.record_collection(jsonb,uuid,uuid,uuid,uuid,uuid[],integer)'::regprocedure`)).rows[0];
+ try{
+  await db.query('begin');
+  const installed=await current();
+  assert.equal(installed.anonymous,false);
+  assert.equal(installed.authenticated,false);
+  assert.equal(installed.service,true);
+  await db.query(migrationBody(fs.readFileSync('database/collection-allocation.sql','utf8')));
+  assert.deepEqual(await current(),installed);
+ }finally{await db.query('rollback');await db.end();}
 });

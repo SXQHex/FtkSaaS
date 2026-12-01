@@ -119,13 +119,39 @@ test('P05 actual Auth/Storage/documents/inbox/scoped worker acceptance',async t=
  await db.query(`create role "${role}" login password '${password}'`);await db.query(`grant ftk_p05_worker to "${role}"`);await db.query('insert into private.p05_worker_scopes values($1,$2)',[role,org]);
  const url=new URL(context().env.DB_URL);url.username=role;url.password=password;worker=new pg.Client({connectionString:url.toString()});await worker.connect();const ids=()=>Array.from({length:4096},key);
  const claim=async()=>(await worker.query('select private.p05_jobs_claim($1,$2,50) jobs',[org,ids()])).rows[0].jobs;
- const invoke=async({operation,request})=>(await worker.query('select private.p05_worker_execute($1,$2,$3) result',[operation,request,ids()])).rows[0].result;
+ const invoke=async({operation,request,idBank=ids()})=>(await worker.query('select private.p05_worker_execute($1,$2,$3) result',[operation,request,idBank])).rows[0].result;
  const inspect=async jobs=>{const result=[];for(const j of jobs)result.push({j,c:(await rows('select * from private.p05_jobs where job_id=$1',[j.request.job_id]))[0]});return result;};
  const drain=async()=>{for(let i=0;i<10;i++){const results=await tick(worker,org,{limit:50});assert(results.every(r=>r.ok),JSON.stringify(results));if(!results.length)break;}};
  await t.test('dedicated worker cannot read business/Auth tables or change org/operation/token; outbox once',async()=>{
   await assert.rejects(worker.query('select * from core.people'),/permission denied/);await assert.rejects(worker.query('select * from auth.users'),/permission denied/);
   await assert.rejects(worker.query('select private.p05_jobs_claim($1,$2,1)',[key(),ids()]),/FORBIDDEN/);
+  const prepared=await rows(`select q.id,c.attached_on_enqueue,private.unclaimed_in_app_context(c) pristine
+   from core.outbox_jobs q join private.p05_jobs c on c.org_id=q.org_id and c.job_id=q.id
+   where q.org_id=$1 and q.kind='in_app' and q.state='pending' order by q.created_at,q.id`,[org]);
+  assert(prepared.length>0);assert(prepared.every(x=>x.attached_on_enqueue&&x.pristine));
+  await db.query('begin');
+  try{
+   await db.query("insert into core.retention_holds(id,org_id,subject_table,subject_id,reason,authority_reference,review_at) values($1,$3,'private.p05_jobs',$2,'synthetic retention','synthetic authority',now())",[key(),prepared[0].id,org]);
+   const held=await rows('select private.unclaimed_in_app_context(c) removable from private.p05_jobs c where c.job_id=$1',[prepared[0].id]);
+   assert.deepEqual(held,[{removable:false}]);
+  }finally{await db.query('rollback');}
   const jobs=await claim(),first=jobs.find(x=>x.operation==='outbox_deliver_v1');assert(first);
+  await db.query('begin');
+  try{
+   const queued=key();
+   await db.query("update core.organizations set state='closed' where id=$1",[org]);
+   await db.query("insert into core.outbox_jobs(id,org_id,kind,notification_id,dedupe_key,state,attempts) select $1,org_id,kind,notification_id,$1::uuid::text,'pending',0 from core.outbox_jobs where org_id=$2 and id=$3",[queued,org,first.request.job_id]);
+   await db.query('set constraints all immediate');
+   const contexts=()=>rows('select attached_on_enqueue from private.p05_jobs where org_id=$1 and job_id=$2',[org,queued]);
+   assert.deepEqual(await contexts(),[]);
+   await db.query("update core.organizations set state='active' where id=$1",[org]);
+   assert.deepEqual(await contexts(),[{attached_on_enqueue:true}]);
+   await db.query("update core.organizations set state='closed' where id=$1",[org]);
+   await db.query("update core.organizations set state='active' where id=$1",[org]);
+   assert.deepEqual(await contexts(),[{attached_on_enqueue:true}]);
+  }finally{await db.query('rollback');}
+  const leased=await rows('select private.unclaimed_in_app_context(c) pristine from private.p05_jobs c where c.job_id=$1',[first.request.job_id]);
+  assert.deepEqual(leased,[{pristine:false}]);
   await assert.rejects(invoke({...first,request:{...first.request,lease_token:'wrong'}}),/FORBIDDEN/);
   await assert.rejects(invoke({...first,operation:'automation_run_v1'}),/FORBIDDEN/);
   const result=await invoke(first);assert(result.ok,JSON.stringify(result));assert.deepEqual(await invoke(first),result);
@@ -147,18 +173,20 @@ test('P05 actual Auth/Storage/documents/inbox/scoped worker acceptance',async t=
   const booking=(await mut('reservation_create_v1',{session_id:await session(8),person_id:person,mode:'flexible'},student)).primary_id;
   const jobs=await claim(),job=(await inspect(jobs)).find(x=>x.c.target_id===booking)?.j;assert(job);
   for(const j of jobs.filter(x=>x!==job))assert((await invoke(j)).ok);
-  const fixture='p05_fail_'+key().replaceAll('-','');
-  await db.query(`create function private.${fixture}() returns trigger language plpgsql as $$begin if new.org_id='${org}'::uuid and new.action='reminder_schedule_v1' then raise exception 'fixture late failure' using errcode='23514';end if;return new;end$$`);
-  await db.query(`create trigger ${fixture} before insert on core.audit_events for each row execute function private.${fixture}()`);
-  try{
-   const failed=await invoke(job);assert.equal(failed.ok,false);assert.equal(failed.error.code,'INTEGRITY_VIOLATION');assert.equal(failed.error.retryable,true);
-   assert.equal((await rows("select count(*)::int n from core.notifications where org_id=$1 and kind='reminder' and subject_id=$2",[org,booking]))[0].n,0);
-   assert.equal((await rows("select count(*)::int n from core.operation_receipts where org_id=$1 and key_hash=encode(extensions.digest($2::text,'sha256'),'hex')",[org,job.request.operation_key]))[0].n,0);
-   assert.equal((await rows('select state from core.outbox_jobs where id=$1',[job.request.job_id]))[0].state,'retry_wait');
-  }finally{await db.query(`drop trigger ${fixture} on core.audit_events`);await db.query(`drop function private.${fixture}()`);}
+  // The worker uses its fourth UUID for the audit insert, after the notification and receipt.
+  const [{id:auditId}]=await rows('select id from core.audit_events where org_id=$1 order by id limit 1',[org]);
+  job.idBank=ids();
+  job.idBank[3]=auditId;
+  const reminderAudits=async()=>(await rows("select count(*)::int n from core.audit_events where org_id=$1 and action='reminder_schedule_v1' and diff->>'job_id'=$2",[org,job.request.job_id]))[0].n;
+  const failed=await invoke(job);assert.equal(failed.ok,false);assert.equal(failed.error.code,'INTEGRITY_VIOLATION');assert.equal(failed.error.retryable,true);
+  assert.equal((await rows("select count(*)::int n from core.notifications where org_id=$1 and kind='reminder' and subject_id=$2",[org,booking]))[0].n,0);
+  assert.equal((await rows("select count(*)::int n from core.operation_receipts where org_id=$1 and key_hash=encode(extensions.digest($2::text,'sha256'),'hex')",[org,job.request.operation_key]))[0].n,0);
+  assert.equal((await rows('select state from core.outbox_jobs where id=$1',[job.request.job_id]))[0].state,'retry_wait');
+  assert.equal(await reminderAudits(),0);
   await db.query("update core.outbox_jobs set next_attempt_at=clock_timestamp()-interval '1 second' where id=$1",[job.request.job_id]);
   const fresh=(await claim()).find(j=>j.request.job_id===job.request.job_id);assert(fresh);await assert.rejects(invoke(job),/FORBIDDEN/);assert((await invoke(fresh)).ok);
   assert.equal((await rows("select count(*)::int n from core.notifications where org_id=$1 and kind='reminder' and subject_id=$2",[org,booking]))[0].n,1);
+  assert.equal(await reminderAudits(),1);
  });
  await t.test('Business segment/automation definition is not center authority; active student without lead gets actionable followup',async()=>{
   const segment=(await mut('segment_save_v1',{name:'Active students',scope:{kind:'organization'},center_id:null,definition:{all:[{field:'active_student',operator:'eq',value:true}]}})).primary_id;

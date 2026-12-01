@@ -1,4 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {preparationFixture} from './starter-preparation-fixture.mjs';import {context,must} from './api-client.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';import {spaIngress as publicCalendarGateway} from '../transports/spa-ingress-worker.mjs';
+import {connect} from '../scripts/db.mjs';
+import {competingTransactions} from './competing-transactions.mjs';
 test('W1-BE-25 anonymous discovery keeps old publications private and uses an explicit active form with real consent source',async t=>{
  const f=await preparationFixture({schedule:true}),{db,org,center,room,discipline,person,api}=f;t.after(()=>db.end());const {env}=context(),at=Date.parse(f.day(3)+'T12:00:00Z'),interval={starts_at:new Date(at).toISOString(),ends_at:new Date(at+3600000).toISOString()};
  const session=(await api('session_create_v1',{discipline_id:discipline,format:'group',interval,resources:[{kind:'room',id:room}],assignments:[{person_id:person,duty:'instructor'}],capacity:{total:10}})).primary_id,details={title:'Explicit public lesson',venue_public_label:'Public room',fee_minor:'0',currency:'TRY',public_conditions:'Application only'};
@@ -37,6 +39,43 @@ test('W1-BE-25 anonymous discovery keeps old publications private and uses an ex
  const received=(await db.query('select id,created_at,source_snapshot,intake from core.public_applications where org_id=$1',[org])).rows[0];assert.equal(received.source_snapshot.public_consents[0].content_template_id,source.id);assert.equal(received.intake.consents[0].source.public_consents[0].content_hash,opened.form.consents[0].content_hash);
  const inbox=await api('management_state_get_v1',{operation:'public_application_review_v1',selector:{operation:'public_application_review_v1',key:{application_id:received.id,include_contact_intake:true}},page:{}});assert.equal(Date.parse(inbox.items[0].current.values.received_at),+received.created_at);
  const foreignFixture=await preparationFixture();try{const foreignForm=key();await db.query("insert into private.crm_intake_forms(id,org_id,center_id,channel,form_key,source_url,enabled) values($1,$2,$3,'web_form','foreign-public','https://foreign.invalid/application',true)",[foreignForm,foreignFixture.org,foreignFixture.center]);await assert.rejects(f.change('center',{public_application_form:{...binding,form_id:foreignForm}}),/POLICY_NOT_CONFIGURED/);}finally{await foreignFixture.db.end();}
+
+ await t.test('legacy and managed public addresses share one owner across publications and concurrent claims',async()=>{
+  const legacy='legacy-'+key().slice(-10),race='race-'+key().slice(-10);
+  const route=async slug=>(await db.query('select private.settings_public_slug($1) org',[slug])).rows[0].org;
+  const publications=[publication.primary_id,eventPublication.primary_id];
+  const claim=(client,owner,slug)=>client.query(`insert into private.frontend_settings(scope_key,scope,values)
+   values('organization:'||$1::text,'organization',jsonb_build_object('public_page',jsonb_build_object('enabled',true,'slug',$2::text)))
+   on conflict(scope_key) do update set values=private.frontend_settings.values||excluded.values`,[owner,slug]);
+  await db.query('begin');
+  try{
+   await db.query('update core.publications set slug=$1 where id=any($2)',[legacy,publications]);
+   assert.equal(await route(legacy),org);
+   assert.equal(await route(legacy.toUpperCase()),null);
+   await db.query('update core.publications set published=false where id=$1',[publications[0]]);
+   assert.equal(await route(legacy),org);
+   await db.query('update core.publications set published=false where id=$1',[publications[1]]);
+   assert.equal(await route(legacy),null);
+   await db.query('savepoint foreign_claim');
+   await assert.rejects(claim(db,foreignFixture.org,legacy),/RESOURCE_CONFLICT/);
+   await db.query('rollback to savepoint foreign_claim');
+   await claim(db,org,legacy);
+   assert.equal(await route(legacy),org);
+   assert.equal(await route(org),null);
+  }finally{await db.query('rollback');}
+  const a=await connect(),b=await connect();
+  try{
+   await assert.rejects(competingTransactions(db,a,b,
+    c=>c.query('update core.publications set slug=$1 where id=$2',[race,publications[0]]),
+    c=>claim(c,foreignFixture.org,race),{wait:true}),/RESOURCE_CONFLICT/);
+   assert.equal(await route(race),org);
+   await db.query('update core.publications set slug=org_id::text where id=$1',[publications[0]]);
+   assert.equal(await route(race),null);
+   await db.query('begin');
+   try{await claim(db,foreignFixture.org,race);assert.equal(await route(race),foreignFixture.org);}
+   finally{await db.query('rollback');}
+  }finally{await a.end();await b.end();}
+ });
 
  await t.test('W1-BE-55/56 event application follows the current address and page visibility',async()=>{
   const first='studio-'+key().slice(-10),second='studio-'+key().slice(-10);

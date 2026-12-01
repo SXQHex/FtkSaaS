@@ -80,7 +80,7 @@
     },
     {
       "path": "apps/backend/tests/availability-policies.test.mjs",
-      "sha256": "621ab1b9e68f9cac0b81ef712f2bdb7dfacad28fa5ef31a49d8eaecc57d4ccaa",
+      "sha256": "559d365408e52aca741db46f85e922ef89260c70618c76da52416efe5682cd4b",
       "shared": [
         [
           2,
@@ -93,7 +93,7 @@
           "ranges": [
             [
               9,
-              312
+              328
             ]
           ]
         }
@@ -109,7 +109,7 @@
     },
     {
       "path": "apps/backend/tests/cross-center-settlement.test.mjs",
-      "sha256": "d1dd15203803655443e5af84d3afdd98c13715f43866972f8e404912f0ddf6fd",
+      "sha256": "2a0574f0318ea6307bf357c034a45ed79699b9fc5a8405cacf10f3c3eab6cc8c",
       "shared": [
         [
           1,
@@ -122,7 +122,7 @@
           "ranges": [
             [
               113,
-              236
+              238
             ]
           ]
         },
@@ -130,8 +130,8 @@
           "id": "cross-center-deficit-sources",
           "ranges": [
             [
-              237,
-              257
+              239,
+              259
             ]
           ]
         },
@@ -139,8 +139,8 @@
           "id": "cross-center-no-transfer",
           "ranges": [
             [
-              258,
-              279
+              260,
+              281
             ]
           ]
         },
@@ -148,8 +148,8 @@
           "id": "cross-center-rounding",
           "ranges": [
             [
-              280,
-              296
+              282,
+              298
             ]
           ]
         },
@@ -157,8 +157,8 @@
           "id": "cross-center-source-scope",
           "ranges": [
             [
-              297,
-              356
+              299,
+              358
             ]
           ]
         },
@@ -166,8 +166,8 @@
           "id": "cross-center-authority",
           "ranges": [
             [
-              357,
-              436
+              359,
+              438
             ]
           ]
         },
@@ -175,8 +175,8 @@
           "id": "cross-center-atomic",
           "ranges": [
             [
-              437,
-              496
+              439,
+              498
             ]
           ]
         }
@@ -282,15 +282,15 @@
     },
     {
       "path": "apps/backend/tests/event-payment.test.mjs",
-      "sha256": "d95e24ad6174f63a2d4c2f1c3f487ce0e7a111a56ca2cd5619dbc81290827e48",
+      "sha256": "780c06469281c39e2adcc7b410abc969a49389a1b9b7d8e5dadfa93554ca71fa",
       "shared": [
         [
           3,
           46
         ],
         [
-          297,
-          298
+          298,
+          299
         ]
       ],
       "parts": [
@@ -299,20 +299,7 @@
           "ranges": [
             [
               47,
-              153
-            ],
-            [
-              299,
-              299
-            ]
-          ]
-        },
-        {
-          "id": "event-paid-capacity",
-          "ranges": [
-            [
-              154,
-              200
+              154
             ],
             [
               300,
@@ -321,11 +308,11 @@
           ]
         },
         {
-          "id": "event-financial-cancellation",
+          "id": "event-paid-capacity",
           "ranges": [
             [
-              201,
-              252
+              155,
+              201
             ],
             [
               301,
@@ -334,11 +321,11 @@
           ]
         },
         {
-          "id": "event-payment-authority",
+          "id": "event-financial-cancellation",
           "ranges": [
             [
-              253,
-              296
+              202,
+              253
             ],
             [
               302,
@@ -347,11 +334,24 @@
           ]
         },
         {
+          "id": "event-payment-authority",
+          "ranges": [
+            [
+              254,
+              297
+            ],
+            [
+              303,
+              303
+            ]
+          ]
+        },
+        {
           "id": "event-payment-root-2",
           "ranges": [
             [
-              303,
-              478
+              304,
+              509
             ]
           ]
         }
@@ -365,35 +365,35 @@
         {
           "line": 2,
           "path": "apps/backend/tests/earning-payment-selection-acceptance.mjs",
-          "sha256": "52757597e4abd585ba24073e8316c83a91ef2a64f6c19d3847cd31fecfbc931a"
+          "sha256": "cf4d42661229442a6039e46c14848964e4fea381e2b22c140b55ad9988e20fdc"
         },
         {
-          "line": 479,
+          "line": 510,
           "path": "apps/backend/tests/event-directory-finance-acceptance.mjs",
           "sha256": "8a63a2636fee9b588029881edde0d20ae8045eca6f62b3ce389a0a0c06d4eddb"
         },
         {
-          "line": 480,
+          "line": 511,
           "path": "apps/backend/tests/ledger-inbox-automation-acceptance.mjs",
-          "sha256": "80c62275af3876de54a4ead8a2973586ad3bff1f61d4172035b2b97437b3fff3"
+          "sha256": "6ea3b606fbe6aa6dbcf131ed0d8638c7605e69d2d205f1981245b2ba3b805c3c"
         },
         {
-          "line": 481,
+          "line": 512,
           "path": "apps/backend/tests/intake-crm-work-acceptance.mjs",
           "sha256": "b58caa5a8768016214aa91961f208f28abfc4424e8ca6b8a54f226dc7c53ba9c"
         },
         {
-          "line": 482,
+          "line": 513,
           "path": "apps/backend/tests/public-program-discovery-acceptance.mjs",
-          "sha256": "46d416b24f120b132ed8238caa63c658fa10c2cf8c4433c3a84b86ddadf6242d"
+          "sha256": "ed32a7c3f553f97341a0a38d6ceb516807e6320858f8558328e2fca4ae2b7818"
         },
         {
-          "line": 483,
+          "line": 514,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
-          "sha256": "bdc40cec15020544b12448c4875e37d4f9512c772d8d48fac589094afd7f0d60"
+          "sha256": "ce51ccb3dc682a81c605dc47b960418d3f268c8e488080102933ce833c67e168"
         },
         {
-          "line": 484,
+          "line": 515,
           "path": "apps/backend/tests/document-directory-acceptance.mjs",
           "sha256": "6c801ff5ebcbc804837ff6959b27fdf452fc852a1204e37d350a7b0a5a435159"
         }
@@ -402,15 +402,15 @@
     },
     {
       "path": "apps/backend/tests/instructor-earnings.test.mjs",
-      "sha256": "310a8db036e0791d180e4b20407cbb7373851bf6ac20d91eb3589ac877fd2ba5",
+      "sha256": "9df655cebdac559ba1c11342cc4d6e9c263365ade0180c47349befd67cf7a38e",
       "shared": [
         [
           2,
           71
         ],
         [
-          413,
-          414
+          415,
+          416
         ]
       ],
       "parts": [
@@ -422,8 +422,8 @@
               120
             ],
             [
-              415,
-              415
+              417,
+              417
             ]
           ]
         },
@@ -432,33 +432,7 @@
           "ranges": [
             [
               121,
-              205
-            ],
-            [
-              416,
-              416
-            ]
-          ]
-        },
-        {
-          "id": "earnings-valuation-closure",
-          "ranges": [
-            [
-              206,
-              260
-            ],
-            [
-              417,
-              417
-            ]
-          ]
-        },
-        {
-          "id": "earnings-occurrence-authority",
-          "ranges": [
-            [
-              261,
-              380
+              207
             ],
             [
               418,
@@ -467,15 +441,41 @@
           ]
         },
         {
-          "id": "earnings-pilot",
+          "id": "earnings-valuation-closure",
           "ranges": [
             [
-              381,
-              412
+              208,
+              262
             ],
             [
               419,
               419
+            ]
+          ]
+        },
+        {
+          "id": "earnings-occurrence-authority",
+          "ranges": [
+            [
+              263,
+              382
+            ],
+            [
+              420,
+              420
+            ]
+          ]
+        },
+        {
+          "id": "earnings-pilot",
+          "ranges": [
+            [
+              383,
+              414
+            ],
+            [
+              421,
+              421
             ]
           ]
         }
@@ -554,11 +554,11 @@
     },
     {
       "path": "apps/backend/tests/p01-waitlist-workers.test.mjs",
-      "sha256": "87b17c7a4587773b59370ea7c22c6b345d2df10be4b39054f07f674e0c0a96b8",
+      "sha256": "c6c93c838a4f4d9430a92152cc249adef90478336c43d30dcb4de4281ef380ab",
       "shared": [
         [
           1,
-          6
+          7
         ]
       ],
       "parts": [
@@ -566,8 +566,8 @@
           "id": "p01-waitlist-workers-root-1",
           "ranges": [
             [
-              7,
-              228
+              8,
+              295
             ]
           ]
         }
@@ -703,15 +703,15 @@
     },
     {
       "path": "apps/backend/tests/program-session-lifecycle.test.mjs",
-      "sha256": "fbb2c21345c56ab71f07f93afe185b3a331156e47e38f18f48ef103165406d17",
+      "sha256": "14e36112d9f8cc79356390af90620b593f7e345ed083d9100da8d0f5dc8e2c54",
       "shared": [
         [
           3,
           9
         ],
         [
-          508,
-          508
+          527,
+          527
         ]
       ],
       "parts": [
@@ -720,7 +720,7 @@
           "ranges": [
             [
               10,
-              507
+              526
             ]
           ]
         },
@@ -728,8 +728,8 @@
           "id": "program-session-lifecycle-root-2",
           "ranges": [
             [
-              509,
-              628
+              528,
+              647
             ]
           ]
         }
@@ -796,7 +796,7 @@
         {
           "line": 1,
           "path": "apps/backend/tests/crm-pipeline-acceptance.mjs",
-          "sha256": "97f856bfb558c8fbae81ce4b852d6ed0f83d4e062b9ae4493b392b50861c86d2"
+          "sha256": "22eedae3709b362cf3efc27283a0cf09fd3f83eec2a60e7c26a8045a9d3816e0"
         },
         {
           "line": 2,
@@ -806,7 +806,7 @@
         {
           "line": 3,
           "path": "apps/backend/tests/export-retention-acceptance.mjs",
-          "sha256": "03022c37e8ae8236acb6a284945882d8769c1e1c81e353629d71648ec27a017e"
+          "sha256": "98a4d4e2667f0616cf56dc5f2ca093510f0a02d040f95d8a6266966d33b3f678"
         },
         {
           "line": 4,
@@ -915,12 +915,12 @@
         {
           "line": 13,
           "path": "apps/backend/tests/p05-acceptance.mjs",
-          "sha256": "30bacb89320b514fa3641eb1574a5c1b9cf2e746d75c7227643467d816a8091c"
+          "sha256": "1db1d677b81c2c56dc63d5633f121cfefe0c077d91a5a9b70719d414377ddada"
         },
         {
           "line": 14,
           "path": "apps/backend/tests/p06-acceptance.mjs",
-          "sha256": "423dc4b71ead2df7ffcdd9e11ebecbae2f734a2cd96305ea4668376056cff1fe"
+          "sha256": "04b16a155e856384f84612d9738619e284b5a33ad28b4c687ebdf5fd434c2dae"
         },
         {
           "line": 15,
@@ -992,12 +992,12 @@
         {
           "line": 16,
           "path": "apps/backend/tests/canonical-settings-migration-acceptance.mjs",
-          "sha256": "923be16ae737f6ee56fb1febc42618d4bafac41ff8b2a88d2d268b4cb69c1acb"
+          "sha256": "db388d6fc05606bcdd0e34622a83cc123f1d83840d27c8d08974189f654e8300"
         },
         {
           "line": 137,
           "path": "apps/backend/tests/ops-hosted-acceptance.mjs",
-          "sha256": "b5ef778b3f39ae6b7d7673f9700cb1221c0fc79edfa20b34b61a2ca5190b58e7"
+          "sha256": "89405b334f74f4c2b54e09b4331a1b77aa2de47fd2fa0240fef10036a526d26f"
         },
         {
           "line": 138,
@@ -1133,12 +1133,12 @@
         {
           "line": 155,
           "path": "apps/backend/tests/crm-import-acceptance.mjs",
-          "sha256": "eb1442ab3370e922c3c5fe6cff6e112b7f2ca5913748aeb9624d8ac2352c574e"
+          "sha256": "7645d6b44bd287155c95bb0072fb30a2cb516bbbdd3e27ba7193dd9794adb7f2"
         },
         {
           "line": 156,
           "path": "apps/backend/tests/crm-import-authority-acceptance.mjs",
-          "sha256": "d8e72e9db8f25aedbd4a4d6a9ddf57eed623910af20c978d1841c3dc66624719"
+          "sha256": "e1faecf3cfbaaab0a82fd92e2b357c0c88ebfa0423e244eacfe37471b6080225"
         },
         {
           "line": 158,
@@ -1153,7 +1153,7 @@
         {
           "line": 160,
           "path": "apps/backend/tests/people-self-scale-acceptance.mjs",
-          "sha256": "0590f78531c2fad0289e140f510d448357dfd69b3bca46f994e18eac41991f05"
+          "sha256": "034e743e40b37d8c8de37804c7e06c32332245ce6310d59abf8d5476f81eb4b8"
         },
         {
           "line": 161,
@@ -1223,7 +1223,7 @@
         {
           "line": 167,
           "path": "apps/backend/tests/content-documents-acceptance.mjs",
-          "sha256": "0a65f4d8f965f2e4d86b8c086f8a1d9af5f640af26bd83cc9d3aa8f518c441de"
+          "sha256": "eaef16866ed00818135ba46f466df80a560e38e32f2c23e204654940c4d3f22f"
         },
         {
           "line": 168,
@@ -1306,7 +1306,7 @@
         {
           "line": 2,
           "path": "apps/backend/tests/calendar-preferences-acceptance.mjs",
-          "sha256": "f8ec0fc9a3570f71530d31620fc476502edac1fe6426351ab346d3a211d2aea5"
+          "sha256": "965d22b0daa659aced3fed80377eff52cfe89c2e33a3afaf36ca98774f4431fd"
         },
         {
           "line": 3,
@@ -1326,30 +1326,30 @@
         {
           "line": 578,
           "path": "apps/backend/tests/member-lesson-discovery-acceptance.mjs",
-          "sha256": "2696ee36b0cdbfd66bf6ae363bd3638a4cbba2d7a7adff9d6a5ffc1e180817d0"
+          "sha256": "c0f0e5e0662ecac8bdb7dccac0e091df535140b4806fcb93ac2ab621a88aefe7"
         }
       ],
       "estimated_seconds": 537.08
     },
     {
       "path": "apps/backend/tests/starter-attendance-protection.test.mjs",
-      "sha256": "1371c7bcf916b114e6536e1608212db8a3bde8014b610c1433361d30272e288b",
+      "sha256": "f57d37a051bdc271be50c3f19c5f5276153c0f240c2b8ac5027bf987d3ddd7d5",
       "shared": [
         [
           3,
-          72
+          74
         ],
         [
-          185,
-          185
+          187,
+          187
         ],
         [
-          228,
-          228
+          230,
+          230
         ],
         [
-          329,
-          329
+          332,
+          332
         ]
       ],
       "parts": [
@@ -1357,8 +1357,8 @@
           "id": "starter-attendance-revisions",
           "ranges": [
             [
-              73,
-              184
+              75,
+              186
             ]
           ]
         },
@@ -1366,8 +1366,8 @@
           "id": "starter-attendance-authority",
           "ranges": [
             [
-              186,
-              227
+              188,
+              229
             ]
           ]
         },
@@ -1375,8 +1375,8 @@
           "id": "starter-attendance-ledger",
           "ranges": [
             [
-              229,
-              328
+              231,
+              331
             ]
           ]
         },
@@ -1384,8 +1384,17 @@
           "id": "starter-attendance-policy",
           "ranges": [
             [
-              330,
-              490
+              333,
+              592
+            ]
+          ]
+        },
+        {
+          "id": "starter-attendance-locks",
+          "ranges": [
+            [
+              593,
+              596
             ]
           ]
         }

@@ -56,6 +56,16 @@ test('W1-BE-28 native inbox search, source state and atomic reversible read stat
  const n1=await notice(studentPerson,offer),n2=await notice(studentPerson,offer,'seat_offer',true),missing=await notice(studentPerson,key()),foreign=await notice(f.person,offer);
  const body={page:{limit:1},unread_only:false,include_work:true,include_summary:true,work_state:'pending'},read=extra=>api('notifications_list_v1',{...body,...extra},student),first=await read({});assert.equal(first.items.length,1);assert(first.next_cursor);assert.equal(first.summary.pending,2);assert.equal(first.items[0].id,n1);assert.equal(first.items[0].version,1);assert.equal(first.items[0].work.center_id,center);assert.deepEqual(first.items[0].work.selector,{operation:'seat_offer_accept_v1',key:{offer_id:offer}});
  const next=await read({page:{limit:1,cursor:first.next_cursor}});assert.equal(next.items[0].id,n2);assert.equal(next.next_cursor,null);assert.deepEqual(next.summary,first.summary);assert(!JSON.stringify(first).includes(f.account.id));
+ await db.query("begin; set local track_functions='all'");
+ try{
+  const calls=async()=>(await db.query("select coalesce(sum(calls),0)::int n from pg_stat_xact_user_functions where schemaname='private' and funcname='notification_work_from_source'")).rows[0].n;
+  const beforePage=await calls();
+  const ordinary=(await db.query("select private.p05_notification_page($1,$2,$3) page",[{visibility:'inbox',page:{limit:1}},org,studentPerson])).rows[0].page;
+  assert.equal(ordinary.items.length,1);assert(ordinary.next_cursor);assert.equal(await calls()-beforePage,1);
+  const beforeSummary=await calls();
+  const bySource=(await db.query("select private.p05_notification_page($1,$2,$3) page",[{query:first.items[0].payload.title,include_summary:true,page:{limit:1}},org,studentPerson])).rows[0].page;
+  assert.equal(bySource.summary.pending,2);assert.equal(bySource.summary.unavailable,1);assert.equal(await calls()-beforeSummary,2);
+ }finally{await db.query('rollback');}
  const title=first.items[0].payload.title;assert(title);const search=await read({query:title,page:{}});assert.deepEqual(search.items.map(x=>x.id),[n1,n2]);assert.equal(search.summary.pending,2);
  const unavailable=await read({work_state:'unavailable',page:{}});assert(unavailable.items.some(x=>x.id===missing));assert(unavailable.items.every(x=>x.work.center_id===null&&x.work.selector===null));
  const legacy=await api('notifications_list_v1',{page:{},unread_only:false},student);assert.equal(legacy.summary,undefined);assert.equal(legacy.items.find(x=>x.id===n1).version,undefined);assert(!legacy.items.some(x=>x.id===foreign));
