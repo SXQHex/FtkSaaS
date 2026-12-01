@@ -11,6 +11,8 @@ Hedef, ürünün bileşenleriyle uygulanır. Ekrandaki veri, yetki, plan ve komu
 ## Ortak kaynaklar
 
 - `@ftksaas/ui` React Aria/shadcn bileşenlerini ve ortak UI yardımcılarını taşır. Sahiplik `packages/ui` altındadır. Uygulamanın Tailwind giriş dosyası oradaki sınıfları tarar.
+- Frontend arayüz işlerinde [`shadcn`](../../../.agents/skills/shadcn/SKILL.md) becerisi her zaman aktiftir. İlk tercih shadcn/ui bileşenleridir. Önce kurulu bileşenleri kullan, eksikleri shadcn CLI ile ekle.
+- Türetilmiş bileşenleri [`frontend-ui-engineering`](../../../.agents/skills/frontend-ui-engineering/SKILL.md) rehberiyle yalnızca `apps/web/src/components` altında tanımla. Sayfa dosyaları bileşenleri import edip yerleştirir. Ortak görsel durumları bileşen varyantları ve tema tokenlarıyla ifade et.
 - `@ftksaas/api-contracts` DTO, operasyon ve hata tiplerini sağlar. Transport, browser Auth ve uygulamaya özel hata/indirme davranışı için Web'in Edge adapter'ını kullanır. Gerçek yetki, tenant ve plan kararı API'dedir. [İstemci protokolü](../../../docs/client-integration.md)
 - Web ve ortak UI, React ve Vitest dahil ortak sürüm pinleri için [kök workspace kataloğunu](../../../pnpm-workspace.yaml) kullanır. React ve React DOM için UI'ın peer bildirimi de aynı pini kullanır. TypeScript seçenekleri `@ftksaas/typescript-config` paketinden gelir. pnpm tek kök lockfile ile kurar.
 

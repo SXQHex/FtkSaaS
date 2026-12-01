@@ -18,6 +18,7 @@ import {
   ItemDescription,
   ItemActions,
   ItemMedia,
+  ItemSeparator,
 } from "@ftksaas/ui/components/item";
 import { Button } from "@ftksaas/ui/components/button";
 import { Badge } from "@ftksaas/ui/components/badge";
@@ -25,6 +26,7 @@ import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
 import { Progress } from "@ftksaas/ui/components/progress";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 import { Skeleton } from "@ftksaas/ui/components/skeleton";
+import { OverviewCurrentTime } from "@/components/overview-current-time";
 export interface OverviewLesson {
   id: string;
   title: string;
@@ -97,17 +99,6 @@ export function OverviewView({
   taskEmptyMessage?: string;
 }) {
   const { t } = useTranslation();
-  const nowRow = (
-    <div
-      role="listitem"
-      className="relative z-1 h-0 border-t-[1.5px] border-[var(--now)] text-[var(--now)] first:mt-3 last:mb-3 before:absolute before:-top-[5px] before:start-3.5 before:size-[9px] before:rounded-full before:bg-current"
-      aria-label={t(($) => $.overview.now, { time: now })}
-    >
-      <span className="absolute -top-2.5 start-8 bg-card px-1.5 text-xs leading-normal font-semibold tabular-nums">
-        {now}
-      </span>
-    </div>
-  );
   return (
     <div className="@container flex w-full min-w-0 max-w-[76rem] flex-col gap-4 pt-5 pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 ps-[max(1rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))] min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))]">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -118,7 +109,7 @@ export function OverviewView({
           <p className="mt-1 text-sm leading-normal text-muted-foreground">{date}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button className="rounded-lg dark:bg-background" variant="outline" onPress={onProgram}>
+          <Button className="rounded-lg" variant="outline-surface" onPress={onProgram}>
             {t(($) => $.overview.openProgram)}
           </Button>
           <Button
@@ -153,16 +144,19 @@ export function OverviewView({
                 <EmptyDescription>{t(($) => $.overview.empty)}</EmptyDescription>
               </Empty>
             ) : (
-              <ItemGroup aria-label={t(($) => $.overview.timeline)} className="gap-0">
+              <ItemGroup
+                aria-label={t(($) => $.overview.timeline)}
+                className="gap-0 has-data-[size=sm]:gap-0"
+              >
                 {lessons.map((row, index) => (
                   <Fragment key={row.id}>
-                    {row.next && nowRow}
+                    {row.next && <OverviewCurrentTime time={now} />}
+                    {index > 0 && !row.next && <ItemSeparator aria-hidden className="m-0" />}
                     <Item
                       role="listitem"
+                      variant={row.next ? "accent" : "default"}
                       className={cn(
                         "grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-4 rounded-none border-0 px-5 py-4 @min-[30rem]/timeline:grid-cols-[4rem_minmax(0,1fr)_auto]",
-                        index > 0 && !row.next && "border-t border-border",
-                        row.next && "bg-accent",
                         row.past && "opacity-60",
                       )}
                     >
@@ -175,13 +169,13 @@ export function OverviewView({
                           <Button
                             variant="link"
                             size="sm"
-                            className="min-h-0 min-w-0 justify-start border-0 p-0 text-start leading-normal whitespace-normal text-foreground"
+                            className="min-h-0 min-w-0 justify-start border-0 p-0 text-start whitespace-normal"
                             onPress={() => onSelect(row.id)}
                           >
                             {row.title}
                           </Button>
                         </ItemTitle>
-                        <ItemDescription className="line-clamp-none text-[0.8125rem] leading-normal wrap-anywhere">
+                        <ItemDescription size="sm" className="line-clamp-none wrap-anywhere">
                           {row.metadata}
                         </ItemDescription>
                       </ItemContent>
@@ -202,7 +196,7 @@ export function OverviewView({
                           )}
                         </div>
                         <Badge
-                          className="h-5.5 min-w-[6.25rem] justify-center rounded-full px-2 text-xs"
+                          className="min-w-[6.25rem]"
                           variant={row.next ? "default" : row.past ? "secondary" : "outline"}
                         >
                           {row.state}
@@ -211,7 +205,7 @@ export function OverviewView({
                     </Item>
                   </Fragment>
                 ))}
-                {!lessons.some((row) => row.next) && nowRow}
+                {!lessons.some((row) => row.next) && <OverviewCurrentTime time={now} />}
               </ItemGroup>
             )}
           </CardContent>
@@ -224,8 +218,8 @@ export function OverviewView({
           )}
         >
           <CardHeader>
-            <CardTitle className="leading-[1.4] tracking-[-0.01em]">
-              <h2>
+            <CardTitle>
+              <h2 className="leading-[1.4] tracking-[-0.01em]">
                 {selected?.title ??
                   t(($) =>
                     loading
@@ -265,17 +259,17 @@ export function OverviewView({
                   ) : participants.length === 0 ? (
                     <p className="text-sm">{t(($) => $.overview.noParticipants)}</p>
                   ) : (
-                    <ItemGroup className="gap-3">
+                    <ItemGroup className="gap-3 has-data-[size=sm]:gap-3">
                       {participants.map((row) => (
                         <Item key={row.id} role="listitem" className="gap-2 border-0 p-0">
                           <ItemMedia className="group-has-data-[slot=item-description]/item:translate-y-0 group-has-data-[slot=item-description]/item:self-center">
-                            <Avatar size="sm" className="size-6 border border-border">
+                            <Avatar size="sm">
                               <AvatarFallback>{row.initials}</AvatarFallback>
                             </Avatar>
                           </ItemMedia>
-                          <ItemContent className="gap-0">
-                            <ItemTitle className="font-normal">{row.name}</ItemTitle>
-                            <ItemDescription className="line-clamp-none text-xs leading-normal wrap-anywhere">
+                          <ItemContent>
+                            {row.name}
+                            <ItemDescription size="xs" className="line-clamp-none wrap-anywhere">
                               {row.source}
                             </ItemDescription>
                           </ItemContent>
@@ -284,9 +278,9 @@ export function OverviewView({
                     </ItemGroup>
                   )}
                   <Button
-                    variant="link"
+                    variant="muted-link"
                     size="sm"
-                    className="min-h-6 justify-start self-start border-0 p-0 font-normal text-muted-foreground"
+                    className="min-h-6 justify-start self-start border-0 p-0"
                     onPress={onAllParticipants}
                   >
                     {t(($) => $.overview.allParticipants)}
@@ -298,8 +292,8 @@ export function OverviewView({
           {selected && (
             <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 [.border-t]:pt-2.5">
               <Button
-                className="rounded-lg dark:bg-background"
-                variant="outline"
+                className="rounded-lg"
+                variant="outline-surface"
                 size="sm"
                 onPress={onSession}
               >
