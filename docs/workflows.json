@@ -337,8 +337,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "6c3660e5c72e33ceeb05ea3575f7b434e747abf110884610d93a29e9eea045af",
-        "reason": "Kişi ve rol dizini sınırları ve ekip testinin 21 onaylı assertion kaydı korunur. Şema karşılaştırması sahipleri, kalıcılığı, FK doğrulamasını ve görünüm bağımlılıklarını kapsar. Genişletilen bağlı finans testinin kaynak özeti CI envanterinde aynı test birimine bağlıdır."
+        "fingerprint": "f574bb789a15500d5890fdb915b47c2222049c6e6367bb49e4abc171bafb0ecf",
+        "reason": "Kişi ve rol dizini sınırları ve ekip testinin 21 onaylı assertion kaydı korunur. Şema karşılaştırması sahipleri, kalıcılığı, FK doğrulamasını ve görünüm bağımlılıklarını kapsar. Finans ve etkinlik testlerinin kaynak özetleri mevcut CI birimlerine bağlıdır."
       }
     },
     {
@@ -2059,8 +2059,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "beafdeaa9f60c5093d917b87ad0c1ccb837ff9d4f3064ecb134f393a20791ff8",
-        "reason": "Etkinlik ve merkez yabancı anahtarlarının kayıt kişisini içeren benzersiz indeksten bulunması incelendi."
+        "fingerprint": "9f083e3bd6766f18f06995dab19f19d23c3bf11f76cd63d3083b1078deeae053",
+        "reason": "Etkinlik ve merkez yabancı anahtarlarının kayıt kişisini içeren benzersiz indeksten bulunması incelendi. Sentetik paketin geçerliliği etkinlik ve test tarihini kapsar. Q-E03 testindeki kilit sırası ve hak iadesi beklentileri korunur."
       }
     },
     {

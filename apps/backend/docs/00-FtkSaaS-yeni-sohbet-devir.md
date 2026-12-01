@@ -25,6 +25,8 @@ Yerel veritabanı, finans raporu, Pro ve Business ders akışı, saklama, bildir
 
 343. migration, 342 migration’lı dolu veritabanına uygulandı. Aynı öğrencinin düzeltilmiş tahsilatı, açık borcu, ders hakkı, üye özeti, merkez toplamları ve işlem makbuzu sayısı yükseltmenin iki yanında eşleşti. Uygulama kataloğu ve erişim izinleri ayrıca 343 migration’lı temiz kurulumla eşleşti. [İleri yönlü migration](../supabase/migrations/20261201105640_share_finance_read_calculations.sql).
 
+PR #512’nin ilk `api-9` koşusunda Q-E03 testinin ileri tarihli etkinliği 1 Ocak 2027’de biten sentetik paketin dışına çıktı. Native kayıt `ENTITLEMENT_UNAVAILABLE` döndürdüğü için iptal adımına geçilemedi. Aynı hata yerelde yeniden üretildi. Paket artık merkezin saat diliminde hem etkinliği hem test anını kapsıyor. Kilitte bekleme, kilit sonrası iptal anı ve tek hak iadesi dahil 55 etkinlik iptali testi yerelde geçti. [Başarısız CI işi](https://github.com/SXQHex/FtkSaaS/actions/runs/46634633481/job/142598148524) · [Test kaynağı](../tests/event-cancellation.test.mjs).
+
 <a id="is-kurallarinin-sadelestirilmesi"></a>
 ## İş kurallarının sadeleştirilmesi
 
