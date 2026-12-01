@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `a54f3a538c1ca7718c0ab753de195f5417ff99eb44b69f186ebb14e61bd22b52`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `52dc6e07a8482abfb717b3656a95f87c6e00f261bd1fb7645f20b996f2ab05b3`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 334. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 340. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -342,3 +342,9 @@ Sıralı migration: 334. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261130230452_read_scoped_ledger_components_once.sql](../apps/backend/supabase/migrations/20261130230452_read_scoped_ledger_components_once.sql) | `fa25b4db6082358f6bc1d0f9e50c58f16cae0ef317c6b3e4927b1039306b5574` |
 | [20261130230640_maintain_confirmed_session_counts.sql](../apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql) | `88d3041738979f32926b76811c3dee8334500b5cd86ee8d44055ef411bf6163a` |
 | [20261130230835_group_reports_by_business_day.sql](../apps/backend/supabase/migrations/20261130230835_group_reports_by_business_day.sql) | `fabcae83a33ddac69a73d1376af09cd72f092ea7a71b6178b1f57ce0b62f8051` |
+| [20261201000340_index_pinned_document_versions.sql](../apps/backend/supabase/migrations/20261201000340_index_pinned_document_versions.sql) | `0875aaa7145f2a20a7faa514c0b4524a87e1c3f1c794202bbeac9d12b3aa769a` |
+| [20261201000551_build_bounded_csv_once.sql](../apps/backend/supabase/migrations/20261201000551_build_bounded_csv_once.sql) | `92183d14f47e4d6f87698e11b2ba50c041e8c325278be1cde6f3ff52e75329ad` |
+| [20261201000930_compress_new_report_and_media_payloads.sql](../apps/backend/supabase/migrations/20261201000930_compress_new_report_and_media_payloads.sql) | `c20122d7fe21cec21712112f4601a2846e9632a49947b804ab0658b632467812` |
+| [20261201001044_retire_covered_lookup_indexes.sql](../apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql) | `b5c72f6a7f71da364e4d9169dc415029eec1da3f75edf94cf37357bd0dffa970` |
+| [20261201001158_seek_receipts_by_operation_identity.sql](../apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql) | `8a8bfe47c35c6dc7b246c2a5079e822d5654cd0f4e33a729fcac095c068f762a` |
+| [20261201002612_accelerate_exact_erasure_reference_checks.sql](../apps/backend/supabase/migrations/20261201002612_accelerate_exact_erasure_reference_checks.sql) | `cd84ae082b0594ddf850e9d71a8fb9d6aeb923a3d9a9409383c4dc60fab9cc5e` |

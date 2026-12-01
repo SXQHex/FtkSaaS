@@ -1,6 +1,6 @@
 # Güvenlik kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `a54f3a538c1ca7718c0ab753de195f5417ff99eb44b69f186ebb14e61bd22b52`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `52dc6e07a8482abfb717b3656a95f87c6e00f261bd1fb7645f20b996f2ab05b3`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 İnsan istemci native Auth ile JWT doğrulanan Edge yolunu, düz merkez listesi ise [istemci protokolündeki](client-integration.md) Data API yolunu kullanır. Canlı oturum/MFA/tenant/rol/plan denetlenir. İstemci erişimi core/private ve service-only RPC dışında kalır. Worker ve public credential transport ayrı yetki yollarıdır. [Teknik sözleşme](contracts/02-FtkSaaS-teknik-sozlesme.md) ve [iş akışları](workflows.md#wf00) normatif ayrıntıyı taşır.
 
@@ -540,6 +540,8 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [20261130230452_read_scoped_ledger_components_once.sql](../apps/backend/supabase/migrations/20261130230452_read_scoped_ledger_components_once.sql) | `fa25b4db6082358f6bc1d0f9e50c58f16cae0ef317c6b3e4927b1039306b5574` |
 | [20261130230640_maintain_confirmed_session_counts.sql](../apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql) | `88d3041738979f32926b76811c3dee8334500b5cd86ee8d44055ef411bf6163a` |
 | [20261130230835_group_reports_by_business_day.sql](../apps/backend/supabase/migrations/20261130230835_group_reports_by_business_day.sql) | `fabcae83a33ddac69a73d1376af09cd72f092ea7a71b6178b1f57ce0b62f8051` |
+| [20261201000551_build_bounded_csv_once.sql](../apps/backend/supabase/migrations/20261201000551_build_bounded_csv_once.sql) | `92183d14f47e4d6f87698e11b2ba50c041e8c325278be1cde6f3ff52e75329ad` |
+| [20261201002612_accelerate_exact_erasure_reference_checks.sql](../apps/backend/supabase/migrations/20261201002612_accelerate_exact_erasure_reference_checks.sql) | `cd84ae082b0594ddf850e9d71a8fb9d6aeb923a3d9a9409383c4dc60fab9cc5e` |
 | [member-profile-lifecycle.sql](../apps/backend/tests/fixtures/member-profile-lifecycle.sql) | `1cac25c1610482b03cb7e594e4c28a61903bd047ae86ff724623c600dbf858d0` |
 | [product-class-management-acceptance.sql](../apps/backend/tests/fixtures/product-class-management-acceptance.sql) | `52141944d8ff08008a71d20be6b69d79e55480fad3e387f4ad377ace15a274d1` |
 | [sale-discount-acceptance.sql](../apps/backend/tests/fixtures/sale-discount-acceptance.sql) | `aa10a2d25d56b1f6dd2d0540f0b4ca93746932b5bed1a14294280190bf0d0d8c` |

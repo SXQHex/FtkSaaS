@@ -90,6 +90,23 @@ test('P06 actual Auth/private CSV/preview/ledger/report/recovery/scoped worker a
   const page=await mut('import_rows_list_v1',{job_id:job,page:{limit:1},include_apply_summary:true});
   assert.equal(page.apply_summary,undefined);assert.equal((await skippedCsv(owner,job)).status,404);
  });
+ await t.test('simultaneous export commands share one receipt and preserve the expired operation key',async()=>{
+  const body={report:'collections_debts',filters,format:'csv'},operation='report_export_start_v1',operationKey=key();
+  const [first,second]=await Promise.all([mut(operation,body,operationKey),mut(operation,body,operationKey)]);
+  assert.equal(first.job_id,second.job_id);
+  const receipts=await rows(`select id,business_reference,result from core.operation_receipts
+   where org_id=$1 and operation=$2 and key_hash=encode(extensions.digest($3,'sha256'),'hex')`,[org,operation,operationKey]);
+  assert.equal(receipts.length,1);
+  assert.equal(receipts[0].business_reference,first.job_id);
+  await drain();
+  await db.query("update core.operation_receipts set result_expires_at=clock_timestamp()-interval '1 second' where id=$1",[receipts[0].id]);
+  const status=await must(owner,'operation_status_get_v1',{org_id:org,operation,key:operationKey});
+  assert.equal(status.status,'result_expired');
+  assert.equal(status.result_available,false);
+  await fail(operation,body,'OPERATION_RESULT_EXPIRED',owner,operationKey);
+  await fail(operation,{...body,columns:['count']},'IDEMPOTENCY_PAYLOAD_MISMATCH',owner,operationKey);
+  assert.deepEqual(await rows('select id,business_reference,result from core.operation_receipts where id=$1',[receipts[0].id]),receipts);
+ });
  await t.test('an expired preview copy cannot authorize an import while its cleanup is delayed',async()=>{
   const [copy]=await rows('select expires_at::text as expiry from private.p06_previews where preview_id=$1',[preview.id]);
   try{

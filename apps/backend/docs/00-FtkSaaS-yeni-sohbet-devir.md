@@ -17,6 +17,49 @@ Sözleşme, yönetişim ve geri yükleme testleri **489/489**, kalite aracının
 
 PR #492’de `api-10` grubundaki test kapalı rezervasyon penceresini yayımlarken `closed: true` alanını atlıyordu. Test girdisi düzeltildikten sonra CI’ın seçtiği 13 birimde **75/75** test yerelde geçti. Web istemcisindeki dört komutun ve izin test verisinin tip uyarlaması frontend ekibinde açık. [Rezervasyon testi](../tests/availability-policies.test.mjs) · [Frontend uyarlama talebi](../../../docs/requests.md#xreq-078)
 
+<a id="tablo-performansi-sekizinci-dilim"></a>
+
+## Satın alma belgeleri, dosyalar, indeksler ve arşiv
+
+Sekizinci dilim plandaki 31, 30, 33 ve 34 numaralı kararları kapsıyor. Yedinci dilimle 30 madde ana dal ve backend development ortamında kabul edildi. [Karşılaştırma tabanı](https://github.com/SXQHex/FtkSaaS/commit/cd4d8359b37bd16fdcdd7ed606f5f4fb2da4cd61) · [34 maddenin kapsamı](remaining-work.md#tablo-performansi)
+
+**31. Belge bağları.** Arşiv işçisi imzalı bir belgeye bağlı satın alma olup olmadığını önizlemenin değişmez sürüm anahtarlarında arıyor. 8.524 önizlemede bulunmayan bir sürümün aranması 431 → 3 paylaşılan sayfa ve 0,633 → 0,007 ms oldu. GIN indeksi 32 KiB tuttu. 7.304 gereksinimi sırayla ayrı satırlara yazan modelde tablo ve indeksler 3.604.480 bayt tuttu. Yeniden birleştirilen bütün diziler özgün kayıtla eşleşti. Eski gösterim, dil, sürüm, dosya ve içerik özeti aynı satın alma ve imza kaydından okunuyor. [İmza ve satın alma kabulü](../tests/content-documents-acceptance.mjs)
+
+**30. Rapor ve medya.** Seçili veya varsayılan sütunlarla CSV üretilirken büyüyen dosya her satırda yeniden kopyalanmıyor. Hücre kaçışları, sıra, UTF-8 bayt sınırı, CRLF ve dosya özeti korundu. 5.500 satır ve 407.747 baytlık CSV 137,207 → 65,87 ms sürdü. Olağan rapor biçimindeki 1.437.174 baytın veritabanında yazımı PGLZ ile 8,404 ms ve 255.017 WAL baytı, LZ4 ile 1,501 ms ve 225.246 WAL baytı gerektirdi. Desteklenen kurulumlar LZ4’ü yeni içeriklere uygular. Eski satırlar açılarak okundu. [Rapor ve dosya testi](../tests/p06-acceptance.mjs) · [Saklama ve imha testi](../tests/export-retention-acceptance.mjs)
+
+Yerel özel Supabase Storage kovasında yükleme ve geri okunan baytların SHA-256 doğrulaması, iki sahipli erişim reddi, yüklemeden sonra kesinti, aynı anahtarla tekrar, yanlış özet, sahipsiz nesne temizliği ve ayrı kopyadan geri yükleme sınandı. 3.747 baytlık gerçek CSV için nesneyi yazma ve doğrulama 9,02 ms, aynı baytları veritabanına aktarma ve doğrulama 0,57 ms sürdü. 480.613 baytlık PNG’de süreler 11,34 ve 9,84 ms oldu. Az sıkışan 2.148.890 baytlık CSV’de nesne deposu 25,23 ms, istemciden PostgreSQL’e aktarım 73,37 ms sürdü. Aynı SQL üreticisinden doğrulanmış dosya kaydına kadarki ikinci ölçümde olağan büyük CSV için PostgreSQL 2,81 ms ve nesne deposu 28,90 ms sürdü. Az sıkışan büyük CSV’de nesne deposu 35,94 ms ve PostgreSQL 54,40 ms sürdü. Büyük resimde PostgreSQL 4,41 ms ve nesne deposu 15,74 ms sürdü. Nesne yolunda PostgreSQL WAL hacmi üç dosyada da yaklaşık 5,5 KB oldu. Nesne silindiğinde yalnız SQL manifestiyle geri yükleme başarısız oldu. Ayrı bayt yedeğiyle özet eşleşti. Bu dosya sınırlarında canlı yayın, saklama ve geri yükleme için tek işlem seçildi. Mevcut indirme adresleri ve özel medya yetkileri kullanılıyor. [Medya ve görünürlük kabulü](../tests/starter-preparation-acceptance.mjs)
+
+**33. İndeksler.** İlk şemadaki 149 düz önek ile güncel 156 aday tablo bazında eşleştirildi. 148 güncel önekte daha uzun indeksle aynı sorgu ve 100 eklemenin maliyeti ölçüldü. Sekizinde koşul veya benzersizlik ikameyi engelledi. Etkinlik kaydı, birleştirme onayı, bildirim tercihi, bildirim, dönem kotası ve rezervasyonda altı dar indeks kaldırıldı. Bu altı modelde 100 ekleme başına 8.792–10.400 WAL baytı kazanıldı. Asıl tablolarda bildirim alıcısının 14 satırını okumak 4 → 5 sayfa, rezervasyon ve kota aynı sayıda sayfa gerektirdi. [Her tablo için koruma veya kaldırma kararı](physical-invariants.md#ortusen-indeksler)
+
+**34. Makbuz ve geçmiş.** İlk ekleme makbuzu aynı komutta döndürüyor. Tekrar durumunda hesap, organizasyon ve ilk organizasyon kurulumu kendi kalıcı anahtarlarıyla kilitleniyor. 35.131 makbuzda eski satışın anahtarını aramak 1432 → 5 sayfa ve 2,926 → 0,012 ms, durum araması 64 → 4 sayfa ve 0,182 → 0,012 ms oldu. Eşzamanlı aynı anahtarla tek iş oluştu. Süresi dolan anahtar sonucu geri vermedi ve yeni iş başlatmadı. [Tekrar ve süre sonu kabulü](../tests/p06-acceptance.mjs)
+
+19.000 makbuzun yüzde 10’u geniş sonuç taşıyan modelde tek tablo 34.873.344, kalıcı anahtar ve ayrı sonuç tablosu 35.889.152 bayt tuttu. Yüz hafif kaydı okumak iki tasarımda da 103 sayfa gerektirdi. Eski geniş yanıtın okunması 8 → 11 sayfa, 100 yeni yazım 185.404 → 197.843 WAL baytı oldu. Ayrı sonuç modelinde süre bitince anahtar kaldı, saklama emri altındaki yanıt korundu ve arşiv kopyası birebir geri yüklendi. Kalıcı kayıtta PostgreSQL’in TOAST depolaması tercih edildi. Mevcut imha ve saklama hükümleri uygulanıyor.
+
+150.000 olay ve 150.000 hareketle tarih indeksi de denendi. 24 KiB BRIN, fiziksel zaman sırası tam olan olaylarda organizasyonlar arası bir günlük taramayı 3.489 → 66 sayfaya indirdi. Geçmişe yazımlar içeren hareketlerde korelasyon 0,751 ve aynı tarama 3.489 → 3.491 sayfa oldu. Ürün sorgularının organizasyonlu tarih aralığında mevcut B-tree ile iki tabloda da 37 sayfa okundu. Tarihe göre bölümleme denemesinde PostgreSQL tarih içermeyen global birincil anahtarı reddetti. Mevcut tekillik, FK ve organizasyonlu tarih indeksleri korundu.
+
+Satın alma başına üç belge içeren 100 yazımda tek dizi 106.590, sürüm GIN indeksiyle 135.290, başlık ve normalleştirilmiş gereksinim tablosuyla 194.470 WAL baytı üretti.
+
+Ana dalda yaklaşık 35 bin makbuz ve 8.500 önizleme varken organizasyon imha işçisi, başka tablolarda kalmış bir kimliği ararken mevcut işlem süresini aştı. UUID kümesinde bir ila sekiz ayrı başlangıç varsa yeni sorgu önce bu başlangıçları arıyor. Tam UUID eşleşmesi yine zorunlu. Daha dağınık kümelerde eski doğrulama doğrudan çalışıyor. Aynı büyüklükteki bağımsız aday kurulumunda dosya ve tablo imhasını tek makbuzda doğrulayan senaryo 11,67 saniyede tamamlandı ve işçi paketinin 17/17 testi geçti. Büyük harf, metne gömülü UUID, JSON alan adı, aynı başlangıca sahip başka UUID ve dağınık kimlik kümeleri de sınandı. [İmha ve saklama senaryoları](../tests/organization-erasure-acceptance.mjs) · [Tam eşleşme testi](../tests/database.test.mjs)
+
+### Yükseltme ve eşzamanlı yük
+
+334 migration uygulanmış dolu veritabanı 340’a yükseltildi. Önceki sürümden alınan PostgreSQL arşivi ayrı yerel veritabanına açıldı. Seçilen 13 kaynak tablodaki 52.552 satırın içeriği ve 34 birincil, benzersiz veya tablolar arası kısıt doğrulandı. İmzalı içeriğe, koruma altındaki makbuza ve CSV baytlarına ayrı ayrı ulaşıldı. Temiz kurulumla yükseltilmiş kaynağın şema ve yetki özetleri eşleşti.
+
+On organizasyonun her birinde 500 aktif öğrenci ve bir gerçek kullanıcı oturumu vardı. Her işlemde bu on oturum eşzamanlı toplam 60 istek gönderdi. Her iki sürümde yabancı organizasyondan belge ve medya okuması reddedildi.
+
+| İşlem | Önce p95 / p99 (ms) | Sonra p95 / p99 (ms) | Önce / sonra istek/sn |
+|---|---:|---:|---:|
+| Satın alma belgesi | 701 / 703 | 689 / 690 | 14,44 / 14,54 |
+| Özel medya | 698 / 700 | 673 / 675 | 14,78 / 14,91 |
+| İşlem durumu | 694 / 698 | 679 / 679 | 14,63 / 14,78 |
+| Eski satışı tekrar oynatma | 740 / 742 | 740 / 742 | 13,56 / 13,59 |
+
+Temiz kurulumda 48 veritabanı ve 98 iş akışı testi geçti. Veritabanı denetimindeki iki uyarı önceki ana dalla aynı merkez okuma politikası ve ops_run fonksiyonu için geldi.
+
+Sözleşme, yönetişim ve geri yükleme paketinde 490 test geçti. CI araçlarında 149/150 geçti. Linux süreç belleği ölçümünü bekleyen gözlemci aynı ana dal sürümünde macOS üzerinde de başarısız oldu.
+
+[PR #509’un ilk koşusunda](https://github.com/SXQHex/FtkSaaS/actions/runs/46547332989) çekirdek kontrolleri ve 12 API grubunun tamamı geçti. Kalite kontrolü 30 Kasım’da süresi dolan 287 istisnada durdu. Bu kayıtlar kullanıcı onayıyla kaldırıldı. Kalan 301 kayıt özgün içerik ve sırasıyla doğrulandı. Güncellenen PR farkında kalite denetimi sıfır bulgu verdi ve aracın 10 testi geçti. Yeni sürümün aday CI, ana dal ve backend development kabulü bekleniyor. Web uyumluluk işindeki beş tip hatası [XREQ-078](../../../docs/requests.md#xreq-078) kaydında izleniyor. [İlk kalite sonucu](https://github.com/SXQHex/FtkSaaS/actions/runs/46547332989/job/142301564865) · [Web uyumluluk sonucu](https://github.com/SXQHex/FtkSaaS/actions/runs/46547332997/job/142301573398)
+
 <a id="tablo-performansi-yedinci-dilim"></a>
 
 ## Kişi, bakiye, takvim ve rapor okumaları
@@ -52,7 +95,7 @@ Aynı 10 organizasyonda 500’er aktif öğrenci, 120’şer tarihsel kişi kiml
 
 Yerel uçtan uca p95 beş işlemde de bir saniyenin altında kaldı. Doluluk raporunun p95 süresi 765 → 781 ms oldu. Kişi filtresiyle haftalık satış sorgusu iki sonuç satırı, kapasite sorgusu 60 seans döndürdü. Dolu veritabanı 330 migration’dan 334’e yükseltildi. On üç kaynak tablonun satır adetleri ve içerikleri aynı kaldı. On satış eski makbuzla yeniden oynatıldı. Aynı seansa yazan iki işlem tamamlandığında bütün seansların sayaçları rezervasyonlardan yeniden hesaplanan sonuçlarla eşleşti. Şema ve yetki özetleri temiz kurulumla eşleşti.
 
-Temiz kurulumda 46/46 veritabanı ve 169/169 iş akışı testi geçti. Sözleşme, yönetişim ve geri yüklemede 490/490, kalite aracında 10/10 test geçti. macOS üzerinde 150 CI aracı testinden 149’u geçti. Linux süreç belleği gözlemcisi aynı ana dal kaynağında da `PROC_UNAVAILABLE` verdi. Veritabanı denetimi ana daldaki `centers_read_api` ve `ops_run` uyarılarını verdi. Aday CI, ana dal ve backend development kabulü bekleniyor.
+Temiz kurulumda 46/46 veritabanı ve 169/169 iş akışı testi geçti. Sözleşme, yönetişim ve geri yüklemede 490/490, kalite aracında 10/10 test geçti. macOS üzerinde 150 CI aracı testinden 149’u geçti. Linux süreç belleği gözlemcisi aynı ana dal kaynağında da `PROC_UNAVAILABLE` verdi. Veritabanı denetimi ana daldaki `centers_read_api` ve `ops_run` uyarılarını verdi. PR #508, 3f43c90f adayından cd4d8359 ile ana dala birleşti. Aynı kaynağın backend development dağıtımı geçti. Ayrı Cloudflare işinde derleme başarısız oldu. [Aday CI](https://github.com/SXQHex/FtkSaaS/actions/runs/46538180291) · [Ana dal kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46540755821) · [Backend birleşme doğrulaması](https://github.com/SXQHex/FtkSaaS/actions/runs/46540755827) · [Backend development](https://github.com/SXQHex/FtkSaaS/actions/runs/46540851549) · [Cloudflare](https://github.com/SXQHex/FtkSaaS/actions/runs/46540851646)
 
 <a id="tablo-performansi-altinci-dilim"></a>
 
