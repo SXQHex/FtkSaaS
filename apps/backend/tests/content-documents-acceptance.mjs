@@ -17,6 +17,12 @@ test('Catalog consent: exact source language, immutable shared snapshots, purcha
  const a=await api('sale_preview_v1',saleBody),b=await api('sale_preview_v1',saleBody),d=await api('sale_preview_v1',saleBody);
  const ctx=p=>({gate:'sale',subject:{type:'product_versions',id:product},purchase_preview_id:p.id});
  const read=async p=>(await api('document_requirements_get_v1',{context:ctx(p),content_file_id:version},student)).find(x=>x.version_id===version);
+ const pinnedVersions=async(tenant,versions)=>(await db.query(`select preview_id from private.purchase_documents
+  where org_id=$1 and requirements <> '[]'::jsonb
+   and jsonb_path_query_array(requirements,'$[*].version_id') ?| $2::text[] order by preview_id`,[tenant,versions])).rows.map(row=>row.preview_id);
+ assert.deepEqual(await pinnedVersions(org,[id(),version]),[a.id,b.id,d.id].sort());
+ assert.deepEqual(await pinnedVersions(id(),[version]),[]);
+ assert.deepEqual(await pinnedVersions(org,[]),[]);
  const shown=await read(a);assert.equal(shown.rendered_document.language,'en');assert.equal(shown.rendered_document.content.text,translation.content.text);
  const forged={...shown.digital_content,text:'Removed penalty'};
  await deny('VALIDATION_FAILED','document_accept_v1',{context:ctx(a),rendered_document_id:shown.rendered_document.id,displayed_content:forged,displayed_content_hash:createHash('sha256').update(forged.text).digest('hex')});

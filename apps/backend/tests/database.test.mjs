@@ -38,6 +38,46 @@ test('documentation captures the same schema across search paths and detects ind
  }finally{await db.query('rollback');await db.end();}
 });
 
+test('erasure prefix filter agrees with the full UUID search in keys, values and embedded text',async()=>{
+ const db=await connect();
+ const a='11111111-abcd-7000-8000-000000000001',b='11111111-abcd-7000-8000-000000000002';
+ const many=Array.from({length:9},(_,i)=>i.toString().repeat(8)+'-abcd-7000-8000-000000000009');
+ const compare=async(ids,needle,want,groups)=>{
+  const {rows:[row]}=await db.query(`with args as (
+   select lower($2::text) as body,array_to_string($1::uuid[],'|') as pattern,private.erasure_reference_prefixes($1) as prefixes
+  ) select private.erasure_reference_match(body,pattern,prefixes) as matched,body~pattern as original,
+   cardinality(prefixes) as groups from args`,[ids,needle]);
+  assert.deepEqual(row,{matched:want,original:want,groups});
+ };
+ try{
+  await compare([a,b],JSON.stringify({[a.toUpperCase()]:'value'}),true,1);
+  await compare([a,b],'before/'+b+'/after',true,1);
+  await compare([a,b],'11111111-abcd-7000-8000-000000000003',false,1);
+  await compare(many,'text '+many[8].toUpperCase(),true,null);
+  await compare(many,a,false,null);
+  await compare([null,b,b],a,false,1);
+  const denied=await db.query("select has_function_privilege('authenticated','private.erasure_reference_match(text,text,text[])','execute') as allowed");
+  assert.equal(denied.rows[0].allowed,false);
+ }finally{await db.end();}
+});
+
+test('report CSV enforces the exact UTF-8 byte limit for ordered, quoted and empty rows',async()=>{
+ const db=await connect();
+ const columns=['display_name','group_key','count'];
+ const rows=[{display_name:'Şule, "A"',group_key:'=1',count:0},{display_name:null,group_key:'a\nb'}];
+ const expected=Buffer.from('display_name,group_key,count\r\n"Şule, ""A""","\'=1","0"\r\n"","a\nb",""\r\n');
+ const csv=async(items,fields,limit)=>(await db.query('select private.work_report_csv($1,$2,$3) as bytes',
+  [JSON.stringify(items),JSON.stringify(fields),limit])).rows[0].bytes;
+ try{
+  assert.deepEqual(await csv(rows,columns,expected.length),expected);
+  await assert.rejects(csv(rows,columns,expected.length-1),/PLAN_LIMIT_REACHED/);
+  const header=Buffer.from('count\r\n');
+  assert.deepEqual(await csv([],['count'],header.length),header);
+  await assert.rejects(csv([],['count'],header.length-1),/PLAN_LIMIT_REACHED/);
+  await assert.rejects(csv([],['unsupported_column'],100),/VALIDATION_FAILED/);
+ }finally{await db.end();}
+});
+
 test('atomic migration transport applies exact SQL/history together and rolls back late failures',async()=>{
  const db=await connect();
  const history=async()=>(await db.query('select version,name,statements from supabase_migrations.schema_migrations order by version')).rows;
