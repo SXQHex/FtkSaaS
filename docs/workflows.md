@@ -152,6 +152,8 @@ Program/seans değişikliği preview'sinde bu doğrulama noktasında geçerli an
 
 ## WF04
 
+`people_list_v1` ve `person_get_v1` kişi alanındaki okuyuculara yönlenir. Sunucu önce mevcut oturumu, organizasyonu ve merkezi doğrular. Okuyucular güncel ilişkiye göre satır ve iletişim alanı görünürlüğünü belirler. Üye özeti listeye yalnız yetkili sayfa seçildikten sonra eklenir. [Kişi okumalarının SQL kaynağı](../apps/backend/supabase/migrations/20261201090556_route_people_reads.sql).
+
 Öğrenciliği kapatmadan önce `management_state_get_v1` içinde `student_deactivate_v1` ve `include_payment_blocker` seçimi o merkezde kapatılmayı bekleyen ilk ödeme hazırlığını verir. Yetkili kişi hazırlığın mali durumunu `event_payment_get_v1` ile okuyabilir.
 
 Rezervasyonun `self_summary` alanı seans sürümü, durumu, türü ve disiplin kimliğini de taşıyabilir. `room_labels` ve `instructor_labels` yalnız aynı seans üyenin mevcut ders keşfi kurallarıyla görünürse gelir. Geçmiş satırlarda kesinleşmiş kendi yoklaması ve bağlı iptal kaynağı korunur. Yönetici profilinde başka kişinin satırına self özet veya yeni yoklama yetkisi eklenmez.
