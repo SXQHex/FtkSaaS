@@ -58,7 +58,7 @@ Temiz kurulumda 48 veritabanı ve 98 iş akışı testi geçti. Veritabanı dene
 
 Sözleşme, yönetişim ve geri yükleme paketinde 490 test geçti. CI araçlarında 149/150 geçti. Linux süreç belleği ölçümünü bekleyen gözlemci aynı ana dal sürümünde macOS üzerinde de başarısız oldu.
 
-[PR #509’un ilk koşusunda](https://github.com/SXQHex/FtkSaaS/actions/runs/46547332989) çekirdek kontrolleri ve 12 API grubunun tamamı geçti. Kalite kontrolü 30 Kasım’da süresi dolan 287 istisnada durdu. Bu kayıtlar kullanıcı onayıyla kaldırıldı. Kalan 301 kayıt özgün içerik ve sırasıyla doğrulandı. Güncellenen PR farkında kalite denetimi sıfır bulgu verdi ve aracın 10 testi geçti. Yeni sürümün aday CI, ana dal ve backend development kabulü bekleniyor. Web uyumluluk işindeki beş tip hatası [XREQ-078](../../../docs/requests.md#xreq-078) kaydında izleniyor. [İlk kalite sonucu](https://github.com/SXQHex/FtkSaaS/actions/runs/46547332989/job/142301564865) · [Web uyumluluk sonucu](https://github.com/SXQHex/FtkSaaS/actions/runs/46547332997/job/142301573398)
+[PR #509’un ilk koşusunda](https://github.com/SXQHex/FtkSaaS/actions/runs/46547332989) çekirdek kontrolleri ve 12 API grubunun tamamı geçti. Kalite kontrolü 30 Kasım’da süresi dolan 287 istisnada durdu. Bu kayıtlar kullanıcı onayıyla kaldırıldı. Kalan 301 kayıt özgün içerik ve sırasıyla doğrulandı. Güncellenen PR farkında kalite denetimi sıfır bulgu verdi ve aracın 10 testi geçti. [Son adayın tam CI’ı](https://github.com/SXQHex/FtkSaaS/actions/runs/46579690500) geçti. PR `3fd13df81cd446c3e89a0450d96d63b22b7e6226` olarak birleşti. [Main kanıtı](https://github.com/SXQHex/FtkSaaS/actions/runs/46610339931) ve [aynı kaynağın development teslimi](https://github.com/SXQHex/FtkSaaS/actions/runs/46610440866) başarılı. Development kataloğunda 340 migration ve sekizinci dilimin altı migration’ı doğrulandı. Web uyumluluk işindeki beş tip hatası [XREQ-078](../../../docs/requests.md#xreq-078) kaydında izleniyor. [İlk kalite sonucu](https://github.com/SXQHex/FtkSaaS/actions/runs/46547332989/job/142301564865) · [Web uyumluluk sonucu](https://github.com/SXQHex/FtkSaaS/actions/runs/46547332997/job/142301573398)
 
 <a id="tablo-performansi-yedinci-dilim"></a>
 
@@ -348,6 +348,14 @@ Yerel PostgreSQL 17.11 üzerinde aynı 40 kişilik seansta 20 aktif rezervasyon,
 
 <a id="backend-yapisal-refaktor-kaniti"></a>
 ## Backend yapısal refaktör başlangıcı
+
+### Kişi liste ve detay okumalarının ayrılması
+
+[SQL migration’ı](../supabase/migrations/20261201090556_route_people_reads.sql) liste, detay ve üye özetlerini kişi alanındaki iki okuyucuya taşır. Yönlendirici ortak organizasyon kilidi, canlı yetki ve yanıt akışını uygular. Kişi okuyucuları mevcut görünürlük ve projeksiyon işlevlerini kullanır. Native RPC adları, filtre ve sayfa belirteci biçimi korunur. Yönlendirici gövdesi 188.150 karakterden 181.589 karaktere indi.
+
+Yükseltilmiş veritabanında **38/38** eski-yeni sonuç eşleşti. Aynı eski cursor sonraki sayfayı verdi. Merkez veya filtre değişince ret kodu eşleşti. Atanmış eğitmen temas bilgisi olmadan okuyabildi ve rol iptalinden sonra eski oturumla erişemedi. Üye özetinin çağrı anında üretilen `as_of` alanı geçerli zaman olarak ayrıca denetlendi.
+
+15’er sıcak yerel `EXPLAIN (ANALYZE, BUFFERS)` örneğinde liste medyanı 116, detay medyanı 139 paylaşılan tampon erişiminde kaldı. Yürütme süresi medyanı listede 2,299 → 2,237 ms, detayda 1,056 → 1,098 ms oldu. Ölçüm aynı sentetik kayıtlarla iç PostgreSQL çağrısını kapsar. Temiz 341 migration kurulumu ve 340’tan yükseltme aynı SQL tanımlarını ve yetkileri üretti. Kişi ve üyelik native testleri **53/53**, DB ve etkinlik kapsamı testleri **48/48** geçti. Advisor önceki iki uyarıyı tekrar verdi. Sözleşme, yönetişim ve geri yükleme **490/490** geçti. Kalite kontrolünde bulgu çıkmadı. macOS CI araç koşusunda yalnız Linux `/proc` örneği isteyen gözlemci testi durdu. Aynı hata ana dal tabanında da oluştu.
 
 Taban `2c896652ef2e25eeb86b40a323d4aacbf723431c`, [main kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/46009465677) ve [development teslimi](https://github.com/SXQHex/FtkSaaS/actions/runs/46009544625) doğrulandı. [Tiger Data PostgreSQL becerisi](https://github.com/timescale/pg-aiguide/tree/1aef6e452b97fae580d57677a807fd0d601ddc7b/skills/postgres) şema keşfi, tablo tasarımı ve migration incelemesinde, [Supabase becerileri](https://github.com/supabase/agent-skills) grant, RLS ve yerel sorgu ölçümünde kullanıldı.
 
