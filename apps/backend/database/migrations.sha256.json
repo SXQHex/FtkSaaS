@@ -339,5 +339,6 @@
   "20261201001044_retire_covered_lookup_indexes.sql": "b5c72f6a7f71da364e4d9169dc415029eec1da3f75edf94cf37357bd0dffa970",
   "20261201001158_seek_receipts_by_operation_identity.sql": "8a8bfe47c35c6dc7b246c2a5079e822d5654cd0f4e33a729fcac095c068f762a",
   "20261201002612_accelerate_exact_erasure_reference_checks.sql": "cd84ae082b0594ddf850e9d71a8fb9d6aeb923a3d9a9409383c4dc60fab9cc5e",
-  "20261201090556_route_people_reads.sql": "e9b8a5d3369c536131afd5f813e01b0f967c9814838c8b1bec9540385c225e88"
+  "20261201090556_route_people_reads.sql": "e9b8a5d3369c536131afd5f813e01b0f967c9814838c8b1bec9540385c225e88",
+  "20261201100521_route_role_directory_read.sql": "3514e25537a911db637a41f483575320a8d897ff555d77f9bdcce8ecb7d40c77"
 }
