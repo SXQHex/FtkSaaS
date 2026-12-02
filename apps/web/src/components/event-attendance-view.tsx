@@ -70,6 +70,8 @@ export function EventAttendanceView({
   const localDate = (actual || planned).slice(0, 10);
   const canStart = allowed("record_start");
   const canChangeStart = allowed("correct_start");
+  const canMark =
+    !locked && !closed && Boolean(actualClock) && (state === "published" || state === "occurred");
   const disableTime = locked || !startsTodayOrEarlier || !(canStart || canChangeStart);
   const status = rows?.reduce(
     (counts, row) => {
@@ -273,7 +275,7 @@ export function EventAttendanceView({
                       <ToggleGroupItem
                         key={result}
                         id={result}
-                        isDisabled={locked || closed || !actualClock || state !== "published"}
+                        isDisabled={!canMark}
                         className={
                           result === "attended"
                             ? "h-[1.625rem] rounded-sm px-2.5 text-[0.8125rem] data-selected:text-(--success)"

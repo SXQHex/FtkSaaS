@@ -270,6 +270,7 @@ export function EventDetailContent({
       ];
   function renderDetail(event: EventView) {
     const rows = event.registrations;
+    const attendanceClosed = event.attendance_state === "closed";
     const count =
       event.active_registration_count ??
       rows?.filter((row) => row.state === "active").length ??
@@ -420,7 +421,10 @@ export function EventDetailContent({
               previousReason={event.actual_start_history?.[0]?.reason ?? ""}
               rows={
                 rows
-                  ?.filter((row) => row.state === "active")
+                  ?.filter(
+                    (row) =>
+                      row.state === "active" || (attendanceClosed && row.state === "completed"),
+                  )
                   .map((row) => ({
                     id: row.id,
                     name: row.display_name,
@@ -430,7 +434,7 @@ export function EventDetailContent({
               }
               state={event.state}
               practice={practice}
-              closed={event.attendance_state === "closed"}
+              closed={attendanceClosed}
               startsTodayOrEarlier={times.startsTodayOrEarlier}
               dayLabel={times.dayMonth}
               onMark={(id, result) =>

@@ -180,7 +180,15 @@ test("event detail shows native unknown payment and requires reviewed actual sta
   await expect(start.getByText(saved, { exact: true })).toBeVisible();
   await activate(start.getByRole("button", { name: "Vazgeç", exact: true }));
   expect(state.event.actual_started_at).toBe("2026-11-15T15:05:00Z");
-  await activate(page.getByRole("radio", { name: "Geldi", exact: true }));
+  await activate(page.getByRole("button", { name: "Etkinliği tamamla", exact: true }));
+  const complete = await accept(page, "Etkinliği tamamla");
+  await expect(complete.getByText(saved, { exact: true })).toBeVisible();
+  await activate(complete.getByRole("button", { name: "Vazgeç", exact: true }));
+  expect(state.event.state).toBe("occurred");
+  expect(state.event.attendance_state).toBe("open");
+  const attended = page.getByRole("radio", { name: "Geldi", exact: true });
+  await expect(attended).toBeEnabled();
+  await activate(attended);
   const mark = await accept(page, "Örnek kişi için yoklama");
   await expect(mark.getByText(saved, { exact: true })).toBeVisible();
   await activate(mark.getByRole("button", { name: "Vazgeç", exact: true }));
@@ -298,6 +306,16 @@ test("package practice uses the selected right for eligibility and closes withou
     attendance_result: "attended",
     state: "completed",
   });
+  const attendance = page.getByRole("tabpanel", { name: "Yoklama", exact: true });
+  await expect(attendance.getByText("Yoklama kapandı.", { exact: true })).toBeVisible();
+  await expect(
+    attendance.getByText("Geldi 1, gelmedi 0, işaretlenmemiş 0", { exact: true }),
+  ).toBeVisible();
+  await expect(attendance.getByText("Örnek Eğitmen", { exact: true })).toBeVisible();
+  const attended = attendance.getByRole("radio", { name: "Geldi", exact: true });
+  await expect(attended).toBeChecked();
+  await expect(attended).toBeDisabled();
+  await expect(attendance.getByRole("radio", { name: "Gelmedi", exact: true })).toBeDisabled();
   expect(state.writes.map(({ op }) => op)).toEqual([
     "event_register_v1",
     "event_actual_start_record_v1",
