@@ -1186,6 +1186,7 @@ export default interface Resources {
     },
     "events": {
       "add": "Etkinlik ekle",
+      "cancelledRow": "İptal edildi",
       "catalogError": "Bazı seçim kaynakları okunamadı. Yalnız izinli ve okunabilen seçenekler kullanılabilir.",
       "columns": {
         "date": "Tarih",
@@ -1206,7 +1207,6 @@ export default interface Resources {
         "writing": "İşlem kaydediliyor…"
       },
       "description": "Atölyeler ve paketli Pratik geceleri. Etkinlik kontenjanı ders kontenjanından ayrıdır.",
-      "directoryLimit": "Özetler seçili dönem ve arama kapsamında, durum filtresinden bağımsızdır. Bekleyen ödeme yalnız yayındaki etkinlik kayıtlarının bağlı kalan borcudur; kesinleşmemiş ödeme hazırlıkları dahil değildir.",
       "editor": {
         "address": "Adres",
         "after": "Sınırdan sonra",
@@ -1265,6 +1265,7 @@ export default interface Resources {
       "existingPerson": "Mevcut görevli",
       "existingProduct": "Mevcut ürün sürümü",
       "existingRoom": "Mevcut salon",
+      "externalVenue": "Dış mekan",
       "filters": {
         "all": "Tümü",
         "cancelled": "İptal",
@@ -1272,7 +1273,9 @@ export default interface Resources {
         "occurred": "Tamamlandı",
         "published": "Yayında"
       },
+      "freePractice": "Ücretsiz",
       "invalid": "Alanları ve açık işlem onayını kontrol et. Tarih aralığı, kontenjan, alt birim tutarları ve iptal/iade seçimleri geçerli olmalı.",
+      "listCount": "{{count}} etkinlik" | "{{count}} etkinlik",
       "metricHints": {
         "draft": "Henüz yayınlanmadı",
         "published": "Kayıt alıyor",
@@ -1285,13 +1288,12 @@ export default interface Resources {
         "registrations": "Kayıtlı üye",
         "unpaid": "Bekleyen ödeme"
       },
-      "month": "Dönem",
       "moreProducts": "Daha fazla ürün göster",
       "noPendingPayments": "Bekleyen borç yok",
       "notEditable": "Bu etkinliğin durumu veya kapanmış yoklaması taslak düzenlemeye izin vermiyor.",
       "paymentSummaryIncomplete": "Ödeme kaynağı eksik",
       "pendingCount": "{{count}} kayıt" | "{{count}} kayıt" | "{{count}} kayıt",
-      "practiceHint": "Paketli Pratik ücretsizdir; yalnızca izinli ürünü olan üye kayıt olur ve ders hakkı değişmez.",
+      "practiceHint": "Paketli Pratik ücretsizdir, yalnızca izinli ürünü olan üye kayıt olur ve ders hakkı değişmez.",
       "refunds": {
         "credit_ratio": "Kullanılmayan hak oranı",
         "none": "İade yok",

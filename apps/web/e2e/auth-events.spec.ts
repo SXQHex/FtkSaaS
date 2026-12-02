@@ -3,20 +3,44 @@ import { test, expect } from "./test.js";
 import { mockEvents, openEvent, product, reviewEvent } from "./events-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 const saved = "İşlem kaydedildi; güncel kayıt okundu.";
-test("event list uses native period, enabled filters and real directory summaries", async ({
-  page,
-}) => {
+test("event list reads all dates and sends native search and status filters", async ({ page }) => {
   const state = await mockEvents(page);
   await expect(page.getByRole("row", { name: /Tango atölyesi/ })).toBeVisible();
+  const table = page.getByRole("grid", { name: "Etkinlikler" });
+  await expect(table.getByRole("columnheader")).toHaveText([
+    "Etkinlik",
+    "Tarih",
+    "Mekân",
+    "Kayıt",
+    "Ücret",
+    "Durum",
+  ]);
+  await expect(table.getByRole("row", { name: /Tango atölyesi/ }).locator("td")).toHaveCount(6);
   await expect(page.getByRole("searchbox", { name: "Etkinlik ara", exact: true })).toBeEnabled();
   await expect(page.getByRole("radio", { name: "Yayında", exact: true })).toBeEnabled();
   expect(state.reads[0]).toMatchObject({
     include_summary: true,
     status: "all",
-    interval: { starts_at: "2026-10-31T21:00:00Z", ends_at: "2026-11-30T21:00:00Z" },
+    interval: { starts_at: "0001-01-01T00:00:00Z", ends_at: "9999-12-31T23:59:59.999999Z" },
   });
-  await page.getByLabel("Dönem", { exact: true }).fill("2026-12");
+  await expect(page.getByRole("button", { name: "Listeyi yeniden oku", exact: true })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole("button", { name: "Sonraki", exact: true })).toHaveCount(0);
+  await expect(page.getByText("1 etkinlik", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Dönem", { exact: true })).toHaveCount(0);
+  await activate(page.getByRole("radio", { name: "Yayında", exact: true }));
+  await expect.poll(() => state.reads.at(-1)).toMatchObject({ status: "published" });
+  await page.getByRole("searchbox", { name: "Etkinlik ara", exact: true }).fill("bulunmayan");
+  await expect
+    .poll(() => state.reads.at(-1))
+    .toMatchObject({
+      query: "bulunmayan",
+      status: "published",
+      interval: { starts_at: "0001-01-01T00:00:00Z", ends_at: "9999-12-31T23:59:59.999999Z" },
+    });
   await expect(page.getByText("Bu kapsamda görünür etkinlik yok.", { exact: true })).toBeVisible();
+  await expect(page.getByText("0 etkinlik", { exact: true })).toBeVisible();
   expect(state.writes).toHaveLength(0);
 });
 test("event edit requires review and confirms the exact draft without publishing or registering", async ({
@@ -216,6 +240,12 @@ test("event directory uses server filters and independent summaries while resett
   await activate(page.getByRole("button", { name: "Sonraki", exact: true }));
   await expect(page.getByRole("row", { name: /Tango 20 Atölye/ })).toBeVisible();
   expect(state.reads.at(-1)!.page).toMatchObject({ cursor: "directory-next" });
+  await expect(page.getByRole("button", { name: "Sonraki", exact: true })).toHaveCount(0);
+  await activate(page.getByRole("button", { name: "Önceki", exact: true }));
+  await expect(page.getByRole("row", { name: /Tango 0 Atölye/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Önceki", exact: true })).toHaveCount(0);
+  await activate(page.getByRole("button", { name: "Sonraki", exact: true }));
+  await expect(page.getByRole("row", { name: /Tango 20 Atölye/ })).toBeVisible();
   await expect(metric("Yayında")).toHaveText("11");
   await activate(page.getByRole("radio", { name: "Yayında", exact: true }));
   await expect.poll(() => state.reads.at(-1)!.status).toBe("published");
@@ -224,6 +254,9 @@ test("event directory uses server filters and independent summaries while resett
   await page.getByRole("searchbox", { name: "Etkinlik ara", exact: true }).fill(" Tango 20 ");
   await expect.poll(() => state.reads.at(-1)!.query).toBe("Tango 20");
   await expect(page.getByRole("row", { name: /Tango 20 Atölye/ })).toBeVisible();
+  await expect(page.getByText("1 etkinlik", { exact: true })).toBeVisible();
+  await expect(metric("Yayında")).toHaveText("11");
+  await expect(metric("Taslak")).toHaveText("10");
   expect(state.reads.at(-1)!.page).not.toHaveProperty("cursor");
   await page.getByRole("searchbox", { name: "Etkinlik ara", exact: true }).fill("   ");
   await expect(page.getByRole("row", { name: /Tango 0 Atölye/ })).toBeVisible();

@@ -21,13 +21,13 @@ const buttonVariants = cva(
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
         outline: `border-input ${outlineButton} dark:bg-transparent dark:hover:bg-input/30`,
         "outline-surface": `border-input ${outlineButton}`,
-        "outline-subtle": `border-[color:var(--button-outline-border,var(--input))] ${outlineButton}`,
+        "outline-subtle": `border-[color:var(--control-outline-border,var(--input))] ${outlineButton}`,
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         destructive: `border-[color-mix(in_oklab,var(--destructive)_40%,var(--input))] ${destructiveButton}`,
-        "destructive-outline-subtle": `border-[color-mix(in_oklab,var(--destructive)_40%,var(--button-outline-border,var(--input)))] ${destructiveButton}`,
+        "destructive-outline-subtle": `border-[color-mix(in_oklab,var(--destructive)_40%,var(--control-outline-border,var(--input)))] ${destructiveButton}`,
         link: "text-primary underline-offset-4 hover:underline",
         "muted-link": "font-normal text-muted-foreground underline-offset-4 hover:underline",
       },
