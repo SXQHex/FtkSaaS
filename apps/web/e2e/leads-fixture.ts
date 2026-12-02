@@ -1,6 +1,11 @@
 import { activate } from "./device-input.js";
 import { expect, type Page } from "@playwright/test";
-import type { LeadView, PersonView, CrmPipelineConfiguration } from "@ftksaas/api-contracts";
+import type {
+  LeadView,
+  PersonView,
+  CrmPipelineConfiguration,
+  CrmLeadSummary,
+} from "@ftksaas/api-contracts";
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 const id = (n: number) => `019a7b00-0000-7000-8000-${String(n).padStart(12, "0")}`;
@@ -15,6 +20,7 @@ export async function mockLeads(
     personDenied?: boolean;
     unboundManager?: boolean;
     starter?: boolean;
+    summary?: Partial<CrmLeadSummary>;
   } = {},
 ) {
   const studio = await mockStudio(page);
@@ -180,6 +186,7 @@ export async function mockLeads(
           followups_today: 0,
           overdue_followups: 0,
           converted_last_30_days: visible.filter((row) => row.state === "converted").length,
+          ...options.summary,
         },
       });
     }

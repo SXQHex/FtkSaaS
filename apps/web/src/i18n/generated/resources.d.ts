@@ -2083,6 +2083,7 @@ export default interface Resources {
         "completed": "Tamamlanan",
         "open": "Açık"
       },
+      "applicationInterest": "İlgi",
       "applicationReadFailed": "Başvuru okunamadı.",
       "applicationReview": "Başvuruyu değerlendir",
       "applicationStates": {
@@ -2090,9 +2091,10 @@ export default interface Resources {
         "pending": "Bekliyor",
         "reviewed": "Değerlendirildi"
       },
+      "applicationsDrawingNote": "Başvurular herkese açık ders sayfasından gelir. Telefon eşleşmesi yalnızca öneridir, kişi bilgileri otomatik birleşmez. Aynı kişinin başvuruları ayrı geçmiş olarak durur.",
       "applicationsHint": "Telefon eşleşmesi yalnızca öneridir. Hesap bağı, öğrencilik ve rezervasyon otomatik oluşmaz.",
       "assignmentPreserved": "Mevcut sorumlu korunur",
-      "boardHint": "Kartı tutamacından sürükle veya aşama listesinden seç. Değişikliği kaydetmeden önce incele.",
+      "boardHint": "Kartı sürükle ya da Alt + ok tuşlarıyla aşama değiştir.",
       "boardRegion": "Aday panosu",
       "candidate": "Aday",
       "choose": "Seç",
@@ -2111,6 +2113,7 @@ export default interface Resources {
       "consent": "İzin",
       "consentCount": "Kayıtlı izin kanıtı: {{value}}",
       "continueLead": "Aday kaydına devam et",
+      "conversion": "%{{value}} dönüşüm",
       "convertHint": "Aynı kişi öğrenciliğe geçirilir. İkinci kişi, satış, ödeme veya otomatik davet oluşturulmaz. Davet gerekiyorsa ayrıca gönderilir.",
       "createPersonContinue": "Kişiyi oluştur ve devam et",
       "description": "Üye olmadan önce stüdyoyla ilgilenen kişiler. Deneme dersinden üyeliğe kadar takip et.",
@@ -2121,6 +2124,7 @@ export default interface Resources {
       "dragOver": "{{name}}, hedef: {{stage}}.",
       "dragStart": "{{name}} tutuldu. Ok tuşlarıyla hedef aşamayı seç.",
       "empty": "Bu kapsamda aday bulunamadı.",
+      "emptyStage": "Bu aşamada aday yok.",
       "existingPerson": "Mevcut kişi",
       "filtersMissing": "Merkez toplamları ve aşama/sorumlu filtreleri şu anda kullanılamıyor. Pano sayıları yalnız bu sayfadaki adayları gösterir.",
       "followupKind": "Takip kaynağı",
@@ -2135,6 +2139,7 @@ export default interface Resources {
       "followupsMissing": "Tüm takiplerin listesi şu anda kullanılamıyor. Seçili adayın panelinden takip ve notlarını yönetebilirsin.",
       "history": "Geçmiş",
       "interest": "İlgilendiği ders",
+      "listOpenHint": "Satıra tıklayarak adayı aç.",
       "loading": "CRM kayıtları yükleniyor…",
       "lossReason": "Kayıp nedeni",
       "lossReasons": {
@@ -2145,6 +2150,7 @@ export default interface Resources {
         "unreachable": "Ulaşılamadı"
       },
       "lossRequired": "Kayıp nedenini seç.",
+      "matchSuggestion": "Eşleşme önerisi",
       "matches": "Telefon eşleşmesi önerileri",
       "matchesTruncated": "Öneri listesi sınırlı. Gerekirse kişi aramasını kullan; eşleşme kimlik kanıtı değildir.",
       "modes": {
@@ -2161,6 +2167,7 @@ export default interface Resources {
       "noApplications": "Gösterilecek başvuru yok.",
       "noCatalog": "Aşama kataloğu henüz okunmadı.",
       "noConsent": "Kayıtlı iletişim izni yok",
+      "noFollowupPlan": "Takip planı yok",
       "noMatches": "Eşleşme önerisi bulunmuyor; bu, kişinin hiç kaydı olmadığı anlamına gelmez.",
       "noNext": "Sonraki adım yok",
       "noSession": "Seans seçilmedi",
@@ -2170,9 +2177,12 @@ export default interface Resources {
       "notAllowed": "Bu işlemi yapma yetkisi bulunamadı.",
       "note": "Not",
       "offset": "Saatin UTC ofseti",
+      "openApplications": "{{value}} açık başvuru",
+      "openFollowups": "{{value}} açık takip",
       "outcome": "Sonuç",
+      "overdueDate": "Gecikti, {{date}}",
       "owner": "Sorumlu",
-      "pageHint": "Bu sayfada {{loaded}} aday. Pano sayıları yalnız yüklenen sayfaya aittir.",
+      "pageHint": "{{loaded}} aday gösteriliyor",
       "pendingTabCount": "Bekleyen iş sayısı {{value}}",
       "peopleReadFailed": "Kişiler okunamadı.",
       "person": "Kişi",
@@ -2206,6 +2216,12 @@ export default interface Resources {
         "open": "Açık aday",
         "today": "Bugün yapılacak"
       },
+      "statsHints": {
+        "converted": "Dönüşüm",
+        "late": "Sonraki adım tarihi geçti",
+        "open": "Takip ediliyor",
+        "today": "Arama ya da deneme dersi"
+      },
       "submitted": "Gönderim",
       "suggestions": "Öneri",
       "tabs": {
@@ -2219,6 +2235,7 @@ export default interface Resources {
       "timeGap": "Seçtiğin yerel saat bu saat diliminde bulunmuyor.",
       "timezoneHint": "Tarih ve saat seçili merkezin saat diliminde değerlendirilir.",
       "title": "Adaylar",
+      "todayDate": "Bugün, {{date}}",
       "trialChecks": "Teklif uygunluğu kayıt garantisi değildir. Seans, kontenjan, yetki, hak ve politika koşulları kayıt onayında yeniden denetlenir.",
       "trialDates": "Oluşturuldu: {{created}} · Son geçerlilik: {{expires}}",
       "trialDay": "Ders günü",

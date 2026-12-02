@@ -41,6 +41,10 @@ it("uses the permitted lead detail projection and filter summary without scannin
           },
         ],
         next_cursor: "page-two",
+        pipeline_summary: {
+          stages: [{ stage_key: "new", count: 28 }],
+          trials: { offered: 8, registered: 5, attended: 3 },
+        },
         summary: {
           total: 40,
           open_leads: 30,
@@ -55,12 +59,17 @@ it("uses the permitted lead detail projection and filter summary without scannin
   expect(result.items).toHaveLength(1);
   expect(result.items[0].display_name).toBe("Örnek aday");
   expect(result.summary?.total).toBe(40);
+  expect(result.pipeline_summary).toEqual({
+    stages: [{ stage_key: "new", count: 28 }],
+    trials: { offered: 8, registered: 5, attended: 3 },
+  });
   expect(result.next_cursor).toBe("page-two");
   expect(call).toHaveBeenCalledTimes(1);
   expect(call.mock.calls[0][1]).toMatchObject({
     query: "Tango",
     include_details: true,
     include_summary: true,
+    include_pipeline_summary: true,
     page: { limit: 20, cursor: "page-one" },
     org_id: scope.orgId,
     center_id: scope.centerId,

@@ -1,21 +1,24 @@
+import { z } from "zod";
+
 export type LeadMode = "edit" | "stage" | "activity" | "offer" | "confirm" | "convert";
-export interface LeadDraft {
-  source: string;
-  interest: string;
-  assignedTo: string;
-  stageKey: string;
-  tagKeys: string[];
-  lossReason: string;
-  kind: "contact" | "followup" | "outcome";
-  note: string;
-  due: string;
-  dueOffset: string;
-  outcome: string;
-  productVersionId: string;
-  sessionId: string;
-  offerId: string;
-  reviewed: boolean;
-}
+export const leadDraftSchema = z.object({
+  source: z.string(),
+  interest: z.string(),
+  assignedTo: z.string(),
+  stageKey: z.string(),
+  tagKeys: z.array(z.string()),
+  lossReason: z.string(),
+  kind: z.enum(["contact", "followup", "outcome"]),
+  note: z.string(),
+  due: z.string(),
+  dueOffset: z.string(),
+  outcome: z.string(),
+  productVersionId: z.string(),
+  sessionId: z.string(),
+  offerId: z.string(),
+  reviewed: z.boolean(),
+});
+export type LeadDraft = z.infer<typeof leadDraftSchema>;
 export const emptyLeadDraft: LeadDraft = {
   source: "manual",
   interest: "",

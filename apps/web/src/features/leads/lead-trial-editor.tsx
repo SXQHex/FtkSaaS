@@ -9,7 +9,7 @@ import { formatMinorAmount } from "../../lib/money";
 import type { LeadDetail } from "./leads-read";
 import { leadDraft } from "./leads-command";
 import type { LeadDraft } from "./lead-draft";
-import { LeadSheet } from "./lead-sheet";
+import { LeadSheet } from "@/components/lead-sheet";
 import { TrialSessionFields, TrialProductTerms, TrialHistory } from "./lead-trial-view";
 import {
   readTrialProducts,

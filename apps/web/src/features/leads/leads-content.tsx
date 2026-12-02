@@ -11,7 +11,7 @@ import { BackendError } from "../../lib/backend";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
 
 import { readOverviewWork } from "../overview/overview-work";
-import { LeadsView, type LeadTab } from "./leads-view";
+import { LeadsView, type LeadTab } from "@/components/leads-view";
 import { LeadEditor, type LeadTarget } from "./lead-editor";
 import { ApplicationEditor } from "./application-editor";
 import { PersonFollowupDialog } from "./person-followup-dialog";
@@ -20,7 +20,7 @@ import {
   type LeadFollowupKind,
   LeadActivitiesView,
   LeadApplicationsView,
-} from "./lead-lists";
+} from "@/components/lead-lists";
 import {
   readLeadsPage,
   readApplicationsPage,
@@ -215,6 +215,22 @@ export function LeadsContent({
       timeStyle: "short",
       timeZone: timezone,
     }).format(new Date(instant));
+  const leadDay =
+    timezone && data
+      ? new Intl.DateTimeFormat("sv-SE", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          timeZone: timezone,
+        })
+      : undefined;
+  const currentDay = leadDay && data ? leadDay.format(new Date(data.as_of)) : undefined;
+  const dueDay = new Intl.DateTimeFormat("tr-TR", {
+    day: "numeric",
+    month: "short",
+    timeZone: timezone,
+  });
+  const dueWeekday = new Intl.DateTimeFormat("tr-TR", { weekday: "short", timeZone: timezone });
   const sourceName = (source: string) =>
     source === "manual"
       ? t(($) => $.leads.sources.manual)
@@ -299,19 +315,34 @@ export function LeadsContent({
     setAppCursors([undefined]);
     setAppIndex(0);
   }
-  const rows = (data?.items ?? []).map((row) => ({
-    id: row.id,
-    name: row.display_name ?? t(($) => $.leads.unknownPerson),
-    source: sourceName(row.source),
-    interest: row.interest,
-    stageKey: row.pipeline?.stage.key ?? null,
-    stageName: row.pipeline?.stage.name ?? null,
-    assignedName: row.assigned_to ? (row.assigned_name ?? t(($) => $.leads.unknownPerson)) : null,
-    nextAction: row.due_followup ? t(($) => $.leads.activityKinds.followup) : null,
-    due: row.due_followup ? date(row.due_followup) : null,
-    tags: row.pipeline?.tags.map((tag) => tag.name) ?? [],
-    movable: row.state === "open",
-  }));
+  const rows = (data?.items ?? []).map((row) => {
+    const dueAt = row.due_followup ? new Date(row.due_followup) : null;
+    const day = dueAt && leadDay && row.state === "open" ? leadDay.format(dueAt) : null;
+    const overdue = Boolean(day && currentDay && day < currentDay);
+    const shortDate = dueAt ? `${dueWeekday.format(dueAt)} ${dueDay.format(dueAt)}` : null;
+    const due =
+      shortDate && overdue
+        ? t(($) => $.leads.overdueDate, { date: shortDate })
+        : shortDate && day && day === currentDay
+          ? t(($) => $.leads.todayDate, { date: shortDate })
+          : shortDate;
+    return {
+      id: row.id,
+      name: row.display_name ?? t(($) => $.leads.unknownPerson),
+      source: sourceName(row.source),
+      interest: row.interest,
+      stageKey: row.pipeline?.stage.key ?? null,
+      stageName: row.pipeline?.stage.name ?? null,
+      stageKind: row.pipeline?.stage.kind ?? null,
+      lossReason: row.pipeline?.loss_reason ?? null,
+      assignedName: row.assigned_to ? (row.assigned_name ?? t(($) => $.leads.unknownPerson)) : null,
+      nextAction: row.due_followup ? t(($) => $.leads.activityKinds.followup) : null,
+      due,
+      overdue,
+      tags: row.pipeline?.tags.map((tag) => tag.name) ?? [],
+      movable: row.state === "open",
+    };
+  });
   function select(id: string, mode?: "stage", stage?: string) {
     if (locked || leads.isError) return;
     const row = data?.items.find((row) => row.id === id);
@@ -330,12 +361,7 @@ export function LeadsContent({
         rows={rows}
         stages={data?.pipeline_catalog?.stages ?? []}
         pipelineSummary={data?.pipeline_summary}
-        summary={{
-          open: data?.summary ? String(data.summary.open_leads) : null,
-          today: data?.summary ? String(data.summary.followups_today) : null,
-          late: data?.summary ? String(data.summary.overdue_followups) : null,
-          converted: data?.summary ? String(data.summary.converted_last_30_days) : null,
-        }}
+        summary={data?.summary}
         tab={activeTab}
         pendingCounts={{
           tasks: work?.crm_followup,
@@ -363,17 +389,13 @@ export function LeadsContent({
               }
         }
         stageFilter={stageFilter}
-        onStageFilter={
-          tab === "board" || tab === "list"
-            ? (value) => {
-                if (!locked) {
-                  setStageFilter(value);
-                  setCursors([undefined]);
-                  setIndex(0);
-                }
-              }
-            : undefined
-        }
+        onStageFilter={(value) => {
+          if (!locked) {
+            setStageFilter(value);
+            setCursors([undefined]);
+            setIndex(0);
+          }
+        }}
         filtersAvailable={!!data?.pipeline_catalog}
         ownerActions={
           assignees.isError ? (
@@ -418,41 +440,39 @@ export function LeadsContent({
           </>
         }
         pagination={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              isDisabled={locked || leads.isFetching || index === 0}
-              onPress={() => setIndex((value) => value - 1)}
-            >
-              {t(($) => $.people.previous)}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              isDisabled={locked || leads.isFetching || leads.isError || !data?.next_cursor}
-              onPress={() => {
-                const next = data?.next_cursor;
-                if (next && data) {
-                  setCursors([
-                    ...cursors.slice(0, index + 1),
-                    { token: next, pipeline: data.pipelineAvailable },
-                  ]);
-                  setIndex(index + 1);
-                }
-              }}
-            >
-              {t(($) => $.people.next)}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              isDisabled={locked || leads.isFetching}
-              onPress={() => void leads.refetch()}
-            >
-              {t(($) => $.people.refresh)}
-            </Button>
-          </div>
+          index > 0 || data?.next_cursor ? (
+            <div className="flex flex-wrap gap-2">
+              {index > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  isDisabled={locked || leads.isFetching}
+                  onPress={() => setIndex((value) => value - 1)}
+                >
+                  {t(($) => $.people.previous)}
+                </Button>
+              )}
+              {data?.next_cursor && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  isDisabled={locked || leads.isFetching || leads.isError}
+                  onPress={() => {
+                    const next = data?.next_cursor;
+                    if (next && data) {
+                      setCursors([
+                        ...cursors.slice(0, index + 1),
+                        { token: next, pipeline: data.pipelineAvailable },
+                      ]);
+                      setIndex(index + 1);
+                    }
+                  }}
+                >
+                  {t(($) => $.people.next)}
+                </Button>
+              )}
+            </div>
+          ) : undefined
         }
         tasks={
           <div className="flex flex-col gap-3">
@@ -475,12 +495,24 @@ export function LeadsContent({
             )}
             {tasks.isError || !current ? (
               <Alert variant="destructive" role="alert">
-                <AlertDescription>{t(($) => $.leads.readFailed)}</AlertDescription>
+                <AlertDescription>
+                  {t(($) => $.leads.readFailed)}
+                  {current && (
+                    <Button
+                      variant="outline"
+                      isDisabled={locked}
+                      onPress={() => void tasks.refetch()}
+                    >
+                      {t(($) => $.people.refresh)}
+                    </Button>
+                  )}
+                </AlertDescription>
               </Alert>
             ) : tasks.data ? (
               <LeadActivitiesView
                 outcomeLabel={t(($) => $.leads.completedAt)}
                 showOutcome={followupKind === "manual"}
+                showHint={false}
                 disabled={locked || tasks.isFetching}
                 rows={
                   followupKind === "manual"
@@ -550,63 +582,73 @@ export function LeadsContent({
             ) : (
               <p>{t(($) => $.leads.loading)}</p>
             )}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                isDisabled={locked || tasks.isFetching || followupIndex === 0}
-                onPress={() => setFollowupIndex((value) => value - 1)}
-              >
-                {t(($) => $.people.previous)}
-              </Button>
-              <Button
-                variant="outline"
-                isDisabled={locked || tasks.isFetching || tasks.isError || !tasks.data?.next_cursor}
-                onPress={() => {
-                  const next = tasks.data?.next_cursor;
-                  if (next) {
-                    setFollowupCursors([...followupCursors.slice(0, followupIndex + 1), next]);
-                    setFollowupIndex(followupIndex + 1);
-                  }
-                }}
-              >
-                {t(($) => $.people.next)}
-              </Button>
-              <Button
-                variant="outline"
-                isDisabled={locked || tasks.isFetching}
-                onPress={() => void tasks.refetch()}
-              >
-                {t(($) => $.people.refresh)}
-              </Button>
-            </div>
+            {(followupIndex > 0 || tasks.data?.next_cursor) && (
+              <div className="flex flex-wrap gap-2">
+                {followupIndex > 0 && (
+                  <Button
+                    variant="outline"
+                    isDisabled={locked || tasks.isFetching}
+                    onPress={() => setFollowupIndex((value) => value - 1)}
+                  >
+                    {t(($) => $.people.previous)}
+                  </Button>
+                )}
+                {tasks.data?.next_cursor && (
+                  <Button
+                    variant="outline"
+                    isDisabled={locked || tasks.isFetching || tasks.isError}
+                    onPress={() => {
+                      const next = tasks.data?.next_cursor;
+                      if (next) {
+                        setFollowupCursors([...followupCursors.slice(0, followupIndex + 1), next]);
+                        setFollowupIndex(followupIndex + 1);
+                      }
+                    }}
+                  >
+                    {t(($) => $.people.next)}
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
         }
         applications={
           <div className="flex flex-col gap-3">
-            <ToggleGroup
-              aria-label={t(($) => $.leads.applicationFilterLabel)}
-              selectionMode="single"
-              disallowEmptySelection
-              selectedKeys={new Set([appFilter])}
-              isDisabled={locked}
-              onSelectionChange={(keys) => {
-                const filter = [...keys][0];
-                if (filter === "open" || filter === "completed") {
-                  setAppFilter(filter);
-                  setAppCursors([undefined]);
-                  setAppIndex(0);
-                }
-              }}
-              variant="outline"
-              className="flex-wrap"
-            >
-              <ToggleGroupItem id="open">
-                {t(($) => $.leads.applicationFilters.open)}
-              </ToggleGroupItem>
-              <ToggleGroupItem id="completed">
-                {t(($) => $.leads.applicationFilters.completed)}
-              </ToggleGroupItem>
-            </ToggleGroup>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-3">
+              <p className="text-[0.8125rem] tabular-nums text-muted-foreground">
+                {appFilter === "open" && work
+                  ? t(($) => $.leads.openApplications, {
+                      value: work.application_review.toLocaleString("tr-TR"),
+                    })
+                  : t(($) => $.leads.applicationFilters[appFilter])}
+              </p>
+              <ToggleGroup
+                aria-label={t(($) => $.leads.applicationFilterLabel)}
+                selectionMode="single"
+                disallowEmptySelection
+                selectedKeys={new Set([appFilter])}
+                isDisabled={locked}
+                onSelectionChange={(keys) => {
+                  const filter = [...keys][0];
+                  if (filter === "open" || filter === "completed") {
+                    setAppFilter(filter);
+                    setAppCursors([undefined]);
+                    setAppIndex(0);
+                  }
+                }}
+                variant="segmented"
+                size="segmented"
+                spacing={0.5}
+                className="ml-auto"
+              >
+                <ToggleGroupItem id="open">
+                  {t(($) => $.leads.applicationFilters.open)}
+                </ToggleGroupItem>
+                <ToggleGroupItem id="completed">
+                  {t(($) => $.leads.applicationFilters.completed)}
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </div>
             {applications.isPending ? (
               <p role="status">{t(($) => $.leads.loading)}</p>
             ) : applications.isError ? (
@@ -629,22 +671,12 @@ export function LeadsContent({
                   return {
                     id: row.id,
                     name: intake?.display_name ?? row.values.contact ?? t(($) => $.leads.applicant),
+                    contact: intake?.email || intake?.phone || null,
                     interest: intake?.interest ?? "—",
                     submitted: row.values.received_at ? date(row.values.received_at) : "—",
-                    consent: !intake
-                      ? "—"
-                      : intake.consents.length
-                        ? t(($) => $.leads.consentCount, { value: intake.consents.length })
-                        : t(($) => $.leads.noConsent),
-                    suggestions: row.values.phone_matches
-                      ? String(row.values.phone_matches.length)
-                      : "—",
-                    state:
-                      row.state === "pending"
-                        ? t(($) => $.leads.applicationStates.pending)
-                        : row.state === "reviewed"
-                          ? t(($) => $.leads.applicationStates.reviewed)
-                          : t(($) => $.leads.applicationStates.closed),
+                    consent: intake?.consents.length ?? null,
+                    suggestions: row.values.phone_matches?.length ?? null,
+                    state: row.state,
                   };
                 })}
                 onOpen={(id) => {
@@ -653,35 +685,36 @@ export function LeadsContent({
                 disabled={locked}
               />
             )}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                isDisabled={locked || applications.isFetching || appIndex === 0}
-                onPress={() => setAppIndex((value) => value - 1)}
-              >
-                {t(($) => $.people.previous)}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                isDisabled={
-                  locked ||
-                  applications.isFetching ||
-                  applications.isError ||
-                  !applications.data?.next_cursor
-                }
-                onPress={() => {
-                  const cursor = applications.data?.next_cursor;
-                  if (cursor) {
-                    setAppCursors([...appCursors.slice(0, appIndex + 1), cursor]);
-                    setAppIndex(appIndex + 1);
-                  }
-                }}
-              >
-                {t(($) => $.people.next)}
-              </Button>
-            </div>
+            {(appIndex > 0 || applications.data?.next_cursor) && (
+              <div className="flex flex-wrap gap-2">
+                {appIndex > 0 && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    isDisabled={locked || applications.isFetching}
+                    onPress={() => setAppIndex((value) => value - 1)}
+                  >
+                    {t(($) => $.people.previous)}
+                  </Button>
+                )}
+                {applications.data?.next_cursor && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    isDisabled={locked || applications.isFetching || applications.isError}
+                    onPress={() => {
+                      const cursor = applications.data?.next_cursor;
+                      if (cursor) {
+                        setAppCursors([...appCursors.slice(0, appIndex + 1), cursor]);
+                        setAppIndex(appIndex + 1);
+                      }
+                    }}
+                  >
+                    {t(($) => $.people.next)}
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
         }
       />

@@ -21,7 +21,7 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 import { Button } from "@ftksaas/ui/components/button";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import type { LeadMode, LeadDraft } from "./lead-draft";
+import type { LeadMode, LeadDraft } from "@/features/leads/lead-draft";
 export function LeadSheet({
   mode,
   advanced = true,

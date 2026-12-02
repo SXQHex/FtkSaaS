@@ -1,6 +1,8 @@
 import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { useTranslation } from "react-i18next";
+import { LockKeyholeIcon } from "lucide-react";
+import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
 import {
   Table,
   TableHeader,
@@ -19,6 +21,7 @@ import {
   ItemTitle,
   ItemDescription,
 } from "@ftksaas/ui/components/item";
+import { personInitials } from "@/lib/person-initials";
 export interface LeadActivityRow {
   id: string;
   name: string;
@@ -35,6 +38,7 @@ export function LeadActivitiesView({
   disabled = false,
   outcomeLabel,
   showOutcome = true,
+  showHint = true,
 }: {
   rows: LeadActivityRow[];
   onOpen?: (id: string) => void;
@@ -42,18 +46,23 @@ export function LeadActivitiesView({
   disabled?: boolean;
   outcomeLabel?: string;
   showOutcome?: boolean;
+  showHint?: boolean;
 }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">{t(($) => $.leads.activitiesHint)}</p>
-        {onAdd && (
-          <Button size="sm" variant="outline" isDisabled={disabled} onPress={onAdd}>
-            {t(($) => $.leads.modes.activity)}
-          </Button>
-        )}
-      </div>
+      {(showHint || onAdd) && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {showHint && (
+            <p className="text-sm text-muted-foreground">{t(($) => $.leads.activitiesHint)}</p>
+          )}
+          {onAdd && (
+            <Button size="sm" variant="outline" isDisabled={disabled} onPress={onAdd}>
+              {t(($) => $.leads.modes.activity)}
+            </Button>
+          )}
+        </div>
+      )}
       <Table aria-label={t(($) => $.leads.sections)}>
         <TableHeader>
           {[
@@ -101,11 +110,12 @@ export function LeadActivitiesView({
 export interface LeadApplicationRow {
   id: string;
   name: string;
+  contact: string | null;
   interest: string;
   submitted: string;
-  consent: string;
-  suggestions: string;
-  state: string;
+  consent: number | null;
+  suggestions: number | null;
+  state: "pending" | "reviewed" | "closed";
 }
 export function LeadApplicationsView({
   rows,
@@ -119,12 +129,19 @@ export function LeadApplicationsView({
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted-foreground">{t(($) => $.leads.applicationsHint)}</p>
-      <Table aria-label={t(($) => $.leads.sections)}>
+      <p className="flex items-start gap-2 text-xs leading-[1.5] text-muted-foreground">
+        <LockKeyholeIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+        {t(($) => $.leads.applicationsDrawingNote)}
+      </p>
+      <Table
+        aria-label={t(($) => $.leads.tabs.apps)}
+        scrollRegionLabel={t(($) => $.leads.tabs.apps)}
+        className="min-w-[44rem] leading-[1.5] [&_th]:leading-[1.5] [&_th:last-child]:text-left [&_td:last-child]:text-left"
+      >
         <TableHeader>
           {[
             t(($) => $.leads.applicant),
-            t(($) => $.leads.interest),
+            t(($) => $.leads.applicationInterest),
             t(($) => $.leads.submitted),
             t(($) => $.leads.consent),
             t(($) => $.leads.suggestions),
@@ -142,24 +159,64 @@ export function LeadApplicationsView({
           )}
         >
           {rows.map((row) => (
-            <TableRow id={row.id} key={row.id} textValue={row.name}>
+            <TableRow
+              id={row.id}
+              key={row.id}
+              textValue={row.name}
+              onAction={disabled || !onOpen ? undefined : () => onOpen(row.id)}
+            >
               <TableCell>
-                <Button
-                  variant="link"
-                  className="h-auto p-0 text-left whitespace-normal"
-                  isDisabled={disabled || !onOpen}
-                  onPress={() => onOpen?.(row.id)}
-                >
-                  {row.name}
-                </Button>
-                <p className="text-xs text-muted-foreground">{row.state}</p>
+                <span className="flex items-center gap-2.5">
+                  <Avatar className="size-6" aria-hidden="true">
+                    <AvatarFallback>{personInitials(row.name)}</AvatarFallback>
+                  </Avatar>
+                  <span className="grid leading-[1.3]">
+                    <Button
+                      variant="ghost"
+                      className="min-h-6 justify-start p-0 text-left font-normal hover:bg-transparent"
+                      aria-describedby={
+                        row.contact ? `lead-application-contact-${row.id}` : undefined
+                      }
+                      isDisabled={disabled || !onOpen}
+                      onPress={() => onOpen?.(row.id)}
+                    >
+                      {row.name}
+                    </Button>
+                    {row.contact && (
+                      <span
+                        id={`lead-application-contact-${row.id}`}
+                        className="text-xs text-muted-foreground"
+                      >
+                        {row.contact}
+                      </span>
+                    )}
+                  </span>
+                </span>
               </TableCell>
               <TableCell>{row.interest}</TableCell>
-              <TableCell>{row.submitted}</TableCell>
+              <TableCell className="text-muted-foreground tabular-nums">{row.submitted}</TableCell>
               <TableCell>
-                <Badge variant="secondary">{row.consent}</Badge>
+                {row.consent === null ? (
+                  <span className="text-muted-foreground">-</span>
+                ) : (
+                  <Badge variant={row.consent > 0 ? "success" : "destructive-outline"}>
+                    {row.consent > 0
+                      ? t(($) => $.leads.consentCount, { value: row.consent })
+                      : t(($) => $.leads.noConsent)}
+                  </Badge>
+                )}
               </TableCell>
-              <TableCell>{row.suggestions}</TableCell>
+              <TableCell>
+                {row.state !== "pending" ? (
+                  <span className="text-muted-foreground">
+                    {t(($) => $.leads.applicationStates[row.state])}
+                  </span>
+                ) : row.suggestions ? (
+                  <Badge>{t(($) => $.leads.matchSuggestion)}</Badge>
+                ) : (
+                  <span className="text-muted-foreground">-</span>
+                )}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

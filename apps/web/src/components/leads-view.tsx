@@ -1,0 +1,415 @@
+import { useId, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { CheckIcon, PlusIcon, SearchIcon } from "lucide-react";
+import type { CrmLeadSummary, CrmPipelineStage, CrmPipelineSummary } from "@ftksaas/api-contracts";
+import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
+import { Badge } from "@ftksaas/ui/components/badge";
+import { Button } from "@ftksaas/ui/components/button";
+import { Card, CardHeader, CardContent, CardFooter } from "@ftksaas/ui/components/card";
+import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
+import { InputGroup, InputGroupInput, InputGroupAddon } from "@ftksaas/ui/components/input-group";
+import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
+import {
+  Table,
+  TableHeader,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+} from "@ftksaas/ui/components/table";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ftksaas/ui/components/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
+import { cn } from "@ftksaas/ui/lib/utils";
+import { personInitials } from "@/lib/person-initials";
+import { LeadsBoard, type LeadRow } from "./leads-board";
+
+const leadTabs = ["board", "tasks", "apps", "list"] as const;
+export type LeadTab = (typeof leadTabs)[number];
+const formatNumber = (value: number) => value.toLocaleString("tr-TR");
+
+export function LeadsView({
+  rows,
+  stages,
+  pipelineSummary,
+  summary,
+  pendingCounts,
+  tab,
+  onTab,
+  onSelect,
+  onStage,
+  onAdd,
+  search,
+  onSearch,
+  owner,
+  onOwner,
+  owners,
+  ownerActions,
+  stageFilter,
+  onStageFilter,
+  filtersAvailable = false,
+  advanced = true,
+  disabled = false,
+  notice,
+  pagination,
+  tasks,
+  applications,
+}: {
+  rows: LeadRow[];
+  stages: CrmPipelineStage[];
+  pipelineSummary?: CrmPipelineSummary;
+  summary?: CrmLeadSummary;
+  pendingCounts: Partial<Record<LeadTab, number>>;
+  tab: LeadTab;
+  onTab: (tab: LeadTab) => void;
+  onSelect: (id: string) => void;
+  onStage?: (id: string, stage: string) => void;
+  onAdd?: () => void;
+  search: string;
+  onSearch?: (value: string) => void;
+  owner: string;
+  onOwner?: (value: string) => void;
+  owners: { id: string; name: string }[];
+  ownerActions?: ReactNode;
+  stageFilter: string;
+  onStageFilter?: (value: string) => void;
+  filtersAvailable?: boolean;
+  advanced?: boolean;
+  disabled?: boolean;
+  notice?: ReactNode;
+  pagination?: ReactNode;
+  tasks: ReactNode;
+  applications: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const countId = useId();
+  const stats = [
+    { key: "open", value: summary?.open_leads },
+    { key: "today", value: summary?.followups_today },
+    { key: "late", value: summary?.overdue_followups },
+    { key: "converted", value: summary?.converted_last_30_days },
+  ] as const;
+  const stagesWithCounts = [
+    {
+      id: "all",
+      label: t(($) => $.leads.all),
+      value: pipelineSummary?.stages.reduce((total, stage) => total + stage.count, 0),
+    },
+    ...stages.map((stage) => ({
+      id: stage.key,
+      label: stage.name,
+      value: pipelineSummary?.stages.find((count) => count.stage_key === stage.key)?.count,
+    })),
+  ];
+  const conversion = summary?.total
+    ? Math.round((summary.converted_last_30_days * 100) / summary.total)
+    : null;
+  const ownerFilter = (
+    <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+      <NativeSelect
+        aria-label={t(($) => $.leads.owner)}
+        name="lead-owner-filter"
+        value={owner}
+        size="md"
+        disabled={disabled || !filtersAvailable || !onOwner}
+        onChange={(event) => onOwner?.(event.currentTarget.value)}
+        className="w-38 max-w-full [&_select]:rounded-lg [&_select]:border-(--control-outline-border)"
+      >
+        <NativeSelectOption value="">{t(($) => $.leads.allOwners)}</NativeSelectOption>
+        <NativeSelectOption value="unassigned">{t(($) => $.leads.unassigned)}</NativeSelectOption>
+        {owners.map((row) => (
+          <NativeSelectOption key={row.id} value={row.id}>
+            {row.name}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+      {ownerActions}
+    </div>
+  );
+  return (
+    <div className="w-full min-w-0 max-w-[76rem] pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 text-sm leading-[1.5] min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]">
+      <header className="mb-4 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance">
+            {t(($) => $.leads.title)}
+          </h1>
+          <p className="mt-1 text-sm leading-[1.5] text-muted-foreground">
+            {t(($) => $.leads.description)}
+          </p>
+        </div>
+        <Button
+          className="has-data-[icon=inline-start]:pl-4"
+          onPress={onAdd}
+          isDisabled={disabled || !onAdd}
+        >
+          <PlusIcon data-icon="inline-start" />
+          {t(($) => $.leads.add)}
+        </Button>
+      </header>
+      <div className="mb-4 grid grid-cols-2 gap-3 min-[901px]:grid-cols-4">
+        {stats.map(({ key, value }) => (
+          <Card
+            key={key}
+            size="sm"
+            className={cn("gap-0 py-3", key === "late" && !!value && "font-medium")}
+          >
+            <CardHeader>
+              <p className="text-xs leading-[1.5] text-muted-foreground">
+                {t(($) => $.leads.stats[key])}
+              </p>
+            </CardHeader>
+            <CardContent>
+              <data
+                value={value ?? ""}
+                className={cn(
+                  "mt-0.5 block text-[1.375rem] leading-[1.3] font-semibold tabular-nums",
+                  key === "late" && !!value && "text-(--now)",
+                )}
+              >
+                {value === undefined ? "—" : formatNumber(value)}
+                {key === "converted" && summary && (
+                  <span className="text-sm font-normal text-muted-foreground">
+                    {" / "}
+                    {formatNumber(summary.total)}
+                  </span>
+                )}
+              </data>
+              <p className="mt-0.5 text-xs leading-[1.5] text-muted-foreground">
+                {key === "converted"
+                  ? conversion === null
+                    ? t(($) => $.leads.statsHints.converted)
+                    : t(($) => $.leads.conversion, { value: formatNumber(conversion) })
+                  : t(($) => $.leads.statsHints[key])}
+              </p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      {stages.length > 0 && (
+        <Card className="mb-4 gap-0 py-0">
+          <CardContent className="px-0">
+            <ToggleGroup
+              aria-label={t(($) => $.leads.stage)}
+              selectionMode="single"
+              disallowEmptySelection
+              selectedKeys={new Set([stageFilter])}
+              isDisabled={disabled || !filtersAvailable || !onStageFilter}
+              onSelectionChange={(keys) => {
+                const filter = [...keys][0];
+                if (typeof filter === "string") onStageFilter?.(filter);
+              }}
+              className="grid w-full grid-cols-2 items-stretch gap-0 min-[901px]:grid-cols-7 [&_[data-slot=toggle-group-item]:nth-child(2n)]:border-l min-[901px]:[&_[data-slot=toggle-group-item]:not(:nth-child(7n+1))]:border-l max-[900px]:[&_[data-slot=toggle-group-item]:nth-child(n+3)]:border-t min-[901px]:[&_[data-slot=toggle-group-item]:nth-child(n+8)]:border-t min-[901px]:[&_[data-slot=toggle-group-item]:nth-child(7n+1)]:border-l-0"
+            >
+              {stagesWithCounts.map(({ id, label, value }) => (
+                <ToggleGroupItem
+                  key={id}
+                  id={id}
+                  aria-describedby={value === undefined ? undefined : `${countId}-stage-${id}`}
+                  className="grid h-auto min-w-0 justify-start gap-0.5 rounded-none border-border px-4 py-3 text-left data-selected:bg-accent"
+                >
+                  <span className="text-xs leading-[1.5] font-normal text-muted-foreground">
+                    {label}
+                  </span>
+                  <span
+                    id={`${countId}-stage-${id}`}
+                    className="text-xl leading-[1.3] font-semibold tabular-nums"
+                    aria-hidden="true"
+                  >
+                    {value === undefined ? "—" : formatNumber(value)}
+                  </span>
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </CardContent>
+        </Card>
+      )}
+      {notice}
+      <Card className="min-w-0 gap-0 py-0">
+        <Tabs
+          selectedKey={tab}
+          onSelectionChange={(key) => onTab(key as LeadTab)}
+          isDisabled={disabled}
+          className="min-w-0 gap-0"
+        >
+          <CardHeader className="min-w-0 border-b pt-4 pb-3!">
+            <TabsList
+              aria-label={t(($) => $.leads.sections)}
+              variant="segmented"
+              className="max-w-full justify-start overflow-x-auto rounded-lg"
+            >
+              {leadTabs.map((key) => {
+                const count = pendingCounts[key];
+                const descriptionId = `${countId}-${key}`;
+                return (
+                  <TabsTrigger
+                    key={key}
+                    id={key}
+                    aria-describedby={count == null ? undefined : descriptionId}
+                    isDisabled={!advanced && key === "board"}
+                  >
+                    {t(($) => $.leads.tabs[key])}
+                    {count != null && (
+                      <>
+                        <Badge
+                          variant="counter"
+                          className="ms-0.5 font-medium tabular-nums"
+                          aria-hidden="true"
+                        >
+                          {formatNumber(count)}
+                        </Badge>
+                        <span id={descriptionId} hidden>
+                          {t(($) => $.leads.pendingTabCount, { value: formatNumber(count) })}
+                        </span>
+                      </>
+                    )}
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+          </CardHeader>
+          <TabsContent id="board" className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {t(($) => $.leads.boardHint)}
+              </p>
+              {ownerFilter}
+            </div>
+            {stages.length ? (
+              <LeadsBoard
+                rows={rows}
+                stages={stages}
+                stageCounts={pipelineSummary?.stages}
+                disabled={disabled}
+                onSelect={onSelect}
+                onStage={onStage}
+              />
+            ) : (
+              <Empty>
+                <EmptyDescription>{t(($) => $.leads.noCatalog)}</EmptyDescription>
+              </Empty>
+            )}
+            {pagination && <CardFooter className="justify-end gap-2">{pagination}</CardFooter>}
+          </TabsContent>
+          <TabsContent id="tasks" className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
+              <p className="text-[0.8125rem] tabular-nums text-muted-foreground">
+                {pendingCounts.tasks === undefined
+                  ? t(($) => $.leads.tabs.tasks)
+                  : t(($) => $.leads.openFollowups, { value: formatNumber(pendingCounts.tasks) })}
+              </p>
+              {ownerFilter}
+            </div>
+            <div className="px-5 pb-2">{tasks}</div>
+          </TabsContent>
+          <TabsContent id="apps" className="min-w-0 px-5 pb-2">
+            {applications}
+          </TabsContent>
+          <TabsContent id="list" className="min-w-0">
+            <search className="px-5 py-3" aria-label={t(($) => $.leads.search)}>
+              <InputGroup className="w-full max-w-56 rounded-lg border-(--control-outline-border)">
+                <InputGroupAddon>
+                  <SearchIcon />
+                </InputGroupAddon>
+                <InputGroupInput
+                  aria-label={t(($) => $.leads.search)}
+                  placeholder={t(($) => $.leads.search)}
+                  name="lead-search"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={search}
+                  disabled={disabled || !onSearch}
+                  onChange={(event) => onSearch?.(event.currentTarget.value)}
+                />
+              </InputGroup>
+            </search>
+            <div className="px-5 pb-1">
+              <Table
+                aria-label={t(($) => $.leads.sections)}
+                scrollRegionLabel={t(($) => $.leads.tabs.list)}
+                className="min-w-[46rem] leading-[1.5] [&_th]:leading-[1.5] [&_th:last-child]:text-left [&_td:last-child]:text-left"
+              >
+                <TableHeader>
+                  {(["candidate", "source", "interest", "stage", "next"] as const).map((key) => (
+                    <TableHead id={key} isRowHeader={key === "candidate"} key={key}>
+                      {t(($) => $.leads[key])}
+                    </TableHead>
+                  ))}
+                </TableHeader>
+                <TableBody
+                  renderEmptyState={() => (
+                    <Empty className="p-8">
+                      <EmptyDescription>{t(($) => $.leads.empty)}</EmptyDescription>
+                    </Empty>
+                  )}
+                >
+                  {rows.map((row) => (
+                    <TableRow
+                      id={row.id}
+                      key={row.id}
+                      textValue={row.name}
+                      onAction={disabled ? undefined : () => onSelect(row.id)}
+                    >
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          className="min-h-6 justify-start gap-2.5 p-0 text-left font-normal hover:bg-transparent"
+                          isDisabled={disabled}
+                          onPress={() => onSelect(row.id)}
+                        >
+                          <Avatar className="size-6" aria-hidden="true">
+                            <AvatarFallback>{personInitials(row.name)}</AvatarFallback>
+                          </Avatar>
+                          {row.name}
+                        </Button>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{row.source}</TableCell>
+                      <TableCell>{row.interest}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            row.stageKind === "won"
+                              ? "success"
+                              : row.stageKind === "lost"
+                                ? "secondary"
+                                : row.stageKey === "new"
+                                  ? "default"
+                                  : "outline"
+                          }
+                        >
+                          {row.stageKind === "won" && <CheckIcon aria-hidden="true" />}
+                          {row.stageName ?? t(($) => $.leads.noStage)}
+                        </Badge>
+                        {row.lossReason && (
+                          <p className="text-xs leading-[1.5] text-muted-foreground">
+                            {t(($) => $.leads.lossReasons[row.lossReason!])}
+                          </p>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {row.nextAction ?? <span className="text-muted-foreground">-</span>}
+                        {row.due && (
+                          <p
+                            className={cn(
+                              "text-xs leading-[1.5] text-muted-foreground",
+                              row.overdue && "text-(--now)",
+                            )}
+                          >
+                            {row.due}
+                          </p>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 py-2.5 pt-2.5! text-[0.8125rem] leading-[1.5] text-muted-foreground">
+              <p className="tabular-nums">{t(($) => $.leads.pageHint, { loaded: rows.length })}</p>
+              {pagination}
+              <p>{t(($) => $.leads.listOpenHint)}</p>
+            </CardFooter>
+          </TabsContent>
+        </Tabs>
+      </Card>
+    </div>
+  );
+}

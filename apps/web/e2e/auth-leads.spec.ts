@@ -7,19 +7,37 @@ import { studioIds as I } from "./studio-fixture.js";
 const saved = "İşlem kaydedildi; güncel kayıt okundu.";
 const footer = (page: import("@playwright/test").Page) =>
   page.locator('[data-slot="sheet-footer"]');
-test("CRM stage and trial totals use the native summary instead of the visible cards", async ({
+test("CRM stage filters and board counters use the native summary across a stage change", async ({
   page,
 }) => {
-  const state = await mockLeads(page);
-  await expect(page.getByText("24", { exact: true })).toBeVisible();
-  const totals = page.getByLabel("Deneme dersi sayaçları", { exact: true });
-  await expect(totals.locator("dd")).toHaveText(["8", "5", "3"]);
+  const state = await mockLeads(page, {
+    summary: { total: 40, converted_last_30_days: 4, overdue_followups: 2 },
+  });
+  const all = page.getByRole("radio", { name: "Tümü", exact: true });
+  const board = page.getByRole("region", { name: "Aday panosu", exact: true });
+  await expect(all.getByText("24", { exact: true })).toBeVisible();
+  await expect(board.getByText("24", { exact: true })).toBeVisible();
+  await expect(page.getByText("4 / 40", { exact: true })).toBeVisible();
+  await expect(page.getByText("%10 dönüşüm", { exact: true })).toBeVisible();
   await activate(page.getByRole("radio", { name: "Görüşülüyor", exact: true }));
   await expect
     .poll(() => state.reads.filter((read) => read.operation === "leads_list_v1").at(-1)?.request)
     .toMatchObject({ stage_key: "talk", include_pipeline_summary: true });
-  await expect(page.getByText("24", { exact: true })).toBeVisible();
-  await expect(totals.locator("dd")).toHaveText(["8", "5", "3"]);
+  await expect(all.getByText("24", { exact: true })).toBeVisible();
+  await expect(board.getByText("24", { exact: true })).toBeVisible();
+  await expect(board.getByRole("button", { name: "Aday A", exact: true })).toHaveCount(0);
+});
+test("an Alt and arrow shortcut opens the native stage review without writing", async ({
+  page,
+}) => {
+  const state = await mockLeads(page);
+  await page.getByRole("button", { name: "Aday A", exact: true }).press("Alt+ArrowRight");
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "Aşamayı değiştir", exact: true }),
+  ).toBeVisible();
+  expect(state.leads[0]!.pipeline?.stage.key).toBe("new");
+  expect(state.writes).toHaveLength(0);
 });
 test("Starter plan allows the basic candidate list after pipeline denial", async ({ page }) => {
   const state = await mockLeads(page, { starter: true });
