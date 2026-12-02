@@ -40,6 +40,7 @@ export async function readDetailedEvent(
           state: z.enum(["active", "cancelled", "completed"]),
           attendance_result: z.enum(["unmarked", "attended", "no_show", "blocked"]),
           version: z.number().int().positive().safe(),
+          package_name: z.string().min(1).optional(),
           package_eligible: z.boolean().nullish(),
           package_eligible_at_attendance: z.boolean().nullish(),
         }),

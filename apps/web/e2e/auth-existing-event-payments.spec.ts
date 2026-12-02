@@ -17,7 +17,7 @@ async function openPayment(
   });
   const row = page.getByRole("row", { name: /Mevcut kayıt/ });
   await expect(row).toContainText("400,00");
-  await activate(row.getByRole("button", { name: "Ödemeyi incele", exact: true }));
+  await activate(row.getByRole("button", { name: /Ödemeyi al|Ödemeyi incele/ }));
   const sheet = page.getByRole("dialog", { name: "Ödemeyi incele", exact: true });
   await expect(sheet.getByText("Kaydın değişmez bedeli", { exact: true })).toBeVisible();
   await expect(
@@ -151,8 +151,9 @@ for (const status of ["no_cash_due", "missing", "restricted"] as const)
     if (status === "restricted") {
       await expect(row).toContainText("Bu kaydın ödeme bilgilerini okuma yetkisi yok.");
       await expect(row.getByRole("button", { name: "Ödemeyi incele", exact: true })).toHaveCount(0);
+      await expect(row.getByRole("button", { name: "Ödemeyi al", exact: true })).toHaveCount(0);
     } else {
-      await activate(row.getByRole("button", { name: "Ödemeyi incele", exact: true }));
+      await activate(row.getByRole("button", { name: /Ödemeyi al|Ödemeyi incele/ }));
       const sheet = page.getByRole("dialog", { name: "Ödemeyi incele", exact: true });
       await expect(sheet).toContainText(
         status === "missing"

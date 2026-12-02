@@ -6,7 +6,7 @@ Cache doğruluğu ve oturum kapsamı [kabul edildi](remaining-work.md#final-cach
 
 ## Aktif sıra
 
-1. [Frontend hedef çizim uyumunda](remaining-work.md#hedef-cizim-uyumu) Genel Bakış, Ders Programı ve Seans Detayı'nın ardından [Etkinlikler listesini](remaining-work.md#etkinlikler-cizim-uyumu) ilerlet. Açık ve koyu tema önizlemelerini masaüstü ve mobilde değerlendir.
+1. [Frontend hedef çizim uyumunda](remaining-work.md#hedef-cizim-uyumu) Genel Bakış, Ders Programı ve Seans Detayı'nın ardından [Etkinlikler listesi](remaining-work.md#etkinlikler-cizim-uyumu) ve [Etkinlik Detayı](remaining-work.md#etkinlik-detayi-cizim-uyumu) kabulünü ilerlet. Açık ve koyu tema önizlemelerini masaüstü ve mobilde değerlendir.
 2. [Ayarlar → Ekip](remaining-work.md#ekip-görsel-ve-native-kabulü), [XREQ-078 istemci uyumu](remaining-work.md#xreq-078-istemci-uyumu) ve [panel geçişi](remaining-work.md#panel-geçişi-kabulü) için mevcut kabul maddeleri geçerlidir.
 
 Her teslim ayrı branch ve Draft PR ile başlar. Kod, test ve kabul aynı kaynak SHA'sına bağlıdır. Merge ve production değişikliği açık yetkiye bağlıdır.

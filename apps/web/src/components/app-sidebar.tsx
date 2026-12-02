@@ -114,9 +114,10 @@ export function AppSidebar({
                   icon: item.icon,
                   isActive: pathname === path,
                   isCurrentSection:
-                    item.key === "schedule" &&
                     !!path &&
-                    pathname.startsWith(path.replace(/\/schedule$/, "/sessions/")),
+                    ((item.key === "schedule" &&
+                      pathname.startsWith(path.replace(/\/schedule$/, "/sessions/"))) ||
+                      (item.key === "events" && pathname.startsWith(`${path}/`))),
                 };
               })}
             />

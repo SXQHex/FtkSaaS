@@ -28,6 +28,12 @@ test("event detail uses the active room projection and respects an inactive room
   await page.reload();
   await expect(page.getByText("Sentetik etkinlik salonu", { exact: true })).toBeVisible();
   expect(roomReads).toHaveLength(0);
+  await expect(
+    page.getByRole("tablist", { name: "Etkinlik bölümleri" }).getByRole("tab"),
+  ).toHaveCount(2);
+  await expect(
+    page.getByRole("grid", { name: "Katılımcılar" }).getByRole("columnheader"),
+  ).toHaveText(["Üye", "Hak", "Ödeme", "Yoklama", "İşlemler"]);
 
   state.event.venue_active_room_name = null;
   await page.reload();
@@ -152,6 +158,7 @@ test("event detail shows native unknown payment and requires reviewed actual sta
     id: D.registration,
     person_id: I.self,
     display_name: "Örnek kişi",
+    package_name: "12 derslik paket",
     state: "active",
     attendance_result: "unmarked",
     version: 1,
@@ -160,10 +167,15 @@ test("event detail shows native unknown payment and requires reviewed actual sta
   await expect(page.getByRole("row", { name: /Örnek kişi/ })).toContainText(
     "Ödeme kaynağı paylaşılmıyor",
   );
+  await expect(
+    page
+      .getByRole("row", { name: /Örnek kişi/ })
+      .getByRole("gridcell", { name: "12 derslik paket", exact: true }),
+  ).toBeVisible();
   await activate(page.getByRole("tab", { name: "Yoklama", exact: true }));
-  await page.getByLabel("Fiilî başlangıç", { exact: true }).fill("2026-11-15T18:05");
+  await page.getByLabel("Fiilî başlangıç", { exact: true }).fill("18:05");
   await page.getByLabel("Gerekçe", { exact: true }).fill("Müzik sistemi geç açıldı");
-  await activate(page.getByRole("button", { name: "Fiilî başlangıcı kaydet", exact: true }));
+  await activate(page.getByRole("button", { name: "Yoklamayı başlat", exact: true }));
   const start = await accept(page, "Fiilî başlangıcı kaydet");
   await expect(start.getByText(saved, { exact: true })).toBeVisible();
   await activate(start.getByRole("button", { name: "Vazgeç", exact: true }));
@@ -186,9 +198,10 @@ test("event details never pair a new revision with the previous times while duty
   const state = await mockEventDetail(page);
   await activate(page.getByRole("tab", { name: "Yoklama", exact: true }));
   const planned = page.getByLabel("Planlanan başlangıç", { exact: true });
-  const actual = page.getByLabel("Fiilî başlangıç", { exact: true });
+  const actual = page.locator('input[name="actual_start"]');
+  const actualClock = page.getByLabel("Fiilî başlangıç", { exact: true });
   await expect(planned).toHaveValue(/18:00/);
-  await actual.fill("2026-11-15T18:05");
+  await actualClock.fill("18:05");
   await page.getByLabel("Gerekçe", { exact: true }).fill("Sentetik fiilî başlangıç");
 
   let release!: () => void;
@@ -226,7 +239,7 @@ test("event details never pair a new revision with the previous times while duty
   });
 
   try {
-    await activate(page.getByRole("button", { name: "Fiilî başlangıcı kaydet", exact: true }));
+    await activate(page.getByRole("button", { name: "Yoklamayı başlat", exact: true }));
     const dialog = await accept(page, "Fiilî başlangıcı kaydet");
     await dutyRead;
     await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
@@ -238,6 +251,7 @@ test("event details never pair a new revision with the previous times while duty
   await expect(page.getByRole("heading", { name: "Güncellenen sentetik etkinlik" })).toBeVisible();
   await expect(planned).toHaveValue(/17:30/);
   await expect(actual).toHaveValue("2026-11-15T18:05");
+  await expect(actualClock).toHaveValue("18:05");
 });
 
 test("package practice uses the selected right for eligibility and closes without a payment command", async ({
@@ -258,10 +272,15 @@ test("package practice uses the selected right for eligibility and closes withou
   await expect(sheet.getByText(saved, { exact: true })).toBeVisible();
   await activate(sheet.getByRole("button", { name: "Güncel verileri yükle", exact: true }));
   await expect(page.getByRole("row", { name: /Örnek Eğitmen/ })).toContainText("Paket uygun");
+  const practiceRow = page.getByRole("row", { name: /Örnek Eğitmen/ });
+  expect(
+    await practiceRow.evaluate((row) => row.getBoundingClientRect().height),
+  ).toBeGreaterThanOrEqual(67);
+
   await activate(page.getByRole("tab", { name: "Yoklama", exact: true }));
-  await page.getByLabel("Fiilî başlangıç", { exact: true }).fill("2026-11-15T18:05");
+  await page.getByLabel("Fiilî başlangıç", { exact: true }).fill("18:05");
   await page.getByLabel("Gerekçe", { exact: true }).fill("Sentetik Pratik başladı");
-  await activate(page.getByRole("button", { name: "Fiilî başlangıcı kaydet", exact: true }));
+  await activate(page.getByRole("button", { name: "Yoklamayı başlat", exact: true }));
   const start = await accept(page, "Fiilî başlangıcı kaydet");
   await expect(start.getByText(saved, { exact: true })).toBeVisible();
   await activate(start.getByRole("button", { name: "Vazgeç", exact: true }));
@@ -323,6 +342,12 @@ test("event native authority denial does not manufacture a successful mutation",
   expect(state.event.state).toBe("published");
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
 });
+async function expectEventCancellationDisabled(page: Pick<Page, "getByRole">) {
+  await expect(
+    page.getByRole("button", { name: "Etkinliği iptal et", exact: true }),
+  ).toBeDisabled();
+}
+
 test("event cancellation exposes server effects before its separately reviewed apply", async ({
   page,
 }) => {
@@ -449,6 +474,7 @@ test("event cancellation exposes server effects before its separately reviewed a
   await expect(dialog.getByText(/sunucunun güncel önizlemesidir/)).toBeVisible();
   await expect(dialog.getByText(/₺400,00/)).toBeVisible();
   await expect(dialog.getByText(/₺100,00/)).toBeVisible();
+  await expectEventCancellationDisabled(dialog);
   await accept(page, "Etkinliği iptal et", { dialogAlreadyOpen: true });
   await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
   expect(state.event.state).toBe("cancelled");
@@ -496,9 +522,9 @@ test("event cancellation exposes server effects before its separately reviewed a
     ],
   });
   await expect(page.getByRole("heading", { name: state.event.name, exact: true })).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Etkinliği iptal et", exact: true }),
-  ).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Etkinliği iptal et", exact: true })).toHaveCount(
+    0,
+  );
   expect(state.writes.map(({ op }) => op)).toEqual(["event_cancel_apply_v1"]);
 });
 async function mockCalendarEvent(page: Page, row: EventView) {
@@ -936,7 +962,7 @@ test("event draft publication and participant cancellation preserve separate rev
     version: 1,
   });
   await page.reload();
-  await activate(page.getByRole("button", { name: "Yayımla", exact: true }));
+  await activate(page.getByRole("button", { name: "Yayınla", exact: true }));
   const publish = await accept(page, "Yayımla");
   await expect(publish.getByText(saved, { exact: true })).toBeVisible();
   await activate(publish.getByRole("button", { name: "Vazgeç", exact: true }));
