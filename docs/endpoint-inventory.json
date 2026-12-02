@@ -4976,7 +4976,8 @@
         "Instructor assignment rows expose account_access_granted independently of duty state; no account identity or credentials. False includes legacy offline duties. Existing role_assign_v1 write/replay semantics remain unchanged.",
         "account_access_revoke_v1/account_link_remove_v1 selector.key.directory=center discovers center invitations/account links without prior IDs. Optional name query/status filter precedes keyset page; access_summary counts authorized searched scope before status plus filtered total. Link discovery requires live CM and same native person center relation/invitation/role scope; invitation rows require native can_invite. Delivery facts original-sender-only; sent_at null when no native timestamp, can_resend is conservative fresh-send preflight hint, not command authority. No native account/Auth ID, recipient or token.",
         "W1-BE-04/05: additive review/lifecycle support is specified in WF02/WF04; exact typed action, reason and source/version controls apply. No automatic merge, fabricated dates or native identity projection.",
-        "reservation_cancel_v1 supports only the explicit directory:class student discovery selector here; direct reservation versions remain readable through reservation_list_v1. Session change/replacement selectors expose scoped native session rows and stored replacement links."
+        "reservation_cancel_v1 supports only the explicit directory:class student discovery selector here; direct reservation versions remain readable through reservation_list_v1. Session change/replacement selectors expose scoped native session rows and stored replacement links.",
+        "WF19 session waitlist entries expose authorized booking source and live offer blockers. Results expose actual recorded resolution time for terminal offers and departures without an offer."
       ]
     },
     {

@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `e1221ae3ec738786f92f24574e2efc7e9eceae71846756208b4b395de6c7cdd7`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `696150b481e7234d292884378b68786d87536c45c4eb1d79b166da67b0340e83`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 345. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 346. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -353,3 +353,4 @@ Sıralı migration: 345. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261201105640_share_finance_read_calculations.sql](../apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql) | `47125da9dd96663d9f668ddcbe61cc8c1f4acbb5873c24f2b6cf4a5e126a8bc7` |
 | [20261201115152_route_domain_operations.sql](../apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql) | `106a94804f0abc507132dec4cca45744e73c23c34327e6ff0f34b95278f987f3` |
 | [20261202060142_waitlist_reservation_eligibility.sql](../apps/backend/supabase/migrations/20261202060142_waitlist_reservation_eligibility.sql) | `d775d0e366276b47aa385bc7e04113b39759badc13ba129ddb87182d27b893b2` |
+| [20261202062637_waitlist_management_outcomes.sql](../apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql) | `fce00aa49cb7bbb996f7a1fff956b59b764df4973f830f2ea0b9653a5f6c666e` |

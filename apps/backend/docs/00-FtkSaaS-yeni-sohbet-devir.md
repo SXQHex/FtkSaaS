@@ -1,5 +1,12 @@
 # Güncel kaynak ve kabul
 
+<a id="xreq-080-backend"></a>
+## XREQ-080 — Bekleyen rezervasyon okuması
+
+[Frontend talebinin](https://github.com/SXQHex/FtkSaaS/blob/68faf0bf3bce223cb94f031763fe9bbebacdda20/docs/requests.md#xreq-080) backend sözleşmesi [WF19](../../../docs/workflows.md#wf19) içindeki yönetim okuyucusundadır. 346. migration yetkili paket adı, kalan kredi, teklif engeli ve teklifli veya teklifsiz sonuç zamanını sağlar. Worker sıradaki kişinin uygunluğunu güncel olarak kontrol eder. Kesin rezervasyon kendi hak kontrolünü ve tahsisini uygular. [Migration](../supabase/migrations/20261202062637_waitlist_management_outcomes.sql).
+
+346 migration ile temiz yerel Supabase kurulumunda 83 odaklı test geçti. Paket yokluğu ve kaynak merkezi yetkisi, paket adı ve bakiye, teklif işinin aldığı uygunluk ile işlem anındaki uygunluk arasındaki değişim, gerçek sonuç zamanı ve eski kayıtlardaki boş zaman sınandı. Yerel güvenlik incelemesinde hata bulunmadı. [Dizin kabulü](../tests/fixtures/session-roster-discovery.sql) · [Teklif ve hak testi](../tests/p01-waitlist-workers.test.mjs). Kalite ve 492 sözleşme/yönetişim testi geçti. Yerel `verify` koşusunda üretim test kancası ve bellek gözlemcisi için önceki macOS hataları tekrarlandı.
+
 <a id="bekleme-basvurusu-rezervasyon-uygunlugu"></a>
 ## Bekleme başvurusunda rezervasyon uygunluğu
 

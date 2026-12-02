@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "ebab9fd90858f87729a6ac27acb579a8c71a5e4b34d9627463e2c23c3b044c65",
-        "reason": "Bekleme akışı için kaynak test aralıklarının mevcut test envanteri ve sahipliğiyle eşleştiği doğrulandı."
+        "fingerprint": "260be641af983bae11c2bb3a2b714a7e77ffc7f889099a447004b5b5c6a6147b",
+        "reason": "Bekleyen rezervasyonun seans ve ürün sürümü kimlikleri sözleşmenin UUID siciliyle eşleştirildi."
       }
     },
     {
@@ -1152,7 +1152,8 @@
         "apps/backend/supabase/migrations/20261130230452_read_scoped_ledger_components_once.sql",
         "apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql",
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql"
       ],
       "operations": [
         "lesson_request_create_v1",
@@ -1167,8 +1168,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "3198bfa7ff579e3a9a59b9d3e4ce45c15e2e3eaf9ff244b53976b5f3fd18978e",
-        "reason": "Kontenjan, kaynak, belge, borç ve canlı hak kontrollerinin kesin rezervasyonla paylaşıldığı ve yazmanın yalnız kesinleşmede gerçekleştiği incelendi."
+        "fingerprint": "6c1e4f2f8ee8a9a7fc27fad5fe2beca0fb665777bf38759ffe4640bd4e8d026d",
+        "reason": "Yetkili satış özeti kesin rezervasyonla paylaşılıyor ve bekleme okumasında hak veya yer ayrılmıyor."
       }
     },
     {
@@ -1815,8 +1816,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "9b1615642b8fa59922c4ba4abaeaca783b53979470d183224548a99939aa6e2f",
-        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
+        "fingerprint": "19855cb04e7d4d8e07c6f7dcb5dce259f5c2f6fe2613653ad2e110058fa008b5",
+        "reason": "Teklif süresi politikası ve engel kalkınca yeniden keşif eden worker senaryosu incelendi."
       }
     },
     {
@@ -2426,7 +2427,8 @@
         "apps/backend/supabase/migrations/20261130164339_index_effective_business_versions.sql",
         "apps/backend/supabase/migrations/20261130164729_batch_visible_session_and_event_occupancy.sql",
         "apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql"
       ],
       "operations": [
         "waitlist_join_v1",
@@ -2435,8 +2437,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "dff8cbb248d747b6f0d99f2714fbe34890e8271f268e7fab024a10150f06422f",
-        "reason": "Dolu seans başvurusu, hak ayırmadan paket veya eksi hak seçimi ve kabulde canlı hak kontrolü kaynak ve testlerle eşlendi."
+        "fingerprint": "96e69199584d887e5b3f117b169898380ebd0aeefa75575165251a2de2063f43",
+        "reason": "Yetkili paket, canlı engel, gerçek sonuç zamanı, bekleme sırası ve gelişen hak durumunun yeniden keşfi incelendi."
       }
     },
     {
@@ -2602,7 +2604,8 @@
         "apps/backend/supabase/migrations/20261201000551_build_bounded_csv_once.sql",
         "apps/backend/supabase/migrations/20261201000930_compress_new_report_and_media_payloads.sql",
         "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql",
-        "apps/backend/supabase/migrations/20261201002612_accelerate_exact_erasure_reference_checks.sql"
+        "apps/backend/supabase/migrations/20261201002612_accelerate_exact_erasure_reference_checks.sql",
+        "apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql"
       ],
       "operations": [
         "seat_offer_issue_v1",
@@ -2617,8 +2620,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "067a787cb6a4664906cb564786fd9cc7eb9e95e8864cfbf021f4ab66b97ff9c2",
-        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
+        "fingerprint": "378e3cb94d3c21abffc45d38c808923cf08e2afa9e0cda206663fb5a50dcbca1",
+        "reason": "Teklif adayının uygunluğu, seans kilidi sonrası gözlem ve devir sırasında aynı uygunluğun tekrar oluşması incelendi."
       }
     }
   ]
