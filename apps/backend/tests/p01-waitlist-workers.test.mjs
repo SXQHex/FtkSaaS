@@ -127,6 +127,41 @@ test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and c
   assert.deepEqual((await rows('select sale_id,state from core.entitlement_allocations where reservation_id=$1',[confirmed]))[0],
    {sale_id:currentSale,state:'reserved'});
  });
+ await t.test('a waiting reservation with no current right is skipped and resumes when the right returns',async()=>{
+  const personWithOneCredit=await person('waitlist-recheck');
+  const sale=await sell(personWithOneCredit,initialProduct);
+  const waitSession=await session();
+  const entry=await join(waitSession,personWithOneCredit);
+  const claimed=(await worker.query('select api_v1.p01_jobs_claim($1,$2,1) jobs',[org,ids()])).rows[0].jobs;
+  assert.equal(claimed.length,1);
+  assert.equal((await rows('select target_id from private.p01_jobs where job_id=$1',[claimed[0].request.job_id]))[0].target_id,waitSession);
+  const used=await mut('reservation_create_v1',{session_id:await session(),person_id:personWithOneCredit.p,mode:'flexible',source_sale_id:sale});
+  assert.equal((await invoke(claimed[0].operation,claimed[0].request)).ok,true);
+  assert.equal(await holds(waitSession),0);
+  const read=()=>must(owner,'management_state_get_v1',scope({
+   operation:'waitlist_join_v1',selector:{operation:'waitlist_join_v1',key:{directory:'session',session_id:waitSession,view:'entries'}},
+  }));
+  const before=(await read()).items[0];
+  assert.equal(before.entity.id,entry.primary_id);
+  assert.equal(before.waitlist_booking.available_credits,'0');
+  assert.equal(before.waitlist_booking.offer_block_reason,'CREDIT_LIMIT_EXCEEDED');
+  await mut('reservation_cancel_v1',{reservation_id:used.primary_id,expected_version:used.version,reason:'Release the credit for the queued request'});
+  const after=(await read()).items[0];
+  assert.equal(after.waitlist_booking.available_credits,'1');
+  assert.equal(after.waitlist_booking.offer_block_reason,null);
+  assert.deepEqual(after.versions,before.versions);
+  await drain();
+  assert.equal(await holds(waitSession),1);
+  const active=(await view(waitSession,personWithOneCredit))[0].offers[0];
+  await mut('seat_offer_reject_v1',{offer_id:active.id,expected_version:active.version},personWithOneCredit.u);
+  const result=(await must(owner,'management_state_get_v1',scope({
+   operation:'waitlist_join_v1',selector:{operation:'waitlist_join_v1',key:{directory:'session',session_id:waitSession,view:'results'}},
+  }))).items[0];
+  assert.equal(result.entity.id,active.id);
+  assert.equal(result.state,'rejected');
+  assert(Number.isFinite(Date.parse(result.waitlist_resolved_at)));
+  assert(Date.parse(result.waitlist_resolved_at)<Date.parse(active.expires_at));
+ });
  await t.test('eligible negative credit permits joining without reserving a deficit',async()=>{
   await pub('negative_upper',{kind:'integer',value:1});
   await db.query('insert into core.negative_limit_overrides(id,org_id,center_id,person_id,discipline_id,limit_count,reason) values($1,$2,$3,$4,$5,1,$6)',

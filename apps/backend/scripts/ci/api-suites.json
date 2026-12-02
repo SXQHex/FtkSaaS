@@ -554,7 +554,7 @@
     },
     {
       "path": "apps/backend/tests/p01-waitlist-workers.test.mjs",
-      "sha256": "f3cca5b318eb8ad0f87a87fc9837f041308e0c512f962a618aa825d600b8971b",
+      "sha256": "e78ac26421c7b0e24f607b4b49e1b1dd0759414df6b0c4e876ca05b03a104520",
       "shared": [
         [
           1,
@@ -567,7 +567,7 @@
           "ranges": [
             [
               9,
-              356
+              391
             ]
           ]
         }

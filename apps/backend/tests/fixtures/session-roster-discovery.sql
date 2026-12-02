@@ -47,7 +47,7 @@ begin
  insert into pg_temp.member_context values(x[1],x[2],x[3],x[4],x[5],x[7],x[8],x[9],x[10],x[15]);
 end$setup$;
 do $roster$
-declare c pg_temp.member_context;d uuid:=(pg_temp.bank(1))[1];sid uuid:=(pg_temp.bank(1))[1];w1 uuid:=(pg_temp.bank(1))[1];w2 uuid:=(pg_temp.bank(1))[1];w3 uuid:=(pg_temp.bank(1))[1];offer uuid:=(pg_temp.bank(1))[1];o2 uuid:=(pg_temp.bank(1))[1];b jsonb;p jsonb;q jsonb;cursor text;original_actor uuid;plan uuid;saved_features text[];before_count bigint;
+declare departed uuid:=(pg_temp.bank(1))[1];finished uuid:=(pg_temp.bank(1))[1];c pg_temp.member_context;d uuid:=(pg_temp.bank(1))[1];sid uuid:=(pg_temp.bank(1))[1];w1 uuid:=(pg_temp.bank(1))[1];w2 uuid:=(pg_temp.bank(1))[1];w3 uuid:=(pg_temp.bank(1))[1];offer uuid:=(pg_temp.bank(1))[1];o2 uuid:=(pg_temp.bank(1))[1];b jsonb;p jsonb;q jsonb;cursor text;original_actor uuid;plan uuid;saved_features text[];before_count bigint;
 begin
  select * into c from pg_temp.member_context;original_actor:=c.actor;
  insert into core.disciplines(id,org_id,name,state) values(d,c.org,'Roster discipline','active');
@@ -73,6 +73,27 @@ begin
  if jsonb_array_length(p->'items')<>1 or jsonb_array_length(p#>'{items,0,waitlist_detail,offers}')<>1 or p->>'next_cursor' is null then raise exception 'OFFER_PAGE_UNBOUNDED %',p;end if;
  q:=pg_temp.member_must('management_state_get_v1',(jsonb_set(b,'{selector,key,view}','"offers"')#-'{selector,key,status}')||jsonb_build_object('page',jsonb_build_object('limit',1,'cursor',p->>'next_cursor')));
  if q->>'next_cursor' is not null or jsonb_array_length(q->'items')<>1 or q#>>'{items,0,entity,id}'=p#>>'{items,0,entity,id}' then raise exception 'OFFER_HISTORY_INCOMPLETE %',q;end if;
+ -- Terminal timestamps represent the change, not the offer deadline or the join time.
+ insert into core.waitlist_entries(id,org_id,center_id,session_id,person_id,joined_at,state)
+  values(departed,c.org,c.center,sid,c.third,now()-interval '4 hours','waiting');
+ update core.waitlist_entries set state='left' where id=departed;
+ insert into core.seat_offers(id,org_id,center_id,session_id,entry_id,person_id,expires_at,state)
+  values(finished,c.org,c.center,sid,w3,c.third,now()+interval '4 hours','active');
+ update core.seat_offers set state='rejected' where id=finished;
+ q:=jsonb_set(b,'{selector,key,view}','"results"')#-'{selector,key,status}';
+ p:=pg_temp.member_must('management_state_get_v1',q);
+ if p#>>'{items,0,entity,id}' is distinct from finished::text
+  or p#>>'{items,0,waitlist_resolved_at}' is null
+  or p#>>'{items,0,waitlist_resolved_at}'=p#>>'{items,0,waitlist_detail,offers,0,expires_at}'
+  or p->>'next_cursor' is null then raise exception 'OFFER_RESULT_TIME_WRONG %',p;end if;
+ p:=pg_temp.member_must('management_state_get_v1',q||jsonb_build_object('page',jsonb_build_object('limit',1,'cursor',p->>'next_cursor')));
+ if p#>>'{items,0,entity,id}' is distinct from departed::text or p#>>'{items,0,waitlist_resolved_at}' is null
+  or p#>>'{items,0,waitlist_resolved_at}'=p#>>'{items,0,waitlist_detail,joined_at}'
+  or p#>'{items,0,waitlist_detail,offers}'<>'[]'::jsonb then raise exception 'ENTRY_RESULT_TIME_WRONG %',p;end if;
+ p:=pg_temp.member_must('management_state_get_v1',q||jsonb_build_object('page',jsonb_build_object('limit',10)));
+ if jsonb_array_length(p->'items')<>4
+  or not exists(select 1 from jsonb_array_elements(p->'items') rows where rows#>>'{entity,id}'=o2::text
+   and rows->'waitlist_resolved_at'='null'::jsonb) then raise exception 'OFFER_LEGACY_TIME_WRONG %',p;end if;
  if (select count(*) from core.operation_receipts where org_id=c.org)<>before_count then raise exception 'ROSTER_READ_WROTE_RECEIPT';end if;
  -- A self identity may use the old person reader, but cannot browse others.
  update core.account_links set person_id=c.source where org_id=c.org and account_id=(select id from core.accounts where auth_user_id=c.auth);
@@ -99,7 +120,7 @@ begin
  update core.role_assignments set state='active' where org_id=c.org and person_id=original_actor and role='center_manager';
 end$roster$;
 do $source$
-declare c pg_temp.member_context;d uuid;terms jsonb;product uuid;sale uuid;sale2 uuid;sid uuid;sid2 uuid;rid uuid;rid2 uuid;policy uuid:=(pg_temp.bank(1))[1];p jsonb;q jsonb;b jsonb;plan uuid;saved_features text[];saved_end date;original_actor uuid;unassigned uuid:=(pg_temp.bank(1))[1];alias_id uuid:=(pg_temp.bank(1))[1];ss jsonb;
+declare c pg_temp.member_context;d uuid;terms jsonb;product uuid;sale uuid;sale2 uuid;sid uuid;sid2 uuid;wait_sid uuid;waiting uuid:=(pg_temp.bank(1))[1];wait_request jsonb;rid uuid;rid2 uuid;policy uuid:=(pg_temp.bank(1))[1];p jsonb;q jsonb;b jsonb;plan uuid;saved_features text[];saved_end date;original_actor uuid;unassigned uuid:=(pg_temp.bank(1))[1];alias_id uuid:=(pg_temp.bank(1))[1];ss jsonb;
 begin
  select * into c from pg_temp.member_context;original_actor:=c.actor;select id into d from core.disciplines where org_id=c.org limit 1;
  perform pg_temp.member_must('policy_publish_v1',jsonb_build_object('center_id',null,'key','debt_booking','value',jsonb_build_object('kind','boolean','value',false),'effective_at',clock_timestamp(),'mandatory',false));
@@ -116,6 +137,33 @@ begin
  -- Explicitly use the later sale, not the oldest/first eligible one.
  rid:=(pg_temp.member_must('reservation_create_v1',jsonb_build_object('session_id',sid,'person_id',c.source,'mode','flexible','source_sale_id',sale2))->>'primary_id')::uuid;
  insert into core.reservations(id,org_id,center_id,session_id,person_id,mode,state,policy_version_id) values(unassigned,c.org,c.center,sid,c.target,'flexible','active',policy);
+ perform pg_temp.member_must('policy_publish_v1',jsonb_build_object('center_id',null,'key','waitlist_offer_minutes',
+  'value',jsonb_build_object('kind','integer','value',20),'effective_at',now()-interval '1 second','mandatory',false));
+ insert into core.sessions(id,org_id,center_id,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state)
+  values((pg_temp.bank(1))[1],c.org,c.center,d,'group',now()+interval '4 days',now()+interval '4 days 1 hour',10,10,'planned','open') returning id into wait_sid;
+ insert into core.waitlist_entries(id,org_id,center_id,session_id,person_id,joined_at,state,reservation_source_at_join) values
+  (waiting,c.org,c.center,wait_sid,c.source,now()-interval '1 minute','waiting',
+   jsonb_build_object('kind','sale','sale_id',sale,'product_version_id',product)),
+  ((pg_temp.bank(1))[1],c.org,c.center,wait_sid,c.target,now(),'waiting',null);
+ wait_request:=jsonb_build_object('operation','waitlist_join_v1','selector',
+  jsonb_build_object('operation','waitlist_join_v1','key',
+   jsonb_build_object('directory','session','session_id',wait_sid,'view','entries')));
+ p:=pg_temp.member_must('management_state_get_v1',wait_request);
+ ss:=p#>'{items,0,waitlist_booking}';
+ if ss->>'status' is distinct from 'available' or ss->>'product_version_id' is distinct from product::text
+  or ss->>'product_name' is distinct from 'Original package' or ss->>'available_credits' is distinct from '8'
+  or ss->>'offer_block_reason' is not null or ss ? 'source_sale_id' then raise exception 'WAITING_SOURCE_NOT_CURRENT %',p;end if;
+ if p#>>'{items,1,waitlist_booking,status}' is distinct from 'unassigned'
+  or p#>>'{items,1,waitlist_booking,offer_block_reason}' is distinct from 'ENTITLEMENT_UNAVAILABLE'
+  then raise exception 'WAITING_SOURCE_ABSENT_WRONG %',p;end if;
+ perform pg_temp.member_must('policy_publish_v1',jsonb_build_object('center_id',null,'key','debt_booking',
+  'value',jsonb_build_object('kind','boolean','value',true),'effective_at',clock_timestamp(),'mandatory',false));
+ p:=pg_temp.member_must('management_state_get_v1',wait_request);
+ if p#>>'{items,0,waitlist_booking,offer_block_reason}' is distinct from 'DEBT_BOOKING_BLOCKED'
+  or p#>>'{items,0,waitlist_booking,product_name}' is distinct from 'Original package'
+  then raise exception 'WAITING_DEBT_BLOCK_WRONG %',p;end if;
+ perform pg_temp.member_must('policy_publish_v1',jsonb_build_object('center_id',null,'key','debt_booking',
+  'value',jsonb_build_object('kind','boolean','value',false),'effective_at',clock_timestamp(),'mandatory',false));
  b:=jsonb_build_object('session_id',sid,'page',jsonb_build_object('limit',200),'include_source_summary',true);
  p:=pg_temp.member_must('reservation_list_v1',b);
  select x->'source_summary' into ss from jsonb_array_elements(p->'items') x where x->>'id'=rid::text;
@@ -148,12 +196,27 @@ begin
  update core.role_assignments set scope_center_id=c.center where org_id=c.org and person_id=original_actor and role='center_manager';
 
 
+ -- The current-center manager can see a waiting row while the actual package belongs to another center.
+ insert into core.waitlist_entries(id,org_id,center_id,session_id,person_id,joined_at,state,reservation_source_at_join)
+  values((pg_temp.bank(1))[1],c.org,c.other_center,sid2,c.source,now(),'waiting',
+   jsonb_build_object('kind','sale','sale_id',sale2,'product_version_id',product));
+ update core.role_assignments set scope_center_id=c.other_center where org_id=c.org and person_id=original_actor and role='center_manager';
+ p:=pg_temp.member_must('management_state_get_v1',jsonb_set(wait_request,'{selector,key,session_id}',to_jsonb(sid2))
+  ||jsonb_build_object('center_id',c.other_center));
+ ss:=p#>'{items,0,waitlist_booking}';
+ if ss->>'status' is distinct from 'restricted' or ss ? 'product_version_id' or ss ? 'available_credits'
+  then raise exception 'WAITING_OTHER_CENTER_PACKAGE_LEAK %',ss;end if;
+ update core.role_assignments set scope_center_id=c.center where org_id=c.org and person_id=original_actor and role='center_manager';
  -- Role permits roster but not the no-session entitlement reader.
  update core.role_assignments set state='inactive' where org_id=c.org and person_id=original_actor and role='center_manager';
  insert into core.role_assignments(id,org_id,person_id,role,scope_center_id,state,account_link_id) select (pg_temp.bank(1))[1],c.org,original_actor,'staff',c.center,'active',id from core.account_links where org_id=c.org and person_id=original_actor;
  insert into core.permission_overrides(id,org_id,person_id,center_id,permission,enabled) values((pg_temp.bank(1))[1],c.org,original_actor,c.center,'reservation.write',true);
  p:=pg_temp.member_must('reservation_list_v1',b);
  if exists(select 1 from jsonb_array_elements(p->'items') x where x#>>'{source_summary,status}'<>'restricted' or x#>'{source_summary}' ? 'source_sale_id') then raise exception 'ROSTER_LEAKED_RIGHTS %',p;end if;
+ p:=pg_temp.member_must('management_state_get_v1',wait_request);
+ if exists(select 1 from jsonb_array_elements(p->'items') x where x#>>'{waitlist_booking,status}' is distinct from 'restricted'
+  or x#>'{waitlist_booking}' ? 'product_version_id' or x#>'{waitlist_booking}' ? 'available_credits')
+  then raise exception 'WAITING_ROSTER_LEAKED_RIGHTS %',p;end if;
  update core.role_assignments set state='active' where org_id=c.org and person_id=original_actor and role='center_manager';
  select plan_version_id into plan from core.saas_subscriptions where org_id=c.org;select f.features into saved_features from core.saas_plan_versions f where id=plan;
  update core.saas_plan_versions set features=array_remove(saved_features,'F16') where id=plan;

@@ -28324,6 +28324,19 @@
             }
           ]
         },
+        "waitlist_booking": {
+          "$ref": "#/$defs/WaitlistBookingSummary"
+        },
+        "waitlist_resolved_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "waitlist_session": {
           "$ref": "#/$defs/MemberWaitlistSession"
         },
@@ -41314,6 +41327,37 @@
               "type": "object",
               "properties": {
                 "directory": {
+                  "const": "session"
+                },
+                "session_id": {
+                  "$ref": "#/$defs/FtkUuid"
+                },
+                "view": {
+                  "const": "results"
+                },
+                "status": {
+                  "enum": [
+                    "all",
+                    "accepted",
+                    "rejected",
+                    "expired",
+                    "withdrawn",
+                    "left",
+                    "closed"
+                  ]
+                }
+              },
+              "required": [
+                "directory",
+                "session_id",
+                "view"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "directory": {
                   "const": "self"
                 },
                 "view": {
@@ -46516,6 +46560,117 @@
         "version"
       ],
       "additionalProperties": false
+    },
+    "WaitlistBookingSummary": {
+      "description": "Authorized session waitlist booking source. Sensitive identifiers and finance values stay private.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "available"
+            },
+            "as_of": {
+              "$ref": "#/$defs/Instant"
+            },
+            "offer_block_reason": {
+              "enum": [
+                null,
+                "OFFER_UNAVAILABLE",
+                "POLICY_NOT_CONFIGURED",
+                "FORBIDDEN",
+                "PLAN_FEATURE_UNAVAILABLE",
+                "OPEN_OPERATIONS_EXIST",
+                "ASSISTANT_PARTICIPANT_CONFLICT",
+                "RESERVATION_EXISTS",
+                "CLASS_ACCESS_DENIED",
+                "DEBT_BOOKING_BLOCKED",
+                "ENTITLEMENT_UNAVAILABLE",
+                "CREDIT_LIMIT_EXCEEDED",
+                "DOCUMENT_REQUIRED",
+                "RESOURCE_CONFLICT",
+                "NOT_FOUND",
+                "INVALID_STATE_TRANSITION"
+              ]
+            },
+            "product_version_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "product_name": {
+              "$ref": "#/$defs/Text"
+            },
+            "kind": {
+              "enum": [
+                "credits",
+                "timed"
+              ]
+            },
+            "available_credits": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "as_of",
+            "offer_block_reason",
+            "product_version_id",
+            "product_name",
+            "kind",
+            "available_credits"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "unassigned",
+                "negative_credit",
+                "restricted",
+                "not_enabled"
+              ]
+            },
+            "as_of": {
+              "$ref": "#/$defs/Instant"
+            },
+            "offer_block_reason": {
+              "enum": [
+                null,
+                "OFFER_UNAVAILABLE",
+                "POLICY_NOT_CONFIGURED",
+                "FORBIDDEN",
+                "PLAN_FEATURE_UNAVAILABLE",
+                "OPEN_OPERATIONS_EXIST",
+                "ASSISTANT_PARTICIPANT_CONFLICT",
+                "RESERVATION_EXISTS",
+                "CLASS_ACCESS_DENIED",
+                "DEBT_BOOKING_BLOCKED",
+                "ENTITLEMENT_UNAVAILABLE",
+                "CREDIT_LIMIT_EXCEEDED",
+                "DOCUMENT_REQUIRED",
+                "RESOURCE_CONFLICT",
+                "NOT_FOUND",
+                "INVALID_STATE_TRANSITION"
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "as_of",
+            "offer_block_reason"
+          ],
+          "additionalProperties": false
+        }
+      ]
     },
     "WaitlistEntryView": {
       "type": "object",
@@ -93647,7 +93802,8 @@
           "Instructor assignment rows expose account_access_granted independently of duty state; no account identity or credentials. False includes legacy offline duties. Existing role_assign_v1 write/replay semantics remain unchanged.",
           "account_access_revoke_v1/account_link_remove_v1 selector.key.directory=center discovers center invitations/account links without prior IDs. Optional name query/status filter precedes keyset page; access_summary counts authorized searched scope before status plus filtered total. Link discovery requires live CM and same native person center relation/invitation/role scope; invitation rows require native can_invite. Delivery facts original-sender-only; sent_at null when no native timestamp, can_resend is conservative fresh-send preflight hint, not command authority. No native account/Auth ID, recipient or token.",
           "W1-BE-04/05: additive review/lifecycle support is specified in WF02/WF04; exact typed action, reason and source/version controls apply. No automatic merge, fabricated dates or native identity projection.",
-          "reservation_cancel_v1 supports only the explicit directory:class student discovery selector here; direct reservation versions remain readable through reservation_list_v1. Session change/replacement selectors expose scoped native session rows and stored replacement links."
+          "reservation_cancel_v1 supports only the explicit directory:class student discovery selector here; direct reservation versions remain readable through reservation_list_v1. Session change/replacement selectors expose scoped native session rows and stored replacement links.",
+          "WF19 session waitlist entries expose authorized booking source and live offer blockers. Results expose actual recorded resolution time for terminal offers and departures without an offer."
         ],
         "runtime_selectors": [
           "negcredit_valuation_set_v1",
@@ -115510,6 +115666,12 @@
         "generation": "uuidv7"
       },
       {
+        "path": "#/$defs/WaitlistBookingSummary/oneOf/0/properties/product_version_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
         "path": "#/$defs/WaitlistEntryView/properties/id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
@@ -117886,6 +118048,12 @@
         "generation": "uuidv7"
       },
       {
+        "path": "#/$defs/ManagementSelector_waitlist_join_v1/properties/key/oneOf/3/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
         "path": "#/$defs/ReservationSourceSummary/oneOf/1/properties/source_sale_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
@@ -120050,7 +120218,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 345,
+      "migration_count": 346,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
