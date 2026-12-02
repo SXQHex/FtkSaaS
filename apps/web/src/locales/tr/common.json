@@ -2882,8 +2882,8 @@
     "mark": "Kaydet — {{name}}",
     "protected": "Korumalı kayıt",
     "attendanceEmpty": "Görünür yoklama kaydı yok.",
-    "position": "Sıra",
-    "waitlistCount": "{{count}} kişi sırada",
+    "visibleWaitlistPosition": "Görünen sıra",
+    "waitlistCount": "{{count}} kayıt görünüyor",
     "joined": "Sıraya girdi",
     "state": "Durum",
     "actions": "İşlemler",
@@ -2896,18 +2896,46 @@
     "offerHistoryNote": "Not",
     "waitlistOfferSent": "Teklif verildi",
     "offerReplyBy": "Son yanıt {{time}}",
+    "waitlistOfferBlocked": "Teklif verilmez: {{reason}}",
+    "waitlistPackageStatuses": {
+      "unassigned": "Paket yok",
+      "negative_credit": "Eksi hak",
+      "restricted": "Hak bilgisi için yetki yok",
+      "not_enabled": "Hak özeti bu planda kullanılamıyor"
+    },
+    "waitlistBlockReasons": {
+      "OFFER_UNAVAILABLE": "Teklif koşulları sağlanmıyor",
+      "POLICY_NOT_CONFIGURED": "Teklif politikası ayarlanmamış",
+      "FORBIDDEN": "Rezervasyon koşulları sağlanmıyor",
+      "PLAN_FEATURE_UNAVAILABLE": "Plan kısıtı",
+      "OPEN_OPERATIONS_EXIST": "Üyenin seans kaydı uygun değil",
+      "ASSISTANT_PARTICIPANT_CONFLICT": "Üye bu seansta asistan",
+      "RESERVATION_EXISTS": "Rezervasyon mevcut",
+      "CLASS_ACCESS_DENIED": "Ders erişimi yok",
+      "DEBT_BOOKING_BLOCKED": "Açık borç",
+      "ENTITLEMENT_UNAVAILABLE": "Uygun hak yok",
+      "CREDIT_LIMIT_EXCEEDED": "Kredi limiti aşıldı",
+      "DOCUMENT_REQUIRED": "Belge kabulü gerekli",
+      "RESOURCE_CONFLICT": "Kaynak çakışması",
+      "NOT_FOUND": "Rezervasyon kaynağı bulunamadı",
+      "INVALID_STATE_TRANSITION": "Seans durumu uygun değil"
+    },
     "offerExpiredAfter": "Teklif {{count}} dk içinde yanıtlanmadı",
     "offerResults": {
       "accepted": "Kabul etti",
       "rejected": "Reddetti",
       "expired": "Süresi doldu",
-      "withdrawn": "Geri çekildi"
+      "withdrawn": "Geri çekildi",
+      "left": "Ayrıldı",
+      "closed": "Kapandı"
     },
     "offerResultNotes": {
       "accepted": "Rezervasyon oluştu",
       "rejected": "Üye teklifi reddetti",
       "expired": "Teklif süresi içinde yanıtlanmadı",
-      "withdrawn": "Teklif geri çekildi"
+      "withdrawn": "Teklif geri çekildi",
+      "left": "Bekleme listesinden ayrıldı",
+      "closed": "Bekleme kaydı kapandı"
     },
     "offerNote": "Üye, teklifin son geçerlilik süresi dolmadan yanıt verebilir.",
     "unknown": "Okunamadı",

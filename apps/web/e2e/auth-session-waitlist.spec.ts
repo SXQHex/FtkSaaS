@@ -7,6 +7,7 @@ import { studioIds as I } from "./studio-fixture.js";
 import { expectGridButtonTarget, scanAccessibility } from "./accessibility.js";
 const entryId = "019a7b00-0000-7000-8000-000000000091",
   offerId = "019a7b00-0000-7000-8000-000000000092";
+const resolvedAt = "2026-11-04T09:05:00.000Z";
 async function setup(
   page: Page,
   options: { offered?: boolean; otherPerson?: boolean; denied?: boolean; unknown?: boolean } = {},
@@ -26,6 +27,7 @@ async function setup(
         created_at: stamp,
         joined_at: stamp,
         state: "offered",
+        booking_category: "female",
         offers: [],
       }
     : undefined;
@@ -58,11 +60,18 @@ async function setup(
         });
       const key = req.selector.key,
         isDirectory = key.directory === "session",
-        isOffer = key.view === "offers";
+        isActive = key.view === "offers",
+        isResult = key.view === "results",
+        isOffer = isActive || (isResult && Boolean(offer));
       expect(isDirectory ? key.session_id : (key.entry_id ?? key.session_id)).toBe(
         isDirectory || !key.entry_id ? S.session : entryId,
       );
-      const visible = entry && (!isOffer || offer);
+      if (isActive) expect(key.status).toBe("active");
+      if (isResult) expect(req.page.sort).toBe("created_at_desc");
+      const visible =
+        entry &&
+        (!isActive || offer?.state === "active") &&
+        (!isResult || (offer ? offer.state !== "active" : entry.state === "left"));
       const detail = entry
         ? { ...entry, offers: isDirectory && !isOffer ? [] : offer ? [offer] : [] }
         : undefined;
@@ -88,6 +97,23 @@ async function setup(
                 ],
                 waitlist_display_name: "Örnek öğrenci",
                 waitlist_detail: detail,
+                ...(key.view === "entries"
+                  ? {
+                      waitlist_booking: options.otherPerson
+                        ? { status: "restricted", as_of: stamp, offer_block_reason: null }
+                        : {
+                            status: "available",
+                            as_of: stamp,
+                            product_version_id: I.lesson,
+                            product_name: "8 derslik paket",
+                            kind: "credits",
+                            available_credits: "4",
+                            offer_block_reason:
+                              entry!.state === "waiting" ? "DEBT_BOOKING_BLOCKED" : null,
+                          },
+                    }
+                  : {}),
+                ...(isResult ? { waitlist_resolved_at: offer ? resolvedAt : null } : {}),
               },
             ],
         next_cursor: null,
@@ -114,6 +140,7 @@ async function setup(
           created_at: stamp,
           joined_at: stamp,
           state: "waiting",
+          booking_category: "female",
           offers: [],
         };
       } else if (operation === "waitlist_leave_v1") {
@@ -185,6 +212,10 @@ test("completed mobile waitlist joins and leaves through native versions and kee
   expect((await scanAccessibility(page, "session-waitlist-join-mobile")).violations).toEqual([]);
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   const queue = page.getByRole("grid", { name: "Bekleme listesi", exact: true });
+  await expect(queue.getByRole("columnheader", { name: "Görünen sıra" })).toBeVisible();
+  await expect(queue.getByRole("rowheader")).toContainText("Kadın · 8 derslik paket, 4 hak kaldı");
+  await expect(queue.getByText("Teklif verilmez: Açık borç", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 kayıt görünüyor", { exact: true })).toBeVisible();
   await activate(queue.getByRole("button", { name: "Çıkar — Örnek öğrenci", exact: true }));
   await confirm(page);
   expect(state.writes.map((row) => row.operation)).toEqual([
@@ -192,6 +223,12 @@ test("completed mobile waitlist joins and leaves through native versions and kee
     "waitlist_leave_v1",
   ]);
   await expect(queue.getByRole("row").filter({ hasText: "Örnek öğrenci" })).toHaveCount(0);
+  await expect(page.getByText("Ayrıldı", { exact: true })).toBeVisible();
+  const result = page
+    .getByRole("grid", { name: "Sonuçlanan teklifler", exact: true })
+    .getByRole("row")
+    .filter({ hasText: "Örnek öğrenci" });
+  await expect(result.getByRole("gridcell").nth(1)).toHaveText("–");
   expect(await page.evaluate("document.documentElement.scrollWidth>innerWidth")).toBe(false);
   expect((await scanAccessibility(page, "session-waitlist-left-mobile")).violations).toEqual([]);
   await activate(page.getByRole("tab", { name: "Katılımcılar", exact: true }));
@@ -223,7 +260,7 @@ for (const action of ["accept", "reject"] as const)
     );
     const history = page.getByRole("grid", { name: "Sonuçlanan teklifler", exact: true });
     const entry = history.getByRole("row").filter({ hasText: "Örnek öğrenci" });
-    await expect(entry.getByRole("gridcell").nth(1)).toHaveText("–");
+    await expect(entry.getByRole("gridcell").nth(1)).toHaveText("4 Kas 12:05");
     await expect(entry.getByRole("gridcell").last()).toHaveText(
       action === "accept" ? "Rezervasyon oluştu" : "Üye teklifi reddetti",
     );
@@ -265,7 +302,11 @@ test("another person's visible offer does not expose accept or reject controls",
   const history = page.getByRole("grid", { name: "Sonuçlanan teklifler", exact: true });
   const waiting = page.getByRole("grid", { name: "Bekleme listesi", exact: true });
   const offer = waiting.getByRole("row").filter({ hasText: "Örnek öğrenci" });
+  await expect(offer.getByText("Örnek öğrenci", { exact: true })).toBeVisible();
   await expect(offer.getByText("Teklif verildi", { exact: true })).toBeVisible();
+  await expect(
+    offer.getByText("Kadın · Hak bilgisi için yetki yok", { exact: true }),
+  ).toBeVisible();
   await expect(offer.getByText(/^Son yanıt \d{2}:\d{2}$/)).toBeVisible();
   await expect(history.getByRole("row").filter({ hasText: "Örnek öğrenci" })).toHaveCount(0);
   const remove = waiting.getByRole("button", {

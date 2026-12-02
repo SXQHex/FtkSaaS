@@ -142,17 +142,19 @@ export interface SessionWaitRow {
   id: string;
   position: string;
   name: string;
-  category?: string;
+  details: string;
   joined: string;
   state: string;
   replyBy?: string;
+  blockReason?: string;
   action?: ReactNode;
 }
 export interface SessionOfferRow {
   id: string;
   name: string;
   state: string;
-  offerState: Exclude<SeatOfferView["state"], "active">;
+  offerState: Exclude<SeatOfferView["state"], "active"> | "left" | "closed";
+  resolvedAt: string;
   note: string;
 }
 export function SessionDetailView({
@@ -224,9 +226,8 @@ export function SessionDetailView({
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
-              variant="destructive"
-              size="lg"
-              className="rounded-lg has-data-[icon=inline-start]:pl-4"
+              variant="destructive-outline-subtle"
+              className="has-data-[icon=inline-start]:pl-4"
               isDisabled={actions?.locked || !actions?.cancel}
               onPress={actions?.cancel}
             >
@@ -234,9 +235,8 @@ export function SessionDetailView({
               {t(($) => $.sessionDetail.cancelSession)}
             </Button>
             <Button
-              variant="outline-surface"
-              size="lg"
-              className="rounded-lg has-data-[icon=inline-start]:pl-4"
+              variant="outline-subtle"
+              className="has-data-[icon=inline-start]:pl-4"
               isDisabled={actions?.locked || !actions?.edit}
               onPress={actions?.edit}
             >
@@ -244,8 +244,7 @@ export function SessionDetailView({
               {t(($) => $.sessionDetail.editSession)}
             </Button>
             <Button
-              size="lg"
-              className="rounded-lg has-data-[icon=inline-start]:pl-4"
+              className="has-data-[icon=inline-start]:pl-4"
               isDisabled={actions?.locked || !actions?.start}
               onPress={actions?.start}
             >
@@ -411,9 +410,9 @@ export function SessionParticipants({
           </p>
         )}
         <Button
-          variant="outline-surface"
+          variant="outline-subtle"
           size="sm"
-          className="ms-auto rounded-lg"
+          className="ms-auto has-data-[icon=inline-start]:pl-3"
           isDisabled={locked || !onAdd}
           onPress={onAdd}
         >
@@ -516,7 +515,7 @@ export function SessionParticipants({
                   {row.attendance ? (
                     <Badge variant="secondary">{row.attendance}</Badge>
                   ) : (
-                    <span className="text-muted-foreground">–</span>
+                    <span className="text-muted-foreground">-</span>
                   )}
                 </TableCell>
               </TableRow>
@@ -803,8 +802,8 @@ export function SessionWaitlist({
         )}
         <Button
           size="sm"
-          variant="outline-surface"
-          className="ms-auto rounded-lg"
+          variant="outline-subtle"
+          className="ms-auto has-data-[icon=inline-start]:pl-3"
           isDisabled={locked || disabled || !onAdd}
           onPress={onAdd}
         >
@@ -829,7 +828,7 @@ export function SessionWaitlist({
             className="min-w-[32rem]"
           >
             <TableHeader>
-              <TableHead>{t(($) => $.sessionDetail.position)}</TableHead>
+              <TableHead>{t(($) => $.sessionDetail.visibleWaitlistPosition)}</TableHead>
               <TableHead isRowHeader>{t(($) => $.sessionDetail.person)}</TableHead>
               <TableHead>{t(($) => $.sessionDetail.joined)}</TableHead>
               <TableHead>{t(($) => $.sessionDetail.state)}</TableHead>
@@ -854,8 +853,10 @@ export function SessionWaitlist({
                       <SessionPersonAvatar name={row.name} />
                       <div className="flex flex-col">
                         <span>{row.name}</span>
-                        {row.category && (
-                          <span className="text-xs text-muted-foreground">{row.category}</span>
+                        {row.details && (
+                          <span className="max-w-64 text-xs whitespace-normal text-muted-foreground">
+                            {row.details}
+                          </span>
                         )}
                       </div>
                     </div>
@@ -866,6 +867,13 @@ export function SessionWaitlist({
                     {row.replyBy && (
                       <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                         {t(($) => $.sessionDetail.offerReplyBy, { time: row.replyBy })}
+                      </p>
+                    )}
+                    {row.blockReason && (
+                      <p className="mt-0.5 text-xs text-destructive">
+                        {t(($) => $.sessionDetail.waitlistOfferBlocked, {
+                          reason: row.blockReason,
+                        })}
                       </p>
                     )}
                   </TableCell>
@@ -921,7 +929,9 @@ export function SessionWaitlist({
                       )}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">–</TableCell>
+                  <TableCell className="text-muted-foreground tabular-nums">
+                    {offer.resolvedAt}
+                  </TableCell>
                   <TableCell className="text-muted-foreground">{offer.note}</TableCell>
                 </TableRow>
               ))}
