@@ -15,7 +15,7 @@ import {
   type WaitlistAction,
   type WaitlistIntent,
 } from "./session-waitlist";
-import { SessionWaitlist } from "./session-detail-view";
+import { SessionCursorButtons, SessionWaitlist } from "@/components/session-detail-view";
 import {
   SessionBookingSheet,
   SessionCommandRecovery,
@@ -57,7 +57,7 @@ export function SessionWaitlistController({
   onLockChange: (locked: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
   onRefresh: () => Promise<void>;
-  children: (ui: { panel: ReactNode; overlay: ReactNode }) => ReactNode;
+  children: (ui: { panel: ReactNode; overlay: ReactNode; count?: number }) => ReactNode;
 }) {
   const { t } = useTranslation();
   const queries = useQueryClient();
@@ -297,108 +297,137 @@ export function SessionWaitlistController({
   const date = (value: string) =>
     timezone
       ? new Intl.DateTimeFormat("tr-TR", {
-          dateStyle: "short",
-          timeStyle: "short",
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
           timeZone: timezone,
         }).format(new Date(value))
       : t(($) => $.sessionDetail.unknown);
+  const hour = timezone
+    ? new Intl.DateTimeFormat("tr-TR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: timezone,
+      })
+    : undefined;
   function pagination(kind: "entries" | "offers") {
     const result = kind === "entries" ? entries : offers,
       page = kind === "entries" ? entriesPage : offersPage;
+    const cursor = result.isError ? undefined : result.data?.next_cursor;
+    if (page === 0 && !cursor) return;
     const setPage = kind === "entries" ? setEntriesPage : setOffersPage,
       setCursors = kind === "entries" ? setEntriesCursors : setOffersCursors;
     return (
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          isDisabled={disabled || locked || result.isFetching || page === 0}
-          onPress={() => setPage((value) => value - 1)}
-        >
-          {t(($) => $.sessionDetail.previous)}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          isDisabled={
-            disabled || locked || result.isFetching || result.isError || !result.data?.next_cursor
-          }
-          onPress={() => {
-            const cursor = result.data?.next_cursor;
-            if (cursor) {
-              setCursors((old) => [...old.slice(0, page + 1), cursor]);
-              setPage((value) => value + 1);
-            }
-          }}
-        >
-          {t(($) => $.sessionDetail.next)}
-        </Button>
-      </div>
+      <SessionCursorButtons
+        disabled={disabled || locked || result.isFetching}
+        previous={page > 0 ? () => setPage((value) => value - 1) : undefined}
+        next={
+          cursor
+            ? () => {
+                setCursors((old) => [...old.slice(0, page + 1), cursor]);
+                setPage((value) => value + 1);
+              }
+            : undefined
+        }
+      />
     );
   }
+  const queue = entries.isError
+    ? []
+    : (entries.data?.items.filter(
+        ({ entry }) => entry.state === "waiting" || entry.state === "offered",
+      ) ?? []);
+  const count =
+    entriesPage === 0 && !entries.isError && entries.data && !entries.data.next_cursor
+      ? queue.length
+      : undefined;
+  const offerRows = offers.isError ? [] : (offers.data?.items ?? []);
+  const activeOffers = offerRows.flatMap((row) => {
+    const { offer } = row;
+    return offer?.state === "active" && Date.parse(offer.expires_at) > Date.parse(offers.data!.asOf)
+      ? [{ ...row, offer }]
+      : [];
+  });
+  const deadlines = new Map(
+    activeOffers.map(({ offer }) => [offer.entry_id, hour?.format(new Date(offer.expires_at))]),
+  );
   return children({
+    count,
     panel: (
       <SessionWaitlist
+        count={count}
         locked={disabled || locked || Boolean(target)}
         onAdd={session.state === "planned" ? () => open({ action: "join" }) : undefined}
         entriesAvailable={!entries.isError && Boolean(entries.data)}
         offersAvailable={!offers.isError && Boolean(offers.data)}
-        rows={
-          entries.isError
-            ? []
-            : (entries.data?.items.map((row) => ({
-                id: row.id,
-                position: "—",
-                name: row.name,
-                joined: date(row.entry.joined_at),
-                state: t(($) => $.sessionDetail[row.entry.state]),
-                action: ["waiting", "offered"].includes(row.entry.state) ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    isDisabled={disabled || locked || Boolean(target)}
-                    onPress={() => open({ action: "leave", name: row.name, entry: row.entry })}
-                  >
-                    {t(($) => $.sessionDetail.leave)} — {row.name}
-                  </Button>
-                ) : undefined,
-              })) ?? [])
-        }
-        offers={
-          offers.isError
-            ? []
-            : (offers.data?.items.map((row) => ({
-                id: row.id,
-                name: row.name,
-                state: t(($) => $.sessionDetail[row.offer!.state]),
-                expires: date(row.offer!.expires_at),
-                action:
-                  row.offer!.person_id === ownPersonId &&
-                  row.offer!.state === "active" &&
-                  Date.parse(row.offer!.expires_at) > Date.parse(offers.data!.asOf) ? (
-                    <div className="flex flex-wrap gap-2">
-                      {(["accept", "reject"] as const).map((action) => (
-                        <Button
-                          key={action}
-                          size="sm"
-                          variant="outline"
-                          isDisabled={disabled || locked || Boolean(target)}
-                          onPress={() =>
-                            open({ action, name: row.name, entry: row.entry, offer: row.offer })
-                          }
-                        >
-                          {t(($) => $.sessionDetail.offerActions[action])}
-                        </Button>
-                      ))}
-                    </div>
-                  ) : undefined,
-              })) ?? [])
-        }
+        rows={queue.map(({ id, name, entry }, index) => {
+          const category = entry.booking_category;
+          return {
+            id,
+            position: count === undefined ? "–" : String(index + 1),
+            name,
+            category: category ? t(($) => $.sessionDetail[category]) : undefined,
+            joined: date(entry.joined_at),
+            state:
+              entry.state === "offered"
+                ? t(($) => $.sessionDetail.waitlistOfferSent)
+                : t(($) => $.sessionDetail.waiting),
+            replyBy: deadlines.get(id),
+            action: (
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={t(($) => $.sessionDetail.removeWaitlistEntryFor, { name })}
+                isDisabled={disabled || locked || Boolean(target)}
+                onPress={() => open({ action: "leave", name, entry })}
+              >
+                {t(($) => $.sessionDetail.removeWaitlistEntry)}
+              </Button>
+            ),
+          };
+        })}
+        offers={offerRows.flatMap(({ id, name, offer }) => {
+          if (!offer || offer.state === "active") return [];
+          const offerState = offer.state;
+          const duration = (Date.parse(offer.expires_at) - Date.parse(offer.created_at)) / 60_000;
+          return [
+            {
+              id,
+              name,
+              state: t(($) => $.sessionDetail.offerResults[offerState]),
+              offerState,
+              note:
+                offerState === "expired" && Number.isInteger(duration) && duration > 0
+                  ? t(($) => $.sessionDetail.offerExpiredAfter, { count: duration })
+                  : t(($) => $.sessionDetail.offerResultNotes[offerState]),
+            },
+          ];
+        })}
         pagination={pagination("entries")}
         offerPagination={pagination("offers")}
         notice={
           <>
-            <p className="text-sm text-muted-foreground">{t(($) => $.sessionDetail.fifoNote)}</p>
+            {entries.data && !entries.isError && (
+              <p className="text-xs text-muted-foreground">{t(($) => $.sessionDetail.fifoNote)}</p>
+            )}
+            {activeOffers
+              .filter(({ offer }) => offer.person_id === ownPersonId)
+              .map(({ id, name, entry, offer }) => (
+                <div key={id} className="flex flex-wrap gap-2">
+                  {(["accept", "reject"] as const).map((action) => (
+                    <Button
+                      key={action}
+                      size="sm"
+                      variant="outline"
+                      isDisabled={disabled || locked || Boolean(target)}
+                      onPress={() => open({ action, name, entry, offer })}
+                    >
+                      {t(($) => $.sessionDetail.offerActions[action])}
+                    </Button>
+                  ))}
+                </div>
+              ))}
             {error && !target && (
               <Alert>
                 <AlertDescription>{t(($) => $.sessionDetail.sourceChanged)}</AlertDescription>
@@ -406,20 +435,22 @@ export function SessionWaitlistController({
             )}
             {(entries.isError || offers.isError) && (
               <Alert variant="destructive">
-                <AlertDescription>{t(($) => $.sessionDetail.readFailed)}</AlertDescription>
+                <AlertDescription className="flex flex-wrap items-center gap-2">
+                  <span>{t(($) => $.sessionDetail.readFailed)}</span>
+                  <Button
+                    size="sm"
+                    variant="outline-surface"
+                    isDisabled={locked || entries.isFetching || offers.isFetching}
+                    onPress={() => {
+                      void entries.refetch();
+                      void offers.refetch();
+                    }}
+                  >
+                    {t(($) => $.sessionDetail.retry)}
+                  </Button>
+                </AlertDescription>
               </Alert>
             )}
-            <Button
-              size="sm"
-              variant="outline"
-              isDisabled={locked || entries.isFetching || offers.isFetching}
-              onPress={() => {
-                void entries.refetch();
-                void offers.refetch();
-              }}
-            >
-              {t(($) => $.sessionDetail.retry)}
-            </Button>
           </>
         }
       />

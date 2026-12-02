@@ -184,17 +184,22 @@ test("completed mobile waitlist joins and leaves through native versions and kee
   await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
   expect((await scanAccessibility(page, "session-waitlist-join-mobile")).violations).toEqual([]);
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
-  await activate(page.getByRole("button", { name: "Listeden çıkar — Örnek öğrenci", exact: true }));
+  const queue = page.getByRole("grid", { name: "Bekleme listesi", exact: true });
+  await activate(queue.getByRole("button", { name: "Çıkar — Örnek öğrenci", exact: true }));
   await confirm(page);
   expect(state.writes.map((row) => row.operation)).toEqual([
     "waitlist_join_v1",
     "waitlist_leave_v1",
   ]);
-  await expect(page.getByText("Ayrıldı", { exact: true })).toBeVisible();
+  await expect(queue.getByRole("row").filter({ hasText: "Örnek öğrenci" })).toHaveCount(0);
   expect(await page.evaluate("document.documentElement.scrollWidth>innerWidth")).toBe(false);
   expect((await scanAccessibility(page, "session-waitlist-left-mobile")).violations).toEqual([]);
   await activate(page.getByRole("tab", { name: "Katılımcılar", exact: true }));
+  await activate(
+    page.getByRole("button", { name: "Katılımcı ayrıntısı — Örnek öğrenci", exact: true }),
+  );
   await expect(page.getByText(/Satın alınmış paket · 7 ders · Aktif/)).toBeVisible();
+  await activate(page.getByRole("dialog").getByRole("button", { name: "Kapat", exact: true }));
 });
 for (const action of ["accept", "reject"] as const)
   test(`own offer ${action} uses offer ID and rereads its native terminal state`, async ({
@@ -215,6 +220,12 @@ for (const action of ["accept", "reject"] as const)
     });
     await expect(page.getByRole("button", { name: "Teklifi kabul et", exact: true })).toHaveCount(
       0,
+    );
+    const history = page.getByRole("grid", { name: "Sonuçlanan teklifler", exact: true });
+    const entry = history.getByRole("row").filter({ hasText: "Örnek öğrenci" });
+    await expect(entry.getByRole("gridcell").nth(1)).toHaveText("–");
+    await expect(entry.getByRole("gridcell").last()).toHaveText(
+      action === "accept" ? "Rezervasyon oluştu" : "Üye teklifi reddetti",
     );
     expect((await scanAccessibility(page, `session-offer-${action}`)).violations).toEqual([]);
   });
@@ -241,7 +252,7 @@ test("directory denial is not empty and unknown join recovers without rewrite", 
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await expectGridButtonTarget(
     page.getByRole("grid", { name: "Bekleme listesi", exact: true }).getByRole("button", {
-      name: "Listeden çıkar — Örnek öğrenci",
+      name: "Çıkar — Örnek öğrenci",
       exact: true,
     }),
   );
@@ -252,15 +263,20 @@ test("another person's visible offer does not expose accept or reject controls",
 }) => {
   const state = await setup(page, { offered: true, otherPerson: true });
   const history = page.getByRole("grid", { name: "Sonuçlanan teklifler", exact: true });
-  const offer = history.getByRole("row").filter({ hasText: "Örnek öğrenci" });
-  await expect(offer.getByText("Örnek öğrenci", { exact: true })).toBeVisible();
-  await expect(offer.getByRole("gridcell").last()).toBeEmpty();
   const waiting = page.getByRole("grid", { name: "Bekleme listesi", exact: true });
+  const offer = waiting.getByRole("row").filter({ hasText: "Örnek öğrenci" });
+  await expect(offer.getByText("Teklif verildi", { exact: true })).toBeVisible();
+  await expect(offer.getByText(/^Son yanıt \d{2}:\d{2}$/)).toBeVisible();
+  await expect(history.getByRole("row").filter({ hasText: "Örnek öğrenci" })).toHaveCount(0);
   const remove = waiting.getByRole("button", {
-    name: "Listeden çıkar — Örnek öğrenci",
+    name: "Çıkar — Örnek öğrenci",
     exact: true,
   });
   await expectGridButtonTarget(remove);
+  await expect(remove).toHaveText("Çıkar");
+  await expect(
+    page.getByRole("tabpanel").getByRole("button", { name: "Yeniden oku", exact: true }),
+  ).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Teklifi kabul et", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Teklifi reddet", exact: true })).toHaveCount(0);
   expect(state.writes).toHaveLength(0);

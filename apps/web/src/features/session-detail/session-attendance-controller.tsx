@@ -11,7 +11,7 @@ import type {
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { formatMinorAmount } from "../../lib/money";
-import { SessionAttendance } from "./session-detail-view";
+import { SessionAttendance } from "@/components/session-detail-view";
 import { AttendanceCorrectionRequests } from "./attendance-correction-requests";
 import {
   SessionAttendanceStart,
@@ -162,7 +162,10 @@ export function SessionAttendanceController({
       setBusy(false);
     }
   }
-  const message = t(($) => $.sessionDetail.attendanceStates[command.state]);
+  const message =
+    command.state === "ready"
+      ? undefined
+      : t(($) => $.sessionDetail.attendanceStates[command.state]);
   const notice = (
     <>
       {error && (
@@ -281,6 +284,7 @@ export function SessionAttendanceController({
   });
   const panel = (
     <SessionAttendance
+      markingStyle={audience === "management" ? "segmented" : "select"}
       rows={
         attendance?.entries.map((entry) => ({
           id: entry.reservation_id,
@@ -288,6 +292,9 @@ export function SessionAttendanceController({
             names.get(entry.person_id) ??
             `${t(($) => $.sessionDetail.unknown)} · ${entry.reservation_id.slice(-8)}`,
           result: results[entry.reservation_id] ?? entry.result,
+          pending:
+            results[entry.reservation_id] !== undefined &&
+            results[entry.reservation_id] !== entry.result,
           protected: entry.protected,
           canBlock:
             !entry.protected &&

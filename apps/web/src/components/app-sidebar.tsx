@@ -106,12 +106,19 @@ export function AppSidebar({
               key={group.key}
               title={t(($) => $.workspace.groups[group.key])}
               onNavigate={closeMobileNavigation}
-              items={group.items.map((item) => ({
-                title: t(($) => $.workspace.links[item.key]),
-                url: item.url,
-                icon: item.icon,
-                isActive: pathname === item.url?.split("?")[0],
-              }))}
+              items={group.items.map((item) => {
+                const path = item.url?.split("?")[0];
+                return {
+                  title: t(($) => $.workspace.links[item.key]),
+                  url: item.url,
+                  icon: item.icon,
+                  isActive: pathname === path,
+                  isCurrentSection:
+                    item.key === "schedule" &&
+                    !!path &&
+                    pathname.startsWith(path.replace(/\/schedule$/, "/sessions/")),
+                };
+              })}
             />
           ))}
         </nav>

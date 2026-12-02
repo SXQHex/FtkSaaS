@@ -194,9 +194,11 @@ test("native attendance uses reservation versions then closes and corrects throu
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await activate(page.getByRole("tab", { name: "Yoklama", exact: true }));
   let panel = page.getByRole("tabpanel", { name: "Yoklama", exact: true });
-  await panel
-    .getByRole("combobox", { name: "Yoklama — Örnek öğrenci", exact: true })
-    .selectOption("attended");
+  await activate(
+    panel
+      .getByLabel("Yoklama — Örnek öğrenci", { exact: true })
+      .getByRole("radio", { name: "Geldi", exact: true }),
+  );
   await activate(panel.getByRole("button", { name: "Kaydet — Örnek öğrenci", exact: true }));
   await expect
     .poll(() => state.writes.filter((w) => w.operation === "attendance_mark_v1").length)
@@ -380,8 +382,8 @@ test("M01 session mutation resets stale participant cursors", async ({ page }) =
   );
   expect(staleAfterWrite).toHaveLength(0);
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
-  const previous = page.getByRole("button", { name: "Önceki sayfa", exact: true }).first();
-  await expect(previous).toBeDisabled();
+  const previous = page.getByRole("button", { name: "Önceki sayfa", exact: true });
+  await expect(previous).toHaveCount(0);
   await activate(next);
   const freshReads = () =>
     state.participantReads.filter((read) => read.cursor === "fresh-participant").length;
