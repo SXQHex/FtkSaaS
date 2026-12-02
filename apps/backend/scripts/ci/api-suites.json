@@ -375,7 +375,7 @@
         {
           "line": 511,
           "path": "apps/backend/tests/ledger-inbox-automation-acceptance.mjs",
-          "sha256": "6ea3b606fbe6aa6dbcf131ed0d8638c7605e69d2d205f1981245b2ba3b805c3c"
+          "sha256": "9c1373c3ed0821a16e7f00ce33785a8e94465aadf54edbee20eb5576758c9fc5"
         },
         {
           "line": 512,
@@ -484,7 +484,7 @@
         {
           "line": 1,
           "path": "apps/backend/tests/pro-lifecycle-earnings-acceptance.mjs",
-          "sha256": "985de3f7ba7f6843a8125ecf01d2c7d9217cb46a017c1767fbd7389d3648dc25"
+          "sha256": "6d7763332fdd8a84fb0e3f8015fd09df5703b4d0e3d4d9cad879992b0ae2f78c"
         }
       ],
       "estimated_seconds": 780.97
@@ -513,7 +513,7 @@
         {
           "line": 193,
           "path": "apps/backend/tests/member-self-discovery-acceptance.mjs",
-          "sha256": "93493aedbddaad301f4634e5a67c9ab57a74e3f1877a30f5c8f3a375f065caef"
+          "sha256": "c131916cd2b7d3185991a28d6f31e3f8e4ba68d6e0418d9134fded3a284f1936"
         }
       ],
       "estimated_seconds": 214.02
@@ -554,11 +554,11 @@
     },
     {
       "path": "apps/backend/tests/p01-waitlist-workers.test.mjs",
-      "sha256": "c6c93c838a4f4d9430a92152cc249adef90478336c43d30dcb4de4281ef380ab",
+      "sha256": "f3cca5b318eb8ad0f87a87fc9837f041308e0c512f962a618aa825d600b8971b",
       "shared": [
         [
           1,
-          7
+          8
         ]
       ],
       "parts": [
@@ -566,8 +566,8 @@
           "id": "p01-waitlist-workers-root-1",
           "ranges": [
             [
-              8,
-              295
+              9,
+              356
             ]
           ]
         }
@@ -703,15 +703,15 @@
     },
     {
       "path": "apps/backend/tests/program-session-lifecycle.test.mjs",
-      "sha256": "14e36112d9f8cc79356390af90620b593f7e345ed083d9100da8d0f5dc8e2c54",
+      "sha256": "ef8aaadc609e96dcddcd52e8c3e530dbe11a508970958a98e92c12f862edcf20",
       "shared": [
         [
           3,
           9
         ],
         [
-          527,
-          527
+          533,
+          533
         ]
       ],
       "parts": [
@@ -720,7 +720,7 @@
           "ranges": [
             [
               10,
-              526
+              532
             ]
           ]
         },
@@ -728,8 +728,8 @@
           "id": "program-session-lifecycle-root-2",
           "ranges": [
             [
-              528,
-              647
+              534,
+              653
             ]
           ]
         }
@@ -1326,7 +1326,7 @@
         {
           "line": 578,
           "path": "apps/backend/tests/member-lesson-discovery-acceptance.mjs",
-          "sha256": "c0f0e5e0662ecac8bdb7dccac0e091df535140b4806fcb93ac2ab621a88aefe7"
+          "sha256": "49ec8a79c2385320de173c07246caef4bc116c84073fc0a9dec3a90df75a4c90"
         }
       ],
       "estimated_seconds": 537.08
@@ -1403,7 +1403,7 @@
         {
           "line": 1,
           "path": "apps/backend/tests/settings-domain-closure-acceptance.mjs",
-          "sha256": "69f9c78e754177acc47dedf9803de1b3731f61b5c415d4a1ba0461d82875d0e4"
+          "sha256": "024169514193bc97787a21f71fed7853cd9cbd6df9945c071edbdee373e82a27"
         },
         {
           "line": 2,

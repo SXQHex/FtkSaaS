@@ -4,6 +4,7 @@ import pg from 'pg';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 import {tick} from '../scripts/p01-worker.mjs';
+import {occupyWaitlistSeat,releaseWaitlistSeat} from './waitlist-fixture.mjs';
 
 export async function cancellationAndOffers(t,{db,org,center,owner,worker,workerUrl,session,person,join,view,drain,mut}) {
  const left=await connect(),right=await connect();
@@ -35,7 +36,7 @@ export async function cancellationAndOffers(t,{db,org,center,owner,worker,worker
   }
   const parallel=competingTransactions.bind(null,db);
   const success=r=>{assert.equal(r.ok,true,JSON.stringify(r));return r.data;};
-  const learner=await person('cancel-learner'),peer=await person('offer-learner');
+  const learner=await person('cancel-learner'),peer=await person('offer-learner'),blocker=await person('concurrent-join-capacity');
   const supply=await sell(learner,12),peerSupply=await sell(peer,12);
   const occupied=async(sid,p=learner,source=supply)=>success(await rpc(left,'reservation_create_v1',book(sid,p.p,source)));
   async function offerFor(sid,p) {await join(sid,p);await drain();return (await view(sid,p))[0].offers[0];}
@@ -56,7 +57,9 @@ export async function cancellationAndOffers(t,{db,org,center,owner,worker,worker
    const other=cancel(await occupied(await freshSession(),peer,peerSupply));
    const sid=await freshSession(),o=await offerFor(sid,peer);
    const waiting=await join(sid,learner);
-   const newJoin=request({session_id:await freshSession(),person_id:peer.p});
+   const newJoinSession=await freshSession();
+   const seat=await occupyWaitlistSeat(db,newJoinSession,blocker.p);
+   const newJoin=request({session_id:newJoinSession,person_id:peer.p});
    const results=[];
    for(const [op,r] of [
     ['reservation_cancel_v1',other],['waitlist_join_v1',newJoin],
@@ -67,6 +70,7 @@ export async function cancellationAndOffers(t,{db,org,center,owner,worker,worker
     success(a);results.push(b.ok || op+' '+b.error.code);
    }
    assert.deepEqual(results,[true,true,true,true,true]);
+   await releaseWaitlistSeat(db,seat);
   });
 
   await t.test('one cancellation releases one seat and one package unit across retries and competing versions',async()=>{
