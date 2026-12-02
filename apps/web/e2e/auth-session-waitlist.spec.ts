@@ -10,27 +10,34 @@ const entryId = "019a7b00-0000-7000-8000-000000000091",
 const resolvedAt = "2026-11-04T09:05:00.000Z";
 async function setup(
   page: Page,
-  options: { offered?: boolean; otherPerson?: boolean; denied?: boolean; unknown?: boolean } = {},
+  options: {
+    offered?: boolean;
+    withdrawn?: boolean;
+    otherPerson?: boolean;
+    denied?: boolean;
+    unknown?: boolean;
+  } = {},
 ) {
   const base = await mockSessionDetail(page, { existing: true });
   // Waitlist commands require a future session, independently of an existing booking.
   base.session.starts_at = new Date(Date.now() + 3600000).toISOString();
   base.session.ends_at = new Date(Date.now() + 7200000).toISOString();
   const stamp = new Date().toISOString();
-  let entry: WaitlistEntryView | undefined = options.offered
-    ? {
-        id: entryId,
-        center_id: I.center,
-        session_id: S.session,
-        person_id: options.otherPerson ? I.instructor : I.self,
-        version: 2,
-        created_at: stamp,
-        joined_at: stamp,
-        state: "offered",
-        booking_category: "female",
-        offers: [],
-      }
-    : undefined;
+  let entry: WaitlistEntryView | undefined =
+    options.offered || options.withdrawn
+      ? {
+          id: entryId,
+          center_id: I.center,
+          session_id: S.session,
+          person_id: options.otherPerson ? I.instructor : I.self,
+          version: 2,
+          created_at: stamp,
+          joined_at: stamp,
+          state: options.withdrawn ? "left" : "offered",
+          booking_category: "female",
+          offers: [],
+        }
+      : undefined;
   let offer: SeatOfferView | undefined = entry
     ? {
         id: offerId,
@@ -40,7 +47,7 @@ async function setup(
         version: 3,
         created_at: stamp,
         expires_at: new Date(Date.now() + 600000).toISOString(),
-        state: "active",
+        state: options.withdrawn ? "withdrawn" : "active",
       }
     : undefined;
   const writes: { operation: string; request: Record<string, unknown> }[] = [];
@@ -315,10 +322,22 @@ test("another person's visible offer does not expose accept or reject controls",
   });
   await expectGridButtonTarget(remove);
   await expect(remove).toHaveText("Çıkar");
+  await expect(offer.getByRole("gridcell").last().getByRole("button")).toHaveCount(1);
   await expect(
     page.getByRole("tabpanel").getByRole("button", { name: "Yeniden oku", exact: true }),
   ).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Teklifi kabul et", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Teklifi reddet", exact: true })).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
+});
+
+test("a withdrawn offer shows its result time and leaves the reason blank when the server omits it", async ({
+  page,
+}) => {
+  await setup(page, { withdrawn: true, otherPerson: true });
+  const history = page.getByRole("grid", { name: "Sonuçlanan teklifler", exact: true });
+  const offer = history.getByRole("row").filter({ hasText: "Örnek öğrenci" });
+  await expect(offer.getByText("Geri çekildi", { exact: true })).toBeVisible();
+  await expect(offer.getByRole("gridcell").nth(1)).toHaveText("4 Kas 12:05");
+  await expect(offer.getByRole("gridcell").last()).toBeEmpty();
 });

@@ -4269,7 +4269,7 @@ export default interface Resources {
         "leave": "Bekleme listesinden çıkar",
         "reject": "Teklifi reddet"
       },
-      "offerExpiredAfter": "Teklif {{count}} dk içinde yanıtlanmadı",
+      "offerExpiredAfter": "Teklif {{count}} dk içinde yanıtlanmadı" | "Teklif {{count}} dk içinde yanıtlanmadı",
       "offerHistory": "Sonuçlanan teklifler",
       "offerHistoryNote": "Not",
       "offerHistoryTitle": "Sonuçlananlar",
@@ -4280,8 +4280,7 @@ export default interface Resources {
         "closed": "Bekleme kaydı kapandı",
         "expired": "Teklif süresi içinde yanıtlanmadı",
         "left": "Bekleme listesinden ayrıldı",
-        "rejected": "Üye teklifi reddetti",
-        "withdrawn": "Teklif geri çekildi"
+        "rejected": "Üye teklifi reddetti"
       },
       "offerResults": {
         "accepted": "Kabul etti",
@@ -4384,7 +4383,7 @@ export default interface Resources {
         "RESERVATION_EXISTS": "Rezervasyon mevcut",
         "RESOURCE_CONFLICT": "Kaynak çakışması"
       },
-      "waitlistCount": "{{count}} kayıt görünüyor",
+      "waitlistCount": "{{count}} kayıt görünüyor" | "{{count}} kayıt görünüyor",
       "waitlistDisabled": "Bekleme listesi kapalı",
       "waitlistDisabledHint": "Bekleyen kayıtların durumu korunur. Yeni kayıt için güncel native politika uygulanır.",
       "waitlistOfferBlocked": "Teklif verilmez: {{reason}}",

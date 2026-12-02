@@ -2883,7 +2883,8 @@
     "protected": "Korumalı kayıt",
     "attendanceEmpty": "Görünür yoklama kaydı yok.",
     "visibleWaitlistPosition": "Görünen sıra",
-    "waitlistCount": "{{count}} kayıt görünüyor",
+    "waitlistCount_one": "{{count}} kayıt görünüyor",
+    "waitlistCount_other": "{{count}} kayıt görünüyor",
     "joined": "Sıraya girdi",
     "state": "Durum",
     "actions": "İşlemler",
@@ -2920,7 +2921,8 @@
       "NOT_FOUND": "Rezervasyon kaynağı bulunamadı",
       "INVALID_STATE_TRANSITION": "Seans durumu uygun değil"
     },
-    "offerExpiredAfter": "Teklif {{count}} dk içinde yanıtlanmadı",
+    "offerExpiredAfter_one": "Teklif {{count}} dk içinde yanıtlanmadı",
+    "offerExpiredAfter_other": "Teklif {{count}} dk içinde yanıtlanmadı",
     "offerResults": {
       "accepted": "Kabul etti",
       "rejected": "Reddetti",
@@ -2933,7 +2935,6 @@
       "accepted": "Rezervasyon oluştu",
       "rejected": "Üye teklifi reddetti",
       "expired": "Teklif süresi içinde yanıtlanmadı",
-      "withdrawn": "Teklif geri çekildi",
       "left": "Bekleme listesinden ayrıldı",
       "closed": "Bekleme kaydı kapandı"
     },

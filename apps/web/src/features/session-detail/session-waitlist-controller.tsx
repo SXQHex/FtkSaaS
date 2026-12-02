@@ -438,7 +438,9 @@ export function SessionWaitlistController({
                   Number.isInteger(duration) &&
                   duration > 0
                     ? t(($) => $.sessionDetail.offerExpiredAfter, { count: duration })
-                    : t(($) => $.sessionDetail.offerResultNotes[state]),
+                    : state === "withdrawn"
+                      ? undefined
+                      : t(($) => $.sessionDetail.offerResultNotes[state]),
               },
             ];
           },

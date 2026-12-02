@@ -155,7 +155,7 @@ export interface SessionOfferRow {
   state: string;
   offerState: Exclude<SeatOfferView["state"], "active"> | "left" | "closed";
   resolvedAt: string;
-  note: string;
+  note?: string;
 }
 export function SessionDetailView({
   title,
