@@ -465,7 +465,7 @@ export function EventDetailView({
                           </TableCell>
                           <TableCell>
                             {(row.paymentCollect || row.canCancel) && (
-                              <div className="ms-auto flex w-max justify-end gap-1">
+                              <div className="ms-auto flex w-max justify-end gap-6">
                                 {row.paymentCollect && (
                                   <Button
                                     size="sm"

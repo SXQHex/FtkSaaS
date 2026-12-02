@@ -75,6 +75,16 @@ test("existing unprepared registration collects only real debts with immutable f
   await expect(sheet).toContainText("200,00");
   await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(page.getByRole("row", { name: /Mevcut kayıt/ })).toContainText("200,00");
+  const row = page.getByRole("row", { name: /Mevcut kayıt/ });
+  const collectTarget = await row
+    .getByRole("button", { name: "Ödemeyi al", exact: true })
+    .boundingBox();
+  const cancelTarget = await row
+    .getByRole("button", { name: "Kaydı iptal et", exact: true })
+    .boundingBox();
+  expect(collectTarget).not.toBeNull();
+  expect(cancelTarget).not.toBeNull();
+  expect(cancelTarget!.x - (collectTarget!.x + collectTarget!.width)).toBeGreaterThanOrEqual(24);
 });
 test("existing registration unknown collection locks the sheet and recovers one native write", async ({
   page,
