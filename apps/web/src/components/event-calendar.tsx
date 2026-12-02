@@ -6,7 +6,10 @@ import listPlugin from "@fullcalendar/react/list";
 import multiMonthPlugin from "@fullcalendar/react/multimonth";
 import timeGridPlugin from "@fullcalendar/react/timegrid";
 import { EventCalendarViews } from "@ftksaas/ui/components/event-calendar-views";
-import { EventCalendarToolbar } from "@/components/event-calendar-toolbar";
+import {
+  EventCalendarToolbar,
+  type EventCalendarToolbarProps,
+} from "@/components/event-calendar-toolbar";
 import { EventCalendarCloseIcon } from "@/components/event-calendar-icons";
 import { cn } from "@ftksaas/ui/lib/utils";
 
@@ -46,6 +49,7 @@ export interface EventCalendarProps extends Omit<
   className?: string;
   availableViews?: string[];
   toolbarContent?: ReactNode;
+  toolbarVariant?: EventCalendarToolbarProps["variant"];
   beforeViews?: ReactNode;
   toolbarDisabled?: boolean;
   viewMinWidths?: Record<string, string>;
@@ -64,6 +68,7 @@ export function EventCalendar({
   availableViews = defaultAvailableViews,
   addButton,
   toolbarContent,
+  toolbarVariant,
   beforeViews,
   toolbarDisabled,
   viewMinWidths,
@@ -105,6 +110,7 @@ export function EventCalendar({
         addButton={addButton}
         content={toolbarContent}
         disabled={toolbarDisabled}
+        variant={toolbarVariant}
       />
       {beforeViews}
       <div
@@ -126,7 +132,8 @@ export function EventCalendar({
         >
           <EventCalendarViews
             className={cn(
-              "bg-background border-t",
+              "border-t",
+              toolbarVariant === "card" ? "bg-card" : "bg-background",
               hasBorderX && "border-x",
               hasBorderBottom && "border-b",
               hasBorderX && !isHeightAuto && "rounded-t-xs",
