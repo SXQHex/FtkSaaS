@@ -9867,6 +9867,10 @@ state: EventRegistrationState
 attendance_result: AttendanceResult
 version: PositiveInt
 participant_cancellation?: (ParticipantCancellationBasis | null)
+/**
+ * Published product name for the registration's recorded or uniquely allocated package, when the management label reader is authorized for the registration and source sale.
+ */
+package_name?: string
 package_eligible?: (boolean | null)
 package_eligible_at_attendance?: (boolean | null)
 subscriber_number?: (SubscriberNumber | null)
