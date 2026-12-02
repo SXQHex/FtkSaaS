@@ -488,7 +488,13 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   await fail('sale_change_apply_v1',{preview:token(p2)},'PREVIEW_STALE');
  });
  await t.test('P02 cancellation binds waitlist membership and closes waiting entries, live offers and their notices once',async()=>{
-  const sid=(await session(null,'2027-06-12T11:00:00Z')).primary_id,one=await person('p02-wait-one'),two=await person('p02-wait-two'),three=await person('p02-wait-three');
+  const sid=(await session(null,'2027-06-12T11:00:00Z',{capacity:{total:0}})).primary_id,one=await person('p02-wait-one'),two=await person('p02-wait-two'),three=await person('p02-wait-three');
+  const terms={name:'Waitlist cancellation credits',kind:'credits',booking_mode:'flexible',credits:1,price_minor:'0',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson']}]};
+  const product=(await mut('product_publish_v1',{terms})).primary_id;
+  for(const learner of [one,two,three]){
+   const quote=await mut('sale_preview_v1',{person_id:learner.p,product_version_id:product,start_date:'2027-06-01',end_date:'2027-06-30'});
+   await mut('sale_apply_v1',{preview:token(quote)});
+  }
   const join=p=>mut('waitlist_join_v1',{session_id:sid,person_id:p}),a=await join(one.p);await join(two.p);
   const offer=key();await db.query("insert into core.seat_offers(id,org_id,center_id,entry_id,session_id,person_id,expires_at,state) values($1,$2,$3,$4,$5,$6,clock_timestamp()+interval '15 minutes','active')",[offer,org,c1,a.primary_id,sid,one.p]);await db.query("update core.waitlist_entries set state='offered',version=version+1 where id=$1",[a.primary_id]);
   const body={session_id:sid,reason:'Explicit queue cancellation'},p=await must(owner,'session_cancel_preview_v1',scope(body));assert(p.effects.some(x=>x.entity.id===offer));

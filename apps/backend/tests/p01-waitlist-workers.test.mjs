@@ -4,6 +4,7 @@ import {connect} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scr
 import {tick} from '../scripts/p01-worker.mjs';import pg from 'pg';import {randomBytes} from 'node:crypto';import {execFile,spawn} from 'node:child_process';import {promisify} from 'node:util';
 import {createInterface} from 'node:readline';
 import {cancellationAndOffers} from './cancellation-offer-lock-acceptance.mjs';
+import {occupyWaitlistSeat,releaseWaitlistSeat} from './waitlist-fixture.mjs';
 const execute=promisify(execFile);
 test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and cleanup',async t=>{
  const {platform,plan}=await fixturePlatform(),owner=await authUser('wait-owner'),foreign=await authUser('wait-foreign');
@@ -22,8 +23,23 @@ test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and c
  await pub('reservation_window',{kind:'window',opens_minutes_before:10080,closes_minutes_before:0,manager_exception:false});await pub('request_window',{kind:'window',opens_minutes_before:10080,closes_minutes_before:0,manager_exception:false});await pub('negative_default',{kind:'integer',value:0});await pub('negative_upper',{kind:'integer',value:0});
  async function person(label){const p=(await mut('person_create_v1',{display_name:label,contacts:[]})).primary_id;await mut('student_activate_v1',{person_id:p});const u=await authUser(label),a=await must(u,'account_get_v1');await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,a.id,p]);return {p,u};}
  const first=await person('wait-first'),second=await person('wait-second'),third=await person('wait-third');
+ const blocker=await person('capacity-fixture'),noPackage=await person('no-package');
+ const makePackage=credits=>mut('product_publish_v1',{terms:{name:'Queue rights '+credits,kind:'credits',booking_mode:'flexible',credits,price_minor:'0',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson']}]}});
+ const sell=async(p,version)=>{
+  const preview=await must(owner,'sale_preview_v1',scope({person_id:p.p,product_version_id:version,start_date:new Date(Date.now()-86400000).toISOString().slice(0,10),end_date:new Date(Date.now()+30*86400000).toISOString().slice(0,10)}));
+  return (await mut('sale_apply_v1',{preview:{id:preview.id,token:preview.token}})).primary_id;
+ };
+ const initialProduct=(await makePackage(1)).primary_id, reusableProduct=(await makePackage(10)).primary_id;
+ const initialSale=await sell(first,initialProduct);
+ await sell(second,reusableProduct);await sell(third,reusableProduct);
  let slot=0;async function session({full=false,at=new Date(Date.now()+2*86400000+slot++*7200000)}={}){const id=key();await db.query("insert into core.sessions(id,org_id,center_id,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state) values($1,$2,$3,$4,'group',$5,$6,1,1,'planned','open')",[id,org,center,discipline,at,new Date(+at+3600000)]);if(full)await db.query("insert into core.reservations(id,org_id,center_id,session_id,person_id,mode,state,policy_version_id) values($1,$2,$3,$4,$5,'flexible','active',$6)",[key(),org,center,id,third.p,policy]);return id;}
- const join=(sid,p=first)=>mut('waitlist_join_v1',{session_id:sid,person_id:p.p},p.u);
+ const requestJoin=(sid,p=first)=>mut('waitlist_join_v1',{session_id:sid,person_id:p.p},p.u);
+ const join=async(sid,p=first)=>{
+  const occupied=(await rows("select 1 from core.reservations where session_id=$1 and state='active' union all select 1 from core.seat_offers where session_id=$1 and state='active' and expires_at>clock_timestamp()",[sid])).length>0;
+  if(occupied)return requestJoin(sid,p);
+  const seat=await occupyWaitlistSeat(db,sid,blocker.p);
+  try{return await requestJoin(sid,p);}finally{await releaseWaitlistSeat(db,seat);}
+ };
  const view=async(sid,p=first)=>(await must(p.u,'management_state_get_v1',scope({operation:'waitlist_join_v1',selector:{operation:'waitlist_join_v1',key:{session_id:sid,person_id:p.p}}}))).items.map(v=>v.waitlist_detail);
  const holds=async(sid)=>(await rows("select count(*)::int n from core.seat_offers where org_id=$1 and session_id=$2 and state='active' and expires_at>clock_timestamp()",[org,sid]))[0].n;
  const ids=()=>Array.from({length:4096},key);
@@ -72,7 +88,19 @@ test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and c
  });
  await pub('waitlist_offer_minutes',{kind:'integer',value:30});
  await t.test('join is intent, scoped and duplicate-safe; worker identity is not a human grant',async()=>{
+  const rejectedSession=await session();
+  const checkJoin=p=>call(p.u,'waitlist_join_v1',scope({session_id:rejectedSession,person_id:p.p}),key());
+  assert.equal((await checkJoin(first)).result.error.code,'INVALID_STATE_TRANSITION');
+  const seat=await occupyWaitlistSeat(db,rejectedSession,blocker.p);
+  const blockedJoin=await checkJoin(noPackage);
+  assert.equal(blockedJoin.result.error.code,'CREDIT_LIMIT_EXCEEDED');
+  assert.equal((await rows('select count(*)::int n from core.waitlist_entries where session_id=$1',[rejectedSession]))[0].n,0);
+  await releaseWaitlistSeat(db,seat);
   const sid=await session(),w=await join(sid);await join(sid,second);assert.equal(await holds(sid),0);
+  assert.deepEqual((await rows('select reservation_source_at_join source from core.waitlist_entries where id=$1',[w.primary_id]))[0].source,
+   {kind:'sale',sale_id:initialSale,product_version_id:initialProduct});
+  assert.equal((await rows('select count(*)::int n from core.entitlement_allocations where sale_id=$1',[initialSale]))[0].n,0);
+  assert.equal((await view(sid))[0].reservation_source_at_join,undefined);
   const duplicate=await call(first.u,'waitlist_join_v1',scope({session_id:sid,person_id:first.p}),key());assert.equal(duplicate.result.error.code,'OPEN_OPERATIONS_EXIST');
   const denied=await call(second.u,'waitlist_leave_v1',scope({entry_id:w.primary_id,expected_version:1}),key());assert.equal(denied.result.error.code,'FORBIDDEN');
   const hidden=await call(foreign,'waitlist_join_v1',scope({session_id:sid,person_id:first.p}),key());assert.equal(hidden.result.error.code,'NOT_FOUND');
@@ -88,12 +116,71 @@ test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and c
   assert.equal(entries[0].subscriber_number,number);assert.equal(entries[0].offers[0].subscriber_number,number);
   const offer=entries[0].offers[0];assert(Date.parse(offer.expires_at)<=Date.now()+30*60000+1000);
   const blocked=await call(owner,'reservation_create_v1',scope({session_id:sid,person_id:second.p,mode:'flexible'}),key());assert.equal(blocked.result.error.code,'CAPACITY_FULL');
+  // Spend the unreserved credit elsewhere while the original offer is open.
+  await mut('reservation_create_v1',{session_id:await session(),person_id:first.p,mode:'flexible',source_sale_id:initialSale});
   const b={offer_id:offer.id,expected_version:offer.version},k=key();const noRight=await call(first.u,'seat_offer_accept_v1',scope(b),k);assert.equal(noRight.result.ok,false);assert(['ENTITLEMENT_UNAVAILABLE','CREDIT_LIMIT_EXCEEDED','PARTICIPATION_BLOCKED'].includes(noRight.result.error.code),JSON.stringify(noRight.result));
   let unchanged=(await view(sid))[0].offers[0];assert.equal(unchanged.state,'active');assert.equal(unchanged.expires_at,offer.expires_at);assert.equal(await holds(sid),1);
-  const pv=(await mut('product_publish_v1',{terms:{name:'Queue rights',kind:'credits',booking_mode:'flexible',credits:10,price_minor:'0',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson']}]}})).primary_id;
-  const preview=await must(owner,'sale_preview_v1',scope({person_id:first.p,product_version_id:pv,start_date:new Date(Date.now()-86400000).toISOString().slice(0,10),end_date:new Date(Date.now()+30*86400000).toISOString().slice(0,10)}));await mut('sale_apply_v1',{preview:{id:preview.id,token:preview.token}});
+  const currentSale=await sell(first,reusableProduct);
   const accepted=await mut('seat_offer_accept_v1',b,first.u,k);assert(accepted.related.some(v=>v.type==='reservations'));assert.equal((await view(sid))[0].state,'converted');assert.equal(await holds(sid),0);
   assert.equal((await rows("select count(*)::int n from core.reservations where org_id=$1 and session_id=$2 and state='active'",[org,sid]))[0].n,1);
+  const confirmed=accepted.related.find(v=>v.type==='reservations').id;
+  assert.deepEqual((await rows('select sale_id,state from core.entitlement_allocations where reservation_id=$1',[confirmed]))[0],
+   {sale_id:currentSale,state:'reserved'});
+ });
+ await t.test('a waiting reservation with no current right is skipped and resumes when the right returns',async()=>{
+  const personWithOneCredit=await person('waitlist-recheck');
+  const sale=await sell(personWithOneCredit,initialProduct);
+  const waitSession=await session();
+  const entry=await join(waitSession,personWithOneCredit);
+  const claimed=(await worker.query('select api_v1.p01_jobs_claim($1,$2,1) jobs',[org,ids()])).rows[0].jobs;
+  assert.equal(claimed.length,1);
+  assert.equal((await rows('select target_id from private.p01_jobs where job_id=$1',[claimed[0].request.job_id]))[0].target_id,waitSession);
+  const used=await mut('reservation_create_v1',{session_id:await session(),person_id:personWithOneCredit.p,mode:'flexible',source_sale_id:sale});
+  assert.equal((await invoke(claimed[0].operation,claimed[0].request)).ok,true);
+  assert.equal(await holds(waitSession),0);
+  const read=()=>must(owner,'management_state_get_v1',scope({
+   operation:'waitlist_join_v1',selector:{operation:'waitlist_join_v1',key:{directory:'session',session_id:waitSession,view:'entries'}},
+  }));
+  const before=(await read()).items[0];
+  assert.equal(before.entity.id,entry.primary_id);
+  assert.equal(before.waitlist_booking.available_credits,'0');
+  assert.equal(before.waitlist_booking.offer_block_reason,'CREDIT_LIMIT_EXCEEDED');
+  await mut('reservation_cancel_v1',{reservation_id:used.primary_id,expected_version:used.version,reason:'Release the credit for the queued request'});
+  const after=(await read()).items[0];
+  assert.equal(after.waitlist_booking.available_credits,'1');
+  assert.equal(after.waitlist_booking.offer_block_reason,null);
+  assert.deepEqual(after.versions,before.versions);
+  await drain();
+  assert.equal(await holds(waitSession),1);
+  const active=(await view(waitSession,personWithOneCredit))[0].offers[0];
+  await mut('seat_offer_reject_v1',{offer_id:active.id,expected_version:active.version},personWithOneCredit.u);
+  const result=(await must(owner,'management_state_get_v1',scope({
+   operation:'waitlist_join_v1',selector:{operation:'waitlist_join_v1',key:{directory:'session',session_id:waitSession,view:'results'}},
+  }))).items[0];
+  assert.equal(result.entity.id,active.id);
+  assert.equal(result.state,'rejected');
+  assert(Number.isFinite(Date.parse(result.waitlist_resolved_at)));
+  assert(Date.parse(result.waitlist_resolved_at)<Date.parse(active.expires_at));
+ });
+ await t.test('eligible negative credit permits joining without reserving a deficit',async()=>{
+  await pub('negative_upper',{kind:'integer',value:1});
+  await db.query('insert into core.negative_limit_overrides(id,org_id,center_id,person_id,discipline_id,limit_count,reason) values($1,$2,$3,$4,$5,1,$6)',
+   [key(),org,center,noPackage.p,discipline,'Synthetic waitlist allowance']);
+  try{
+   const sid=await session(),entry=await join(sid,noPackage);
+   assert.deepEqual((await rows('select reservation_source_at_join source from core.waitlist_entries where id=$1',[entry.primary_id]))[0].source,
+    {kind:'negative_credit',sale_id:null,product_version_id:null});
+   const deficits=()=>rows('select quantity::int,state from core.credit_deficits where org_id=$1 and person_id=$2',[org,noPackage.p]);
+   assert.deepEqual(await deficits(),[]);
+   await drain();
+   const offer=(await view(sid,noPackage))[0].offers[0];
+   const accepted=await mut('seat_offer_accept_v1',{offer_id:offer.id,expected_version:offer.version},noPackage.u);
+   assert(accepted.related.some(entity=>entity.type==='reservations'));
+   assert.deepEqual(await deficits(),[{quantity:1,state:'reserved'}]);
+  }finally{
+   await db.query('delete from core.negative_limit_overrides where org_id=$1 and person_id=$2',[org,noPackage.p]);
+   await pub('negative_upper',{kind:'integer',value:0});
+  }
  });
  await t.test('only an authorized, version-matched rejection survives a narrowed booking window',async()=>{
   const sid=await session();await join(sid);await drain();const o=(await view(sid))[0].offers[0];
@@ -199,10 +286,16 @@ test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and c
    assert(offered,'Loop must discover work added after it started');assert.equal(await holds(b),1);
   }finally{child.kill('SIGTERM');await done;}
  });
+ const joinWhileRoomIsConfigured=join;
  await t.test('room configuration wakes a completed no-offer discovery without changing session or queue',async()=>{
   const sid=await session(),room=key();
-  await db.query("insert into core.rooms(id,org_id,center_id,name,state) values($1,$2,$3,'Legacy room','active')",[room,org,center]);
+  await db.query("insert into core.rooms(id,org_id,center_id,name,state,capacity) values($1,$2,$3,'Legacy room','active',1)",[room,org,center]);
   await db.query("insert into core.resource_bookings(id,org_id,center_id,session_id,resource_kind,resource_id,starts_at,ends_at,state) select $1,org_id,center_id,id,'room',$2,starts_at,ends_at,'active' from core.sessions where id=$3",[key(),room,sid]);
+  await mut('availability_save_v1',{resource:{kind:'room',id:room},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
+  const join=async(sessionId)=>{
+   await joinWhileRoomIsConfigured(sessionId);
+   await db.query('update core.rooms set capacity=null where id=$1',[room]);
+  };
   await join(sid);await drain();assert.equal(await holds(sid),0);assert.equal((await view(sid))[0].state,'waiting');
   assert.equal((await rows("select count(*)::int n from private.p01_jobs p join core.outbox_jobs j on j.id=p.job_id where p.target_id=$1 and p.operation='seat_offer_issue_v1' and j.state='succeeded'",[sid]))[0].n,1);
   const version=(await rows('select version from core.sessions where id=$1',[sid]))[0].version;
@@ -222,9 +315,12 @@ test('P01-C waitlist -> scoped worker -> held offer -> guarded reservation and c
  });
  await t.test('category FIFO holds separate limits and offer acceptance preserves its category',async()=>{
   const sid=await session();await db.query("update core.sessions set nominal=2,maximum=2,category_capacities=$2 where id=$1",[sid,{male:1,female:1}]);
+  const maleSeat=await occupyWaitlistSeat(db,sid,blocker.p,'male');
+  const femaleSeat=await occupyWaitlistSeat(db,sid,noPackage.p,'female');
   await mut('waitlist_join_v1',{session_id:sid,person_id:first.p,booking_category:'male'},first.u);
   await mut('waitlist_join_v1',{session_id:sid,person_id:second.p,booking_category:'male'},second.u);
   await mut('waitlist_join_v1',{session_id:sid,person_id:third.p,booking_category:'female'},third.u);
+  await releaseWaitlistSeat(db,maleSeat);await releaseWaitlistSeat(db,femaleSeat);
   await drain();assert.equal(await holds(sid),2);
   assert.equal((await view(sid,second))[0].state,'waiting');
   const offer=(await view(sid,first))[0].offers[0];assert.equal(offer.booking_category,'male');

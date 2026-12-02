@@ -2343,6 +2343,28 @@ state: (("pending" | "running" | "retry_wait" | "succeeded" | "failed" | "cancel
 sent_at: (Instant | null)
 })
 /**
+ * Authorized session waitlist booking source. Sensitive identifiers and finance values stay private.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "WaitlistBookingSummary".
+ */
+export type WaitlistBookingSummary = ({
+status: "available"
+as_of: Instant
+offer_block_reason: (null | "OFFER_UNAVAILABLE" | "POLICY_NOT_CONFIGURED" | "FORBIDDEN" | "PLAN_FEATURE_UNAVAILABLE" | "OPEN_OPERATIONS_EXIST" | "ASSISTANT_PARTICIPANT_CONFLICT" | "RESERVATION_EXISTS" | "CLASS_ACCESS_DENIED" | "DEBT_BOOKING_BLOCKED" | "ENTITLEMENT_UNAVAILABLE" | "CREDIT_LIMIT_EXCEEDED" | "DOCUMENT_REQUIRED" | "RESOURCE_CONFLICT" | "NOT_FOUND" | "INVALID_STATE_TRANSITION")
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+product_version_id: string
+product_name: Text
+kind: ("credits" | "timed")
+available_credits: (string | null)
+} | {
+status: ("unassigned" | "negative_credit" | "restricted" | "not_enabled")
+as_of: Instant
+offer_block_reason: (null | "OFFER_UNAVAILABLE" | "POLICY_NOT_CONFIGURED" | "FORBIDDEN" | "PLAN_FEATURE_UNAVAILABLE" | "OPEN_OPERATIONS_EXIST" | "ASSISTANT_PARTICIPANT_CONFLICT" | "RESERVATION_EXISTS" | "CLASS_ACCESS_DENIED" | "DEBT_BOOKING_BLOCKED" | "ENTITLEMENT_UNAVAILABLE" | "CREDIT_LIMIT_EXCEEDED" | "DOCUMENT_REQUIRED" | "RESOURCE_CONFLICT" | "NOT_FOUND" | "INVALID_STATE_TRANSITION")
+})
+/**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "CrmDiscovery".
  */
@@ -5325,6 +5347,7 @@ ManagementProjection_attendance_start_v1?: ManagementProjectionAttendanceStartV1
 LessonRequestView?: LessonRequestView
 LessonRequestAlternativeView?: LessonRequestAlternativeView
 SeatOfferView?: SeatOfferView
+WaitlistBookingSummary?: WaitlistBookingSummary
 WaitlistEntryView?: WaitlistEntryView
 SaleRefundQuote?: SaleRefundQuote
 SaleLifecyclePreviewDetails?: SaleLifecyclePreviewDetails
@@ -19668,6 +19691,8 @@ access_detail?: AccessDirectoryDetail
 merge_review?: MergeReviewDetail
 group_student?: GroupStudentView
 waitlist_display_name?: (Text | null)
+waitlist_booking?: WaitlistBookingSummary
+waitlist_resolved_at?: (Instant | null)
 waitlist_session?: MemberWaitlistSession
 segment_match?: SegmentMatchView
 automation_reference?: AutomationReference
@@ -23685,6 +23710,14 @@ directory: "session"
 session_id: string
 view: "offers"
 status?: ("all" | "active" | "accepted" | "rejected" | "expired" | "withdrawn")
+} | {
+directory: "session"
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+session_id: string
+view: "results"
+status?: ("all" | "accepted" | "rejected" | "expired" | "withdrawn" | "left" | "closed")
 } | {
 directory: "self"
 view: "entries"

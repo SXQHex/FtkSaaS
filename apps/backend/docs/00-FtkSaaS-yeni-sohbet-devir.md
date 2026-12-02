@@ -1,5 +1,21 @@
 # Güncel kaynak ve kabul
 
+<a id="xreq-080-backend"></a>
+## XREQ-080 — Bekleyen rezervasyon okuması
+
+[Frontend talebinin](https://github.com/SXQHex/FtkSaaS/blob/68faf0bf3bce223cb94f031763fe9bbebacdda20/docs/requests.md#xreq-080) backend sözleşmesi [WF19](../../../docs/workflows.md#wf19) içindeki yönetim okuyucusundadır. 346. migration yetkili paket adı, kalan kredi, teklif engeli ve teklifli veya teklifsiz sonuç zamanını sağlar. Worker sıradaki kişinin uygunluğunu güncel olarak kontrol eder. Kesin rezervasyon kendi hak kontrolünü ve tahsisini uygular. [Migration](../supabase/migrations/20261202062637_waitlist_management_outcomes.sql).
+
+346 migration ile temiz yerel Supabase kurulumunda 83 odaklı test geçti. Paket yokluğu ve kaynak merkezi yetkisi, paket adı ve bakiye, teklif işinin aldığı uygunluk ile işlem anındaki uygunluk arasındaki değişim, gerçek sonuç zamanı ve eski kayıtlardaki boş zaman sınandı. Yerel güvenlik incelemesinde hata bulunmadı. [Dizin kabulü](../tests/fixtures/session-roster-discovery.sql) · [Teklif ve hak testi](../tests/p01-waitlist-workers.test.mjs). Kalite ve 492 sözleşme/yönetişim testi geçti. Yerel `verify` koşusunda üretim test kancası ve bellek gözlemcisi için önceki macOS hataları tekrarlandı.
+
+<a id="bekleme-basvurusu-rezervasyon-uygunlugu"></a>
+## Bekleme başvurusunda rezervasyon uygunluğu
+
+345. migration, bekleme başvurusunun uygunluğunu [WF19](../../../docs/workflows.md#wf19) üzerinden kesin rezervasyonla aynı kaynak ve politika kontrollerine bağlar. Başvuru anındaki kaynak kaydı iç kullanımda tutulur. Kesin rezervasyon güncel kaynağı kullanır. [Migration](../supabase/migrations/20261202060142_waitlist_reservation_eligibility.sql).
+
+345 migration ile temiz yerel kurulumda 103 test geçti. Yer açıkken ve hak yokken başvuru reddi, paket ve eksi hak uygunluğu, hak ayırmadan bekleme, paket hakkı başka seansta kullanıldıktan sonra teklif reddi, yeni paketle aynı teklifin kabulü ve eşzamanlı kapasite kararları sınandı. Son odaklı koşuda bekleme listesi ve doğrudan rezervasyon sınırlarındaki 54 test geçti. İzole veritabanında yeni işlevlerin çalıştırma yetkisi servis rolüne ait ve güvenlik incelemesinde hata bulunmadı. [Bekleme ve kabul testleri](../tests/p01-waitlist-workers.test.mjs) · [Eşzamanlı iptal ve teklif testleri](../tests/cancellation-offer-lock-acceptance.mjs).
+
+Yerel `verify` koşusunda sözleşme ve yönetişim grubundaki 492 test geçti. Üretim test kancası ve bellek örneği denetimi macOS üzerinde adayla birlikte değişmemiş `7c083705` tabanında da aynı şekilde başarısız oldu. [Kanca testi](../tests/ci-api-suites.test.mjs) · [Gözlemci testi](../tests/ci-observer.test.mjs).
+
 <a id="alan-islemleri-kapanisi"></a>
 ## Alan işlemlerinin yönlendirilmesi
 
