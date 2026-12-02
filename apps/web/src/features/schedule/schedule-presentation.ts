@@ -32,6 +32,7 @@ export function scheduleEvents(entries: ScheduleReadItem[], sources: Sources): S
             .join(" · ") || null
         : null,
     state: entry.type === "session" ? entry.session.state : null,
+    format: entry.type === "session" ? entry.session.format : null,
     canChange: entry.type === "session" && entry.session.state === "planned",
     reserved: entry.type === "session" ? entry.session.capacity.held : null,
     capacity: entry.type === "session" ? entry.session.capacity.total : null,

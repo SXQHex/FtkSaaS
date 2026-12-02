@@ -15,6 +15,10 @@
 
 Görsel kabul her ekran için aynı viewport, tema, rol ve eşdeğer veri/etkileşim durumunda çizim ile uygulamanın yan yana karşılaştırılmasıyla yapılır. Masaüstü ve mobilde başlık, ölçü, boşluk, renk, ikon ve kontrol konumlarının yanı sıra çizilen sekme, panel ve çekmeceler incelenir. Açıklaması ve kullanıcı kararı olmayan farklar açık kalır. Eşleşen ekran görüntüleri ve ilgili etkileşim kanıtı aday kaynağa bağlanır.
 
+- [ ] **Ders Programı.** [Hedef çizimle](../design-reference/index.html#program) karşılaştırmada FullCalendar'ın gün ve hafta görünümü, araç çubuğu, saat ızgarası, seans kartları ve taslak çubuğu açık ve koyu temada masaüstü ve mobilde incelenir. Etkin arayüz dili haftanın ilk sütununu ve `calendar_get_v1` aralığını belirler. Türkçede hafta Pazartesi, `en-US` dilinde Pazar başlar. Seans taşıma ve süre değişikliği mevcut önizleme, onay ve yeniden okuma akışını izler. Klavye ile düzenleme seans panelinden yapılır. [WF03](../../../docs/workflows.md#wf03) · [Tarayıcı regresyonu](../e2e/auth-schedule.spec.ts)
+
+- [ ] **Hesap → Görünüm.** Eğitmen Bugün, Eğitmen Programı ve Üye Dersleri hafta aralıkları da etkin arayüz diline bağlanıp doğrulandıktan sonra Hafta başlangıcı tercihini hesap ekranından kaldır.
+
 ### Çizim görünümlerinin ilk rota eşlemesi
 
 Çizimde 51 `data-view` görünümü var. Yönetim rotaları `/o/$orgId/c/$centerId` altında. Aşağıdaki eşleme kaynak taramasına dayanır. Sekmelerin, çekmecelerin ve durumların görsel kabulü açık.

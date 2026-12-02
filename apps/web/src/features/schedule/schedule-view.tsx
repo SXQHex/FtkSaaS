@@ -10,6 +10,7 @@ import type {
   EventDropInfo,
   EventResizeDoneInfo,
   DatesSetInfo,
+  CalendarOptions,
 } from "@fullcalendar/react";
 import { Button } from "@ftksaas/ui/components/button";
 import { Card, CardContent, CardFooter } from "@ftksaas/ui/components/card";
@@ -18,13 +19,29 @@ import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 import { Skeleton } from "@ftksaas/ui/components/skeleton";
 import { Badge } from "@ftksaas/ui/components/badge";
-import { Progress } from "@ftksaas/ui/components/progress";
+import type { SessionFormat } from "@ftksaas/api-contracts";
+import { ScheduleDayHeading, ScheduleEventLabel } from "@/components/schedule-calendar-parts";
 
 const Calendar = lazy(() =>
   import("../../components/event-calendar").then((module) => ({ default: module.EventCalendar })),
 );
 const availableViews = ["timeGridWeek", "timeGridDay"];
-const viewMinWidths = { timeGridWeek: "52rem" };
+const calendarLocales = [trLocale];
+const viewMinWidths = { timeGridWeek: "var(--schedule-week-width)" };
+const timeGridViews: CalendarOptions["views"] = {
+  timeGrid: {
+    tableHeaderClass: "bg-card",
+    dayHeaderInnerClass: "m-0 flex flex-col",
+    slotHeaderClass: "w-(--schedule-axis-width) justify-end",
+    slotHeaderInnerClass:
+      "w-(--schedule-axis-width) -translate-y-1/2 pe-2 text-end text-[0.6875rem] text-muted-foreground tabular-nums",
+    columnEventClass: "mx-0.5 rounded-md border border-border",
+    columnEventInnerClass: "min-w-0",
+    blockEventClass: "group relative bg-(--fc-event-color) shadow-xs print:bg-white",
+    nowIndicatorHeaderClass: "hidden",
+    nowIndicatorLineClass: "schedule-now-line",
+  },
+};
 export interface ScheduleChoice {
   id: string;
   label: string;
@@ -38,6 +55,7 @@ export interface ScheduleEvent {
   room: string | null;
   instructor: string | null;
   state: "planned" | "occurred" | "cancelled" | null;
+  format: SessionFormat | null;
   canChange: boolean;
   reserved: number | null;
   capacity: number | null;
@@ -52,7 +70,6 @@ export function ScheduleView({
   events,
   timezone,
   initialDate,
-  firstDay,
   now,
   rooms,
   instructors,
@@ -76,7 +93,6 @@ export function ScheduleView({
   events: ScheduleEvent[];
   timezone: string;
   initialDate: string;
-  firstDay: 0 | 1;
   now?: string;
   rooms: ScheduleChoice[];
   instructors: ScheduleChoice[];
@@ -100,7 +116,8 @@ export function ScheduleView({
   onSave?: () => void;
   onRetry?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language;
   const lookup = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
   const calendarEvents = useMemo<EventInput[]>(
     () =>
@@ -114,12 +131,25 @@ export function ScheduleView({
               end: event.end,
               editable: event.state === "planned" && event.canChange,
               className: cn(
-                event.kind === "event" ? "border-l-chart-2" : "border-l-primary",
+                event.kind === "event" && "[border-inline-start-style:dashed]",
+                event.format === "private" && "border-s-4 [border-inline-start-style:double]",
+                event.state === "occurred" || event.state === "cancelled"
+                  ? "border-s-muted-foreground"
+                  : "border-s-primary",
                 event.draft && "border-dashed",
-                event.state === "cancelled" && "line-through",
               ),
-              color: "var(--card)",
-              contrastColor: "var(--foreground)",
+              color:
+                event.state === "cancelled"
+                  ? "transparent"
+                  : event.state === "occurred"
+                    ? "var(--muted)"
+                    : event.draft || event.kind === "event"
+                      ? "color-mix(in oklab, var(--primary) 6%, var(--card))"
+                      : "var(--card)",
+              contrastColor:
+                event.state === "occurred" || event.state === "cancelled"
+                  ? "var(--muted-foreground)"
+                  : "var(--foreground)",
             })),
             ...(availability?.ranges.map((range) => ({
               id: range.id,
@@ -132,18 +162,6 @@ export function ScheduleView({
             })) ?? []),
           ],
     [events, state, availability],
-  );
-  const locale = useMemo(
-    () => ({
-      ...trLocale,
-      todayText: t(($) => $.schedule.today),
-      weekTextLong: t(($) => $.schedule.week),
-      dayText: t(($) => $.schedule.day),
-      prevText: t(($) => $.schedule.previous),
-      nextText: t(($) => $.schedule.next),
-      noEventsText: t(($) => $.schedule.empty),
-    }),
-    [t],
   );
   const datesSet = useCallback(
     (info: DatesSetInfo) =>
@@ -174,91 +192,51 @@ export function ScheduleView({
     },
     [locked, onDraftChange],
   );
+  const dayOfMonth = useMemo(
+    () => new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: timezone }),
+    [locale, timezone],
+  );
   const dayHeader = useCallback(
     (info: DayHeaderInfo) => (
-      <span className="flex flex-col items-center gap-1 py-1 text-xs text-muted-foreground">
-        <span>
-          {new Intl.DateTimeFormat("tr-TR", { weekday: "short", timeZone: timezone }).format(
-            info.date,
-          )}
-        </span>
-        <Badge
-          variant={info.isToday ? "default" : "secondary"}
-          className={cn(
-            "size-6 justify-center rounded-full px-0 text-sm",
-            !info.isToday && "bg-transparent text-foreground",
-          )}
-        >
-          {new Intl.DateTimeFormat("tr-TR", { day: "numeric", timeZone: timezone }).format(
-            info.date,
-          )}
-        </Badge>
-      </span>
+      <ScheduleDayHeading
+        isToday={info.isToday}
+        weekday={info.text}
+        day={dayOfMonth.format(info.date)}
+      />
     ),
-    [timezone],
+    [dayOfMonth],
   );
   const content = useCallback(
-    (info: EventDisplayInfo) => {
-      const event = lookup.get(info.event.id);
-      const eventState = event?.state;
-      return (
-        <span className="relative flex min-w-0 flex-col overflow-hidden px-1.5 py-0.5 text-left">
-          <span className="shrink-0 text-[0.625rem]/2.5 tabular-nums text-muted-foreground">
-            {info.timeText}
-            {event?.kind === "event" && ` · ${t(($) => $.schedule.eventLabel)}`}
-          </span>
-          <span className="shrink-0 truncate text-[0.75rem]/3.5 font-medium">
-            {info.event.title}
-          </span>
-          {event && (
-            <>
-              <span className="flex min-w-0 shrink-0 items-center gap-1 text-[0.625rem]/2.5 tabular-nums text-muted-foreground">
-                <span className="min-w-0 truncate">{event.room}</span>
-                {event.reserved !== null && event.capacity !== null && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    {event.capacity > 0 && (
-                      <Progress
-                        className="w-7 shrink-0"
-                        aria-label={t(($) => $.schedule.capacity)}
-                        value={event.reserved}
-                        maxValue={event.capacity}
-                      />
-                    )}
-                    <span className="shrink-0">
-                      {t(($) => $.schedule.occupancy, {
-                        reserved: event.reserved,
-                        capacity: event.capacity,
-                      })}
-                    </span>
-                  </>
-                )}
-              </span>
-              <span className="sr-only">
-                {event.instructor}{" "}
-                {eventState ? t(($) => $.schedule.sessionStates[eventState]) : null}
-                {event.draft ? `, ${t(($) => $.schedule.draft)}` : ""}
-              </span>
-            </>
-          )}
-        </span>
-      );
-    },
-    [lookup, t],
+    (info: EventDisplayInfo) => (
+      <ScheduleEventLabel
+        event={lookup.get(info.event.id)}
+        timeText={info.timeText}
+        title={info.event.title}
+      />
+    ),
+    [lookup],
   );
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+    <div className="schedule-page flex w-full min-w-0 max-w-[76rem] flex-col gap-4 pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{t(($) => $.schedule.title)}</h1>
-          <p className="text-sm text-muted-foreground">{t(($) => $.schedule.description)}</p>
+          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance">
+            {t(($) => $.schedule.title)}
+          </h1>
+          <p className="text-sm leading-normal text-muted-foreground">
+            {t(($) => $.schedule.description)}
+          </p>
         </div>
-        <Button onPress={onAdd} isDisabled={locked || !onAdd}>
+        <Button
+          className="rounded-lg has-data-[icon=inline-start]:pl-4"
+          onPress={onAdd}
+          isDisabled={locked || !onAdd}
+        >
           <PlusIcon data-icon="inline-start" />
           {t(($) => $.schedule.add)}
         </Button>
       </header>
-      <Card className="min-w-0 gap-0 pt-3">
+      <Card className="min-w-0 gap-0 pt-0">
         <CardContent className="px-0">
           {state === "error" && (
             <Empty>
@@ -277,12 +255,15 @@ export function ScheduleView({
           >
             <Calendar
               key={timezone}
-              className="min-w-0 gap-3"
+              className="min-w-0 gap-0"
               initialDate={initialDate}
               now={now}
               timeZone={timezone}
               locale={locale}
+              locales={calendarLocales}
               availableViews={availableViews}
+              toolbarVariant="card"
+              views={timeGridViews}
               borderless
               contentHeight="auto"
               viewScrollHeight="max(22rem, calc(100dvh - 17rem))"
@@ -292,17 +273,17 @@ export function ScheduleView({
               initialScrollTargetClass="web1-calendar-initial-hour"
               slotLaneClass={(info) =>
                 cn(
-                  "border",
-                  info.isMinor && "border-dotted",
+                  !info.isMinor && "border-t",
                   info.time?.milliseconds === 9 * 60 * 60 * 1000 && "web1-calendar-initial-hour",
                 )
               }
               eventMinHeight={26}
-              firstDay={firstDay}
               titleFormat={{ year: "numeric", month: "long", day: "numeric" }}
+              dayHeaderFormat={{ weekday: "short" }}
               dayHeaderContent={dayHeader}
               allDaySlot={false}
               slotDuration="00:30:00"
+              snapDuration="00:15:00"
               slotMinHeight={28}
               slotHeaderInterval="01:00:00"
               slotHeaderFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
@@ -314,12 +295,23 @@ export function ScheduleView({
               eventDurationEditable={Boolean(onDraftChange) && !locked && state === "ready"}
               events={calendarEvents}
               eventContent={content}
-              eventClass="rounded-md border border-border border-l-[3px] focus-visible:outline-2 focus-visible:outline-foreground"
-              dayLaneClass={(info) => cn("border-l", info.isDisabled && "bg-muted/50")}
+              eventClass="border-s-[3px] focus-visible:outline-2 focus-visible:outline-ring"
+              dayLaneClass={(info) =>
+                cn(
+                  "border-s",
+                  (info.isDisabled || info.dow === 0 || info.dow === 6) && "bg-muted/55",
+                )
+              }
               eventClick={select}
               eventDrop={change}
               eventResize={change}
               datesSet={datesSet}
+              todayText={t(($) => $.schedule.today)}
+              weekTextLong={t(($) => $.schedule.week)}
+              dayText={t(($) => $.schedule.day)}
+              prevText={t(($) => $.schedule.previous)}
+              nextText={t(($) => $.schedule.next)}
+              noEventsText={t(($) => $.schedule.empty)}
               todayHint={t(($) => $.schedule.today)}
               prevHint={t(($) => $.schedule.previous)}
               nextHint={t(($) => $.schedule.next)}
@@ -335,7 +327,7 @@ export function ScheduleView({
               toolbarContent={
                 <>
                   <NativeSelect
-                    size="sm"
+                    size="md"
                     value={room}
                     aria-label={t(($) => $.schedule.room)}
                     disabled={locked || !onRoom}
@@ -352,7 +344,7 @@ export function ScheduleView({
                     ))}
                   </NativeSelect>
                   <NativeSelect
-                    size="sm"
+                    size="md"
                     value={instructor}
                     aria-label={t(($) => $.schedule.instructor)}
                     disabled={locked || !onInstructor}
@@ -378,9 +370,18 @@ export function ScheduleView({
             </p>
           )}
         </CardContent>
-        <CardFooter className="flex flex-wrap justify-between gap-3">
-          <span className="text-xs text-muted-foreground">{t(($) => $.schedule.keyboardHint)}</span>
-          <span className="text-xs text-muted-foreground">{t(($) => $.schedule.draft)}</span>
+        <CardFooter className="flex flex-wrap justify-between gap-4 [.border-t]:pt-2.5">
+          <span className="text-[0.8125rem] text-muted-foreground">
+            {t(($) => $.schedule.keyboardHint)}
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground">
+            <Badge
+              aria-hidden
+              variant="outline"
+              className="schedule-draft-mark h-2.5 w-3.5 rounded-[3px] border-dashed p-0"
+            />
+            {t(($) => $.schedule.draft)}
+          </span>
         </CardFooter>
       </Card>
       {notices.map((notice, index) => (
@@ -389,16 +390,25 @@ export function ScheduleView({
         </Alert>
       ))}
       {pending > 0 && (
-        <Card role="region" aria-label={t(($) => $.schedule.unsaved)} className="sticky bottom-4">
-          <CardContent className="flex flex-wrap items-center justify-between gap-3">
+        <Card
+          role="region"
+          aria-label={t(($) => $.schedule.unsaved)}
+          className="sticky bottom-4 mx-auto w-fit max-w-full gap-0 py-2.5"
+        >
+          <CardContent className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
             <p role="status" className="text-sm">
               {t(($) => $.schedule.pending, { count: pending })}
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onPress={onUndo} isDisabled={locked || !onUndo}>
+              <Button
+                variant="outline-surface"
+                size="sm"
+                onPress={onUndo}
+                isDisabled={locked || !onUndo}
+              >
                 {t(($) => $.schedule.undo)}
               </Button>
-              <Button onPress={onSave} isDisabled={locked || !onSave}>
+              <Button size="sm" onPress={onSave} isDisabled={locked || !onSave}>
                 {t(($) => $.schedule.reviewChanges)}
               </Button>
             </div>

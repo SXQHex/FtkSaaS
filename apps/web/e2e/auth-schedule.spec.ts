@@ -7,6 +7,7 @@ import {
 } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
+import type { i18n as I18n } from "i18next";
 import type {
   CalendarItem,
   MemberLessonDiscovery,
@@ -549,7 +550,7 @@ test("calendar uses a single visible page and reads exact detail when opening a 
   expect(state.reads).toEqual(["calendar_get_v1", "session_get_v1", "editor-policy-rejection"]);
 });
 
-test("management calendar reads the Sunday week selected in account settings", async ({ page }) => {
+test("management calendar reads the week defined by the active locale", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-11-18T12:00:00Z"));
   const intervals: { starts_at: string; ends_at: string }[] = [];
   page.on("request", (request) => {
@@ -559,6 +560,24 @@ test("management calendar reads the Sunday week selected in account settings", a
   const state = await scheduleFixture(page, false, false, false, false, "sunday");
   const days = page.getByRole("region", { name: "Program günleri", exact: true });
   await expect(days.getByText("Paz", { exact: true })).toBeVisible();
+  const firstDay = days.getByRole("columnheader").first();
+  await expect(firstDay.getByText("Pzt", { exact: true })).toBeVisible();
+  await expect
+    .poll(() => intervals.at(-1))
+    .toEqual({
+      starts_at: "2026-11-15T21:00:00.000Z",
+      ends_at: "2026-11-22T21:00:00.000Z",
+    });
+
+  await page.evaluate(async () => {
+    const modulePath = "/src/i18n/index.ts";
+    const { i18n } = (await import(modulePath)) as { i18n: I18n };
+    if (Array.isArray(i18n.options.supportedLngs)) i18n.options.supportedLngs.push("en-US");
+    i18n.addResourceBundle("en-US", "common", { schedule: { title: "Schedule" } });
+    await i18n.changeLanguage("en-US");
+  });
+  await expect(page.getByRole("heading", { name: "Schedule", exact: true })).toBeVisible();
+  await expect(firstDay.getByText("Sun", { exact: true })).toBeVisible();
   await expect
     .poll(() => intervals.at(-1))
     .toEqual({

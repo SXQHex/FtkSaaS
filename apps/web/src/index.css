@@ -170,6 +170,37 @@
 }
 
 @layer components {
+  .schedule-page {
+    --schedule-axis-width: 3.25rem;
+    --schedule-week-width: 52.25rem;
+  }
+
+  @media (max-width: 900px) {
+    .schedule-page {
+      --schedule-axis-width: 2.75rem;
+      --schedule-week-width: 48.25rem;
+    }
+  }
+
+  .schedule-now-line {
+    border-block-start: 2px solid var(--now);
+  }
+
+  .schedule-draft-mark {
+    --border: var(--foreground);
+  }
+
+  .schedule-now-line::before {
+    position: absolute;
+    inset-block-start: -6px;
+    inset-inline-start: -5px;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border-radius: 50%;
+    background: var(--now);
+    content: "";
+  }
+
   .overview-current-time {
     --border: var(--now);
     --secondary: var(--card);

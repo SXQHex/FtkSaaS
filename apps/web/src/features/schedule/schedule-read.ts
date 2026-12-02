@@ -62,6 +62,7 @@ type ScheduleRangeSession = Pick<
   | "starts_at"
   | "ends_at"
   | "class_id"
+  | "format"
   | "version"
   | "state"
   | "capacity"
