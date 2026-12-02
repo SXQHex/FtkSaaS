@@ -2593,6 +2593,7 @@
       "amount": "Tutar"
     },
     "contact": "Kişi bilgileri",
+    "accountContactHint": "Bu bilgileri yalnızca üyenin kendisi değiştirebilir.",
     "contactHint": "Alanların kaynağı ve düzenleme yetkisi kişi kaydından okunur. Hesap alanlarını yalnız hesap sahibi değiştirir.",
     "actions": {
       "allocate": "Paket / hak tahsis et",

@@ -280,15 +280,22 @@ export function MemberProfileContent({
       )}
     </>
   );
+  const contactsAccountManaged = Boolean(
+    p?.contacts?.length &&
+    p.contacts.every(
+      ({ field_policy }) =>
+        field_policy?.source === "native_auth" && !field_policy.person_update_writable,
+    ),
+  );
   const contactRows =
     p?.contacts?.map((row, i) => ({
       id: String(i),
       label: t(($) => $.memberProfile.contactKinds[row.kind]),
       value: row.value,
-      verification: t(($) =>
-        row.verified_at ? $.memberProfile.verified : $.memberProfile.unverified,
-      ),
-      source: t(($) => $.studio.personFieldSource[row.field_policy?.source ?? "unknown"]),
+      verified: Boolean(row.verified_at),
+      source: contactsAccountManaged
+        ? null
+        : t(($) => $.studio.personFieldSource[row.field_policy?.source ?? "unknown"]),
     })) ?? null;
   const presentedRights =
     !rights.isError && rights.data
@@ -787,6 +794,7 @@ export function MemberProfileContent({
               : null
         }
         contacts={contactRows}
+        contactsAccountManaged={contactsAccountManaged}
         scope={scope}
         navigationDisabled={locked}
         loading={person.isPending}

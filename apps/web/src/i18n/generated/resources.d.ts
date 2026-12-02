@@ -2625,6 +2625,7 @@ export default interface Resources {
     },
     "memberProfile": {
       "accepted": "Etkiyi okudum",
+      "accountContactHint": "Bu bilgileri yalnızca üyenin kendisi değiştirebilir.",
       "actions": {
         "activate": "Üyeyi etkinleştir",
         "adjust": "Hakkı düzelt",

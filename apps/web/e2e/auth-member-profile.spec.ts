@@ -273,7 +273,9 @@ test("mobile native sale reviews exact debt/rights even with empty effects then 
   await activate(page.getByRole("tab", { name: "Ödemeler", exact: true }));
   await expect(page.getByLabel("Para birimi", { exact: true })).toHaveValue("TRY");
   await activate(page.getByRole("tab", { name: "Haklar", exact: true }));
-  await expect(page.getByText("kullanılabilir:", { exact: false })).toBeVisible();
+  const balance = page.locator("[data-credit-breakdown]");
+  await expect(balance.locator("dt")).toHaveText(["kullanılabilir", "ayrılmış", "kullanılmış"]);
+  await expect(balance.locator("dd")).toHaveText(["8", "0", "0"]);
   expect(await page.evaluate("document.documentElement.scrollWidth>innerWidth")).toBe(false);
 });
 test("timed weekly quota is not presented as zero usable rights", async ({ page }) => {
@@ -1604,9 +1606,15 @@ test("freeze review validates dates and preserves native reserved rights and tim
   expect(row.available).toBe(7);
   expect(row.reserved).toBe(1);
   await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
-  await expect(
-    page.getByText("2026-11-15 – 2026-11-24 · Europe/Istanbul", { exact: true }),
-  ).toBeVisible();
+  const updatedPeriod = page
+    .getByRole("tabpanel", { name: "Haklar" })
+    .locator('time[datetime="2026-11-24"]')
+    .locator("..");
+  await expect(updatedPeriod).toHaveText("· 15 Kas - 24 Kas");
+  await expect(updatedPeriod.getByText("15 Kas", { exact: true })).toHaveAttribute(
+    "datetime",
+    "2026-11-15",
+  );
   await expect(
     page.getByRole("button", { name: "Dondurmayı iptal et", exact: true }),
   ).toBeEnabled();

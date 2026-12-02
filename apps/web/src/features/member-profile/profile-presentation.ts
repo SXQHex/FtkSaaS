@@ -20,7 +20,9 @@ export function entitlementRows(
             : $.memberProfile.rightKinds.timed,
         ),
       period: `${row.start_date} – ${row.end_date} · ${row.timezone}`,
+      validity: { start: row.start_date, end: row.end_date },
       state: t(($) => $.memberProfile.rightStates[row.state]),
+      active: row.state === "active",
       kind: row.kind === "credits" ? "credit" : "timed",
       ...(row.kind === "credits"
         ? { counts: { available: row.available, reserved: row.reserved, consumed: row.consumed } }

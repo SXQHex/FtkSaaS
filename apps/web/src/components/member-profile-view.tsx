@@ -1,7 +1,7 @@
 import { useCallback, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ArrowLeftIcon, PlusIcon, CreditCardIcon } from "lucide-react";
+import { ArrowLeftIcon, PlusIcon, CreditCardIcon, LockKeyholeIcon } from "lucide-react";
 import { Button } from "@ftksaas/ui/components/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@ftksaas/ui/components/card";
 import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
@@ -22,8 +22,8 @@ import {
   ItemTitle,
   ItemDescription,
 } from "@ftksaas/ui/components/item";
-import { Progress } from "@ftksaas/ui/components/progress";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
+import { MemberCreditBreakdown, type MemberCreditCounts } from "./member-credit-breakdown";
 export type ProfileTab = "rights" | "reservations" | "payments";
 export type MemberAction =
   | "allocate"
@@ -54,9 +54,11 @@ export interface ProfileEntitlement {
   id: string;
   name: string;
   period: string;
+  validity: { start: string; end: string };
   state: string;
   kind: "credit" | "timed";
-  counts?: { total?: number; available: number; reserved: number; consumed: number };
+  counts?: MemberCreditCounts;
+  active: boolean;
   note?: string;
   policyNote?: string;
   actions: ProfileAction[];
@@ -84,6 +86,11 @@ export interface ProfileHistory {
   date: string;
   detail: string;
 }
+const profileDayFormat = new Intl.DateTimeFormat("tr-TR", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
 export function MemberProfileView({
   name,
   initials,
@@ -105,6 +112,7 @@ export function MemberProfileView({
   payments,
   debt,
   contacts,
+  contactsAccountManaged,
   scope,
   navigationDisabled,
   notice,
@@ -145,8 +153,9 @@ export function MemberProfileView({
   payments: ProfilePayment[] | null;
   debt: string | null;
   contacts:
-    | { id: string; label: string; value: string; verification: string; source: string }[]
+    | { id: string; label: string; value: string; verified: boolean; source: string | null }[]
     | null;
+  contactsAccountManaged: boolean;
   scope: { orgId: string; centerId: string };
   navigationDisabled: boolean;
   notice?: ReactNode;
@@ -162,19 +171,25 @@ export function MemberProfileView({
     element?.scrollIntoView(options);
   }, []);
   const actionLabel = (kind: MemberAction) => t(($) => $.memberProfile.actions[kind]);
-  const buttons = (list: ProfileAction[], small = false) =>
+  const buttons = (list: ProfileAction[], small = false, entitlement = false) =>
     list.map((action) => (
       <Button
         key={action.kind}
         variant={
           action.kind === "allocate" || action.kind === "activate"
             ? "default"
-            : action.kind === "terminate" || action.kind === "deactivate"
+            : entitlement || action.kind === "deactivate"
               ? "ghost"
               : "outline-subtle"
         }
         size={small ? "sm" : "default"}
-        className={small ? undefined : "has-data-[icon=inline-start]:pl-4"}
+        className={
+          action.kind === "terminate"
+            ? "text-destructive hover:text-destructive"
+            : small
+              ? undefined
+              : "has-data-[icon=inline-start]:pl-4"
+        }
         isDisabled={action.disabled || !action.onPress}
         onPress={action.onPress}
       >
@@ -283,8 +298,8 @@ export function MemberProfileView({
             </div>
             <TabsContent id="rights">
               <div className="flex flex-col gap-4 px-5 pt-3.5 pb-4">
-                <div className="flex flex-wrap items-start justify-between gap-3 min-[361px]:flex-nowrap">
-                  <h2 className="leading-snug font-semibold">
+                <div className="-mb-2 flex flex-wrap items-start justify-between gap-3 min-[361px]:flex-nowrap">
+                  <h2 className="leading-[1.4] font-semibold">
                     {t(($) => $.memberProfile.current)}
                   </h2>
                   <div className="flex flex-wrap gap-2 min-[361px]:shrink-0">
@@ -301,69 +316,74 @@ export function MemberProfileView({
                     {t(($) => $.memberProfile.noEntitlement)}
                   </p>
                 )}
-                {(entitlements ?? []).map((row) => (
-                  <Item key={row.id} variant="outline" className="min-w-0 items-start">
-                    <ItemContent>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <ItemTitle>{row.name}</ItemTitle>
-                        <Badge variant="secondary">{row.state}</Badge>
-                      </div>
-                      <ItemDescription>{row.period}</ItemDescription>
-                      <div className="my-2 flex flex-wrap gap-2">{buttons(row.actions, true)}</div>
-                      {row.kind === "credit" && row.counts ? (
-                        <>
-                          {row.counts.total !== undefined && row.counts.total > 0 && (
-                            <Progress
-                              aria-label={t(($) => $.memberProfile.available)}
-                              value={row.counts.available}
-                              maxValue={row.counts.total}
-                            />
-                          )}
-                          <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm tabular-nums">
-                            {(["available", "reserved", "consumed"] as const).map((key) => (
-                              <div key={key}>
-                                <dt className="inline text-muted-foreground">
-                                  {t(($) => $.memberProfile.counts[key])}:{" "}
-                                </dt>
-                                <dd className="inline font-semibold">{row.counts![key]}</dd>
-                              </div>
-                            ))}
-                          </dl>
-                        </>
-                      ) : row.kind === "timed" ? (
-                        <p className="text-sm">{t(($) => $.memberProfile.timedHint)}</p>
-                      ) : null}
-                      {row.note && <p className="mt-2 text-sm text-muted-foreground">{row.note}</p>}
-                      {row.policyNote && (
-                        <p className="mt-2 text-sm text-muted-foreground">{row.policyNote}</p>
-                      )}
-                      {Boolean(row.freezes?.length) && (
-                        <section
-                          className="mt-3 space-y-2"
-                          aria-label={t(($) => $.memberProfile.freezePeriods)}
-                        >
-                          <h3 className="text-sm font-medium">
-                            {t(($) => $.memberProfile.freezePeriods)}
-                          </h3>
-                          <ItemGroup>
-                            {row.freezes!.map((freeze) => (
-                              <Item key={freeze.id} role="listitem" size="sm" variant="muted">
-                                <ItemContent>
-                                  <ItemTitle>{freeze.period}</ItemTitle>
-                                  <ItemDescription>{freeze.state}</ItemDescription>
-                                  {freeze.note && (
-                                    <p className="text-sm text-muted-foreground">{freeze.note}</p>
-                                  )}
-                                </ItemContent>
-                                {freeze.action && buttons([freeze.action], true)}
-                              </Item>
-                            ))}
-                          </ItemGroup>
-                        </section>
-                      )}
-                    </ItemContent>
-                  </Item>
-                ))}
+                <ItemGroup className="gap-0 divide-y divide-border">
+                  {(entitlements ?? []).map((row) => (
+                    <Item
+                      key={row.id}
+                      role="listitem"
+                      className="min-w-0 items-start rounded-none border-0 px-0 py-3.5 first:pt-0 last:pb-0"
+                    >
+                      <ItemContent>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <ItemTitle className="block min-w-0 leading-[1.5] wrap-anywhere">
+                            <span>{row.name}</span>
+                            <span className="font-normal text-muted-foreground tabular-nums">
+                              {" · "}
+                              <time dateTime={row.validity.start}>
+                                {profileDayFormat.format(new Date(row.validity.start))}
+                              </time>
+                              {" - "}
+                              <time dateTime={row.validity.end}>
+                                {profileDayFormat.format(new Date(row.validity.end))}
+                              </time>
+                            </span>
+                          </ItemTitle>
+                          <Badge variant={row.active ? "success" : "secondary"}>{row.state}</Badge>
+                        </div>
+                        {row.actions.length > 0 && (
+                          <div className="-ms-2.5 mb-3 flex flex-wrap gap-x-2 gap-y-1">
+                            {buttons(row.actions, true, true)}
+                          </div>
+                        )}
+                        {row.kind === "credit" && row.counts ? (
+                          <MemberCreditBreakdown counts={row.counts} />
+                        ) : row.kind === "timed" ? (
+                          <p className="text-sm">{t(($) => $.memberProfile.timedHint)}</p>
+                        ) : null}
+                        {row.note && (
+                          <p className="mt-2 text-sm text-muted-foreground">{row.note}</p>
+                        )}
+                        {row.policyNote && (
+                          <p className="mt-2 text-sm text-muted-foreground">{row.policyNote}</p>
+                        )}
+                        {Boolean(row.freezes?.length) && (
+                          <section
+                            className="mt-3 space-y-2"
+                            aria-label={t(($) => $.memberProfile.freezePeriods)}
+                          >
+                            <h3 className="text-sm font-medium">
+                              {t(($) => $.memberProfile.freezePeriods)}
+                            </h3>
+                            <ItemGroup>
+                              {row.freezes!.map((freeze) => (
+                                <Item key={freeze.id} role="listitem" size="sm" variant="muted">
+                                  <ItemContent>
+                                    <ItemTitle>{freeze.period}</ItemTitle>
+                                    <ItemDescription>{freeze.state}</ItemDescription>
+                                    {freeze.note && (
+                                      <p className="text-sm text-muted-foreground">{freeze.note}</p>
+                                    )}
+                                  </ItemContent>
+                                  {freeze.action && buttons([freeze.action], true)}
+                                </Item>
+                              ))}
+                            </ItemGroup>
+                          </section>
+                        )}
+                      </ItemContent>
+                    </Item>
+                  ))}
+                </ItemGroup>
                 <section className="flex flex-col gap-3 border-t pt-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="font-semibold">{t(($) => $.memberProfile.negative)}</h2>
@@ -394,38 +414,40 @@ export function MemberProfileView({
                     ["ledger", ledger],
                     ["past", past],
                   ] as const
-                ).map(([key, rows]) => (
-                  <section key={key} className="border-t pt-4">
-                    <h2 className="mb-3 font-semibold">{t(($) => $.memberProfile[key])}</h2>
-                    {key === "ledger" && ledgerPanel ? (
-                      ledgerPanel
-                    ) : (
-                      <>
-                        <ItemGroup>
-                          {(rows ?? []).map((row) => (
-                            <Item key={row.id} role="listitem" className="px-0">
-                              <ItemContent>
-                                <ItemTitle>{row.title}</ItemTitle>
-                                <ItemDescription>{row.date}</ItemDescription>
-                              </ItemContent>
-                              <span className="text-sm tabular-nums">{row.detail}</span>
-                            </Item>
-                          ))}
-                        </ItemGroup>
-                        {rows === null && (
-                          <p className="text-sm text-muted-foreground">
-                            {t(($) => $.memberProfile.readRequired)}
-                          </p>
-                        )}
-                        {rows?.length === 0 && (
-                          <p className="text-sm text-muted-foreground">
-                            {t(($) => $.memberProfile.noRecords)}
-                          </p>
-                        )}
-                      </>
-                    )}
-                  </section>
-                ))}
+                )
+                  .filter(([key, rows]) => key === "ledger" || Boolean(rows?.length))
+                  .map(([key, rows]) => (
+                    <section key={key} className="border-t pt-4">
+                      <h2 className="mb-3 font-semibold">{t(($) => $.memberProfile[key])}</h2>
+                      {key === "ledger" && ledgerPanel ? (
+                        ledgerPanel
+                      ) : (
+                        <>
+                          <ItemGroup>
+                            {(rows ?? []).map((row) => (
+                              <Item key={row.id} role="listitem" className="px-0">
+                                <ItemContent>
+                                  <ItemTitle>{row.title}</ItemTitle>
+                                  <ItemDescription>{row.date}</ItemDescription>
+                                </ItemContent>
+                                <span className="text-sm tabular-nums">{row.detail}</span>
+                              </Item>
+                            ))}
+                          </ItemGroup>
+                          {rows === null && (
+                            <p className="text-sm text-muted-foreground">
+                              {t(($) => $.memberProfile.readRequired)}
+                            </p>
+                          )}
+                          {rows?.length === 0 && (
+                            <p className="text-sm text-muted-foreground">
+                              {t(($) => $.memberProfile.noRecords)}
+                            </p>
+                          )}
+                        </>
+                      )}
+                    </section>
+                  ))}
               </div>
             </TabsContent>
             <TabsContent id="reservations">
@@ -564,24 +586,38 @@ export function MemberProfileView({
           </Tabs>
         </Card>
         <aside className="grid min-w-0 gap-4">
-          <Card>
+          <Card className="gap-0">
             <CardHeader>
-              <CardTitle>{t(($) => $.memberProfile.contact)}</CardTitle>
+              <CardTitle className="leading-[1.4] tracking-[-0.01em]">
+                <h2>{t(($) => $.memberProfile.contact)}</h2>
+              </CardTitle>
             </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              {(contacts ?? []).map((row) => (
-                <div
-                  key={row.id}
-                  className="flex min-w-0 flex-wrap items-start justify-between gap-2"
-                >
-                  <dl className="min-w-0">
-                    <dt className="text-xs text-muted-foreground">{row.label}</dt>
-                    <dd className="text-sm wrap-anywhere">{row.value}</dd>
-                    <dd className="mt-1 text-xs text-muted-foreground">{row.source}</dd>
-                  </dl>
-                  <Badge variant="outline">{row.verification}</Badge>
-                </div>
-              ))}
+            <CardContent className="pt-3.5">
+              <dl className="divide-y divide-border">
+                {(contacts ?? []).map((row) => (
+                  <div
+                    key={row.id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2.5"
+                  >
+                    <dt className="col-start-1 text-xs leading-[1.5] text-muted-foreground">
+                      {row.label}
+                    </dt>
+                    <dd className="col-start-1 text-sm leading-[1.5] wrap-anywhere">{row.value}</dd>
+                    {row.source && (
+                      <dd className="col-start-1 mt-1 text-xs text-muted-foreground">
+                        {row.source}
+                      </dd>
+                    )}
+                    <dd className="col-start-2 row-start-1 row-span-2">
+                      <Badge variant={row.verified ? "success" : "secondary"}>
+                        {t(($) =>
+                          row.verified ? $.memberProfile.verified : $.memberProfile.unverified,
+                        )}
+                      </Badge>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
               {contacts === null && (
                 <p className="text-sm text-muted-foreground">
                   {t(($) => $.memberProfile.readRequired)}
@@ -592,8 +628,13 @@ export function MemberProfileView({
                   {t(($) => $.memberProfile.noRecords)}
                 </p>
               )}
-              <p className="text-xs text-muted-foreground">
-                {t(($) => $.memberProfile.contactHint)}
+              <p className="mt-2 flex items-start gap-2 text-xs leading-[1.5] text-muted-foreground">
+                <LockKeyholeIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                {t(($) =>
+                  contactsAccountManaged
+                    ? $.memberProfile.accountContactHint
+                    : $.memberProfile.contactHint,
+                )}
               </p>
             </CardContent>
           </Card>
