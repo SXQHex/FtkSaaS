@@ -19,6 +19,10 @@ Görsel kabul her ekran için aynı viewport, tema, rol ve eşdeğer veri/etkile
 
 - [ ] **Seans Detayı.** Seans özeti, kontenjan, eğitmen kartı ve Katılımcılar, Yoklama, Bekleme Listesi sekmeleri [hedef çizimle](../design-reference/index.html#seans) açık ve koyu temada masaüstü ve mobilde karşılaştırılır. Katılımcı sayısı filtresiz ve tek sayfada tamamlanmış okumadan gösterilir. Bekleyenler için sıra ve sayaç yalnız görünür kayıtları ifade eder ve tek sayfada tamamlanmış okumada gösterilir. [XREQ-080](../../../docs/requests.md#xreq-080) kapsamında paket, kalan hak, teklif engeli ve sonuç zamanı sunucu verisinden gösterilir. Açık borç engelinde tutar belirtilmez. Gerçek zamanı bulunmayan eski sonuçlarda çizgi görünür. [Katılımcı ve yoklama regresyonu](../e2e/auth-session-detail.spec.ts) · [Bekleme listesi regresyonu](../e2e/auth-session-waitlist.spec.ts)
 
+<a id="etkinlikler-cizim-uyumu"></a>
+
+- [ ] **Etkinlikler listesi.** [Hedef HTML](../design-reference/index.html#etkinlikler) ile dört özet kartını, aramayı, beş durum seçeneğini, altı sütunu, satır ve alt bilgi içeriğini açık ve koyu temada masaüstü ve mobilde karşılaştır. Arama, durum, cursor ve yönetici özeti `event_list_v1` üzerinden okunur. Varsayılan liste tek aya sınırlandırılmaz. Arama sayaçtaki sonuç sayısını değiştirir, merkez özetini korur. Sayfalama yalnız gezilebilen yönde, yeniden okuma yalnız kaynak hatasında görünür. [WF15](../../../docs/workflows.md#wf15) · [Tarayıcı regresyonu](../e2e/auth-events.spec.ts)
+
 - [ ] **Hesap → Görünüm.** Eğitmen Bugün, Eğitmen Programı ve Üye Dersleri hafta aralıkları da etkin arayüz diline bağlanıp doğrulandıktan sonra Hafta başlangıcı tercihini hesap ekranından kaldır.
 
 ### Çizim görünümlerinin ilk rota eşlemesi
