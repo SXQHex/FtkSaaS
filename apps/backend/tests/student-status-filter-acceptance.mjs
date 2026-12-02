@@ -132,8 +132,9 @@ test('Student status filters selected-center current membership before paginatio
   const terms={name:'Synthetic credits',kind:'credits',booking_mode:'flexible',credits:10,price_minor:'0',currency:'USD',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson']}]};
   const product=(await api('product_publish_v1',{terms})).primary_id;
   const sale=async(v,c=center,dates={})=>{const p=await api('sale_preview_v1',{center_id:c,person_id:target,product_version_id:v,start_date:day(-2),end_date:day(40),...dates});return (await api('sale_apply_v1',{center_id:c,preview:{id:p.id,token:p.token}})).primary_id;};
-  await sale(product);await sale(product,center,{start_date:'2020-01-01',end_date:'2020-02-01'});
-  const timedProduct=(await api('product_publish_v1',{terms:{...terms,name:'Synthetic timed',kind:'timed',credits:null,quota:null}})).primary_id;await sale(timedProduct);
+  const creditSale=await sale(product,center,{start_date:day(-4)});await sale(product,center,{start_date:'2020-01-01',end_date:'2020-02-01'});
+  const timedProduct=(await api('product_publish_v1',{terms:{...terms,name:'Synthetic timed',kind:'timed',credits:null,quota:null,freeze:{enabled:true,extends_validity:true,max_days:10}}})).primary_id;
+  const timedSale=await sale(timedProduct,center,{start_date:day(-3)});
   await relation(target,other,'active');const remoteProduct=(await api('product_publish_v1',{center_id:other,terms:{...terms,name:'Synthetic other-center credits'}})).primary_id;await sale(remoteProduct,other);
   for(const [c,currency,amount] of [[center,'USD','9007199254740993'],[center,'USD','12'],[center,'EUR','30'],[other,'USD','999']])await db.query("insert into core.debts(id,org_id,center_id,person_id,amount_minor,currency,due_at,state) values($1,$2,$3,$4,$5,$6,now(),'open')",[key(),org,c,target,amount,currency]);
   const policy=key();await db.query("insert into core.policy_versions(id,org_id,scope_center_id,key,effective_at,mandatory,value) values($1,$2,null,'student_cancel_group',now(),false,$3)",[policy,org,{kind:'cancellation',terms:{cutoff_minutes:0,before_cutoff:'release',after_cutoff:'consume',no_show:'consume'}}]);
@@ -150,6 +151,35 @@ test('Student status filters selected-center current membership before paginatio
   await db.query("insert into core.account_links(id,org_id,person_id,account_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,staffPerson,staffAccount.id]);await api('role_assign_v1',{person_id:staffPerson,role:'staff',scope:{center_id:center}});
   for(const permission of ['person.manage','finance.collect'])await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,$5,true)",[key(),org,center,staffPerson,permission]);
   const restricted=await summary(staff);assert.deepEqual(restricted.rights,{status:'restricted'});assert.deepEqual(restricted.debt,{status:'restricted'});assert.deepEqual(restricted.next_lesson,{status:'restricted'});
+  const rightsDisplay={include_member_rights_display:true};
+  assert.deepEqual((await summary(owner,rightsDisplay)).rights,{
+   status:'available',available_credits:'10',available_timed_packages:1,total_credits:'10',
+   timed_package:{status:'active',ends_on:day(40)}
+  });
+  assert.deepEqual((await summary(staff,rightsDisplay)).rights,{status:'restricted'});
+  const invalidDetail=await call(owner,'people_list_v1',{org_id:org,center_id:center,page:{},...rightsDisplay});
+  assert.equal(invalidDetail.result.ok,false);
+  assert.equal(invalidDetail.result.error.code,'VALIDATION_FAILED');
+  const detailFromOldCursor=await call(owner,'people_list_v1',{
+   org_id:org,center_id:center,query:'Synthetic status',page:{limit:1,cursor:first.next_cursor},
+   include_member_summary:true,...rightsDisplay
+  });
+  assert.equal(detailFromOldCursor.result.ok,false);
+  assert.equal(detailFromOldCursor.result.error.code,'VALIDATION_FAILED');
+  await db.query("update core.saas_plan_versions set features=array_remove(features,'F16') where id=$1",[plan]);
+  try{
+   assert.deepEqual((await summary(owner,rightsDisplay)).rights,{
+    status:'available',available_credits:'10',total_credits:'10'
+   });
+  }finally{await db.query("update core.saas_plan_versions set features=features||array['F16'] where id=$1",[plan]);}
+  const change={kind:'credit_adjust',sale_id:creditSale,quantity:2,direction:'increase'};
+  const adjustment=await api('reservation_impact_preview_v1',{change,reason:'Synthetic member list credit total'});
+  await api('reservation_impact_apply_v1',{
+   preview:{id:adjustment.preview.id,token:adjustment.preview.token},accepted_reservation_ids:[]
+  });
+  const adjusted=(await summary(owner,rightsDisplay)).rights;
+  assert.equal(adjusted.total_credits,'12');
+  assert.equal(adjusted.available_credits,'12');
   const denied=await call(staff,'finance_get_v1',{org_id:org,center_id:center,person_id:target,currency:'USD',page:{}});assert.equal(denied.result.ok,false);assert.equal(denied.result.error.code,'FORBIDDEN');
   await db.query("update core.saas_plan_versions set features=array_remove(features,'F19') where id=$1",[plan]);
   try{assert.deepEqual((await summary()).debt,{status:'not_enabled'});}finally{await db.query("update core.saas_plan_versions set features=features||array['F19'] where id=$1",[plan]);}
@@ -159,6 +189,22 @@ test('Student status filters selected-center current membership before paginatio
   await db.query("update core.saas_plan_versions set name='starter' where id=$1",[plan]);
   await db.query('insert into private.p07_subscription_scope(subscription_id,kept_center_id,starter_scope) values($1,$2,$3) on conflict(subscription_id) do update set kept_center_id=excluded.kept_center_id,starter_scope=excluded.starter_scope',[subscription,center,{center_id:center,discipline_id:discipline,student_person_ids:[people[4]]}]);
   try{const blocked=await summary();assert.deepEqual(blocked.rights,{status:'not_enabled'});assert.deepEqual(blocked.debt,{status:'not_enabled'});assert.deepEqual(blocked.next_lesson,{status:'not_enabled'});}finally{await db.query("update core.saas_plan_versions set name='business' where id=$1",[plan]);if(old)await db.query('update private.p07_subscription_scope set kept_center_id=$2,starter_scope=$3 where subscription_id=$1',[subscription,old.kept_center_id,old.starter_scope]);else await db.query('delete from private.p07_subscription_scope where subscription_id=$1',[subscription]);}
+  // Advance the effective expiry of these isolated fixture sales without changing center scope.
+  const freezePreview=await api('freeze_preview_v1',{sale_id:timedSale,dates:{start_date:day(1),end_date:day(4)},reason:'Synthetic member list freeze'});
+  const freeze=(await api('freeze_apply_v1',{preview:{id:freezePreview.id,token:freezePreview.token}})).primary_id;
+  await db.query("update core.freezes set state='active',starts_at=now()-interval '2 days' where org_id=$1 and id=$2",[org,freeze]);
+  await db.query("update core.sales set state='expired',end_date=$3,valid_until=$3::date::timestamp at time zone timezone where org_id=$1 and id=any($2::uuid[])",[org,[creditSale,timedSale],day(-1)]);
+  assert.deepEqual((await summary(owner,rightsDisplay)).rights,{
+   status:'available',available_credits:'0',available_timed_packages:0
+  });
+  await db.query("update core.freezes set state='cancelled' where org_id=$1 and id=$2",[org,freeze]);
+  assert.deepEqual((await summary(owner,rightsDisplay)).rights,{
+   status:'available',available_credits:'0',available_timed_packages:0,timed_package:{status:'expired',ends_on:day(-1)}
+  });
+  await sale(product,center,{start_date:day(-2),end_date:day(-1)});
+  assert.deepEqual((await summary(owner,rightsDisplay)).rights,{
+   status:'available',available_credits:'0',available_timed_packages:0,total_credits:'10'
+  });
  });
 
  await t.test('center access directories discover filtered pages and safe counts without prior identities',async()=>{

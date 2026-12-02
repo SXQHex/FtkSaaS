@@ -9489,6 +9489,10 @@
         "include_member_summary": {
           "type": "boolean",
           "description": "Opt-in summaries for only the final visible cursor page. Requires explicit selected center. Each component preserves native reader permission/feature gates; restricted/not_enabled is never zero."
+        },
+        "include_member_rights_display": {
+          "type": "boolean",
+          "description": "Include total credit and timed package dates on authorized member summaries. Requires include_member_summary and an explicit selected center. Bound to the list cursor."
         }
       },
       "required": [
@@ -9540,6 +9544,28 @@
             "properties": {
               "center_id": {
                 "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "include_member_rights_display": {
+                "const": true
+              }
+            },
+            "required": [
+              "include_member_rights_display"
+            ]
+          },
+          "then": {
+            "required": [
+              "include_member_summary"
+            ],
+            "properties": {
+              "include_member_summary": {
+                "const": true
               }
             }
           }
@@ -62077,6 +62103,30 @@
             },
             "available_timed_packages": {
               "$ref": "#/$defs/Count"
+            },
+            "total_credits": {
+              "$ref": "#/$defs/MemberSummaryInteger",
+              "description": "Effective credit grants and adjustments for currently valid credit packages, or the latest naturally expired credit package when no package is currently valid."
+            },
+            "timed_package": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "active",
+                    "expired"
+                  ]
+                },
+                "ends_on": {
+                  "$ref": "#/$defs/Date"
+                }
+              },
+              "required": [
+                "status",
+                "ends_on"
+              ],
+              "additionalProperties": false,
+              "description": "First recorded end date among currently valid timed packages, or the latest naturally expired timed package when no package is currently valid. Requires F16."
             }
           },
           "required": [
@@ -120222,7 +120272,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 347,
+      "migration_count": 348,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {

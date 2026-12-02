@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "faca25b1331cb65da90b72f79cf7928338238cdefd118050d4e9ce12ce0c98ac",
-        "reason": "Ortak yanıta isteğe bağlı ve yetkili etkinlik paket etiketi eklendi. İşlem ve oturum protokolü aynı."
+        "fingerprint": "7d12e3878e8adca5855c3aaac69689e6f2b94c037d4f2cc44823af069b115c27",
+        "reason": "Üye listesine eklenen bağımsız opt-in ve isteğe bağlı yanıt alanları mevcut istemci ve oturum sözleşmesini korur. Kabul envanteri yeni sınır durumlarını kapsar."
       }
     },
     {
@@ -590,8 +590,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "ae85d75c2de57d8112799f31283cb74404246b95b8f8e43b0a24abc7764ef4b5",
-        "reason": "Etkinlik paket etiketi mevcut merkez yöneticisi ve kişi kapsamını kullanır. Ortak testin yetki sınırı incelendi."
+        "fingerprint": "480ec7eb4955354865582397d2633c3833c392f181d3ff98f2403cf852d37762",
+        "reason": "Ortak kişi kabul testi kapsam ve rol sınırlarını korur. Hak ayrıntısı mevcut alan okuma yetkisinden sonra eklenir."
       }
     },
     {
@@ -728,8 +728,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "d060b674b485540f2e641432075a6d64d3b21d2f23acc61c9259261248a4eaf9",
-        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
+        "fingerprint": "ab2aec119eb69a69bb3eec3058cc402a96cd7d48909772dd8617ae6ef7830fbd",
+        "reason": "Ortak üye testi seans görünürlüğü ve sıradaki dersin yetkili merkezde kalması beklentilerini korur."
       }
     },
     {
@@ -856,7 +856,8 @@
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
         "apps/backend/supabase/migrations/20261201090556_route_people_reads.sql",
         "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261202181730_member_list_rights_display.sql"
       ],
       "operations": [
         "account_access_send_v1",
@@ -875,8 +876,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "edffca1d8cb52149faf3ebb6c1f53d2c905616c6f994fe60d287efeb3fa7ff66",
-        "reason": "Davet, hesap bağı, kişi yazımı ve görünür kişi okuma kapsamı incelendi"
+        "fingerprint": "c79025ce4bfc5258482c4ef55df24aa61d4e9451e67dbef8dc7992e1d1026615",
+        "reason": "Görünür sayfada opt-in, cursor ve yetki sınırı, düzeltme sonrası toplam ve kayıtlı süre sonu incelendi. Devam eden dondurma bitiş etiketi üretmez."
       }
     },
     {
@@ -1027,8 +1028,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "fcb8e664c37f4c1cf8e04b79789b97ffb5890810b53e9509382a5951d6775dd5",
-        "reason": "Paket etiketi satışın yayımlanmış ürün sürümünden okunur. Satış ve hak işlemleri incelendi."
+        "fingerprint": "5bdec299bf0e72d5896a522b29b7e9dc3001590ef211b1f7040ee25ca33e5049",
+        "reason": "Üye özetinde toplam kredi yerel tahsis ve düzeltme hareketlerinden okunur. Satış ve hak yazma kuralları korunur."
       }
     },
     {

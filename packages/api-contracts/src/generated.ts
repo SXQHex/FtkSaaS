@@ -665,6 +665,17 @@ export type MemberRightsSummary = (MemberSummaryUnavailable | {
 status: "available"
 available_credits: MemberSummaryInteger
 available_timed_packages?: Count
+/**
+ * Exact aggregate nonnegative integer; never convert through floating-point.
+ */
+total_credits?: string
+/**
+ * First recorded end date among currently valid timed packages, or the latest naturally expired timed package when no package is currently valid. Requires F16.
+ */
+timed_package?: {
+status: ("active" | "expired")
+ends_on: Date
+}
 })
 /**
  * Exact aggregate nonnegative integer; never convert through floating-point.
@@ -1002,6 +1013,10 @@ student_status?: ("active" | "inactive")
  * Opt-in summaries for only the final visible cursor page. Requires explicit selected center. Each component preserves native reader permission/feature gates; restricted/not_enabled is never zero.
  */
 include_member_summary?: boolean
+/**
+ * Include total credit and timed package dates on authorized member summaries. Requires include_member_summary and an explicit selected center. Bound to the list cursor.
+ */
+include_member_rights_display?: boolean
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

@@ -345,5 +345,6 @@
   "20261201115152_route_domain_operations.sql": "106a94804f0abc507132dec4cca45744e73c23c34327e6ff0f34b95278f987f3",
   "20261202060142_waitlist_reservation_eligibility.sql": "d775d0e366276b47aa385bc7e04113b39759badc13ba129ddb87182d27b893b2",
   "20261202062637_waitlist_management_outcomes.sql": "fce00aa49cb7bbb996f7a1fff956b59b764df4973f830f2ea0b9653a5f6c666e",
-  "20261202165315_event_registration_package_name.sql": "eb3e73937aa6e56c59f5a52bbe9e8dc3bf5287981bb385547e0e3cc3b3b820f0"
+  "20261202165315_event_registration_package_name.sql": "eb3e73937aa6e56c59f5a52bbe9e8dc3bf5287981bb385547e0e3cc3b3b820f0",
+  "20261202181730_member_list_rights_display.sql": "85ab7a24939299c082e0063afbd872c47bb284325546c2ee43bca9ae024186bc"
 }
