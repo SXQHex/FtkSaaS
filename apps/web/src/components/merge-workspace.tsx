@@ -1,11 +1,11 @@
 import { useCallback, useState } from "react";
-import { useParams, useNavigate, useRouter } from "@tanstack/react-router";
+import { useParams, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useAccountProjection } from "../auth/use-account-projection";
-import { WorkspaceLayout, type WorkspaceSelection } from "../workspace/workspace-layout";
-import { useAccountAppearance } from "../account/use-account-appearance";
-import { getSupabaseClient } from "../../lib/supabase";
+import { useAccountProjection } from "../features/auth/use-account-projection";
+import { WorkspaceLayout, type WorkspaceSelection } from "../features/workspace/workspace-layout";
+import { useAccountAppearance } from "../features/account/use-account-appearance";
+import { getSupabaseClient } from "../lib/supabase";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { MergeContent } from "./merge-content";
 import type { AccountView } from "@ftksaas/api-contracts";
@@ -35,6 +35,7 @@ function MergePage({
   const navigate = useNavigate();
   const router = useRouter();
   const queries = useQueryClient();
+  const { status, mode } = useSearch({ from: "/o/$orgId/c/$centerId/people_/merge" });
   useAccountAppearance(account.id);
   const [organizationId, setOrganizationId] = useState(orgId);
   const [selectedCenterId, setCenterId] = useState<string | undefined>(centerId);
@@ -97,20 +98,13 @@ function MergePage({
           )}
           {selection.organizationId && selection.centerId ? (
             <MergeContent
-              key={`${account.id}:${selection.organizationId}:${selection.centerId}`}
+              key={`${account.id}:${selection.organizationId}:${selection.centerId}:${status ?? ""}:${mode ?? ""}`}
               scope={{
                 accountId: account.id,
                 orgId: selection.organizationId,
                 centerId: selection.centerId,
               }}
               onLockChange={setLocked}
-              onBack={() => {
-                if (!locked)
-                  void navigate({
-                    to: "/o/$orgId/c/$centerId/people",
-                    params: { orgId, centerId },
-                  });
-              }}
             />
           ) : (
             <div className="p-6">

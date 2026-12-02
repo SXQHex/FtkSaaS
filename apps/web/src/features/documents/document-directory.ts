@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
+import { queryBackendRead } from "../../lib/backend";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import type {
   DocumentDirectoryDocument,
@@ -53,21 +54,25 @@ export async function readDocumentDirectory(
     throw Error("DOCUMENT_DIRECTORY_SCOPE_INVALID");
   const query = input.query?.trim();
   if (query) z.string().max(200).parse(query);
-  const data = await (
-    await scopedBackend(scope, undefined, context)
-  ).call("document_directory_get_v1", {
-    client_api_version: 1,
-    request_id: uuidv7(),
-    org_id: scope.orgId,
-    center_id: scope.centerId,
-    view: input.view,
-    scope: input.level ?? "center",
-    ...(input.documentId ? { document_id: input.documentId } : {}),
-    ...(input.versionId ? { version_id: input.versionId } : {}),
-    ...(input.view !== "versions" ? { acceptance_filter: input.filter ?? "all" } : {}),
-    ...(query && input.view !== "versions" ? { query } : {}),
-    page: { limit: 20, ...(input.cursor ? { cursor: input.cursor } : {}) },
-  });
+  const backend = await scopedBackend(scope, undefined, context);
+  const data = await queryBackendRead(
+    backend,
+    "document_directory_get_v1",
+    {
+      client_api_version: 1,
+      request_id: uuidv7(),
+      org_id: scope.orgId,
+      center_id: scope.centerId,
+      view: input.view,
+      scope: input.level ?? "center",
+      ...(input.documentId ? { document_id: input.documentId } : {}),
+      ...(input.versionId ? { version_id: input.versionId } : {}),
+      ...(input.view !== "versions" ? { acceptance_filter: input.filter ?? "all" } : {}),
+      ...(query && input.view !== "versions" ? { query } : {}),
+      page: { limit: 20, ...(input.cursor ? { cursor: input.cursor } : {}) },
+    },
+    context?.signal,
+  );
   if (
     data.view !== input.view ||
     data.items.length > 20 ||

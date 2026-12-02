@@ -3,7 +3,7 @@ import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
 import { mockStudio, openStudio, studioIds as I } from "./studio-fixture.js";
 import { lifecycleIds, mockMemberLifecycle } from "./member-lifecycle-fixture.js";
-import { clickWorkspaceLink, origin } from "./auth-fixture.js";
+import { clickWorkspaceLink } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
 import type { PersonView, FinanceView, Preview, ManagementStateView } from "@ftksaas/api-contracts";
 const previewId = "019a7b00-0000-7000-8000-000000000081";
@@ -118,7 +118,7 @@ async function mockMerge(page: Page, reuseStudio = false, paginated = false) {
     const r = route.request().postDataJSON();
     const send = (data: unknown) => route.fulfill({ json: { ok: true, trace_id: I.org, data } });
     if (op === "person_get_v1") {
-      if (!page.url().endsWith("/people/merge")) return route.fallback();
+      if (!new URL(page.url()).pathname.endsWith("/people/merge")) return route.fallback();
       expect(r.include_member_summary).toBe(true);
       if (state.failResult && state.merged) {
         state.failResult--;
@@ -141,7 +141,8 @@ async function mockMerge(page: Page, reuseStudio = false, paginated = false) {
         expect(key).toEqual({ directory: "center", status: "suggested" });
         expect(r.page).not.toHaveProperty("cursor");
       }
-      state.reads.push({ ...key, cursor: r.page.cursor, afterWrite: state.merged });
+      if (!summaryOnly)
+        state.reads.push({ ...key, cursor: r.page.cursor, afterWrite: state.merged });
       if (state.directoryDenied)
         return route.fulfill({
           json: { ok: false, error: { code: "FORBIDDEN", retryable: false, trace_id: I.org } },
@@ -257,18 +258,13 @@ async function mockMerge(page: Page, reuseStudio = false, paginated = false) {
 }
 async function openMerge(page: Page) {
   await openStudio(page);
-  await page.goto(`${origin}/o/${I.org}/c/${I.center}/people/merge`);
+  await clickWorkspaceLink(page, "Üyeler");
+  await activate(page.getByRole("link", { name: "Kişileri birleştir", exact: true }));
   await expect(
     page.getByRole("heading", { name: "Kişileri birleştir", exact: true }),
   ).toBeVisible();
 }
 async function selectPair(page: Page) {
-  await activate(
-    page
-      .getByRole("radiogroup", { name: "Birleştirme istekleri", exact: true })
-      .getByRole("radio")
-      .first(),
-  );
   await expect(
     page.getByRole("grid", { name: "Birleştirilecek kayıtların karşılaştırması", exact: true }),
   ).toBeVisible();
@@ -285,10 +281,10 @@ test("Merge: pinned reason, explicit confirmation, same-key lost reply and read-
   await expect(
     page.getByText("9.007.199.254.740.993 kredi · 2 süreli paket", { exact: true }),
   ).toHaveCount(2);
-  await activate(page.getByRole("button", { name: "Etkiyi önizle", exact: true }));
+  await review(page);
   await expect(page.getByLabel("Gerekçe", { exact: false })).toBeFocused();
   await page.getByLabel("Gerekçe", { exact: false }).fill("Fixture first reason");
-  await activate(page.getByRole("button", { name: "Etkiyi önizle", exact: true }));
+  await page.getByLabel("Gerekçe", { exact: false }).press("Tab");
   await expect(
     page.getByText("Güncel birleşim önizlemesi yüklendi.", { exact: true }),
   ).toBeVisible();
@@ -298,7 +294,7 @@ test("Merge: pinned reason, explicit confirmation, same-key lost reply and read-
   await expect(
     page.getByRole("button", { name: "Kayıtları birleştir", exact: true }),
   ).toBeDisabled();
-  await activate(page.getByRole("button", { name: "Etkiyi önizle", exact: true }));
+  await page.getByLabel("Gerekçe", { exact: false }).press("Tab");
   await expect(
     page.getByText("Güncel birleşim önizlemesi yüklendi.", { exact: true }),
   ).toBeVisible();
@@ -322,7 +318,7 @@ test("Merge: pinned reason, explicit confirmation, same-key lost reply and read-
   expect(state.writes[0]?.key).toBe(state.writes[1]?.key);
   expect(state.effects).toBe(1);
   expect(state.reason).toBe("Fixture final reason");
-  await expect(page.getByRole("link", { name: "Profili aç", exact: true })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Üye profilini aç", exact: true })).toHaveAttribute(
     "href",
     `/o/${I.org}/c/${I.center}/people/${I.instructor}`,
   );
@@ -336,7 +332,14 @@ test("Merge: not-duplicate has its own preview/apply and durable scoped history,
   await page.setViewportSize({ width: 320, height: 900 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.getByLabel("Gerekçe", { exact: false }).fill("Fixture distinct people");
+  await page.getByLabel("Gerekçe", { exact: false }).press("Tab");
+  await expect(
+    page.getByText("Güncel birleşim önizlemesi yüklendi.", { exact: true }),
+  ).toBeVisible();
   await activate(page.getByRole("button", { name: "Kopya değil", exact: true }));
+  const confirmation = page.getByRole("alertdialog", { name: "Bu iki kayıt farklı kişiler mi?" });
+  await expect(confirmation).toBeVisible();
+  await activate(confirmation.getByRole("button", { name: "Kopya değil", exact: true }));
   await expect(page.getByText(/Kopya-değil kararı önizlendi/)).toBeVisible();
   expect(state.writes).toHaveLength(0);
   expect((await scanAccessibility(page, "merge-not-duplicate-preview-mobile")).violations).toEqual(
@@ -352,8 +355,8 @@ test("Merge: not-duplicate has its own preview/apply and durable scoped history,
   expect(state.effects).toBe(1);
   await activate(
     page
-      .getByRole("radiogroup", { name: "Birleştirme durumu", exact: true })
-      .getByRole("radio", { name: "Kopya değil", exact: true }),
+      .getByRole("radiogroup", { name: "Öneri durumu", exact: true })
+      .getByRole("radio", { name: "Tamamlanan", exact: true }),
   );
   await selectPairHistory(page);
   await expect(page.getByText(/Kaydedilen gerekçe: Fixture distinct people/)).toBeVisible();
@@ -362,19 +365,19 @@ test("Merge: not-duplicate has its own preview/apply and durable scoped history,
   );
 });
 async function selectPairHistory(page: Page) {
-  await activate(
+  await expect(
     page
-      .getByRole("radiogroup", { name: "Birleştirme istekleri", exact: true })
+      .getByRole("radiogroup", { name: "Olası kopya kayıtlar", exact: true })
       .getByRole("radio")
       .first(),
-  );
+  ).toBeChecked();
 }
 test("Merge: a center approval uses only its scoped approval capability", async ({ page }) => {
   const state = await mockMerge(page);
   await openMerge(page);
   await activate(
     page
-      .getByRole("radiogroup", { name: "Birleştirme durumu", exact: true })
+      .getByRole("radiogroup", { name: "Öneri durumu", exact: true })
       .getByRole("radio", { name: "Merkez onayları", exact: true }),
   );
   await selectPair(page);
@@ -397,7 +400,7 @@ test("Merge: a succeeded receipt with no cached result never replays its writer"
   await openMerge(page);
   await selectPair(page);
   await page.getByLabel("Gerekçe", { exact: false }).fill("Fixture receipt recovery");
-  await activate(page.getByRole("button", { name: "Etkiyi önizle", exact: true }));
+  await page.getByLabel("Gerekçe", { exact: false }).press("Tab");
   await expect(
     page.getByText("Güncel birleşim önizlemesi yüklendi.", { exact: true }),
   ).toBeVisible();
@@ -483,7 +486,7 @@ test("Merge: returning to a warm canonical profile rereads old rights and debt i
   await activate(merge);
   await selectPair(page);
   await page.getByLabel("Gerekçe", { exact: false }).fill("Kontrollü tarihçe birleştirme");
-  await activate(page.getByRole("button", { name: "Etkiyi önizle", exact: true }));
+  await page.getByLabel("Gerekçe", { exact: false }).press("Tab");
   await expect(
     page.getByText("Güncel birleşim önizlemesi yüklendi.", { exact: true }),
   ).toBeVisible();
@@ -497,7 +500,7 @@ test("Merge: returning to a warm canonical profile rereads old rights and debt i
   f.rights[0]!.available = 15;
   f.debts.push(linkedDebt);
   f.person.display_name = "Birleşmiş sentetik kişi";
-  await activate(page.getByRole("link", { name: "Profili aç", exact: true }));
+  await activate(page.getByRole("link", { name: "Üye profilini aç", exact: true }));
   await expect(
     page.getByRole("heading", { name: f.person.display_name, exact: true }),
   ).toBeVisible();
@@ -526,21 +529,17 @@ test("Merge: confirmed write resets page-two cursor and reads only fresh first p
 }) => {
   const state = await mockMerge(page, false, true);
   await openMerge(page);
-  await expect(page.getByText("İlk sayfa üyesi · Diğer kaynak", { exact: true })).toBeVisible();
+  await expect(page.getByText("İlk sayfa üyesi", { exact: true })).toBeVisible();
   const nextDirectory = page.getByRole("button", {
-    name: "Sonraki: Birleştirme istekleri",
+    name: "Sonraki: Olası kopya kayıtlar",
     exact: true,
   });
-  await expect(page.getByRole("button", { name: "Sonraki: Kayıt 1", exact: true })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Sonraki: Kayıt 2", exact: true })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Önceki: Kayıt 1", exact: true })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Önceki: Kayıt 2", exact: true })).toHaveCount(1);
   await expect(nextDirectory).toHaveCount(1);
   await activate(nextDirectory);
-  await expect(page.getByText("Örnek Eğitmen · Örnek Yönetici", { exact: true })).toBeVisible();
+  await expect(page.getByText("Örnek Eğitmen", { exact: true })).toBeVisible();
   await selectPair(page);
   await page.getByLabel("Gerekçe", { exact: false }).fill("Kontrollü birleştirme");
-  await activate(page.getByRole("button", { name: "Etkiyi önizle", exact: true }));
+  await page.getByLabel("Gerekçe", { exact: false }).press("Tab");
   await expect(
     page.getByText("Güncel birleşim önizlemesi yüklendi.", { exact: true }),
   ).toBeVisible();
@@ -554,15 +553,164 @@ test("Merge: confirmed write resets page-two cursor and reads only fresh first p
   expect(afterWrite.filter((read) => read.cursor)).toHaveLength(0);
   expect(afterWrite).toHaveLength(1);
   expect(state.writes).toHaveLength(1);
-  await expect(page.getByText("İlk sayfa üyesi · Diğer kaynak", { exact: true })).toBeVisible();
+  await expect(page.getByText("İlk sayfa üyesi", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Önceki: Birleştirme istekleri", exact: true }),
-  ).toBeDisabled();
+    page.getByRole("button", { name: "Önceki: Olası kopya kayıtlar", exact: true }),
+  ).toHaveCount(0);
   await activate(nextDirectory);
-  await expect(page.getByText("Üçüncü sayfa üyesi · Diğer kaynak", { exact: true })).toBeVisible();
+  await expect(page.getByText("Üçüncü sayfa üyesi", { exact: true })).toBeVisible();
   expect(state.reads.filter((read) => read.cursor === "fresh-native-next")).toHaveLength(1);
   expect(
     state.reads.filter((read) => read.afterWrite && read.cursor === "stale-native-next"),
   ).toHaveLength(0);
   expect(state.writes).toHaveLength(1);
+});
+
+test("Merge: manual comparison keeps both independently paginated pickers", async ({ page }) => {
+  const state = await mockMerge(page);
+  state.dismissed = true;
+  await openMerge(page);
+  await activate(page.getByRole("button", { name: "İki kişi kaydı seç", exact: true }));
+  await expect(
+    page.getByRole("heading", { name: "İki kişi kaydı seç", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sonraki: Kayıt 1", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Sonraki: Kayıt 2", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Önceki: Kayıt 1", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Önceki: Kayıt 2", exact: true })).toHaveCount(1);
+});
+
+test("Merge: reads all scoped reservation pages and matches document acceptance by person ID", async ({
+  page,
+}) => {
+  await mockMerge(page);
+  const asOf = "2026-11-15T00:00:00Z";
+  const send = (data: unknown) => ({ json: { ok: true, trace_id: I.org, data } });
+  const reservations = [
+    {
+      id: I.agreement,
+      session_id: I.lesson,
+      person_id: I.instructor,
+      state: "active",
+      mode: "flexible",
+      version: 1,
+    },
+    {
+      id: I.discipline,
+      session_id: I.lesson,
+      person_id: I.instructor,
+      state: "completed",
+      mode: "flexible",
+      version: 2,
+    },
+  ];
+  const reservationCursors: (string | undefined)[] = [];
+  await page.route("**/functions/v1/backend-v1/reservation_list_v1", (route) => {
+    const request = route.request().postDataJSON();
+    expect(request).toMatchObject({ org_id: I.org, center_id: I.center, time_filter: "all" });
+    if (request.person_id === I.self) {
+      return route.fulfill({
+        status: 403,
+        json: { ok: false, error: { code: "FORBIDDEN", retryable: false, trace_id: I.org } },
+      });
+    }
+    expect(request.person_id).toBe(I.instructor);
+    const cursor = request.page.cursor;
+    reservationCursors.push(cursor);
+    return route.fulfill(
+      send({
+        items: [reservations[cursor ? 1 : 0]],
+        next_cursor: cursor ? null : "native-next",
+        as_of: asOf,
+      }),
+    );
+  });
+  const summary = {
+    published_documents: 1,
+    unpublished_files: 0,
+    pending_members: 2,
+    total_members: 3,
+    last_publication: asOf,
+    acceptance_records: 1,
+  };
+  await page.route("**/functions/v1/backend-v1/document_directory_get_v1", (route) => {
+    const request = route.request().postDataJSON();
+    expect(request).toMatchObject({ org_id: I.org, center_id: I.center, scope: "center" });
+    const base = { summary, next_cursor: null, as_of: asOf, history_available: true };
+    if (request.view === "documents")
+      return route.fulfill(
+        send({
+          ...base,
+          view: "documents",
+          items: [
+            {
+              key: "doc",
+              kind: "document",
+              document_id: I.room,
+              file_id: null,
+              name: "Kural",
+              created_at: asOf,
+              expires_at: null,
+              state: "published",
+              scope: "center",
+              read_only: false,
+              latest_version: {
+                version_id: I.role,
+                version: 1,
+                version_label: "v1",
+                published_at: asOf,
+                effective_at: asOf,
+                requirements: [],
+              },
+              version_count: 1,
+              required_members: 3,
+              pending_members: 2,
+              acceptance_records: 1,
+            },
+          ],
+        }),
+      );
+    expect(request).toMatchObject({
+      view: "acceptances",
+      document_id: I.room,
+      acceptance_filter: "all",
+    });
+    expect(["Örnek Eğitmen", "Örnek Yönetici"]).toContain(request.query);
+    const instructor = request.query === "Örnek Eğitmen";
+    const requirement = (personId: string, accepted: boolean) => ({
+      key: personId,
+      kind: "requirement",
+      person_id: personId,
+      display_name: request.query,
+      context: { gate: "reservation", subject: { type: "sessions", id: I.lesson } },
+      document_id: I.room,
+      required_version_id: I.role,
+      accepted,
+      status: accepted ? "valid" : "missing",
+      evidence_id: accepted ? I.agreement : null,
+      evidence_version_id: accepted ? I.role : null,
+      evidence_at: accepted ? asOf : null,
+      evidence_matches_version: accepted ? true : null,
+    });
+    return route.fulfill(
+      send({
+        ...base,
+        view: "acceptances",
+        items: instructor
+          ? [requirement(I.instructor, true), requirement(I.agreement, false)]
+          : [requirement(I.self, false)],
+      }),
+    );
+  });
+  await openMerge(page);
+  const comparison = page.getByRole("grid", { name: "Birleştirilecek kayıtların karşılaştırması" });
+  await expect(comparison.getByText("Kaydı açan", { exact: true })).toHaveCount(0);
+  await expect(comparison.getByText("Ödemeler", { exact: true })).toHaveCount(0);
+  const booking = comparison.getByRole("row").filter({ hasText: "Rezervasyon" });
+  await expect(booking.locator("td").nth(1)).toHaveText("2 kayıt");
+  await expect(booking.locator("td").nth(2)).toContainText("Bilgi okunamadı");
+  const documents = comparison.getByRole("row").filter({ hasText: "Belge kabulü" });
+  await expect(documents.locator("td").nth(1)).toHaveText("Tümü kabul");
+  await expect(documents.locator("td").nth(2)).toHaveText("Kabul bekliyor");
+  expect(reservationCursors).toEqual([undefined, "native-next"]);
 });

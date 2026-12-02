@@ -72,3 +72,33 @@ export async function readMergeDirectory(
     throw new Error("MERGE_DIRECTORY_UNAVAILABLE");
   return { items: mergeReviewRows(page, state), summary, next_cursor: page.next_cursor };
 }
+
+export type MergeHistoryCursor = { completed: string | null; not_duplicate: string | null };
+
+export async function readMergeHistory(
+  scope: ClientScope,
+  cursor?: MergeHistoryCursor,
+  context?: AccountReadContext,
+) {
+  const [completed, dismissed] = await Promise.all([
+    cursor?.completed === null
+      ? undefined
+      : readMergeDirectory(scope, "completed", "", cursor?.completed, undefined, context),
+    cursor?.not_duplicate === null
+      ? undefined
+      : readMergeDirectory(scope, "not_duplicate", "", cursor?.not_duplicate, undefined, context),
+  ]);
+  const next = {
+    completed: completed?.next_cursor ?? null,
+    not_duplicate: dismissed?.next_cursor ?? null,
+  };
+  return {
+    items: [...(completed?.items ?? []), ...(dismissed?.items ?? [])].sort((a, b) =>
+      (b.recorded_at ?? "").localeCompare(a.recorded_at ?? ""),
+    ),
+    pending:
+      (completed ?? dismissed)?.summary.by_state.find((entry) => entry.state === "suggested")
+        ?.count ?? 0,
+    next_cursor: next.completed || next.not_duplicate ? next : null,
+  };
+}

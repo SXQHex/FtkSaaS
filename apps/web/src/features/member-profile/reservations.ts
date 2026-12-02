@@ -75,7 +75,7 @@ function sessionFromReservation({ self_summary: summary, session_id }: Reservati
   );
 }
 
-export async function readMemberReservations(
+export async function readMemberReservationPage(
   scope: ClientScope,
   personId: string,
   cursor?: string,
@@ -84,7 +84,6 @@ export async function readMemberReservations(
     sort?: "created_at_desc" | "starts_at_asc";
     includeSourceSummary?: boolean;
     includeSelfSummary?: boolean;
-    includeAttendance?: boolean | "past";
     sessionId?: string;
   } = {},
   readContext?: AccountReadContext,
@@ -125,6 +124,31 @@ export async function readMemberReservations(
     z.enum(["active", "cancelled", "completed"]).parse(row.state);
     z.number().int().positive().safe().parse(row.version);
   }
+  return { page, backend, common };
+}
+
+export async function readMemberReservations(
+  scope: ClientScope,
+  personId: string,
+  cursor?: string,
+  timeFilter: "all" | "upcoming" | "past" = "all",
+  options: {
+    sort?: "created_at_desc" | "starts_at_asc";
+    includeSourceSummary?: boolean;
+    includeSelfSummary?: boolean;
+    includeAttendance?: boolean | "past";
+    sessionId?: string;
+  } = {},
+  readContext?: AccountReadContext,
+) {
+  const { page, backend, common } = await readMemberReservationPage(
+    scope,
+    personId,
+    cursor,
+    timeFilter,
+    options,
+    readContext,
+  );
   const sessions = new Map<
     string,
     {
