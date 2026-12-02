@@ -1,6 +1,10 @@
 import type { TFunction } from "i18next";
 import type { EntitlementView, ProductView, PersonView, FinanceView } from "@ftksaas/api-contracts";
-import type { ProfileEntitlement, ProfileAction } from "@/components/member-profile-view";
+import type {
+  ProfileEntitlement,
+  ProfileAction,
+  ProfilePayment,
+} from "@/components/member-profile-view";
 import { formatMinorAmount } from "../../lib/money";
 export function entitlementRows(
   rows: EntitlementView[],
@@ -64,6 +68,42 @@ export function scopedProfileDebt(finance: FinanceView): string {
     finance.debts.reduce((sum, row) => sum + BigInt(row.remaining_minor), 0n).toString(),
     finance.currency,
   );
+}
+
+export function profilePaymentRows(
+  finance: FinanceView,
+  timezone: string,
+  t: TFunction,
+): ProfilePayment[] {
+  const date = new Intl.DateTimeFormat("tr-TR", {
+    day: "numeric",
+    month: "short",
+    timeZone: timezone,
+  });
+  return finance.movements.items.map((row) => {
+    const incomingPayment = row.kind === "collection" || row.kind === "correction_in";
+    const amount = BigInt(row.amount_minor);
+    const payment = row.payment;
+    return {
+      id: row.id,
+      date: date.format(new Date(row.occurred_at)),
+      dateTime: row.occurred_at,
+      kind: t(($) => $.finance.movementKinds[row.kind]),
+      detail: payment
+        ? t(($) =>
+            payment.method === "cash"
+              ? $.finance.cash
+              : payment.method === "card_pos"
+                ? $.finance.card
+                : $.finance.bank,
+          ) + (payment.reference ? ` · ${payment.reference}` : "")
+        : t(($) => $.finance.unknown),
+      amount: formatMinorAmount((incomingPayment ? -amount : amount).toString(), row.currency, {
+        trimZeroFraction: true,
+      }),
+      incomingPayment,
+    };
+  });
 }
 export function profileMetrics(
   person: PersonView,

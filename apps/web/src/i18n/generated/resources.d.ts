@@ -2646,6 +2646,7 @@ export default interface Resources {
       "attendance": "Son 90 gün yoklama",
       "attendanceDraft": "Taslak · {{result}}",
       "attendanceNoEntry": "Yoklama kaydı yok",
+      "attendancePending": "Bekliyor",
       "attendanceResults": {
         "attended": "Geldi",
         "blocked": "Engelli",
@@ -2856,7 +2857,7 @@ export default interface Resources {
       "reservationRetry": "Rezervasyonları yeniden oku",
       "reservationStates": {
         "active": "Kesin",
-        "cancelled": "İptal",
+        "cancelled": "İptal edildi",
         "completed": "Tamamlandı"
       },
       "review": "Etkiyi incele",

@@ -2732,6 +2732,7 @@
     "unknownScopeCenter": "Belirli merkez (adı alınamadı)",
     "unknownScopeDiscipline": "Belirli disiplin (adı alınamadı)",
     "attendanceDraft": "Taslak · {{result}}",
+    "attendancePending": "Bekliyor",
     "attendanceNoEntry": "Yoklama kaydı yok",
     "attendanceResults": {
       "attended": "Geldi",
@@ -2750,7 +2751,7 @@
     "reservationRetry": "Rezervasyonları yeniden oku",
     "reservationStates": {
       "active": "Kesin",
-      "cancelled": "İptal",
+      "cancelled": "İptal edildi",
       "completed": "Tamamlandı"
     },
     "cancelReading": "İptal yetkisi ve güncel rezervasyon okunuyor…",

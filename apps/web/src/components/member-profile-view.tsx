@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode } from "react";
+import { useCallback, type ReactNode, type Ref } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeftIcon, PlusIcon, CreditCardIcon, LockKeyholeIcon } from "lucide-react";
@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableHead,
   TableBody,
+  TableFooter,
   TableRow,
   TableCell,
 } from "@ftksaas/ui/components/table";
@@ -68,17 +69,23 @@ export interface ProfileReservation {
   id: string;
   lesson: string;
   date: string;
+  dateTime?: string;
   reservation: string;
+  reservationVariant: "outline" | "secondary";
   attendance: string;
+  attendanceVariant?: "success" | "secondary" | "destructive";
+  attendanceExplanation?: string;
   credit: string;
   onCancel?: () => void;
 }
 export interface ProfilePayment {
   id: string;
   date: string;
+  dateTime: string;
   kind: string;
   detail: string;
   amount: string;
+  incomingPayment: boolean;
 }
 export interface ProfileHistory {
   id: string;
@@ -120,6 +127,7 @@ export function MemberProfileView({
   paymentScope,
   paymentPagination,
   reservationFooter,
+  reservationRegionRef,
   reservationFiltersDisabled = false,
 }: {
   name: string;
@@ -163,6 +171,7 @@ export function MemberProfileView({
   paymentScope?: ReactNode;
   paymentPagination?: ReactNode;
   reservationFooter?: ReactNode;
+  reservationRegionRef?: Ref<HTMLDivElement>;
   reservationFiltersDisabled?: boolean;
 }) {
   const { t } = useTranslation();
@@ -451,11 +460,16 @@ export function MemberProfileView({
               </div>
             </TabsContent>
             <TabsContent id="reservations">
-              <div className="p-4">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-semibold">{t(($) => $.memberProfile.reservationHistory)}</h2>
+              <div className="px-5 pt-3.5 pb-2">
+                <div className="flex items-center justify-between gap-3 pb-2">
+                  <h2 className="leading-[1.4] font-semibold">
+                    {t(($) => $.memberProfile.reservationHistory)}
+                  </h2>
                   <ToggleGroup
                     variant="segmented"
+                    size="sm"
+                    spacing={0.5}
+                    className="shrink-0"
                     selectionMode="single"
                     disallowEmptySelection
                     aria-label={t(($) => $.memberProfile.filter)}
@@ -467,21 +481,27 @@ export function MemberProfileView({
                     }}
                   >
                     {(["all", "upcoming", "past"] as const).map((key) => (
-                      <ToggleGroupItem key={key} id={key} isDisabled={reservationFiltersDisabled}>
+                      <ToggleGroupItem
+                        key={key}
+                        id={key}
+                        isDisabled={reservationFiltersDisabled}
+                        className="h-[26px] rounded-md text-[0.8125rem]"
+                      >
                         {t(($) => $.memberProfile.filters[key])}
                       </ToggleGroupItem>
                     ))}
                   </ToggleGroup>
                 </div>
                 <div
+                  ref={reservationRegionRef}
                   role="region"
                   aria-label={t(($) => $.memberProfile.reservationHistory)}
                   tabIndex={0}
-                  className="min-w-0 overflow-x-auto"
+                  className="min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                 >
                   <Table
                     aria-label={t(($) => $.memberProfile.reservationHistory)}
-                    className="min-w-[34rem]"
+                    className="min-w-[34rem] leading-[1.5] [&_th]:leading-[1.5]"
                   >
                     <TableHeader>
                       <TableHead isRowHeader>{t(($) => $.memberProfile.columns.lesson)}</TableHead>
@@ -502,16 +522,40 @@ export function MemberProfileView({
                       }
                     >
                       {(reservations ?? []).map((row) => (
-                        <TableRow key={row.id} id={row.id}>
+                        <TableRow key={row.id} id={row.id} className="hover:bg-transparent">
                           <TableCell>
-                            <span>{row.lesson}</span>
-                            <p className="text-xs text-muted-foreground">{row.date}</p>
+                            <div className="grid leading-[1.3]">
+                              <span>{row.lesson}</span>
+                              <span className="text-xs leading-[1.3] text-muted-foreground tabular-nums">
+                                {row.dateTime ? (
+                                  <time dateTime={row.dateTime}>{row.date}</time>
+                                ) : (
+                                  row.date
+                                )}
+                              </span>
+                            </div>
                           </TableCell>
                           <TableCell>
-                            <Badge variant="secondary">{row.reservation}</Badge>
+                            <Badge variant={row.reservationVariant}>{row.reservation}</Badge>
                           </TableCell>
-                          <TableCell>{row.attendance}</TableCell>
-                          <TableCell>{row.credit}</TableCell>
+                          <TableCell>
+                            {row.attendanceVariant ? (
+                              <Badge variant={row.attendanceVariant}>{row.attendance}</Badge>
+                            ) : (
+                              <>
+                                <span
+                                  aria-hidden={row.attendanceExplanation ? true : undefined}
+                                  className="text-muted-foreground"
+                                >
+                                  {row.attendance}
+                                </span>
+                                {row.attendanceExplanation && (
+                                  <span className="sr-only">{row.attendanceExplanation}</span>
+                                )}
+                              </>
+                            )}
+                          </TableCell>
+                          <TableCell className="tabular-nums">{row.credit}</TableCell>
                           <TableCell
                             className={row.onCancel ? "pl-[max(26px,1.75rem)]" : undefined}
                           >
@@ -535,9 +579,11 @@ export function MemberProfileView({
               </div>
             </TabsContent>
             <TabsContent id="payments">
-              <div className="p-4">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-semibold">{t(($) => $.memberProfile.paymentHistory)}</h2>
+              <div className="px-5 pt-3.5 pb-2">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
+                  <h2 className="leading-[1.4] font-semibold">
+                    {t(($) => $.memberProfile.paymentHistory)}
+                  </h2>
                   <div className="flex flex-wrap gap-2">
                     {buttons(
                       actions.filter((x) => x.kind === "collect"),
@@ -545,41 +591,55 @@ export function MemberProfileView({
                     )}
                   </div>
                 </div>
-                <div className="min-w-0 overflow-x-auto">
-                  <Table aria-label={t(($) => $.memberProfile.paymentHistory)}>
-                    <TableHeader>
-                      <TableHead isRowHeader>{t(($) => $.memberProfile.columns.date)}</TableHead>
-                      <TableHead>{t(($) => $.memberProfile.columns.kind)}</TableHead>
-                      <TableHead>{t(($) => $.memberProfile.columns.detail)}</TableHead>
-                      <TableHead>{t(($) => $.memberProfile.columns.amount)}</TableHead>
-                    </TableHeader>
-                    <TableBody
-                      renderEmptyState={() =>
-                        t(($) =>
-                          payments === null
-                            ? $.memberProfile.readRequired
-                            : $.memberProfile.noRecords,
-                        )
-                      }
-                    >
-                      {(payments ?? []).map((row) => (
-                        <TableRow key={row.id} id={row.id}>
-                          <TableCell>{row.date}</TableCell>
-                          <TableCell>{row.kind}</TableCell>
-                          <TableCell>{row.detail}</TableCell>
-                          <TableCell>{row.amount}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <Table
+                  aria-label={t(($) => $.memberProfile.paymentHistory)}
+                  scrollRegionLabel={t(($) => $.memberProfile.paymentHistory)}
+                  className="min-w-[34rem] leading-[1.5] [&_th]:leading-[1.5]"
+                >
+                  <TableHeader>
+                    <TableHead isRowHeader>{t(($) => $.memberProfile.columns.date)}</TableHead>
+                    <TableHead>{t(($) => $.memberProfile.columns.kind)}</TableHead>
+                    <TableHead>{t(($) => $.memberProfile.columns.detail)}</TableHead>
+                    <TableHead className="last:pe-3">
+                      {t(($) => $.memberProfile.columns.amount)}
+                    </TableHead>
+                  </TableHeader>
+                  <TableBody
+                    renderEmptyState={() =>
+                      t(($) =>
+                        payments === null
+                          ? $.memberProfile.readRequired
+                          : $.memberProfile.noRecords,
+                      )
+                    }
+                  >
+                    {(payments ?? []).map((row) => (
+                      <TableRow key={row.id} id={row.id} className="hover:bg-transparent">
+                        <TableCell className="tabular-nums">
+                          <time dateTime={row.dateTime}>{row.date}</time>
+                        </TableCell>
+                        <TableCell>{row.kind}</TableCell>
+                        <TableCell className="text-muted-foreground">{row.detail}</TableCell>
+                        <TableCell className="last:pe-3 tabular-nums">
+                          <span className={row.incomingPayment ? "text-(--success)" : undefined}>
+                            {row.amount}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                  <TableFooter className="bg-transparent">
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={3} className="px-2">
+                        {t(($) => $.memberProfile.debt)}
+                      </TableCell>
+                      <TableCell className="px-2 tabular-nums last:pe-2">
+                        {debt ?? t(($) => $.memberProfile.unknown)}
+                      </TableCell>
+                    </TableRow>
+                  </TableFooter>
+                </Table>
                 {paymentPagination}
-                <dl className="mt-3 flex justify-between gap-3 border-t pt-3 text-sm">
-                  <dt>{t(($) => $.memberProfile.debt)}</dt>
-                  <dd className="font-semibold tabular-nums">
-                    {debt ?? t(($) => $.memberProfile.unknown)}
-                  </dd>
-                </dl>
                 {paymentScope}
               </div>
             </TabsContent>

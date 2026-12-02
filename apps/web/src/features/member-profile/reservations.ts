@@ -11,6 +11,7 @@ type Session = Pick<
   | "id"
   | "discipline_id"
   | "format"
+  | "title"
   | "starts_at"
   | "ends_at"
   | "state"
@@ -48,6 +49,7 @@ function checkedSession(native: Session, id: string): Session {
     state: native.state,
     attendance_state: native.attendance_state,
     version: native.version,
+    title: native.title?.trim() || undefined,
   };
 }
 
@@ -70,6 +72,7 @@ function sessionFromReservation({ self_summary: summary, session_id }: Reservati
       discipline_id: summary.discipline_id,
       format: summary.format,
       attendance_state: summary.attendance_state,
+      title: summary.title,
     },
     session_id,
   );
@@ -137,6 +140,7 @@ export async function readMemberReservations(
     includeSourceSummary?: boolean;
     includeSelfSummary?: boolean;
     includeAttendance?: boolean | "past";
+    includeTitle?: boolean;
     sessionId?: string;
   } = {},
   readContext?: AccountReadContext,
@@ -181,6 +185,7 @@ export async function readMemberReservations(
                   ...common,
                   request_id: uuidv7(),
                   session_id: id,
+                  ...(options.includeTitle ? { include_title: true } : {}),
                 },
                 readContext?.signal,
               ),
@@ -283,30 +288,58 @@ export function memberReservationRows(
   t: TFunction,
 ): ProfileReservation[] {
   const date = new Intl.DateTimeFormat("tr-TR", {
-    dateStyle: "short",
-    timeStyle: "short",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
     timeZone: timezone,
   });
-  return items.map(({ reservation, session, attendance, attendanceAvailable }) => ({
-    id: reservation.id,
-    lesson: session
-      ? `${disciplines.find((x) => x.id === session.discipline_id)?.name ?? t(($) => $.products.disciplineScope)} · ${t(($) => $.schedule.formats[session.format])}`
-      : t(($) => $.memberProfile.unknown),
-    date: session
-      ? `${date.format(new Date(session.starts_at))} – ${new Intl.DateTimeFormat("tr-TR", { timeStyle: "short", timeZone: timezone }).format(new Date(session.ends_at))}`
-      : t(($) => $.memberProfile.unknown),
-    reservation: t(($) => $.memberProfile.reservationStates[reservation.state]),
-    attendance: !attendanceAvailable
-      ? t(($) => $.memberProfile.unknown)
-      : attendance
-        ? session?.attendance_state !== "closed"
-          ? t(($) => $.memberProfile.attendanceDraft, {
-              result: t(($) => $.memberProfile.attendanceResults[attendance.result]),
-            })
-          : t(($) => $.memberProfile.attendanceResults[attendance.result])
-        : t(($) => $.memberProfile.attendanceNoEntry),
-    credit: t(($) => $.memberProfile.unknown),
-  }));
+  const startLabel = (start: string) => {
+    const { weekday, day, month, hour, minute } = Object.fromEntries(
+      date.formatToParts(new Date(start)).map(({ type, value }) => [type, value]),
+    );
+    return `${weekday}, ${day} ${month} ${hour}:${minute}`;
+  };
+  return items.map(({ reservation, session, attendance, attendanceAvailable }) => {
+    const pending = reservation.state === "active" && session?.state === "planned";
+    return {
+      id: reservation.id,
+      lesson: session
+        ? (session.title ??
+          `${disciplines.find((x) => x.id === session.discipline_id)?.name ?? t(($) => $.products.disciplineScope)} · ${t(($) => $.schedule.formats[session.format])}`)
+        : t(($) => $.memberProfile.unknown),
+      date: session ? startLabel(session.starts_at) : t(($) => $.memberProfile.unknown),
+      dateTime: session?.starts_at,
+      reservation: t(($) => $.memberProfile.reservationStates[reservation.state]),
+      reservationVariant: reservation.state === "active" ? "outline" : "secondary",
+      attendance: !attendanceAvailable
+        ? t(($) => $.memberProfile.unknown)
+        : attendance
+          ? session?.attendance_state !== "closed"
+            ? t(($) => $.memberProfile.attendanceDraft, {
+                result: t(($) => $.memberProfile.attendanceResults[attendance.result]),
+              })
+            : t(($) => $.memberProfile.attendanceResults[attendance.result])
+          : pending
+            ? t(($) => $.memberProfile.attendancePending)
+            : "-",
+      attendanceExplanation:
+        attendanceAvailable && !attendance && !pending
+          ? t(($) => $.memberProfile.attendanceNoEntry)
+          : undefined,
+      attendanceVariant: !attendanceAvailable
+        ? undefined
+        : session?.attendance_state === "closed" && attendance?.result === "attended"
+          ? "success"
+          : session?.attendance_state === "closed" && attendance?.result === "no_show"
+            ? "destructive"
+            : attendance || pending
+              ? "secondary"
+              : undefined,
+      credit: t(($) => $.memberProfile.unknown),
+    };
+  });
 }
 
 export async function readProfileReservation(

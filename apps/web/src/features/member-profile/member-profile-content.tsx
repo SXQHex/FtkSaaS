@@ -23,7 +23,12 @@ import {
   readProfileCatalog,
   readProfileDisciplines,
 } from "./profile-read";
-import { entitlementRows, profileMetrics, scopedProfileDebt } from "./profile-presentation";
+import {
+  entitlementRows,
+  profileMetrics,
+  profilePaymentRows,
+  scopedProfileDebt,
+} from "./profile-presentation";
 import { readPerson } from "../people/people";
 
 import { readFinancePage } from "../finance/finance";
@@ -41,6 +46,9 @@ import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+
+const profileReservationOptions = { includeTitle: true } as const;
+
 export function MemberProfileContent({
   scope,
   personId,
@@ -88,7 +96,7 @@ export function MemberProfileContent({
     [cancelTarget, setCancelTarget] = useState<{ id: string; sessionId: string; label: string }>(),
     [reservationIndex, setReservationIndex] = useState(0),
     [reservationCursors, setReservationCursors] = useState<(string | undefined)[]>([undefined]);
-  const reservationRetry = useRef<HTMLButtonElement>(null);
+  const reservationRegion = useRef<HTMLDivElement>(null);
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId),
     center = workspace.data?.centers.find((x) => x.id === scope.centerId && x.accessible);
   const personKey = ["profile-person", scope.accountId, scope.orgId, scope.centerId, personId],
@@ -134,7 +142,7 @@ export function MemberProfileContent({
         personId,
         reservationCursors[reservationIndex],
         filter,
-        undefined,
+        profileReservationOptions,
         readContext,
       ),
     enabled: Boolean(center && person.data && tab === "reservations"),
@@ -697,98 +705,85 @@ export function MemberProfileContent({
           setFilter(value);
         }}
         reservationFiltersDisabled={locked}
+        reservationRegionRef={reservationRegion}
         reservationFooter={
-          <div className="mt-3 flex flex-col gap-3">
-            {(reservations.isError || reservations.data?.partial) && (
-              <Alert variant={reservations.isError ? "destructive" : "default"}>
-                <AlertDescription>
-                  {t(($) =>
-                    reservations.isError
-                      ? $.memberProfile.reservationReadError
-                      : $.memberProfile.reservationPartial,
-                  )}
-                </AlertDescription>
-              </Alert>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                isDisabled={locked || reservations.isFetching || reservationIndex === 0}
-                onPress={() => setReservationIndex((i) => i - 1)}
-              >
-                {t(($) => $.memberProfile.reservationPrevious)}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                isDisabled={
-                  locked ||
-                  reservations.isFetching ||
-                  reservations.isError ||
-                  !reservations.data?.nextCursor
-                }
-                onPress={() => {
-                  const cursor = reservations.data?.nextCursor;
-                  if (cursor) {
-                    setReservationCursors((old) => [...old.slice(0, reservationIndex + 1), cursor]);
-                    setReservationIndex((i) => i + 1);
-                  }
-                }}
-              >
-                {t(($) => $.memberProfile.reservationNext)}
-              </Button>
-              <Button
-                ref={reservationRetry}
-                size="sm"
-                variant="outline"
-                isDisabled={locked || reservations.isFetching}
-                onPress={() => {
-                  void reservations.refetch();
-                }}
-              >
-                {t(($) => $.memberProfile.reservationRetry)}
-              </Button>
-              {!reservations.isError && reservations.data && (
-                <span className="text-xs text-muted-foreground">
-                  {t(($) => $.memberProfile.reservationPageCount, {
-                    count: reservations.data.items.length,
-                  })}
-                </span>
+          (reservationIndex > 0 ||
+            reservations.data?.nextCursor ||
+            reservations.isError ||
+            reservations.data?.partial) && (
+            <div className="mt-3 flex flex-col gap-3">
+              {(reservations.isError || reservations.data?.partial) && (
+                <Alert variant={reservations.isError ? "destructive" : "default"}>
+                  <AlertDescription>
+                    {t(($) =>
+                      reservations.isError
+                        ? $.memberProfile.reservationReadError
+                        : $.memberProfile.reservationPartial,
+                    )}
+                  </AlertDescription>
+                </Alert>
               )}
+              <div className="flex flex-wrap items-center gap-2">
+                {(reservationIndex > 0 || reservations.data?.nextCursor) && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      isDisabled={locked || reservations.isFetching || reservationIndex === 0}
+                      onPress={() => setReservationIndex((i) => i - 1)}
+                    >
+                      {t(($) => $.memberProfile.reservationPrevious)}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      isDisabled={
+                        locked ||
+                        reservations.isFetching ||
+                        reservations.isError ||
+                        !reservations.data?.nextCursor
+                      }
+                      onPress={() => {
+                        const cursor = reservations.data?.nextCursor;
+                        if (cursor) {
+                          setReservationCursors((old) => [
+                            ...old.slice(0, reservationIndex + 1),
+                            cursor,
+                          ]);
+                          setReservationIndex((i) => i + 1);
+                        }
+                      }}
+                    >
+                      {t(($) => $.memberProfile.reservationNext)}
+                    </Button>
+                  </>
+                )}
+                {(reservations.isError || reservations.data?.partial) && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    isDisabled={locked || reservations.isFetching}
+                    onPress={() => {
+                      void reservations.refetch();
+                    }}
+                  >
+                    {t(($) => $.memberProfile.reservationRetry)}
+                  </Button>
+                )}
+              </div>
             </div>
-          </div>
+          )
         }
-        payments={
-          f
-            ? f.movements.items.map((row) => ({
-                id: row.id,
-                date: new Intl.DateTimeFormat("tr-TR", {
-                  dateStyle: "short",
-                  timeStyle: "short",
-                  timeZone: center?.timezone,
-                }).format(new Date(row.occurred_at)),
-                kind: t(($) => $.finance.movementKinds[row.kind]),
-                detail: row.payment
-                  ? t(($) =>
-                      row.payment!.method === "cash"
-                        ? $.finance.cash
-                        : row.payment!.method === "card_pos"
-                          ? $.finance.card
-                          : $.finance.bank,
-                    ) + (row.payment.reference ? ` · ${row.payment.reference}` : "")
-                  : t(($) => $.finance.unknown),
-                amount: formatMinorAmount(row.amount_minor, row.currency),
-              }))
-            : null
-        }
+        payments={f && center ? profilePaymentRows(f, center.timezone, t) : null}
         debt={
           p?.member_summary?.debt.status === "available"
             ? p.member_summary.debt.by_currency.length
               ? p.member_summary.debt.by_currency
                   .map((x) => formatMinorAmount(x.remaining_minor, x.currency))
                   .join(" · ")
-              : t(($) => $.people.rowSummary.noDebt)
+              : currency
+                ? formatMinorAmount("0", currency, { trimZeroFraction: true })
+                : t(($) => $.people.rowSummary.noDebt)
             : f
               ? scopedProfileDebt(f)
               : null
@@ -812,7 +807,8 @@ export function MemberProfileContent({
           />
         }
         paymentPagination={
-          currency && (
+          currency &&
+          (index > 0 || f?.movements.next_cursor) && (
             <div className="mt-3 flex flex-wrap gap-2">
               <Button
                 size="sm"
@@ -939,7 +935,10 @@ export function MemberProfileContent({
           onAccessLost={accessLost}
           onClose={(saved) => {
             setCancelTarget(undefined);
-            if (saved) requestAnimationFrame(() => reservationRetry.current?.focus());
+            if (saved)
+              requestAnimationFrame(() =>
+                reservationRegion.current?.focus({ preventScroll: true }),
+              );
           }}
           onRefresh={async (result, assertCurrent) => {
             await queries.fetchQuery({
@@ -952,7 +951,15 @@ export function MemberProfileContent({
                 filter,
                 undefined,
               ],
-              queryFn: () => readMemberReservations(scope, personId, undefined, filter),
+              queryFn: (readContext) =>
+                readMemberReservations(
+                  scope,
+                  personId,
+                  undefined,
+                  filter,
+                  profileReservationOptions,
+                  readContext,
+                ),
               staleTime: 0,
               retry: false,
             });

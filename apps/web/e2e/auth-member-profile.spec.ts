@@ -619,9 +619,11 @@ test("mobile member reservations preserve native cursor pages, current member at
   }
   expect((await scanAccessibility(page, "member-reservation-first-page")).violations).toEqual([]);
   await activate(page.getByRole("button", { name: "Sonraki rezervasyonlar", exact: true }));
-  await expect(grid.getByText("İptal", { exact: true })).toBeVisible();
+  await expect(grid.getByText("İptal edildi", { exact: true })).toBeVisible();
   await expect(grid.getByText("Tamamlandı", { exact: true })).toHaveCount(0);
-  await expect(grid.getByText("Yoklama kaydı yok", { exact: true })).toBeVisible();
+  await expect(
+    grid.getByRole("gridcell", { name: "Yoklama kaydı yok", exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Sonraki rezervasyonlar", exact: true }),
   ).toBeDisabled();
@@ -638,7 +640,7 @@ test("native reservation time filters discard the previous cursor chain and rere
   const { grid, reads, cancelWrites } = await reservationSetup(page);
   await expect(grid.getByText("Tamamlandı", { exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: "Sonraki rezervasyonlar", exact: true }));
-  await expect(grid.getByText("İptal", { exact: true })).toBeVisible();
+  await expect(grid.getByText("İptal edildi", { exact: true })).toBeVisible();
   const filtered: Record<string, unknown>[] = [];
   const futureSession = "019a7b00-0000-7000-8000-000000000095";
   await page.route("**/functions/v1/backend-v1/*", async (route) => {
@@ -712,7 +714,10 @@ test("native reservation time filters discard the previous cursor chain and rere
   await expect(grid.getByText("Kesin", { exact: true })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Önceki rezervasyonlar", exact: true }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Sonraki rezervasyonlar", exact: true }),
+  ).toHaveCount(0);
   const past = filtered.find((req) => req.time_filter === "past");
   expect(past).toBeDefined();
   expect(past!.page).not.toHaveProperty("cursor");
@@ -742,7 +747,9 @@ test("denied attendance stays unknown while authorized reservation and lesson re
     ),
   ).toBeVisible();
   await expect(grid.getByText("Geldi", { exact: true })).toHaveCount(0);
-  await expect(grid.getByText("Yoklama kaydı yok", { exact: true })).toHaveCount(0);
+  await expect(grid.getByRole("gridcell", { name: "Yoklama kaydı yok", exact: true })).toHaveCount(
+    0,
+  );
   options.denied = false;
   await activate(page.getByRole("button", { name: "Rezervasyonları yeniden oku", exact: true }));
   await expect(grid.getByText("Geldi", { exact: true })).toBeVisible();
@@ -767,8 +774,8 @@ test("reservation page read errors do not relabel stale rows as the next page an
   ).toBeVisible();
   await expect(grid.getByText("Tamamlandı", { exact: true })).toHaveCount(0);
   await activate(page.getByRole("button", { name: "Rezervasyonları yeniden oku", exact: true }));
-  await expect(grid.getByText("İptal", { exact: true })).toBeVisible();
-  const cancelled = grid.getByRole("row").filter({ hasText: "İptal" });
+  await expect(grid.getByText("İptal edildi", { exact: true })).toBeVisible();
+  const cancelled = grid.getByRole("row").filter({ hasText: "İptal edildi" });
   await expectEmptyActionCell(cancelled.getByRole("gridcell").last());
   expect(writes).toHaveLength(0);
 });
@@ -806,12 +813,12 @@ test("reservation cancellation validates reason, uses the native version and rer
   ).toBeVisible();
   expect(cancelWrites).toHaveLength(1);
   await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
-  await expect(grid.getByText("İptal", { exact: true })).toBeVisible();
+  await expect(grid.getByText("İptal edildi", { exact: true })).toBeVisible();
   await expect(grid.getByRole("button", { name: /^İptal et/ })).toHaveCount(0);
-  const cancelled = grid.getByRole("row").filter({ hasText: "İptal" });
+  const cancelled = grid.getByRole("row").filter({ hasText: "İptal edildi" });
   await expectEmptyActionCell(cancelled.getByRole("gridcell").last());
   await expect(
-    page.getByRole("button", { name: "Rezervasyonları yeniden oku", exact: true }),
+    page.getByRole("region", { name: "Rezervasyon ve yoklama geçmişi", exact: true }),
   ).toBeFocused();
   expect(await page.evaluate("document.documentElement.scrollWidth>innerWidth")).toBe(false);
 });

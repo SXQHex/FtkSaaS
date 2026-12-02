@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import type { FinanceView } from "@ftksaas/api-contracts";
-import { scopedProfileDebt } from "./profile-presentation";
+import { i18n } from "../../i18n";
+import { profilePaymentRows, scopedProfileDebt } from "./profile-presentation";
 it("adds the full scoped native debt amounts with bigint without recalculating claims or mixing currency", () => {
   const source: FinanceView = {
     person_id: "019a7b00-0000-7000-8000-000000000006",
@@ -24,4 +25,44 @@ it("adds the full scoped native debt amounts with bigint without recalculating c
   expect(scopedProfileDebt({ ...source, debts: [] })).toBe("₺0,00");
   expect(scopedProfileDebt({ ...source, currency: "USD" })).not.toContain("₺");
   expect(source.debts[0]!.remaining_minor).toBe("9007199254740993");
+});
+
+it("shows native collections and refunds in member direction on the center's local date", () => {
+  const occurred_at = "2026-09-30T21:30:00Z";
+  const finance: FinanceView = {
+    person_id: "019a7b00-0000-7000-8000-000000000006",
+    currency: "TRY",
+    debts: [],
+    credit_available_minor: "0",
+    movements: {
+      as_of: occurred_at,
+      items: [
+        {
+          id: "019a7b00-0000-7000-8000-000000000075",
+          kind: "collection",
+          occurred_at,
+          currency: "TRY",
+          amount_minor: "120000",
+          payment: { method: "cash" },
+        },
+        {
+          id: "019a7b00-0000-7000-8000-000000000076",
+          kind: "refund",
+          occurred_at,
+          currency: "TRY",
+          amount_minor: "30050",
+        },
+      ],
+    },
+  };
+  expect(profilePaymentRows(finance, "Europe/Istanbul", i18n.t)).toMatchObject([
+    {
+      date: "1 Eki",
+      dateTime: occurred_at,
+      amount: "-₺1.200",
+      detail: "Nakit",
+      incomingPayment: true,
+    },
+    { date: "1 Eki", dateTime: occurred_at, amount: "₺300,50", incomingPayment: false },
+  ]);
 });
