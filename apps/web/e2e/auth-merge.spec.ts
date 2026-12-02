@@ -475,7 +475,8 @@ test("Merge: returning to a warm canonical profile rereads old rights and debt i
   const documentTime = await page.evaluate(() => performance.timeOrigin);
   const state = await mockMerge(page, true);
   await clickWorkspaceLink(page, "Üyeler");
-  const merge = page.getByRole("button", { name: "Kişileri birleştir", exact: true });
+  const merge = page.getByRole("link", { name: "Kişileri birleştir", exact: true });
+  await expect(merge).toHaveAttribute("href", /\/people\/merge$/);
   await expect(merge).toHaveAccessibleDescription("37 birleştirme önerisi");
   await expect(merge.getByText("37", { exact: true })).toBeVisible();
   expect(state.summaryReads).toBe(1);

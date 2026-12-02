@@ -3089,6 +3089,7 @@ export default interface Resources {
     "people": {
       "activateAfterAccept": "Davet kabul edilince üyeyi etkinleştir",
       "activationSeparate": "Otomatik etkinleştirme desteklenmiyor. Öğrencilik ayrı bir işlemle açılır.",
+      "activeCapacity": "{{used}} / {{limit}} aktif",
       "all": "Tümü",
       "allocate": "Hak tahsis et",
       "cancel": "Vazgeç",
@@ -3131,8 +3132,11 @@ export default interface Resources {
         "noDebt": "Borç yok",
         "noLesson": "Yaklaşan ders yok",
         "notEnabled": "Bu özellik planda açık değil",
+        "packageRemaining": "{{name}}, {{count}} hak kaldı" | "{{name}}, {{count}} hak kaldı",
         "restricted": "Bu bilgiyi görme yetkin yok",
-        "timedPackages": "{{count}} süreli paket" | "{{count}} süreli paket"
+        "timedExpired": "Süresi doldu",
+        "timedPackages": "{{count}} süreli paket" | "{{count}} süreli paket",
+        "timedUntil": "Süreli, {{date}}'e kadar"
       },
       "search": "Üye ara",
       "selectPerson": "Özetini görmek için bir üye seç.",

@@ -36,6 +36,34 @@ function row(value: MemberPageSummary | undefined, timezone?: string) {
   return peopleRow({ ...person, member_summary: value }, centerId, i18n.t, timezone);
 }
 describe("member page summary presentation", () => {
+  it("uses the exact API denominator and displays a timed package's local calendar date", () => {
+    const rights = row({
+      ...summary,
+      rights: {
+        status: "available",
+        available_credits: "5",
+        total_credits: "8",
+        timed_package: { status: "active", ends_on: "2026-11-30" },
+      },
+    }).entitlement;
+    expect(rights).toMatchObject({
+      available: "5",
+      total: "8",
+      timedLabel: "Süreli, 30 Kas'e kadar",
+      timedExpired: false,
+    });
+    expect(
+      row({
+        ...summary,
+        rights: {
+          status: "available",
+          available_credits: "0",
+          timed_package: { status: "expired", ends_on: "2026-10-30" },
+        },
+      }).entitlement,
+    ).toMatchObject({ timedLabel: "Süresi doldu", timedExpired: true });
+  });
+
   it("preserves integer precision, separate timed rights and separate currencies", () => {
     const result = row(summary);
     expect(result.entitlement?.label).toBe("9.007.199.254.740.993 kredi · 2 süreli paket");

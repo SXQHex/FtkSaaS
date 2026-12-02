@@ -44,6 +44,16 @@ describe("server-scoped member page", () => {
     expect(input).not.toHaveProperty("include_member_summary");
     expect(input.page).toEqual({ limit: 20 });
   });
+  it("requests rights display only in the member list view", async () => {
+    call.mockResolvedValue({ items: [], next_cursor: null });
+    await readPeoplePage(scope, "", undefined, undefined, "rights-display");
+    expect(call.mock.calls[0]![1]).toMatchObject({
+      include_member_summary: true,
+      include_member_rights_display: true,
+    });
+    await readPeoplePage(scope, "", undefined, undefined, true);
+    expect(call.mock.calls[1]![1]).not.toHaveProperty("include_member_rights_display");
+  });
   it("preserves server failures instead of replacing them with an empty successful page", async () => {
     const error = new Error("VERSION_CONFLICT");
     call.mockRejectedValue(error);

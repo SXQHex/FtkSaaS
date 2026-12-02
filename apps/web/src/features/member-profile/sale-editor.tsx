@@ -41,7 +41,7 @@ export function SaleEditor({
   sourceAvailable: boolean;
   onClose: () => void;
   onRefresh: (result: SaleResult, assertCurrent: () => void) => Promise<void>;
-  onCollect: (currency: string) => void;
+  onCollect?: (currency: string) => void;
   onLockChange: (locked: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
 }) {
@@ -314,7 +314,7 @@ export function SaleEditor({
               )}
             </div>
           )}
-          {state === "saved" && review?.collectAfterSale && (
+          {state === "saved" && review?.collectAfterSale && onCollect && (
             <Button
               isDisabled={!sourceAvailable || command.busy}
               onPress={() => onCollect(review.preview.sale.currency)}

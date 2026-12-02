@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
-import type { PersonSummary } from "@ftksaas/api-contracts";
+import type { EntitlementView, PersonSummary, ProductView } from "@ftksaas/api-contracts";
 import { formatMinorAmount } from "../../lib/money";
-import type { PeopleRow } from "./people-view";
+import type { PeopleRow } from "@/components/people-view";
 
 // Presentation only: all three aggregates and their visibility come from the
 // final server cursor page. Never derive balances or lessons from other rows.
@@ -16,6 +16,26 @@ export function peopleRow(
   );
   const summary = person.member_summary;
   const rights = summary?.rights;
+  const active = students.some((item) => item.state === "active");
+  const creditTotal = rights?.status === "available" ? rights.total_credits : undefined;
+  const creditAvailable = rights?.status === "available" ? rights.available_credits : undefined;
+  const hasCreditRatio =
+    creditTotal !== undefined &&
+    creditAvailable !== undefined &&
+    BigInt(creditTotal) > 0n &&
+    BigInt(creditAvailable) <= BigInt(creditTotal);
+  const timed = rights?.status === "available" ? rights.timed_package : undefined;
+  const timedLabel = timed
+    ? timed.status === "expired"
+      ? t(($) => $.people.rowSummary.timedExpired)
+      : t(($) => $.people.rowSummary.timedUntil, {
+          date: new Intl.DateTimeFormat("tr-TR", {
+            timeZone: "UTC",
+            day: "numeric",
+            month: "short",
+          }).format(new Date(`${timed.ends_on}T00:00:00Z`)),
+        })
+    : undefined;
   const debt = summary?.debt;
   const lesson = summary?.next_lesson;
   const unavailable = (status: "restricted" | "not_enabled") =>
@@ -26,13 +46,18 @@ export function peopleRow(
     id: person.id,
     name: person.display_name,
     email: person.contacts?.find((contact) => contact.kind === "email")?.value ?? null,
-    state: students.some((item) => item.state === "active")
-      ? "active"
-      : students.length
-        ? "inactive"
-        : "none",
+    state: active ? "active" : students.length ? "inactive" : "none",
     entitlement: rights
       ? {
+          available: hasCreditRatio ? creditAvailable : undefined,
+          total: hasCreditRatio ? creditTotal : undefined,
+          timedLabel,
+          timedExpired: timed?.status === "expired",
+          low:
+            active &&
+            rights.status === "available" &&
+            !rights.available_timed_packages &&
+            (rights.available_credits === "1" || rights.available_credits === "2"),
           label:
             rights.status === "available"
               ? [
@@ -60,6 +85,14 @@ export function peopleRow(
         : unavailable(debt.status)
       : null,
     debtOutstanding: debt?.status === "available" && debt.by_currency.length > 0,
+    debtLabel:
+      debt?.status === "available"
+        ? debt.by_currency
+            .map((item) =>
+              formatMinorAmount(item.remaining_minor, item.currency, { trimZeroFraction: true }),
+            )
+            .join(" · ") || "-"
+        : undefined,
     nextSession: lesson
       ? lesson.status === "available"
         ? lesson.lesson === null
@@ -77,5 +110,40 @@ export function peopleRow(
             : null
         : unavailable(lesson.status)
       : null,
+    nextLabel:
+      lesson?.status === "available"
+        ? lesson.lesson
+          ? timezone
+            ? new Intl.DateTimeFormat("tr-TR", {
+                timeZone: timezone,
+                weekday: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+              }).format(new Date(lesson.lesson.starts_at))
+            : undefined
+          : "-"
+        : undefined,
   };
+}
+
+export function selectedPackageLabel(
+  person: PersonSummary,
+  rights: EntitlementView[],
+  catalog: ProductView[],
+  t: TFunction,
+) {
+  if (person.member_summary?.rights.status !== "available") return undefined;
+  const active = rights.filter(
+    (right) => right.state === "active" && right.sale_state === "active",
+  );
+  const [right] = active;
+  if (active.length !== 1 || !right?.product_version_id) return undefined;
+  const product = catalog.find((item) => item.version_id === right.product_version_id);
+  if (!product) return undefined;
+  if (right.kind === "timed") return product.terms.name;
+  if (right.kind !== "credits") return undefined;
+  return t(($) => $.people.rowSummary.packageRemaining, {
+    name: product.terms.name,
+    count: right.available,
+  });
 }

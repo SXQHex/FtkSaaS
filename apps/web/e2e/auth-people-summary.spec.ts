@@ -3,7 +3,11 @@ import { test, expect } from "./test.js";
 import { mockStudio, openStudio, studioIds as I } from "./studio-fixture.js";
 import { openWorkspaceSearch, origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
-import type { RequestPeopleList, SuccessPeopleList } from "@ftksaas/api-contracts";
+import type {
+  MemberPageSummary,
+  RequestPeopleList,
+  SuccessPeopleList,
+} from "@ftksaas/api-contracts";
 
 test("command palette opens the existing invitation form without creating a person", async ({
   page,
@@ -87,6 +91,93 @@ test("command palette searches active members through the selected center and op
   await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/people/${I.instructor}`);
   await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
   expect(state.writes).toEqual([]);
+});
+
+test("Members: a desktop row shows its summary and a narrow row opens the profile", async ({
+  page,
+}) => {
+  await mockStudio(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openStudio(page);
+  const listUrl = `${origin}/o/${I.org}/c/${I.center}/people`;
+  await page.goto(listUrl);
+  const row = page.getByRole("grid", { name: "Üyeler", exact: true }).getByRole("row", {
+    name: /Örnek Eğitmen/,
+  });
+  const summary = page.getByRole("complementary", { name: "Üye özeti", exact: true });
+  await activate(row);
+  await expect(summary.getByRole("heading", { name: "Örnek Eğitmen", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(listUrl);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(summary).toBeHidden();
+  await activate(row);
+  await expect(page).toHaveURL(`${listUrl}/${I.instructor}`);
+  await expect(page.getByRole("dialog", { name: "Üye özeti", exact: true })).toHaveCount(0);
+});
+
+test("Members: rights display uses the API credit ratio and the recorded timed end date", async ({
+  page,
+}) => {
+  await mockStudio(page);
+  await openStudio(page);
+  await page.route("**/functions/v1/backend-v1/entitlements_get_v1", (route) =>
+    route.fulfill({ json: { ok: true, trace_id: I.role, data: [] } }),
+  );
+  await page.route("**/functions/v1/backend-v1/people_list_v1", (route) => {
+    const request = route.request().postDataJSON() as RequestPeopleList;
+    if (!request.include_member_summary) return route.fallback();
+    expect(request.include_member_rights_display).toBe(true);
+    const instant = "2026-11-04T11:00:00Z";
+    const membership = { kind: "student", center_id: I.center, state: "active" } as const;
+    const summary: Omit<MemberPageSummary, "rights"> = {
+      as_of: instant,
+      debt: { status: "available", by_currency: [] },
+      next_lesson: { status: "available", lesson: null },
+    };
+    return route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: {
+          items: [
+            {
+              id: I.instructor,
+              display_name: "Kredili üye",
+              relationships: [membership],
+              member_summary: {
+                ...summary,
+                rights: { status: "available", available_credits: "5", total_credits: "8" },
+              },
+            },
+            {
+              id: I.role,
+              display_name: "Süreli üye",
+              relationships: [membership],
+              member_summary: {
+                ...summary,
+                rights: {
+                  status: "available",
+                  available_credits: "0",
+                  available_timed_packages: 1,
+                  timed_package: { status: "active", ends_on: "2026-11-30" },
+                },
+              },
+            },
+          ],
+          next_cursor: null,
+          as_of: instant,
+        } satisfies SuccessPeopleList["data"],
+      },
+    });
+  });
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/people`);
+  const grid = page.getByRole("grid", { name: "Üyeler", exact: true });
+  await expect(grid.getByText("5 / 8", { exact: true })).toBeVisible();
+  await expect(
+    grid.getByRole("progressbar", { name: "Kredili üye kullanılabilir hak" }),
+  ).toHaveAttribute("aria-valuetext", "5 / 8");
+  await expect(grid.getByText("Süreli, 30 Kas'e kadar", { exact: true })).toBeVisible();
 });
 
 test("Members: creation recovers one person, invitation acknowledgement only rereads its job", async ({
