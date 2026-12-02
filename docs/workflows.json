@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "7d12e3878e8adca5855c3aaac69689e6f2b94c037d4f2cc44823af069b115c27",
-        "reason": "Üye listesine eklenen bağımsız opt-in ve isteğe bağlı yanıt alanları mevcut istemci ve oturum sözleşmesini korur. Kabul envanteri yeni sınır durumlarını kapsar."
+        "fingerprint": "4a870f13cd89634e3d693c236dac92eaac33f6ce6fdebde05a045b98d530567f",
+        "reason": "Üye listesi yeni isteğe bağlı hak alanlarıyla eski istemci ve oturum sözleşmesini korur. Kişi birleştirme ekranı için değişen dört test beklentisi 16 Aralık 2026’ya kadar ayrı parmak izleriyle kaydedildi. Kişi kimliği, kanonik profil, ilk sayfanın yeniden okunması ve yeni imleç tarayıcıda doğrulandı."
       }
     },
     {

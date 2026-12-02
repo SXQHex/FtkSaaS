@@ -25,9 +25,17 @@ async function mockMerge(page: Page, reuseStudio = false, paginated = false) {
     writes: [] as { op: string; key: string }[],
     reads: [] as { status?: string; query?: string; cursor?: string; afterWrite?: boolean }[],
   };
+  const names: Partial<Record<string, string>> = {
+    [I.instructor]: "Örnek Eğitmen",
+    [I.self]: "Örnek Yönetici",
+    [I.room]: "Diğer kaynak",
+    [I.lesson]: "Diğer kaynak",
+    [I.agreement]: "İlk sayfa üyesi",
+    [I.discipline]: "Üçüncü sayfa üyesi",
+  };
   const person = (id: string): PersonView => ({
     id,
-    display_name: id === I.instructor ? "Örnek Eğitmen" : "Örnek Yönetici",
+    display_name: names[id] ?? "Sentetik kişi",
     version: 3,
     relationships: [{ kind: "student", center_id: I.center, state: "active" }],
     contacts: [],
@@ -104,12 +112,8 @@ async function mockMerge(page: Page, reuseStudio = false, paginated = false) {
     };
     item.merge_review = {
       ...item.merge_review!,
-      source: { id: sourceId, display_name: "Diğer kaynak", version: 3 },
-      target: {
-        id: targetId,
-        display_name: first ? "İlk sayfa üyesi" : "Üçüncü sayfa üyesi",
-        version: 3,
-      },
+      source: { id: sourceId, display_name: person(sourceId).display_name, version: 3 },
+      target: { id: targetId, display_name: person(targetId).display_name, version: 3 },
     };
     return item;
   };
@@ -529,14 +533,22 @@ test("Merge: confirmed write resets page-two cursor and reads only fresh first p
 }) => {
   const state = await mockMerge(page, false, true);
   await openMerge(page);
-  await expect(page.getByText("İlk sayfa üyesi", { exact: true })).toBeVisible();
+  const suggestions = page.getByRole("radiogroup", { name: "Olası kopya kayıtlar", exact: true });
+  const comparedNames = page
+    .getByRole("grid", { name: "Birleştirilecek kayıtların karşılaştırması", exact: true })
+    .getByRole("row")
+    .filter({ hasText: "Ad soyad" })
+    .locator("td:not(:first-child)");
+  await expect(suggestions.getByText("İlk sayfa üyesi", { exact: true })).toBeVisible();
+  await expect(comparedNames).toHaveText(["İlk sayfa üyesi", "Diğer kaynak"]);
   const nextDirectory = page.getByRole("button", {
     name: "Sonraki: Olası kopya kayıtlar",
     exact: true,
   });
   await expect(nextDirectory).toHaveCount(1);
   await activate(nextDirectory);
-  await expect(page.getByText("Örnek Eğitmen", { exact: true })).toBeVisible();
+  await expect(suggestions.getByText("Örnek Eğitmen", { exact: true })).toBeVisible();
+  await expect(comparedNames).toHaveText(["Örnek Eğitmen", "Örnek Yönetici"]);
   await selectPair(page);
   await page.getByLabel("Gerekçe", { exact: false }).fill("Kontrollü birleştirme");
   await page.getByLabel("Gerekçe", { exact: false }).press("Tab");
@@ -553,12 +565,13 @@ test("Merge: confirmed write resets page-two cursor and reads only fresh first p
   expect(afterWrite.filter((read) => read.cursor)).toHaveLength(0);
   expect(afterWrite).toHaveLength(1);
   expect(state.writes).toHaveLength(1);
-  await expect(page.getByText("İlk sayfa üyesi", { exact: true })).toBeVisible();
+  await expect(suggestions.getByText("İlk sayfa üyesi", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Önceki: Olası kopya kayıtlar", exact: true }),
   ).toHaveCount(0);
   await activate(nextDirectory);
-  await expect(page.getByText("Üçüncü sayfa üyesi", { exact: true })).toBeVisible();
+  await expect(suggestions.getByText("Üçüncü sayfa üyesi", { exact: true })).toBeVisible();
+  await expect(comparedNames).toHaveText(["Üçüncü sayfa üyesi", "Diğer kaynak"]);
   expect(state.reads.filter((read) => read.cursor === "fresh-native-next")).toHaveLength(1);
   expect(
     state.reads.filter((read) => read.afterWrite && read.cursor === "stale-native-next"),
