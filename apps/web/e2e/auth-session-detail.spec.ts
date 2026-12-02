@@ -194,9 +194,11 @@ test("native attendance uses reservation versions then closes and corrects throu
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await activate(page.getByRole("tab", { name: "Yoklama", exact: true }));
   let panel = page.getByRole("tabpanel", { name: "Yoklama", exact: true });
-  await panel
-    .getByRole("combobox", { name: "Yoklama — Örnek öğrenci", exact: true })
-    .selectOption("attended");
+  await activate(
+    panel
+      .getByLabel("Yoklama — Örnek öğrenci", { exact: true })
+      .getByRole("radio", { name: "Geldi", exact: true }),
+  );
   await activate(panel.getByRole("button", { name: "Kaydet — Örnek öğrenci", exact: true }));
   await expect
     .poll(() => state.writes.filter((w) => w.operation === "attendance_mark_v1").length)
@@ -360,10 +362,26 @@ test("M01 session mutation resets stale participant cursors", async ({ page }) =
   await activate(page.getByRole("tab", { name: "Katılımcılar", exact: true }));
   await expect(page.getByRole("grid", { name: "Katılımcılar", exact: true })).toBeVisible();
   const next = page.getByRole("button", { name: "Sonraki sayfa", exact: true }).first();
-  await activate(next);
+  const previous = page.getByRole("button", { name: "Önceki sayfa", exact: true });
+  let releaseContinuation!: () => void;
+  const loadingContinuation = new Promise<void>((resolve) => {
+    releaseContinuation = resolve;
+  });
+  await page.route("**/functions/v1/backend-v1/reservation_list_v1", async (route) => {
+    const request = route.request().postDataJSON() as { page?: { cursor?: string } };
+    if (request.page?.cursor === "stale-participant") await loadingContinuation;
+    await route.fallback();
+  });
+  try {
+    await activate(next);
+    await expect(previous).toBeDisabled();
+  } finally {
+    releaseContinuation();
+  }
   const oldReads = () =>
     state.participantReads.filter((read) => read.cursor === "stale-participant").length;
   await expect.poll(oldReads).toBe(1);
+  await expect(previous).toBeEnabled();
   await activate(page.getByRole("button", { name: "Yoklamayı başlat", exact: true }));
   const dialog = page.getByRole("alertdialog");
   await dialog.getByLabel("Gerekçe", { exact: true }).fill("Seans şimdi başladı");
@@ -380,8 +398,7 @@ test("M01 session mutation resets stale participant cursors", async ({ page }) =
   );
   expect(staleAfterWrite).toHaveLength(0);
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
-  const previous = page.getByRole("button", { name: "Önceki sayfa", exact: true }).first();
-  await expect(previous).toBeDisabled();
+  await expect(previous).toHaveCount(0);
   await activate(next);
   const freshReads = () =>
     state.participantReads.filter((read) => read.cursor === "fresh-participant").length;

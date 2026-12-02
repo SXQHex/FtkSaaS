@@ -145,7 +145,7 @@ it("session discovery uses separate server cursors and rejects an unrelated sour
     expect.objectContaining({
       selector: {
         operation: "waitlist_join_v1",
-        key: { directory: "session", session_id: sid, view: "offers" },
+        key: { directory: "session", session_id: sid, view: "offers", status: "active" },
       },
       page: { limit: 20, sort: "created_at_asc", cursor: "previous" },
     }),

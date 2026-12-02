@@ -217,9 +217,11 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
     await activate(page.getByRole("tab", { name: "Yoklama", exact: true }));
     const tab = page.getByRole("tabpanel", { name: "Yoklama", exact: true });
-    await tab
-      .getByRole("combobox", { name: `Yoklama — ${f.person.display_name}`, exact: true })
-      .selectOption("attended");
+    await activate(
+      tab
+        .getByLabel(`Yoklama — ${f.person.display_name}`, { exact: true })
+        .getByRole("radio", { name: "Geldi", exact: true }),
+    );
     await activate(
       tab.getByRole("button", { name: `Kaydet — ${f.person.display_name}`, exact: true }),
     );

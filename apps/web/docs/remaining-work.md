@@ -17,6 +17,8 @@ Görsel kabul her ekran için aynı viewport, tema, rol ve eşdeğer veri/etkile
 
 - [ ] **Ders Programı.** [Hedef çizimle](../design-reference/index.html#program) karşılaştırmada FullCalendar'ın gün ve hafta görünümü, araç çubuğu, saat ızgarası, seans kartları ve taslak çubuğu açık ve koyu temada masaüstü ve mobilde incelenir. Etkin arayüz dili haftanın ilk sütununu ve `calendar_get_v1` aralığını belirler. Türkçede hafta Pazartesi, `en-US` dilinde Pazar başlar. Seans taşıma ve süre değişikliği mevcut önizleme, onay ve yeniden okuma akışını izler. Klavye ile düzenleme seans panelinden yapılır. [WF03](../../../docs/workflows.md#wf03) · [Tarayıcı regresyonu](../e2e/auth-schedule.spec.ts)
 
+- [ ] **Seans Detayı.** Seans özeti, kontenjan, eğitmen kartı ve Katılımcılar, Yoklama, Bekleme Listesi sekmeleri [hedef çizimle](../design-reference/index.html#seans) açık ve koyu temada masaüstü ve mobilde karşılaştırılır. Katılımcı sayısı filtresiz ve tek sayfada tamamlanmış okumadan gösterilir. Bekleyenler için sıra ve sayaç yalnız görünür kayıtları ifade eder ve tek sayfada tamamlanmış okumada gösterilir. [XREQ-080](../../../docs/requests.md#xreq-080) kapsamında paket, kalan hak, teklif engeli ve sonuç zamanı sunucu verisinden gösterilir. Açık borç engelinde tutar belirtilmez. Gerçek zamanı bulunmayan eski sonuçlarda çizgi görünür. [Katılımcı ve yoklama regresyonu](../e2e/auth-session-detail.spec.ts) · [Bekleme listesi regresyonu](../e2e/auth-session-waitlist.spec.ts)
+
 - [ ] **Hesap → Görünüm.** Eğitmen Bugün, Eğitmen Programı ve Üye Dersleri hafta aralıkları da etkin arayüz diline bağlanıp doğrulandıktan sonra Hafta başlangıcı tercihini hesap ekranından kaldır.
 
 ### Çizim görünümlerinin ilk rota eşlemesi

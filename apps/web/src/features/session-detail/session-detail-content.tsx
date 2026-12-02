@@ -4,7 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { SessionDetailView, SessionParticipants } from "./session-detail-view";
+import {
+  SessionCursorButtons,
+  SessionDetailView,
+  SessionParticipants,
+} from "@/components/session-detail-view";
 import { SessionWaitlistController } from "./session-waitlist-controller";
 import { SessionAttendanceController } from "./session-attendance-controller";
 import { SessionBookingEditor } from "./session-booking-editor";
@@ -250,10 +254,18 @@ export function SessionDetailContent({
       attendance.data.closure_state === native.attendance_state
         ? attendance.data
         : undefined;
+  const startsAt = new Date(native.starts_at);
   const date = center
-    ? new Intl.DateTimeFormat("tr-TR", { dateStyle: "full", timeZone: center.timezone }).format(
-        new Date(native.starts_at),
-      )
+    ? [
+        new Intl.DateTimeFormat("tr-TR", {
+          day: "numeric",
+          month: "long",
+          timeZone: center.timezone,
+        }).format(startsAt),
+        new Intl.DateTimeFormat("tr-TR", { weekday: "long", timeZone: center.timezone }).format(
+          startsAt,
+        ),
+      ].join(", ")
     : unknown;
   const time = center
     ? new Intl.DateTimeFormat("tr-TR", { timeStyle: "short", timeZone: center.timezone })
@@ -262,6 +274,20 @@ export function SessionDetailContent({
     ? (header.data?.title ?? t(($) => $.sessionDetail.title))
     : t(($) => $.sessionDetail.title);
   const selectedRows = !reservations.isError ? (reservations.data?.items ?? []) : [];
+  const participantCursor = reservations.isError ? undefined : reservations.data?.next_cursor;
+  const peopleCursor = people.isError ? undefined : people.data?.next_cursor;
+  const participantCounts =
+    !person &&
+    page === 0 &&
+    !reservations.isError &&
+    reservations.data &&
+    !reservations.data.next_cursor
+      ? {
+          active: selectedRows.filter(({ reservation }) => reservation.state === "active").length,
+          cancelled: selectedRows.filter(({ reservation }) => reservation.state === "cancelled")
+            .length,
+        }
+      : undefined;
   const blocked = locked || !center;
   const changePerson = (next?: { id: string; name: string }) => {
     if (blocked) return;
@@ -339,7 +365,7 @@ export function SessionDetailContent({
                 {
                   label: t(($) => $.sessionDetail.time),
                   value: time
-                    ? `${time.format(new Date(native.starts_at))} – ${time.format(new Date(native.ends_at))}`
+                    ? `${time.format(startsAt)} - ${time.format(new Date(native.ends_at))}`
                     : unknown,
                 },
                 {
@@ -399,8 +425,11 @@ export function SessionDetailContent({
                       }
                     : undefined,
               }}
+              participantCount={participantCounts?.active}
+              waitlistCount={waitlistUi.count}
               participants={
                 <SessionParticipants
+                  counts={participantCounts}
                   rows={selectedRows.map((row) => {
                     const entry = currentAttendance?.entries.find(
                       (item) =>
@@ -416,51 +445,63 @@ export function SessionDetailContent({
                         : t(($) => $.sessionDetail.noCategory),
                       rights: (() => {
                         const summary = row.reservation.source_summary;
-                        if (!summary) return unknown;
+                        if (!summary) return { label: unknown };
                         if (summary.status !== "available")
-                          return t(($) => $.sessionDetail.sourceStatuses[summary.status]);
-                        return t(($) => $.sessionDetail.assignedSource, {
-                          name: summary.product_name,
-                          available:
-                            summary.kind === "timed"
-                              ? t(($) => $.sessionDetail.timedRight)
-                              : t(($) => $.sessionDetail.credits, {
-                                  available: summary.available_credits ?? unknown,
+                          return {
+                            label: t(($) => $.sessionDetail.sourceStatuses[summary.status]),
+                          };
+                        return {
+                          label:
+                            summary.kind === "timed" || summary.available_credits == null
+                              ? summary.product_name
+                              : t(($) => $.sessionDetail.productWithRemainingRights, {
+                                  name: summary.product_name,
+                                  available: summary.available_credits,
                                 }),
-                          state: t(($) => $.sessionDetail.sourceSaleStates[summary.sale_state]),
-                          start: summary.start_date,
-                          end: summary.end_date,
-                        });
+                          detail: t(($) => $.sessionDetail.assignedSource, {
+                            name: summary.product_name,
+                            available:
+                              summary.kind === "timed"
+                                ? t(($) => $.sessionDetail.timedRight)
+                                : t(($) => $.sessionDetail.credits, {
+                                    available: summary.available_credits ?? unknown,
+                                  }),
+                            state: t(($) => $.sessionDetail.sourceSaleStates[summary.sale_state]),
+                            start: summary.start_date,
+                            end: summary.end_date,
+                          }),
+                        };
                       })(),
-                      reservation: t(
-                        ($) => $.memberProfile.reservationStates[row.reservation.state],
-                      ),
-                      attendance: !currentAttendance
-                        ? unknown
-                        : !entry
-                          ? t(($) => $.memberProfile.attendanceNoEntry)
-                          : native.attendance_state === "closed"
-                            ? t(($) => $.memberProfile.attendanceResults[entry.result])
-                            : t(($) => $.memberProfile.attendanceDraft, {
-                                result: t(($) => $.memberProfile.attendanceResults[entry.result]),
-                              }),
-                      action:
-                        row.reservation.state === "active" ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            isDisabled={blocked || booking || Boolean(cancel)}
-                            onPress={() =>
+                      reservation:
+                        row.reservation.state === "cancelled"
+                          ? t(($) => $.sessionDetail.cancelled)
+                          : t(($) => $.memberProfile.reservationStates[row.reservation.state]),
+                      reservationState: row.reservation.state,
+                      attendance:
+                        row.reservation.state === "cancelled" && !entry
+                          ? undefined
+                          : !currentAttendance
+                            ? unknown
+                            : !entry
+                              ? t(($) => $.memberProfile.attendanceNoEntry)
+                              : !currentAttendance.actual_started_at && entry.result === "unmarked"
+                                ? t(($) => $.sessionDetail.attendanceNotStarted)
+                                : native.attendance_state === "closed"
+                                  ? t(($) => $.memberProfile.attendanceResults[entry.result])
+                                  : t(($) => $.memberProfile.attendanceDraft, {
+                                      result: t(
+                                        ($) => $.memberProfile.attendanceResults[entry.result],
+                                      ),
+                                    }),
+                      onCancel:
+                        row.reservation.state === "active" && !blocked && !booking && !cancel
+                          ? () =>
                               setCancel({
                                 id: row.reservation.id,
                                 personId: row.reservation.person_id,
                                 name,
                               })
-                            }
-                          >
-                            {t(($) => $.sessionDetail.cancelReservation, { name })}
-                          </Button>
-                        ) : undefined,
+                          : undefined,
                     };
                   })}
                   search={search}
@@ -483,8 +524,18 @@ export function SessionDetailContent({
                     <>
                       {reservations.isError && (
                         <Alert variant="destructive">
-                          <AlertDescription>
-                            {t(($) => $.sessionDetail.readFailed)}
+                          <AlertDescription className="flex flex-wrap items-center gap-2">
+                            <span>{t(($) => $.sessionDetail.readFailed)}</span>
+                            <Button
+                              variant="outline-surface"
+                              size="sm"
+                              isDisabled={blocked || reservations.isFetching}
+                              onPress={() => {
+                                void reservations.refetch();
+                              }}
+                            >
+                              {t(($) => $.sessionDetail.retry)}
+                            </Button>
                           </AlertDescription>
                         </Alert>
                       )}
@@ -522,42 +573,29 @@ export function SessionDetailContent({
                           <p className="text-xs text-muted-foreground">
                             {t(($) => $.sessionDetail.chooseSearchPerson)}
                           </p>
-                          <div className="flex flex-wrap gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              isDisabled={blocked || peoplePage === 0 || people.isFetching}
-                              onPress={() => {
-                                changePerson();
-                                setPeoplePage((value) => value - 1);
-                              }}
-                            >
-                              {t(($) => $.sessionDetail.previous)}
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              isDisabled={
-                                blocked ||
-                                people.isFetching ||
-                                people.isError ||
-                                !people.data?.next_cursor
-                              }
-                              onPress={() => {
-                                const cursor = people.data?.next_cursor;
-                                if (cursor) {
-                                  changePerson();
-                                  setPeopleCursors((old) => [
-                                    ...old.slice(0, peoplePage + 1),
-                                    cursor,
-                                  ]);
-                                  setPeoplePage((value) => value + 1);
-                                }
-                              }}
-                            >
-                              {t(($) => $.sessionDetail.next)}
-                            </Button>
-                          </div>
+                          <SessionCursorButtons
+                            disabled={blocked || people.isFetching}
+                            previous={
+                              peoplePage > 0
+                                ? () => {
+                                    changePerson();
+                                    setPeoplePage((value) => value - 1);
+                                  }
+                                : undefined
+                            }
+                            next={
+                              peopleCursor
+                                ? () => {
+                                    changePerson();
+                                    setPeopleCursors((old) => [
+                                      ...old.slice(0, peoplePage + 1),
+                                      peopleCursor,
+                                    ]);
+                                    setPeoplePage((value) => value + 1);
+                                  }
+                                : undefined
+                            }
+                          />
                           {people.isError && (
                             <Alert variant="destructive">
                               <AlertDescription>
@@ -570,45 +608,20 @@ export function SessionDetailContent({
                     </>
                   }
                   pagination={
-                    <>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        isDisabled={blocked || page === 0 || reservations.isFetching}
-                        onPress={() => setPage((value) => value - 1)}
-                      >
-                        {t(($) => $.sessionDetail.previous)}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        isDisabled={
-                          blocked ||
-                          reservations.isFetching ||
-                          reservations.isError ||
-                          !reservations.data?.next_cursor
+                    (page > 0 || participantCursor) && (
+                      <SessionCursorButtons
+                        disabled={blocked || reservations.isFetching}
+                        previous={page > 0 ? () => setPage((value) => value - 1) : undefined}
+                        next={
+                          participantCursor
+                            ? () => {
+                                setCursors((old) => [...old.slice(0, page + 1), participantCursor]);
+                                setPage((value) => value + 1);
+                              }
+                            : undefined
                         }
-                        onPress={() => {
-                          const cursor = reservations.data?.next_cursor;
-                          if (cursor) {
-                            setCursors((old) => [...old.slice(0, page + 1), cursor]);
-                            setPage((value) => value + 1);
-                          }
-                        }}
-                      >
-                        {t(($) => $.sessionDetail.next)}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        isDisabled={blocked || reservations.isFetching}
-                        onPress={() => {
-                          void reservations.refetch();
-                        }}
-                      >
-                        {t(($) => $.sessionDetail.retry)}
-                      </Button>
-                    </>
+                      />
+                    )
                   }
                 />
               }

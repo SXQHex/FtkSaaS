@@ -313,35 +313,45 @@ export async function readPersonSessionWaitlist(
   return { items, next_cursor: page.next_cursor };
 }
 
-/** Two independent cursor chains; never infer totals or global ranks from a page. */
+/** Independent cursor chains; never infer totals or global ranks from a page. */
 export async function readSessionWaitlist(
   scope: ClientScope,
   sessionId: string,
-  view: "entries" | "offers",
+  view: "entries" | "offers" | "results",
   cursor?: string,
   readContext?: AccountReadContext,
 ) {
   z.uuid().parse(sessionId);
   const backend = await scopedBackend(scope, undefined, readContext);
+  const directory = { directory: "session", session_id: sessionId } as const;
   const page = await backend.call("management_state_get_v1", {
     ...common(scope),
     request_id: uuidv7(),
     operation: "waitlist_join_v1",
     selector: {
       operation: "waitlist_join_v1",
-      key: { directory: "session", session_id: sessionId, view },
+      key:
+        view === "offers"
+          ? { ...directory, view, status: "active" }
+          : view === "results"
+            ? { ...directory, view }
+            : { ...directory, view },
     },
-    page: { limit: 20, sort: "created_at_asc", ...(cursor ? { cursor } : {}) },
+    page: {
+      limit: 20,
+      sort: view === "results" ? "created_at_desc" : "created_at_asc",
+      ...(cursor ? { cursor } : {}),
+    },
   });
   checkedPage(page, cursor);
   const seen = new Set<string>();
   const items = page.items.map((row) => {
     const entry = row.waitlist_detail;
     const offer = entry?.offers[0];
-    const entityType = view === "entries" ? "waitlist_entries" : "seat_offers";
-    const id = view === "entries" ? entry?.id : offer?.id;
-    const version = view === "entries" ? entry?.version : offer?.version;
-    const state = view === "entries" ? entry?.state : offer?.state;
+    const entityType = offer ? "seat_offers" : "waitlist_entries";
+    const id = offer?.id ?? entry?.id;
+    const version = offer?.version ?? entry?.version;
+    const state = offer?.state ?? entry?.state;
     if (
       !entry ||
       !id ||
@@ -354,7 +364,11 @@ export async function readSessionWaitlist(
       entry.session_id !== sessionId ||
       row.state !== state ||
       !row.waitlist_display_name?.trim() ||
-      (view === "entries" ? entry.offers.length !== 0 : entry.offers.length !== 1) ||
+      entry.offers.length > 1 ||
+      (view === "entries" && Boolean(offer)) ||
+      (view === "offers" && offer?.state !== "active") ||
+      (view === "results" &&
+        (offer ? offer.state === "active" : entry.state !== "left" && entry.state !== "closed")) ||
       (offer &&
         (offer.entry_id !== entry.id ||
           offer.session_id !== sessionId ||
@@ -371,10 +385,20 @@ export async function readSessionWaitlist(
     z.enum(["waiting", "offered", "converted", "left", "closed"]).parse(entry.state);
     if (offer) {
       positive.parse(offer.version);
+      instant.parse(offer.created_at);
       instant.parse(offer.expires_at);
       z.enum(["active", "accepted", "rejected", "expired", "withdrawn"]).parse(offer.state);
     }
-    return { id, name: row.waitlist_display_name, entry, offer };
+    const resolvedAt = row.waitlist_resolved_at;
+    if (resolvedAt != null) instant.parse(resolvedAt);
+    return {
+      id,
+      name: row.waitlist_display_name,
+      entry,
+      offer,
+      resolvedAt,
+      booking: row.waitlist_booking,
+    };
   });
   return { items, next_cursor: page.next_cursor, asOf: instant.parse(page.as_of) };
 }

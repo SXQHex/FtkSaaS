@@ -17,7 +17,14 @@ export function NavMain({
   title?: string;
   className?: string;
   onNavigate?: () => void;
-  items: { title: string; url?: string; icon: ReactNode; isActive?: boolean; count?: number }[];
+  items: {
+    title: string;
+    url?: string;
+    icon: ReactNode;
+    isActive?: boolean;
+    isCurrentSection?: boolean;
+    count?: number;
+  }[];
 }) {
   return (
     <SidebarGroup className={className ?? "gap-0.5 px-2 py-0"}>
@@ -33,8 +40,8 @@ export function NavMain({
               className="rounded-[6px] px-2 has-[>svg:first-child]:pl-2 has-[>svg:last-child]:pr-2"
               href={item.url ?? "#"}
               isDisabled={!item.url}
-              isActive={item.isActive}
-              aria-current={item.isActive ? "page" : undefined}
+              isActive={item.isActive || item.isCurrentSection}
+              aria-current={item.isActive ? "page" : item.isCurrentSection ? "location" : undefined}
               onPress={(event) => {
                 if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
                   onNavigate?.();
