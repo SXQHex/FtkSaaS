@@ -270,7 +270,9 @@ test("mobile native sale reviews exact debt/rights even with empty effects then 
   await expect(
     page.locator("[data-profile-metrics]").getByText("₺1.000,00", { exact: true }),
   ).toBeVisible();
+  await activate(page.getByRole("tab", { name: "Ödemeler", exact: true }));
   await expect(page.getByLabel("Para birimi", { exact: true })).toHaveValue("TRY");
+  await activate(page.getByRole("tab", { name: "Haklar", exact: true }));
   await expect(page.getByText("kullanılabilir:", { exact: false })).toBeVisible();
   expect(await page.evaluate("document.documentElement.scrollWidth>innerWidth")).toBe(false);
 });

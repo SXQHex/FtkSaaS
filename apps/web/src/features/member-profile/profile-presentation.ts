@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import type { EntitlementView, ProductView, PersonView, FinanceView } from "@ftksaas/api-contracts";
-import type { ProfileEntitlement, ProfileAction } from "./member-profile-view";
+import type { ProfileEntitlement, ProfileAction } from "@/components/member-profile-view";
 import { formatMinorAmount } from "../../lib/money";
 export function entitlementRows(
   rows: EntitlementView[],

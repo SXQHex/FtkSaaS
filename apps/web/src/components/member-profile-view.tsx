@@ -1,4 +1,5 @@
 import { useCallback, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeftIcon, PlusIcon, CreditCardIcon } from "lucide-react";
 import { Button } from "@ftksaas/ui/components/button";
@@ -104,9 +105,11 @@ export function MemberProfileView({
   payments,
   debt,
   contacts,
-  back,
+  scope,
+  navigationDisabled,
   notice,
   loading = false,
+  paymentScope,
   paymentPagination,
   reservationFooter,
   reservationFiltersDisabled = false,
@@ -144,9 +147,11 @@ export function MemberProfileView({
   contacts:
     | { id: string; label: string; value: string; verification: string; source: string }[]
     | null;
-  back: () => void;
+  scope: { orgId: string; centerId: string };
+  navigationDisabled: boolean;
   notice?: ReactNode;
   loading?: boolean;
+  paymentScope?: ReactNode;
   paymentPagination?: ReactNode;
   reservationFooter?: ReactNode;
   reservationFiltersDisabled?: boolean;
@@ -166,19 +171,20 @@ export function MemberProfileView({
             ? "default"
             : action.kind === "terminate" || action.kind === "deactivate"
               ? "ghost"
-              : "outline"
+              : "outline-subtle"
         }
         size={small ? "sm" : "default"}
+        className={small ? undefined : "has-data-[icon=inline-start]:pl-4"}
         isDisabled={action.disabled || !action.onPress}
         onPress={action.onPress}
       >
-        {action.kind === "allocate" && <PlusIcon />}
-        {action.kind === "collect" && <CreditCardIcon />}
+        {action.kind === "allocate" && <PlusIcon data-icon="inline-start" />}
+        {action.kind === "collect" && <CreditCardIcon data-icon="inline-start" />}
         {action.label ?? actionLabel(action.kind)}
       </Button>
     ));
-  const headerActions = actions.filter((x) =>
-    ["allocate", "collect", "deactivate", "activate"].includes(x.kind),
+  const headerActions = (["allocate", "collect", "deactivate", "activate"] as const).flatMap(
+    (kind) => actions.filter((action) => action.kind === kind),
   );
   const entitlementActions = actions.filter((x) => x.kind === "renew" || x.kind === "change");
   const labels = {
@@ -188,45 +194,58 @@ export function MemberProfileView({
     attendance: t(($) => $.memberProfile.attendance),
   };
   return (
-    <div className="@container/profile flex min-w-0 flex-col gap-4 p-4 sm:p-6" aria-busy={loading}>
-      <div>
-        <Button variant="ghost" size="sm" onPress={back}>
-          <ArrowLeftIcon />
-          {t(($) => $.memberProfile.back)}
-        </Button>
-      </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-4">
-        <Avatar className="size-14">
-          <AvatarFallback>{initials}</AvatarFallback>
+    <div
+      className="w-full min-w-0 max-w-[76rem] pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 text-sm leading-[1.5] min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]"
+      aria-busy={loading}
+    >
+      <Link
+        to="/o/$orgId/c/$centerId/people"
+        params={scope}
+        disabled={navigationDisabled}
+        className="mb-2 inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeftIcon aria-hidden="true" className="size-4" />
+        {t(($) => $.memberProfile.back)}
+      </Link>
+      <header className="mb-4 flex min-w-0 flex-wrap items-center gap-4">
+        <Avatar className="size-14 shrink-0">
+          <AvatarFallback className="text-lg">{initials}</AvatarFallback>
         </Avatar>
-        <div className="min-w-0 flex-[1_1_12rem]">
-          <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">{name}</h1>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Badge variant="secondary">{stateLabel}</Badge>
+        <div className="min-w-48 flex-1">
+          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance wrap-anywhere">
+            {name}
+          </h1>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <Badge
+              variant={
+                headerActions.some(({ kind }) => kind === "deactivate") ? "outline" : "secondary"
+              }
+            >
+              {stateLabel}
+            </Badge>
             {joined && (
-              <Badge variant="outline">{t(($) => $.memberProfile.joined, { date: joined })}</Badge>
+              <Badge variant="secondary">
+                {t(($) => $.memberProfile.joined, { date: joined })}
+              </Badge>
             )}
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {studentTools}
-          {buttons(headerActions)}
-        </div>
-      </div>
+        <div className="flex flex-wrap gap-2">{buttons(headerActions)}</div>
+      </header>
       {notice}
       <div
         data-profile-metrics
-        className="grid min-w-0 grid-cols-2 gap-3 @min-[901px]/profile:grid-cols-4"
+        className="mb-4 grid min-w-0 grid-cols-2 gap-3 min-[901px]:grid-cols-4"
       >
         {(Object.keys(labels) as (keyof typeof labels)[]).map((key) => (
-          <Card key={key}>
-            <CardContent className="p-4">
-              <dl className="flex min-w-0 flex-col gap-2">
-                <dt className="text-sm text-muted-foreground">{labels[key]}</dt>
-                <dd className="text-2xl font-semibold tabular-nums wrap-anywhere">
+          <Card key={key} size="sm" className="py-3">
+            <CardContent>
+              <dl className="grid min-w-0 gap-0.5">
+                <dt className="text-xs leading-[1.5] text-muted-foreground">{labels[key]}</dt>
+                <dd className="text-[1.375rem] leading-[1.3] font-semibold tabular-nums wrap-anywhere">
                   {metrics[key].value ?? t(($) => $.memberProfile.unknown)}
                 </dd>
-                <dd className="text-xs text-muted-foreground wrap-anywhere">
+                <dd className="text-xs leading-[1.5] text-muted-foreground wrap-anywhere">
                   {metrics[key].detail ?? t(($) => $.memberProfile.readRequired)}
                 </dd>
               </dl>
@@ -234,43 +253,43 @@ export function MemberProfileView({
           </Card>
         ))}
       </div>
-      <div className="grid min-w-0 items-start gap-4 @min-[901px]/profile:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid min-w-0 items-start gap-4 min-[901px]:grid-cols-[minmax(0,1fr)_20rem]">
         <Card className="min-w-0 gap-0 py-0">
-          <Tabs selectedKey={tab} onSelectionChange={(key) => onTab(key as ProfileTab)}>
-            <div className="min-w-0 overflow-x-auto border-b px-4 pt-3 [scrollbar-gutter:stable]">
+          <Tabs
+            className="gap-0"
+            selectedKey={tab}
+            onSelectionChange={(key) => onTab(key as ProfileTab)}
+          >
+            <div className="min-w-0 overflow-x-auto border-b px-5 pt-4 pb-3">
               <TabsList
-                variant="line"
+                variant="segmented"
                 aria-label={t(($) => $.memberProfile.sections)}
-                className="flex w-max min-w-full justify-start"
+                className="w-max min-[361px]:max-w-full"
               >
-                <TabsTrigger
-                  id="rights"
-                  ref={tab === "rights" ? revealSelectedTab : undefined}
-                  className="flex-none after:border-b-2 after:border-current after:bg-transparent"
-                >
+                <TabsTrigger id="rights" ref={tab === "rights" ? revealSelectedTab : undefined}>
                   {t(($) => $.memberProfile.tabs.rights)}
                 </TabsTrigger>
                 <TabsTrigger
                   id="reservations"
                   ref={tab === "reservations" ? revealSelectedTab : undefined}
-                  className="flex-none after:border-b-2 after:border-current after:bg-transparent"
+                  className="min-[361px]:whitespace-normal min-[361px]:group-data-[variant=segmented]/tabs-list:flex-initial"
                 >
                   {t(($) => $.memberProfile.tabs.reservations)}
                 </TabsTrigger>
-                <TabsTrigger
-                  id="payments"
-                  ref={tab === "payments" ? revealSelectedTab : undefined}
-                  className="flex-none after:border-b-2 after:border-current after:bg-transparent"
-                >
+                <TabsTrigger id="payments" ref={tab === "payments" ? revealSelectedTab : undefined}>
                   {t(($) => $.memberProfile.tabs.payments)}
                 </TabsTrigger>
               </TabsList>
             </div>
             <TabsContent id="rights">
-              <div className="flex flex-col gap-4 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-semibold">{t(($) => $.memberProfile.current)}</h2>
-                  <div className="flex flex-wrap gap-2">{buttons(entitlementActions, true)}</div>
+              <div className="flex flex-col gap-4 px-5 pt-3.5 pb-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 min-[361px]:flex-nowrap">
+                  <h2 className="leading-snug font-semibold">
+                    {t(($) => $.memberProfile.current)}
+                  </h2>
+                  <div className="flex flex-wrap gap-2 min-[361px]:shrink-0">
+                    {buttons(entitlementActions, true)}
+                  </div>
                 </div>
                 {entitlements === null && (
                   <p className="text-sm text-muted-foreground">
@@ -539,11 +558,12 @@ export function MemberProfileView({
                     {debt ?? t(($) => $.memberProfile.unknown)}
                   </dd>
                 </dl>
+                {paymentScope}
               </div>
             </TabsContent>
           </Tabs>
         </Card>
-        <aside className="min-w-0">
+        <aside className="grid min-w-0 gap-4">
           <Card>
             <CardHeader>
               <CardTitle>{t(($) => $.memberProfile.contact)}</CardTitle>
@@ -577,6 +597,7 @@ export function MemberProfileView({
               </p>
             </CardContent>
           </Card>
+          {studentTools && <div className="flex flex-wrap gap-2">{studentTools}</div>}
         </aside>
       </div>
     </div>

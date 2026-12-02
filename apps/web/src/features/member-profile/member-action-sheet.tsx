@@ -38,7 +38,7 @@ import {
   ItemTitle,
   ItemDescription,
 } from "@ftksaas/ui/components/item";
-import type { MemberAction } from "./member-profile-view";
+import type { MemberAction } from "@/components/member-profile-view";
 export type LifecycleAction = Exclude<
   MemberAction,
   "collect" | "deactivate" | "activate" | "cancelReservation"

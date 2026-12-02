@@ -1,9 +1,9 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { useCallback, useEffect, useState, useRef } from "react";
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { MemberProfileView, type ProfileTab } from "./member-profile-view";
+import { MemberProfileView, type ProfileTab } from "@/components/member-profile-view";
 import { readMemberReservations, memberReservationRows } from "./reservations";
 import { CancelReservation } from "./cancel-reservation";
 import { readNegativeLimit } from "./negative-limit";
@@ -36,9 +36,8 @@ import { CollectionEditor } from "../finance/finance-content";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { formatMinorAmount } from "../../lib/money";
-import { Card, CardHeader, CardTitle, CardContent } from "@ftksaas/ui/components/card";
-import { Field, FieldLabel, FieldError } from "@ftksaas/ui/components/field";
-import { Input } from "@ftksaas/ui/components/input";
+import { MemberFinanceScope } from "@/components/member-finance-scope";
+import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -54,14 +53,11 @@ export function MemberProfileContent({
   preservePending?: boolean;
 }) {
   const { t } = useTranslation(),
-    navigate = useNavigate(),
     router = useRouter(),
     queries = useQueryClient();
   const [tab, setTab] = useState<ProfileTab>("rights"),
     [filter, setFilter] = useState<"all" | "upcoming" | "past">("all"),
-    [currencyDraft, setCurrencyDraft] = useState(""),
     [currency, setCurrency] = useState<string>(),
-    [currencyInvalid, setCurrencyInvalid] = useState(false),
     [index, setIndex] = useState(0),
     [cursors, setCursors] = useState<(string | undefined)[]>([undefined]),
     [sale, setSale] = useState(false),
@@ -282,55 +278,6 @@ export function MemberProfileContent({
           </AlertDescription>
         </Alert>
       )}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t(($) => $.memberProfile.financeScope)}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form
-            method="post"
-            aria-label={t(($) => $.memberProfile.financeScope)}
-            className="flex flex-wrap items-end gap-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (locked) return;
-              if (!/^[A-Z]{3}$/.test(currencyDraft)) {
-                setCurrencyInvalid(true);
-                return;
-              }
-              setCurrency(currencyDraft);
-              setCursors([undefined]);
-              setIndex(0);
-              setCurrencyInvalid(false);
-            }}
-          >
-            <Field className="max-w-56">
-              <FieldLabel htmlFor="member-finance-currency">
-                {t(($) => $.finance.currency)}
-              </FieldLabel>
-              <Input
-                id="member-finance-currency"
-                name="currency"
-                value={currencyDraft}
-                autoComplete="off"
-                disabled={locked}
-                aria-invalid={currencyInvalid}
-                aria-describedby={currencyInvalid ? "member-currency-error" : undefined}
-                onChange={(event) => setCurrencyDraft(event.target.value)}
-              />
-              <FieldError id="member-currency-error">
-                {currencyInvalid ? t(($) => $.memberProfile.currencyInvalid) : undefined}
-              </FieldError>
-            </Field>
-            <Button type="submit" isDisabled={!sourceAvailable || locked}>
-              {t(($) => $.finance.read)}
-            </Button>
-          </form>
-          <p className="mt-2 text-xs text-muted-foreground">
-            {t(($) => $.memberProfile.currencyHint)}
-          </p>
-        </CardContent>
-      </Card>
     </>
   );
   const contactRows =
@@ -840,15 +787,22 @@ export function MemberProfileContent({
               : null
         }
         contacts={contactRows}
-        back={() => {
-          if (!locked)
-            void navigate({
-              to: "/o/$orgId/c/$centerId/people",
-              params: { orgId: scope.orgId, centerId: scope.centerId },
-            });
-        }}
+        scope={scope}
+        navigationDisabled={locked}
         loading={person.isPending}
         notice={notices}
+        paymentScope={
+          <MemberFinanceScope
+            key={currency ?? ""}
+            currency={currency ?? ""}
+            disabled={!sourceAvailable || locked}
+            onRead={(code) => {
+              setCurrency(code);
+              setIndex(0);
+              setCursors([undefined]);
+            }}
+          />
+        }
         paymentPagination={
           currency && (
             <div className="mt-3 flex flex-wrap gap-2">
@@ -1039,14 +993,12 @@ export function MemberProfileContent({
             ]);
             assertCurrent();
             setCurrency(result.finance.currency);
-            setCurrencyDraft(result.finance.currency);
             setIndex(0);
             setCursors([undefined]);
             await person.refetch({ throwOnError: true });
           }}
           onCollect={(code) => {
             setCurrency(code);
-            setCurrencyDraft(code);
             setSale(false);
             setCollect(true);
           }}
@@ -1128,7 +1080,6 @@ export function MemberProfileContent({
               );
               assertCurrent();
               setCurrency(result.finance.currency);
-              setCurrencyDraft(result.finance.currency);
               setIndex(0);
               setCursors([undefined]);
             }

@@ -4,7 +4,7 @@ import type { AttendanceEntryView, ReservationView, SessionView } from "@ftksaas
 import { BackendError, queryBackendRead } from "../../lib/backend";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import type { TFunction } from "i18next";
-import type { ProfileReservation } from "./member-profile-view";
+import type { ProfileReservation } from "@/components/member-profile-view";
 
 type Session = Pick<
   SessionView,
