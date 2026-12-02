@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
+import { useForm, useStore } from "@tanstack/react-form";
+import { z } from "zod";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
-import { Input } from "@ftksaas/ui/components/input";
-import { Field, FieldLabel } from "@ftksaas/ui/components/field";
-import { BackendError } from "../../lib/backend";
-import type { ClientScope } from "../../lib/scoped-backend";
+import { BackendError } from "../lib/backend";
+import type { ClientScope } from "../lib/scoped-backend";
 import type { PersonSummary, PersonView } from "@ftksaas/api-contracts";
 import { MergePairPicker } from "./merge-pair-picker";
 import {
@@ -16,10 +16,15 @@ import {
   type MergeComparisonField,
   type MergeFilter,
 } from "./merge-view";
-import { peopleRow } from "./people-summary";
-import { readMergeDirectory, type MergeReviewState } from "./merge-directory";
-import { invalidateMergeViews } from "./merge-query";
-import { useMergeCommand } from "./use-merge-command";
+import { peopleRow } from "../features/people/people-summary";
+import {
+  readMergeDirectory,
+  readMergeHistory,
+  type MergeHistoryCursor,
+} from "../features/people/merge-directory";
+import { invalidateMergeViews } from "../features/people/merge-query";
+import { readMergeEvidence } from "../features/people/merge-evidence";
+import { useMergeCommand } from "../features/people/use-merge-command";
 import {
   readMergePair,
   previewMerge,
@@ -28,21 +33,24 @@ import {
   mergeApplyIntent,
   mergeApprovalIntent,
   type MergeSnapshot,
-} from "./merge";
+} from "../features/people/merge";
 
 type Approval = Awaited<ReturnType<typeof readMergeApprovalPair>>;
+type MergeCursor = string | MergeHistoryCursor | undefined;
 type Review = Awaited<ReturnType<typeof readMergeDirectory>>["items"][number];
 export function MergeContent({
   scope,
-  onBack,
   onLockChange,
 }: {
   scope: ClientScope;
-  onBack: () => void;
   onLockChange: (locked: boolean) => void;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const navigate = useNavigate({ from: "/o/$orgId/c/$centerId/people/merge" });
+  const { status, mode } = useSearch({ from: "/o/$orgId/c/$centerId/people_/merge" });
+  const filter: MergeFilter = status ?? "pending";
+
   const queries = useQueryClient();
   const [records, setRecords] = useState<[PersonSummary | null, PersonSummary | null]>([
     null,
@@ -54,15 +62,19 @@ export function MergeContent({
   const [approval, setApproval] = useState<Approval>();
   const [history, setHistory] = useState<Review>();
   const [selectedId, setSelectedId] = useState<string>();
-  const [filter, setFilter] = useState<MergeFilter>("pending");
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
-  const [reason, setReason] = useState("");
+  const reasonSchema = z.string().trim().min(1).max(2000);
+  const form = useForm({
+    defaultValues: { reason: "", reviewed: false },
+    validators: { onSubmit: z.object({ reason: reasonSchema, reviewed: z.literal(true) }) },
+    onSubmit: async () => {
+      await apply();
+    },
+  });
+  const { reason, reviewed } = useStore(form.store, (state) => state.values);
   const [reasonError, setReasonError] = useState<string>();
-  const [reviewed, setReviewed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string>();
-  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
+  const [cursors, setCursors] = useState<MergeCursor[]>([undefined]);
   const [page, setPage] = useState(0);
   const actionLock = useRef(false);
   const mounted = useRef(true);
@@ -72,29 +84,50 @@ export function MergeContent({
       mounted.current = false;
     };
   }, []);
-  const state: MergeReviewState =
-    filter === "pending" || filter === "approvals" ? "suggested" : filter;
+  const readDirectoryPage = async (
+    cursor?: MergeCursor,
+    context?: Parameters<typeof readMergeDirectory>[5],
+  ) => {
+    if (filter === "approvals")
+      return {
+        kind: "approvals" as const,
+        ...(await readMergeApprovals(
+          scope,
+          typeof cursor === "string" ? cursor : undefined,
+          context,
+        )),
+      };
+    if (filter === "completed")
+      return {
+        kind: "reviews" as const,
+        ...(await readMergeHistory(
+          scope,
+          typeof cursor === "object" ? cursor : undefined,
+          context,
+        )),
+      };
+    const result = await readMergeDirectory(
+      scope,
+      "suggested",
+      "",
+      typeof cursor === "string" ? cursor : undefined,
+      undefined,
+      context,
+    );
+    return {
+      kind: "reviews" as const,
+      items: result.items,
+      next_cursor: result.next_cursor,
+      pending: result.summary.filtered,
+    };
+  };
+  const directoryKey = (cursor?: MergeCursor) =>
+    ["merge-directory", scope.accountId, scope.orgId, scope.centerId, filter, "", cursor] as const;
   const directory = useQuery({
-    queryKey: [
-      "merge-directory",
-      scope.accountId,
-      scope.orgId,
-      scope.centerId,
-      filter,
-      query,
-      cursors[page],
-    ],
+    queryKey: directoryKey(cursors[page]),
     queryFn: async (context) => {
       try {
-        return filter === "approvals"
-          ? {
-              kind: "approvals" as const,
-              ...(await readMergeApprovals(scope, cursors[page], context)),
-            }
-          : {
-              kind: "reviews" as const,
-              ...(await readMergeDirectory(scope, state, query, cursors[page], undefined, context)),
-            };
+        return await readDirectoryPage(cursors[page], context);
       } catch (error) {
         if (accessLost(error, context.queryKey)) command.abandon();
         throw error;
@@ -103,6 +136,15 @@ export function MergeContent({
     retry: false,
     // Reuse a confirmed native first-page readback after returning from page two.
     staleTime: 5_000,
+  });
+  const availableApprovals = useQuery({
+    queryKey: ["merge-approvals", scope.accountId, scope.orgId, scope.centerId],
+    queryFn: async (context) =>
+      (await readMergeApprovals(scope, undefined, context)).items.some((row) =>
+        row.required_approvals.some((item) => item.center_id === scope.centerId && !item.approved),
+      ),
+    enabled: filter !== "approvals" && directory.isSuccess,
+    retry: false,
   });
   const accessLost = useCallback(
     (error: unknown, preserveQuery?: readonly unknown[]) => {
@@ -122,8 +164,8 @@ export function MergeContent({
       setApproval(undefined);
       setHistory(undefined);
       setRecords([null, null]);
-      setReason("");
-      for (const key of ["merge-directory", "merge-approvals", "merge-people"])
+      form.setFieldValue("reason", "");
+      for (const key of ["merge-directory", "merge-approvals", "merge-people", "merge-evidence"])
         queries.removeQueries({
           queryKey: [key, scope.accountId, scope.orgId, scope.centerId],
           predicate: (query) =>
@@ -132,7 +174,7 @@ export function MergeContent({
       void router.invalidate();
       return true;
     },
-    [queries, router, scope.accountId, scope.orgId, scope.centerId],
+    [form, queries, router, scope.accountId, scope.orgId, scope.centerId],
   );
   const command = useMergeCommand({
     onAccessLost: accessLost,
@@ -146,22 +188,8 @@ export function MergeContent({
       // A merge can remove or reorder the old server cursor. Read the visible
       // filter's first page, not the previously selected continuation page.
       await queries.fetchQuery({
-        queryKey: [
-          "merge-directory",
-          scope.accountId,
-          scope.orgId,
-          scope.centerId,
-          filter,
-          query,
-          undefined,
-        ],
-        queryFn: async () =>
-          filter === "approvals"
-            ? { kind: "approvals" as const, ...(await readMergeApprovals(scope)) }
-            : {
-                kind: "reviews" as const,
-                ...(await readMergeDirectory(scope, state, query)),
-              },
+        queryKey: directoryKey(),
+        queryFn: () => readDirectoryPage(),
         staleTime: 0,
         retry: false,
       });
@@ -170,6 +198,26 @@ export function MergeContent({
       setPage(0);
     },
   });
+  const evidence = useQuery({
+    queryKey: [
+      "merge-evidence",
+      scope.accountId,
+      scope.orgId,
+      scope.centerId,
+      pair?.map((person) => [person.id, person.version, person.display_name]),
+    ],
+    queryFn: pair
+      ? async (context) => {
+          try {
+            return await readMergeEvidence(scope, pair, context);
+          } catch (error) {
+            if (accessLost(error, context.queryKey)) command.abandon();
+            throw error;
+          }
+        }
+      : skipToken,
+    retry: false,
+  });
   const locked = busy || command.locked;
   useEffect(() => {
     onLockChange(locked);
@@ -177,17 +225,16 @@ export function MergeContent({
   }, [locked, onLockChange]);
   useEffect(() => {
     if (!locked && reasonError) document.getElementById("merge-reason")?.focus();
-    else if (!busy && (notice || command.state !== "ready"))
-      document.getElementById("merge-notice")?.focus();
-  }, [busy, locked, notice, reasonError, command.state]);
+    else if (!busy && command.state !== "ready") document.getElementById("merge-notice")?.focus();
+  }, [busy, locked, reasonError, command.state]);
   function clearSelection() {
     setPair(undefined);
     setPreview(undefined);
     setApproval(undefined);
     setHistory(undefined);
     setSelectedId(undefined);
-    setReason("");
-    setReviewed(false);
+    form.setFieldValue("reason", "");
+    form.setFieldValue("reviewed", false);
     setReasonError(undefined);
     setNotice(undefined);
     command.reset();
@@ -215,7 +262,7 @@ export function MergeContent({
   }
   async function loadPreview(decision: "merge" | "not_duplicate" = "merge") {
     if (!pair || locked || approval || history || actionLock.current) return;
-    if (!reason.trim() || reason.trim().length > 2000) {
+    if (!reasonSchema.safeParse(reason).success) {
       setReasonError(t(($) => $.peopleMerge.reasonRequired));
       return;
     }
@@ -223,7 +270,7 @@ export function MergeContent({
     setBusy(true);
     command.reset();
     setPreview(undefined);
-    setReviewed(false);
+    form.setFieldValue("reviewed", false);
     setNotice(undefined);
     setReasonError(undefined);
     try {
@@ -273,7 +320,7 @@ export function MergeContent({
       setApproval(result);
       setPair([result.target, result.source]);
       setKept("0");
-      setReason(result.approval.reason ?? t(($) => $.peopleMerge.unknown));
+      form.setFieldValue("reason", result.approval.reason ?? t(($) => $.peopleMerge.unknown));
     } catch (error) {
       if (mounted.current && !accessLost(error)) setNotice(t(($) => $.peopleMerge.previewFailed));
     } finally {
@@ -281,6 +328,29 @@ export function MergeContent({
       if (mounted.current) setBusy(false);
     }
   }
+  const startInspection = useEffectEvent((id: string) => {
+    void inspect(id);
+  });
+  const firstId =
+    directory.data?.kind === "reviews"
+      ? directory.data.items[0]?.id
+      : directory.data?.items[0]?.preview.id;
+  useEffect(() => {
+    if (
+      !mode &&
+      !directory.isError &&
+      !selectedId &&
+      !pair &&
+      !locked &&
+      !notice &&
+      command.state === "ready" &&
+      firstId
+    ) {
+      const frame = requestAnimationFrame(() => startInspection(firstId));
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [firstId, mode, selectedId, pair, locked, notice, command.state, directory.isError]);
+
   // Intent creation checks expiry at the explicit click, before any writer.
   const canApply =
     reviewed &&
@@ -308,11 +378,9 @@ export function MergeContent({
     "email",
     "phone",
     "account",
-    "createdBy",
     "status",
     "rights",
     "reservations",
-    "payments",
     "debt",
     "documents",
   ];
@@ -320,13 +388,24 @@ export function MergeContent({
     const summary = peopleRow(person, scope.centerId, t);
     if (field === "rights") return summary.entitlement?.label ?? null;
     if (field === "debt") return summary.debt;
+    const recordEvidence = evidence.isError ? undefined : evidence.data?.[person.id];
+    if (field === "reservations")
+      return recordEvidence?.reservations == null
+        ? null
+        : t(($) => $.peopleMerge.reservationCount, { count: recordEvidence.reservations });
+    if (field === "documents") {
+      const status = recordEvidence?.documents;
+      return status ? t(($) => $.peopleMerge.documentStatus[status]) : null;
+    }
     if (field === "name") return person.display_name;
-    if (field === "email" || field === "phone")
+    if (field === "account" && person.field_policy?.display_name.source === "account_profile")
+      return t(($) => $.peopleMerge.accountLinked);
+    if ((field === "email" || field === "phone") && person.contacts)
       return (
         person.contacts
           ?.filter((contact) => contact.kind === (field === "email" ? "email" : "phone"))
           .map((contact) => contact.value)
-          .join(", ") || null
+          .join(", ") || t(($) => $.peopleMerge.none)
       );
     if (field === "status") {
       const states = new Set(
@@ -342,6 +421,23 @@ export function MergeContent({
     return null;
   }
   const notDuplicate = preview?.decision === "not_duplicate";
+  const currentReview =
+    directory.data?.kind === "reviews"
+      ? directory.data.items.find((row) => row.id === selectedId)
+      : undefined;
+  const matchReason = (row: Review) =>
+    row.matching_kinds
+      .map((kind) =>
+        kind === "email"
+          ? t(($) => $.peopleMerge.matchingEmail)
+          : t(($) => $.peopleMerge.matchingPhone),
+      )
+      .join(" · ");
+  const recordDescription = (person: PersonView) =>
+    person.field_policy?.display_name.source === "account_profile"
+      ? t(($) => $.peopleMerge.accountKnown)
+      : t(($) => $.peopleMerge.accountUnknown);
+
   const profileLink = (personId: string) => (
     <LinkButton
       href={
@@ -350,9 +446,10 @@ export function MergeContent({
           params: { orgId: scope.orgId, centerId: scope.centerId, personId },
         }).href
       }
-      variant="outline"
+      variant="outline-subtle"
+      size="sm"
     >
-      {t(($) => $.people.profile)}
+      {t(($) => $.peopleMerge.openProfile)}
     </LinkButton>
   );
   const detail: MergeDetail | undefined = directory.isError
@@ -384,44 +481,73 @@ export function MergeContent({
       : pair
         ? {
             id: selectedId ?? "selected-pair",
-            title: t(($) => $.peopleMerge.pairDetail),
+            title: t(($) => $.peopleMerge.pairHeading, { name: pair[0].display_name }),
             description: approval
               ? t(($) => $.peopleMerge.approvalInspect)
-              : t(($) => $.peopleMerge.chooseKept),
+              : currentReview
+                ? t(($) => $.peopleMerge.chooseMatched, { match: matchReason(currentReview) })
+                : t(($) => $.peopleMerge.chooseKept),
             records: [
-              { name: pair[0].display_name, description: pair[0].display_name },
-              { name: pair[1].display_name, description: pair[1].display_name },
+              { name: pair[0].display_name, description: recordDescription(pair[0]) },
+              { name: pair[1].display_name, description: recordDescription(pair[1]) },
             ],
             comparison: fields.map((field) => ({
               field,
               values: [cell(pair[0], field), cell(pair[1], field)],
             })),
-            effects:
-              preview || approval
-                ? [
-                    {
-                      label: t(($) => $.peopleMerge.decisionEffect),
-                      value: notDuplicate
-                        ? t(($) => $.peopleMerge.notDuplicateEffect)
-                        : t(($) => $.peopleMerge.mergeEffect),
-                      description: notDuplicate
-                        ? t(($) => $.peopleMerge.notDuplicateHint)
-                        : t(($) => $.peopleMerge.historyDescription),
-                    },
-                    ...(preview?.decision === "merge"
-                      ? [
-                          {
-                            label: t(($) => $.peopleMerge.approvals),
-                            value: t(($) => $.peopleMerge.approvalsNeeded, {
-                              count:
-                                preview.preview.merge_summary!.required_approval_center_ids.length,
-                            }),
-                            description: null,
-                          },
-                        ]
-                      : []),
-                  ]
-                : [],
+            effects: notDuplicate
+              ? [
+                  {
+                    label: t(($) => $.peopleMerge.decisionEffect),
+                    value: t(($) => $.peopleMerge.notDuplicateEffect),
+                    description: t(($) => $.peopleMerge.notDuplicateHint),
+                  },
+                ]
+              : [
+                  {
+                    label: t(($) => $.peopleMerge.impact.rows.rights),
+                    value: t(($) => $.peopleMerge.impact.linkedRights, { keep: Number(kept) + 1 }),
+                    description: t(($) => $.peopleMerge.impact.rights),
+                  },
+                  {
+                    label: t(($) => $.peopleMerge.impact.rows.reservations),
+                    value: t(($) => $.peopleMerge.impact.linked),
+                    description: t(($) => $.peopleMerge.impact.reservations),
+                  },
+                  {
+                    label: t(($) => $.peopleMerge.impact.rows.payments),
+                    value: t(($) => $.peopleMerge.impact.linked),
+                    description: t(($) => $.peopleMerge.impact.payments),
+                  },
+                  {
+                    label: t(($) => $.peopleMerge.impact.rows.documents),
+                    value: t(($) => $.peopleMerge.impact.linked),
+                    description: t(($) => $.peopleMerge.impact.documents),
+                  },
+                  {
+                    label: t(($) => $.peopleMerge.fields.account),
+                    value: t(($) => $.peopleMerge.impact.verified),
+                    description: t(($) => $.peopleMerge.impact.account),
+                  },
+                  {
+                    label: t(($) => $.peopleMerge.impact.rows.person),
+                    value: t(($) => $.peopleMerge.impact.unchanged),
+                    description: t(($) => $.peopleMerge.impact.person),
+                  },
+                  ...(preview?.decision === "merge" &&
+                  preview.preview.merge_summary?.required_approval_center_ids.length
+                    ? [
+                        {
+                          label: t(($) => $.peopleMerge.approvals),
+                          value: t(($) => $.peopleMerge.approvalsNeeded, {
+                            count:
+                              preview.preview.merge_summary.required_approval_center_ids.length,
+                          }),
+                          description: null,
+                        },
+                      ]
+                    : []),
+                ],
             blockers:
               preview?.preview.blockers.map((blocker) =>
                 blocker.code === "ACCOUNT_LINK_CONFLICT"
@@ -460,17 +586,14 @@ export function MergeContent({
     : pageData?.kind === "reviews"
       ? pageData.items.map((row) => ({
           id: row.id,
-          name: `${row.target.display_name} · ${row.source.display_name}`,
+          name: row.target.display_name,
           description:
-            row.matching_kinds
-              .map((kind) =>
-                kind === "email"
-                  ? t(($) => $.peopleMerge.matchingEmail)
-                  : t(($) => $.peopleMerge.matchingPhone),
-              )
-              .join(" · ") ||
-            t(($) => $.peopleMerge.filters[row.state === "suggested" ? "pending" : row.state]),
-          detail: row.reason,
+            row.state === "suggested"
+              ? matchReason(row)
+              : row.state === "completed"
+                ? t(($) => $.peopleMerge.merged)
+                : t(($) => $.peopleMerge.filters.not_duplicate),
+          detail: row.state === "suggested" ? t(($) => $.peopleMerge.pairAccountsUnknown) : null,
         }))
       : (pageData?.items.map((row, index) => ({
           id: row.preview.id,
@@ -492,7 +615,7 @@ export function MergeContent({
       filter={filter}
       pendingLabel={
         pageData?.kind === "reviews"
-          ? t(($) => $.peopleMerge.directoryCount, { count: pageData.summary.filtered })
+          ? t(($) => $.peopleMerge.pendingCount, { count: pageData.pending })
           : pageData
             ? t(($) => $.peopleMerge.approvalPage, { count: pageData.items.length })
             : null
@@ -505,25 +628,25 @@ export function MergeContent({
       state={directory.isPending ? "loading" : directory.isError ? "error" : "ready"}
       locked={locked}
       canApply={canApply}
-      onBack={onBack}
+      hasPreview={Boolean(preview || approval)}
+      scope={scope}
       onSelect={(id) => {
         void inspect(id);
       }}
       onFilter={(value) => {
-        if (locked) return;
-        clearSelection();
-        setFilter(value);
-        setCursors([undefined]);
-        setPage(0);
-        setQuery("");
-        setSearch("");
+        if (locked || value === filter) return;
+        void navigate({
+          search: { status: value === "pending" ? undefined : value },
+          replace: true,
+          resetScroll: false,
+        });
       }}
       onKeep={
         !approval
           ? (value) => {
               setKept(value);
               setPreview(undefined);
-              setReviewed(false);
+              form.setFieldValue("reviewed", false);
               setNotice(undefined);
               command.reset();
             }
@@ -532,18 +655,28 @@ export function MergeContent({
       onReason={
         !approval
           ? (value) => {
-              setReason(value);
+              form.setFieldValue("reason", value);
               setReasonError(undefined);
               setPreview(undefined);
-              setReviewed(false);
+              form.setFieldValue("reviewed", false);
               setNotice(undefined);
               command.reset();
             }
           : undefined
       }
-      onReviewed={setReviewed}
-      onPreview={
-        pair && !approval && !history
+      onReviewed={(value) => {
+        if (!value || preview || approval) form.setFieldValue("reviewed", value);
+        else void loadPreview();
+      }}
+      onReasonBlur={
+        pair && !approval && !history && !preview && reason.trim()
+          ? () => {
+              void loadPreview();
+            }
+          : undefined
+      }
+      onRetryPreview={
+        pair && !approval && !history && notice === t(($) => $.peopleMerge.previewFailed)
           ? () => {
               void loadPreview();
             }
@@ -557,7 +690,7 @@ export function MergeContent({
           : undefined
       }
       onApply={() => {
-        void apply();
+        void form.handleSubmit();
       }}
       applyLabel={
         approval
@@ -575,82 +708,63 @@ export function MergeContent({
       }
       onRetry={() => {
         if (locked) return;
-        setCursors([undefined]);
-        setPage(0);
-        void directory.refetch();
+        if (page === 0) void directory.refetch();
+        else {
+          setCursors([undefined]);
+          setPage(0);
+        }
       }}
-      listNotice={
-        filter === "approvals"
-          ? t(($) => $.peopleMerge.approvalListScope)
-          : t(($) => $.peopleMerge.directoryScope)
+      approvalsAvailable={Boolean(availableApprovals.data) && !directory.isError}
+      onManual={
+        filter === "pending" && !items.length && !directory.isError && !mode
+          ? () => {
+              void navigate({ search: { mode: "manual" }, resetScroll: false });
+            }
+          : undefined
       }
       listActions={
-        <>
-          {filter !== "approvals" && (
-            <form
-              className="flex w-full flex-wrap items-end gap-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (locked) return;
-                clearSelection();
-                setCursors([undefined]);
-                setPage(0);
-                setQuery(search.trim());
-              }}
-            >
-              <Field className="min-w-0 flex-1">
-                <FieldLabel htmlFor="merge-directory-search">
-                  {t(($) => $.peopleMerge.search)}
-                </FieldLabel>
-                <Input
-                  id="merge-directory-search"
-                  value={search}
-                  disabled={locked}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </Field>
-              <Button type="submit" variant="outline" isDisabled={locked}>
-                {t(($) => $.peopleMerge.searchAction)}
-              </Button>
-            </form>
-          )}
+        (page > 0 || pageData?.next_cursor) && (
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              aria-label={`${t(($) => $.people.previous)}: ${t(($) => $.peopleMerge.listLabel)}`}
-              isDisabled={locked || page === 0 || directory.isFetching}
-              onPress={() => {
-                clearSelection();
-                setPage((value) => value - 1);
-              }}
-            >
-              {t(($) => $.people.previous)}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              aria-label={`${t(($) => $.people.next)}: ${t(($) => $.peopleMerge.listLabel)}`}
-              isDisabled={
-                locked || directory.isFetching || directory.isError || !pageData?.next_cursor
-              }
-              onPress={() => {
-                const next = pageData?.next_cursor;
-                if (next) {
+            {page > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label={`${t(($) => $.people.previous)}: ${t(($) => $.peopleMerge.listLabel)}`}
+                isDisabled={locked || page === 0 || directory.isFetching}
+                onPress={() => {
                   clearSelection();
-                  setCursors((old) => [...old.slice(0, page + 1), next]);
-                  setPage((value) => value + 1);
+                  setPage((value) => value - 1);
+                }}
+              >
+                {t(($) => $.people.previous)}
+              </Button>
+            )}
+            {pageData?.next_cursor && (
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label={`${t(($) => $.people.next)}: ${t(($) => $.peopleMerge.listLabel)}`}
+                isDisabled={
+                  locked || directory.isFetching || directory.isError || !pageData?.next_cursor
                 }
-              }}
-            >
-              {t(($) => $.people.next)}
-            </Button>
+                onPress={() => {
+                  const next = pageData?.next_cursor;
+                  if (next) {
+                    clearSelection();
+                    setCursors((old) => [...old.slice(0, page + 1), next]);
+                    setPage((value) => value + 1);
+                  }
+                }}
+              >
+                {t(($) => $.people.next)}
+              </Button>
+            )}
           </div>
-        </>
+        )
       }
       selectionControls={
         <>
-          {!directory.isError && (
+          {mode === "manual" && !directory.isError && (
             <MergePairPicker
               scope={scope}
               records={records}

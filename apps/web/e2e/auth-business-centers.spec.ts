@@ -304,6 +304,22 @@ async function businessFixture(page: Page, role: Role, plan = "business", active
         },
       });
     }
+    if (
+      op === "management_state_get_v1" &&
+      request.operation === "person_merge_approve_v1" &&
+      role === "center_manager"
+    ) {
+      expect(request).toMatchObject({
+        org_id: I.org,
+        center_id: I.center,
+      });
+      expect(request.selector).toEqual({
+        operation: "person_merge_approve_v1",
+        key: { approval_center_id: I.center },
+      });
+      expect(request.page).toEqual({ limit: 20 });
+      return send(nativePage([]));
+    }
     if (op === "report_get_v1" && request.report === "cross_center_usage")
       return send({
         report_kind: "cross_center_usage",
@@ -1087,6 +1103,15 @@ test("a center manager sees scoped duplicate suggestions and opens the native me
   await expect(page.getByText(text.mergeSuggestions.matches.email, { exact: true })).toBeVisible();
   await activate(page.getByRole("link", { name: text.mergeSuggestions.open }));
   await expect(page).toHaveURL(new RegExp(`/c/${I.center}/people/merge$`));
+  await expect
+    .poll(
+      () =>
+        fixture.calls.filter(
+          ({ op, request }) =>
+            op === "management_state_get_v1" && request.operation === "person_merge_approve_v1",
+        ).length,
+    )
+    .toBe(1);
   expect(
     fixture.calls.find(
       ({ request }) =>

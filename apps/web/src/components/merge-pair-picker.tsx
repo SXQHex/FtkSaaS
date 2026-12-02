@@ -21,8 +21,8 @@ import {
 } from "@ftksaas/ui/components/combobox";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import { peopleKeys } from "./people-query";
-import { readPeoplePage, type PeopleScope } from "./people";
+import { peopleKeys } from "../features/people/people-query";
+import { readPeoplePage, type PeopleScope } from "../features/people/people";
 import type { PersonSummary } from "@ftksaas/api-contracts";
 
 export function MergePairPicker({

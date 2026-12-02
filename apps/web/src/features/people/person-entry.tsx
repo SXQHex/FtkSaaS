@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
 import type { JobRef, JobStatusView, PersonView } from "@ftksaas/api-contracts";
 import { Button } from "@ftksaas/ui/components/button";
-import { PeopleEntrySheet } from "./people-view";
+import { PeopleEntrySheet } from "@/components/people-entry-sheet";
 import {
   readPeoplePage,
   createPerson,

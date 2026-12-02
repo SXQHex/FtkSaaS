@@ -6,6 +6,7 @@ import { BackendError } from "../../lib/backend";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
 import { scheduleTimeChoices, ScheduleTimeError } from "../schedule/schedule-time";
+import { EventActualDateTimeField } from "@/components/event-attendance-view";
 import { EventActionDialog } from "./event-action-dialog";
 import { EventCommandNotice, EventCommandRecovery } from "./event-command-notice";
 import {
@@ -248,6 +249,13 @@ export function EventActionController({
               recordIneligible={input.recordIneligible}
               onRecordIneligible={(recordIneligible) => change({ ...input, recordIneligible })}
               disabled={locked}
+            />
+          )}
+          {(input.action === "record_start" || input.action === "correct_start") && (
+            <EventActualDateTimeField
+              value={input.actual}
+              disabled={locked}
+              onChange={(actual) => change({ ...input, actual, offset: "" })}
             />
           )}
           {offsets.length > 1 && "offset" in input && (

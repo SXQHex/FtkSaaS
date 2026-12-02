@@ -360,7 +360,7 @@
         {
           "line": 1,
           "path": "apps/backend/tests/event-capacity-package-acceptance.mjs",
-          "sha256": "aa48efce71a6b1e70e9425137eb2acb1fd709289324d773ccf5320168484543d"
+          "sha256": "15b17eceef1c0c3438afe9ad287e625484e9123e2d2b30a63dca9d2625290691"
         },
         {
           "line": 2,
@@ -676,7 +676,7 @@
         {
           "line": 407,
           "path": "apps/backend/tests/student-status-filter-acceptance.mjs",
-          "sha256": "1dc9545b0bf62e1ffb89c1fbea200afcdabef4ba5401cd3699c654dbb25def43"
+          "sha256": "eb10d4743002771afaf626eb4f28069f8a0780914ba447cec04c6d7d29fdc7fe"
         },
         {
           "line": 409,

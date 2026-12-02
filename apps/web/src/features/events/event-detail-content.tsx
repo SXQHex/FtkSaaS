@@ -2,7 +2,7 @@ import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
-import { useRouter } from "@tanstack/react-router";
+import { useRouter, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
@@ -12,11 +12,16 @@ import { formatMinorAmount } from "../../lib/money";
 
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
-import { EventDetailView, type EventDetailAction } from "./event-detail-view";
-import { EventAttendanceView, type EventAttendanceAction } from "./event-attendance-view";
+import { EventDetailView, type EventDetailAction } from "@/components/event-detail-view";
+import {
+  EventAttendanceView,
+  type EventAttendanceAction,
+} from "@/components/event-attendance-view";
 import { EventActionController, type EventActionSelection } from "./event-action-controller";
 import { EventEditor } from "./event-editor";
 import { studioRoomQuery } from "../studio/studio-rooms-query";
+import { studioPages } from "../studio/studio";
+import { readEventProducts } from "./events-read";
 import { EventRegistrationController } from "./event-registration-controller";
 import {
   eventDetailQuery,
@@ -39,16 +44,22 @@ export function EventDetailContent({
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
-  const [tab, setTab] = useState<"participants" | "attendance">("participants"),
-    [attendanceDraft, setAttendanceDraft] = useState<{
-      version: EventView["version"];
-      actual?: string;
-      reason?: string;
-    }>(),
-    [locked, setLocked] = useState(false),
+  const detailRoute = "/o/$orgId/c/$centerId/events_/$eventId";
+  const tab = useSearch({ from: detailRoute, select: (search) => search.tab }) ?? "participants";
+  const [locked, setLocked] = useState(false),
     [edit, setEdit] = useState(false),
     [registration, setRegistration] = useState<{ event: EventView; id?: string }>(),
     [action, setAction] = useState<{ before: EventView; selection: EventActionSelection }>();
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    const timer = setInterval(update, 60_000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
   const center =
     (!workspace.isError || preservePending) && workspace.data?.selected?.id === scope.orgId
@@ -99,19 +110,49 @@ export function EventDetailContent({
   const endsAt = event?.interval.ends_at;
   const timezone = event?.timezone;
   const actualStartedAt = event?.actual_started_at;
+  const practice = event?.terms.package_usage === "eligibility_only";
+  const products = useQuery({
+    queryKey: ["event-allowed-products", scope.accountId, scope.orgId, scope.centerId],
+    enabled: practice && Boolean(event?.terms.allowed_product_version_ids.length),
+    retry: false,
+    queryFn: ({ client, signal }) =>
+      studioPages(async (cursor) => {
+        const page = await readEventProducts(scope, cursor, { client, signal });
+        return { ...page, next_cursor: page.next_cursor ?? null };
+      }),
+  });
   const times = useMemo(() => {
-    if (!startsAt || !endsAt || !timezone) return {};
-    try {
-      const format = new Intl.DateTimeFormat("tr-TR", {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: timezone,
-      });
-      return { planned: format.format(new Date(startsAt)), end: format.format(new Date(endsAt)) };
-    } catch (error) {
-      return { error };
-    }
-  }, [startsAt, endsAt, timezone]);
+    if (!startsAt || !endsAt || !timezone) return undefined;
+    const start = new Date(startsAt);
+    const end = new Date(endsAt);
+    const options = { timeZone: timezone } as const;
+    const local = new Intl.DateTimeFormat("sv-SE", {
+      ...options,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    const weekday = new Intl.DateTimeFormat("tr-TR", { ...options, weekday: "short" }).format(
+      start,
+    );
+    const dayMonth = new Intl.DateTimeFormat("tr-TR", {
+      ...options,
+      day: "numeric",
+      month: "short",
+    }).format(start);
+    const planned = local.format(start).replace(" ", "T");
+    const ends = local.format(end).replace(" ", "T");
+    return {
+      planned,
+      ends,
+      date: `${weekday} ${dayMonth}, ${planned.slice(0, 4)}`,
+      dayMonth,
+      startsTodayOrEarlier: planned.slice(0, 10) <= local.format(now).slice(0, 10),
+    };
+  }, [startsAt, endsAt, timezone, now]);
   const actualTime = useQuery({
     queryKey: [
       "event-actual-start-time",
@@ -122,7 +163,7 @@ export function EventDetailContent({
       timezone,
       actualStartedAt,
     ],
-    enabled: !!actualStartedAt && !!timezone && !times.error,
+    enabled: !!actualStartedAt && !!timezone,
     retry: false,
     gcTime: 0,
     queryFn: async ({ signal }) => {
@@ -134,13 +175,8 @@ export function EventDetailContent({
         .toString({ smallestUnit: "minute" });
     },
   });
-  const presentationError = Boolean(times.error) || actualTime.isError;
+  const presentationError = actualTime.isError;
   const actual = actualStartedAt ? actualTime.data : "";
-  const info =
-    times.planned && actual !== undefined && !presentationError
-      ? { planned: times.planned, end: times.end, actual }
-      : undefined;
-  const draft = attendanceDraft?.version === event?.version ? attendanceDraft : undefined;
   const accessLost = useCallback(
     (cause: unknown) => {
       if (
@@ -158,9 +194,15 @@ export function EventDetailContent({
     [queries, router, scope.accountId],
   );
   useEffect(() => {
-    for (const cause of [workspace.error, source.error, room.error, ...dutyNames.errors])
+    for (const cause of [
+      workspace.error,
+      source.error,
+      room.error,
+      products.error,
+      ...dutyNames.errors,
+    ])
       if (cause) accessLost(cause);
-  }, [workspace.error, source.error, room.error, dutyNames.errors, accessLost]);
+  }, [workspace.error, source.error, room.error, products.error, dutyNames.errors, accessLost]);
   const setPending = useCallback(
     (value: boolean) => {
       setLocked(value);
@@ -174,7 +216,6 @@ export function EventDetailContent({
     assertCurrent();
     if (!afterWrite.detailVerified) await source.refetch({ throwOnError: true });
     assertCurrent();
-    setAttendanceDraft(undefined);
   }
   function choose(selection: EventActionSelection) {
     if (event && !locked) setAction({ before: structuredClone(event), selection });
@@ -189,14 +230,17 @@ export function EventDetailContent({
     else if (value === "cancel_registration" && id) choose({ action: value, id, reason: "" });
     else if (value === "verify_duty" && id) choose({ action: value, id, reason: "" });
   }
-  function attendanceAction(value: EventAttendanceAction) {
-    if (!info) return;
+  function attendanceAction(
+    value: EventAttendanceAction,
+    values?: { actual: string; reason: string },
+  ) {
+    if (!times || actual === undefined) return;
     if (value === "record_start" || value === "correct_start" || value === "clear_start")
       choose({
         action: value,
-        actual: draft?.actual ?? info.actual,
+        actual: values?.actual ?? actual,
         offset: "",
-        reason: draft?.reason ?? "",
+        reason: values?.reason ?? "",
       });
     else if (value === "close_attendance") choose({ action: value });
     else
@@ -225,68 +269,119 @@ export function EventDetailContent({
         ...(event.attendance_state === "closed" ? (["correct_attendance"] as const) : []),
       ];
   function renderDetail(event: EventView) {
-    const pendingTime = presentationError ? unknown : t(($) => $.studio.loading);
+    const rows = event.registrations;
+    const attendanceClosed = event.attendance_state === "closed";
+    const count =
+      event.active_registration_count ??
+      rows?.filter((row) => row.state === "active").length ??
+      null;
+    const maximum = "kind" in event.capacity ? null : event.capacity.maximum;
+    const external = event.venue.kind === "external";
+    const venue = external
+      ? t(($) => $.events.externalVenue)
+      : venueRoomName === undefined && !room.isError && room.data?.active
+        ? room.data.name
+        : (venueRoomName ?? unknown);
+    const fee = practice
+      ? t(($) => $.events.freePractice)
+      : formatMinorAmount(event.terms.fee_minor, event.terms.currency, { trimZeroFraction: true });
+    const published = event.state === "published";
     const enabledActions: EventDetailAction[] = [
       "edit",
-      ...(event.state === "draft" ? (["publish"] as const) : []),
-      ...(event.state === "published" ? (["complete", "register"] as const) : []),
-      ...(event.state !== "cancelled" ? (["cancel", "cancel_registration"] as const) : []),
-      ...(event.state === "occurred" ? (["verify_duty"] as const) : []),
       "payment",
+      ...(event.state === "draft" ? (["publish"] as const) : []),
+      ...(published ? (["cancel", "cancel_registration"] as const) : []),
+      ...(published && Date.parse(event.interval.starts_at) <= now ? (["complete"] as const) : []),
+      ...(published && count !== null && (maximum === null || count < maximum)
+        ? (["register"] as const)
+        : []),
+      ...(event.state === "occurred" ? (["verify_duty"] as const) : []),
     ];
     return (
       <EventDetailView
         name={event.name}
         state={event.state}
-        kind={
-          event.terms.package_usage === "eligibility_only"
-            ? t(($) => $.events.editor.practice)
-            : t(($) => $.events.editor.workshop)
-        }
+        kind={practice ? t(($) => $.events.editor.practice) : t(($) => $.events.editor.workshop)}
         facts={[
-          { label: t(($) => $.eventDetail.planned), value: times.planned ?? pendingTime },
-          { label: t(($) => $.events.editor.ends), value: times.end ?? pendingTime },
+          { label: t(($) => $.eventDetail.drawing.date), value: times?.date ?? unknown },
           {
-            label: t(($) => $.events.editor.venue),
-            value:
-              event.venue.kind === "external"
-                ? event.venue.name || unknown
-                : venueRoomName === undefined && !room.isError && room.data?.active
-                  ? room.data.name
-                  : (venueRoomName ?? unknown),
+            label: t(($) => $.eventDetail.drawing.time),
+            value: times ? `${times.planned.slice(11, 16)} - ${times.ends.slice(11, 16)}` : unknown,
           },
-          { label: t(($) => $.events.editor.timezone), value: event.timezone },
+          { label: t(($) => $.events.columns.venue), value: venue },
+          {
+            label: t(($) => $.events.columns.fee),
+            value: practice ? t(($) => $.eventDetail.drawing.includedFee) : fee,
+          },
         ]}
         rows={
-          event.registrations?.map((row) => {
+          rows?.map((row) => {
             const payment = row.payment_summary;
+            const cancelled = row.state === "cancelled";
+            const remaining = payment?.status === "available" ? payment.remaining_minor : null;
+            const due = remaining != null && BigInt(remaining) > 0n;
+            const money = (minor: string, currency: string) =>
+              formatMinorAmount(minor, currency, { trimZeroFraction: true });
+            let paymentLabel: string = payment
+              ? t(($) => $.eventDetail.paymentStates[payment.status])
+              : t(($) => $.eventDetail.paymentUnread);
+            let exactLabel: string | undefined;
+            let paymentVariant: "outline" | "secondary" | "success" = "secondary";
+            if (cancelled) paymentLabel = t(($) => $.events.cancelledRow);
+            else if (payment?.status === "no_cash_due")
+              paymentLabel = t(($) => $.events.freePractice);
+            else if (payment?.status === "available" && payment.currency && remaining != null) {
+              if (due) {
+                paymentLabel = t(($) => $.eventDetail.drawing.paymentDue, {
+                  amount: money(remaining, payment.currency),
+                });
+                exactLabel = t(($) => $.eventDetail.drawing.paymentDue, {
+                  amount: formatMinorAmount(remaining, payment.currency),
+                });
+                paymentVariant = "outline";
+              } else if (payment.paid_minor != null && BigInt(payment.paid_minor) > 0n) {
+                paymentLabel = t(($) => $.eventDetail.drawing.paymentPaid, {
+                  amount: money(payment.paid_minor, payment.currency),
+                });
+                exactLabel = t(($) => $.eventDetail.drawing.paymentPaid, {
+                  amount: formatMinorAmount(payment.paid_minor, payment.currency),
+                });
+                paymentVariant = "success";
+              }
+            }
             return {
               id: row.id,
               name: row.display_name,
-              initials: row.display_name
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((part) => part[0])
-                .join(""),
               rights:
-                row.package_eligible === true
+                row.package_name ??
+                (row.package_eligible === true
                   ? t(($) => $.eventDetail.eligible)
                   : row.package_eligible === false
                     ? t(($) => $.eventDetail.ineligible)
-                    : unknown,
-              payment:
-                payment?.status === "available" || payment?.status === "no_cash_due"
-                  ? formatMinorAmount(payment.remaining_minor!, payment.currency!)
-                  : payment
-                    ? t(($) => $.eventDetail.paymentStates[payment.status])
-                    : t(($) => $.eventDetail.paymentUnread),
-              attendance: t(($) => $.eventDetail.results[row.attendance_result]),
+                    : "—"),
+              payment: { label: paymentLabel, variant: paymentVariant, exactLabel },
+              attendance: cancelled
+                ? null
+                : {
+                    label:
+                      !event.actual_started_at && row.attendance_result === "unmarked"
+                        ? t(($) => $.eventDetail.drawing.notStarted)
+                        : t(($) => $.eventDetail.results[row.attendance_result]),
+                    variant:
+                      row.attendance_result === "attended"
+                        ? "success"
+                        : row.attendance_result === "no_show"
+                          ? "destructive-outline"
+                          : "secondary",
+                  },
               warning:
-                row.state === "cancelled"
-                  ? t(($) => $.eventDetail.registrationState.cancelled)
+                !cancelled && row.package_eligible === false
+                  ? t(($) => $.eventDetail.drawing.eligibilityWarning)
                   : undefined,
-              cancelled: row.state !== "active",
+              cancelled,
               paymentAvailable: Boolean(payment && payment.status !== "restricted"),
+              paymentCollect: !cancelled && published && due,
+              canCancel: published && row.state === "active",
             };
           }) ?? null
         }
@@ -294,123 +389,94 @@ export function EventDetailContent({
           event.duties?.map((row) => ({
             id: row.id,
             name: row.person_display_name ?? dutyNames.names[row.person_id] ?? unknown,
-            duty:
-              row.duty === "instructor"
-                ? t(($) => $.events.editor.instructor)
-                : t(($) => $.events.editor.assistant),
-            fee: formatMinorAmount(row.fee_minor, row.currency),
-            state: row.verified_at
-              ? row.performed
-                ? t(($) => $.eventDetail.dutyPerformed)
-                : t(($) => $.eventDetail.dutyNotPerformed)
-              : t(($) => $.eventDetail.dutyUnverified),
+            performed: row.performed,
+            verified: !!row.verified_at,
             canVerify: event.state === "occurred",
           })) ?? null
         }
-        capacity={
-          <p className="tabular-nums">
-            {event.registrations
-              ? event.registrations.filter((row) => row.state === "active").length
-              : "—"}{" "}
-            / {"kind" in event.capacity ? t(($) => $.events.unlimited) : event.capacity.maximum}
-          </p>
+        capacity={{
+          count,
+          maximum,
+          venue: external ? null : venue,
+          roomCapacity:
+            room.data?.kind === "room" && room.data.active && !room.isError
+              ? (room.data.capacity ?? undefined)
+              : undefined,
+        }}
+        practiceProducts={
+          practice
+            ? event.terms.allowed_product_version_ids.map(
+                (id) =>
+                  products.data?.find((item) => item.version_id === id)?.terms.name ?? unknown,
+              )
+            : null
         }
-        conditions={
-          <div className="space-y-3 text-sm">
-            <p>
-              {t(($) => $.eventDetail.fee)}:{" "}
-              {formatMinorAmount(event.terms.fee_minor, event.terms.currency)}
-            </p>
-            <p>
-              {event.terms.full_payment_required
-                ? t(($) => $.eventDetail.fullPayment)
-                : t(($) => $.eventDetail.partialPayment)}
-            </p>
-            {event.terms.package_usage === "eligibility_only" && (
-              <p>{t(($) => $.eventDetail.notConsumption)}</p>
-            )}
-            <dl className="space-y-2">
-              {(["before_cutoff", "after_cutoff", "no_show"] as const).map((key) => (
-                <div key={key}>
-                  <dt className="text-muted-foreground">
-                    {key === "before_cutoff"
-                      ? t(($) => $.events.editor.before)
-                      : key === "after_cutoff"
-                        ? t(($) => $.events.editor.after)
-                        : t(($) => $.events.editor.noShow)}
-                  </dt>
-                  <dd>
-                    {event.terms.cancellation[key] === "release"
-                      ? t(($) => $.events.editor.release)
-                      : t(($) => $.events.editor.consume)}
-                  </dd>
-                </div>
-              ))}
-              <div>
-                <dt className="text-muted-foreground">{t(($) => $.events.editor.cutoff)}</dt>
-                <dd>{event.terms.cancellation.cutoff_minutes ?? "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">{t(($) => $.events.editor.refund)}</dt>
-                <dd>{t(($) => $.events.refunds[event.terms.refund.method])}</dd>
-              </div>
-            </dl>
-          </div>
-        }
+        fee={fee}
         attendance={
-          <EventAttendanceView
-            planned={times.planned ?? pendingTime}
-            actual={draft?.actual ?? info?.actual ?? ""}
-            onActual={(value) =>
-              setAttendanceDraft({ ...draft, version: event.version, actual: value })
-            }
-            reason={draft?.reason ?? ""}
-            onReason={(value) =>
-              setAttendanceDraft({ ...draft, version: event.version, reason: value })
-            }
-            rows={
-              event.registrations?.map((row) => ({
-                id: row.id,
-                name: row.display_name,
-                result: row.attendance_result,
-                detail: t(($) => $.eventDetail.registrationState[row.state]),
-                disabled: row.state !== "active" || !allowed,
-              })) ?? null
-            }
-            closed={event.attendance_state === "closed"}
-            onMark={(id, result) =>
-              choose({ action: "mark", id, result, reason: "", recordIneligible: false })
-            }
-            onAction={attendanceAction}
-            enabledActions={attendanceActions}
-            locked={locked || !info}
-          />
+          times && actual !== undefined ? (
+            <EventAttendanceView
+              key={`${event.id}:${event.version}:${times.planned}:${actual}`}
+              planned={times.planned}
+              actual={actual}
+              previousReason={event.actual_start_history?.[0]?.reason ?? ""}
+              rows={
+                rows
+                  ?.filter(
+                    (row) =>
+                      row.state === "active" || (attendanceClosed && row.state === "completed"),
+                  )
+                  .map((row) => ({
+                    id: row.id,
+                    name: row.display_name,
+                    result: row.attendance_result,
+                    ineligible: row.package_eligible === false,
+                  })) ?? null
+              }
+              state={event.state}
+              practice={practice}
+              closed={attendanceClosed}
+              startsTodayOrEarlier={times.startsTodayOrEarlier}
+              dayLabel={times.dayMonth}
+              onMark={(id, result) =>
+                choose({ action: "mark", id, result, reason: "", recordIneligible: false })
+              }
+              onAction={attendanceAction}
+              enabledActions={attendanceActions}
+              locked={locked}
+            />
+          ) : (
+            <p role="status">{presentationError ? unknown : t(($) => $.studio.loading)}</p>
+          )
         }
-        backHref={`/o/${scope.orgId}/c/${scope.centerId}/events`}
+        scope={scope}
         tab={tab}
-        onTab={setTab}
+        onTab={(key) => {
+          void router.navigate({
+            to: "/o/$orgId/c/$centerId/events/$eventId",
+            params: { ...scope, eventId },
+            search: { tab: key === "participants" ? undefined : key },
+            replace: true,
+            resetScroll: false,
+          });
+        }}
         onAction={detailAction}
         enabledActions={enabledActions}
         locked={locked}
         notice={
-          <>
-            {presentationError && (
-              <Alert variant="destructive">
-                <AlertDescription>
-                  {t(($) => $.events.sourceError)}
-                  <Button
-                    variant="outline"
-                    onPress={() => void (times.error ? source.refetch() : actualTime.refetch())}
-                  >
-                    {t(($) => $.events.reload)}
-                  </Button>
-                </AlertDescription>
-              </Alert>
-            )}
-            <Alert>
-              <AlertDescription>{t(($) => $.eventDetail.sourceLimit)}</AlertDescription>
+          presentationError && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                {t(($) => $.events.sourceError)}
+                <Button
+                  variant="outline-subtle"
+                  size="sm"
+                  onPress={() => void actualTime.refetch()}
+                >
+                  {t(($) => $.events.reload)}
+                </Button>
+              </AlertDescription>
             </Alert>
-          </>
+          )
         }
       />
     );

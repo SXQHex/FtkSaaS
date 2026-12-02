@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "260be641af983bae11c2bb3a2b714a7e77ffc7f889099a447004b5b5c6a6147b",
-        "reason": "Bekleyen rezervasyonun seans ve ürün sürümü kimlikleri sözleşmenin UUID siciliyle eşleştirildi."
+        "fingerprint": "4a870f13cd89634e3d693c236dac92eaac33f6ce6fdebde05a045b98d530567f",
+        "reason": "Üye listesi yeni isteğe bağlı hak alanlarıyla eski istemci ve oturum sözleşmesini korur. Kişi birleştirme ekranı için değişen dört test beklentisi 16 Aralık 2026’ya kadar ayrı parmak izleriyle kaydedildi. Kişi kimliği, kanonik profil, ilk sayfanın yeniden okunması ve yeni imleç tarayıcıda doğrulandı."
       }
     },
     {
@@ -590,8 +590,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "4a21591f0c03b4911885035ad1cfe31240821689fe4e068e49add755afcd08eb",
-        "reason": "Kişi ve ekip yazımları, disiplin kapsamı ve etkin personel izni incelendi"
+        "fingerprint": "480ec7eb4955354865582397d2633c3833c392f181d3ff98f2403cf852d37762",
+        "reason": "Ortak kişi kabul testi kapsam ve rol sınırlarını korur. Hak ayrıntısı mevcut alan okuma yetkisinden sonra eklenir."
       }
     },
     {
@@ -728,8 +728,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "d060b674b485540f2e641432075a6d64d3b21d2f23acc61c9259261248a4eaf9",
-        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
+        "fingerprint": "ab2aec119eb69a69bb3eec3058cc402a96cd7d48909772dd8617ae6ef7830fbd",
+        "reason": "Ortak üye testi seans görünürlüğü ve sıradaki dersin yetkili merkezde kalması beklentilerini korur."
       }
     },
     {
@@ -856,7 +856,8 @@
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
         "apps/backend/supabase/migrations/20261201090556_route_people_reads.sql",
         "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261202181730_member_list_rights_display.sql"
       ],
       "operations": [
         "account_access_send_v1",
@@ -875,8 +876,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "edffca1d8cb52149faf3ebb6c1f53d2c905616c6f994fe60d287efeb3fa7ff66",
-        "reason": "Davet, hesap bağı, kişi yazımı ve görünür kişi okuma kapsamı incelendi"
+        "fingerprint": "c79025ce4bfc5258482c4ef55df24aa61d4e9451e67dbef8dc7992e1d1026615",
+        "reason": "Görünür sayfada opt-in, cursor ve yetki sınırı, düzeltme sonrası toplam ve kayıtlı süre sonu incelendi. Devam eden dondurma bitiş etiketi üretmez."
       }
     },
     {
@@ -1027,8 +1028,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "ae4557461cff9c38ad2a191f555e504d42c6768034f4e6f3aa100ffba32f2c5e",
-        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
+        "fingerprint": "5bdec299bf0e72d5896a522b29b7e9dc3001590ef211b1f7040ee25ca33e5049",
+        "reason": "Üye özetinde toplam kredi yerel tahsis ve düzeltme hareketlerinden okunur. Satış ve hak yazma kuralları korunur."
       }
     },
     {
@@ -1168,8 +1169,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "6c1e4f2f8ee8a9a7fc27fad5fe2beca0fb665777bf38759ffe4640bd4e8d026d",
-        "reason": "Yetkili satış özeti kesin rezervasyonla paylaşılıyor ve bekleme okumasında hak veya yer ayrılmıyor."
+        "fingerprint": "c3141f11797dec59195c26156c2ee224808524eac33531b084f4bf436ebda4bc",
+        "reason": "Ortak etkinlik testi güncellendi. Ders rezervasyonunda son hak ve ayrı Paketli Pratik senaryosu korundu."
       }
     },
     {
@@ -1256,8 +1257,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "ef719221805c83ab0c81b332599f1f019a44f3eb0791e98112bf56bc16b987d3",
-        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
+        "fingerprint": "1a7b2aaee41ec6a8b2041303af987650bffe7d989843de4acf4356d8e2c3cfb1",
+        "reason": "Paket adı bağının canlı uygunluk ve yoklama gözleminden ayrılığı incelendi."
       }
     },
     {
@@ -1669,8 +1670,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "a459ba96923285c3493840f61701dc0531bdd9d0a0e7f93858d04b2fd68c5570",
-        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
+        "fingerprint": "979ce0290256e81241a6ab4efac399b90482193dda5748d94f5554e69f23f96f",
+        "reason": "Mevcut etkinlik belge kapısı ayrı kalır. Ortak test yetkisiz öz okumadan yönetim etiketi çıkmadığını denetler."
       }
     },
     {
@@ -2038,6 +2039,7 @@
         "apps/backend/supabase/migrations/20261116210335_event_directory_finance.sql",
         "apps/backend/supabase/migrations/20261124013200_exact_management_readbacks.sql",
         "apps/backend/supabase/migrations/20261124152000_scoped_consumer_followup.sql",
+        "apps/backend/supabase/migrations/20261202165315_event_registration_package_name.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql",
         "apps/backend/supabase/migrations/20261129114434_event_payment_withdrawal.sql",
@@ -2072,8 +2074,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "9f083e3bd6766f18f06995dab19f19d23c3bf11f76cd63d3083b1078deeae053",
-        "reason": "Etkinlik ve merkez yabancı anahtarlarının kayıt kişisini içeren benzersiz indeksten bulunması incelendi. Sentetik paketin geçerliliği etkinlik ve test tarihini kapsar. Q-E03 testindeki kilit sırası ve hak iadesi beklentileri korunur."
+        "fingerprint": "dd7aa1277323e7ffd06710e49f6369de6af93950a3900de32860f52af3db8e5a",
+        "reason": "Kesin etkinlik kaydındaki seçili kaynak, eski kayıt tahsisi, etiketi okuma yetkisi ve hak tüketmeme koşulu incelendi."
       }
     },
     {

@@ -25,6 +25,7 @@ const tabsListVariants = cva(
       variant: {
         default: "bg-muted",
         line: "gap-1 bg-transparent",
+        segmented: "gap-0.5 rounded-md bg-muted group-data-horizontal/tabs:h-9",
         sidebar: "gap-0.5 bg-transparent p-0 rounded-none items-stretch justify-start",
       },
     },
@@ -59,6 +60,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabPri
         "data-selected:bg-background data-selected:text-foreground dark:data-selected:border-input dark:data-selected:bg-input/30 dark:data-selected:text-foreground",
         "after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-selected:after:opacity-100",
         "group-data-[variant=sidebar]/tabs-list:h-8 group-data-[variant=sidebar]/tabs-list:flex-none group-data-[variant=sidebar]/tabs-list:justify-start group-data-[variant=sidebar]/tabs-list:gap-2 group-data-[variant=sidebar]/tabs-list:rounded-md group-data-[variant=sidebar]/tabs-list:px-2.5 group-data-[variant=sidebar]/tabs-list:py-0 group-data-[variant=sidebar]/tabs-list:data-selected:bg-accent group-data-[variant=sidebar]/tabs-list:data-selected:text-foreground",
+        "group-data-[variant=segmented]/tabs-list:h-[1.875rem] group-data-[variant=segmented]/tabs-list:flex-none group-data-[variant=segmented]/tabs-list:gap-2 group-data-[variant=segmented]/tabs-list:rounded-sm group-data-[variant=segmented]/tabs-list:border-0! group-data-[variant=segmented]/tabs-list:px-3 group-data-[variant=segmented]/tabs-list:py-0 group-data-[variant=segmented]/tabs-list:data-selected:bg-background! group-data-[variant=segmented]/tabs-list:data-selected:shadow-xs",
         className,
       )}
       {...props}

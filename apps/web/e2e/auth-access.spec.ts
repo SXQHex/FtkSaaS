@@ -521,7 +521,9 @@ test("inviting from Members refreshes the warm access directory in the same SPA"
   await expect(sheet.getByRole("button", { name: "Güncel durumu oku", exact: true })).toBeEnabled();
   state.invitationLabel = "Updated Fixture Invite";
   await activate(sheet.getByRole("button", { name: "Kapat", exact: true }).first());
-  await activate(page.getByRole("button", { name: "Davetler ve hesaplar", exact: true }));
+  const accessLink = page.getByRole("link", { name: "Davetler ve hesaplar", exact: true });
+  await expect(accessLink).toHaveAttribute("href", /\/access$/);
+  await activate(accessLink);
   const invites = page.getByRole("grid", { name: "Davetler", exact: true });
   await expect(invites.getByText("Updated Fixture Invite", { exact: true })).toBeVisible();
   await expect(invites.getByText("Fixture Invite", { exact: true })).toHaveCount(0);

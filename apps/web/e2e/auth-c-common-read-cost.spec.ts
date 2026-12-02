@@ -1,6 +1,6 @@
 import { activate } from "./device-input.js";
 import type { Page, Request, Response, Route } from "@playwright/test";
-import type { CalendarItem, SuccessPeopleList } from "@ftksaas/api-contracts";
+import type { CalendarItem, EntitlementView, SuccessPeopleList } from "@ftksaas/api-contracts";
 import contract from "@ftksaas/api-contracts/schema" with { type: "json" };
 import { clickWorkspaceLink } from "./auth-fixture.js";
 import { mockSessionDetail } from "./session-detail-fixture.js";
@@ -137,6 +137,42 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
       next_lesson: { status: "available" as const, lesson: null },
     },
   }));
+
+  const memberSummaryReads: string[] = [];
+  await page.route("**/functions/v1/backend-v1/entitlements_get_v1", (route) => {
+    const request = route.request().postDataJSON();
+    if (request.person_id !== uid(0) && request.person_id !== uid(20)) return route.fallback();
+    expect(request).toMatchObject({
+      org_id: I.org,
+      center_id: I.center,
+      include_timed_rights: true,
+    });
+    expect(request).not.toHaveProperty("session_id");
+    const person_id: string = request.person_id;
+    memberSummaryReads.push(person_id);
+    const right: Omit<EntitlementView, "sale_id" | "kind" | "available"> = {
+      person_id,
+      start_date: "2026-11-01",
+      end_date: "2026-12-01",
+      timezone: "Europe/Istanbul",
+      state: "active",
+      sale_state: "active",
+      reserved: 0,
+      consumed: 0,
+      deficit: 0,
+      quotas: [],
+      deficit_scopes: [],
+    };
+    return send(route, [
+      {
+        ...right,
+        sale_id: person_id === uid(0) ? uid(21) : uid(23),
+        kind: "credits",
+        available: 4,
+      },
+      { ...right, sale_id: person_id === uid(0) ? uid(22) : uid(24), kind: "timed", available: 1 },
+    ] satisfies EntitlementView[]);
+  });
 
   await page.route("**/functions/v1/backend-v1/people_list_v1", async (route) => {
     const request: unknown = route.request().postDataJSON();
@@ -288,10 +324,26 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
 
   await clickWorkspaceLink(page, "Üyeler");
   const membersGrid = page.getByRole("grid", { name: "Üyeler", exact: true });
+  const summary = page.getByRole("complementary", { name: "Üye özeti", exact: true });
+  const showSummary = (page.viewportSize()?.width ?? 0) >= 1181;
   await expect(membersGrid.getByText("Sentetik üye 01", { exact: true })).toBeVisible();
+  if (showSummary) {
+    await expect(
+      summary.getByRole("heading", { name: "Sentetik üye 01", exact: true }),
+    ).toBeVisible();
+    await expect.poll(() => memberSummaryReads).toEqual([uid(0)]);
+  }
   await measure.finish("members");
   await activate(page.getByRole("button", { name: "Sonraki", exact: true }));
   await expect(membersGrid.getByText("Sentetik üye 21", { exact: true })).toBeVisible();
+  if (showSummary) {
+    await expect(
+      summary.getByRole("heading", { name: "Sentetik üye 21", exact: true }),
+    ).toBeVisible();
+    await expect.poll(() => memberSummaryReads).toEqual([uid(0), uid(20)]);
+  } else {
+    await expect(summary).toBeHidden();
+  }
   await measure.finish("members-cursor");
 
   await clickWorkspaceLink(page, "Ders programı");
@@ -333,6 +385,7 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
   await measure.finish("class-write-and-readback");
 
   expect(studio.effects).toEqual(["class_save_v1"]);
+  expect(memberSummaryReads).toEqual(showSummary ? [uid(0), uid(20)] : []);
   expect(studio.writes).toHaveLength(1);
   expect(studio.writes[0]?.payload).toMatchObject({ class_id: I.lesson, expected_version: 4 });
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(lifetime);

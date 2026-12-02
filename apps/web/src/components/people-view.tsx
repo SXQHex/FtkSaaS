@@ -1,0 +1,447 @@
+import { useId, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { SearchIcon, LinkIcon, MergeIcon, UploadIcon, UserPlusIcon } from "lucide-react";
+import { Button, LinkButton } from "@ftksaas/ui/components/button";
+import { Card, CardHeader, CardContent, CardFooter } from "@ftksaas/ui/components/card";
+import { InputGroup, InputGroupInput, InputGroupAddon } from "@ftksaas/ui/components/input-group";
+import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
+import {
+  Table,
+  TableHeader,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+} from "@ftksaas/ui/components/table";
+import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
+import { Badge } from "@ftksaas/ui/components/badge";
+import { Progress } from "@ftksaas/ui/components/progress";
+import { Pagination, PaginationContent, PaginationItem } from "@ftksaas/ui/components/pagination";
+import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
+import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { cn } from "@ftksaas/ui/lib/utils";
+
+export interface PeopleRow {
+  id: string;
+  name: string;
+  email: string | null;
+  state: "active" | "inactive" | "none" | "unknown";
+  entitlement: {
+    label: string;
+    available?: string;
+    total?: string;
+    low?: boolean;
+    timedLabel?: string;
+    timedExpired?: boolean;
+  } | null;
+  nextSession: string | null;
+  nextLabel?: string;
+  debt: string | null;
+  debtLabel?: string;
+  debtOutstanding?: boolean;
+}
+export type PeopleFilter = "all" | "active" | "inactive";
+
+function PeopleRightsCell({ row }: { row: PeopleRow }) {
+  const { t } = useTranslation();
+  const entitlement = row.entitlement;
+  if (!entitlement) {
+    return <span className="text-muted-foreground">{t(($) => $.people.unknown)}</span>;
+  }
+
+  const { available, total, label, low, timedLabel, timedExpired } = entitlement;
+  if (available === undefined || total === undefined) {
+    return (
+      <span className={cn(timedExpired && "text-muted-foreground")}>{timedLabel ?? label}</span>
+    );
+  }
+
+  const limit = BigInt(total);
+  const percentage = Number((BigInt(available) * 100n + limit / 2n) / limit);
+  const format = new Intl.NumberFormat("tr-TR");
+  const ratio = `${format.format(BigInt(available))} / ${format.format(limit)}`;
+  return (
+    <>
+      <div className="flex items-center gap-2 leading-[1.5] tabular-nums">
+        <Progress
+          className="w-14 shrink-0 [&_[data-slot=progress-track]]:h-1 [&_[data-slot=progress-indicator]]:rounded-full"
+          aria-label={t(($) => $.people.entitlementFor, { name: row.name })}
+          valueLabel={ratio}
+          value={percentage}
+        />
+        <span className="wrap-normal">{ratio}</span>
+        {low && (
+          <Badge className="ms-1 shrink-0" variant="outline">
+            {t(($) => $.people.low)}
+          </Badge>
+        )}
+      </div>
+      {timedLabel && <span className="text-muted-foreground">{timedLabel}</span>}
+    </>
+  );
+}
+
+// Page composition only. Membership, balances and invitation outcomes are supplied
+// by their scoped readers; this view never derives them from fixture/demo rules.
+export function PeopleView({
+  rows,
+  state,
+  search,
+  filter,
+  showMemberSummary,
+  selectedId,
+  packageLabel,
+  activeSummary,
+  hasPrevious,
+  hasNext,
+  onSearch,
+  onFilter,
+  onSelect,
+  onPrevious,
+  onNext,
+  onRetry,
+  actions,
+  onInvite,
+  mergeCount,
+  onProfile,
+  profileHref,
+  onAllocate,
+  filterUnavailable = false,
+  interactionLocked = false,
+  noticeContent,
+}: {
+  rows: PeopleRow[];
+  state: "loading" | "ready" | "error";
+  search: string;
+  filter: PeopleFilter;
+  showMemberSummary: boolean;
+  selectedId?: string;
+  activeSummary?: string;
+  packageLabel?: string;
+  hasPrevious: boolean;
+  hasNext: boolean;
+  onSearch: (value: string) => void;
+  onFilter?: (value: PeopleFilter) => void;
+  onSelect: (id: string) => void;
+  onPrevious: () => void;
+  onNext: () => void;
+  onRetry: () => void;
+  actions: { invitations: string; merge: string; import: () => void };
+  onInvite?: () => void;
+  mergeCount?: number;
+  onProfile: (id: string) => void;
+  profileHref: (id: string) => string;
+  onAllocate?: (id: string) => void;
+  filterUnavailable?: boolean;
+  interactionLocked?: boolean;
+  noticeContent?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const mergeCountId = useId();
+  const mergeCountLabel = mergeCount?.toLocaleString("tr-TR");
+  const selected = rows.find((row) => row.id === selectedId);
+  const unknown = t(($) => $.people.unknown);
+  const status = (row: PeopleRow) => t(($) => $.people.states[row.state]);
+  const initial = (row: PeopleRow) =>
+    row.name
+      .split(/\s+/u)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("");
+  const details = selected && (
+    <>
+      <div className="flex items-center gap-3">
+        <Avatar className="size-16">
+          <AvatarFallback className="text-xl" aria-hidden="true">
+            {initial(selected)}
+          </AvatarFallback>
+        </Avatar>
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold break-words">{selected.name}</h2>
+          <Badge variant={selected.state === "active" ? "outline" : "secondary"} className="mt-1">
+            {status(selected)}
+          </Badge>
+        </div>
+      </div>
+      <dl className="mt-4 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm leading-[1.5] [&_dt]:text-muted-foreground [&_dd]:min-w-0 [&_dd]:break-words">
+        <dt>{t(($) => $.people.entitlement)}</dt>
+        <dd>{packageLabel ?? selected.entitlement?.label ?? unknown}</dd>
+        <dt>{t(($) => $.people.nextShort)}</dt>
+        <dd className="tabular-nums" title={selected.nextSession ?? undefined}>
+          {selected.nextLabel ?? selected.nextSession ?? unknown}
+        </dd>
+        <dt>{t(($) => $.people.debt)}</dt>
+        <dd
+          data-outstanding={selected.debtOutstanding || undefined}
+          className="tabular-nums data-[outstanding=true]:font-medium data-[outstanding=true]:text-[color:color-mix(in_oklab,var(--destructive),var(--foreground)_10%)]"
+        >
+          {selected.debtLabel ?? selected.debt ?? unknown}
+        </dd>
+        <dt>{t(($) => $.people.email)}</dt>
+        <dd>{selected.email ?? t(($) => $.people.contactHidden)}</dd>
+      </dl>
+    </>
+  );
+  const detailActions = selected && (
+    <>
+      <Button
+        variant="outline-subtle"
+        size="sm"
+        isDisabled={!onAllocate}
+        onPress={() => onAllocate?.(selected.id)}
+      >
+        {t(($) => $.people.allocate)}
+      </Button>
+      <LinkButton size="sm" href={profileHref(selected.id)}>
+        {t(($) => $.people.profile)}
+      </LinkButton>
+    </>
+  );
+  return (
+    <div
+      className="flex w-full min-w-0 max-w-[76rem] flex-col gap-4 pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 text-sm leading-[1.5] min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]"
+      inert={interactionLocked}
+    >
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl leading-tight font-semibold text-balance tracking-[-0.02em]">
+            {t(($) => $.people.title)}
+          </h1>
+          <p className="mt-1 text-sm leading-[1.5] text-muted-foreground">
+            {t(($) => $.people.description)}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <LinkButton variant="outline-subtle" href={actions.invitations}>
+            <LinkIcon />
+            {t(($) => $.people.invitations)}
+          </LinkButton>
+          {mergeCountLabel !== undefined && (
+            <span id={mergeCountId} hidden>
+              {t(($) => $.people.mergePendingCount, { total: mergeCountLabel })}
+            </span>
+          )}
+          <LinkButton
+            variant="outline-subtle"
+            href={actions.merge}
+            aria-describedby={mergeCountLabel === undefined ? undefined : mergeCountId}
+          >
+            <MergeIcon />
+            {t(($) => $.people.merge)}
+            {mergeCountLabel !== undefined && (
+              <Badge variant="counter" aria-hidden="true">
+                {mergeCountLabel}
+              </Badge>
+            )}
+          </LinkButton>
+          <Button variant="outline-subtle" onPress={actions.import}>
+            <UploadIcon />
+            {t(($) => $.people.import)}
+          </Button>
+          <Button isDisabled={!onInvite} onPress={onInvite}>
+            <UserPlusIcon />
+            {t(($) => $.people.invite)}
+          </Button>
+        </div>
+      </div>
+      {noticeContent}
+      {filterUnavailable && (
+        <p className="text-xs text-muted-foreground">{t(($) => $.people.filterUnavailable)}</p>
+      )}
+      {state === "error" && (
+        <Alert variant="destructive">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            {t(($) => $.people.readError)}
+            <Button variant="outline" size="sm" onPress={onRetry}>
+              {t(($) => $.people.retry)}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+      <div className="grid min-w-0 items-start gap-4 min-[1181px]:grid-cols-[minmax(0,1fr)_22rem]">
+        <Card className="min-w-0 gap-0 pt-3">
+          <CardHeader className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3">
+            <InputGroup variant="outline-subtle" className="w-full min-[901px]:max-w-56">
+              <InputGroupAddon className="ps-2.5">
+                <SearchIcon />
+              </InputGroupAddon>
+              <InputGroupInput
+                aria-label={t(($) => $.people.search)}
+                placeholder={t(($) => $.people.search)}
+                value={search}
+                onChange={(event) => onSearch(event.target.value)}
+                autoComplete="off"
+              />
+            </InputGroup>
+            <ToggleGroup
+              variant="segmented"
+              size="segmented"
+              spacing={0.5}
+              selectionMode="single"
+              disallowEmptySelection
+              selectedKeys={new Set([filter])}
+              onSelectionChange={(keys) => onFilter?.(String([...keys][0]) as PeopleFilter)}
+              aria-label={t(($) => $.people.status)}
+            >
+              <ToggleGroupItem id="all">{t(($) => $.people.all)}</ToggleGroupItem>
+              <ToggleGroupItem id="active" isDisabled={filterUnavailable}>
+                {t(($) => $.people.states.active)}
+              </ToggleGroupItem>
+              <ToggleGroupItem id="inactive" isDisabled={filterUnavailable}>
+                {t(($) => $.people.states.inactive)}
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </CardHeader>
+          <CardContent className="min-w-0 pb-1 max-[900px]:pe-0">
+            <Table
+              aria-label={t(($) => $.people.title)}
+              aria-busy={state === "loading"}
+              className="min-w-[34rem] table-fixed"
+              scrollRegionLabel={t(($) => $.people.title)}
+              selectionMode={showMemberSummary ? "single" : "none"}
+              selectionBehavior="replace"
+              selectedKeys={showMemberSummary && selectedId ? [selectedId] : []}
+              onRowAction={showMemberSummary ? undefined : (id) => onProfile(String(id))}
+              onSelectionChange={(keys) => {
+                if (keys === "all") return;
+                const id = [...keys][0];
+                if (id !== undefined) onSelect(String(id));
+              }}
+            >
+              <TableHeader className="[&_[data-slot=table-head]]:leading-[1.5]">
+                <TableHead isRowHeader className="w-[32%] min-[1181px]:w-[34.08%]">
+                  {t(($) => $.people.member)}
+                </TableHead>
+                <TableHead className="w-[10.75%] min-[1181px]:w-[10.28%]">
+                  {t(($) => $.people.status)}
+                </TableHead>
+                <TableHead className="w-[32.35%] min-[1181px]:w-[31.83%]">
+                  {t(($) => $.people.entitlement)}
+                </TableHead>
+                <TableHead className="w-[16.18%] min-[1181px]:w-[15.49%]">
+                  {t(($) => $.people.nextSession)}
+                </TableHead>
+                <TableHead className="last:pr-3 last:text-left">
+                  {t(($) => $.people.debt)}
+                </TableHead>
+              </TableHeader>
+              <TableBody
+                items={state === "ready" ? rows : []}
+                renderEmptyState={() => (
+                  <Empty className="p-5">
+                    <EmptyDescription>
+                      {t(($) =>
+                        state === "loading"
+                          ? $.people.loading
+                          : state === "error"
+                            ? $.people.readError
+                            : $.people.empty,
+                      )}
+                    </EmptyDescription>
+                  </Empty>
+                )}
+              >
+                {(row) => (
+                  <TableRow
+                    id={row.id}
+                    textValue={row.name}
+                    className={cn(
+                      "cursor-pointer data-selected:bg-accent",
+                      !showMemberSummary && row.id === selectedId && "bg-accent",
+                    )}
+                  >
+                    <TableCell>
+                      <div className="flex items-center gap-2.5">
+                        <Avatar size="sm">
+                          <AvatarFallback className="text-[0.625rem]!" aria-hidden="true">
+                            {initial(row)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="grid min-w-0 leading-[1.3]">
+                          <span>{row.name}</span>
+                          {row.email && (
+                            <span className="truncate text-xs leading-[1.3] text-muted-foreground">
+                              {row.email}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={row.state === "active" ? "outline" : "secondary"}>
+                        {status(row)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="wrap-anywhere whitespace-normal">
+                      <PeopleRightsCell row={row} />
+                    </TableCell>
+                    <TableCell className="wrap-anywhere whitespace-normal tabular-nums">
+                      <span title={row.nextSession ?? undefined}>
+                        {row.nextLabel ?? row.nextSession ?? unknown}
+                      </span>
+                    </TableCell>
+                    <TableCell
+                      data-outstanding={row.debtOutstanding || undefined}
+                      className="wrap-anywhere whitespace-normal tabular-nums last:pr-3 last:text-left data-[outstanding=true]:font-medium data-[outstanding=true]:text-[color:color-mix(in_oklab,var(--destructive),var(--foreground)_10%)]"
+                    >
+                      {row.debtLabel ?? row.debt ?? unknown}
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+          <CardFooter className="flex flex-wrap justify-between gap-x-3 gap-y-2 border-t py-2.5 pt-2.5! max-[900px]:pb-[0.6875rem]">
+            <p className="text-[0.8125rem] text-muted-foreground tabular-nums" role="status">
+              {t(($) => $.people.shown, { count: state === "ready" ? rows.length : 0 })}
+              {activeSummary && `, ${activeSummary}`}
+            </p>
+            <Pagination aria-label={t(($) => $.people.pagination)} className="m-0 w-auto">
+              <PaginationContent className="gap-2">
+                <PaginationItem>
+                  <Button
+                    variant="outline-subtle"
+                    size="sm"
+                    isDisabled={!hasPrevious || state === "loading"}
+                    onPress={onPrevious}
+                  >
+                    {t(($) => $.people.previous)}
+                  </Button>
+                </PaginationItem>
+                <PaginationItem>
+                  <Button
+                    variant="outline-subtle"
+                    size="sm"
+                    isDisabled={!hasNext || state === "loading"}
+                    onPress={onNext}
+                  >
+                    {t(($) => $.people.next)}
+                  </Button>
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          </CardFooter>
+        </Card>
+        <aside
+          aria-label={t(($) => $.people.summary)}
+          className="sticky top-18 hidden min-w-0 min-[1181px]:block"
+        >
+          <Card className="gap-0 pt-0">
+            <CardContent className="pt-3.5 pb-4">
+              {details ?? (
+                <p className="py-5 text-center text-muted-foreground">
+                  {t(($) => $.people.selectPerson)}
+                </p>
+              )}
+            </CardContent>
+            {selected && (
+              <CardFooter className="flex flex-wrap justify-between gap-2 border-t py-2.5 pt-2.5!">
+                {detailActions}
+              </CardFooter>
+            )}
+          </Card>
+        </aside>
+      </div>
+    </div>
+  );
+}

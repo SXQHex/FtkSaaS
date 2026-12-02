@@ -31,6 +31,22 @@ test('Center invitation/link discovery is closed, scoped and independently typed
  }
 });
 
+test('Member list rights display is opt in and hides new values on restricted summaries',()=>{
+ const base={client_api_version:1,request_id:key(),org_id:key(),center_id:key(),page:{}},flag={include_member_rights_display:true};
+ assert(validators.request_people_list_v1({...base,...flag,include_member_summary:true}));
+ assert.equal(validators.request_people_list_v1({...base,...flag}),false);
+ assert.equal(validators.request_people_list_v1({...base,...flag,include_member_summary:false}),false);
+ const now=new Date().toISOString();
+ const response=rights=>({ok:true,trace_id:key(),data:{items:[{id:key(),display_name:'Synthetic',relationships:[],member_summary:{
+  as_of:now,rights,debt:{status:'restricted'},next_lesson:{status:'restricted'}
+ }}],next_cursor:null,as_of:now}});
+ const displayed={status:'available',total_credits:'9007199254740993',available_credits:'5',timed_package:{status:'active',ends_on:'2026-11-30'}};
+ assert(validators.success_people_list_v1(response(displayed)));
+ assert.equal(validators.success_people_list_v1(response({...displayed,total_credits:8})),false);
+ assert.equal(validators.success_people_list_v1(response({...displayed,timed_package:{status:'active',ends_on:now}})),false);
+ assert.equal(validators.success_people_list_v1(response({status:'restricted',total_credits:'8'})),false);
+});
+
 test('Access discovery delivery/name metadata is closed and keeps hidden facts unknown',()=>{
  const now=new Date().toISOString(),id=key(),operation='account_access_revoke_v1';
  const detail={kind:'invitation',display_name:null,created_at:now,expires_at:now,can_resend:false,delivery:{visibility:'restricted'}};

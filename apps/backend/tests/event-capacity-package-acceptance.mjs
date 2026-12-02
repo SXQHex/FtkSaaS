@@ -68,7 +68,8 @@ for(const planName of ['pro','business']){
    await api('center_discipline_set_v1',{discipline_id:discipline,state:'active'});
    for(const name of ['student_cancel_group','student_cancel_private'])await api('policy_publish_v1',{center_id:null,key:name,value:{kind:'cancellation',terms:{cutoff_minutes:0,before_cutoff:'release',after_cutoff:'release',no_show:'release'}},effective_at:new Date(Date.now()-1000).toISOString(),mandatory:false});
    await api('policy_publish_v1',{center_id:null,key:'reservation_window',value:{kind:'window',opens_minutes_before:10080,closes_minutes_before:0,manager_exception:false},effective_at:new Date(Date.now()-1000).toISOString(),mandatory:false});
-   const product=(await api('product_publish_v1',{terms:{name:'Synthetic lesson and event credit',kind:'credits',booking_mode:'flexible',credits:1,price_minor:'100',currency:'TRY',freeze:{enabled:true,extends_validity:true,max_days:10},refund:{method:'none'},scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson','event']}]}})).primary_id;
+   const creditTerms={name:'Synthetic lesson and event credit',kind:'credits',booking_mode:'flexible',credits:1,price_minor:'100',currency:'TRY',freeze:{enabled:true,extends_validity:true,max_days:10},refund:{method:'none'},scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson','event']}]};
+   const product=(await api('product_publish_v1',{terms:creditTerms})).primary_id;
    const sell=async(person_id=p)=>{const v=await api('sale_preview_v1',{person_id,product_version_id:product,start_date:date(0),end_date:date(10)});assert.deepEqual(v.blockers,[]);return(await api('sale_apply_v1',{preview:token(v)})).primary_id;};
    const sale=await sell(),at=Date.parse(date(2)+'T10:00:00Z');
    const strict=await event({terms:{...f.terms,full_payment_required:true,package_usage:'eligibility_only',allowed_product_version_ids:[product]}});
@@ -91,6 +92,11 @@ for(const planName of ['pro','business']){
    await fail('event_payment_prepare_v1',{event_id:e,person_id:p},'VALIDATION_FAILED');
    const row=async()=>(await read(e)).registrations.find(r=>r.id===reg.primary_id);
    assert.equal((await row()).package_eligible,true);
+   const labelledRow=async(event_id=e, registrationId=reg.primary_id)=>(await api('event_get_v1',{
+    event_id,include_management_labels:true
+   })).registrations.find(item=>item.id===registrationId);
+   assert.equal((await labelledRow()).package_name,creditTerms.name);
+   assert.equal((await row()).package_name,undefined);
    const frozen=await api('freeze_preview_v1',{sale_id:sale,dates:{start_date:date(1),end_date:date(4)},reason:'Synthetic freeze'});assert.deepEqual(frozen.blockers,[]);const appliedFreeze=await api('freeze_apply_v1',{preview:token(frozen)});
    // Isolated fixture clock: the scheduled freeze and event have now started.
    await db.query("update core.freezes set starts_at=clock_timestamp()-interval '2 minutes',state='active' where org_id=$1 and id=$2",[org,appliedFreeze.primary_id]);
@@ -102,6 +108,7 @@ for(const planName of ['pro','business']){
    assert.equal((await row()).attendance_result,'attended');assert.equal((await row()).package_eligible_at_attendance,false);
    const ended=await api('sale_terminate_preview_v1',{sale_id:sale,reason:'Synthetic termination'});await api('sale_terminate_apply_v1',{preview:token(ended)});
    await sell();assert.equal((await row()).package_eligible,true);assert.equal((await row()).package_eligible_at_attendance,false);
+   assert.equal((await labelledRow()).package_name,creditTerms.name);
    const beforeClose=await accounts();await api('event_attendance_close_v1',{event_id:e,expected_version:(await read(e)).version});
    assert.deepEqual(await accounts(),beforeClose);
    await api('event_attendance_correct_v1',{registration_id:reg.primary_id,expected_version:(await row()).version,result:'attended',reason:'Explicit new eligibility review'});
@@ -120,6 +127,31 @@ for(const planName of ['pro','business']){
    assert.equal((await api('event_register_v1',{event_id:alsoFree,person_id:p})).outcome,'registered');
    const noPackage=await student();
    await fail('event_register_v1',{event_id:alsoFree,person_id:noPackage,sale_id:sale},'ENTITLEMENT_UNAVAILABLE');
+   const secondTerms={...creditTerms,name:'Synthetic alternate package'};
+   const secondProduct=(await api('product_publish_v1',{terms:secondTerms})).primary_id;
+   const sellSecond=async person_id=>{
+    const preview=await api('sale_preview_v1',{person_id,product_version_id:secondProduct,start_date:date(0),end_date:date(10)});
+    assert.deepEqual(preview.blockers,[]);
+    return (await api('sale_apply_v1',{preview:token(preview)})).primary_id;
+   };
+   const chooser=await student();
+   await sell(chooser);
+   const chosenSale=await sellSecond(chooser);
+   const nextTerms={...f.terms,package_usage:'eligibility_only',allowed_product_version_ids:[product,secondProduct]};
+   const practiceFor=hours=>{
+    const starts=Date.now()+3*86400000+hours*3600000;
+    return event({terms:nextTerms,interval:{starts_at:new Date(starts).toISOString(),ends_at:new Date(starts+3600000).toISOString()}});
+   };
+   const chosenEvent=await practiceFor(0);
+   const chosen=await api('event_register_v1',{event_id:chosenEvent,person_id:chooser,sale_id:chosenSale});
+   assert.equal((await labelledRow(chosenEvent,chosen.primary_id)).package_name,secondTerms.name);
+   const autoEvent=await practiceFor(2);
+   const ambiguous=await api('event_register_v1',{event_id:autoEvent,person_id:chooser});
+   assert.equal((await labelledRow(autoEvent,ambiguous.primary_id)).package_name,undefined);
+   const single=await student();
+   await sellSecond(single);
+   const automatic=await api('event_register_v1',{event_id:autoEvent,person_id:single});
+   assert.equal((await labelledRow(autoEvent,automatic.primary_id)).package_name,secondTerms.name);
    await db.query("update core.saas_plan_versions set name='starter' where id=$1",[f.plan]);
    await fail('event_save_v1',f.input(),'PLAN_FEATURE_UNAVAILABLE');
   }finally{await db.end();}
@@ -197,6 +229,9 @@ test('W1-BE-38 member discovers and accepts documents before a manager registers
  assert((await self('document_requirements_get_v1',{context})).find(x=>x.version_id===version).accepted);
  const registration=await api('event_register_v1',{...request,preview:token(preview)});
  assert.equal(registration.outcome,'registered');
+ const memberView=await self('event_get_v1',{event_id:eventId,include_management_labels:true});
+ const ownRow=memberView.registrations.find(item=>item.id===registration.primary_id);
+ assert.equal(ownRow.package_name,undefined);
  assert(!(await read(member)).some(x=>x.context.event_registration_preview_id===preview.id));
  await denyRead(context);
  await denyRead({gate:'event_registration',subject:{type:'event_registrations',id:registration.primary_id},product_version_id:product});

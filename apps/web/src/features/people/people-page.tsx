@@ -1,6 +1,6 @@
 import { invalidateAccessDirectories } from "../access/access-query";
 import { peopleKeys } from "./people-query";
-import { invalidateAndReadFirstPage } from "../../lib/cache-invalidation";
+import { cacheVerifiedReadback, invalidateAndReadFirstPage } from "../../lib/cache-invalidation";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,13 +11,26 @@ import { useAccountAppearance } from "../account/use-account-appearance";
 import { getSupabaseClient } from "../../lib/supabase";
 import { BackendError } from "../../lib/backend";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import { PeopleView, type PeopleFilter } from "./people-view";
+import { PeopleView, type PeopleFilter } from "@/components/people-view";
+import { usePeopleSummaryLayout } from "./use-people-summary-layout";
 import { PersonEntry } from "./person-entry";
 import { readPeoplePage, type PeopleScope } from "./people";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
+import { workspaceRoles } from "../workspace/workspace";
+import {
+  profileRightsKey,
+  readProfileRights,
+  readProfileCatalog,
+  readProfileDisciplines,
+} from "../member-profile/profile-read";
+import { SaleEditor } from "../member-profile/sale-editor";
+import { invalidateFinanceViews } from "../finance/finance-query";
+import { invalidateProductSalesViews } from "../products/products-query";
+import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
+import { settingsSubscriptionQuery } from "../settings/settings-subscription";
 import type { AccountView, PersonView } from "@ftksaas/api-contracts";
 
-import { peopleRow } from "./people-summary";
+import { peopleRow, selectedPackageLabel } from "./people-summary";
 import { readMergeDirectory } from "./merge-directory";
 
 export function PeopleRoutePage() {
@@ -141,12 +154,14 @@ function PeopleContent({
   const inviteRequested =
     action === "invite" && scope.orgId === orgId && scope.centerId === centerId;
   const { t } = useTranslation();
+  const showMemberSummary = usePeopleSummaryLayout();
   const [filter, setFilter] = useState<PeopleFilter>("all");
   const [search, setSearch] = useState("");
   const [queryText, setQueryText] = useState("");
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const [index, setIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string>();
+  const [allocation, setAllocation] = useState<{ id: string; name: string; timezone: string }>();
   const [locked, setLocked] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [entryStarted, setEntryStarted] = useState(false);
@@ -169,7 +184,7 @@ function PeopleContent({
       scope.orgId,
       scope.centerId,
       queryText,
-      "with-member-summary",
+      "with-member-rights-display",
       filter,
       cursors[index],
     ],
@@ -179,7 +194,7 @@ function PeopleContent({
         queryText,
         cursors[index],
         filter === "all" ? undefined : filter,
-        true,
+        "rights-display",
         context.signal,
         context,
       ),
@@ -190,6 +205,69 @@ function PeopleContent({
     !workspace.isError && workspace.data?.selected?.id === scope.orgId
       ? workspace.data.centers.find((row) => row.id === scope.centerId && row.accessible)
       : undefined;
+  const canReadCapacity = Boolean(
+    center && workspaceRoles(workspace.data, scope.centerId).includes("owner"),
+  );
+  const subscription = useQuery({
+    ...settingsSubscriptionQuery(scope),
+    enabled: canReadCapacity,
+  });
+  const subscriptionData =
+    canReadCapacity && !subscription.isError && !subscription.isFetching
+      ? subscription.data?.subscription
+      : undefined;
+  const activeLimit = subscriptionData?.limits.entries.find(
+    (entry) => entry.key === "active_students",
+  );
+  const activeUsage = subscriptionData?.usage.entries.find(
+    (entry) => entry.key === "active_students",
+  );
+  const canRenderRows =
+    !query.isError && !query.isPending && !query.isFetching && search.trim() === queryText;
+  const members = canRenderRows ? (query.data.items ?? []) : [];
+  const selectedMember = members.find((member) => member.id === selectedId) ?? members[0];
+  const selectedMemberId = selectedMember?.id ?? "";
+  const selectedIsActive = selectedMember?.relationships.some(
+    (relationship) =>
+      relationship.center_id === scope.centerId &&
+      relationship.kind === "student" &&
+      relationship.state === "active",
+  );
+  const rights = useQuery({
+    queryKey: profileRightsKey(scope, selectedMemberId),
+    queryFn: (context) => readProfileRights(scope, selectedMemberId, undefined, context),
+    enabled: Boolean(
+      showMemberSummary &&
+      center &&
+      (selectedIsActive || selectedMember?.member_summary?.rights.status === "available"),
+    ),
+    retry: false,
+  });
+  const catalog = useQuery({
+    queryKey: ["profile-catalog", scope.accountId, scope.orgId, scope.centerId],
+    queryFn: (context) => readProfileCatalog(scope, context),
+    enabled: Boolean(
+      center &&
+      (allocation ||
+        (showMemberSummary &&
+          rights.data?.length !== undefined &&
+          (selectedIsActive ||
+            rights.data.some(
+              (right) => right.state === "active" && right.sale_state === "active",
+            )))),
+    ),
+    retry: false,
+  });
+  const disciplines = useQuery({
+    queryKey: ["profile-disciplines", scope.accountId, scope.orgId, scope.centerId],
+    queryFn: (context) => readProfileDisciplines(scope, context),
+    enabled: Boolean(center && allocation),
+    retry: false,
+  });
+  const packageLabel =
+    selectedMember && !rights.isError && rights.data && !catalog.isError && catalog.data
+      ? selectedPackageLabel(selectedMember, rights.data, catalog.data, t)
+      : undefined;
   const mergeCount = useQuery({
     queryKey: ["merge-directory", scope.accountId, scope.orgId, scope.centerId, "suggestion-count"],
     queryFn: async (context) =>
@@ -197,7 +275,14 @@ function PeopleContent({
     retry: false,
   });
   useEffect(() => {
-    for (const error of [query.error, workspace.error, mergeCount.error]) {
+    for (const error of [
+      query.error,
+      workspace.error,
+      mergeCount.error,
+      subscription.error,
+      rights.error,
+      catalog.error,
+    ]) {
       const code =
         error instanceof BackendError
           ? error.code
@@ -209,7 +294,15 @@ function PeopleContent({
         return;
       }
     }
-  }, [query.error, workspace.error, mergeCount.error, router]);
+  }, [
+    query.error,
+    workspace.error,
+    mergeCount.error,
+    subscription.error,
+    rights.error,
+    catalog.error,
+    router,
+  ]);
   const publishLock = useCallback(
     (value: boolean) => {
       setLocked(value);
@@ -228,12 +321,18 @@ function PeopleContent({
           scope.orgId,
           scope.centerId,
           queryText,
-          "with-member-summary",
+          "with-member-rights-display",
           filter,
           undefined,
         ],
         readFirstPage: () =>
-          readPeoplePage(scope, queryText, undefined, filter === "all" ? undefined : filter, true),
+          readPeoplePage(
+            scope,
+            queryText,
+            undefined,
+            filter === "all" ? undefined : filter,
+            "rights-display",
+          ),
       });
       setCursors([undefined]);
       setIndex(0);
@@ -241,22 +340,43 @@ function PeopleContent({
     },
     [queries, scope, queryText, filter],
   );
-  const rows = query.isError
-    ? []
-    : (query.data?.items ?? []).map((person) =>
-        peopleRow(person, scope.centerId, t, center?.timezone),
-      );
+  const rows = members.map((person) => peopleRow(person, scope.centerId, t, center?.timezone));
+  const params = { orgId: scope.orgId, centerId: scope.centerId };
+  const profileLocation = (personId: string) => ({
+    to: "/o/$orgId/c/$centerId/people/$personId" as const,
+    params: { ...params, personId },
+  });
+  const capacity =
+    activeUsage && activeLimit && "value" in activeLimit
+      ? t(($) => $.people.activeCapacity, {
+          used: activeUsage.value.toLocaleString("tr-TR"),
+          limit: activeLimit.value.toLocaleString("tr-TR"),
+        })
+      : undefined;
+  const canAllocate = Boolean(
+    selectedIsActive &&
+    center &&
+    rights.data &&
+    !rights.isError &&
+    catalog.data &&
+    !catalog.isError,
+  );
+  function accessLost(error: unknown) {
+    if (
+      (error instanceof BackendError &&
+        ["AUTH_REQUIRED", "SESSION_REVOKED", "ACCOUNT_CHANGED"].includes(error.code)) ||
+      (error instanceof Error && error.message === "ACCOUNT_CHANGED")
+    ) {
+      void router.invalidate();
+      return true;
+    }
+    return false;
+  }
   return (
     <>
       <PeopleView
         rows={rows}
-        state={
-          query.isError
-            ? "error"
-            : query.isPending || query.isFetching || search.trim() !== queryText
-              ? "loading"
-              : "ready"
-        }
+        state={query.isError ? "error" : canRenderRows ? "ready" : "loading"}
         search={search}
         filter={filter}
         onFilter={(value) => {
@@ -269,16 +389,25 @@ function PeopleContent({
         onSearch={(value) => {
           if (!locked) setSearch(value);
         }}
-        selectedId={selectedId}
+        showMemberSummary={showMemberSummary}
+        selectedId={selectedMember?.id}
+        packageLabel={packageLabel}
         onSelect={setSelectedId}
         onProfile={(personId) => {
-          if (!locked)
-            void navigate({
-              to: "/o/$orgId/c/$centerId/people/$personId",
-              params: { orgId: scope.orgId, centerId: scope.centerId, personId },
-            });
+          if (!locked) void navigate(profileLocation(personId));
         }}
-        activeSummary=""
+        profileHref={(personId) => router.buildLocation(profileLocation(personId)).href}
+        onAllocate={
+          canAllocate && selectedMember && center
+            ? () =>
+                setAllocation({
+                  id: selectedMember.id,
+                  name: selectedMember.display_name,
+                  timezone: center.timezone,
+                })
+            : undefined
+        }
+        activeSummary={capacity}
         mergeCount={!mergeCount.isError && !mergeCount.isFetching ? mergeCount.data : undefined}
         hasPrevious={index > 0}
         hasNext={Boolean(query.data?.next_cursor)}
@@ -299,20 +428,8 @@ function PeopleContent({
           void query.refetch();
         }}
         actions={{
-          invitations: () => {
-            if (!locked)
-              void navigate({
-                to: "/o/$orgId/c/$centerId/access",
-                params: { orgId: scope.orgId, centerId: scope.centerId },
-              });
-          },
-          merge: () => {
-            if (!locked)
-              void navigate({
-                to: "/o/$orgId/c/$centerId/people/merge",
-                params: { orgId: scope.orgId, centerId: scope.centerId },
-              });
-          },
+          invitations: router.buildLocation({ to: "/o/$orgId/c/$centerId/access", params }).href,
+          merge: router.buildLocation({ to: "/o/$orgId/c/$centerId/people/merge", params }).href,
           import: () => {
             if (!locked)
               void navigate({
@@ -329,6 +446,45 @@ function PeopleContent({
         }}
         interactionLocked={locked}
       />
+      {allocation && (
+        <SaleEditor
+          key={allocation.id}
+          scope={scope}
+          personId={allocation.id}
+          personLabel={allocation.name}
+          timezone={allocation.timezone}
+          products={!catalog.isError ? (catalog.data ?? []) : []}
+          productNames={{
+            centers: !workspace.isError ? (workspace.data?.centers ?? []) : [],
+            disciplines: !disciplines.isError ? (disciplines.data ?? []) : [],
+          }}
+          sourceAvailable={Boolean(center && !catalog.isError && catalog.data)}
+          onLockChange={publishLock}
+          onClose={() => setAllocation(undefined)}
+          onAccessLost={accessLost}
+          onRefresh={async (result, assertCurrent) => {
+            await invalidateFinanceViews(queries, scope, allocation.id, result.finance.currency);
+            assertCurrent();
+            await cacheVerifiedReadback(
+              queries,
+              profileRightsKey(scope, allocation.id),
+              result.entitlements,
+            );
+            const productId = catalog.data?.find(
+              (item) => item.version_id === result.entitlement.product_version_id,
+            )?.id;
+            await Promise.all([
+              invalidateMemberReservationViews(queries, scope, allocation.id, {
+                verifiedProfileRights: true,
+              }),
+              invalidateProductSalesViews(queries, scope, productId ? [productId] : undefined),
+            ]);
+            assertCurrent();
+            await query.refetch({ throwOnError: true });
+            assertCurrent();
+          }}
+        />
+      )}
       {(entryStarted || inviteRequested) && (
         <PersonEntry
           key={inviteRequested ? "shortcut" : entryGeneration}

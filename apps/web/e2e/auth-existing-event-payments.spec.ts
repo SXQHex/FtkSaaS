@@ -17,7 +17,7 @@ async function openPayment(
   });
   const row = page.getByRole("row", { name: /Mevcut kayıt/ });
   await expect(row).toContainText("400,00");
-  await activate(row.getByRole("button", { name: "Ödemeyi incele", exact: true }));
+  await activate(row.getByRole("button", { name: /Ödemeyi al|Ödemeyi incele/ }));
   const sheet = page.getByRole("dialog", { name: "Ödemeyi incele", exact: true });
   await expect(sheet.getByText("Kaydın değişmez bedeli", { exact: true })).toBeVisible();
   await expect(
@@ -75,6 +75,16 @@ test("existing unprepared registration collects only real debts with immutable f
   await expect(sheet).toContainText("200,00");
   await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(page.getByRole("row", { name: /Mevcut kayıt/ })).toContainText("200,00");
+  const row = page.getByRole("row", { name: /Mevcut kayıt/ });
+  const collectTarget = await row
+    .getByRole("button", { name: "Ödemeyi al", exact: true })
+    .boundingBox();
+  const cancelTarget = await row
+    .getByRole("button", { name: "Kaydı iptal et", exact: true })
+    .boundingBox();
+  expect(collectTarget).not.toBeNull();
+  expect(cancelTarget).not.toBeNull();
+  expect(cancelTarget!.x - (collectTarget!.x + collectTarget!.width)).toBeGreaterThanOrEqual(24);
 });
 test("existing registration unknown collection locks the sheet and recovers one native write", async ({
   page,
@@ -151,8 +161,9 @@ for (const status of ["no_cash_due", "missing", "restricted"] as const)
     if (status === "restricted") {
       await expect(row).toContainText("Bu kaydın ödeme bilgilerini okuma yetkisi yok.");
       await expect(row.getByRole("button", { name: "Ödemeyi incele", exact: true })).toHaveCount(0);
+      await expect(row.getByRole("button", { name: "Ödemeyi al", exact: true })).toHaveCount(0);
     } else {
-      await activate(row.getByRole("button", { name: "Ödemeyi incele", exact: true }));
+      await activate(row.getByRole("button", { name: /Ödemeyi al|Ödemeyi incele/ }));
       const sheet = page.getByRole("dialog", { name: "Ödemeyi incele", exact: true });
       await expect(sheet).toContainText(
         status === "missing"
