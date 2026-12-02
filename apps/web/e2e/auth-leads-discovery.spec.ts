@@ -231,25 +231,35 @@ test("native filters and summaries use server scope and explicitly distinguish u
   page,
 }) => {
   const native = await mockLeads(page);
-  await activate(page.getByRole("tab", { name: "Liste", exact: true }));
-  await page.getByRole("combobox", { name: "Sorumlu", exact: true }).selectOption("unassigned");
-  await expect(page.getByText("Bu kapsamda aday bulunamadı.", { exact: true })).toBeVisible();
-  const grid = page.getByRole("tabpanel", { name: "Liste", exact: true }).getByRole("grid");
-  await expect(grid.getByRole("columnheader")).toHaveCount(6);
-  await expect(
-    grid.getByRole("rowheader", { name: "Bu kapsamda aday bulunamadı.", exact: true }),
-  ).toHaveAttribute("colspan", "6");
-  await expect(grid.getByRole("gridcell")).toHaveCount(0);
+  const board = page.getByRole("tabpanel", { name: "Pano", exact: true });
+  const owner = board.getByRole("combobox", { name: "Sorumlu", exact: true });
+  const lead = page.getByRole("button", { name: "Aday A", exact: true });
+  await owner.selectOption("unassigned");
+  await expect(lead).toHaveCount(0);
   expect(
     native.reads.filter((row) => row.operation === "leads_list_v1").at(-1)?.request,
   ).toMatchObject({ assigned_to: null, include_details: true, include_summary: true });
-  await page.getByRole("combobox", { name: "Sorumlu", exact: true }).selectOption(I.self);
-  await expect(page.getByRole("button", { name: "Aday A", exact: true })).toBeVisible();
+  await owner.selectOption(I.self);
+  await expect(lead).toBeVisible();
   await activate(page.getByRole("radio", { name: "Görüşülüyor", exact: true }));
-  await expect(page.getByRole("button", { name: "Aday A", exact: true })).toHaveCount(0);
+  await expect(lead).toHaveCount(0);
   expect(
     native.reads.filter((row) => row.operation === "leads_list_v1").at(-1)?.request,
   ).toMatchObject({ stage_key: "talk", assigned_to: I.self });
+
+  await activate(page.getByRole("tab", { name: "Liste", exact: true }));
+  const grid = page.getByRole("tabpanel", { name: "Liste", exact: true }).getByRole("grid");
+  await expect(grid.getByRole("columnheader")).toHaveText([
+    "Aday",
+    "Kaynak",
+    "İlgilendiği ders",
+    "Aşama",
+    "Sonraki adım",
+  ]);
+  await expect(
+    grid.getByRole("rowheader", { name: "Bu kapsamda aday bulunamadı.", exact: true }),
+  ).toHaveAttribute("colspan", "5");
+  await expect(grid.getByRole("gridcell")).toHaveCount(0);
   expect(native.writes).toHaveLength(0);
 });
 test("center followup opens its exact activity and saves a real outcome rather than creating a task", async ({

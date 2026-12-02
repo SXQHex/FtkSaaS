@@ -31,6 +31,7 @@ export function LeadsView({
   rows,
   stages,
   pipelineSummary,
+  showLateCounts,
   summary,
   pendingCounts,
   tab,
@@ -52,11 +53,13 @@ export function LeadsView({
   notice,
   pagination,
   tasks,
+  onAddFollowup,
   applications,
 }: {
   rows: LeadRow[];
   stages: CrmPipelineStage[];
   pipelineSummary?: CrmPipelineSummary;
+  showLateCounts: boolean;
   summary?: CrmLeadSummary;
   pendingCounts: Partial<Record<LeadTab, number>>;
   tab: LeadTab;
@@ -78,6 +81,7 @@ export function LeadsView({
   notice?: ReactNode;
   pagination?: ReactNode;
   tasks: ReactNode;
+  onAddFollowup?: () => void;
   applications: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -268,7 +272,7 @@ export function LeadsView({
           </CardHeader>
           <TabsContent id="board" className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-[0.8125rem] leading-[1.5] text-muted-foreground">
                 {t(($) => $.leads.boardHint)}
               </p>
               {ownerFilter}
@@ -278,6 +282,7 @@ export function LeadsView({
                 rows={rows}
                 stages={stages}
                 stageCounts={pipelineSummary?.stages}
+                showLateCounts={showLateCounts}
                 disabled={disabled}
                 onSelect={onSelect}
                 onStage={onStage}
@@ -297,6 +302,18 @@ export function LeadsView({
                   : t(($) => $.leads.openFollowups, { value: formatNumber(pendingCounts.tasks) })}
               </p>
               {ownerFilter}
+              {onAddFollowup && (
+                <Button
+                  variant="outline-subtle"
+                  size="sm"
+                  className="rounded-lg has-data-[icon=inline-start]:pl-3"
+                  isDisabled={disabled}
+                  onPress={onAddFollowup}
+                >
+                  <PlusIcon data-icon="inline-start" />
+                  {t(($) => $.leads.addFollowup)}
+                </Button>
+              )}
             </div>
             <div className="px-5 pb-2">{tasks}</div>
           </TabsContent>

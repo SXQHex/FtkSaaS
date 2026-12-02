@@ -19,7 +19,7 @@ import {
   readApplicationsPage,
   type LeadDetail,
 } from "./leads-read";
-import { emptyLeadDraft, type LeadDraft } from "./lead-draft";
+import { emptyLeadDraft, type LeadActivityAction, type LeadDraft } from "./lead-draft";
 type Request<T> = T extends unknown ? Omit<T, "request_id"> : never;
 type Application = Awaited<ReturnType<typeof readApplicationsPage>>["items"][number];
 type Activity = Awaited<ReturnType<typeof readLeadActivities>>["items"][number];
@@ -160,6 +160,7 @@ export async function leadActivityIntent(
   draft: LeadDraft,
   timezone: string,
   before?: Activity,
+  action?: LeadActivityAction,
 ): Promise<LeadIntent> {
   if (!draft.reviewed) throw new Error("LEAD_REVIEW_REQUIRED");
   await freshLead(scope, lead);
@@ -167,8 +168,8 @@ export async function leadActivityIntent(
     const current = await readLeadActivities(scope, lead.id, undefined, before.id);
     if (current.items.length !== 1 || current.items[0].version !== before.version) throw stale();
   }
-  let due: string | null = null;
-  if (draft.due) {
+  let due = action === "complete" ? (before?.values.due_at ?? null) : null;
+  if (draft.due && action !== "complete") {
     const [day, time] = z
         .string()
         .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
@@ -187,6 +188,13 @@ export async function leadActivityIntent(
       ]);
     due = selected.toInstant().toString();
   }
+  if (
+    action === "reschedule" &&
+    before?.values.due_at &&
+    due &&
+    Math.floor(Date.parse(due) / 60_000) === Math.floor(Date.parse(before.values.due_at) / 60_000)
+  )
+    throw new Error("LEAD_RESCHEDULE_UNCHANGED");
   if (draft.kind === "followup" && (!due || Date.parse(due) <= Date.now()))
     throw new Error("LEAD_FUTURE_REQUIRED");
   if (!draft.note.trim() && !draft.outcome.trim() && draft.kind !== "followup")

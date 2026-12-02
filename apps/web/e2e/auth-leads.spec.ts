@@ -7,6 +7,11 @@ import { studioIds as I } from "./studio-fixture.js";
 const saved = "İşlem kaydedildi; güncel kayıt okundu.";
 const footer = (page: import("@playwright/test").Page) =>
   page.locator('[data-slot="sheet-footer"]');
+async function chooseStageInSheet(page: import("@playwright/test").Page, stage: string) {
+  const dialog = await openLead(page);
+  await activate(dialog.getByRole("button", { name: "Aşamayı değiştir", exact: true }));
+  await dialog.getByLabel("Aşama", { exact: true }).selectOption(stage);
+}
 test("CRM stage filters and board counters use the native summary across a stage change", async ({
   page,
 }) => {
@@ -127,7 +132,7 @@ test("phone lead creation keeps person and candidate writes separate without an 
 });
 test("stage selection requires a loss reason and never converts a candidate", async ({ page }) => {
   const state = await mockLeads(page);
-  await page.getByRole("combobox", { name: "Aday A için aşama", exact: true }).selectOption("lost");
+  await chooseStageInSheet(page, "lost");
   const dialog = page.getByRole("dialog");
   const lossReason = dialog.getByLabel("Kayıp nedeni", { exact: true });
   await expect(lossReason).not.toHaveAttribute("aria-describedby", /lead-loss-error/);
@@ -333,12 +338,9 @@ test("denied lead listing has read recovery and no invented totals", async ({ pa
 });
 test("keyboard kanban movement opens review before any native writer", async ({ page }) => {
   const state = await mockLeads(page);
-  const handle = page.getByRole("button", {
-    name: "Aday A için aşamayı sürükleyerek seç",
-    exact: true,
-  });
+  const handle = page.getByRole("button", { name: "Aday A", exact: true });
   if (hasTouchInput(page)) {
-    await page.getByRole("combobox", { name: /Aday A/ }).selectOption("talk");
+    await chooseStageInSheet(page, "talk");
   } else {
     await handle.focus();
     await activate(handle, "Space");
@@ -370,14 +372,11 @@ test("native kanban stage selection opens review without committing a writer", a
   const state = await mockLeads(page);
   const touch = hasTouchInput(page);
   if (touch && browserName === "webkit") {
-    // Playwright WebKit cannot send a trusted drag. Use the board's native
-    // stage selector, which is available to iPhone users on the same card.
-    await page.getByRole("combobox", { name: /Aday A/ }).selectOption("talk");
+    // Playwright WebKit cannot send a trusted drag. Exercise the equivalent
+    // tap path through the candidate sheet.
+    await chooseStageInSheet(page, "talk");
   } else {
-    const handle = page.getByRole("button", {
-      name: "Aday A için aşamayı sürükleyerek seç",
-      exact: true,
-    });
+    const handle = page.getByRole("button", { name: "Aday A", exact: true });
     await handle.scrollIntoViewIfNeeded();
     const from = await handle.boundingBox();
     const to = await page.locator('[data-slot="kanban-column"]').nth(1).boundingBox();
@@ -553,4 +552,103 @@ test("an explicitly unbound manager role does not enable application review", as
   await expect(footer(page).getByRole("button", { name: "Kaydet", exact: true })).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
   await closeLead(page);
+});
+
+test("followup date groups open direct completion and postponement without mutating before review", async ({
+  page,
+}) => {
+  const native = await mockLeads(page);
+  const activity = native.activities[0]!;
+  activity.due_at = "2026-11-15T21:00:00Z";
+  for (const [index, due, note] of [
+    [1, "2026-11-15T20:55:00Z", "Gecikmiş arama"],
+    [2, "2026-11-20T13:00:00Z", "Bu haftaki arama"],
+    [3, "2026-11-25T13:00:00Z", "Sonraki arama"],
+  ] as const) {
+    native.activities.push({
+      ...activity,
+      id: `019a7b00-0000-7000-8000-${String(831 + index).padStart(12, "0")}`,
+      due_at: due,
+      note,
+    });
+  }
+  await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
+  const panel = page.getByRole("tabpanel", { name: "Takipler", exact: true });
+  await expect(panel.getByRole("heading", { level: 2 })).toHaveText([
+    "Gecikmiş1",
+    "Bugün1",
+    "Bu hafta1",
+    "Daha sonra1",
+  ]);
+  const today = panel.getByRole("grid", { name: "Bugün", exact: true });
+  await expect(today.getByText("İlk görüşmeyi yap", { exact: true })).toBeVisible();
+  expect((await scanAccessibility(page, "lead-followup-date-groups")).violations).toEqual([]);
+  await activate(today.getByRole("button", { name: "Ertele", exact: true }));
+  const postpone = page.getByRole("dialog", { name: "Takibi ertele", exact: true });
+  const newDate = postpone.getByLabel("Yeni tarih", { exact: true });
+  await expect(newDate).toHaveValue("2026-11-16T00:00");
+  expect(native.writes).toHaveLength(0);
+  await activate(postpone.getByRole("checkbox"), "Space");
+  await activate(footer(page).getByRole("button", { name: "Ertele", exact: true }));
+  await expect(newDate).toHaveAccessibleDescription(/Farklı bir tarih seç/);
+  expect(native.writes).toHaveLength(0);
+  await newDate.fill("2026-11-25T15:00");
+  await activate(postpone.getByRole("checkbox"), "Space");
+  await activate(footer(page).getByRole("button", { name: "Ertele", exact: true }));
+  await expect(postpone.getByText(saved, { exact: true })).toBeVisible();
+  expect(native.writes[0]?.request).toMatchObject({
+    activity_id: leadIds.activity,
+    expected_version: 2,
+    kind: "followup",
+    due_at: "2026-11-25T12:00:00Z",
+  });
+  await closeLead(page);
+  const later = panel.getByRole("grid", { name: "Daha sonra", exact: true });
+  const task = later.getByRole("row").filter({ hasText: "İlk görüşmeyi yap" });
+  await activate(task.getByRole("button", { name: "Tamamla", exact: true }));
+  const complete = page.getByRole("dialog", { name: "Takibi tamamla", exact: true });
+  await complete.getByLabel("Sonuç", { exact: true }).fill("Görüşüldü");
+  expect(native.writes).toHaveLength(1);
+  await activate(complete.getByRole("checkbox"), "Space");
+  await activate(footer(page).getByRole("button", { name: "Tamamla", exact: true }));
+  await expect(complete.getByText(saved, { exact: true })).toBeVisible();
+  expect(native.writes[1]?.request).toMatchObject({
+    activity_id: leadIds.activity,
+    expected_version: 3,
+    kind: "outcome",
+    due_at: "2026-11-25T12:00:00Z",
+    outcome: "Görüşüldü",
+  });
+  await closeLead(page);
+  await expect(
+    panel.getByRole("heading", { name: "Son tamamlananlar", exact: true }),
+  ).toBeVisible();
+});
+
+test("Takip ekle selects an authorized candidate and writes one future followup", async ({
+  page,
+}) => {
+  const native = await mockLeads(page);
+  await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
+  await activate(page.getByRole("button", { name: "Takip ekle", exact: true }));
+  const add = page.getByRole("dialog", { name: "Takip ekle", exact: true });
+  await add.getByLabel("Aday", { exact: true }).selectOption(leadIds.first);
+  await add.getByLabel("Ne zaman", { exact: true }).fill("2026-11-25T15:00");
+  await add.getByLabel("Not", { exact: true }).fill("Haftalık dersleri konuş");
+  expect(native.writes).toHaveLength(0);
+  await activate(add.getByRole("checkbox"), "Space");
+  await activate(footer(page).getByRole("button", { name: "Takibi kaydet", exact: true }));
+  await expect(add.getByText(saved, { exact: true })).toBeVisible();
+  expect(native.writes).toHaveLength(1);
+  expect(native.writes[0]?.request).toMatchObject({
+    lead_id: leadIds.first,
+    kind: "followup",
+    note: "Haftalık dersleri konuş",
+    due_at: "2026-11-25T12:00:00Z",
+  });
+  expect(native.writes[0]?.request).not.toHaveProperty("expected_version");
+  await closeLead(page);
+  await expect(
+    page.getByRole("button", { name: "Haftalık dersleri konuş", exact: true }),
+  ).toBeVisible();
 });

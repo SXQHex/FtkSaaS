@@ -29,7 +29,12 @@ import {
   readLeadReceipt,
   readLeadResult,
 } from "./leads-command";
-import { leadDraftSchema, type LeadMode, type LeadDraft } from "./lead-draft";
+import {
+  leadDraftSchema,
+  type LeadActivityAction,
+  type LeadMode,
+  type LeadDraft,
+} from "./lead-draft";
 import { Field, FieldGroup, FieldLabel, FieldError } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { Button } from "@ftksaas/ui/components/button";
@@ -43,6 +48,7 @@ export interface LeadTarget {
   mode?: LeadMode;
   stage?: string;
   activityId?: string;
+  activityAction?: LeadActivityAction;
 }
 export function LeadEditor({
   scope,
@@ -101,6 +107,7 @@ export function LeadEditor({
     return (
       <LeadSheet
         mode={target.mode ?? "edit"}
+        activityAction={target.activityAction}
         advanced={advanced}
         name={target.name}
         draft={leadDraft()}
@@ -197,6 +204,8 @@ function LeadEditorForm({
     draft: {
       ...(initialDraft ?? leadDraft(initial)),
       ...(target?.stage ? { stageKey: target.stage, lossReason: "" } : {}),
+      ...(target?.activityAction === "add" ? { kind: "followup" as const } : {}),
+      ...(target?.activityAction === "complete" ? { kind: "outcome" as const, outcome: "" } : {}),
     },
     person: { name: "", email: "", phone: "" },
   }));
@@ -224,6 +233,10 @@ function LeadEditorForm({
   >(initialActivity);
   const actionRef = useRef(false),
     errorRef = useRef<HTMLDivElement>(null);
+  const activityAction = target?.activityAction;
+  const unavailableFollowup = Boolean(
+    activityAction && activityAction !== "add" && activity?.values.kind !== "followup",
+  );
   const history = useQuery({
     queryKey: [
       "lead-activities",
@@ -288,7 +301,13 @@ function LeadEditorForm({
           const page = await readLeadActivities(scope, current.id, undefined, activity.id);
           if (page.items.length !== 1) throw new Error("ACTIVITY_SOURCE_UNAVAILABLE");
           await applyActivity(page.items[0], current);
-        } else form.setFieldValue("draft", leadDraft(current));
+        } else {
+          const draft = leadDraft(current);
+          form.setFieldValue(
+            "draft",
+            activityAction === "add" ? { ...draft, kind: "followup" } : draft,
+          );
+        }
         await onSaved();
       } else if (selected) setSelected(await readPerson(scope, selected.id));
       command.reset();
@@ -309,6 +328,7 @@ function LeadEditorForm({
     (assignmentWritable || draft.assignedTo === (before?.values.assigned_to ?? "")) &&
     !readError &&
     !command.unavailable &&
+    !unavailableFollowup &&
     !(mode === "offer" || mode === "confirm") &&
     (!before || before.state === "open");
   function invalid(message: string) {
@@ -345,9 +365,24 @@ function LeadEditorForm({
         await command.start(
           await leadSaveIntent(scope, personId, draft, catalog, before, assignmentWritable),
         );
-      } else if (mode === "activity" && before)
-        await command.start(await leadActivityIntent(scope, before, draft, timezone, activity));
-      else if (mode === "convert" && before)
+      } else if (mode === "activity" && before) {
+        if (
+          activityAction === "complete" &&
+          !z.string().trim().min(1).safeParse(draft.outcome).success
+        ) {
+          setErrors({ outcome: t(($) => $.leads.required) });
+          invalid(t(($) => $.leads.validationFailed));
+          return;
+        }
+        if (activityAction === "add" && !z.string().trim().min(1).safeParse(draft.note).success) {
+          setErrors({ note: t(($) => $.leads.required) });
+          invalid(t(($) => $.leads.validationFailed));
+          return;
+        }
+        await command.start(
+          await leadActivityIntent(scope, before, draft, timezone, activity, activityAction),
+        );
+      } else if (mode === "convert" && before)
         await command.start(await leadConvertIntent(scope, before, draft.reviewed));
     } catch (error) {
       if (error instanceof ScheduleTimeError) {
@@ -358,6 +393,18 @@ function LeadEditorForm({
             error.message === "SCHEDULE_TIME_GAP" ? $.leads.timeGap : $.leads.timeAmbiguous,
           ),
         });
+      } else if (error instanceof Error && error.message === "LEAD_RESCHEDULE_UNCHANGED") {
+        setErrors({ due: t(($) => $.leads.followupDateChanged) });
+        invalid(t(($) => $.leads.validationFailed));
+        return;
+      } else if (
+        error instanceof Error &&
+        error.message === "LEAD_FUTURE_REQUIRED" &&
+        activityAction
+      ) {
+        setErrors({ due: t(($) => $.leads.followupRequiresFuture) });
+        invalid(t(($) => $.leads.validationFailed));
+        return;
       } else if (error instanceof z.ZodError) {
         const fields: Record<string, string> = {};
         for (const issue of error.issues) {
@@ -393,7 +440,11 @@ function LeadEditorForm({
     setMode("activity");
     setError("");
     setErrors({});
-    form.setFieldValue("draft", await activityDraft(source, row, timezone));
+    const draft = await activityDraft(source, row, timezone);
+    form.setFieldValue(
+      "draft",
+      activityAction === "complete" ? { ...draft, kind: "outcome", outcome: "" } : draft,
+    );
   }
   async function editActivity(id: string) {
     if (locked || command.state !== "ready") return;
@@ -512,6 +563,7 @@ function LeadEditorForm({
   return (
     <LeadSheet
       mode={mode}
+      activityAction={activityAction}
       advanced={advanced}
       name={before ? (target?.name ?? selected?.display_name) : undefined}
       draft={draft}
@@ -567,6 +619,7 @@ function LeadEditorForm({
       readOnly={
         readError ||
         command.state !== "ready" ||
+        unavailableFollowup ||
         Boolean(before && before.state !== "open") ||
         mode === "offer" ||
         mode === "confirm"
@@ -574,7 +627,15 @@ function LeadEditorForm({
       errors={errors}
       onSubmit={canSubmit ? () => void form.handleSubmit() : undefined}
       submitLabel={
-        !before && !selected ? t(($) => $.leads.createPersonContinue) : t(($) => $.leads.save)
+        !before && !selected
+          ? t(($) => $.leads.createPersonContinue)
+          : activityAction === "complete"
+            ? t(($) => $.leads.completeFollowup)
+            : activityAction === "reschedule"
+              ? t(($) => $.leads.postponeFollowup)
+              : activityAction === "add"
+                ? t(($) => $.leads.saveFollowup)
+                : t(($) => $.leads.save)
       }
       onClose={() => {
         if (!locked) onClose();
@@ -614,6 +675,11 @@ function LeadEditorForm({
       }
       recovery={
         <>
+          {unavailableFollowup && (
+            <Alert>
+              <AlertDescription>{t(($) => $.leads.followupAlreadyClosed)}</AlertDescription>
+            </Alert>
+          )}
           {readError && (
             <Alert variant="destructive">
               <AlertDescription>

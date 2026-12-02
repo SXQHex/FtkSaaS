@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+export type LeadActivityAction = "add" | "complete" | "reschedule";
 export type LeadMode = "edit" | "stage" | "activity" | "offer" | "confirm" | "convert";
 export const leadDraftSchema = z.object({
   source: z.string(),

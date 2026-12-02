@@ -21,9 +21,10 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 import { Button } from "@ftksaas/ui/components/button";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import type { LeadMode, LeadDraft } from "@/features/leads/lead-draft";
+import type { LeadActivityAction, LeadMode, LeadDraft } from "@/features/leads/lead-draft";
 export function LeadSheet({
   mode,
+  activityAction,
   advanced = true,
   name,
   draft,
@@ -51,6 +52,7 @@ export function LeadSheet({
   trialContent,
 }: {
   mode: LeadMode;
+  activityAction?: LeadActivityAction;
   advanced?: boolean;
   offsets?: { id: string; label: string }[];
   submitLabel?: string;
@@ -81,6 +83,16 @@ export function LeadSheet({
     locked = disabled || readOnly;
   const set = <K extends keyof LeadDraft>(key: K, value: LeadDraft[K]) =>
     onDraft?.({ ...draft, [key]: value });
+  const title =
+    activityAction === "add"
+      ? t(($) => $.leads.addFollowup)
+      : activityAction === "complete"
+        ? t(($) => $.leads.completeFollowupTitle)
+        : activityAction === "reschedule"
+          ? t(($) => $.leads.postponeFollowupTitle)
+          : mode === "edit"
+            ? (name ?? t(($) => $.leads.add))
+            : t(($) => $.leads.modes[mode]);
   const stage = stages.find((stage) => stage.key === draft.stageKey);
   return (
     <Sheet
@@ -93,16 +105,16 @@ export function LeadSheet({
       showCloseButton={!disabled}
     >
       <SheetHeader>
-        <SheetTitle>
-          {mode === "edit" ? (name ?? t(($) => $.leads.add)) : t(($) => $.leads.modes[mode])}
-        </SheetTitle>
-        <SheetDescription>{t(($) => $.leads.sheetDescription)}</SheetDescription>
+        <SheetTitle>{title}</SheetTitle>
+        <SheetDescription>
+          {activityAction && name ? name : t(($) => $.leads.sheetDescription)}
+        </SheetDescription>
       </SheetHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
         <form
           id="lead-form"
           method="post"
-          aria-label={t(($) => $.leads.modes[mode])}
+          aria-label={activityAction ? title : t(($) => $.leads.modes[mode])}
           noValidate
           className="flex flex-col gap-4"
           onSubmit={(event) => {
@@ -248,46 +260,69 @@ export function LeadSheet({
           )}
           {mode === "activity" && (
             <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="lead-kind">{t(($) => $.leads.activityKind)}</FieldLabel>
-                <NativeSelect
-                  id="lead-kind"
-                  name="lead-kind"
-                  value={draft.kind}
-                  disabled={locked}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    if (value === "contact" || value === "followup" || value === "outcome")
-                      set("kind", value);
-                  }}
-                >
-                  {(["contact", "followup", "outcome"] as const).map((kind) => (
-                    <NativeSelectOption key={kind} value={kind}>
-                      {t(($) => $.leads.activityKinds[kind])}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </Field>
-              <Field data-invalid={Boolean(errors?.due)}>
-                <FieldLabel htmlFor="lead-due">{t(($) => $.leads.when)}</FieldLabel>
-                <Input
-                  id="lead-due"
-                  name="lead-due"
-                  type="datetime-local"
-                  value={draft.due}
-                  disabled={locked}
-                  onChange={(event) =>
-                    onDraft?.({ ...draft, due: event.target.value, dueOffset: "", reviewed: false })
-                  }
-                  aria-invalid={Boolean(errors?.due)}
-                  aria-describedby={errors?.due ? "lead-due-hint lead-due-error" : "lead-due-hint"}
-                />
-                <FieldError id="lead-due-error">{errors?.due}</FieldError>
-                <FieldDescription id="lead-due-hint">
-                  {t(($) => $.leads.timezoneHint)}
-                </FieldDescription>
-              </Field>
-              {offsets.length > 0 && (
+              {!activityAction && (
+                <Field>
+                  <FieldLabel htmlFor="lead-kind">{t(($) => $.leads.activityKind)}</FieldLabel>
+                  <NativeSelect
+                    id="lead-kind"
+                    name="lead-kind"
+                    value={draft.kind}
+                    disabled={locked}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      if (value === "contact" || value === "followup" || value === "outcome")
+                        set("kind", value);
+                    }}
+                  >
+                    {(["contact", "followup", "outcome"] as const).map((kind) => (
+                      <NativeSelectOption key={kind} value={kind}>
+                        {t(($) => $.leads.activityKinds[kind])}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </Field>
+              )}
+              {activityAction === "complete" && (
+                <div className="flex flex-col gap-1 border-b pb-3">
+                  <p>{draft.note}</p>
+                  {draft.due && (
+                    <p className="text-xs text-muted-foreground">{draft.due.replace("T", " ")}</p>
+                  )}
+                </div>
+              )}
+              {activityAction !== "complete" && (
+                <Field data-invalid={Boolean(errors?.due)}>
+                  <FieldLabel htmlFor="lead-due">
+                    {activityAction === "reschedule"
+                      ? t(($) => $.leads.newFollowupDate)
+                      : t(($) => $.leads.when)}
+                  </FieldLabel>
+                  <Input
+                    id="lead-due"
+                    name="lead-due"
+                    type="datetime-local"
+                    value={draft.due}
+                    disabled={locked}
+                    onChange={(event) =>
+                      onDraft?.({
+                        ...draft,
+                        due: event.target.value,
+                        dueOffset: "",
+                        reviewed: false,
+                      })
+                    }
+                    aria-invalid={Boolean(errors?.due)}
+                    aria-describedby={
+                      errors?.due ? "lead-due-hint lead-due-error" : "lead-due-hint"
+                    }
+                  />
+                  <FieldError id="lead-due-error">{errors?.due}</FieldError>
+                  <FieldDescription id="lead-due-hint">
+                    {t(($) => $.leads.timezoneHint)}
+                  </FieldDescription>
+                </Field>
+              )}
+              {activityAction !== "complete" && offsets.length > 0 && (
                 <Field>
                   <FieldLabel htmlFor="lead-offset">{t(($) => $.leads.offset)}</FieldLabel>
                   <NativeSelect
@@ -306,26 +341,38 @@ export function LeadSheet({
                   </NativeSelect>
                 </Field>
               )}
-              <Field>
-                <FieldLabel htmlFor="lead-note">{t(($) => $.leads.note)}</FieldLabel>
-                <Textarea
-                  id="lead-note"
-                  name="lead-note"
-                  value={draft.note}
-                  disabled={locked}
-                  onChange={(event) => set("note", event.target.value)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="lead-outcome">{t(($) => $.leads.outcome)}</FieldLabel>
-                <Input
-                  id="lead-outcome"
-                  name="lead-outcome"
-                  value={draft.outcome}
-                  disabled={locked}
-                  onChange={(event) => set("outcome", event.target.value)}
-                />
-              </Field>
+              {(!activityAction || activityAction === "add") && (
+                <Field data-invalid={Boolean(errors?.note)}>
+                  <FieldLabel htmlFor="lead-note">{t(($) => $.leads.note)}</FieldLabel>
+                  <Textarea
+                    id="lead-note"
+                    name="lead-note"
+                    required={activityAction === "add"}
+                    aria-invalid={Boolean(errors?.note)}
+                    aria-describedby={errors?.note ? "lead-note-error" : undefined}
+                    value={draft.note}
+                    disabled={locked}
+                    onChange={(event) => set("note", event.target.value)}
+                  />
+                  <FieldError id="lead-note-error">{errors?.note}</FieldError>
+                </Field>
+              )}
+              {(!activityAction || activityAction === "complete") && (
+                <Field data-invalid={Boolean(errors?.outcome)}>
+                  <FieldLabel htmlFor="lead-outcome">{t(($) => $.leads.outcome)}</FieldLabel>
+                  <Input
+                    id="lead-outcome"
+                    name="lead-outcome"
+                    required={activityAction === "complete"}
+                    aria-invalid={Boolean(errors?.outcome)}
+                    aria-describedby={errors?.outcome ? "lead-outcome-error" : undefined}
+                    value={draft.outcome}
+                    disabled={locked}
+                    onChange={(event) => set("outcome", event.target.value)}
+                  />
+                  <FieldError id="lead-outcome-error">{errors?.outcome}</FieldError>
+                </Field>
+              )}
             </FieldGroup>
           )}
           {mode === "offer" && (
@@ -414,7 +461,7 @@ export function LeadSheet({
         {mode === "edit" && name && (
           <>
             <div className="flex flex-wrap gap-2">
-              {(["activity", "offer", "confirm", "convert"] as const)
+              {(["stage", "activity", "offer", "confirm", "convert"] as const)
                 .filter((action) => advanced || action === "activity")
                 .map((action) => (
                   <Button
