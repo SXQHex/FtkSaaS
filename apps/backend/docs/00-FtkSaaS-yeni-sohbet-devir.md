@@ -1,5 +1,14 @@
 # Güncel kaynak ve kabul
 
+<a id="bekleme-basvurusu-rezervasyon-uygunlugu"></a>
+## Bekleme başvurusunda rezervasyon uygunluğu
+
+345. migration, bekleme başvurusunun uygunluğunu [WF19](../../../docs/workflows.md#wf19) üzerinden kesin rezervasyonla aynı kaynak ve politika kontrollerine bağlar. Başvuru anındaki kaynak kaydı iç kullanımda tutulur. Kesin rezervasyon güncel kaynağı kullanır. [Migration](../supabase/migrations/20261202060142_waitlist_reservation_eligibility.sql).
+
+345 migration ile temiz yerel kurulumda 103 test geçti. Yer açıkken ve hak yokken başvuru reddi, paket ve eksi hak uygunluğu, hak ayırmadan bekleme, paket hakkı başka seansta kullanıldıktan sonra teklif reddi, yeni paketle aynı teklifin kabulü ve eşzamanlı kapasite kararları sınandı. Son odaklı koşuda bekleme listesi ve doğrudan rezervasyon sınırlarındaki 54 test geçti. İzole veritabanında yeni işlevlerin çalıştırma yetkisi servis rolüne ait ve güvenlik incelemesinde hata bulunmadı. [Bekleme ve kabul testleri](../tests/p01-waitlist-workers.test.mjs) · [Eşzamanlı iptal ve teklif testleri](../tests/cancellation-offer-lock-acceptance.mjs).
+
+Yerel `verify` koşusunda sözleşme ve yönetişim grubundaki 492 test geçti. Üretim test kancası ve bellek örneği denetimi macOS üzerinde adayla birlikte değişmemiş `7c083705` tabanında da aynı şekilde başarısız oldu. [Kanca testi](../tests/ci-api-suites.test.mjs) · [Gözlemci testi](../tests/ci-observer.test.mjs).
+
 <a id="alan-islemleri-kapanisi"></a>
 ## Alan işlemlerinin yönlendirilmesi
 

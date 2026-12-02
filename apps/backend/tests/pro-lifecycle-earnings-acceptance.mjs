@@ -6,6 +6,7 @@ import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {tick} from '../scripts/p01-worker.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
+import {occupyWaitlistSeat,releaseWaitlistSeat} from './waitlist-fixture.mjs';
 
 const token=p=>({id:p.id,token:p.token});
 const date=days=>{
@@ -57,7 +58,7 @@ async function fixture(planName){
 
 for(const planName of ['pro','business']){
  test('P03 '+planName+' package transitions revalidate held offers and preserve confirmed rights',async()=>{
-  const f=await fixture(planName),{db,org,api,linked,product,sell,session,fail,scope}=f;
+  const f=await fixture(planName),{db,org,api,linked,product,sell,session,fail,scope,person}=f;
   let worker;
   const role='p03_'+key().replaceAll('-','');
   try{
@@ -78,9 +79,13 @@ for(const planName of ['pro','business']){
    const allocation=async()=>(await db.query('select to_jsonb(a) value from core.entitlement_allocations a where org_id=$1 and reservation_id=$2 order by id',[org,confirmed])).rows;
    const beforeFreeze=await allocation();assert.equal(beforeFreeze.length,1);
    const group=(await session(5)).primary_id;
-   const operation='waitlist_join_v1',join=()=>api(operation,{session_id:group,person_id:student.person},key(),student.user);
+   const operation='waitlist_join_v1',join=async(sessionId)=>{
+    const seat=await occupyWaitlistSeat(db,sessionId,person);
+    try{return await api(operation,{session_id:sessionId,person_id:student.person},key(),student.user);}
+    finally{await releaseWaitlistSeat(db,seat);}
+   };
    const offers=async()=>(await api('management_state_get_v1',{operation,selector:{operation,key:{session_id:group,person_id:student.person}}},key(),student.user)).items.map(x=>x.waitlist_detail);
-   await join();
+   await join(group);
    const password=randomBytes(24).toString('hex');
    await db.query(`create role "${role}" login password '${password}'`);await db.query(`grant ftk_p01_worker to "${role}"`);
    await db.query('insert into private.p01_worker_scopes(db_role,org_id) values($1,$2)',[role,org]);
@@ -116,14 +121,14 @@ for(const planName of ['pro','business']){
    assert.equal(current.available,3);assert.equal(current.reserved,0);
    assert.deepEqual((await db.query('select id,state,source_sale_id from core.reservations where id=any($1::uuid[]) order by id',[[confirmed,reserved]])).rows,preserved);
    const rejectSession=(await session(6)).primary_id;
-   await api('waitlist_join_v1',{session_id:rejectSession,person_id:student.person},key(),student.user);await drain();
+   await join(rejectSession);await drain();
    const forSession=async()=>{
     const rows=(await api('management_state_get_v1',{operation,selector:{operation,key:{session_id:rejectSession,person_id:student.person}}},key(),student.user)).items;
     return rows.map(x=>x.waitlist_detail);
    };
    const rejected=(await forSession()).find(x=>x.state==='offered').offers.find(x=>x.state==='active');
    await api('seat_offer_reject_v1',{offer_id:rejected.id,expected_version:rejected.version},key(),student.user);
-   await api('waitlist_join_v1',{session_id:rejectSession,person_id:student.person},key(),student.user);await drain();
+   await join(rejectSession);await drain();
    const expiring=(await forSession()).find(x=>x.state==='offered').offers.find(x=>x.state==='active');
    await db.query("update core.seat_offers set expires_at=clock_timestamp()-interval '1 second' where id=$1",[expiring.id]);
    const [refused]=await Promise.all([call(student.user,'seat_offer_accept_v1',scope({offer_id:expiring.id,expected_version:expiring.version}),key()),tick(worker,org)]);

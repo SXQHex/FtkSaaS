@@ -79169,6 +79169,7 @@
           "CLASS_ACCESS_DENIED",
           "CLIENT_UPDATE_REQUIRED",
           "CREDIT_LIMIT_EXCEEDED",
+          "DEBT_BOOKING_BLOCKED",
           "DOCUMENT_REQUIRED",
           "ENTITLEMENT_UNAVAILABLE",
           "FORBIDDEN",
@@ -79202,7 +79203,7 @@
           "to": [
             "waiting"
           ],
-          "condition": "waitlist_join targeted lifecycle and current-version preconditions; only declared atomic effects."
+          "condition": "Capacity is unavailable and current flexible reservation conditions pass; no entitlement, deficit or seat is reserved at admission."
         },
         "semantic_guards": [
           "live_actor_and_scope",
@@ -79279,7 +79280,7 @@
         "runtime_transport": "authenticated Edge -> service-only RPC",
         "runtime_limits": [
           "P01-C implementation; runtime acceptance pending. Dedicated DB worker LOGIN/org binding and runner required; no production installation performed.",
-          "25 October session capacity revision: single total/category limits and physical room ceiling; acceptance pending."
+          "Uses the current flexible reservation window, scope, resources, debt, entitlement or negative allowance, and required documents. Returns INVALID_STATE_TRANSITION if direct capacity is available. The admission source is retained internally without holding rights; the existing offer acceptance runs a fresh reservation."
         ]
       },
       {
@@ -120049,7 +120050,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 344,
+      "migration_count": 345,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {

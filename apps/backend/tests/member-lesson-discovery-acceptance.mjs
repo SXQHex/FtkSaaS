@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {preparationFixture} from './starter-preparation-fixture.mjs';import {authUser,must,call} from './api-client.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
+import {occupyWaitlistSeat,releaseWaitlistSeat} from './waitlist-fixture.mjs';
 test('W1-BE-20 native discovery preserves class access, self scope, policies and live membership',async t=>{
  const f=await preparationFixture({schedule:true,studentUser:true,studentMembership:true});t.after(()=>f.db.end());
  const {org,center,person,studentPerson,discipline,room,owner,student,api,db}=f;
@@ -44,10 +45,13 @@ test('W1-BE-20 native discovery preserves class access, self scope, policies and
  assert.equal(lesson.booking_window.state,'open');assert.equal(lesson.cancellation.terms.cutoff_minutes,60);assert.equal(lesson.cancellation.source,'current_policy');assert(!JSON.stringify(row).includes(f.account.id));assert.equal(row.resources,undefined);assert.equal(row.assignments,undefined);
  const next=await api('calendar_get_v1',{...query,page:{limit:1,cursor:first.next_cursor}},student);assert.equal(next.items[0].id,privateSession);assert.equal(next.next_cursor,null);assert.equal(next.items[0].member_lesson.format,'private');assert.equal(next.items[0].member_lesson.cancellation.terms.cutoff_minutes,720);
  assert.deepEqual(await api('entitlements_get_v1',{person_id:studentPerson,session_id:open},student),[]);
- const wait=await api('waitlist_join_v1',{person_id:studentPerson,session_id:open},student);assert.equal((await api('calendar_get_v1',{...query,page:{}},student)).items.find(x=>x.id===open).member_lesson.own_waitlist.id,wait.primary_id);await api('waitlist_leave_v1',{entry_id:wait.primary_id,expected_version:wait.version},student);
  const terms={name:'Explicit self-discovery credits',kind:'credits',booking_mode:'flexible',credits:5,price_minor:'0',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson']}]};
  const sell=async(terms)=>{const product=(await api('product_publish_v1',{terms})).primary_id,preview=await api('sale_preview_v1',{person_id:studentPerson,product_version_id:product,start_date:f.day(0),end_date:f.day(30),net_minor:'0'});return (await api('sale_apply_v1',{preview:{id:preview.id,token:preview.token}})).primary_id;};
  const sale=await sell(terms);assert(!(await api('calendar_get_v1',{...query,page:{}},student)).items.some(x=>x.id===hidden||x.id===closed));
+ const blocker=(await api('person_create_v1',{display_name:'Synthetic capacity fixture',contacts:[]})).primary_id;
+ const seats=[await occupyWaitlistSeat(db,open,person),await occupyWaitlistSeat(db,open,blocker)];
+ const wait=await api('waitlist_join_v1',{person_id:studentPerson,session_id:open},student);assert.equal((await api('calendar_get_v1',{...query,page:{}},student)).items.find(x=>x.id===open).member_lesson.own_waitlist.id,wait.primary_id);await api('waitlist_leave_v1',{entry_id:wait.primary_id,expected_version:wait.version},student);
+ for(const seat of seats)await releaseWaitlistSeat(db,seat);
  const booking=await api('reservation_create_v1',{person_id:studentPerson,session_id:open,source_sale_id:sale,mode:'flexible'},student);await publish('student_cancel_group',cancellation(5));
  const booked=(await api('calendar_get_v1',{...query,page:{}},student)).items.find(x=>x.id===open).member_lesson;
  assert.equal(booked.own_reservation.id,booking.primary_id);assert.equal(booked.own_reservation.cancellation.terms.cutoff_minutes,60);assert.equal(booked.own_reservation.cancellation.source,'reservation_policy');assert.equal(booked.cancellation.terms.cutoff_minutes,5);

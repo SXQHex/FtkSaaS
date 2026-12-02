@@ -1730,7 +1730,7 @@
       "billing_class": "reservation",
       "limits": [
         "P01-C implementation; runtime acceptance pending. Dedicated DB worker LOGIN/org binding and runner required; no production installation performed.",
-        "25 October session capacity revision: single total/category limits and physical room ceiling; acceptance pending."
+        "Uses the current flexible reservation window, scope, resources, debt, entitlement or negative allowance, and required documents. Returns INVALID_STATE_TRANSITION if direct capacity is available. The admission source is retained internally without holding rights; the existing offer acceptance runs a fresh reservation."
       ]
     },
     {

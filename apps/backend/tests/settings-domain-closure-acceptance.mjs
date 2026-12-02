@@ -4,6 +4,7 @@ import {call,authUser,fixturePlatform,must} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 import {preparationFixture} from './starter-preparation-fixture.mjs';
+import {occupyWaitlistSeat} from './waitlist-fixture.mjs';
 
 test('room details and deactivation preserve capacity, active work, history and authorization',async t=>{
  const f=await preparationFixture({schedule:true,session:true,studentUser:true,studentMembership:true});t.after(()=>f.db.end());
@@ -145,19 +146,21 @@ test('new class waitlists default closed and closure requires explicit resolutio
  await db.query("update core.saas_plan_versions set name='pro' where id=$1",[plan]);
  const pub=(name,value)=>api('policy_publish_v1',{center_id:null,key:name,value,effective_at:new Date(Date.now()-1000).toISOString(),mandatory:false});
  await pub('reservation_window',{kind:'window',opens_minutes_before:10080,closes_minutes_before:0,manager_exception:false});
- const policy=(await pub('student_cancel_group',{kind:'cancellation',terms:{cutoff_minutes:0,before_cutoff:'release',after_cutoff:'release',no_show:'release'}})).primary_id;
+ await pub('student_cancel_group',{kind:'cancellation',terms:{cutoff_minutes:0,before_cutoff:'release',after_cutoff:'release',no_show:'release'}});
  const inspect=()=>api('management_state_get_v1',{operation:'class_save_v1',selector:{operation:'class_save_v1',key:{class_id:classId,include_waitlist:true}},page:{}});
  const first=(await inspect()).items[0];assert.equal(first.current.values.waitlist_enabled,false);
  const sid=(await f.rows('select id from core.sessions where org_id=$1 order by starts_at',[org]))[0].id;
  const join=()=>call(student,'waitlist_join_v1',{org_id:org,center_id:center,session_id:sid,person_id:f.studentPerson},key());
  const closed=await join();assert.equal(closed.result.error.code,'OFFER_UNAVAILABLE');
  const body={class_id:classId,discipline_id:discipline,name:'Explicit waitlist',external_open:true,waitlist_enabled:true,expected_version:first.versions[0].version};
+ await pub('negative_default',{kind:'integer',value:1});await pub('negative_upper',{kind:'integer',value:1});
+ await db.query("update core.sessions set nominal=1,maximum=1 where id=$1",[sid]);
+ const another=(await api('person_create_v1',{display_name:'Confirmed waitlist control',contacts:[]})).primary_id;await api('student_activate_v1',{person_id:another});
+ const reservation=await occupyWaitlistSeat(db,sid,another);
  const opened=await api('class_save_v1',body),joined=await join();assert.equal(joined.result.ok,true);
  const entry=joined.result.data.primary_id,offer=key();
  await db.query("insert into core.seat_offers(id,org_id,center_id,entry_id,session_id,person_id,expires_at,state) values($1,$2,$3,$4,$5,$6,now()+interval '1 hour','active')",[offer,org,center,entry,sid,f.studentPerson]);
  await db.query("update core.waitlist_entries set state='offered',version=version+1 where id=$1",[entry]);
- const another=(await api('person_create_v1',{display_name:'Confirmed waitlist control',contacts:[]})).primary_id;await api('student_activate_v1',{person_id:another});
- const reservation=key();await db.query("insert into core.reservations(id,org_id,center_id,session_id,person_id,mode,state,policy_version_id) values($1,$2,$3,$4,$5,'flexible','active',$6)",[reservation,org,center,sid,another,policy]);
  const closeBody={...body,expected_version:opened.version,waitlist_enabled:false},denied=await call(owner,'class_save_v1',f.scoped(closeBody),key());
  assert.equal(denied.result.error.code,'OPEN_OPERATIONS_EXIST');assert.equal((await inspect()).items[0].current.values.waitlist_impact.entries[0].id,entry);
  await must(student,'waitlist_leave_v1',{org_id:org,center_id:center,entry_id:entry,expected_version:2},key());

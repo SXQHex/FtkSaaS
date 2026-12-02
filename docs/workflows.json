@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "e6e90e24c51b7574632c61cc7fd4ca784aaa90a01b3d025c15b5c6884a09f44e",
-        "reason": "Alan yönlendirmesi, canlı yetki, makbuz, denetim ve outbox sırası incelendi"
+        "fingerprint": "ebab9fd90858f87729a6ac27acb579a8c71a5e4b34d9627463e2c23c3b044c65",
+        "reason": "Bekleme akışı için kaynak test aralıklarının mevcut test envanteri ve sahipliğiyle eşleştiği doğrulandı."
       }
     },
     {
@@ -728,8 +728,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "f258e4068562e3ae075f07a3f49a84d830915a2b847c2eb01c4db90806078b0c",
-        "reason": "Takvim, kaynak uygunluğu, önizleme ve aynı seans kilitleri incelendi"
+        "fingerprint": "d060b674b485540f2e641432075a6d64d3b21d2f23acc61c9259261248a4eaf9",
+        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
       }
     },
     {
@@ -1027,8 +1027,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "f8416169f1968a609a2645691c1976d2623660325b70fbaeb947ff7a55417fdf",
-        "reason": "Satış, hak işlemleri, indirim, ilk borç ve hesaplaşma kaynağı incelendi"
+        "fingerprint": "ae4557461cff9c38ad2a191f555e504d42c6768034f4e6f3aa100ffba32f2c5e",
+        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
       }
     },
     {
@@ -1067,6 +1067,7 @@
         "apps/backend/tests/competing-transactions.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261202060142_waitlist_reservation_eligibility.sql",
         "apps/backend/database/active-discipline-projection-wrappers.sql",
         "apps/backend/database/active-discipline-projection.sql",
         "apps/backend/database/availability-policies-wrappers.sql",
@@ -1166,8 +1167,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "1d81b57cb578830004510416d40e82154ca5e8c2cd0c2f18b8b0f3612b931b19",
-        "reason": "Ders talepleri ve rezervasyonların özgün alan ve yetki işlevleri incelendi"
+        "fingerprint": "3198bfa7ff579e3a9a59b9d3e4ce45c15e2e3eaf9ff244b53976b5f3fd18978e",
+        "reason": "Kontenjan, kaynak, belge, borç ve canlı hak kontrollerinin kesin rezervasyonla paylaşıldığı ve yazmanın yalnız kesinleşmede gerçekleştiği incelendi."
       }
     },
     {
@@ -1254,8 +1255,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "dd9da935592c6437f8a851cee582e899df9c1d4944d59e1ce00a7f840df5441f",
-        "reason": "Yoklama sonuçları ve seans sonrası hesaplaşma sırası incelendi"
+        "fingerprint": "ef719221805c83ab0c81b332599f1f019a44f3eb0791e98112bf56bc16b987d3",
+        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
       }
     },
     {
@@ -1344,8 +1345,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "b6c32c6c80d6cb8c191879156ffc0fafabd4eae1ca7afc738d3849037af2917c",
-        "reason": "Tahsilat, bakiye ve düzeltme akışlarının yönlendirmesi incelendi"
+        "fingerprint": "0effcb56fbd1733161d297cd05e534280ff789962c1709a41c6de8422aa0cbad",
+        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
       }
     },
     {
@@ -1466,8 +1467,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "6ff8bc79a4af4624ab29df77c5b225da8d5da7cde0d8d1aa6abfd954f0472d10",
-        "reason": "Kamu başvurusunun yayımlanmış form ve onay kaynağını aynı organizasyona ve form kimliğine bağladığını inceledim. İçe aktarmayla oluşan aynı kişi, satış ve tahsilat düzeltmesinden sonra da rapor ve kişi okumalarında doğrulanıyor."
+        "fingerprint": "e9bcb5a3749c5a887b858189a0c0f5175629de16f1061b11be34d9585dffab4f",
+        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
       }
     },
     {
@@ -1568,8 +1569,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "8bd732bdaf90000cfbab051a61dec7b58a8e7c7d7a20eaec3381b8e9831db090",
-        "reason": "CSV hücrelerinin sırası, Türkçe karakterlerin bayt sınırı, seçilebilir sütunlar, dosya yayın işlemi ve eski indirme yolu incelendi. Tahsilat ve hakedişte filtreli rapor satırları ile gerçek CSV içeriği ortak kabulde karşılaştırılıyor."
+        "fingerprint": "0d874c3fd29af91b3341d16f19ceb851deea9157c490633befd73887c9b48e6b",
+        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
       }
     },
     {
@@ -1667,8 +1668,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "f13ff1882d42f38b6d50bcd0b6dee73a1d65764e399d982484b1ef4f9e7eeaf2",
-        "reason": "İmzalı belgeyi saklayan satın alma önizlemeleri ile gelen kutusunda alıcı ve bildirim tercihinin kapsayıcı indeksleri incelendi. Belgeyle başlayan bağlı akışta finans mutabakatı eklendi. Mevcut belge ve bildirim beklentileri korunuyor."
+        "fingerprint": "a459ba96923285c3493840f61701dc0531bdd9d0a0e7f93858d04b2fd68c5570",
+        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
       }
     },
     {
@@ -1814,8 +1815,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "49ee23018d0964742d9d3d27a59d8ce899dda57e162622666cc07ef39008a301",
-        "reason": "Ayar yazımı, şablon kapsamı ve ön doğrulamada üretilen sonuç incelendi"
+        "fingerprint": "9b1615642b8fa59922c4ba4abaeaca783b53979470d183224548a99939aa6e2f",
+        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
       }
     },
     {
@@ -1977,8 +1978,8 @@
         "instructor_finance_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "86baab4061883625da05a4c61afb0a5ee9fff626091b119c68aa93ca6e6eac55",
-        "reason": "Eğitmen ödemesi ve düzeltme yönlendirmesinin mevcut denetimi incelendi"
+        "fingerprint": "4cc3b8e38025b3a0ae7c0dea180243521a9b73fc6b5d2abfadae73919a4dc599",
+        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
       }
     },
     {
@@ -2157,8 +2158,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "f82e4263acdbf5f6ba9e870b1dc1d493aa1409c8d89eecf05e33489bca00e9e0",
-        "reason": "İzinli CRM seçici ve lead komutu ile canlı kapsam incelendi"
+        "fingerprint": "fcefeab06e6c14587408b0b42917999486c913d91fa93f6de9da9394c5d95518",
+        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
       }
     },
     {
@@ -2392,6 +2393,7 @@
       "guide": "docs/workflows.md#wf19",
       "detail": "docs/workflows.md",
       "tests": [
+        "apps/backend/tests/waitlist-fixture.mjs",
         "apps/backend/tests/p01-waitlist-workers.test.mjs",
         "apps/backend/tests/pro-lifecycle-earnings-acceptance.mjs",
         "apps/backend/tests/session-roster-discovery-acceptance.mjs",
@@ -2404,6 +2406,7 @@
         "apps/backend/tests/competing-transactions.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261202060142_waitlist_reservation_eligibility.sql",
         "apps/backend/database/p01-waitlist-workers-wrappers.sql",
         "apps/backend/database/p01-waitlist-workers.sql",
         "apps/backend/database/runtime-wrappers-current.sql",
@@ -2432,8 +2435,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "b0f28cfc8114cc512d5f150da6ac901e71d17c5fe5d42f495367f43bff1facc6",
-        "reason": "Bekleme, teklif ve hak tutma komutlarının özgün kilit kapsamı incelendi"
+        "fingerprint": "dff8cbb248d747b6f0d99f2714fbe34890e8271f268e7fab024a10150f06422f",
+        "reason": "Dolu seans başvurusu, hak ayırmadan paket veya eksi hak seçimi ve kabulde canlı hak kontrolü kaynak ve testlerle eşlendi."
       }
     },
     {
@@ -2614,8 +2617,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "9f87c3558f998aa082891d43ec0f2a9d11c518fa8c5dd7832fb5a27a33d0df9a",
-        "reason": "Güncel O10 pilotu Supabase Auth ve backend hesabını doğruladıktan sonra izole hedefte on aktörle on işlemi ölçer. Sağlayıcı sürelerinden işlem başına p95 hesaplanır, P06 rapor ve import sonuçları ayrı mutabakatla doğrulanır. Mevcut worker ve API yetkileri korunur. Bağlı uygulama testi, gerçek P06 işçisiyle iki rapor CSV’sini üretip okunan finans ve hakediş satırlarına bağlıyor."
+        "fingerprint": "067a787cb6a4664906cb564786fd9cc7eb9e95e8864cfbf021f4ab66b97ff9c2",
+        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
       }
     }
   ]
