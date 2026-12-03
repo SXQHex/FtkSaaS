@@ -1,6 +1,6 @@
 # Frontend açık işler ve kabul ölçütleri
 
-**Tek görev/kabul sahibi:** Bu belge yalnız tamamlanmamış frontend işlerini ve kaynak bağlı kapanış ölçütlerini tutar. **Yürütme sırası** [production-queue.md](production-queue.md), **koddan türetilmiş mimari gerekçeler** [development.md](development.md#router--query-birleşik-veri-yaşam-döngüsü), **en son gerçek kaynak/CI durumu** [handover.md](handover.md), **önceki teslim tarihçesi** [22 Kasım 2026 öncesi kayıt](https://github.com/SXQHex/FtkSaaS/blob/8a5efbb0c14ea259246ca9d07f1fb92948007557/apps/web/docs/todo.md) sahibindedir. Tamamlanmış iş burada tekrar listelenmez.
+**Tek görev ve kabul sahibi.** Bu belge frontend açık işlerini ve kaynak bağlı kapanış ölçütlerini tutar. Birleşen uygulamalar için sayfa durumunda kaynak bağlantısı bulunur. [Yürütme sırası](production-queue.md) · [Mimari gerekçeler](development.md#router--query-birleşik-veri-yaşam-döngüsü) · [Kaynak, CI ve ortam devri](handover.md) · [Önceki teslim tarihçesi](https://github.com/SXQHex/FtkSaaS/blob/8a5efbb0c14ea259246ca9d07f1fb92948007557/apps/web/docs/todo.md)
 
 **Kaynak denetimi.** Cache incelemesi 23 Kasım 2026'da `main` `823605a9c1d6b35c5ecc7a5dd1711da78fdbbf40` üzerinde başladı ve 24 Kasım 2026'da doğrulandı. Güncel kaynak kanıtı [devir kaydında](handover.md). **Sistem:** Native Supabase Auth + Edge; Vite/React + TanStack Router/Query. Eski “Aşama 1/2” bölünmesi kaldırıldı; tek uçtan uca veri yaşam döngüsü kabulü yapılacak.
 
@@ -10,10 +10,44 @@
 
 ## Frontend hedef çizim uyumu
 
-- [ ] **Ekran ve durum envanteri.** [Hedef çizimdeki](development.md#hedef-çizimler) görünümleri, sekmeleri ve panelleri ürün rotalarıyla eşleştir. Ortak kabuk, yönetim ekranları, hesap ve giriş, eğitmen, üye ve public görünümler için çizilen durumların karşılığı ve açık farkları bu bölümde izlenir.
-- [ ] **Genel Bakış · Bugünün programı.** Sayfa başlığı ve eylemler, gün çizelgesi, saat imleci, kapasite ve durum göstergeleri, ders özeti ve katılımcı önizlemesi [hedef görünümle](../design-reference/index.html#genel-bakis) karşılaştırılır. Takvim, seans ve katılımcı eylemleri kendi [WF03](../../../docs/workflows.md#wf03) ve [WF06](../../../docs/workflows.md#wf06) sınırlarını korur. Mevcut yetkili bekleyen işler bölümü [WF16](../../../docs/workflows.md#wf16) kapsamında çizelgenin altında kalır. [Tarayıcı regresyonu](../e2e/auth-overview.spec.ts)
+### Sayfa durumu
 
-Görsel kabul her ekran için aynı viewport, tema, rol ve eşdeğer veri/etkileşim durumunda çizim ile uygulamanın yan yana karşılaştırılmasıyla yapılır. Masaüstü ve mobilde başlık, ölçü, boşluk, renk, ikon ve kontrol konumlarının yanı sıra çizilen sekme, panel ve çekmeceler incelenir. Açıklaması ve kullanıcı kararı olmayan farklar açık kalır. Eşleşen ekran görüntüleri ve ilgili etkileşim kanıtı aday kaynağa bağlanır.
+[Hedef HTML](../design-reference/index.html) 48 ürün sayfası ve üç ortak durum görünümü içerir. **Sekiz sayfanın hedef çizim uygulaması main’e alındı. 40 sayfanın eşitleme işi açık.** Birleşen sayfaların aşağıdaki görsel kabul maddeleri de açık. [Kaynak ve CI kaydı](handover.md#kaynak-ve-kontrol-noktası)
+
+Yönetim rotaları `/o/$orgId/c/$centerId` altında gösterilir. Sayımda sekmeler, özet panelleri ve çekmeceler ana sayfalarına bağlıdır.
+
+| Main’e alınan sayfa           | Uygulama rotası       | Birleşen kaynak                                       |
+| ----------------------------- | --------------------- | ----------------------------------------------------- |
+| Genel Bakış                   | `overview`            | [PR #516](https://github.com/SXQHex/FtkSaaS/pull/516) |
+| Ders Programı                 | `schedule`            | [PR #517](https://github.com/SXQHex/FtkSaaS/pull/517) |
+| Seans Detayı                  | `sessions/$sessionId` | [PR #518](https://github.com/SXQHex/FtkSaaS/pull/518) |
+| Etkinlikler listesi           | `events`              | [PR #521](https://github.com/SXQHex/FtkSaaS/pull/521) |
+| Etkinlik Detayı               | `events/$eventId`     | [PR #522](https://github.com/SXQHex/FtkSaaS/pull/522) |
+| Üyeler listesi ve özet paneli | `people`              | [PR #522](https://github.com/SXQHex/FtkSaaS/pull/522) |
+| Kişileri birleştir            | `people/merge`        | [PR #522](https://github.com/SXQHex/FtkSaaS/pull/522) |
+| Üye Profili                   | `people/$personId`    | [PR #523](https://github.com/SXQHex/FtkSaaS/pull/523) |
+
+<a id="ortak-sayfa-kabul-kontrolu"></a>
+
+### Ortak sayfa kabul kontrolü
+
+- [ ] **Ekran ve durum envanteri.** [Hedef HTML, CSS ve JS](development.md#hedef-çizimler) üzerinden her sayfanın ortak kabuğunu, alt rotalarını, sekmelerini, yan panellerini, diyaloglarını, çekmecelerini ve görünürlük koşullarını çıkar. Kullanıcı rolünü, planı ve veri durumunu ürün rotasına bağla. Farkları [sayfa maddelerinde](#kalan-sayfalar) yürüt.
+
+Her sayfa maddesi bu ortak kontrolleri ve kendi alt kontrollerini kapsar.
+
+1. **Öğe ve içerik eşitliği.** Hedef ve uygulama için bölüm, kart, kontrol, sütun, satır türü ve satır içi alan sayılarını çıkar. Etiket, ikon, sıra, ikinci satır bilgisi, tarih ve tutar biçimi ile satır sonu eylemini karşılaştır. Her görünüm ve durumda eksik, fazla ve farklı öğeyi ayrı adetle ve adıyla kaydet.
+2. **Dört görsel karşılaştırma.** Aynı tarayıcı, CSS piksel genişliği, rol, dil, saat dilimi, eşdeğer veri ve etkileşim durumunda hedef ile uygulamayı yan yana aç. Masaüstü açık, masaüstü koyu, mobil açık ve mobil koyu görünümlerini karşılaştır. Sayfa ve öğelerin konumunu, genişlik ve yüksekliğini, satır yüksekliğini, boşluk, yazı, renk, buton çerçevesi, köşe yarıçapı ve ikon hizasını ölç. Mobilde gizlenen alanı, metin sarımını, taşmayı ve kaydırmayı doğrula. Çizimdeki sekme, panel ve çekmeceleri de karşılaştır.
+3. **Etkileşim ve durumlar.** Gezinme, derin bağlantı, geri/ileri, açma ve kapatma, arama, filtre, sıralama, sayfalama, form doğrulama, kaydetme ve vazgeçmeyi uygula. Her sayfada geçerli olan yükleme, ilk kullanım, filtre sonucu yok, yetki/plan reddi, hata, bekleyen işlem, başarı ve kurtarma durumlarını test et.
+4. **Veri ve yetki.** Sütun, alt bilgi, sayaç ve toplamı ilgili [iş akışı](../../../docs/workflows.md) ve [API eşlemesi](../../../docs/functions.md) ile doğrula. Kişi, merkez, organizasyon, rol ve plan sınırlarında izinli ve reddedilen örnekleri çalıştır. Yazma sonrasında yetkili güncel sonucu oku. Belirsiz sonuçta geçerli makbuz veya işlem anahtarıyla tek yazma etkisini doğrula. Sözleşmede karşılığı bulunmayan hedef alan veya eylemi karar bekleyen fark olarak kaydet.
+5. **Erişilebilirlik.** Klavye ve dokunma ile çalışma, odak sırası ve görünürlüğü, panel kapanınca odağın dönüşü, erişilebilir ad, alan ve hata ilişkisi, tablo/sekme rolleri ve tema kontrastını kontrol et. Açılan panel ve hata gibi ilgili durumlarda mevcut Axe taramasını çalıştır.
+6. **Uygulama sınırları.** Kurulu shadcn/ui React Aria bileşenlerini önceliklendir. Eksikleri shadcn CLI ile ekle. Türetilmiş bileşenler `apps/web/src/components` altında tanımlanır. Sayfa dosyaları bileşenleri yerleştirir. Renkler semantik tema tokenlarından gelir. Gezinme TanStack Router, sunucu durumu Query, formlar TanStack Form ve Zod ile yürür. Ders Programı takvimi FullCalendar’dır. [Geliştirme rehberi](development.md#ortak-kaynaklar)
+7. **Test ve kabul kanıtı.** İlgili birim ve Playwright senaryolarını, `pnpm check:frontend` ve `pnpm check:quality` kontrollerini doğrula. Dört hedef/uygulama önizlemesini, fark kaydını ve test kanıtını aday kaynağa bağla. Önizleme onayını push öncesinde al. Son kaynak için zorunlu CI kanıtını [CI politikasına](../../../docs/ci-policy.md) göre doğrula.
+
+Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef değer, uygulama değeri ve kanıt bulunur. Kapanış için eksik ve fazla öğe sayısı sıfır olmalı. Farklı kalan her öğe kullanıcının kabul ettiği açık bir karara ve kanıta bağlanır.
+
+### Uygulaması main’de olan sayfaların açık kabulü
+
+- [ ] **Genel Bakış · Bugünün programı.** Sayfa başlığı ve eylemler, gün çizelgesi, saat imleci, kapasite ve durum göstergeleri, ders özeti ve katılımcı önizlemesi [hedef görünümle](../design-reference/index.html#genel-bakis) karşılaştırılır. Takvim, seans ve katılımcı eylemleri kendi [WF03](../../../docs/workflows.md#wf03) ve [WF06](../../../docs/workflows.md#wf06) sınırlarını korur. Mevcut yetkili bekleyen işler bölümü [WF16](../../../docs/workflows.md#wf16) kapsamında çizelgenin altında kalır. [Tarayıcı regresyonu](../e2e/auth-overview.spec.ts)
 
 - [ ] **Ders Programı.** [Hedef çizimle](../design-reference/index.html#program) karşılaştırmada FullCalendar'ın gün ve hafta görünümü, araç çubuğu, saat ızgarası, seans kartları ve taslak çubuğu açık ve koyu temada masaüstü ve mobilde incelenir. Etkin arayüz dili haftanın ilk sütununu ve `calendar_get_v1` aralığını belirler. Türkçede hafta Pazartesi, `en-US` dilinde Pazar başlar. Seans taşıma ve süre değişikliği mevcut önizleme, onay ve yeniden okuma akışını izler. Klavye ile düzenleme seans panelinden yapılır. [WF03](../../../docs/workflows.md#wf03) · [Tarayıcı regresyonu](../e2e/auth-schedule.spec.ts)
 
@@ -29,35 +63,203 @@ Görsel kabul her ekran için aynı viewport, tema, rol ve eşdeğer veri/etkile
 
 <a id="uyeler-cizim-uyumu"></a>
 
-- [ ] **Üyeler ve alt sayfaları.** [Üyeler](../design-reference/index.html#uyeler), [Üye Profili](../design-reference/index.html#uye), [Kişileri birleştir](../design-reference/index.html#uye-birlestir) ve [Davetler ve hesaplar](../design-reference/index.html#uye-hesaplar) hedeflerini iki temada masaüstü ve mobilde karşılaştır. Listede başlık eylemleri, arama/durum, beş sütun, satır içeriği, alt bilgi ve masaüstü özeti ayrı ölçülür. Dar ekranda satır profili açar. Hak, borç ve ders bilgisi [WF04](../../../docs/workflows.md#wf04) kapsamındaki yetkili sayfa özetinden gelir. Hak oranı ve ilerleme çubuğu liste yanıtındaki kalan ve toplam krediyi, süreli paket etiketi satışın kayıtlı yerel bitiş tarihini kullanır. Hak ayrıntısı mevcut yerel merkez ve plan yetkilerine tabidir. Seçili kişinin tek aktif satışının ürün sürümü yetkili katalogda görünüyorsa masaüstü özetinde gerçek paket adı kullanılır. Aktif üye kotası yetkili abonelik okumasından gelir. [Liste regresyonu](../e2e/auth-people-summary.spec.ts)
-  - <a id="uye-profili-cizim-uyumu"></a>
+- [ ] **Üyeler listesi ve özet paneli.** [Hedef HTML](../design-reference/index.html#uyeler) ile iki temada masaüstü ve mobilde karşılaştır. [Davetler ve hesapların açık kabulü](#davetler-ve-hesaplar-cizim-uyumu) kendi sayfa maddesinde yer alır. Listede başlık eylemleri, arama/durum, beş sütun, satır içeriği, alt bilgi ve masaüstü özeti ayrı ölçülür. Dar ekranda satır profili açar. Hak, borç ve ders bilgisi [WF04](../../../docs/workflows.md#wf04) kapsamındaki yetkili sayfa özetinden gelir. Hak oranı ve ilerleme çubuğu liste yanıtındaki kalan ve toplam krediyi, süreli paket etiketi satışın kayıtlı yerel bitiş tarihini kullanır. Hak ayrıntısı mevcut yerel merkez ve plan yetkilerine tabidir. Seçili kişinin tek aktif satışının ürün sürümü yetkili katalogda görünüyorsa masaüstü özetinde gerçek paket adı kullanılır. Aktif üye kotası yetkili abonelik okumasından gelir. [Liste regresyonu](../e2e/auth-people-summary.spec.ts)
 
-    **Üye Profili.** [Hedef HTML](../design-reference/index.html#uye) ile geri bağlantısı, kimlik ve durum satırı, dört gösterge, üç sekme ve yan kartlar aynı veriyle karşılaştırılır. Koyu temada 1440 ve 390 CSS pikselde her sekmenin başlık ve eylem sayısı, satır içeriği ve yüksekliği, kart konumu ve tablo kaydırması ayrı ölçülür. Haklar sekmesinde kredi, süreli paket, dondurma, eksi hak, hareket ve geçmiş durumları incelenir. Tek yetkili paket için hareketler otomatik okunur. Birden fazla pakette seçim doğrudan okumayı başlatır. Sonraki hareket sayfası varsa mevcut satırlar korunarak yüklenir. Tek doğrulanmış öğrenci disiplini için negatif limit doğrudan gösterilir. Limit kaydedildiğinde güncel limit, kullanım ve ders değeri birlikte yeniden okunur. Öğrenci disiplini yönetimi tek etkin disiplin olduğunda da açılır. Belirsiz kapsamda disiplin seçimi düzenleme çekmecesinde yapılır. Rezervasyon ve ödemelerde bir sayfadan fazlası varsa shadcn/ui okları kullanılır. Profil dört gösterge için yetkili kişi ayrıntısını kullanır. Takvim kartı yetkili durum ve oluşturulma tarihini gösterir. Rezervasyonun hak hücresi kendi kredi tahsisini kullanır. Ödeme listesi gerçek satış, tahsilat ve etkinlik tahsislerini gösterir. Etkinliğe ayrılan tahsilat payı eksi işaretle gösterilir. Para birimi seçimi gerekli olduğunda tahsilat çekmecesinde açılır. Hesap tarafından yönetilen kişi bilgileri salt okunur. Rezervasyon ve yoklamada üç filtre ile izinli iptal, ödemelerde kayıtlar ve açık borç toplamı karşılaştırılır. Kişi ve rol [WF04](../../../docs/workflows.md#wf04), hak ve finans [WF05](../../../docs/workflows.md#wf05), rezervasyon ve yoklama [WF06](../../../docs/workflows.md#wf06) kapsamından okunur. Kısıtlı veya yayımlanmayan bilgi sentetik profil verisiyle doldurulmaz. Mevcut komut onayı, belirsiz sonuçta makbuz kurtarma ve başarı sonrası yetkili yeniden okuma korunur. [Profil göstergeleri ve takvim durumu talebi](../../../docs/requests.md#xreq-081) · [Profil regresyonu](../e2e/auth-member-profile.spec.ts)
+<a id="uye-profili-cizim-uyumu"></a>
 
-  - **Kişileri birleştir.** Bekleyen öneriler ve tamamlanan kararlar [WF04](../../../docs/workflows.md#wf04) yetkisiyle okunur. İki kayıt dokuz alanla karşılaştırılır. Rezervasyon adedi yerel merkezdeki yetkili rezervasyon sayfalarından, belge kabulü aynı merkezin kişi kimliğiyle eşlenen güncel gereksinim ve kabul kayıtlarından okunur. Her iki okuma kendi yetkisini korur. Yetkili okumanın vermediği değerler boş gösterilir. Gerekçe değiştiğinde önceki etki onayı düşer. Uygulama yalnız güncel önizleme ve açık onayla yazılır. Kopya-değil ve merkez onayı ayrı native kararlar olarak korunur. Başarıdan sonra liste ve ilgili kişi yeniden okunur. [Birleştirme regresyonu](../e2e/auth-merge.spec.ts)
+- [ ] **Üye Profili.** [Hedef HTML](../design-reference/index.html#uye) ile geri bağlantısı, kimlik ve durum satırı, dört gösterge, üç sekme ve yan kartlar aynı veriyle karşılaştırılır. Koyu temada 1440 ve 390 CSS pikselde her sekmenin başlık ve eylem sayısı, satır içeriği ve yüksekliği, kart konumu ve tablo kaydırması ayrı ölçülür. Haklar sekmesinde kredi, süreli paket, dondurma, eksi hak, hareket ve geçmiş durumları incelenir. Tek yetkili paket için hareketler otomatik okunur. Birden fazla pakette seçim doğrudan okumayı başlatır. Sonraki hareket sayfası varsa mevcut satırlar korunarak yüklenir. Tek doğrulanmış öğrenci disiplini için negatif limit doğrudan gösterilir. Limit kaydedildiğinde güncel limit, kullanım ve ders değeri birlikte yeniden okunur. Öğrenci disiplini yönetimi tek etkin disiplin olduğunda da açılır. Belirsiz kapsamda disiplin seçimi düzenleme çekmecesinde yapılır. Rezervasyon ve ödemelerde bir sayfadan fazlası varsa shadcn/ui okları kullanılır. Profil dört gösterge için yetkili kişi ayrıntısını kullanır. Takvim kartı yetkili durum ve oluşturulma tarihini gösterir. Rezervasyonun hak hücresi kendi kredi tahsisini kullanır. Ödeme listesi gerçek satış, tahsilat ve etkinlik tahsislerini gösterir. Etkinliğe ayrılan tahsilat payı eksi işaretle gösterilir. Para birimi seçimi gerekli olduğunda tahsilat çekmecesinde açılır. Hesap tarafından yönetilen kişi bilgileri salt okunur. Rezervasyon ve yoklamada üç filtre ile izinli iptal, ödemelerde kayıtlar ve açık borç toplamı karşılaştırılır. Kişi ve rol [WF04](../../../docs/workflows.md#wf04), hak ve finans [WF05](../../../docs/workflows.md#wf05), rezervasyon ve yoklama [WF06](../../../docs/workflows.md#wf06) kapsamından okunur. Kısıtlı veya yayımlanmayan bilgi sentetik profil verisiyle doldurulmaz. Mevcut komut onayı, belirsiz sonuçta makbuz kurtarma ve başarı sonrası yetkili yeniden okuma korunur. [Profil göstergeleri ve takvim durumu talebi](../../../docs/requests.md#xreq-081) · [Profil regresyonu](../e2e/auth-member-profile.spec.ts)
 
-  - **Davetler ve hesaplar.** [Hedef HTML](../design-reference/index.html#uye-hesaplar) ile geri bağlantısı, başlık eylemi, dört gösterge, sekme sayaçları, iki tablonun sütun ve durum satırları, filtreler, arama ve alt bilgi koyu temada 1440 ve 390 CSS pikselde karşılaştırılır. Davet ve hesap sayaçları, filtreler ve imleçler [WF04](../../../docs/workflows.md#wf04) içindeki yetkili merkez dizininden gelir. Yeniden gönderme, iptal ve bağlantı kaldırma güncel izin ve sürümle yürür. Belirsiz sonuç aynı işlem anahtarıyla kurtarılır ve başarıda güncel dizin okunur. Dizinin yayımlamadığı e-posta veya son giriş bilgisi, davet token’ı ve yeniden gönderim sınırı örnek veriden türetilmez. [Dizin regresyonu](../e2e/auth-access.spec.ts)
+- [ ] **Kişileri birleştir.** Bekleyen öneriler ve tamamlanan kararlar [WF04](../../../docs/workflows.md#wf04) yetkisiyle okunur. İki kayıt dokuz alanla karşılaştırılır. Rezervasyon adedi yerel merkezdeki yetkili rezervasyon sayfalarından, belge kabulü aynı merkezin kişi kimliğiyle eşlenen güncel gereksinim ve kabul kayıtlarından okunur. Her iki okuma kendi yetkisini korur. Yetkili okumanın vermediği değerler boş gösterilir. Gerekçe değiştiğinde önceki etki onayı düşer. Uygulama yalnız güncel önizleme ve açık onayla yazılır. Kopya-değil ve merkez onayı ayrı native kararlar olarak korunur. Başarıdan sonra liste ve ilgili kişi yeniden okunur. [Birleştirme regresyonu](../e2e/auth-merge.spec.ts)
 
-- [ ] **Hesap → Görünüm.** Eğitmen Bugün, Eğitmen Programı ve Üye Dersleri hafta aralıkları da etkin arayüz diline bağlanıp doğrulandıktan sonra Hafta başlangıcı tercihini hesap ekranından kaldır.
+<a id="kalan-sayfalar"></a>
 
-### Çizim görünümlerinin ilk rota eşlemesi
+### Kalan sayfalar
 
-Çizimde 51 `data-view` görünümü var. Yönetim rotaları `/o/$orgId/c/$centerId` altında. Aşağıdaki eşleme kaynak taramasına dayanır. Sekmelerin, çekmecelerin ve durumların görsel kabulü açık.
+Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-kontrolu) birlikte uygulanır. Rota eşlemesi açık olan hedeflerde mevcut ürün karşılığı ve karar ihtiyacı sayfa maddesine yazılır.
 
-| Alan                         | Çizim → [uygulama rotası](../src/routes)                                                                                                                                                                                                                          |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Yönetim ve program           | `genel-bakis` → `overview`, `program` → `schedule`, `seans` → `sessions/$sessionId`, `etkinlikler` → `events`, `etkinlik` → `events/$eventId`, `talepler` → `requests`                                                                                            |
-| Üyeler ve CRM                | `uyeler` → `people`, `uye` → `people/$personId`, `uye-birlestir` → `people/merge`, `uye-hesaplar` → `access`, `adaylar` → `leads`, `gelen-kutusu` → `/inbox`                                                                                                      |
-| Satış ve stüdyo              | `paketler` → `products`, `finans` → `finance`, `hakedis` → `earnings`, `raporlar` → `reports`, `otomasyon` → `automation`, `studyo` → `studio`, `ayarlar` → `settings`, `belgeler` → `documents`, `denetim` → `audit`                                             |
-| Hesap ve yardım              | `hesap` → `/account`, `yardim` → `/help`                                                                                                                                                                                                                          |
-| Eğitmen                      | `egt-bugun` → `/instructor/today`, `egt-program` → `/instructor/schedule`, `egt-seans` → `/instructor/sessions/$sessionId`, `egt-hakedis` → `/instructor/earnings`                                                                                                |
-| Üye                          | `m-dersler` → `/member/classes`, `m-rez` → `/member/reservations`, `m-haklarim` → `/member/entitlements`, `m-ozel` → `/member/private-lessons`, `m-hesap` → `/member/account`                                                                                     |
-| Giriş ve hesap yaşam döngüsü | `a-giris` → `/login`, `a-kayit` → `/signup`, `a-dogrula` → `/verify-email`, `a-parola` → `/forgot-password`, `a-yeni-parola` → `/reset-password`, `a-mfa` → `/mfa`, `a-davet` → `/invite`, `a-davet-bitti` → `/invite/expired`, `a-silindi` → `/account/deletion` |
-| Public                       | `p-takvim` → `/public/$slug/calendar`, `p-basvuru` → `/public/$slug/apply`, `p-kapali` → `/public/$slug/unavailable`                                                                                                                                              |
-| Merkezler                    | `merkezler` → `centers`                                                                                                                                                                                                                                           |
-| Üye bildirimleri             | `m-bildirim` → `/inbox?view=member`                                                                                                                                                                                                                               |
-| Stüdyo seçimi ve kurulumu    | `a-alan` için mevcut kapsam seçicileri, `a-kurulum` için `/account` üzerindeki stüdyo kurulum talebi. Çizimdeki adımlarla eşleme açık.                                                                                                                            |
-| Ortak durumlar               | `durum`, `durumlar` ve `taslak` → rota yükleme, hata, boş ve bulunamadı durumları                                                                                                                                                                                 |
+#### Yönetim ve stüdyo (16)
+
+<a id="davetler-ve-hesaplar-cizim-uyumu"></a>
+
+- [ ] **[Davetler ve hesaplar](../design-reference/index.html#uye-hesaplar)** · `access` · yerel çalışma var.
+  - [ ] Geri bağlantısı, Üye davet et, dört gösterge, sekme sayaçları, arama ve alt bilgiyi karşılaştır. Davetler’de Açık/Kapanan/Tümü filtrelerini ve Davet edilen, Gönderildi, Geçerlilik, Durum hücrelerini ölç. Hesap bağlantıları’nda Tümü/Bağlı/Bağlı değil filtrelerini ve Üye, Hesap, Bağlandı, Son giriş hücrelerini ölç. Koyu temada 1440 ve 390 CSS pikselde her durum satırını ve sondaki eylemleri karşılaştır.
+  - [ ] Dizin sayımlarını, filtreleri ve imleçleri yetkili merkez okumasıyla doğrula. E-posta, son giriş, davet token’ı ve yeniden gönderim sınırı için yayımlanmış dizin kapsamını koru. [WF04](../../../docs/workflows.md#wf04)
+  - [ ] Yeniden gönderme, iptal ve bağlantı kaldırmada izin ve güncel sürümü, belirsiz sonuçta aynı işlem anahtarını ve sonuçta güncel dizin okumasını test et. [Dizin regresyonu](../e2e/auth-access.spec.ts)
+
+- [ ] **[Adaylar](../design-reference/index.html#adaylar)** · `leads` · yerel çalışma var.
+  - [ ] Başlık, Aday ekle, dört gösterge, aşama sayaçları ve Pano, Takipler, Başvurular, Liste sekmelerini karşılaştır. Beş liste sütununu ve aramayı, başvuru satırında iletişimi, izin kanıtını ve varsa eşleşme önerisini doğrula.
+  - [ ] Kartın tıklama ve sürükleme alanı, Alt ve ok tuşlarıyla aşama değişimi ve dokunmatik eylemi aynı güncel sürümlü onaya bağla. Göstergeleri ve sayaçları yetkili merkez kaynağından al. Dizin e-posta, telefon ve deneme seansı başlığını yayımlamadığında bunları açık fark olarak kaydet.
+  - [ ] Takip gruplarını merkezin saat dilimi ve yanıtın `as_of` gününe göre doğrula. Aday/aktif üye seçimini aynı çekmecede, kişi değişiminde tarih ve yapılacak bilgisinin korunmasını ve onayın düşmesini, yazma öncesinde kişi kapsamı ile güncel sürümün okunmasını test et.
+  - [ ] Tamamla ve Ertele akışında sonucu, listeyi yenilemeyi, tarih değişiminde yerel saati, gecikmenin kapanma etkisini ve önizleme ile komutun aynı zaman hesabını doğrula. Aday kartında en erken açık takibi, Son tamamlananlar’da yayımlanan sonuçları ve politika kaynaklı yenileme/hareketsizlik kartlarını kontrol et. Yenilemede gerçek paket bitişini, hareketsizlikte politika vadesini karşılaştır. Takip türü, bağımsız sorumlu, tamamlama sırasında yeni takip ve eylem onayı açık karşılaştırma kalemleridir. [WF16](../../../docs/workflows.md#wf16) · [Aday regresyonu](../e2e/auth-leads.spec.ts)
+
+- [ ] **[Ayarlar](../design-reference/index.html#ayarlar)** · `settings` · Ekip için yerel çalışma var.
+  - [ ] Genel, Rezervasyon, Politikalar, Salonlar, Bildirimler, Şablonlar, Yayın, Ekip, Plan, Organizasyon ve Geçmiş sekmelerini karşılaştır. Stüdyo bilgileri, marka önizlemesi, kurallar, etkin politika sürümleri ve salon sınırı alanlarını doğrula.
+  - [ ] Bildirim seçenekleri, hatırlatma/sessiz saatler, şablon durumları, yayın bağlantısı ve başvuru onayı ayarlarında form durumlarını, plan sınırlarını, Kaydet/Vazgeç ve yetkili yeniden okumayı test et. [WF03](../../../docs/workflows.md#wf03) · [WF09](../../../docs/workflows.md#wf09) · [WF12](../../../docs/workflows.md#wf12)
+  - [ ] Plan ve kullanım göstergeleri, fatura/ödeme, organizasyon ve değişiklik geçmişinde görünen yetkili alanları ve eylemleri doğrula. Ekip alt görünümünde [Kişiler, İzinler ve çekmece kabulünü](#ekip-görsel-ve-native-kabulü) tamamla. [WF02](../../../docs/workflows.md#wf02) · [WF13](../../../docs/workflows.md#wf13)
+
+- [ ] **[Gelen kutusu](../design-reference/index.html#gelen-kutusu)** · `/inbox`.
+  - [ ] Tümü, Okunmamış, İşlem bekleyen ve Arşiv filtreleri, arama, satırdaki iş durumu ve sayaçlar ile ileti ayrıntısındaki eylemleri karşılaştır.
+  - [ ] Tekli ve toplu seçimde okundu/okunmadı, arşiv, sil ve geri al akışlarını desteklenen kapsamda test et. Okunma durumu ile işin tamamlanma durumunu ayrı doğrula. [WF11](../../../docs/workflows.md#wf11)
+
+- [ ] **[Özel ders talepleri](../design-reference/index.html#talepler)** · `requests`.
+  - [ ] Bekleyen, Alternatif önerildi, Sonuçlanan ve Tümü filtrelerini, sayaçları, Üye, İstenen zaman, Eğitmen, Talep ve Durum alanlarını ve talep detayını karşılaştır.
+  - [ ] Onay, gerekçeli ret ve alternatif öneride tarih/salon/eğitmen, gerekli belge ve izin sınırlarını doğrula. Talep ve alternatif adımında hak ve kontenjan durumunu, kesin onayda güncel rezervasyon sonucunu test et. [WF06](../../../docs/workflows.md#wf06)
+
+- [ ] **[Otomasyon](../design-reference/index.html#otomasyon)** · `automation`.
+  - [ ] Otomasyonlar, Segmentler, Son işler sekmelerini ve sayaçlarını karşılaştır. Segment koşulları, üye sayısı, kullanan otomasyon, tetikleyici, şablon ve satır eylemleri ile oluşturma/düzenleme çekmecelerini incele.
+  - [ ] Plan ve yetkiye göre oluşturma, aç/kapat ve silme kararları ile hedef, e-posta kabulü ve teslim bilgisini ayrı doğrula. Son iş durumunu ve sonucu yeniden okumayı test et. [WF16](../../../docs/workflows.md#wf16)
+
+- [ ] **[Paketler](../design-reference/index.html#paketler)** · `products`.
+  - [ ] Göstergeleri, Paket ekle eylemini, aramayı, Tümü/Satışta/Kapalı/Arşiv filtrelerini ve Paket, Kapsam, Geçerlilik, Fiyat, Aktif hak, Satışta sütunlarını karşılaştır.
+  - [ ] Ders sayılı ve süreli paket formunu, hak kapsamı ve dondurma alanlarını, taslak/yayın/arşiv ve yeni sürüm etki onayını test et. Mevcut satışların kayıtlı sürümünü ve yetkili aktif hak bilgisini doğrula. [WF05](../../../docs/workflows.md#wf05)
+
+- [ ] **[Finans](../design-reference/index.html#finans)** · `finance`.
+  - [ ] Hareketler, Açık borçlar ve Alacaklar sekmelerini, sayaçları, tarih/tür/yöntem filtrelerini, üye aramayı ve her tablonun tutar, yöntem ve durum alanlarını karşılaştır.
+  - [ ] Tahsilat ve izinli iptal/iade/düzeltmede tutar, yöntem, para birimi, gerekçe, etki ve yeniden okuma adımlarını test et. Hareket işaretini ve borç/alacak toplamının yetkili finans sonucuyla eşleşmesini doğrula. [WF08](../../../docs/workflows.md#wf08)
+
+- [ ] **[Hakediş](../design-reference/index.html#hakedis)** · `earnings`.
+  - [ ] Dönem düğmeleri, Eğitmenler/Satırlar/Ödemeler sekmeleri, göstergeler ve her satırdaki hesap veya anlaşma, ödenen, kalan, durum ve not alanlarını karşılaştır.
+  - [ ] Ödeme kaydı, varsa fazla ödeme onayı ve yetkili düzeltmede güncel bakiye etkisini, sayfalama ve işlem sonrası satırları doğrula. [WF14](../../../docs/workflows.md#wf14)
+
+- [ ] **[Raporlar](../design-reference/index.html#raporlar)** · `reports`.
+  - [ ] Dönem düğmeleri ve özel tarih aralığı, Özet, Tahsilat ve borç, Eğitmen ve adaylar, Dosyalar sekmelerini karşılaştır. Grafikler, kırılımlar, özet kartları ve detay tablolarındaki kaynak, sıra ve toplamları doğrula.
+  - [ ] Dışa aktarma ve Dosyalar’daki içe/dışa aktarma satırları için dönem/kapsam, iş durumu, indirme ve hata durumunu test et. [WF10](../../../docs/workflows.md#wf10)
+
+- [ ] **[Stüdyo](../design-reference/index.html#studyo)** · `studio`.
+  - [ ] Kurulum kartı, Eğitmenler, Dersler ve salonlar, Uygunluk, Kapanışlar, Anlaşmalar sekmelerini karşılaştır. Eğitmen eylemleri, ders türü satırları, salon ve ders uyumu, uygunluk ızgarası, kapanış ve anlaşma verilerini ayrı ölç.
+  - [ ] Ders/salon düzenleme, haftalık uygunluk ve kapanışın etkilenen seans önizlemesi, anlaşma yürürlük tarihi ve yeni sürüm onayı için yetki ve güncel sonucu doğrula. [WF02](../../../docs/workflows.md#wf02) · [WF03](../../../docs/workflows.md#wf03) · [WF14](../../../docs/workflows.md#wf14)
+
+- [ ] **[Merkezler](../design-reference/index.html#merkezler)** · `centers`.
+  - [ ] Merkezler, Yöneticiler, Politikalar, Disiplinler, Kişiler, Başvurular, Hesaplaşma ve Birleşik rapor sekmelerini karşılaştır. Merkez ekle formunda zorunlu/isteğe bağlı alanları ve ilk yönetici seçimini doğrula.
+  - [ ] Organizasyon ile merkez yetkisini, politika mirası ve disiplin durumunu, kişi dizini ve başvurunun merkez kapsamını test et. [WF02](../../../docs/workflows.md#wf02)
+  - [ ] Hesaplaşmanın hareket, talep, yetki ve kararlarını, birleşik raporda kapsam ve toplamı yayımlanmış Business yetkilerine göre doğrula. [WF18](../../../docs/workflows.md#wf18)
+
+- [ ] **[Belgeler](../design-reference/index.html#belgeler)** · `documents`.
+  - [ ] Belgeler, Kabul durumu ve İçerik kataloğu sekmelerini, belge/sürüm/yayın bilgilerini, gereken işlem, kişi ve kabul satırlarını karşılaştır.
+  - [ ] Dosya ve dijital metin girişinde doğrulamayı, yayın etki önizlemesini, eski kabullerin korunması veya yeniden kabul gerekliliğini ve güncel sürüm/kabul okumasını doğrula. [WF11](../../../docs/workflows.md#wf11)
+
+- [ ] **[Denetim](../design-reference/index.html#denetim)** · `audit`.
+  - [ ] Denetim kaydı ve İşlemler sekmelerini, arama/dönem filtrelerini, Zaman, Kişi, İşlem, Nesne, Sonuç sütunlarını ve kayıt ayrıntısını karşılaştır.
+  - [ ] Yetkili dışa aktarma ve ilerleme, önizleme süresi, kısmi sonuç ve tekrar deneme durumlarını yalnız yayımlanmış işlem kapsamında doğrula. [WF00](../../../docs/workflows.md#wf00) · [WF10](../../../docs/workflows.md#wf10)
+
+- [ ] **[Yardım](../design-reference/index.html#yardim)** · `/help`.
+  - [ ] Soru araması, eşleşen/boş sonuç, destek kartı, kısayollar ve Durum ekranları bağlantısının metnini, sıralamasını ve davranışını karşılaştır.
+  - [ ] Adresi kopyala ve destek/yardım bağlantılarında gösterilen hedefi, geri bildirimi ve klavye erişimini doğrula.
+
+- [ ] **[Hesabım](../design-reference/index.html#hesap)** · `/account`.
+  - [ ] Profil, Güvenlik ve Oturumlar sekmelerini, fotoğraf ve kişi alanları, takvim bağlantısı, görünüm tercihleri, doğrulama durumları, güvenlik geçmişi ve oturum satırlarıyla karşılaştır.
+  - [ ] Profil kaydet/vazgeç, parola/MFA, bağlantı kaldırma, oturum kapatma ve silme akışlarını kendi hesap kapsamındaki gerçek sonuçlarla test et. [WF01](../../../docs/workflows.md#wf01) · [WF17](../../../docs/workflows.md#wf17)
+  - [ ] Eğitmen Bugün, Eğitmen Programı ve Üye Dersleri hafta aralıkları etkin arayüz diline bağlanıp doğrulandıktan sonra Görünüm’deki Hafta başlangıcı tercihini kaldır.
+
+#### Eğitmen (4)
+
+- [ ] **[Bugün](../design-reference/index.html#egt-bugun)** · `/instructor/today`.
+  - [ ] Bugünkü seanslar ve haftanın sonraki seansları bölümlerini, seans satırı bilgilerini, durumları, boş listeleri ve Haftalık programım bağlantısını karşılaştır.
+  - [ ] Stüdyo saatinde gün ayrımını, etkin dile göre hafta sınırını ve yalnız yetkili atamalara ait seansların doğru ayrıntıya açılmasını doğrula. [WF03](../../../docs/workflows.md#wf03)
+
+- [ ] **[Programım](../design-reference/index.html#egt-program)** · `/instructor/schedule`.
+  - [ ] Hafta başlığı, gün sırası, önceki/sonraki ve Bu hafta eylemleri, seans kartları, boş gün ve mobil kaydırmayı karşılaştır.
+  - [ ] Türkçede Pazartesi ve `en-US` dilinde Pazar başlangıcını, okunan tarih aralığını ve yetkili seans ayrıntısı geçişini test et. [WF03](../../../docs/workflows.md#wf03)
+
+- [ ] **[Seans yoklaması](../design-reference/index.html#egt-seans)** · `/instructor/sessions/$sessionId`.
+  - [ ] Geri bağlantısı, seans özeti, durum rozetleri, fiilî başlangıç/gerekçe, yoklama satırları ve durumuna bağlı eylemleri karşılaştır.
+  - [ ] Yetkili eğitmen/asistan için zaman penceresini, başlatma, işaretleme, kapatma ve düzeltme isteğini doğrula. Kapalı yoklama ve sonuçlanan düzeltme isteğindeki izinli görünümü test et. [WF07](../../../docs/workflows.md#wf07)
+
+- [ ] **[Hakedişim](../design-reference/index.html#egt-hakedis)** · `/instructor/earnings`.
+  - [ ] Dönem seçimi, hakediş/ödenen/kalan göstergeleri, Seans satırları ve Ödemeler sekmeleri ile tarih, hesap, durum, tutar ve not alanlarını karşılaştır.
+  - [ ] Kendi kayıtlarıyla sınırlı dönem okumasını, kapatılmış seans ve ödeme/düzeltme bilgisini, boş dönem ve toplamları doğrula. [WF14](../../../docs/workflows.md#wf14)
+
+#### Üye (6)
+
+- [ ] **[Dersler](../design-reference/index.html#m-dersler)** · `/member/classes`.
+  - [ ] Hafta gezinmesi ve gün grupları, sıradaki ders, rezervasyon kuralı notu ve ders satırındaki saat, eğitmen, salon, durum ve eylemleri karşılaştır.
+  - [ ] Türkçe ve `en-US` hafta sınırlarını, kayıt, bekleme sırası ve yer teklifi durumlarını test et. Hak, borç, belge, zaman ve kapasite engellerini güncel yetkili sonuçla doğrula. [WF06](../../../docs/workflows.md#wf06) · [WF19](../../../docs/workflows.md#wf19)
+
+- [ ] **[Rezervasyonlarım](../design-reference/index.html#m-rez)** · `/member/reservations`.
+  - [ ] Yaklaşan, Bekleme listesi ve Geçmiş bölümlerindeki satır sırasını, tarih ve durumları, sıra/teklif bilgisini ve boş bölüm bağlantılarını karşılaştır.
+  - [ ] Kendi kayıtlarıyla sınırlı iptal, teklif kabul/ret ve sıradan ayrılma akışlarını, geç iptal etkisi, teklif süresi ve sonuç sonrası güncel hak/rezervasyon okumasıyla doğrula. [WF06](../../../docs/workflows.md#wf06) · [WF19](../../../docs/workflows.md#wf19)
+
+- [ ] **[Haklarım](../design-reference/index.html#m-haklarim)** · `/member/entitlements`.
+  - [ ] Paket adı/sürümü, kullanılabilir ve toplam hak, süre, ayrılmış/kullanılmış hak ve ödeme satırlarının gösterimini karşılaştır. Süreli hak, biten hak ve boş paket durumlarını ayrı kontrol et.
+  - [ ] Hak, ödeme ve varsa açık borcu kendi merkezindeki yetkili sonuçtan doğrula. Para birimini, tarih ve tutar biçimini ve sayfa geçişinde güncel toplamları test et. [WF05](../../../docs/workflows.md#wf05) · [WF08](../../../docs/workflows.md#wf08)
+
+- [ ] **[Özel ders](../design-reference/index.html#m-ozel)** · `/member/private-lessons`.
+  - [ ] Yeni talep, talep çekmecesindeki alanlar, istenen zaman ve yanıt satırları ile bekleyen, alternatif, onay, ret ve geri çekme durumlarını karşılaştır.
+  - [ ] Talep oluşturma, alternatif yanıtlama ve geri çekmeyi kendi kayıtları, tarih/pencere ve belge sınırlarıyla test et. Kesin rezervasyon sonucunu merkez onayından sonra doğrula. [WF06](../../../docs/workflows.md#wf06)
+
+- [ ] **[Bildirimler](../design-reference/index.html#m-bildirim)** · `/inbox?view=member`.
+  - [ ] Üye kabuğu, liste boş durumu, okundu ve okunmadı satırları, zaman/özet, Tümünü okundu yap ve ilişkili eylem bağlantısını karşılaştır.
+  - [ ] Bildirimin kendi alıcı kapsamını, açılan hedefin güncel durumunu ve okundu sonrası sayaç/listenin yenilenmesini doğrula. [WF11](../../../docs/workflows.md#wf11)
+
+- [ ] **[Hesabım](../design-reference/index.html#m-hesap)** · `/member/account`.
+  - [ ] Kişi bilgileri, Belgeler, Takvimime ekle, Bildirim tercihlerim ve Hesabı sil kartlarını ve görünen gezinme eylemlerini karşılaştır.
+  - [ ] Kendi ad, telefon ve e-posta düzenlemesini, gerektiğinde yeni e-posta doğrulamasını, belge kabulü, takvim bağlantısı ve bildirim tercihlerini gerçek hesap/kapsam sonuçlarıyla doğrula. Silme ve çıkış koşullarını test et. [WF01](../../../docs/workflows.md#wf01) · [WF11](../../../docs/workflows.md#wf11) · [WF12](../../../docs/workflows.md#wf12) · [WF17](../../../docs/workflows.md#wf17)
+
+#### Giriş ve hesap yaşam döngüsü (11)
+
+- [ ] **[Giriş](../design-reference/index.html#a-giris)** · `/login`.
+  - [ ] Marka kabuğu, e-posta/parola alanları, parola kurtarma ve kayıt bağlantıları, Giriş yap ve Google eylemini karşılaştır.
+  - [ ] Başarılı ve hatalı giriş, bekleyen e-posta doğrulaması, gerçek sağlayıcı dönüşü ve gerekiyorsa MFA yönlendirmesini test et. [WF01](../../../docs/workflows.md#wf01)
+
+- [ ] **[Kayıt](../design-reference/index.html#a-kayit)** · `/signup`.
+  - [ ] Ad soyad, e-posta, parola gereksinimleri, kullanım şartları ve gizlilik onayı ile Hesap oluştur ve Giriş yap kontrollerini karşılaştır.
+  - [ ] Uygun ve mevcut e-posta ön denetimini, form hatalarını ve native doğrulama adımına geçişi test et. Başarı ve hata metnini gerçek sonuçla doğrula. [WF01](../../../docs/workflows.md#wf01)
+
+- [ ] **[E-posta doğrulama](../design-reference/index.html#a-dogrula)** · `/verify-email`.
+  - [ ] Bekleyen doğrulama ve E-postan doğrulandı görünümlerini, durum metnini, yeniden gönderme ve girişe dönüşü karşılaştır. Çizimdeki önizleme bağlantısının ürün karşılığını kaydet.
+  - [ ] Native dönüş, geçersiz veya süresi dolmuş bağlantı ve yeniden gönderme sonucunda doğru hesap, durum ve sonraki rotayı doğrula. [WF01](../../../docs/workflows.md#wf01)
+
+- [ ] **[Parola kurtarma](../design-reference/index.html#a-parola)** · `/forgot-password`.
+  - [ ] E-posta girişini, Bağlantı gönder, E-postanı kontrol et ve Girişe dön durumlarını karşılaştır. Çizimdeki önizleme bağlantısının ürün karşılığını kaydet.
+  - [ ] Sağlayıcı isteği, güvenli geri bildirim ve bağlantının izinli dönüş rotasını test et. Kayıtlı adres bilgisi için yayımlanan gizlilik davranışını koru. [WF01](../../../docs/workflows.md#wf01)
+
+- [ ] **[Yeni parola](../design-reference/index.html#a-yeni-parola)** · `/reset-password`.
+  - [ ] Yeni parola, tekrar, parola koşulları ve kaydetme durumlarını karşılaştır. Geçerli, uyuşmayan ve eksik alanlarda hata/odak davranışını test et.
+  - [ ] Geçerli, süresi dolmuş ve eksik kurtarma bağlamında native parola değişimi ve sonraki oturum/rota davranışını doğrula. [WF01](../../../docs/workflows.md#wf01)
+
+- [ ] **[İki adımlı doğrulama](../design-reference/index.html#a-mfa)** · `/mfa`.
+  - [ ] Kod alanını, Doğrula, Kurtarma kodu kullan ve Girişe dön eylemlerini karşılaştır. Kurtarma seçeneğinin yayımlanan karşılığını kaydet.
+  - [ ] Eksik, yanlış ve geçerli kod, varsa kurtarma yolu ve gerekli oturum güvenlik düzeyine ulaşınca izinli hedefe geçişi doğrula. [WF01](../../../docs/workflows.md#wf01) · [WF12](../../../docs/workflows.md#wf12)
+
+- [ ] **[Stüdyo kurulumu](../design-reference/index.html#a-kurulum)** · `/account` üzerindeki stüdyo kurulum talebiyle eşleme açık.
+  - [ ] Üç adımın başlığı ve ilerlemesi, stüdyo bilgileri, salon/kapasite/ders türü, son özet, Geri, Sonra yaparım ve Devam durumlarını karşılaştır.
+  - [ ] Hedef adımları mevcut talep akışının izinli alanlarına ve gerçek durumlarına eşle. Kurulumun hangi aşamada stüdyo erişimi verdiğini yetkili sonuçla doğrula. [WF02](../../../docs/workflows.md#wf02) · [WF17](../../../docs/workflows.md#wf17)
+
+- [ ] **[Davet kabulü](../design-reference/index.html#a-davet)** · `/invite`.
+  - [ ] Davet eden stüdyo ve rol, salt okunur e-posta, ilk hesap alanları, parola koşulları, şart onayı ve kabul eylemini karşılaştır.
+  - [ ] Geçerli davet, mevcut hesap/oturum, adres uyuşmazlığı ve geçersiz davet koşullarında gerçek kabul sonucunu ve yetkili kapsama yönlendirmeyi test et. [WF04](../../../docs/workflows.md#wf04)
+
+- [ ] **[Süresi dolan davet](../design-reference/index.html#a-davet-bitti)** · `/invite/expired`.
+  - [ ] Süre durumu, açıklama, Stüdyoya haber ver ve Girişe dön eylemini karşılaştır. Geçerlilik bilgisinin ve stüdyoya ulaşma eyleminin yayımlanan karşılığını doğrula.
+  - [ ] Süresi dolmuş, geri çekilmiş ve geçersiz bağlantının izinli sonucu ile geri dönüş rotasını test et. [WF04](../../../docs/workflows.md#wf04)
+
+- [ ] **[Stüdyo ve merkez seçimi](../design-reference/index.html#a-alan)** · mevcut kapsam seçicileriyle eşleme açık.
+  - [ ] Stüdyo seçimi, merkez seçimi ve Erişimin yok görünümlerini, seçeneklerin durumunu, Devam et/Geri/Merkezi aç eylemlerini ve girişe dönüşü karşılaştır.
+  - [ ] Tek ve birden çok kapsam, kaldırılmış erişim, eski derin bağlantı ve seçimden sonraki doğru rol/merkez geçişini yetkili kapsam okumasıyla doğrula. [WF02](../../../docs/workflows.md#wf02)
+
+- [ ] **[Hesap silme sonucu](../design-reference/index.html#a-silindi)** · `/account/deletion`.
+  - [ ] Hesabın silindi başlığı, açıklama ve Girişe dön eylemini karşılaştır. Kişisel ve saklanan kayıtlarla ilgili metni gerçek sonuç ve kabul edilen saklama kuralıyla doğrula.
+  - [ ] Kesin silme sonucunu, ara işlemin kendi durumunu ve girişe dönüşte geçerli oturum/erişim sonucunu test et. [WF17](../../../docs/workflows.md#wf17)
+
+#### Herkese açık (3)
+
+- [ ] **[Ders programı](../design-reference/index.html#p-takvim)** · `/public/$slug/calendar`.
+  - [ ] Yayın başlığı ve gezinme, tarih grupları, Ders türü filtresi, ders/doluluk satırı ve ayara bağlı eğitmen veya etkinlik içeriğini karşılaştır.
+  - [ ] Yayın adresi ve kapsamı, açık/kapalı form veya program seçeneği, görünür doluluk biçimi ve izinli Başvur geçişini gerçek yayın verisiyle doğrula. [WF09](../../../docs/workflows.md#wf09)
+
+- [ ] **[Başvuru](../design-reference/index.html#p-basvuru)** · `/public/$slug/apply`.
+  - [ ] Ad soyad, iletişim, ilgi alanı, mesaj sayacı ve izin onayını, doğrulama/bekleme/başarı durumunu ve Yeni başvuru eylemini karşılaştır.
+  - [ ] Yayımlanan form sürümü ve izin kaydı, bot doğrulaması, kapatılan yayın ve belirsiz gönderim sonrasında tek başvuru sonucunu doğrula. [WF09](../../../docs/workflows.md#wf09)
+
+- [ ] **[Yayında olmayan sayfa](../design-reference/index.html#p-kapali)** · `/public/$slug/unavailable`.
+  - [ ] Kapalı yayın başlığını, açıklama ve görünür gezinmeyi karşılaştır.
+  - [ ] Kapatılan veya erişilemeyen yayın adresinde program ve başvuru kapsamını, doğrudan URL’den gelen isteğin doğru duruma ulaşmasını ve yeniden yayında güncel içeriğin açılmasını test et. [WF09](../../../docs/workflows.md#wf09)
+
+### Ortak durum görünümleri (3)
+
+- [ ] **[Durum](../design-reference/index.html#durum)**. Yönetim ve rol kabuğunda bulunamadı, plan ve erişim reddinin metnini, ikonlarını, bağlantılarını ve gerçek izin sonucunu karşılaştır.
+- [ ] **[Durum ekranları](../design-reference/index.html#durumlar)**. Örnekleri gerçek sayfa durumlarına bağla. Yükleme, ilk boş durum, filtre sonucu yok, sunucu hatası, çevrimdışı, sürüm çakışması, plan limiti, yetkisiz erişim, kapalı erişim, bulunamadı, önizleme süresi ve tek işlem sonucu için görünüm, eylem ve kurtarmayı doğrula.
+- [ ] **[Genel yer tutucu](../design-reference/index.html#taslak)**. Çizimdeki Sayfa başlığı ve Genel bakışa dön eylemini uygulamanın geçerli bulunamadı/geri dönüş davranışıyla eşle. Bilinmeyen adreste doğru kabuk, başlık ve çıkış bağlantısını doğrula.
 
 ## Ekip görsel ve native kabulü
 
