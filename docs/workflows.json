@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "a2ace3e282cb66a246f2c8fec24b4043defbd89afe2c098da518e199be9a9169",
-        "reason": "Migration envanteri 350 oldu. Ortak istemci protokolü, işlem alanları ve API sözleşmesi aynı."
+        "fingerprint": "c5097d8ae67e5a4643379dbd0571e842b414c7184fae1465c0a79d44986227a4",
+        "reason": "Migration envanteri 350. Genel Bakış katılımcı önizlemesindeki ayraç için onaylanan tek süreli test beklentisi kaydı incelendi. Ortak istemci protokolü, işlem alanları ve API sözleşmesi değişmedi."
       }
     },
     {
