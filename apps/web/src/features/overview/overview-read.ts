@@ -17,17 +17,22 @@ export async function overviewDay(timezone: string, now: string) {
   const T = await getTemporal(),
     local = T.Instant.from(now).toZonedDateTimeISO(timezone),
     start = local.startOfDay();
+  const date = new Intl.DateTimeFormat("tr-TR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: timezone,
+  }).formatToParts(new Date(now));
+  const weekday = date.find((part) => part.type === "weekday")?.value ?? "";
   return {
     interval: {
       starts_at: start.toInstant().toString(),
       ends_at: start.add({ days: 1 }).toInstant().toString(),
     },
-    date: new Intl.DateTimeFormat("tr-TR", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      timeZone: timezone,
-    }).format(new Date(now)),
+    date: `${weekday}, ${date
+      .filter((part) => part.type === "day" || part.type === "month")
+      .map((part) => part.value)
+      .join(" ")}`,
     now: new Intl.DateTimeFormat("tr-TR", { timeStyle: "short", timeZone: timezone }).format(
       new Date(now),
     ),
@@ -50,10 +55,19 @@ export async function readOverviewDay(
         Date.parse(a.session.starts_at) - Date.parse(b.session.starts_at) ||
         a.session.id.localeCompare(b.session.id),
     );
-  const next = sessions.find(
-    (r) => r.session.state === "planned" && Date.parse(r.session.starts_at) >= Date.parse(now),
-  );
-  return { ...period, sessions, nextId: next?.session.id };
+  const nowMs = Date.parse(now);
+  const firstUpcoming = sessions.findIndex((row) => Date.parse(row.session.starts_at) >= nowMs);
+  const next =
+    firstUpcoming < 0
+      ? undefined
+      : sessions.slice(firstUpcoming).find((row) => row.session.state === "planned");
+  return {
+    ...period,
+    sessions,
+    clockIndex: firstUpcoming < 0 ? sessions.length : firstUpcoming,
+    nextId: next?.session.id,
+    minutesUntilNext: next ? Math.ceil((Date.parse(next.session.starts_at) - nowMs) / 60_000) : 0,
+  };
 }
 const hidden = (cause: unknown) =>
   cause instanceof BackendError &&
@@ -131,6 +145,7 @@ export async function readOverviewParticipants(
     cursors = new Set<string>(),
     seen = new Set<string>();
   let cursor: string | undefined;
+  let visibleCount = 0;
   do {
     const page = await readSessionParticipants(
       scope,
@@ -143,17 +158,18 @@ export async function readOverviewParticipants(
         for (const row of items) {
           if (seen.has(row.id)) throw Error("OVERVIEW_PARTICIPANTS_UNAVAILABLE");
           seen.add(row.id);
-          if (row.state === "active" || row.state === "completed") preview.push(row);
-          if (rows.length + preview.length === 3) break;
+          if (row.state !== "active" && row.state !== "completed") continue;
+          visibleCount += 1;
+          if (rows.length + preview.length < 3) preview.push(row);
         }
         return preview;
       },
     );
     rows.push(...page.items);
-    if (rows.length === 3) return rows;
     cursor = page.next_cursor ?? undefined;
+    if (cursor && rows.length === 3) return { rows, visibleCount: null };
     if (cursor && cursors.has(cursor)) throw Error("OVERVIEW_PARTICIPANTS_UNAVAILABLE");
     if (cursor) cursors.add(cursor);
   } while (cursor);
-  return rows;
+  return { rows, visibleCount };
 }

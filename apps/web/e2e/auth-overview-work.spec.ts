@@ -249,14 +249,19 @@ test("center work uses real global counts, cursor back navigation and a real att
 }) => {
   const state = await setup(page);
   await expect(state.card.getByRole("status")).toHaveText("Seçili merkezde 3 yetkili bekleyen iş");
-  await activate(state.card.getByRole("button", { name: "Sonraki", exact: true }));
+  const pagination = state.card.getByRole("navigation", { name: "Bekleyen işler", exact: true });
+  const previous = pagination.getByRole("button", { name: "Önceki", exact: true });
+  const next = pagination.getByRole("button", { name: "Sonraki", exact: true });
+  await expect(previous).toBeDisabled();
+  await activate(next, "Enter");
   await expect(
     state.card.getByText("Bu sayfada bekleyen yönetim işi yok.", { exact: true }),
   ).toBeVisible();
   await expect(
     state.card.getByText("Bu kapsamda bekleyen yönetim işi yok.", { exact: true }),
   ).toHaveCount(0);
-  await activate(state.card.getByRole("button", { name: "Önceki", exact: true }));
+  await expect(next).toBeDisabled();
+  await activate(previous, "Space");
   await activate(
     state.card
       .getByRole("listitem")

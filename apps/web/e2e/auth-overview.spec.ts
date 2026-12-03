@@ -8,14 +8,18 @@ import { scanAccessibility } from "./accessibility.js";
 import common from "../src/locales/tr/common.json" with { type: "json" };
 async function setup(
   page: Page,
-  mode: "normal" | "denied" | "empty" | "past-planned" = "normal",
+  mode: "normal" | "denied" | "empty" | "past-planned" | "occurred" = "normal",
   staff = false,
 ) {
   const state = await mockSessionDetail(page, { existing: true, allowEditor: true });
   await page.clock.setFixedTime(new Date("2026-11-16T12:00:00Z"));
-  state.session.starts_at =
-    mode === "past-planned" ? "2026-11-16T10:00:00Z" : "2026-11-16T13:00:00Z";
-  state.session.ends_at = mode === "past-planned" ? "2026-11-16T11:00:00Z" : "2026-11-16T14:00:00Z";
+  const past = mode === "past-planned" || mode === "occurred";
+  state.session.starts_at = past ? "2026-11-16T10:00:00Z" : "2026-11-16T13:00:00Z";
+  state.session.ends_at = past ? "2026-11-16T11:00:00Z" : "2026-11-16T14:00:00Z";
+  if (mode === "occurred") {
+    state.session.state = "occurred";
+    state.session.attendance_state = "closed";
+  }
   state.calendarReads.length = 0;
   state.reads.length = 0;
   let denied = mode === "denied";
@@ -104,7 +108,10 @@ test("daily overview reads the center day and safe native member/package preview
   await expect(next).toContainText("Sentetik seans");
   await expect(next).toContainText("Atanmış salon");
   await expect(next).toContainText("Örnek öğrenci");
-  await expect(next).toContainText("Satın alınmış paket · 7 hak kaldı");
+  await expect(next).toContainText("Satın alınmış paket, 7 hak kaldı");
+  const timeline = page.getByRole("list", { name: "Bugünün dersleri", exact: true });
+  await expect(timeline.getByRole("listitem", { name: "Şu an 15:00" })).toBeVisible();
+  await expect(timeline.getByText("60 dk sonra", { exact: true })).toBeVisible();
   expect(state.requests[0]).toMatchObject({
     org_id: I.org,
     center_id: I.center,
@@ -146,7 +153,7 @@ test("overview add action opens the existing real single-session editor", async 
 });
 test("overview program and participant actions retain real scoped targets", async ({ page }) => {
   const state = await setup(page);
-  await activate(page.getByRole("button", { name: "Tümünü gör", exact: true }));
+  await activate(page.getByRole("link", { name: "Tümünü gör (1)", exact: true }));
   await expect(page).toHaveURL(new RegExp(`/sessions/${S.session}\\?tab=participants$`));
   await expect(page.getByRole("tab", { name: "Katılımcılar", exact: true })).toHaveAttribute(
     "aria-selected",
@@ -168,7 +175,7 @@ test("overview program and participant actions retain real scoped targets", asyn
     .getByRole("progressbar", { name: common.schedule.loading, exact: true })
     .and(page.locator("progress"));
   try {
-    await activate(page.getByRole("button", { name: "Programı aç", exact: true }));
+    await activate(page.getByRole("link", { name: "Programı aç", exact: true }));
     await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/schedule`);
     await expect(page.getByRole("heading", { name: "Ders programı", exact: true })).toBeVisible();
     await expect(loading).toBeVisible();
@@ -211,4 +218,12 @@ test("overview keeps the provider planned state after the clock has passed", asy
   await expect(page.getByRole("region", { name: "Seçili ders", exact: true })).toContainText(
     "Sentetik seans",
   );
+});
+test("overview completed session stays readable in both color schemes", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await setup(page, "occurred");
+  await expect(page.getByText("Tamamlandı", { exact: true })).toBeVisible();
+  expect((await scanAccessibility(page, "overview-completed-light")).violations).toEqual([]);
+  await page.emulateMedia({ colorScheme: "dark" });
+  expect((await scanAccessibility(page, "overview-completed-dark")).violations).toEqual([]);
 });

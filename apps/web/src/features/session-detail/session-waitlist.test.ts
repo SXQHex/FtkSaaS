@@ -220,7 +220,7 @@ it("hydrates people only for the first three eligible overview reservations", as
         : { id: request.person_id, display_name: "Sentetik üye" },
     ),
   );
-  const preview = await readOverviewParticipants(scope, sid);
+  const { rows: preview } = await readOverviewParticipants(scope, sid);
   expect(preview.map(({ reservation }) => reservation.id)).toEqual(
     rows.slice(1, 4).map((row) => row.id),
   );

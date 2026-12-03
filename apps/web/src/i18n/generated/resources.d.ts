@@ -3046,6 +3046,7 @@ export default interface Resources {
     "overview": {
       "addLesson": "Ders ekle",
       "allParticipants": "Tümünü gör",
+      "allParticipantsWithCount": "Tümünü gör ({{count}})" | "Tümünü gör ({{count}})",
       "capacity": "Kontenjan",
       "capacityProgress": "{{name}} kontenjanı",
       "capacityValue": "{{held}} / {{total}}, {{remaining}} yer boş",
@@ -3067,6 +3068,7 @@ export default interface Resources {
       "room": "Salon",
       "selectedLesson": "Seçili ders",
       "sourceUnavailable": "Paket kaynağı paylaşılmıyor",
+      "startsIn": "{{minutes}} dk sonra",
       "states": {
         "cancelled": "İptal edildi",
         "occurred": "Tamamlandı",
