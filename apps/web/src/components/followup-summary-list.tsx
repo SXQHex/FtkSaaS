@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Item, ItemContent, ItemDescription, ItemGroup } from "@ftksaas/ui/components/item";
 import { cn } from "@ftksaas/ui/lib/utils";
 
-interface FollowupSummaryEntry {
+export interface FollowupSummaryEntry {
   id: string;
   label: ReactNode;
   value?: ReactNode;

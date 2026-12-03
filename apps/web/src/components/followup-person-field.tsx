@@ -22,7 +22,9 @@ interface DirectoryGroup<Person extends FollowupPerson> {
 }
 
 export interface FollowupPersonDirectory {
-  candidates: DirectoryGroup<FollowupPerson & { personId: string }>;
+  candidates: DirectoryGroup<
+    FollowupPerson & { personId: string; due: string | null; owner: string | null }
+  >;
   members?: DirectoryGroup<FollowupPerson>;
 }
 

@@ -12,7 +12,6 @@ import type {
   LeadPipelineInput,
 } from "@ftksaas/api-contracts";
 import { readPerson } from "../people/people";
-import { scheduleTimeChoices, ScheduleTimeError } from "../schedule/schedule-time";
 import {
   readLeadDetail,
   readLeadActivities,
@@ -21,7 +20,12 @@ import {
   readApplicationsPage,
   type LeadDetail,
 } from "./leads-read";
-import { emptyLeadDraft, type LeadActivityAction, type LeadDraft } from "./lead-draft";
+import {
+  emptyLeadDraft,
+  resolveLeadActivityDue,
+  type LeadActivityAction,
+  type LeadDraft,
+} from "./lead-draft";
 type Request<T> = T extends unknown ? Omit<T, "request_id"> : never;
 type Application = Awaited<ReturnType<typeof readApplicationsPage>>["items"][number];
 type Activity = Awaited<ReturnType<typeof readLeadActivities>>["items"][number];
@@ -214,25 +218,8 @@ async function activityIntent(
   action?: LeadActivityAction,
 ): Promise<LeadIntent> {
   let due = action === "complete" ? (before?.values.due_at ?? null) : null;
-  if (draft.due && action !== "complete") {
-    const [day, time] = z
-        .string()
-        .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
-        .parse(draft.due)
-        .split("T"),
-      choices = await scheduleTimeChoices(timezone, day, time);
-    const selected = choices.offsets.length
-      ? [choices.earlier, choices.later].find((value) => value.offset === draft.dueOffset)
-      : choices.earlier;
-    if (!selected)
-      throw new ScheduleTimeError("SCHEDULE_TIME_AMBIGUOUS", [
-        {
-          date: day,
-          choices: choices.offsets.map((offset) => ({ id: offset, label: `UTC${offset}` })),
-        },
-      ]);
-    due = selected.toInstant().toString();
-  }
+  if (draft.due && action !== "complete")
+    due = await resolveLeadActivityDue(timezone, draft.due, draft.dueOffset);
   if (
     action === "reschedule" &&
     before?.values.due_at &&

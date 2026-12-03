@@ -585,6 +585,12 @@ test("followup date groups open direct completion and postponement without mutat
   const today = panel.getByRole("grid", { name: "Bugün", exact: true });
   await expect(today.getByText("İlk görüşmeyi yap", { exact: true })).toBeVisible();
   expect((await scanAccessibility(page, "lead-followup-date-groups")).violations).toEqual([]);
+  const overdue = panel.getByRole("grid", { name: "Gecikmiş", exact: true });
+  await activate(overdue.getByRole("button", { name: "Ertele", exact: true }));
+  const overdueSheet = page.getByRole("dialog", { name: "Takibi ertele", exact: true });
+  await expect(overdueSheet.getByText("Gecikme kapanır.", { exact: true })).toBeVisible();
+  expect(native.writes).toHaveLength(0);
+  await closeLead(page);
   await activate(today.getByRole("button", { name: "Ertele", exact: true }));
   const postpone = page.getByRole("dialog", { name: "Takibi ertele", exact: true });
   const newDate = postpone.getByLabel("Yeni tarih", { exact: true });
@@ -611,6 +617,8 @@ test("followup date groups open direct completion and postponement without mutat
   const task = later.getByRole("row").filter({ hasText: "İlk görüşmeyi yap" });
   await activate(task.getByRole("button", { name: "Tamamla", exact: true }));
   const complete = page.getByRole("dialog", { name: "Takibi tamamla", exact: true });
+  await expect(complete.getByText("Sonraki takip", { exact: true })).toBeVisible();
+  await expect(complete.getByText("Planlanmadı", { exact: true })).toBeVisible();
   const outcome = complete.getByLabel("Sonuç", { exact: true });
   const reviewed = complete.getByRole("checkbox", {
     name: "İşlemi ve etkilerini inceledim.",
@@ -699,6 +707,17 @@ test("Takip ekle selects an authorized candidate and writes one future followup"
   await expect(person).toHaveValue(leadIds.first);
   await expect(draftDate).toHaveValue("2026-11-25T15:00");
   await expect(draftNote).toHaveValue("Haftalık dersleri konuş");
+  await expect(add.getByText("Aday kartı", { exact: true })).toBeVisible();
+  await expect(add.getByText("Sonraki adım değişmez", { exact: true })).toBeVisible();
+  await expect(
+    add.getByText("Önce Cum 20 Kas tarihli takip yapılır.", { exact: true }),
+  ).toBeVisible();
+  await draftDate.fill("2026-11-20T15:00");
+  await expect(add.getByText("Sonraki adım olur", { exact: true })).toBeVisible();
+  await expect(add.getByText("Karttaki tarih Cum 20 Kas olur.", { exact: true })).toBeVisible();
+  await draftDate.fill("2026-11-20T17:00");
+  await expect(add.getByText("Sonraki adım değişmez", { exact: true })).toBeVisible();
+  await draftDate.fill("2026-11-25T15:00");
   await expect(review).not.toBeChecked();
   await expect(submit).toBeDisabled();
   expect((await scanAccessibility(page, "lead-followup-add-in-place")).violations).toEqual([]);

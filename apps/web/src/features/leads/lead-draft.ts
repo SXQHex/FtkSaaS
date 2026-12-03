@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getTemporal } from "@/lib/temporal";
+import { scheduleTimeChoices, ScheduleTimeError } from "../schedule/schedule-time";
 
 export type LeadActivityAction = "add" | "complete" | "reschedule";
 export type LeadMode = "edit" | "stage" | "activity" | "offer" | "confirm" | "convert";
@@ -38,6 +39,26 @@ export const emptyLeadDraft: LeadDraft = {
   offerId: "",
   reviewed: false,
 };
+
+export async function resolveLeadActivityDue(timezone: string, due: string, dueOffset: string) {
+  const [day, time] = z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+    .parse(due)
+    .split("T");
+  const choices = await scheduleTimeChoices(timezone, day, time);
+  const selected = choices.offsets.length
+    ? [choices.earlier, choices.later].find((value) => value.offset === dueOffset)
+    : choices.earlier;
+  if (!selected)
+    throw new ScheduleTimeError("SCHEDULE_TIME_AMBIGUOUS", [
+      {
+        date: day,
+        choices: choices.offsets.map((offset) => ({ id: offset, label: `UTC${offset}` })),
+      },
+    ]);
+  return selected.toInstant().toString();
+}
 
 export async function followupDateDraft(
   instant: string | null,

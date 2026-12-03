@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import {
   Field,
   FieldDescription,
@@ -10,8 +11,12 @@ import {
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Textarea } from "@ftksaas/ui/components/textarea";
-import type { LeadActivityAction, LeadDraft } from "@/features/leads/lead-draft";
-import { FollowupSummaryList } from "./followup-summary-list";
+import {
+  resolveLeadActivityDue,
+  type LeadActivityAction,
+  type LeadDraft,
+} from "@/features/leads/lead-draft";
+import { FollowupSummaryList, type FollowupSummaryEntry } from "./followup-summary-list";
 
 function shortDay(value: Date, timeZone?: string) {
   if (Number.isNaN(value.valueOf())) return null;
@@ -32,6 +37,7 @@ export function FollowupFields({
   draft,
   disabled,
   previousDue,
+  candidateDue,
   timeZone,
   owner,
   offsets,
@@ -43,6 +49,7 @@ export function FollowupFields({
   draft: LeadDraft;
   disabled: boolean;
   previousDue?: string | null;
+  candidateDue?: string | null;
   timeZone?: string;
   owner?: string | null;
   offsets: { id: string; label: string }[];
@@ -53,8 +60,46 @@ export function FollowupFields({
   const [chosenDay, time] = draft.due.split("T");
   const complete = action === "complete";
   const dateOnly = action === "reschedule";
+  const candidateCard = action === "add" && candidateDue !== undefined;
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (complete) return;
+    const update = () => setNow(Date.now());
+    const timer = setInterval(update, 60_000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [complete]);
+  const proposed = useQuery({
+    queryKey: ["lead-followup-draft-instant", timeZone, draft.due, draft.dueOffset],
+    queryFn:
+      timeZone && draft.due && !complete
+        ? () => resolveLeadActivityDue(timeZone, draft.due, draft.dueOffset)
+        : skipToken,
+    staleTime: Infinity,
+    retry: false,
+  });
   const previousDay = previousDue ? shortDay(new Date(previousDue), timeZone) : null;
   const proposedDay = chosenDay ? shortDay(new Date(`${chosenDay}T12:00:00Z`), "UTC") : null;
+  const proposedInstant = proposed.data ? Date.parse(proposed.data) : null;
+  const validProposedDate = proposedInstant !== null && proposedInstant > now;
+  const centerDay =
+    dateOnly && timeZone && previousDue && validProposedDate
+      ? new Intl.DateTimeFormat("sv-SE", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          timeZone,
+        })
+      : null;
+  const closesDelay =
+    centerDay && previousDue && centerDay.format(new Date(previousDue)) < centerDay.format(now);
+  const candidateDay = candidateDue ? shortDay(new Date(candidateDue), timeZone) : null;
+  const becomesNext =
+    proposedInstant !== null &&
+    (candidateDue === null || (candidateDue && proposedInstant < Date.parse(candidateDue)));
   const effect = complete
     ? {
         id: "complete",
@@ -67,14 +112,42 @@ export function FollowupFields({
           id: "move",
           label: t(($) => $.leads.activityKinds.followup),
           value: [previousDay, proposedDay ?? "—"].filter(Boolean).join(" → "),
-          detail: t(($) => $.leads.followupEffect.sameOwner),
+          detail: t(($) =>
+            closesDelay ? $.leads.followupEffect.closesDelay : $.leads.followupEffect.sameOwner,
+          ),
         }
       : {
           id: "add",
           label: t(($) => $.leads.activityKinds.followup),
-          value: draft.note.trim() && proposedDay ? `${draft.note.trim()} · ${proposedDay}` : "—",
-          detail: [t(($) => $.leads.activityKinds.followup), owner].filter(Boolean).join(" · "),
+          value:
+            validProposedDate && draft.note.trim() && proposedDay
+              ? `${draft.note.trim()} · ${proposedDay}`
+              : "-",
+          detail: owner ? t(($) => $.leads.followupEffect.owner, { name: owner }) : undefined,
         };
+  const effects: FollowupSummaryEntry[] = [effect];
+  if (candidateCard)
+    effects.push({
+      id: "candidate",
+      label: t(($) => $.leads.followupEffect.candidateCard),
+      value: validProposedDate
+        ? t(($) =>
+            becomesNext ? $.leads.followupEffect.becomesNext : $.leads.followupEffect.nextUnchanged,
+          )
+        : "-",
+      detail:
+        validProposedDate && becomesNext && proposedDay
+          ? t(($) => $.leads.followupEffect.cardDate, { date: proposedDay })
+          : candidateDay
+            ? t(($) => $.leads.followupEffect.earlierFollowup, { date: candidateDay })
+            : undefined,
+    });
+  if (complete)
+    effects.push({
+      id: "next",
+      label: t(($) => $.leads.followupEffect.nextFollowup),
+      value: t(($) => $.leads.followupEffect.unplanned),
+    });
   return (
     <>
       {complete ? (
@@ -206,7 +279,7 @@ export function FollowupFields({
       )}
       <div className="flex flex-col gap-2">
         <p className="text-[0.8125rem] font-medium">{t(($) => $.leads.followupEffect.title)}</p>
-        <FollowupSummaryList entries={[effect]} emphasizeValue />
+        <FollowupSummaryList entries={effects} emphasizeValue />
       </div>
     </>
   );

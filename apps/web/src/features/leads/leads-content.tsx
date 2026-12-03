@@ -903,6 +903,8 @@ export function LeadsContent({
                   id: row.id,
                   personId: row.person_id,
                   name: row.display_name ?? t(($) => $.leads.unknownPerson),
+                  due: row.due_followup,
+                  owner: row.assigned_name ?? null,
                 })),
                 pending: followupCandidates.isFetching || !followupCandidates.isFetchedAfterMount,
                 failed: followupCandidates.isError,

@@ -2135,10 +2135,19 @@ export default interface Resources {
       "followupAlreadyClosed": "Bu takip artık açık değil.",
       "followupDateChanged": "Farklı bir tarih seç.",
       "followupEffect": {
+        "becomesNext": "Sonraki adım olur",
+        "candidateCard": "Aday kartı",
+        "cardDate": "Karttaki tarih {{date}} olur.",
+        "closesDelay": "Gecikme kapanır.",
         "completed": "Tamamlanır",
         "completedDetail": "Sonuç adayın ya da üyenin geçmişine yazılır.",
+        "earlierFollowup": "Önce {{date}} tarihli takip yapılır.",
+        "nextFollowup": "Sonraki takip",
+        "nextUnchanged": "Sonraki adım değişmez",
+        "owner": "Takip, sorumlu {{name}}",
         "sameOwner": "Sorumlu aynı kalır.",
-        "title": "Etki"
+        "title": "Etki",
+        "unplanned": "Planlanmadı"
       },
       "followupGroups": {
         "late": "Gecikmiş",

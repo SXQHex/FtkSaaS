@@ -30,6 +30,7 @@ export function LeadSheet({
   mode,
   activityAction,
   followupDue,
+  candidateFollowupDue,
   followupOwner,
   timeZone,
   advanced = true,
@@ -61,6 +62,7 @@ export function LeadSheet({
   mode: LeadMode;
   activityAction?: LeadActivityAction;
   followupDue?: string | null;
+  candidateFollowupDue?: string | null;
   followupOwner?: string | null;
   timeZone?: string;
   advanced?: boolean;
@@ -296,6 +298,7 @@ export function LeadSheet({
               draft={draft}
               disabled={locked}
               previousDue={followupDue}
+              candidateDue={candidateFollowupDue}
               timeZone={timeZone}
               owner={followupOwner}
               offsets={offsets}

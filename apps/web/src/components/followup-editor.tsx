@@ -266,6 +266,10 @@ export function FollowupEditor({
       mode="activity"
       activityAction={target.action}
       followupDue={activity.data?.row.values.due_at}
+      candidateFollowupDue={
+        lead.isSuccess && !directory?.candidates.pending ? selectedCandidate?.due : undefined
+      }
+      followupOwner={lead.isSuccess ? selectedCandidate?.owner : undefined}
       timeZone={timezone}
       name={memberTarget?.name}
       personPicker={

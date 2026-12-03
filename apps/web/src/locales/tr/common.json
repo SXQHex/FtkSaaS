@@ -4074,7 +4074,16 @@
       "title": "Etki",
       "completed": "Tamamlanır",
       "completedDetail": "Sonuç adayın ya da üyenin geçmişine yazılır.",
-      "sameOwner": "Sorumlu aynı kalır."
+      "sameOwner": "Sorumlu aynı kalır.",
+      "closesDelay": "Gecikme kapanır.",
+      "owner": "Takip, sorumlu {{name}}",
+      "candidateCard": "Aday kartı",
+      "becomesNext": "Sonraki adım olur",
+      "nextUnchanged": "Sonraki adım değişmez",
+      "cardDate": "Karttaki tarih {{date}} olur.",
+      "earlierFollowup": "Önce {{date}} tarihli takip yapılır.",
+      "nextFollowup": "Sonraki takip",
+      "unplanned": "Planlanmadı"
     },
     "noOpenFollowups": "Açık takip yok.",
     "noOpenCandidates": "Açık aday yok.",
