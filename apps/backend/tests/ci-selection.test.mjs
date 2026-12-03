@@ -10,7 +10,7 @@ import {runApiPhases} from '../scripts/ci/run-targeted.mjs';
 import {repositoryRoot} from '../scripts/paths.mjs';
 import {gitDocumentScope} from '../scripts/ci/document-scope.mjs';
 import {classifyChanges,ownerOf,localScope} from '../scripts/ci/scope.mjs';
-import {policyPath,resolveCandidate,assertReady} from '../scripts/ci/source.mjs';
+import {policyPath,resolveCandidate} from '../scripts/ci/source.mjs';
 import {targetedPartitions,assertManualInventory,assertManualRange} from '../scripts/ci/manual-targeted.mjs';
 import {fixture,change,scopedGithub} from './ci-fixtures.mjs';
 process.chdir(repositoryRoot);
@@ -382,11 +382,12 @@ test('automatic candidate tests Draft source, binds the live main base and rejec
  try{
  for(const [paths,kind] of [[['apps/backend/database/kernel.sql'],'full'],[['README.md'],'documentation']]){
   const {github,pr}=scopedGithub(paths);pr.draft=true;const out={},context={repo:{},issue:{number:9},payload:{pull_request:structuredClone(pr)},runId:8,sha:'M'};
-  await resolveCandidate(github,context,{setOutput:(k,v)=>out[k]=v},'auto');assert.equal(out.kind,kind);assert.equal(out.merge,'M');assert.throws(()=>assertReady(pr));
+  await resolveCandidate(github,context,{setOutput:(k,v)=>out[k]=v},'auto');assert.equal(out.kind,kind);assert.equal(out.merge,'M');
   pr.base.ref='feature';await assert.rejects(resolveCandidate(github,context,{setOutput(){}},'auto'),/target main/);
   pr.base.ref='main';pr.head.sha='moved';await assert.rejects(resolveCandidate(github,context,{setOutput(){}},'auto'),/Candidate changed/);
+  pr.state='closed';await assert.rejects(resolveCandidate(github,context,{setOutput(){}},'auto'),/Closed PR/);
  }
- const gate=fs.readFileSync('.github/workflows/ci-gate.yml','utf8');assert(gate.includes("github.event.action != 'edited' || github.event.changes.base != null"));
+ const ci=fs.readFileSync('.github/workflows/ci-full.yml','utf8');assert(ci.includes("github.event.action != 'edited' || github.event.changes.base != null"));
  }finally{if(previousAttempt===undefined)delete process.env.GITHUB_RUN_ATTEMPT;else process.env.GITHUB_RUN_ATTEMPT=previousAttempt;}
 });
 
