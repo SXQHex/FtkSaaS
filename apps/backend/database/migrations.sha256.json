@@ -347,5 +347,6 @@
   "20261202062637_waitlist_management_outcomes.sql": "fce00aa49cb7bbb996f7a1fff956b59b764df4973f830f2ea0b9653a5f6c666e",
   "20261202165315_event_registration_package_name.sql": "eb3e73937aa6e56c59f5a52bbe9e8dc3bf5287981bb385547e0e3cc3b3b820f0",
   "20261202181730_member_list_rights_display.sql": "85ab7a24939299c082e0063afbd872c47bb284325546c2ee43bca9ae024186bc",
-  "20261203130945_member_profile_display.sql": "235f2281584abaf8e5c2038b7cb26f3b14c1700523d86bd9f5e9e6f0d8912edd"
+  "20261203130945_member_profile_display.sql": "235f2281584abaf8e5c2038b7cb26f3b14c1700523d86bd9f5e9e6f0d8912edd",
+  "20261203225502_centers_read_scope_initplan.sql": "a25c81f8905939449fe45a0f2e15627bede5a83f3f9c041202c9c7ad4cbec658"
 }
