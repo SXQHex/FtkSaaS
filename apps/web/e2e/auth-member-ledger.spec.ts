@@ -174,6 +174,7 @@ test("ledger permission denial preserves independently readable profile and neve
   page,
 }) => {
   const state = await setup(page, { denied: true });
+  expect(state.reads).toHaveLength(0);
   await state.panel
     .getByRole("combobox", { name: common.memberProfile.ledgerPackage, exact: true })
     .selectOption(sale);

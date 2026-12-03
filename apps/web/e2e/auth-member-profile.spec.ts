@@ -674,9 +674,10 @@ test("mobile member reservations preserve native cursor pages, current member at
   await activate(page.getByRole("button", { name: "Sonraki rezervasyonlar", exact: true }));
   await expect(grid.getByText("İptal edildi", { exact: true })).toBeVisible();
   await expect(grid.getByText("Tamamlandı", { exact: true })).toHaveCount(0);
-  await expect(
-    grid.getByRole("gridcell", { name: "Yoklama kaydı yok", exact: true }),
-  ).toBeVisible();
+  await expect(grid.getByText("Yoklama kaydı yok", { exact: true })).toBeVisible();
+  const attendance = grid.getByRole("gridcell", { name: "Yoklama kaydı yok", exact: true });
+  await expect(attendance).toBeVisible();
+  await expect(attendance.getByText("-", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Sonraki rezervasyonlar", exact: true }),
   ).toHaveCount(0);

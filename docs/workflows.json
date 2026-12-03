@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "8f438ad11629554f4453afdaa0b4b1b67ba9a92599a44a6872a8596218c3b602",
-        "reason": "Üye Profili UUID alanları ve mevcut API test parçaları doğrulandı. Süresi dolan kalite istisnası kaldırıldı."
+        "fingerprint": "c4811d9b248cf2b62d22a29806a2b2e7310228ef7ebac8bd4f095d2a926becd8",
+        "reason": "Üye Profili beklentileri hedef davranışla karşılaştırıldı. Dört parmak izi için onaylanan yedi günlük istisna kaydedildi."
       }
     },
     {
