@@ -271,8 +271,7 @@ export function MemberProfileContent({
     writablePersonField(p?.field_policy?.display_name) ||
     p?.contacts?.some((row) => writablePersonField(row.field_policy)),
   );
-  const canManageDiscipline =
-    activeStudent && negativeDisciplines.length > (automaticDiscipline ? 1 : 0);
+  const canManageDiscipline = activeStudent && negativeDisciplines.length > 0;
   const personEditor = editPerson && (!invalid || preservePending) && (
     <PersonEditor
       key={personId + ":edit"}

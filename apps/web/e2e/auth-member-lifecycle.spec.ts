@@ -34,7 +34,7 @@ test("mobile renewal explicitly selects its source and dates, creates a linked s
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 950 });
-  const state = await mockMemberLifecycle(page);
+  const state = await mockMemberLifecycle(page, { studentActive: true });
   const before = structuredClone(state.rights[0]);
   const dialog = await open(page, "renew");
   await chooseProduct(page);
@@ -63,6 +63,7 @@ test("change confirms the transfer to the new sale after separately reviewed kee
   page,
 }) => {
   const state = await mockMemberLifecycle(page, {
+    studentActive: true,
     reservations: true,
     paged: true,
     bindingUnread: true,
@@ -118,7 +119,7 @@ test("termination preserves confirmed obligations and does not create a refund o
 test("unknown lifecycle apply recovers its exact receipt without another writer", async ({
   page,
 }) => {
-  const state = await mockMemberLifecycle(page, { unknown: true });
+  const state = await mockMemberLifecycle(page, { studentActive: true, unknown: true });
   const dialog = await open(page, "renew");
   await chooseProduct(page);
   await review(page);
@@ -129,7 +130,7 @@ test("unknown lifecycle apply recovers its exact receipt without another writer"
   expect(state.writes).toHaveLength(1);
 });
 test("ACK with unread rights only rereads the confirmed lifecycle result", async ({ page }) => {
-  const state = await mockMemberLifecycle(page, { unread: true });
+  const state = await mockMemberLifecycle(page, { studentActive: true, unread: true });
   const dialog = await open(page, "renew");
   await chooseProduct(page);
   await review(page);
@@ -146,7 +147,7 @@ test("ACK with unread rights only rereads the confirmed lifecycle result", async
 });
 for (const mode of ["denied", "blocked"] as const)
   test(`native ${mode} lifecycle preview cannot become an apply`, async ({ page }) => {
-    const state = await mockMemberLifecycle(page, { [mode]: true });
+    const state = await mockMemberLifecycle(page, { studentActive: true, [mode]: true });
     const dialog = await open(page, "renew");
     await chooseProduct(page);
     if (mode === "denied") {
@@ -162,7 +163,7 @@ for (const mode of ["denied", "blocked"] as const)
 test("a future event registration is cancelled with separate reason and approval before change inventory can be reviewed", async ({
   page,
 }) => {
-  const state = await mockMemberLifecycle(page, { event: true });
+  const state = await mockMemberLifecycle(page, { studentActive: true, event: true });
   const dialog = await open(page, "change");
   await chooseProduct(page);
   await expect(dialog.getByText(text.lifecycle.eventsBlock, { exact: true })).toBeVisible();
