@@ -48,7 +48,7 @@ export interface LeadTarget {
   mode?: LeadMode;
   stage?: string;
   activityId?: string;
-  activityAction?: LeadActivityAction;
+  activityAction?: Exclude<LeadActivityAction, "add">;
 }
 export function LeadEditor({
   scope,
@@ -208,7 +208,6 @@ function LeadEditorForm({
     draft: {
       ...(initialDraft ?? leadDraft(initial)),
       ...(target?.stage ? { stageKey: target.stage, lossReason: "" } : {}),
-      ...(target?.activityAction === "add" ? { kind: "followup" as const } : {}),
       ...(target?.activityAction === "complete" ? { kind: "outcome" as const, outcome: "" } : {}),
     },
     person: { name: "", email: "", phone: "" },
@@ -238,9 +237,7 @@ function LeadEditorForm({
   const actionRef = useRef(false),
     errorRef = useRef<HTMLDivElement>(null);
   const activityAction = target?.activityAction;
-  const unavailableFollowup = Boolean(
-    activityAction && activityAction !== "add" && activity?.values.kind !== "followup",
-  );
+  const unavailableFollowup = Boolean(activityAction && activity?.values.kind !== "followup");
   const history = useQuery({
     queryKey: [
       "lead-activities",
@@ -306,11 +303,7 @@ function LeadEditorForm({
           if (page.items.length !== 1) throw new Error("ACTIVITY_SOURCE_UNAVAILABLE");
           await applyActivity(page.items[0], current);
         } else {
-          const draft = leadDraft(current);
-          form.setFieldValue(
-            "draft",
-            activityAction === "add" ? { ...draft, kind: "followup" } : draft,
-          );
+          form.setFieldValue("draft", leadDraft(current));
         }
         await onSaved();
       } else if (selected) setSelected(await readPerson(scope, selected.id));
@@ -375,11 +368,6 @@ function LeadEditorForm({
           !z.string().trim().min(1).safeParse(draft.outcome).success
         ) {
           setErrors({ outcome: t(($) => $.leads.required) });
-          invalid(t(($) => $.leads.validationFailed));
-          return;
-        }
-        if (activityAction === "add" && !z.string().trim().min(1).safeParse(draft.note).success) {
-          setErrors({ note: t(($) => $.leads.required) });
           invalid(t(($) => $.leads.validationFailed));
           return;
         }
@@ -640,9 +628,7 @@ function LeadEditorForm({
             ? t(($) => $.leads.completeFollowup)
             : activityAction === "reschedule"
               ? t(($) => $.leads.postponeFollowup)
-              : activityAction === "add"
-                ? t(($) => $.leads.saveFollowup)
-                : t(($) => $.leads.save)
+              : t(($) => $.leads.save)
       }
       onClose={() => {
         if (!locked) onClose();
@@ -743,7 +729,7 @@ async function activityDraft(
   source: LeadDetail,
   row: Awaited<ReturnType<typeof readLeadActivities>>["items"][number],
   timezone: string,
-  action?: LeadActivityAction,
+  action?: LeadTarget["activityAction"],
 ): Promise<LeadDraft> {
   if (!row.values.kind) throw new Error("ACTIVITY_SOURCE_UNAVAILABLE");
   return {

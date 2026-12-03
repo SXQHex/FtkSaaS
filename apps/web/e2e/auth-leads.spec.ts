@@ -669,15 +669,51 @@ test("Takip ekle selects an authorized candidate and writes one future followup"
   page,
 }) => {
   const native = await mockLeads(page);
-  await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
-  await activate(page.getByRole("button", { name: "Takip ekle", exact: true }));
+  native.people.get(I.self)!.relationships = [
+    { center_id: I.center, kind: "student", state: "active" },
+  ];
+  const tab = page.getByRole("tab", { name: "Takipler", exact: true });
+  await activate(tab);
+  await activate(
+    page
+      .getByRole("tabpanel", { name: "Takipler", exact: true })
+      .getByRole("button", { name: "Takip ekle", exact: true })
+      .first(),
+  );
   const add = page.getByRole("dialog", { name: "Takip ekle", exact: true });
-  await add.getByLabel("Kişi", { exact: true }).selectOption(leadIds.first);
-  await add.getByLabel("Ne zaman", { exact: true }).fill("2026-11-25T15:00");
-  await add.getByLabel("Yapılacak", { exact: true }).fill("Haftalık dersleri konuş");
+  const original = await add.elementHandle();
+  const person = add.getByLabel("Kişi", { exact: true });
+  const draftDate = add.getByLabel("Ne zaman", { exact: true });
+  const draftNote = add.getByLabel("Yapılacak", { exact: true });
+  const review = add.getByRole("checkbox");
+  const submit = footer(page).getByRole("button", { name: "Takibi kaydet", exact: true });
+  await expect(submit).toBeDisabled();
+  await expect(person).toHaveValue(leadIds.first);
+  await draftDate.fill("2026-11-25T15:00");
+  await draftNote.fill("Haftalık dersleri konuş");
+  await person.selectOption(`member:${I.self}`);
+  await activate(review, "Space");
+  await expect(submit).toBeEnabled();
+  await person.selectOption(leadIds.first);
+  expect(await add.evaluate((sheet, initial) => sheet === initial, original)).toBe(true);
+  await expect(person).toHaveValue(leadIds.first);
+  await expect(draftDate).toHaveValue("2026-11-25T15:00");
+  await expect(draftNote).toHaveValue("Haftalık dersleri konuş");
+  await expect(review).not.toBeChecked();
+  await expect(submit).toBeDisabled();
+  expect((await scanAccessibility(page, "lead-followup-add-in-place")).violations).toEqual([]);
   expect(native.writes).toHaveLength(0);
-  await activate(add.getByRole("checkbox"), "Space");
-  await activate(footer(page).getByRole("button", { name: "Takibi kaydet", exact: true }));
+  await activate(review, "Space");
+  await expect(submit).toBeEnabled();
+  native.leads[0]!.version += 1;
+  await activate(submit);
+  await expect(
+    add.getByText("Kayıt değişti. Güncel bilgileri yükleyip yeniden incele."),
+  ).toBeVisible();
+  await expect(review).not.toBeChecked();
+  expect(native.writes).toHaveLength(0);
+  await activate(review, "Space");
+  await activate(submit);
   await expect(add.getByText(saved, { exact: true })).toBeVisible();
   expect(native.writes).toHaveLength(1);
   expect(native.writes[0]?.request).toMatchObject({

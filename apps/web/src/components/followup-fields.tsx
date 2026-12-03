@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Field,
@@ -27,6 +28,7 @@ function shortDay(value: Date, timeZone?: string) {
 
 export function FollowupFields({
   action,
+  personPicker,
   draft,
   disabled,
   previousDue,
@@ -37,6 +39,7 @@ export function FollowupFields({
   onDraft,
 }: {
   action: LeadActivityAction;
+  personPicker?: ReactNode;
   draft: LeadDraft;
   disabled: boolean;
   previousDue?: string | null;
@@ -120,6 +123,7 @@ export function FollowupFields({
         </div>
       ) : (
         <FieldGroup className="gap-4">
+          {personPicker}
           {action === "add" && (
             <Field className="gap-1" data-invalid={Boolean(errors?.note)}>
               <FieldLabel htmlFor="lead-note" className="font-medium">
@@ -130,7 +134,7 @@ export function FollowupFields({
                 name="lead-note"
                 className="rounded-lg border-input bg-transparent px-3 text-sm shadow-xs"
                 required
-                autoFocus={!disabled}
+                autoFocus={!disabled && !personPicker}
                 autoComplete="off"
                 placeholder={t(($) => $.leads.followupWorkPlaceholder)}
                 aria-invalid={Boolean(errors?.note)}

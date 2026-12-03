@@ -292,6 +292,7 @@ export function LeadSheet({
           {mode === "activity" && activityAction && (
             <FollowupFields
               action={activityAction}
+              personPicker={personPicker}
               draft={draft}
               disabled={locked}
               previousDue={followupDue}

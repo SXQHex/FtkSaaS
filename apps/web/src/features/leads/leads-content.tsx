@@ -18,15 +18,10 @@ import { capturePrivateReadback } from "../../lib/cache-invalidation";
 
 import { readPeoplePage } from "../people/people";
 import { MemberFollowupCards, type MemberFollowupCohort } from "@/components/member-followup-cards";
-import {
-  MemberFollowupEditor,
-  type MemberFollowupTarget,
-} from "@/components/member-followup-editor";
+import { FollowupEditor, type MemberFollowupTarget } from "@/components/followup-editor";
 import { readOverviewWork } from "../overview/overview-work";
 import { LeadsView, type LeadTab } from "@/components/leads-view";
 import { LeadFollowups, type LeadFollowupRow } from "@/components/lead-followups";
-import { LeadFollowupCandidatePicker } from "@/components/lead-followup-picker";
-import type { LeadActivityAction } from "./lead-draft";
 import { LeadEditor, type LeadTarget } from "./lead-editor";
 import { ApplicationEditor } from "./application-editor";
 import { LeadApplicationsView } from "@/components/lead-lists";
@@ -527,7 +522,7 @@ export function LeadsContent({
       onMore: query.hasNextPage ? () => void query.fetchNextPage() : undefined,
     };
   }
-  function openFollowup(id: string, action?: LeadActivityAction) {
+  function openFollowup(id: string, action?: LeadTarget["activityAction"]) {
     if (locked || followups.isFetching || followups.isError) return;
     const member = personTasks.get(id);
     if (member) {
@@ -897,56 +892,49 @@ export function LeadsContent({
         }
       />
       {pickingFollowup && current && timezone && (
-        <LeadFollowupCandidatePicker
-          candidates={selectableFollowupCandidates.map((row) => ({
-            id: row.id,
-            name: row.display_name ?? t(($) => $.leads.unknownPerson),
-          }))}
-          members={
-            memberCardsEnabled && canReview
-              ? {
-                  rows: selectableMembers.map((row) => ({ id: row.id, name: row.display_name })),
-                  pending: followupMembers.isFetching,
-                  failed: followupMembers.isError,
-                  onRetry: () => void followupMembers.refetch(),
-                  onMore: followupMembers.hasNextPage
-                    ? () => void followupMembers.fetchNextPage()
-                    : undefined,
-                }
-              : undefined
-          }
-          pending={followupCandidates.isFetching || !followupCandidates.isFetchedAfterMount}
-          failed={followupCandidates.isError}
-          onClose={() => setPickingFollowup(false)}
-          onRetry={() => void followupCandidates.refetch()}
-          onMore={
-            followupCandidates.hasNextPage
-              ? () => void followupCandidates.fetchNextPage()
-              : undefined
-          }
-          onSelect={(id) => {
-            if (id.startsWith("member:")) {
-              const person = selectableMembers.find((row) => row.id === id.slice("member:".length));
-              if (!person || locked || followupMembers.isFetching) return;
-              setPickingFollowup(false);
-              setMemberFollowup({ personId: person.id, name: person.display_name, action: "add" });
-              return;
-            }
-            const row = selectableFollowupCandidates.find((row) => row.id === id);
-            if (!row || locked || followupCandidates.isFetching) return;
-            setPickingFollowup(false);
-            setTarget({
-              id: row.id,
-              personId: row.person_id,
-              name: row.display_name ?? t(($) => $.leads.unknownPerson),
-              mode: "activity",
-              activityAction: "add",
-            });
+        <FollowupEditor
+          scope={scope}
+          timezone={timezone}
+          target={{
+            action: "add",
+            directory: {
+              candidates: {
+                rows: selectableFollowupCandidates.map((row) => ({
+                  id: row.id,
+                  personId: row.person_id,
+                  name: row.display_name ?? t(($) => $.leads.unknownPerson),
+                })),
+                pending: followupCandidates.isFetching || !followupCandidates.isFetchedAfterMount,
+                failed: followupCandidates.isError,
+                onRetry: () => void followupCandidates.refetch(),
+                onMore: followupCandidates.hasNextPage
+                  ? () => void followupCandidates.fetchNextPage()
+                  : undefined,
+              },
+              members:
+                memberCardsEnabled && canReview
+                  ? {
+                      rows: selectableMembers.map((row) => ({
+                        id: row.id,
+                        name: row.display_name,
+                      })),
+                      pending: followupMembers.isFetching,
+                      failed: followupMembers.isError,
+                      onRetry: () => void followupMembers.refetch(),
+                      onMore: followupMembers.hasNextPage
+                        ? () => void followupMembers.fetchNextPage()
+                        : undefined,
+                    }
+                  : undefined,
+            },
           }}
+          onClose={() => setPickingFollowup(false)}
+          onSaved={refresh}
+          onLockChange={onLocked}
         />
       )}
       {memberFollowup && timezone && ((memberCardsEnabled && canReview) || locked) && (
-        <MemberFollowupEditor
+        <FollowupEditor
           key={memberFollowup.activityId ?? memberFollowup.personId}
           scope={scope}
           target={memberFollowup}

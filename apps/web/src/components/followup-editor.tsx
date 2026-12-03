@@ -19,12 +19,14 @@ import {
   type LeadDraft,
 } from "@/features/leads/lead-draft";
 import {
+  leadActivityIntent,
   memberActivityIntent,
   readLeadReceipt,
   readLeadResult,
   writeLeadIntent,
 } from "@/features/leads/leads-command";
-import { readPersonFollowup } from "@/features/leads/leads-read";
+import { readLeadDetail, readPersonFollowup } from "@/features/leads/leads-read";
+import { FollowupPersonField, type FollowupPersonDirectory } from "./followup-person-field";
 import { LeadSheet } from "./lead-sheet";
 
 export interface MemberFollowupTarget {
@@ -35,7 +37,9 @@ export interface MemberFollowupTarget {
   note?: string;
 }
 
-export function MemberFollowupEditor({
+type FollowupTarget = MemberFollowupTarget | { action: "add"; directory: FollowupPersonDirectory };
+
+export function FollowupEditor({
   scope,
   target,
   timezone,
@@ -44,7 +48,7 @@ export function MemberFollowupEditor({
   onLockChange,
 }: {
   scope: ClientScope;
-  target: MemberFollowupTarget;
+  target: FollowupTarget;
   timezone: string;
   onClose: () => void;
   onSaved: () => Promise<void>;
@@ -52,6 +56,8 @@ export function MemberFollowupEditor({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const directory = "directory" in target ? target.directory : undefined;
+  const memberTarget = "personId" in target ? target : undefined;
   const actionRef = useRef(false);
   const [preparing, setPreparing] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -60,14 +66,19 @@ export function MemberFollowupEditor({
     queryKey: [
       "lead-person-followup-edit",
       scope,
-      target.personId,
-      target.activityId,
+      memberTarget?.personId,
+      memberTarget?.activityId,
       target.action,
       timezone,
     ],
     queryFn: async (context) => {
-      if (!target.activityId) throw Error("LEAD_ACTIVITY_UNAVAILABLE");
-      const row = await readPersonFollowup(scope, target.personId, target.activityId, context);
+      if (!memberTarget?.activityId) throw Error("LEAD_ACTIVITY_UNAVAILABLE");
+      const row = await readPersonFollowup(
+        scope,
+        memberTarget.personId,
+        memberTarget.activityId,
+        context,
+      );
       return {
         row,
         draft: {
@@ -104,20 +115,28 @@ export function MemberFollowupEditor({
   const [defaults] = useState(() => ({
     ...emptyLeadDraft,
     kind: "followup" as const,
-    note: target.note ?? "",
+    note: memberTarget?.note ?? "",
   }));
   const initialDraft: LeadDraft = activity.data?.draft ?? defaults;
   const form = useForm({
-    defaultValues: initialDraft,
-    validators: { onSubmit: leadDraftSchema },
+    defaultValues: { draft: initialDraft, personKey: "" },
+    validators: { onSubmit: z.object({ draft: leadDraftSchema, personKey: z.string() }) },
     onSubmit: async ({ value }) => {
-      if (actionRef.current || command.state !== "ready" || readOnly) return;
+      if (
+        actionRef.current ||
+        command.state !== "ready" ||
+        readOnly ||
+        !canSave ||
+        value.personKey !== personKey
+      )
+        return;
+      const { draft } = value;
       const required = z.string().trim().min(1);
-      if (target.action === "add" && !required.safeParse(value.note).success) {
+      if (target.action === "add" && !required.safeParse(draft.note).success) {
         setErrors({ note: t(($) => $.leads.required) });
         return;
       }
-      if (target.action === "complete" && !required.safeParse(value.outcome).success) {
+      if (target.action === "complete" && !required.safeParse(draft.outcome).success) {
         setErrors({ outcome: t(($) => $.leads.required) });
         return;
       }
@@ -125,25 +144,39 @@ export function MemberFollowupEditor({
       setPreparing(true);
       setErrors({});
       try {
-        await command.start(
-          await memberActivityIntent(
-            scope,
-            target.personId,
-            value,
-            timezone,
-            activity.data?.row,
-            target.action,
-          ),
-        );
+        const memberId = memberTarget?.personId ?? selectedMember?.id;
+        if (memberId) {
+          await command.start(
+            await memberActivityIntent(
+              scope,
+              memberId,
+              draft,
+              timezone,
+              activity.data?.row,
+              target.action,
+            ),
+          );
+        } else if (lead.data && selectedCandidate) {
+          await command.start(
+            await leadActivityIntent(scope, lead.data, draft, timezone, undefined, "add"),
+          );
+        }
       } catch (error) {
         if (error instanceof ScheduleTimeError) {
           setOffsets(error.requests[0]?.choices ?? []);
-          form.setFieldValue("dueOffset", "");
+          form.setFieldValue("draft.dueOffset", "");
           setErrors({
             due: t(($) =>
               error.message === "SCHEDULE_TIME_GAP" ? $.leads.timeGap : $.leads.timeAmbiguous,
             ),
           });
+        } else if (
+          error instanceof BackendError &&
+          error.code === "VERSION_CONFLICT" &&
+          selectedCandidate
+        ) {
+          await lead.refetch();
+          setErrors({ summary: t(($) => $.leads.sourceChanged) });
         } else if (error instanceof Error && error.message === "LEAD_RESCHEDULE_UNCHANGED") {
           setErrors({ due: t(($) => $.leads.followupDateChanged) });
         } else if (error instanceof Error && error.message === "LEAD_FUTURE_REQUIRED") {
@@ -151,14 +184,57 @@ export function MemberFollowupEditor({
         } else {
           setErrors({ summary: t(($) => $.leads.validationFailed) });
         }
-        form.setFieldValue("reviewed", false);
+        form.setFieldValue("draft.reviewed", false);
       } finally {
         actionRef.current = false;
         setPreparing(false);
       }
     },
   });
-  const draft = useStore(form.store, (state) => state.values);
+  const { draft, personKey } = useStore(form.store, (state) => state.values);
+  const selectedCandidate =
+    directory && !directory.candidates.failed
+      ? directory.candidates.rows.find(({ id }) => id === personKey)
+      : undefined;
+  const selectedMember =
+    directory?.members && !directory.members.failed
+      ? directory.members.rows.find(({ id }) => `member:${id}` === personKey)
+      : undefined;
+  useEffect(() => {
+    if (!directory || personKey || directory.candidates.pending || directory.members?.pending)
+      return;
+    const candidate = directory.candidates.rows[0];
+    const member = directory.members?.rows[0];
+    if (candidate && !directory.candidates.failed) {
+      form.setFieldValue("personKey", candidate.id);
+    } else if (member && !directory.members?.failed) {
+      form.setFieldValue("personKey", `member:${member.id}`);
+    }
+  }, [directory, form, personKey]);
+  const lead = useQuery({
+    queryKey: ["lead-followup-person", scope, selectedCandidate?.id, selectedCandidate?.personId],
+    queryFn: async (context) => {
+      if (!selectedCandidate) throw new Error("LEAD_DETAIL_UNAVAILABLE");
+      const current = await readLeadDetail(
+        scope,
+        selectedCandidate.personId,
+        selectedCandidate.id,
+        context,
+      );
+      if (current.state !== "open") throw new Error("LEAD_DETAIL_UNAVAILABLE");
+      return current;
+    },
+    enabled: Boolean(selectedCandidate),
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  });
+  const canSave = Boolean(
+    memberTarget ||
+    (selectedMember && !directory?.members?.pending) ||
+    (selectedCandidate && !directory?.candidates.pending && lead.isSuccess && !lead.isFetching),
+  );
   const readOnly =
     target.action !== "add" &&
     (!activity.isFetchedAfterMount || activity.isError || !activity.data);
@@ -179,7 +255,7 @@ export function MemberFollowupEditor({
     }
     void activity.refetch().then((result) => {
       if (result.isSuccess) {
-        form.reset(result.data.draft);
+        form.reset({ draft: result.data.draft, personKey: "" });
         setErrors({});
         command.reset();
       }
@@ -191,16 +267,26 @@ export function MemberFollowupEditor({
       activityAction={target.action}
       followupDue={activity.data?.row.values.due_at}
       timeZone={timezone}
-      name={target.name}
+      name={memberTarget?.name}
+      personPicker={
+        directory && (
+          <FollowupPersonField
+            directory={directory}
+            value={selectedCandidate || selectedMember ? personKey : ""}
+            disabled={locked || command.state !== "ready"}
+            onSelect={(value) => {
+              form.setFieldValue("personKey", value);
+              form.setFieldValue("draft.reviewed", false);
+              setErrors({});
+            }}
+          />
+        )
+      }
       draft={draft}
       onDraft={(value) => {
         if (locked || readOnly || command.state !== "ready") return;
         if (draft.due !== value.due) setOffsets([]);
-        form.setFieldValue("note", value.note);
-        form.setFieldValue("due", value.due);
-        form.setFieldValue("dueOffset", value.dueOffset);
-        form.setFieldValue("outcome", value.outcome);
-        form.setFieldValue("reviewed", value.reviewed);
+        form.setFieldValue("draft", value);
         setErrors({});
       }}
       stages={[]}
@@ -221,7 +307,7 @@ export function MemberFollowupEditor({
             : $.leads.postponeFollowup,
       )}
       onClose={onClose}
-      onSubmit={() => void form.handleSubmit()}
+      onSubmit={canSave ? () => void form.handleSubmit() : undefined}
       recovery={
         <>
           {activity.isError && (
@@ -239,7 +325,24 @@ export function MemberFollowupEditor({
               </AlertDescription>
             </Alert>
           )}
-          {activity.isFetching && <p role="status">{t(($) => $.leads.loading)}</p>}
+          {selectedCandidate && lead.isError && (
+            <Alert variant="destructive">
+              <AlertDescription>
+                {t(($) => $.leads.followupReadFailed)}
+                <Button
+                  variant="outline-subtle"
+                  size="sm"
+                  onPress={() => void lead.refetch()}
+                  isDisabled={lead.isFetching || locked}
+                >
+                  {t(($) => $.auth.retry)}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+          {(activity.isFetching || lead.isFetching) && (
+            <p role="status">{t(($) => $.leads.loading)}</p>
+          )}
           {errors.summary && (
             <Alert variant="destructive">
               <AlertDescription>{errors.summary}</AlertDescription>
