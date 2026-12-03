@@ -66,3 +66,40 @@ it("shows native collections and refunds in member direction on the center's loc
     { date: "1 Eki", dateTime: occurred_at, amount: "₺300,50", incomingPayment: false },
   ]);
 });
+
+it("keeps the event allocation and the remainder of a collection incoming", () => {
+  const collection = {
+    occurred_at: "2026-11-15T10:00:00Z",
+    currency: "TRY",
+    payment: { method: "cash" as const },
+  };
+  expect(
+    profilePaymentRows(
+      [
+        {
+          ...collection,
+          id: "019a7b00-0000-7000-8000-000000000077",
+          kind: "event_payment",
+          amount_minor: "100000",
+          label: "Sentetik etkinlik",
+        },
+        {
+          ...collection,
+          id: "019a7b00-0000-7000-8000-000000000078",
+          kind: "collection",
+          amount_minor: "50000",
+        },
+      ],
+      "Europe/Istanbul",
+      i18n.t,
+    ),
+  ).toMatchObject([
+    {
+      kind: "Etkinlik ödemesi",
+      detail: "Sentetik etkinlik · Nakit",
+      amount: "-₺1.000",
+      incomingPayment: true,
+    },
+    { amount: "-₺500", incomingPayment: true },
+  ]);
+});

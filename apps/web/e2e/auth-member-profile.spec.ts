@@ -969,10 +969,17 @@ test("reservation cancellation needs a fresh source and explicit confirmation af
 
 async function negativeSetup(
   page: Page,
-  options: { disabled?: boolean; unknown?: boolean; unread?: boolean; manual?: boolean } = {},
+  options: {
+    disabled?: boolean;
+    unknown?: boolean;
+    unread?: boolean;
+    profileUnread?: boolean;
+    manual?: boolean;
+  } = {},
 ) {
   const writes: Record<string, unknown>[] = [],
-    previews: Record<string, unknown>[] = [];
+    previews: Record<string, unknown>[] = [],
+    profileLimitReads: boolean[] = [];
   let saved = false,
     unread = false;
   await page.route("**/functions/v1/backend-v1/*", async (route) => {
@@ -986,7 +993,12 @@ async function negativeSetup(
         center_id: I.center,
         include_delegation: true,
       });
-      if (options.unread && saved && !unread) {
+      if (req.include_unit_values === true) profileLimitReads.push(saved);
+      if (
+        saved &&
+        !unread &&
+        (options.unread || (options.profileUnread && req.include_unit_values === true))
+      ) {
         unread = true;
         return route.abort("failed");
       }
@@ -1004,6 +1016,14 @@ async function negativeSetup(
         policy_version_ids: [],
         override_version: saved ? 1 : null,
         personal_override_enabled: !options.disabled,
+        ...(req.include_unit_values === true
+          ? {
+              unit_values: [
+                { format: "group", amount_minor: "25000", currency: "TRY" },
+                { format: "private", amount_minor: "25000", currency: "TRY" },
+              ],
+            }
+          : {}),
       };
       return send(row);
     }
@@ -1060,6 +1080,7 @@ async function negativeSetup(
   return {
     writes,
     previews,
+    profileLimitReads,
     edit,
     section,
     panel: page.getByRole("dialog", { name: "Negatif limit", exact: true }),
@@ -1080,7 +1101,9 @@ test("negative limit preserves native zero, validates fields, reviews effects an
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  const { edit, panel, writes, previews } = await negativeSetup(page);
+  const { edit, panel, writes, previews, section, profileLimitReads } = await negativeSetup(page);
+  const documentTime = await page.evaluate(() => performance.timeOrigin);
+  await expect(section.getByRole("definition")).toHaveText(["0", "0", "₺250"]);
   await activate(edit);
   await expect(panel.getByLabel("Limit (ders, 0 kapalı)", { exact: true })).toHaveValue("0");
   await panel.getByLabel("Limit (ders, 0 kapalı)", { exact: true }).fill("1.5");
@@ -1105,6 +1128,10 @@ test("negative limit preserves native zero, validates fields, reviews effects an
   expect(writes).toHaveLength(1);
   await expect(confirm).toBeDisabled();
   expect(await page.evaluate("document.documentElement.scrollWidth>innerWidth")).toBe(false);
+  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
+  await expect(section.getByRole("definition")).toHaveText(["2", "0", "₺250"]);
+  expect(profileLimitReads).toContain(true);
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentTime);
 });
 test("an unconfirmed discipline can be chosen only in the negative limit editor", async ({
   page,
@@ -1133,7 +1160,7 @@ test("negative limit does not bypass a disabled organization delegation", async 
   expect(writes).toHaveLength(0);
   expect(previews).toHaveLength(0);
 });
-for (const mode of ["unknown", "unread"] as const)
+for (const mode of ["unknown", "unread", "profileUnread"] as const)
   test(`negative limit ${mode} result recovers without changing the reviewed intent`, async ({
     page,
   }) => {

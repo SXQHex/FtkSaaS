@@ -979,7 +979,17 @@ export function MemberProfileContent({
               verifiedProfileRights: true,
             });
             assertCurrent();
-            await person.refetch({ throwOnError: true });
+            await Promise.all([
+              queries.invalidateQueries(
+                {
+                  queryKey: negativeLimitQuery(scope, personId, result.limit.discipline_id, true)
+                    .queryKey,
+                  exact: true,
+                },
+                { throwOnError: true },
+              ),
+              person.refetch({ throwOnError: true }),
+            ]);
           }}
         />
       )}

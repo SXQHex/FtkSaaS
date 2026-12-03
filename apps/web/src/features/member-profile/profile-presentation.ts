@@ -124,7 +124,8 @@ export function profilePaymentRows(
   });
   return movements.map((row) => {
     const { kind } = row;
-    const incomingPayment = kind === "collection" || kind === "correction_in";
+    const incomingPayment =
+      kind === "collection" || kind === "correction_in" || kind === "event_payment";
     const amount = BigInt(row.amount_minor);
     const payment = row.payment;
     const method = payment
