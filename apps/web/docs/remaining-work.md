@@ -12,7 +12,7 @@
 
 ### Sayfa durumu
 
-[Hedef HTML](../design-reference/index.html) 48 ürün sayfası ve üç ortak durum görünümü içerir. **Sekiz sayfanın hedef çizim uygulaması main’e alındı. 40 sayfanın eşitleme işi açık.** Birleşen sayfaların aşağıdaki görsel kabul maddeleri de açık. Sayfa durumu 4 Aralık 2026’da main `56f9a42f17d8ff198d8d197720f394ba9e1eafaa` ve birleşen PR kayıtlarından doğrulandı. [Aynı kaynağın main kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/47201942254)
+[Hedef HTML](../design-reference/index.html) 48 ürün sayfası ve üç ortak durum görünümü içerir. **Sekiz sayfanın hedef çizim uygulaması main’e alındı. 40 sayfanın eşitleme işi açık.** Birleşen sayfaların aşağıdaki görsel kabul maddeleri de açık. [Kaynak ve CI kaydı](handover.md#kaynak-ve-kontrol-noktası)
 
 Yönetim rotaları `/o/$orgId/c/$centerId` altında gösterilir. Sayımda sekmeler, özet panelleri ve çekmeceler ana sayfalarına bağlıdır.
 
