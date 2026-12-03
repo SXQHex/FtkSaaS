@@ -101,6 +101,7 @@ export async function invalidateEventViews(
       "finance-directory-credit-debts",
       "finance",
       "profile-person",
+      "profile-payment-history",
       "profile-rights",
       "profile-ledger",
       "member-entitlements",

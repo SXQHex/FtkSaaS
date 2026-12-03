@@ -5,7 +5,7 @@ import { invalidateMemberReservationViews } from "../member-reservations/member-
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { MemberStateDialog } from "./member-action-sheet";
+import { MemberStateDialog } from "@/components/member-action-sheet";
 import {
   cancellationIntent,
   readCancellation,

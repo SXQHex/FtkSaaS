@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
-import { FinanceActionSheet } from "./finance-action-sheet";
+import { FinanceActionSheet } from "@/components/finance-action-sheet";
 import { financeDraft } from "./finance";
 import {
   previewSaleRefund,

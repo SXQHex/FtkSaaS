@@ -4,8 +4,9 @@ import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
 import { readPerson } from "../people/people";
+import { profilePersonOptions } from "./profile-read";
 import { useMemberCommand } from "./use-member-command";
-import { MemberStateDialog } from "./member-action-sheet";
+import { MemberStateDialog } from "@/components/member-action-sheet";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 interface StudentStateIntent {
@@ -47,10 +48,7 @@ async function readStudentStateReceipt(intent: StudentStateIntent) {
   return receipt;
 }
 async function readStudentStateResult(intent: StudentStateIntent) {
-  const person = await readPerson(intent.scope, intent.personId, {
-    membershipDate: true,
-    memberSummary: true,
-  });
+  const person = await readPerson(intent.scope, intent.personId, profilePersonOptions);
   const rows = person.relationships.filter(
     (row) => row.center_id === intent.scope.centerId && row.kind === "student",
   );

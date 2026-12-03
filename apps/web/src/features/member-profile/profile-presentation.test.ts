@@ -55,7 +55,7 @@ it("shows native collections and refunds in member direction on the center's loc
       ],
     },
   };
-  expect(profilePaymentRows(finance, "Europe/Istanbul", i18n.t)).toMatchObject([
+  expect(profilePaymentRows(finance.movements.items, "Europe/Istanbul", i18n.t)).toMatchObject([
     {
       date: "1 Eki",
       dateTime: occurred_at,

@@ -4,6 +4,7 @@ import type { ContactInput, PersonPatch, PersonView } from "@ftksaas/api-contrac
 import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
 import { readPerson } from "../people/people";
 import { writablePersonField } from "../studio/instructor-identity";
+import { profilePersonOptions } from "./profile-read";
 
 export interface PersonEditDraft {
   name: string;
@@ -116,10 +117,7 @@ export async function personEditReceipt(intent: PersonEditIntent) {
 }
 export async function readPersonEditResult(intent: PersonEditIntent, id?: string) {
   if (id && id !== intent.personId) throw Error("PERSON_EDIT_RESULT_UNAVAILABLE");
-  const result = await readPerson(intent.scope, intent.personId, {
-    membershipDate: true,
-    memberSummary: true,
-  });
+  const result = await readPerson(intent.scope, intent.personId, profilePersonOptions);
   const tuples = (contacts: ContactInput[]) =>
     contacts.map(({ kind, value }) => `${kind}:${value}`).sort();
   if (

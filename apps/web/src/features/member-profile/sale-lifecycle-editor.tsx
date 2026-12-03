@@ -9,7 +9,7 @@ import { invalidateEventViews } from "../events/event-query";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
 import { formatMinorAmount } from "../../lib/money";
 import { SaleEventCancellation } from "./sale-event-cancellation";
-import { MemberActionSheet, type MemberEffect } from "./member-action-sheet";
+import { MemberActionSheet, type MemberEffect } from "@/components/member-action-sheet";
 import { emptyMemberDraft, type MemberDraft } from "./member-draft";
 import { saleProductDetail, type SaleProductNames } from "./sale-product-details";
 import { readProfileCatalog, readProfileRights } from "./profile-read";

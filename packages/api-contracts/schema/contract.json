@@ -3942,6 +3942,9 @@
             }
           ],
           "description": "First recorded student relationship start in the requested center, including inactive canonical alias history; null when unknown."
+        },
+        "profile_payments": {
+          "$ref": "#/$defs/MemberProfilePayments"
         }
       },
       "required": [
@@ -9622,6 +9625,25 @@
         },
         "include_membership_date": {
           "type": "boolean"
+        },
+        "include_profile_details": {
+          "type": "boolean",
+          "description": "Opt in to the selected-center profile facts. Requires include_member_summary."
+        },
+        "profile_payment_page": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "$ref": "#/$defs/OpaqueToken"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -9663,6 +9685,45 @@
             },
             "required": [
               "include_membership_date"
+            ]
+          },
+          "then": {
+            "properties": {
+              "center_id": {
+                "$ref": "#/$defs/FtkUuid"
+              }
+            },
+            "required": [
+              "center_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "include_profile_details": {
+                "const": true
+              }
+            },
+            "required": [
+              "include_profile_details"
+            ]
+          },
+          "then": {
+            "properties": {
+              "include_member_summary": {
+                "const": true
+              }
+            },
+            "required": [
+              "include_member_summary"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "profile_payment_page"
             ]
           },
           "then": {
@@ -45649,6 +45710,9 @@
         },
         "include_delegation": {
           "type": "boolean"
+        },
+        "include_unit_values": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -45750,6 +45814,31 @@
         },
         "personal_override_enabled": {
           "type": "boolean"
+        },
+        "unit_values": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "format": {
+                "$ref": "#/$defs/SessionFormat"
+              },
+              "currency": {
+                "$ref": "#/$defs/Currency"
+              },
+              "amount_minor": {
+                "$ref": "#/$defs/Money"
+              }
+            },
+            "required": [
+              "format",
+              "currency",
+              "amount_minor"
+            ]
+          },
+          "description": "Current effective valuation per format. Existing authorized center managers only."
         }
       },
       "required": [
@@ -62221,6 +62310,9 @@
                   "type": "null"
                 }
               ]
+            },
+            "upcoming_count": {
+              "$ref": "#/$defs/MemberSummaryInteger"
             }
           },
           "required": [
@@ -62246,6 +62338,12 @@
         },
         "next_lesson": {
           "$ref": "#/$defs/MemberLessonSummary"
+        },
+        "attendance_90_days": {
+          "$ref": "#/$defs/MemberProfileAttendance"
+        },
+        "calendar_link": {
+          "$ref": "#/$defs/MemberProfileCalendarLink"
         }
       },
       "required": [
@@ -62619,6 +62717,10 @@
         },
         "source": {
           "$ref": "#/$defs/EntityRef"
+        },
+        "posted_by_attendance": {
+          "type": "boolean",
+          "description": "A reservation credit consumption or reversal posted by a recorded attendance close or correction."
         }
       },
       "required": [
@@ -63978,6 +64080,26 @@
             },
             "sale_version": {
               "$ref": "#/$defs/PositiveInt"
+            },
+            "lesson_credit": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "enum": [
+                    "reserved",
+                    "consumed",
+                    "released"
+                  ]
+                },
+                "quantity": {
+                  "$ref": "#/$defs/MemberSummaryInteger"
+                }
+              },
+              "required": [
+                "state",
+                "quantity"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -70000,6 +70122,162 @@
               ]
             }
           }
+        }
+      ]
+    },
+    "MemberProfileAttendance": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MemberSummaryUnavailable"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "available"
+            },
+            "attended": {
+              "$ref": "#/$defs/MemberSummaryInteger"
+            },
+            "no_show": {
+              "$ref": "#/$defs/MemberSummaryInteger"
+            }
+          },
+          "required": [
+            "status",
+            "attended",
+            "no_show"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "MemberProfileCalendarLink": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MemberSummaryUnavailable"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "absent"
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "active"
+            },
+            "created_at": {
+              "$ref": "#/$defs/Instant"
+            }
+          },
+          "required": [
+            "status",
+            "created_at"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "MemberProfilePaymentEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CashMove"
+            },
+            {
+              "enum": [
+                "package_sale",
+                "event_payment"
+              ]
+            }
+          ]
+        },
+        "amount_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "currency": {
+          "$ref": "#/$defs/Currency"
+        },
+        "occurred_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "label": {
+          "$ref": "#/$defs/Text"
+        },
+        "payment": {
+          "$ref": "#/$defs/ManualCollectionPayment"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "amount_minor",
+        "currency",
+        "occurred_at"
+      ],
+      "additionalProperties": false
+    },
+    "MemberProfilePayments": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MemberSummaryUnavailable"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "available"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/MemberProfilePaymentEntry"
+              },
+              "maxItems": 50
+            },
+            "currencies": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Currency"
+              },
+              "uniqueItems": true
+            },
+            "next_cursor": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/OpaqueToken"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "as_of": {
+              "$ref": "#/$defs/Instant"
+            }
+          },
+          "required": [
+            "status",
+            "items",
+            "currencies",
+            "next_cursor",
+            "as_of"
+          ],
+          "additionalProperties": false
         }
       ]
     }
@@ -119762,6 +120040,18 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_person_get/allOf/3/then/properties/center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/MemberProfilePaymentEntry/properties/id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -120272,7 +120562,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 348,
+      "migration_count": 349,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {

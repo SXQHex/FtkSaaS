@@ -10,7 +10,7 @@ import type {
 } from "@ftksaas/api-contracts";
 import { getTemporal } from "../../lib/temporal";
 import { readFinancePage, type FinanceSelection } from "./finance";
-import type { FinanceDraft } from "./finance-action-sheet";
+import type { FinanceDraft } from "@/components/finance-action-sheet";
 export interface CorrectionBase {
   scope: ClientScope;
   selection: FinanceSelection;

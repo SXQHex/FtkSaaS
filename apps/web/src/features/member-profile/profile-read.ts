@@ -4,6 +4,44 @@ import { scopedBackend, type ClientScope, type AccountReadContext } from "../../
 import type { EntitlementView, ProductView, DisciplineView } from "@ftksaas/api-contracts";
 import { getTemporal } from "../../lib/temporal";
 import { readProductsPage } from "../products/products";
+import { readPerson } from "../people/people";
+
+export const profilePersonOptions = { membershipDate: true, profileDetails: true } as const;
+
+export async function readProfilePaymentPage(
+  scope: ClientScope,
+  personId: string,
+  cursor: string | undefined,
+  readContext: AccountReadContext,
+) {
+  const person = await readPerson(
+    scope,
+    personId,
+    {
+      profilePaymentPage: { limit: 20, ...(cursor ? { cursor } : {}) },
+    },
+    readContext,
+  );
+  const page = person.profile_payments;
+  if (page?.status !== "available") return page ?? null;
+  if (page.items.length > 20 || (cursor && page.next_cursor === cursor))
+    throw new Error("PROFILE_PAYMENTS_UNAVAILABLE");
+  for (const currency of page.currencies)
+    z.string()
+      .regex(/^[A-Z]{3}$/)
+      .parse(currency);
+  for (const entry of page.items) {
+    z.uuid().parse(entry.id);
+    z.string()
+      .regex(/^[A-Z]{3}$/)
+      .parse(entry.currency);
+    z.string()
+      .regex(/^(0|[1-9][0-9]{0,18})$/)
+      .parse(entry.amount_minor);
+    z.iso.datetime({ offset: true }).parse(entry.occurred_at);
+  }
+  return page;
+}
 
 export const profileRightsKey = (scope: ClientScope, personId: string) =>
   ["profile-rights", scope.accountId, scope.orgId, scope.centerId, personId] as const;

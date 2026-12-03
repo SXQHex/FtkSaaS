@@ -45,6 +45,20 @@ async function paymentFixture(t){
  let raceEvent,racePeople,racePreparations,loserPreparation;
  return {
  event_preparation: async()=>{
+ await t.test('profile history separates the event allocation from the rest of one collection',async()=>{
+  const title='Synthetic profile event payment',e=await event({name:title}),p=await person(),pre=await prepare(e,p);
+  await collect(p,pre.debt_id,1500);
+  const profile=await must(owner,'person_get_v1',scoped({person_id:p,profile_payment_page:{}}));
+  assert.equal(profile.profile_payments.status,'available');
+  assert.deepEqual(profile.profile_payments.currencies,['TRY']);
+  const {items}=profile.profile_payments;
+  assert.equal(items.length,2);
+  const eventRow=items.find(row=>row.kind==='event_payment');
+  assert.equal(eventRow.label,title);
+  assert.equal(eventRow.amount_minor,'1000');
+  assert.equal(items.find(row=>row.kind==='collection').amount_minor,'500');
+  assert.equal(profile.profile_payments.next_cursor,null);
+ });
  await t.test('withdrawal closes one unpaid, partly paid or paid preparation into scoped credit',async()=>{
   const otherCenter=(await mutate('center_create_v1',{name:'Withdrawal scope',timezone:'UTC'})).primary_id;
   const orgB=(await must(platform,'organization_create_v1',{verified_account_id:account.id,name:'Separate withdrawal tenant',initial_plan_id:plan},key())).primary_id;

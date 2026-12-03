@@ -703,12 +703,54 @@ by_currency: MemberDebtCurrency[]
 export type MemberLessonSummary = (MemberSummaryUnavailable | {
 status: "available"
 lesson: (MemberNextLesson | null)
+upcoming_count?: MemberSummaryInteger
+})
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "MemberProfileAttendance".
+ */
+export type MemberProfileAttendance = (MemberSummaryUnavailable | {
+status: "available"
+attended: MemberSummaryInteger
+no_show: MemberSummaryInteger
+})
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "MemberProfileCalendarLink".
+ */
+export type MemberProfileCalendarLink = (MemberSummaryUnavailable | {
+status: "absent"
+} | {
+status: "active"
+created_at: Instant
 })
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "DisciplineRelationshipKind".
  */
 export type DisciplineRelationshipKind = ("student" | "instructor")
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "MemberProfilePayments".
+ */
+export type MemberProfilePayments = (MemberSummaryUnavailable | {
+status: "available"
+/**
+ * @maxItems 50
+ */
+items: MemberProfilePaymentEntry[]
+currencies: Currency[]
+next_cursor: (OpaqueToken | null)
+as_of: Instant
+})
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "ManualCollectionPayment".
+ */
+export type ManualCollectionPayment = {
+method: ("cash" | "bank_transfer" | "card_pos")
+reference?: (string | null)
+}
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "CalendarItem".
@@ -784,15 +826,11 @@ available_credits: (string | null)
 reserved: string
 consumed: string
 sale_version: PositiveInt
-})
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "ManualCollectionPayment".
- */
-export type ManualCollectionPayment = {
-method: ("cash" | "bank_transfer" | "card_pos")
-reference?: (string | null)
+lesson_credit?: {
+state: ("reserved" | "consumed" | "released")
+quantity: MemberSummaryInteger
 }
+})
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "EarningDirection".
@@ -1039,6 +1077,14 @@ center_id?: (string | null)
 person_id: string
 include_member_summary?: boolean
 include_membership_date?: boolean
+/**
+ * Opt in to the selected-center profile facts. Requires include_member_summary.
+ */
+include_profile_details?: boolean
+profile_payment_page?: {
+limit?: number
+cursor?: OpaqueToken
+}
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -5832,6 +5878,10 @@ StaffRevocationRecipient?: StaffRevocationRecipient
 StaffRevocationImpact?: StaffRevocationImpact
 LessonRequestWindowAssessment?: LessonRequestWindowAssessment
 AttendanceDraftRow?: AttendanceDraftRow
+MemberProfileAttendance?: MemberProfileAttendance
+MemberProfileCalendarLink?: MemberProfileCalendarLink
+MemberProfilePaymentEntry?: MemberProfilePaymentEntry
+MemberProfilePayments?: MemberProfilePayments
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -8511,6 +8561,8 @@ as_of: Instant
 rights: MemberRightsSummary
 debt: MemberDebtSummary
 next_lesson: MemberLessonSummary
+attendance_90_days?: MemberProfileAttendance
+calendar_link?: MemberProfileCalendarLink
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -8566,6 +8618,7 @@ member_summary?: MemberPageSummary
  * First recorded student relationship start in the requested center, including inactive canonical alias history; null when unknown.
  */
 membership_started_at?: (Instant | null)
+profile_payments?: MemberProfilePayments
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -8583,6 +8636,22 @@ discipline_id: string
 kind: DisciplineRelationshipKind
 state: RelationshipState
 version: PositiveInt
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "MemberProfilePaymentEntry".
+ */
+export interface MemberProfilePaymentEntry {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+id: string
+kind: (CashMove | ("package_sale" | "event_payment"))
+amount_minor: Money
+currency: Currency
+occurred_at: Instant
+label?: Text
+payment?: ManualCollectionPayment
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -9069,6 +9138,10 @@ quantity: Int
 balance_delta: Int
 previous_id: (string | null)
 source: EntityRef
+/**
+ * A reservation credit consumption or reversal posted by a recorded attendance close or correction.
+ */
+posted_by_attendance?: boolean
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -25837,6 +25910,7 @@ person_id: string
  */
 discipline_id: string
 include_delegation?: boolean
+include_unit_values?: boolean
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -25869,6 +25943,24 @@ policy_version_ids: string[]
 override_version: (PositiveInt | null)
 subscriber_number?: (SubscriberNumber | null)
 personal_override_enabled?: boolean
+/**
+ * Current effective valuation per format. Existing authorized center managers only.
+ *
+ * @maxItems 2
+ */
+unit_values?: []|[{
+format: SessionFormat
+currency: Currency
+amount_minor: Money
+}]|[{
+format: SessionFormat
+currency: Currency
+amount_minor: Money
+}, {
+format: SessionFormat
+currency: Currency
+amount_minor: Money
+}]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

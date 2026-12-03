@@ -71,7 +71,12 @@ export async function createPerson(intent: PersonCreateIntent) {
 export async function readPerson(
   scope: PeopleScope,
   personId: string,
-  options: { membershipDate?: boolean; memberSummary?: boolean } = {},
+  options: {
+    membershipDate?: boolean;
+    memberSummary?: boolean;
+    profileDetails?: boolean;
+    profilePaymentPage?: { limit: number; cursor?: string };
+  } = {},
   context?: AccountReadContext,
   signal = context?.signal,
 ) {
@@ -83,7 +88,9 @@ export async function readPerson(
     center_id: scope.centerId,
     person_id: personId,
     ...(options.membershipDate ? { include_membership_date: true } : {}),
-    ...(options.memberSummary ? { include_member_summary: true } : {}),
+    ...(options.memberSummary || options.profileDetails ? { include_member_summary: true } : {}),
+    ...(options.profileDetails ? { include_profile_details: true } : {}),
+    ...(options.profilePaymentPage ? { profile_payment_page: options.profilePaymentPage } : {}),
   });
   if (person.membership_started_at != null)
     z.iso.datetime({ offset: true }).parse(person.membership_started_at);

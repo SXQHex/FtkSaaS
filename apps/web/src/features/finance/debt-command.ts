@@ -9,7 +9,7 @@ import type {
   RequestStudentCreditOffset,
 } from "@ftksaas/api-contracts";
 import { readFinancePage, type FinanceSelection } from "./finance";
-import type { FinanceDraft } from "./finance-action-sheet";
+import type { FinanceDraft } from "@/components/finance-action-sheet";
 export type DebtAction = "offset" | "adjust";
 export interface DebtBase {
   scope: ClientScope;

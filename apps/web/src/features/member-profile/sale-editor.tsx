@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { MemberActionSheet, type MemberEffect } from "./member-action-sheet";
+import { MemberActionSheet, type MemberEffect } from "@/components/member-action-sheet";
 import { emptyMemberDraft, type MemberDraft } from "./member-draft";
 import { previewSale, saleIntent, type SaleReview, type SaleResult } from "./sale";
 import {

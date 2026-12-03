@@ -1,9 +1,9 @@
 import { useCallback, type ReactNode, type Ref } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ArrowLeftIcon, PlusIcon, CreditCardIcon, LockKeyholeIcon } from "lucide-react";
+import { ArrowLeftIcon, PlusIcon, CreditCardIcon } from "lucide-react";
 import { Button } from "@ftksaas/ui/components/button";
-import { Card, CardHeader, CardTitle, CardContent } from "@ftksaas/ui/components/card";
+import { Card, CardContent } from "@ftksaas/ui/components/card";
 import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ftksaas/ui/components/tabs";
@@ -25,6 +25,9 @@ import {
 } from "@ftksaas/ui/components/item";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { MemberCreditBreakdown, type MemberCreditCounts } from "./member-credit-breakdown";
+import { MemberProfileSidebar, type ProfileContact } from "./member-profile-sidebar";
+import type { MemberProfileCalendarLink } from "@ftksaas/api-contracts";
+import { cn } from "@ftksaas/ui/lib/utils";
 export type ProfileTab = "rights" | "reservations" | "payments";
 export type MemberAction =
   | "allocate"
@@ -50,10 +53,13 @@ export interface ProfileAction {
 export interface ProfileMetric {
   value: string | null;
   detail: string | null;
+  total?: string;
+  destructive?: boolean;
 }
 export interface ProfileEntitlement {
   id: string;
   name: string;
+  productName?: string;
   period: string;
   validity: { start: string; end: string };
   state: string;
@@ -76,6 +82,7 @@ export interface ProfileReservation {
   attendanceVariant?: "success" | "secondary" | "destructive";
   attendanceExplanation?: string;
   credit: string;
+  creditMuted?: boolean;
   onCancel?: () => void;
 }
 export interface ProfilePayment {
@@ -98,6 +105,11 @@ const profileDayFormat = new Intl.DateTimeFormat("tr-TR", {
   month: "short",
   timeZone: "UTC",
 });
+const timedDayFormat = new Intl.DateTimeFormat("tr-TR", {
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
 export function MemberProfileView({
   name,
   initials,
@@ -112,6 +124,7 @@ export function MemberProfileView({
   past,
   ledger,
   ledgerPanel,
+  showLedger,
   negative,
   reservations,
   reservationFilter,
@@ -120,11 +133,12 @@ export function MemberProfileView({
   debt,
   contacts,
   contactsAccountManaged,
+  calendarLink,
+  timezone,
   scope,
   navigationDisabled,
   notice,
   loading = false,
-  paymentScope,
   paymentPagination,
   reservationFooter,
   reservationRegionRef,
@@ -148,27 +162,28 @@ export function MemberProfileView({
   past: ProfileHistory[] | null;
   ledger: ProfileHistory[] | null;
   ledgerPanel?: ReactNode;
+  showLedger: boolean;
   negative: {
     limit: string;
     used: string;
+    reserved?: string;
     unitValue: string | null;
     action?: ProfileAction;
-    selector?: ReactNode;
+    notice?: ReactNode;
   } | null;
   reservations: ProfileReservation[] | null;
   reservationFilter: "all" | "upcoming" | "past";
   onReservationFilter: (value: "all" | "upcoming" | "past") => void;
   payments: ProfilePayment[] | null;
   debt: string | null;
-  contacts:
-    | { id: string; label: string; value: string; verified: boolean; source: string | null }[]
-    | null;
+  contacts: ProfileContact[] | null;
   contactsAccountManaged: boolean;
+  calendarLink?: MemberProfileCalendarLink;
+  timezone?: string;
   scope: { orgId: string; centerId: string };
   navigationDisabled: boolean;
   notice?: ReactNode;
   loading?: boolean;
-  paymentScope?: ReactNode;
   paymentPagination?: ReactNode;
   reservationFooter?: ReactNode;
   reservationRegionRef?: Ref<HTMLDivElement>;
@@ -187,7 +202,7 @@ export function MemberProfileView({
         variant={
           action.kind === "allocate" || action.kind === "activate"
             ? "default"
-            : entitlement || action.kind === "deactivate"
+            : entitlement || action.kind === "deactivate" || action.kind === "negative"
               ? "ghost"
               : "outline-subtle"
         }
@@ -233,7 +248,7 @@ export function MemberProfileView({
       </Link>
       <header className="mb-4 flex min-w-0 flex-wrap items-center gap-4">
         <Avatar className="size-14 shrink-0">
-          <AvatarFallback className="text-lg">{initials}</AvatarFallback>
+          <AvatarFallback className="border border-border text-lg">{initials}</AvatarFallback>
         </Avatar>
         <div className="min-w-48 flex-1">
           <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance wrap-anywhere">
@@ -266,8 +281,19 @@ export function MemberProfileView({
             <CardContent>
               <dl className="grid min-w-0 gap-0.5">
                 <dt className="text-xs leading-[1.5] text-muted-foreground">{labels[key]}</dt>
-                <dd className="text-[1.375rem] leading-[1.3] font-semibold tabular-nums wrap-anywhere">
+                <dd
+                  className={cn(
+                    "text-[1.375rem] leading-[1.3] font-semibold tabular-nums wrap-anywhere",
+                    metrics[key].destructive && "text-destructive",
+                  )}
+                >
                   {metrics[key].value ?? t(($) => $.memberProfile.unknown)}
+                  {metrics[key].total !== undefined && (
+                    <span className="text-sm font-normal text-muted-foreground">
+                      {" / "}
+                      {metrics[key].total}
+                    </span>
+                  )}
                 </dd>
                 <dd className="text-xs leading-[1.5] text-muted-foreground wrap-anywhere">
                   {metrics[key].detail ?? t(($) => $.memberProfile.readRequired)}
@@ -296,7 +322,7 @@ export function MemberProfileView({
                 <TabsTrigger
                   id="reservations"
                   ref={tab === "reservations" ? revealSelectedTab : undefined}
-                  className="min-[361px]:whitespace-normal min-[361px]:group-data-[variant=segmented]/tabs-list:flex-initial"
+                  className="text-center min-[361px]:whitespace-normal min-[361px]:group-data-[variant=segmented]/tabs-list:flex-initial"
                 >
                   {t(($) => $.memberProfile.tabs.reservations)}
                 </TabsTrigger>
@@ -306,9 +332,9 @@ export function MemberProfileView({
               </TabsList>
             </div>
             <TabsContent id="rights">
-              <div className="flex flex-col gap-4 px-5 pt-3.5 pb-4">
-                <div className="-mb-2 flex flex-wrap items-start justify-between gap-3 min-[361px]:flex-nowrap">
-                  <h2 className="leading-[1.4] font-semibold">
+              <div className="flex flex-col gap-4 px-5 pt-3.5 pb-1">
+                <div className="-mb-2 flex flex-wrap items-center justify-between gap-3 min-[361px]:flex-nowrap">
+                  <h2 className="leading-[1.4] font-semibold tracking-[-0.01em]">
                     {t(($) => $.memberProfile.current)}
                   </h2>
                   <div className="flex flex-wrap gap-2 min-[361px]:shrink-0">
@@ -339,24 +365,29 @@ export function MemberProfileView({
                             <span className="font-normal text-muted-foreground tabular-nums">
                               {" · "}
                               <time dateTime={row.validity.start}>
-                                {profileDayFormat.format(new Date(row.validity.start))}
+                                {row.kind === "timed" &&
+                                row.validity.start.slice(0, 7) === row.validity.end.slice(0, 7)
+                                  ? Number(row.validity.start.slice(8))
+                                  : profileDayFormat.format(new Date(row.validity.start))}
                               </time>
                               {" - "}
                               <time dateTime={row.validity.end}>
-                                {profileDayFormat.format(new Date(row.validity.end))}
+                                {(row.kind === "timed" ? timedDayFormat : profileDayFormat).format(
+                                  new Date(row.validity.end),
+                                )}
                               </time>
                             </span>
                           </ItemTitle>
                           <Badge variant={row.active ? "success" : "secondary"}>{row.state}</Badge>
                         </div>
                         {row.actions.length > 0 && (
-                          <div className="-ms-2.5 mb-3 flex flex-wrap gap-x-2 gap-y-1">
+                          <div className="-ms-2.5 mt-1 mb-2 flex flex-wrap gap-x-2 gap-y-1">
                             {buttons(row.actions, true, true)}
                           </div>
                         )}
                         {row.kind === "credit" && row.counts ? (
                           <MemberCreditBreakdown counts={row.counts} />
-                        ) : row.kind === "timed" ? (
+                        ) : row.kind === "timed" && !row.note ? (
                           <p className="text-sm">{t(($) => $.memberProfile.timedHint)}</p>
                         ) : null}
                         {row.note && (
@@ -393,41 +424,55 @@ export function MemberProfileView({
                     </Item>
                   ))}
                 </ItemGroup>
-                <section className="flex flex-col gap-3 border-t pt-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="font-semibold">{t(($) => $.memberProfile.negative)}</h2>
-                    {negative?.action && buttons([negative.action], true)}
-                  </div>
-                  {negative?.selector}
-                  {negative ? (
-                    <dl className="flex flex-wrap gap-4 text-sm">
-                      {(["limit", "used", "unitValue"] as const).map((key) => (
-                        <div key={key}>
-                          <dt className="text-muted-foreground">
-                            {t(($) => $.memberProfile.negativeFields[key])}
-                          </dt>
-                          <dd className="font-medium tabular-nums">
-                            {negative[key] ?? t(($) => $.memberProfile.unknown)}
-                          </dd>
-                        </div>
-                      ))}
+                {negative && (
+                  <section className="flex flex-col gap-2 pt-[15px] pb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="leading-[1.4] font-semibold tracking-[-0.01em]">
+                        {t(($) => $.memberProfile.negative)}
+                      </h2>
+                      {negative.action && buttons([negative.action], true)}
+                    </div>
+                    {negative.notice}
+                    <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] text-muted-foreground">
+                      {(["limit", "used", "unitValue", "reserved"] as const).map(
+                        (key) =>
+                          (key !== "reserved" || negative.reserved) && (
+                            <div
+                              key={key}
+                              className="flex items-baseline gap-1"
+                              style={
+                                key === "unitValue" && !negative.unitValue
+                                  ? { minInlineSize: "6.625rem" }
+                                  : undefined
+                              }
+                            >
+                              <dt>
+                                {t(($) => $.memberProfile.negativeFields[key])}
+                                {key === "limit" &&
+                                  negative.limit === "0" &&
+                                  t(($) => $.memberProfile.negativeFields.closed)}
+                              </dt>
+                              <dd className="-order-1 font-semibold text-foreground tabular-nums">
+                                {negative[key] ?? t(($) => $.memberProfile.unknown)}
+                              </dd>
+                            </div>
+                          ),
+                      )}
                     </dl>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      {t(($) => $.memberProfile.readRequired)}
-                    </p>
-                  )}
-                </section>
+                  </section>
+                )}
                 {(
                   [
                     ["ledger", ledger],
                     ["past", past],
                   ] as const
                 )
-                  .filter(([key, rows]) => key === "ledger" || Boolean(rows?.length))
+                  .filter(([key, rows]) => (key === "ledger" ? showLedger : Boolean(rows?.length)))
                   .map(([key, rows]) => (
-                    <section key={key} className="border-t pt-4">
-                      <h2 className="mb-3 font-semibold">{t(($) => $.memberProfile[key])}</h2>
+                    <section key={key}>
+                      <h2 className="pb-2 leading-[1.4] font-semibold tracking-[-0.01em]">
+                        {t(($) => $.memberProfile[key])}
+                      </h2>
                       {key === "ledger" && ledgerPanel ? (
                         ledgerPanel
                       ) : (
@@ -555,7 +600,14 @@ export function MemberProfileView({
                               </>
                             )}
                           </TableCell>
-                          <TableCell className="tabular-nums">{row.credit}</TableCell>
+                          <TableCell
+                            className={cn(
+                              "tabular-nums",
+                              row.creditMuted && "text-muted-foreground",
+                            )}
+                          >
+                            {row.credit}
+                          </TableCell>
                           <TableCell
                             className={row.onCancel ? "pl-[max(26px,1.75rem)]" : undefined}
                           >
@@ -600,7 +652,7 @@ export function MemberProfileView({
                     <TableHead isRowHeader>{t(($) => $.memberProfile.columns.date)}</TableHead>
                     <TableHead>{t(($) => $.memberProfile.columns.kind)}</TableHead>
                     <TableHead>{t(($) => $.memberProfile.columns.detail)}</TableHead>
-                    <TableHead className="last:pe-3">
+                    <TableHead className="text-end last:pe-2">
                       {t(($) => $.memberProfile.columns.amount)}
                     </TableHead>
                   </TableHeader>
@@ -620,7 +672,7 @@ export function MemberProfileView({
                         </TableCell>
                         <TableCell>{row.kind}</TableCell>
                         <TableCell className="text-muted-foreground">{row.detail}</TableCell>
-                        <TableCell className="last:pe-3 tabular-nums">
+                        <TableCell className="text-end tabular-nums last:pe-2">
                           <span className={row.incomingPayment ? "text-(--success)" : undefined}>
                             {row.amount}
                           </span>
@@ -633,73 +685,26 @@ export function MemberProfileView({
                       <TableCell colSpan={3} className="px-2">
                         {t(($) => $.memberProfile.debt)}
                       </TableCell>
-                      <TableCell className="px-2 tabular-nums last:pe-2">
-                        {debt ?? t(($) => $.memberProfile.unknown)}
+                      <TableCell className="px-2 text-end tabular-nums last:pe-2">
+                        <span className={cn(metrics.debt.destructive && "text-destructive")}>
+                          {debt ?? t(($) => $.memberProfile.unknown)}
+                        </span>
                       </TableCell>
                     </TableRow>
                   </TableFooter>
                 </Table>
                 {paymentPagination}
-                {paymentScope}
               </div>
             </TabsContent>
           </Tabs>
         </Card>
-        <aside className="grid min-w-0 gap-4">
-          <Card className="gap-0">
-            <CardHeader>
-              <CardTitle className="leading-[1.4] tracking-[-0.01em]">
-                <h2>{t(($) => $.memberProfile.contact)}</h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-3.5">
-              <dl className="divide-y divide-border">
-                {(contacts ?? []).map((row) => (
-                  <div
-                    key={row.id}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2.5"
-                  >
-                    <dt className="col-start-1 text-xs leading-[1.5] text-muted-foreground">
-                      {row.label}
-                    </dt>
-                    <dd className="col-start-1 text-sm leading-[1.5] wrap-anywhere">{row.value}</dd>
-                    {row.source && (
-                      <dd className="col-start-1 mt-1 text-xs text-muted-foreground">
-                        {row.source}
-                      </dd>
-                    )}
-                    <dd className="col-start-2 row-start-1 row-span-2">
-                      <Badge variant={row.verified ? "success" : "secondary"}>
-                        {t(($) =>
-                          row.verified ? $.memberProfile.verified : $.memberProfile.unverified,
-                        )}
-                      </Badge>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              {contacts === null && (
-                <p className="text-sm text-muted-foreground">
-                  {t(($) => $.memberProfile.readRequired)}
-                </p>
-              )}
-              {contacts?.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  {t(($) => $.memberProfile.noRecords)}
-                </p>
-              )}
-              <p className="mt-2 flex items-start gap-2 text-xs leading-[1.5] text-muted-foreground">
-                <LockKeyholeIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-                {t(($) =>
-                  contactsAccountManaged
-                    ? $.memberProfile.accountContactHint
-                    : $.memberProfile.contactHint,
-                )}
-              </p>
-            </CardContent>
-          </Card>
-          {studentTools && <div className="flex flex-wrap gap-2">{studentTools}</div>}
-        </aside>
+        <MemberProfileSidebar
+          contacts={contacts}
+          contactsAccountManaged={contactsAccountManaged}
+          calendarLink={calendarLink}
+          timezone={timezone}
+          tools={studentTools}
+        />
       </div>
     </div>
   );

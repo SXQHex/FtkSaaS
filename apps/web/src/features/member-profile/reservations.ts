@@ -126,6 +126,12 @@ export async function readMemberReservationPage(
     ids.add(row.id);
     z.enum(["active", "cancelled", "completed"]).parse(row.state);
     z.number().int().positive().safe().parse(row.version);
+    if (row.source_summary?.status === "available" && row.source_summary.lesson_credit) {
+      z.enum(["reserved", "consumed", "released"]).parse(row.source_summary.lesson_credit.state);
+      z.string()
+        .regex(/^[1-9][0-9]*$/)
+        .parse(row.source_summary.lesson_credit.quantity);
+    }
   }
   return { page, backend, common };
 }
@@ -303,6 +309,21 @@ export function memberReservationRows(
   };
   return items.map(({ reservation, session, attendance, attendanceAvailable }) => {
     const pending = reservation.state === "active" && session?.state === "planned";
+    const source = reservation.source_summary;
+    const lessonCredit = source?.status === "available" ? source.lesson_credit : undefined;
+    const quantity = lessonCredit
+      ? new Intl.NumberFormat("tr-TR").format(BigInt(lessonCredit.quantity))
+      : "";
+    const credit = lessonCredit
+      ? lessonCredit.state === "consumed"
+        ? `-${quantity}`
+        : lessonCredit.state === "released"
+          ? t(($) => $.memberProfile.creditReleased, { quantity })
+          : t(($) => $.memberProfile.creditReserved) +
+            (lessonCredit.quantity === "1" ? "" : ` · ${quantity}`)
+      : source?.status === "available" && source.kind === "timed"
+        ? "-"
+        : t(($) => $.memberProfile.unknown);
     return {
       id: reservation.id,
       lesson: session
@@ -337,7 +358,8 @@ export function memberReservationRows(
             : attendance || pending
               ? "secondary"
               : undefined,
-      credit: t(($) => $.memberProfile.unknown),
+      credit,
+      creditMuted: lessonCredit?.state !== "consumed",
     };
   });
 }

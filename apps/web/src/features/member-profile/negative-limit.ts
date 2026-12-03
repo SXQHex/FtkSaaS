@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
+import { queryOptions, skipToken } from "@tanstack/react-query";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import type { RequestNegativeLimitSet, ReservationProtectionPreview } from "@ftksaas/api-contracts";
 import { readProfileRights } from "./profile-read";
@@ -15,11 +16,36 @@ export const negativeLimitDraft = z.object({
     .pipe(count),
   reason: z.string().trim().min(1),
 });
+
+export function negativeLimitQuery(
+  scope: ClientScope,
+  personId: string,
+  disciplineId?: string,
+  includeUnitValues = false,
+) {
+  return queryOptions({
+    queryKey: [
+      "profile-negative-limit",
+      scope.accountId,
+      scope.orgId,
+      scope.centerId,
+      personId,
+      disciplineId,
+      includeUnitValues,
+    ],
+    queryFn: disciplineId
+      ? (context) => readNegativeLimit(scope, personId, disciplineId, context, includeUnitValues)
+      : skipToken,
+    retry: false,
+  });
+}
+
 export async function readNegativeLimit(
   scope: ClientScope,
   personId: string,
   disciplineId: string,
   readContext?: AccountReadContext,
+  includeUnitValues = false,
 ) {
   z.uuid().parse(personId);
   z.uuid().parse(disciplineId);
@@ -32,6 +58,7 @@ export async function readNegativeLimit(
     person_id: personId,
     discipline_id: disciplineId,
     include_delegation: true,
+    ...(includeUnitValues ? { include_unit_values: true } : {}),
   });
   if (
     row.person_id !== personId ||
@@ -43,6 +70,15 @@ export async function readNegativeLimit(
   for (const value of [row.override, row.default_limit, row.upper_limit, row.effective_limit])
     count.nullable().parse(value);
   for (const value of [row.reserved_deficit, row.consumed_deficit]) count.parse(value);
+  for (const value of row.unit_values ?? []) {
+    z.enum(["group", "private"]).parse(value.format);
+    z.string()
+      .regex(/^[A-Z]{3}$/)
+      .parse(value.currency);
+    z.string()
+      .regex(/^(0|[1-9][0-9]{0,18})$/)
+      .parse(value.amount_minor);
+  }
   return row;
 }
 export interface NegativeLimitReview {

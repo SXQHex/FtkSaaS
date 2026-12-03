@@ -1,30 +1,32 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { BackendError } from "../../lib/backend";
+import { useQuery } from "@tanstack/react-query";
+import { BackendError } from "@/lib/backend";
 import { MemberActionSheet, type MemberEffect } from "./member-action-sheet";
-import { emptyMemberDraft, type MemberDraft } from "./member-draft";
+import { emptyMemberDraft, type MemberDraft } from "@/features/member-profile/member-draft";
 import {
   previewNegativeLimit,
   negativeLimitIntent,
+  negativeLimitQuery,
   type NegativeLimitReview,
   type NegativeLimitResult,
-} from "./negative-limit";
-import { useMemberCommand } from "./use-member-command";
+} from "@/features/member-profile/negative-limit";
+import { useMemberCommand } from "@/features/member-profile/use-member-command";
 import {
   writeNegativeLimit,
   readNegativeLimitReceipt,
   readNegativeLimitResult,
-} from "./negative-limit";
-import type { ClientScope } from "../../lib/scoped-backend";
+} from "@/features/member-profile/negative-limit";
+import type { ClientScope } from "@/lib/scoped-backend";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 export function NegativeLimitEditor({
   scope,
   personId,
   personLabel,
-  discipline,
-  initialLimit,
+  disciplines,
+  initialDisciplineId,
   timezone,
   sourceAvailable,
   onClose,
@@ -35,8 +37,8 @@ export function NegativeLimitEditor({
   scope: ClientScope;
   personId: string;
   personLabel: string;
-  discipline: { id: string; name: string };
-  initialLimit: number | null;
+  disciplines: { id: string; name: string }[];
+  initialDisciplineId?: string;
   timezone: string;
   sourceAvailable: boolean;
   onClose: () => void;
@@ -45,16 +47,31 @@ export function NegativeLimitEditor({
   onAccessLost: (error: unknown) => boolean;
 }) {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState<MemberDraft>(() => ({
+  const [input, setInput] = useState<Omit<MemberDraft, "quantity"> & { quantity?: string }>(() => ({
       ...emptyMemberDraft(),
-      disciplineId: discipline.id,
-      quantity: initialLimit === null ? "" : String(initialLimit),
+      disciplineId: initialDisciplineId ?? "",
+      quantity: undefined,
     })),
     [review, setReview] = useState<NegativeLimitReview>(),
     [preparing, setPreparing] = useState(false),
     [accepted, setAccepted] = useState(false),
     [error, setError] = useState<string>(),
     [errors, setErrors] = useState<Partial<Record<keyof MemberDraft, string>>>({});
+  const discipline = disciplines.find((row) => row.id === input.disciplineId);
+  const limit = useQuery({
+    ...negativeLimitQuery(scope, personId, discipline?.id),
+    enabled: !!discipline && sourceAvailable,
+  });
+  const initialLimit = limit.data?.override ?? limit.data?.effective_limit;
+  const draft = {
+    ...input,
+    quantity: input.quantity ?? (initialLimit == null ? "" : String(initialLimit)),
+  };
+  const canReview =
+    sourceAvailable &&
+    limit.isSuccess &&
+    !limit.isFetching &&
+    limit.data.personal_override_enabled === true;
   const mounted = useRef(true),
     command = useMemberCommand({
       write: writeNegativeLimit,
@@ -75,13 +92,16 @@ export function NegativeLimitEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useEffect(() => {
+    if (limit.error) onAccessLost(limit.error);
+  }, [limit.error, onAccessLost]);
   async function prepare() {
-    if (!sourceAvailable || locked || command.state !== "ready") return;
+    if (!canReview || locked || command.state !== "ready") return;
     setPreparing(true);
     setErrors({});
     setError(undefined);
     try {
-      if (draft.disciplineId !== discipline.id)
+      if (draft.disciplineId !== discipline?.id)
         throw new Error("PROFILE_NEGATIVE_SOURCE_UNAVAILABLE");
       const next = await previewNegativeLimit(scope, personId, draft);
       if (mounted.current) {
@@ -132,7 +152,7 @@ export function NegativeLimitEditor({
         {
           id: "discipline",
           label: t(($) => $.memberProfile.fields.disciplineId),
-          value: discipline.name,
+          value: discipline?.name ?? "",
         },
         {
           id: "limit",
@@ -164,10 +184,10 @@ export function NegativeLimitEditor({
     <MemberActionSheet
       action="negative"
       personLabel={personLabel}
-      sourceLabel={discipline.name}
+      sourceLabel={discipline?.name ?? ""}
       draft={draft}
       products={[]}
-      disciplines={[discipline]}
+      disciplines={disciplines}
       reservations={[]}
       inventoryAvailable={true}
       stage={review ? "review" : "edit"}
@@ -175,9 +195,18 @@ export function NegativeLimitEditor({
       accepted={accepted}
       errors={errors}
       pending={locked}
+      showDiscipline={!initialDisciplineId}
       readOnly={command.state === "saved" || command.unavailable}
       onDraft={(value) => {
-        setDraft(value);
+        setInput({
+          ...value,
+          quantity:
+            value.disciplineId !== draft.disciplineId
+              ? undefined
+              : value.quantity === draft.quantity
+                ? input.quantity
+                : value.quantity,
+        });
         setErrors({});
         setAccepted(false);
         setReview(undefined);
@@ -185,9 +214,13 @@ export function NegativeLimitEditor({
       onClose={() => {
         if (!locked) onClose();
       }}
-      onReview={() => {
-        void prepare();
-      }}
+      onReview={
+        canReview
+          ? () => {
+              void prepare();
+            }
+          : undefined
+      }
       onBack={() => {
         if (!locked) {
           command.reset();
@@ -199,7 +232,7 @@ export function NegativeLimitEditor({
       onAccepted={setAccepted}
       onConfirm={
         review &&
-        sourceAvailable &&
+        canReview &&
         accepted &&
         !review.preview.preview.blockers.length &&
         command.state === "ready"
@@ -210,6 +243,30 @@ export function NegativeLimitEditor({
       }
       notice={
         <>
+          {discipline && limit.isFetching && !limit.data && (
+            <p role="status">{t(($) => $.memberProfile.negativeReading)}</p>
+          )}
+          {limit.isSuccess && limit.data.personal_override_enabled === false && (
+            <Alert>
+              <AlertDescription>{t(($) => $.memberProfile.personalLimitDisabled)}</AlertDescription>
+            </Alert>
+          )}
+          {(limit.isError ||
+            (limit.isSuccess && limit.data.personal_override_enabled === undefined)) && (
+            <Alert variant="destructive">
+              <AlertDescription>{t(($) => $.memberProfile.negativeReadError)}</AlertDescription>
+              <Button
+                variant="ghost"
+                size="sm"
+                isDisabled={limit.isFetching}
+                onPress={() => {
+                  void limit.refetch();
+                }}
+              >
+                {t(($) => $.finance.retry)}
+              </Button>
+            </Alert>
+          )}
           {(error || stateMessage) && (
             <Alert variant={error ? "destructive" : "default"}>
               <AlertDescription>{error ?? stateMessage}</AlertDescription>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { FinanceActionSheet, type FinanceDraft } from "./finance-action-sheet";
+import { FinanceActionSheet, type FinanceDraft } from "@/components/finance-action-sheet";
 import {
   debtIntent,
   readDebtBase,

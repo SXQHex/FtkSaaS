@@ -43,6 +43,7 @@ it("M05 invalidates affected financial pages, monetary reports and currency-only
     tryCredit,
     mixedCredit,
     profile,
+    [...financeKeys.profileHistory(scope, "person-a"), "cursor-2"],
     people,
     rights,
     moneySummary,
@@ -62,6 +63,7 @@ it("M05 invalidates affected financial pages, monetary reports and currency-only
     ["report-view", scope, "balances", "instructor_balances"],
     ["report-view", scope, "crm", "crm_conversion"],
     ["profile-person", ...tenant, "person-b"],
+    [...financeKeys.profileHistory(scope, "person-b"), undefined],
   ];
   for (const key of [...affected, ...unrelated]) cache(queries, key);
 
