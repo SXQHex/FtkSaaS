@@ -16,6 +16,8 @@ import { scheduleTimeChoices, ScheduleTimeError } from "../schedule/schedule-tim
 import {
   readLeadDetail,
   readLeadActivities,
+  readPersonActivities,
+  readPersonFollowup,
   readApplicationsPage,
   type LeadDetail,
 } from "./leads-read";
@@ -29,7 +31,6 @@ export type LeadIntent = { scope: ClientScope } & (
   | {
       operation: "crm_activity_save_v1";
       request: Request<RequestCrmActivitySave>;
-      lead: LeadDetail;
       before?: Activity;
     }
   | { operation: "lead_convert_v1"; request: Request<RequestLeadConvert>; before: LeadDetail }
@@ -168,6 +169,50 @@ export async function leadActivityIntent(
     const current = await readLeadActivities(scope, lead.id, undefined, before.id);
     if (current.items.length !== 1 || current.items[0].version !== before.version) throw stale();
   }
+  return activityIntent(scope, { lead_id: lead.id }, draft, timezone, before, action);
+}
+
+export async function memberActivityIntent(
+  scope: ClientScope,
+  personId: string,
+  draft: LeadDraft,
+  timezone: string,
+  before: Activity | undefined,
+  action: LeadActivityAction,
+): Promise<LeadIntent> {
+  if (!draft.reviewed) throw new Error("LEAD_REVIEW_REQUIRED");
+  if (action === "add") {
+    const person = await readPerson(scope, personId);
+    if (
+      !person.relationships.some(
+        (row) =>
+          row.center_id === scope.centerId && row.kind === "student" && row.state === "active",
+      )
+    )
+      throw new Error("MEMBER_FOLLOWUP_UNAVAILABLE");
+  } else {
+    if (!before) throw stale();
+    const activity = await readPersonFollowup(scope, personId, before.id);
+    if (activity.version !== before.version || activity.state === "completed") throw stale();
+  }
+  return activityIntent(
+    scope,
+    { lead_id: null, person_id: personId },
+    draft,
+    timezone,
+    before,
+    action,
+  );
+}
+
+async function activityIntent(
+  scope: ClientScope,
+  target: { lead_id: string } | { lead_id: null; person_id: string },
+  draft: LeadDraft,
+  timezone: string,
+  before?: Activity,
+  action?: LeadActivityAction,
+): Promise<LeadIntent> {
   let due = action === "complete" ? (before?.values.due_at ?? null) : null;
   if (draft.due && action !== "complete") {
     const [day, time] = z
@@ -202,11 +247,10 @@ export async function leadActivityIntent(
   return {
     scope: { ...scope },
     operation: "crm_activity_save_v1",
-    lead,
     before,
     request: {
       ...base(scope),
-      lead_id: lead.id,
+      ...target,
       kind: draft.kind,
       due_at: due,
       note: draft.note.trim() || null,
@@ -345,8 +389,10 @@ export async function readLeadResult(intent: LeadIntent, id?: string) {
     };
   }
   if (intent.operation === "crm_activity_save_v1") {
-    const page = await readLeadActivities(intent.scope, intent.lead.id, undefined, id),
-      activity = page.items[0];
+    const page = intent.request.lead_id
+      ? await readLeadActivities(intent.scope, intent.request.lead_id, undefined, primary)
+      : await readPersonActivities(intent.scope, z.uuid().parse(intent.request.person_id), primary);
+    const activity = page.items[0];
     if (
       page.items.length !== 1 ||
       activity.id !== id ||

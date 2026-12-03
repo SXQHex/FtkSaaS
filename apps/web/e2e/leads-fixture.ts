@@ -73,6 +73,8 @@ export async function mockLeads(
       state: "open",
     },
   ];
+  const memberActivities: (Omit<(typeof activities)[number], "lead_id"> & { person_id: string })[] =
+    [];
   const app = {
     id: leadIds.application,
     version: 2,
@@ -190,12 +192,41 @@ export async function mockLeads(
         },
       });
     }
+    if (operation === "crm_followup_list_v1") {
+      expect(req).toMatchObject({
+        org_id: I.org,
+        center_id: I.center,
+        include_person_display_names: true,
+      });
+      return send(list([]));
+    }
     if (operation === "management_work_list_v1") {
-      expect(req).toMatchObject({ org_id: I.org, center_id: I.center, page: { limit: 1 } });
+      expect(req).toMatchObject({ org_id: I.org, center_id: I.center });
+      expect(req.page.limit).toBe(req.kind === "all" ? 1 : 200);
+      const memberOpen = memberActivities.filter(
+        (row) => row.kind === "followup" && row.state === "open",
+      );
       const open = activities.filter((row) => row.kind === "followup" && row.state === "open");
       const pending =
         app.state === "pending" && !options.staff && !options.unboundManager && !options.starter;
       const items = [
+        ...memberOpen.map((row) => ({
+          id: row.id,
+          version: row.version,
+          kind: "crm_followup",
+          created_at: "2026-11-16T12:00:00Z",
+          title: row.note ?? "Takip",
+          person_id: row.person_id,
+          person_name: people.get(row.person_id)?.display_name ?? null,
+          due_at: row.due_at,
+          target: {
+            operation: "management_state_get_v1",
+            selector: {
+              operation: "crm_activity_save_v1",
+              key: { person_id: row.person_id, activity_id: row.id },
+            },
+          },
+        })),
         ...open.map((row) => ({
           id: row.id,
           version: row.version,
@@ -234,11 +265,15 @@ export async function mockLeads(
           : []),
       ];
       return send({
-        ...list(items.slice(0, 1)),
-        next_cursor: items.length > 1 ? "work-next" : null,
+        ...list(
+          items
+            .filter((item) => req.kind === "all" || item.kind === req.kind)
+            .slice(0, req.page.limit),
+        ),
+        next_cursor: items.length > req.page.limit ? "work-next" : null,
         summary: {
           total: items.length,
-          crm_followup: open.length,
+          crm_followup: open.length + memberOpen.length,
           application_review: Number(pending),
           lesson_request: 0,
           lesson_attendance: 0,
@@ -309,6 +344,28 @@ export async function mockLeads(
           ),
         );
       }
+      if (req.operation === "crm_activity_save_v1" && key.person_id)
+        return send(
+          list(
+            memberActivities
+              .filter(
+                (row) =>
+                  row.person_id === key.person_id &&
+                  (!key.activity_id || row.id === key.activity_id),
+              )
+              .map((row) =>
+                entity("crm_activities", row.id, row.version, row.state, {
+                  activity_id: row.id,
+                  person_id: row.person_id,
+                  lead_id: null,
+                  kind: row.kind,
+                  due_at: row.due_at,
+                  note: row.note,
+                  outcome: row.outcome,
+                }),
+              ),
+          ),
+        );
       if (req.operation === "crm_activity_save_v1" && key.directory === "followups")
         return send(
           list(
@@ -462,6 +519,29 @@ export async function mockLeads(
             loss_reason: req.pipeline.loss_reason,
           };
         if (options.ackUnread) unread = true;
+      } else if (operation === "crm_activity_save_v1" && req.person_id) {
+        type = "crm_activities";
+        primary = req.activity_id ?? id(++serial);
+        expect(req.lead_id).toBeNull();
+        const row = memberActivities.find((activity) => activity.id === primary);
+        if (req.activity_id) {
+          expect(row?.person_id).toBe(req.person_id);
+          expect(row?.version).toBe(req.expected_version);
+        } else {
+          expect(req).not.toHaveProperty("expected_version");
+        }
+        const updated = {
+          id: primary,
+          person_id: req.person_id,
+          due_at: req.due_at,
+          kind: req.kind,
+          note: req.note,
+          outcome: req.outcome,
+          version: (row?.version ?? 0) + 1,
+          state: req.kind === "followup" ? "open" : "completed",
+        };
+        if (row) Object.assign(row, updated);
+        else memberActivities.push(updated);
       } else if (operation === "crm_activity_save_v1") {
         type = "crm_activities";
         primary = req.activity_id ?? id(++serial);
@@ -563,6 +643,7 @@ export async function mockLeads(
     leads,
     people,
     activities,
+    memberActivities,
     app,
     writes,
     effects,

@@ -4049,15 +4049,7 @@
     "offset": "Saatin UTC ofseti",
     "unknownPerson": "Kişi adı okunamadı",
     "filtersMissing": "Merkez toplamları ve aşama/sorumlu filtreleri şu anda kullanılamıyor. Pano sayıları yalnız bu sayfadaki adayları gösterir.",
-    "followupKind": "Takip kaynağı",
-    "followupKinds": {
-      "manual": "Aday takipleri",
-      "renewal_due": "Yenileme zamanı gelenler",
-      "inactive_student": "Hareketsiz öğrenciler",
-      "automation_followup": "Otomasyon takipleri"
-    },
-    "followupReadFailed": "Otomasyon takibinin güncel kaydı okunamadı.",
-    "followupSourceHint": "Tarih ve liste üyeliği güncel merkez politikalarına göre gelir; kişi kartında işlem seçebilirsin.",
+    "followupReadFailed": "Takibin güncel kaydı okunamadı.",
     "columnLate_one": "{{count}} gecikmiş",
     "columnLate_other": "{{count}} gecikmiş",
     "followupActions": "Takip eylemleri",
@@ -4074,6 +4066,27 @@
     "followupAlreadyClosed": "Bu takip artık açık değil.",
     "noOpenFollowups": "Açık takip yok.",
     "noOpenCandidates": "Açık aday yok.",
+    "member": "Üye",
+    "followupPerson": "Kişi",
+    "memberFollowupNote": {
+      "renewal_due": "Paket yenileme teklifini ilet",
+      "inactive_student": "Neden gelmediğini sor"
+    },
+    "memberFollowupCards": {
+      "renewal_due": {
+        "title": "Yenileme yaklaşan üyeler",
+        "description": "Hakkı azalan ya da süresi bitmek üzere."
+      },
+      "inactive_student": {
+        "title": "Hareketsiz üyeler",
+        "description": "Planlı dersi olmayan ya da pasif."
+      }
+    },
+    "followupPlanned": "Takip {{date}}",
+    "memberPackageEnds": "{{date}} tarihinde biter",
+    "memberInactivityDue": "Hareketsizlik sınırı · {{date}}",
+    "memberFollowupMore": "Daha fazla üye",
+    "noMemberFollowupRows": "Yok",
     "recentFollowups": "Son tamamlananlar",
     "followupGroups": {
       "late": "Gecikmiş",

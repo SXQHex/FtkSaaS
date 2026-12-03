@@ -2139,16 +2139,10 @@ export default interface Resources {
         "today": "Bugün",
         "week": "Bu hafta"
       },
-      "followupKind": "Takip kaynağı",
-      "followupKinds": {
-        "automation_followup": "Otomasyon takipleri",
-        "inactive_student": "Hareketsiz öğrenciler",
-        "manual": "Aday takipleri",
-        "renewal_due": "Yenileme zamanı gelenler"
-      },
-      "followupReadFailed": "Otomasyon takibinin güncel kaydı okunamadı.",
+      "followupPerson": "Kişi",
+      "followupPlanned": "Takip {{date}}",
+      "followupReadFailed": "Takibin güncel kaydı okunamadı.",
       "followupRequiresFuture": "Gelecekte bir tarih ve saat seç.",
-      "followupSourceHint": "Tarih ve liste üyeliği güncel merkez politikalarına göre gelir; kişi kartında işlem seçebilirsin.",
       "followupsMissing": "Tüm takiplerin listesi şu anda kullanılamıyor. Seçili adayın panelinden takip ve notlarını yönetebilirsin.",
       "history": "Geçmiş",
       "interest": "İlgilendiği ders",
@@ -2166,6 +2160,24 @@ export default interface Resources {
       "matchSuggestion": "Eşleşme önerisi",
       "matches": "Telefon eşleşmesi önerileri",
       "matchesTruncated": "Öneri listesi sınırlı. Gerekirse kişi aramasını kullan; eşleşme kimlik kanıtı değildir.",
+      "member": "Üye",
+      "memberFollowupCards": {
+        "inactive_student": {
+          "description": "Planlı dersi olmayan ya da pasif.",
+          "title": "Hareketsiz üyeler"
+        },
+        "renewal_due": {
+          "description": "Hakkı azalan ya da süresi bitmek üzere.",
+          "title": "Yenileme yaklaşan üyeler"
+        }
+      },
+      "memberFollowupMore": "Daha fazla üye",
+      "memberFollowupNote": {
+        "inactive_student": "Neden gelmediğini sor",
+        "renewal_due": "Paket yenileme teklifini ilet"
+      },
+      "memberInactivityDue": "Hareketsizlik sınırı · {{date}}",
+      "memberPackageEnds": "{{date}} tarihinde biter",
       "modes": {
         "activity": "Takip veya not ekle",
         "confirm": "Deneme kaydını onayla",
@@ -2183,6 +2195,7 @@ export default interface Resources {
       "noConsent": "Kayıtlı iletişim izni yok",
       "noFollowupPlan": "Takip planı yok",
       "noMatches": "Eşleşme önerisi bulunmuyor; bu, kişinin hiç kaydı olmadığı anlamına gelmez.",
+      "noMemberFollowupRows": "Yok",
       "noNext": "Sonraki adım yok",
       "noOpenCandidates": "Açık aday yok.",
       "noOpenFollowups": "Açık takip yok.",

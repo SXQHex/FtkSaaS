@@ -68,6 +68,7 @@ export async function readOverviewWork(
   limit = 20,
   context?: AccountReadContext,
   signal = context?.signal,
+  kind: "all" | "crm_followup" = "all",
 ) {
   const backend = await scopedBackend(scope, signal, context);
   const page = await queryBackendRead(
@@ -78,7 +79,7 @@ export async function readOverviewWork(
       request_id: uuidv7(),
       org_id: scope.orgId,
       center_id: scope.centerId,
-      kind: "all",
+      kind,
       page: { limit, sort: "created_at_asc", ...(cursor ? { cursor } : {}) },
     },
     signal,
@@ -87,6 +88,7 @@ export async function readOverviewWork(
   const seen = new Set<string>();
   for (const row of page.items) {
     checkTask(row);
+    if (kind !== "all" && row.kind !== kind) throw Error("WORK_SOURCE_UNAVAILABLE");
     const key = `${row.kind}:${row.id}`;
     if (seen.has(key)) throw Error("WORK_SOURCE_UNAVAILABLE");
     seen.add(key);

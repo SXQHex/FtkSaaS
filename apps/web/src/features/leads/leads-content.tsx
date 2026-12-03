@@ -1,8 +1,13 @@
-import { invalidateLeadPages } from "./leads-query";
+import { invalidateLeadPages, leadsKeys } from "./leads-query";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { hasWorkspaceManagementScope } from "../workspace/workspace";
 import { useCallback, useEffect, useState } from "react";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
@@ -10,6 +15,12 @@ import type { ManagementSelectorPublicApplicationReviewV1 } from "@ftksaas/api-c
 import { BackendError } from "../../lib/backend";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
 
+import { readPeoplePage } from "../people/people";
+import { MemberFollowupCards, type MemberFollowupCohort } from "@/components/member-followup-cards";
+import {
+  MemberFollowupEditor,
+  type MemberFollowupTarget,
+} from "@/components/member-followup-editor";
 import { readOverviewWork } from "../overview/overview-work";
 import { LeadsView, type LeadTab } from "@/components/leads-view";
 import { LeadFollowups, type LeadFollowupRow } from "@/components/lead-followups";
@@ -17,13 +28,7 @@ import { LeadFollowupCandidatePicker } from "@/components/lead-followup-picker";
 import type { LeadActivityAction } from "./lead-draft";
 import { LeadEditor, type LeadTarget } from "./lead-editor";
 import { ApplicationEditor } from "./application-editor";
-import { PersonFollowupDialog } from "./person-followup-dialog";
-import {
-  LeadFollowupPicker,
-  type LeadFollowupKind,
-  LeadActivitiesView,
-  LeadApplicationsView,
-} from "@/components/lead-lists";
+import { LeadApplicationsView } from "@/components/lead-lists";
 import {
   readLeadsPage,
   readApplicationsPage,
@@ -66,15 +71,10 @@ export function LeadsContent({
     [appFilter, setAppFilter] = useState<keyof typeof applicationStates>("open"),
     [followupCursors, setFollowupCursors] = useState<(string | undefined)[]>([undefined]),
     [followupIndex, setFollowupIndex] = useState(0),
-    [followupKind, setFollowupKind] = useState<LeadFollowupKind>("manual"),
     [pickingFollowup, setPickingFollowup] = useState(false),
     [target, setTarget] = useState<LeadTarget | null | undefined>(),
     [application, setApplication] = useState<string>(),
-    [personFollowup, setPersonFollowup] = useState<{
-      id: string;
-      personId: string;
-      name: string;
-    }>(),
+    [memberFollowup, setMemberFollowup] = useState<MemberFollowupTarget>(),
     [locked, setLocked] = useState(false),
     [owner, setOwner] = useState(""),
     [stageFilter, setStageFilter] = useState("all");
@@ -171,26 +171,61 @@ export function LeadsContent({
     ],
     queryFn: (context) =>
       readLeadFollowups(scope, followupCursors[followupIndex], filters.assignedTo, context),
-    enabled: Boolean(current) && tab === "tasks" && followupKind === "manual",
+    enabled: Boolean(current) && tab === "tasks",
     retry: false,
   });
-  const sourceFollowups = useQuery({
-    queryKey: [
-      "lead-source-followups",
-      scope.accountId,
-      scope.orgId,
-      scope.centerId,
-      followupKind,
-      followupCursors[followupIndex],
-    ],
-    queryFn: (context) => {
-      if (followupKind === "manual") throw Error("FOLLOWUP_KIND_UNAVAILABLE");
-      return readSourceFollowups(scope, followupKind, followupCursors[followupIndex], context);
-    },
-    enabled: Boolean(current) && tab === "tasks" && followupKind !== "manual",
+  const data = leads.isError && !preservePending ? undefined : leads.data;
+  const advanced = (data?.pipelineAvailable ?? cursors[index]?.pipeline) !== false;
+  const memberCardsEnabled = Boolean(current && data?.pipelineAvailable);
+  const showMemberCards = memberCardsEnabled && tab === "tasks";
+  const personWork = useInfiniteQuery({
+    queryKey: leadsKeys.personFollowups(scope),
+    initialPageParam: undefined as string | undefined,
+    queryFn: (context) =>
+      readOverviewWork(scope, context.pageParam, 200, context, context.signal, "crm_followup"),
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
+    enabled: showMemberCards && canReview,
     retry: false,
   });
-  const tasks = followupKind === "manual" ? followups : sourceFollowups;
+  const cohortOptions = (kind: MemberFollowupCohort) =>
+    infiniteQueryOptions({
+      queryKey: [...leadsKeys.sourceFollowups(scope), kind],
+      initialPageParam: undefined as string | undefined,
+      queryFn: (context) => readSourceFollowups(scope, kind, context.pageParam, context),
+      getNextPageParam: (page) => page.next_cursor ?? undefined,
+      enabled: showMemberCards,
+      retry: false,
+    });
+  const renewal = useInfiniteQuery(cohortOptions("renewal_due"));
+  const inactive = useInfiniteQuery(cohortOptions("inactive_student"));
+  const followupMembers = useInfiniteQuery({
+    queryKey: [...leadsKeys.personFollowups(scope), "member-picker"],
+    initialPageParam: undefined as string | undefined,
+    queryFn: (context) =>
+      readPeoplePage(scope, "", context.pageParam, "active", false, context.signal, context),
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
+    enabled: memberCardsEnabled && canReview && pickingFollowup,
+    retry: false,
+  });
+  const selectableMembers =
+    !memberCardsEnabled || followupMembers.isError
+      ? []
+      : [
+          ...new Map(
+            followupMembers.data?.pages.flatMap((page) =>
+              page.items
+                .filter((row) =>
+                  row.relationships.some(
+                    (relationship) =>
+                      relationship.center_id === scope.centerId &&
+                      relationship.kind === "student" &&
+                      relationship.state === "active",
+                  ),
+                )
+                .map((row) => [row.id, row] as const),
+            ),
+          ).values(),
+        ];
   const applications = useQuery({
     queryKey: [
       "lead-applications",
@@ -220,18 +255,33 @@ export function LeadsContent({
   });
   useEffect(() => {
     const error =
-      leads.error ?? assignees.error ?? tasks.error ?? applications.error ?? workSummary.error;
+      leads.error ??
+      assignees.error ??
+      followups.error ??
+      personWork.error ??
+      renewal.error ??
+      inactive.error ??
+      applications.error ??
+      workSummary.error;
     if (
       (error instanceof BackendError &&
         ["AUTH_REQUIRED", "SESSION_REVOKED"].includes(error.code)) ||
       (error instanceof Error && ["AUTH_REQUIRED", "ACCOUNT_CHANGED"].includes(error.message))
     )
       void router.invalidate();
-  }, [leads.error, assignees.error, tasks.error, applications.error, workSummary.error, router]);
+  }, [
+    leads.error,
+    assignees.error,
+    followups.error,
+    personWork.error,
+    renewal.error,
+    inactive.error,
+    applications.error,
+    workSummary.error,
+    router,
+  ]);
   const work =
     current && !workSummary.isError && !workSummary.isFetching ? workSummary.data : undefined;
-  const data = leads.isError && !preservePending ? undefined : leads.data;
-  const advanced = (data?.pipelineAvailable ?? cursors[index]?.pipeline) !== false;
   const activeTab = !advanced && tab === "board" ? "list" : tab;
 
   const date = (instant: string) =>
@@ -276,35 +326,13 @@ export function LeadsContent({
     });
     assertCurrent();
     if (tab === "tasks") {
-      if (followupKind === "manual") {
-        await queries.fetchQuery({
-          queryKey: [
-            "lead-followups",
-            scope.accountId,
-            scope.orgId,
-            scope.centerId,
-            owner,
-            undefined,
-          ],
-          queryFn: () => readLeadFollowups(scope, undefined, filters.assignedTo),
-          staleTime: 0,
-          retry: false,
-        });
-      } else {
-        await queries.fetchQuery({
-          queryKey: [
-            "lead-source-followups",
-            scope.accountId,
-            scope.orgId,
-            scope.centerId,
-            followupKind,
-            undefined,
-          ],
-          queryFn: () => readSourceFollowups(scope, followupKind, undefined),
-          staleTime: 0,
-          retry: false,
-        });
-      }
+      await queries.fetchQuery({
+        queryKey: [...leadsKeys.followups(scope), owner, undefined],
+        queryFn: () => readLeadFollowups(scope, undefined, filters.assignedTo),
+        staleTime: 0,
+        retry: false,
+      });
+      if (showMemberCards && canReview) await personWork.refetch({ throwOnError: true });
     }
     if (tab === "apps" && !applications.isError) {
       await queries.fetchQuery({
@@ -376,54 +404,138 @@ export function LeadsContent({
     const value = new Date(instant);
     return `${dueWeekday.format(value)} ${dueDay.format(value)}`;
   };
+  function duePresentation(dueAt: string) {
+    const difference =
+      (Date.parse(followupDays.format(new Date(dueAt))) - followupToday) / 86_400_000;
+    const group =
+      difference < 0 ? "late" : difference === 0 ? "today" : difference <= 6 ? "week" : "later";
+    const label = shortFollowupDate(dueAt);
+    return {
+      dueAt,
+      group: group as LeadFollowupRow["group"],
+      due:
+        group === "late"
+          ? t(($) => $.leads.overdueDate, { date: label })
+          : group === "today"
+            ? t(($) => $.leads.todayDate, { date: label })
+            : label,
+    };
+  }
+  const personTasks = new Map(
+    showMemberCards && !personWork.isError
+      ? personWork.data?.pages.flatMap((page) =>
+          page.items.flatMap((task) => {
+            if (
+              task.kind !== "crm_followup" ||
+              !task.due_at ||
+              task.target.operation !== "management_state_get_v1" ||
+              task.target.selector.operation !== "crm_activity_save_v1"
+            )
+              return [];
+            const personId = task.target.selector.key.person_id;
+            // The exact selector identifies the subject to be read by the editor.
+            return personId ? [[task.id, { task, personId, dueAt: task.due_at }] as const] : [];
+          }),
+        )
+      : [],
+  );
+  const plannedByPerson = new Map<string, string>();
+  for (const row of personTasks.values()) {
+    const previous = plannedByPerson.get(row.personId);
+    if (!previous || Date.parse(row.dueAt) < Date.parse(previous))
+      plannedByPerson.set(row.personId, row.dueAt);
+  }
   const followupRows: LeadFollowupRow[] =
     timezone && followups.data
-      ? followups.data.items.map((row) => {
-          const difference =
-            (Date.parse(followupDays.format(new Date(row.due_at))) - followupToday) / 86_400_000;
-          const group =
-            difference < 0
-              ? "late"
-              : difference === 0
-                ? "today"
-                : difference <= 6
-                  ? "week"
-                  : "later";
-          const label = shortFollowupDate(row.due_at);
-          const candidate = t(($) => $.leads.candidate);
-          // The followup projection has no stage field. Use a stage only when it
-          // is present in the currently authorized candidate directory.
-          const stage = rows.find((lead) => lead.id === row.lead_id)?.stageName;
-          return {
-            id: row.activity_id,
-            name: row.display_name,
-            kind: t(($) => $.leads.activityKinds.followup),
-            subject: stage ? `${candidate} · ${stage}` : candidate,
-            note: row.note,
-            due:
-              group === "late"
-                ? t(($) => $.leads.overdueDate, { date: label })
-                : group === "today"
-                  ? t(($) => $.leads.todayDate, { date: label })
-                  : label,
-            owner: row.assigned_name,
-            group,
-            completedAt: row.completed_at,
-            completedLabel: row.completed_at ? shortFollowupDate(row.completed_at) : null,
-          };
-        })
+      ? [
+          ...followups.data.items.map((row) => {
+            const candidate = t(($) => $.leads.candidate);
+            const stage = rows.find((lead) => lead.id === row.lead_id)?.stageName;
+            return {
+              id: row.activity_id,
+              name: row.display_name,
+              kind: t(($) => $.leads.activityKinds.followup),
+              subject: stage ? `${candidate} · ${stage}` : candidate,
+              note: row.note,
+              owner: row.assigned_name,
+              completedAt: row.completed_at,
+              completedLabel: row.completed_at ? shortFollowupDate(row.completed_at) : null,
+              ...duePresentation(row.due_at),
+            };
+          }),
+          ...(!owner || owner === "unassigned"
+            ? [...personTasks.values()].map(({ task, dueAt }) => ({
+                id: task.id,
+                name: task.person_name ?? t(($) => $.leads.unknownPerson),
+                kind: t(($) => $.leads.activityKinds.followup),
+                subject: t(($) => $.leads.member),
+                note: task.title,
+                owner: null,
+                completedAt: null,
+                completedLabel: null,
+                ...duePresentation(dueAt),
+              }))
+            : []),
+        ]
       : [];
-  function openFollowup(id: string, activity: boolean, action?: LeadActivityAction) {
+  const openPerson = (personId: string) => {
+    if (!locked)
+      void navigate({
+        to: "/o/$orgId/c/$centerId/people/$personId",
+        params: { orgId: scope.orgId, centerId: scope.centerId, personId },
+      });
+  };
+  function memberCohort(kind: MemberFollowupCohort, query: typeof renewal) {
+    return {
+      rows: Array.from(
+        new Map(
+          query.data?.pages.flatMap((page) =>
+            page.items.map((item) => {
+              const planned = plannedByPerson.get(item.person_id);
+              const day = dueDay.format(new Date(item.due_at));
+              return [
+                item.person_id,
+                {
+                  id: item.person_id,
+                  name: item.name ?? t(($) => $.leads.unknownPerson),
+                  detail: t(
+                    ($) =>
+                      kind === "renewal_due"
+                        ? $.leads.memberPackageEnds
+                        : $.leads.memberInactivityDue,
+                    { date: day },
+                  ),
+                  planned: planned
+                    ? t(($) => $.leads.followupPlanned, { date: shortFollowupDate(planned) })
+                    : undefined,
+                },
+              ] as const;
+            }),
+          ),
+        ).values(),
+      ),
+      pending: query.isFetching || query.isPending,
+      error: query.isError,
+      onRetry: () => void query.refetch(),
+      onMore: query.hasNextPage ? () => void query.fetchNextPage() : undefined,
+    };
+  }
+  function openFollowup(id: string, action?: LeadActivityAction) {
     if (locked || followups.isFetching || followups.isError) return;
+    const member = personTasks.get(id);
+    if (member) {
+      const name = member.task.person_name ?? t(($) => $.leads.unknownPerson);
+      if (action) setMemberFollowup({ activityId: id, personId: member.personId, name, action });
+      else openPerson(member.personId);
+      return;
+    }
     const row = followups.data?.items.find((row) => row.activity_id === id);
     if (!row) return;
     setTarget({
       id: row.lead_id,
       personId: row.person_id,
       name: row.display_name,
-      ...(activity
-        ? { activityId: row.activity_id, mode: "activity", activityAction: action }
-        : {}),
+      ...(action ? { activityId: row.activity_id, mode: "activity", activityAction: action } : {}),
     });
   }
   function select(id: string, mode?: "stage", stage?: string) {
@@ -457,10 +569,10 @@ export function LeadsContent({
         }}
         search={search}
         onSearch={activeTab === "board" || activeTab === "list" ? setSearch : undefined}
-        owner={tab === "tasks" && followupKind !== "manual" ? "" : owner}
+        owner={owner}
         owners={owners}
         onOwner={
-          assignees.isError || tab === "apps" || (tab === "tasks" && followupKind !== "manual")
+          assignees.isError || tab === "apps"
             ? undefined
             : (value) => {
                 if (!locked) {
@@ -563,95 +675,101 @@ export function LeadsContent({
         }
         tasks={
           <div className="flex flex-col gap-3 pt-3">
-            {(followupKind === "renewal_due" || followupKind === "inactive_student") && (
-              <p className="text-sm text-muted-foreground">
-                {t(($) => $.leads.followupSourceHint)}
-              </p>
-            )}
-            {tasks.isError || !current ? (
+            {followups.isError || !current ? (
               <Alert variant="destructive" role="alert">
                 <AlertDescription>
                   {t(($) => $.leads.readFailed)}
                   {current && (
                     <Button
-                      variant="outline"
+                      variant="outline-subtle"
                       isDisabled={locked}
-                      onPress={() => void tasks.refetch()}
+                      onPress={() => void followups.refetch()}
                     >
                       {t(($) => $.people.refresh)}
                     </Button>
                   )}
                 </AlertDescription>
               </Alert>
-            ) : followupKind === "manual" && followups.data && timezone ? (
+            ) : followups.data && timezone ? (
               <LeadFollowups
                 rows={followupRows}
                 disabled={locked || followups.isFetching}
-                onPerson={(id) => openFollowup(id, false)}
-                onActivity={(id, action) => openFollowup(id, true, action)}
-              />
-            ) : tasks.data ? (
-              <LeadActivitiesView
-                showOutcome={false}
-                showHint={false}
-                disabled={locked || tasks.isFetching}
-                rows={(sourceFollowups.data?.items ?? []).map((row) => ({
-                  id: row.id,
-                  name: row.name ?? t(($) => $.leads.unknownPerson),
-                  kind: t(($) => $.leads.followupKinds[followupKind]),
-                  note: null,
-                  due: date(row.due_at),
-                  outcome: null,
-                  owner: row.assigned_to
-                    ? (row.assignedName ?? t(($) => $.leads.unknownPerson))
-                    : null,
-                }))}
-                onOpen={(id) => {
-                  if (locked || tasks.isFetching) return;
-                  const row = sourceFollowups.data?.items.find((row) => row.id === id);
-                  if (!row) return;
-                  if (followupKind === "automation_followup") {
-                    const name = row.name ?? t(($) => $.leads.unknownPerson);
-                    if (row.lead_id)
-                      setTarget({
-                        id: row.lead_id,
-                        personId: row.person_id,
-                        name,
-                        activityId: row.id,
-                        mode: "activity",
-                      });
-                    else setPersonFollowup({ id: row.id, personId: row.person_id, name });
-                  } else
-                    void navigate({
-                      to: "/o/$orgId/c/$centerId/people/$personId",
-                      params: {
-                        orgId: scope.orgId,
-                        centerId: scope.centerId,
-                        personId: row.person_id,
-                      },
-                    });
-                }}
-              />
+                onPerson={openFollowup}
+                onActivity={openFollowup}
+              >
+                {showMemberCards && (
+                  <>
+                    {personWork.isError && (
+                      <Alert variant="destructive" role="alert">
+                        <AlertDescription>
+                          {t(($) => $.leads.followupReadFailed)}
+                          <Button
+                            variant="outline-subtle"
+                            isDisabled={locked}
+                            onPress={() => void personWork.refetch()}
+                          >
+                            {t(($) => $.people.refresh)}
+                          </Button>
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                    {personWork.hasNextPage && (
+                      <Button
+                        variant="outline-subtle"
+                        size="sm"
+                        className="self-start"
+                        isDisabled={locked || personWork.isFetching}
+                        onPress={() => void personWork.fetchNextPage()}
+                      >
+                        {t(($) => $.people.next)}
+                      </Button>
+                    )}
+                    <MemberFollowupCards
+                      cohorts={{
+                        renewal_due: memberCohort("renewal_due", renewal),
+                        inactive_student: memberCohort("inactive_student", inactive),
+                      }}
+                      canAdd={
+                        !locked &&
+                        canReview &&
+                        personWork.isSuccess &&
+                        !personWork.isFetching &&
+                        !personWork.hasNextPage
+                      }
+                      onPerson={openPerson}
+                      onAdd={(row, kind) => {
+                        if (!locked)
+                          setMemberFollowup({
+                            personId: row.id,
+                            name: row.name,
+                            action: "add",
+                            note: t(($) => $.leads.memberFollowupNote[kind]),
+                          });
+                      }}
+                    />
+                  </>
+                )}
+              </LeadFollowups>
             ) : (
               <p>{t(($) => $.leads.loading)}</p>
             )}
-            {(followupIndex > 0 || tasks.data?.next_cursor) && (
+            {(followupIndex > 0 || followups.data?.next_cursor) && (
               <div className="flex flex-wrap gap-2">
                 {followupIndex > 0 && (
                   <Button
-                    variant="outline"
-                    isDisabled={locked || tasks.isFetching}
+                    variant="outline-subtle"
+                    isDisabled={locked || followups.isFetching}
                     onPress={() => setFollowupIndex((value) => value - 1)}
                   >
                     {t(($) => $.people.previous)}
                   </Button>
                 )}
-                {tasks.data?.next_cursor && (
+                {followups.data?.next_cursor && (
                   <Button
-                    variant="outline"
-                    isDisabled={locked || tasks.isFetching || tasks.isError}
+                    variant="outline-subtle"
+                    isDisabled={locked || followups.isFetching || followups.isError}
                     onPress={() => {
-                      const next = tasks.data?.next_cursor;
+                      const next = followups.data?.next_cursor;
                       if (next) {
                         setFollowupCursors([...followupCursors.slice(0, followupIndex + 1), next]);
                         setFollowupIndex(followupIndex + 1);
@@ -662,19 +780,6 @@ export function LeadsContent({
                   </Button>
                 )}
               </div>
-            )}
-            {advanced && (
-              <LeadFollowupPicker
-                value={followupKind}
-                disabled={locked}
-                onChange={(value) => {
-                  if (!locked) {
-                    setFollowupKind(value);
-                    setFollowupCursors([undefined]);
-                    setFollowupIndex(0);
-                  }
-                }}
-              />
             )}
           </div>
         }
@@ -790,6 +895,19 @@ export function LeadsContent({
             id: row.id,
             name: row.display_name ?? t(($) => $.leads.unknownPerson),
           }))}
+          members={
+            memberCardsEnabled && canReview
+              ? {
+                  rows: selectableMembers.map((row) => ({ id: row.id, name: row.display_name })),
+                  pending: followupMembers.isFetching,
+                  failed: followupMembers.isError,
+                  onRetry: () => void followupMembers.refetch(),
+                  onMore: followupMembers.hasNextPage
+                    ? () => void followupMembers.fetchNextPage()
+                    : undefined,
+                }
+              : undefined
+          }
           pending={followupCandidates.isFetching || !followupCandidates.isFetchedAfterMount}
           failed={followupCandidates.isError}
           onClose={() => setPickingFollowup(false)}
@@ -800,6 +918,13 @@ export function LeadsContent({
               : undefined
           }
           onSelect={(id) => {
+            if (id.startsWith("member:")) {
+              const person = selectableMembers.find((row) => row.id === id.slice("member:".length));
+              if (!person || locked || followupMembers.isFetching) return;
+              setPickingFollowup(false);
+              setMemberFollowup({ personId: person.id, name: person.display_name, action: "add" });
+              return;
+            }
             const row = selectableFollowupCandidates.find((row) => row.id === id);
             if (!row || locked || followupCandidates.isFetching) return;
             setPickingFollowup(false);
@@ -813,13 +938,15 @@ export function LeadsContent({
           }}
         />
       )}
-      {personFollowup && current && timezone && (
-        <PersonFollowupDialog
-          key={personFollowup.id}
+      {memberFollowup && timezone && ((memberCardsEnabled && canReview) || locked) && (
+        <MemberFollowupEditor
+          key={memberFollowup.activityId ?? memberFollowup.personId}
           scope={scope}
-          followup={personFollowup}
-          formatDate={date}
-          onClose={() => setPersonFollowup(undefined)}
+          target={memberFollowup}
+          timezone={timezone}
+          onClose={() => setMemberFollowup(undefined)}
+          onSaved={refresh}
+          onLockChange={onLocked}
         />
       )}
       {target !== undefined && timezone && (

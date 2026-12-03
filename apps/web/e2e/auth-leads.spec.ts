@@ -579,6 +579,8 @@ test("followup date groups open direct completion and postponement without mutat
     "Bugün1",
     "Bu hafta1",
     "Daha sonra1",
+    "Yenileme yaklaşan üyeler",
+    "Hareketsiz üyeler",
   ]);
   const today = panel.getByRole("grid", { name: "Bugün", exact: true });
   await expect(today.getByText("İlk görüşmeyi yap", { exact: true })).toBeVisible();
@@ -632,7 +634,7 @@ test("Takip ekle selects an authorized candidate and writes one future followup"
   await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
   await activate(page.getByRole("button", { name: "Takip ekle", exact: true }));
   const add = page.getByRole("dialog", { name: "Takip ekle", exact: true });
-  await add.getByLabel("Aday", { exact: true }).selectOption(leadIds.first);
+  await add.getByLabel("Kişi", { exact: true }).selectOption(leadIds.first);
   await add.getByLabel("Ne zaman", { exact: true }).fill("2026-11-25T15:00");
   await add.getByLabel("Not", { exact: true }).fill("Haftalık dersleri konuş");
   expect(native.writes).toHaveLength(0);
@@ -648,7 +650,5 @@ test("Takip ekle selects an authorized candidate and writes one future followup"
   });
   expect(native.writes[0]?.request).not.toHaveProperty("expected_version");
   await closeLead(page);
-  await expect(
-    page.getByRole("button", { name: "Haftalık dersleri konuş", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Haftalık dersleri konuş", { exact: true })).toBeVisible();
 });

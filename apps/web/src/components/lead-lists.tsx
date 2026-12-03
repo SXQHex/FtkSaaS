@@ -1,5 +1,3 @@
-import { Field, FieldLabel } from "@ftksaas/ui/components/field";
-import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { useTranslation } from "react-i18next";
 import { LockKeyholeIcon } from "lucide-react";
 import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
@@ -245,46 +243,5 @@ export function LeadHistoryView({ rows }: { rows: LeadActivityRow[] }) {
         <p className="text-sm text-muted-foreground">{t(($) => $.leads.noActivities)}</p>
       )}
     </section>
-  );
-}
-
-const followupKinds = ["manual", "renewal_due", "inactive_student", "automation_followup"] as const;
-export type LeadFollowupKind = (typeof followupKinds)[number];
-export function LeadFollowupPicker({
-  value,
-  onChange,
-  disabled,
-  advanced = true,
-}: {
-  value: LeadFollowupKind;
-  onChange: (value: LeadFollowupKind) => void;
-  disabled: boolean;
-  advanced?: boolean;
-}) {
-  const { t } = useTranslation();
-  return (
-    <search aria-label={t(($) => $.leads.followupKind)}>
-      <Field>
-        <FieldLabel htmlFor="lead-followup-kind">{t(($) => $.leads.followupKind)}</FieldLabel>
-        <NativeSelect
-          id="lead-followup-kind"
-          name="followup-kind"
-          value={value}
-          disabled={disabled}
-          onChange={(event) => {
-            const next = followupKinds.find((kind) => kind === event.target.value);
-            if (next) onChange(next);
-          }}
-        >
-          {followupKinds
-            .filter((kind) => advanced || kind === "manual")
-            .map((kind) => (
-              <NativeSelectOption key={kind} value={kind}>
-                {t(($) => $.leads.followupKinds[kind])}
-              </NativeSelectOption>
-            ))}
-        </NativeSelect>
-      </Field>
-    </search>
   );
 }

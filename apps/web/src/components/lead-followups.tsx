@@ -1,3 +1,4 @@
+import type { ComponentProps, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
 import { Badge } from "@ftksaas/ui/components/badge";
@@ -26,6 +27,7 @@ export interface LeadFollowupRow {
   subject: string;
   note: string | null;
   due: string;
+  dueAt: string;
   group: DueGroup;
   owner: string | null;
   completedAt: string | null;
@@ -37,14 +39,18 @@ export function LeadFollowups({
   disabled,
   onPerson,
   onActivity,
+  children,
 }: {
   rows: LeadFollowupRow[];
+  children?: ReactNode;
   disabled: boolean;
   onPerson: (id: string) => void;
-  onActivity: (id: string, action?: "complete" | "reschedule") => void;
+  onActivity: (id: string, action: "complete" | "reschedule") => void;
 }) {
   const { t } = useTranslation();
-  const active = rows.filter((row) => !row.completedAt);
+  const active = rows
+    .filter((row) => !row.completedAt)
+    .sort((left, right) => Date.parse(left.dueAt) - Date.parse(right.dueAt));
   const recent = rows
     .filter((row) => row.completedAt)
     .sort((left, right) => Date.parse(right.completedAt!) - Date.parse(left.completedAt!))
@@ -111,14 +117,7 @@ export function LeadFollowups({
                     </TableCell>
                     <TableCell>
                       <span className="grid justify-items-start leading-[1.3]">
-                        <Button
-                          variant="ghost"
-                          className="h-auto min-h-0 justify-start rounded-none border-0 p-0 text-left leading-[1.3] font-normal hover:bg-transparent"
-                          isDisabled={disabled}
-                          onPress={() => onActivity(row.id)}
-                        >
-                          {row.note ?? row.kind}
-                        </Button>
+                        <span>{row.note ?? row.kind}</span>
                         {row.note && (
                           <small className="text-xs leading-[1.3] text-muted-foreground">
                             {row.kind}
@@ -139,7 +138,17 @@ export function LeadFollowups({
                     <TableCell className="text-muted-foreground">
                       {row.owner ?? t(($) => $.leads.unassigned)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell
+                      focusMode="child"
+                      render={
+                        disabled
+                          ? undefined
+                          : (props) => (
+                              // Keep the grid cell programmatically reachable and let its buttons own tab focus.
+                              <td {...(props as ComponentProps<"td">)} tabIndex={-1} />
+                            )
+                      }
+                    >
                       <div className="flex justify-end gap-1">
                         <Button
                           variant="outline-subtle"
@@ -167,6 +176,7 @@ export function LeadFollowups({
           </section>
         );
       })}
+      {children}
       {recent.length > 0 && (
         <section>
           <h2 className="mb-1 text-[0.8125rem] font-medium">{t(($) => $.leads.recentFollowups)}</h2>
