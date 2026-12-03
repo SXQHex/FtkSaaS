@@ -10,7 +10,6 @@ import type { CrmPipelineConfiguration, PersonSummary } from "@ftksaas/api-contr
 import { BackendError } from "../../lib/backend";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { readPerson } from "../people/people";
-import { getTemporal } from "../../lib/temporal";
 import { ScheduleTimeError } from "../schedule/schedule-time";
 import { PreparationPicker } from "../settings/preparation-picker";
 import { LeadTrialEditor } from "./lead-trial-editor";
@@ -31,6 +30,7 @@ import {
 } from "./leads-command";
 import {
   leadDraftSchema,
+  followupDateDraft,
   type LeadActivityAction,
   type LeadMode,
   type LeadDraft,
@@ -82,6 +82,8 @@ export function LeadEditor({
       scope.centerId,
       target?.id,
       target?.activityId,
+      target?.activityAction,
+      timezone,
     ],
     queryFn: async (context) => {
       const lead = await readLeadDetail(scope, target!.personId, target!.id, context);
@@ -94,7 +96,9 @@ export function LeadEditor({
       return {
         lead,
         activity,
-        draft: activity ? await activityDraft(lead, activity, timezone) : undefined,
+        draft: activity
+          ? await activityDraft(lead, activity, timezone, target?.activityAction)
+          : undefined,
       };
     },
     enabled: Boolean(target),
@@ -440,7 +444,7 @@ function LeadEditorForm({
     setMode("activity");
     setError("");
     setErrors({});
-    const draft = await activityDraft(source, row, timezone);
+    const draft = await activityDraft(source, row, timezone, activityAction);
     form.setFieldValue(
       "draft",
       activityAction === "complete" ? { ...draft, kind: "outcome", outcome: "" } : draft,
@@ -564,6 +568,9 @@ function LeadEditorForm({
     <LeadSheet
       mode={mode}
       activityAction={activityAction}
+      followupDue={activity?.values.due_at}
+      followupOwner={owners.find((owner) => owner.id === before?.values.assigned_to)?.name}
+      timeZone={timezone}
       advanced={advanced}
       name={before ? (target?.name ?? selected?.display_name) : undefined}
       draft={draft}
@@ -736,18 +743,14 @@ async function activityDraft(
   source: LeadDetail,
   row: Awaited<ReturnType<typeof readLeadActivities>>["items"][number],
   timezone: string,
+  action?: LeadActivityAction,
 ): Promise<LeadDraft> {
   if (!row.values.kind) throw new Error("ACTIVITY_SOURCE_UNAVAILABLE");
-  const T = await getTemporal();
-  const due = row.values.due_at
-    ? T.Instant.from(row.values.due_at).toZonedDateTimeISO(timezone)
-    : undefined;
   return {
     ...leadDraft(source),
     kind: row.values.kind,
     note: row.values.note ?? "",
     outcome: row.values.outcome ?? "",
-    due: due?.toPlainDateTime().toString({ smallestUnit: "minute" }) ?? "",
-    dueOffset: due?.offset ?? "",
+    ...(await followupDateDraft(row.values.due_at ?? null, timezone, action === "reschedule")),
   };
 }

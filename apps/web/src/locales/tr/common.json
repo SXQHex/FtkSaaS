@@ -4064,6 +4064,18 @@
     "newFollowupDate": "Yeni tarih",
     "followupRequiresFuture": "Gelecekte bir tarih ve saat seç.",
     "followupAlreadyClosed": "Bu takip artık açık değil.",
+    "cancelFollowup": "Vazgeç",
+    "followupWork": "Yapılacak",
+    "followupWorkPlaceholder": "Örn. Paket fiyatını ilet",
+    "followupOutcomePlaceholder": "Örn. Ulaşıldı, Per 19:00 denemeye gelecek",
+    "followupOutcomeHint": "Zorunlu, geçmişe yazılır",
+    "followupTimePreserved": "Takibin saati merkez saat diliminde korunur.",
+    "followupEffect": {
+      "title": "Etki",
+      "completed": "Tamamlanır",
+      "completedDetail": "Sonuç adayın ya da üyenin geçmişine yazılır.",
+      "sameOwner": "Sorumlu aynı kalır."
+    },
     "noOpenFollowups": "Açık takip yok.",
     "noOpenCandidates": "Açık aday yok.",
     "member": "Üye",

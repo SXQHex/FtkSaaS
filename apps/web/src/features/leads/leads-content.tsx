@@ -1,4 +1,5 @@
 import { invalidateLeadPages, leadsKeys } from "./leads-query";
+import { useLeadFollowupOutcomes } from "./use-lead-followup-outcomes";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { hasWorkspaceManagementScope } from "../workspace/workspace";
 import { useCallback, useEffect, useState } from "react";
@@ -174,6 +175,11 @@ export function LeadsContent({
     enabled: Boolean(current) && tab === "tasks",
     retry: false,
   });
+  const followupOutcomes = useLeadFollowupOutcomes(
+    scope,
+    current && !followups.isError ? followups.data?.items : undefined,
+    Boolean(current) && tab === "tasks",
+  );
   const data = leads.isError && !preservePending ? undefined : leads.data;
   const advanced = (data?.pipelineAvailable ?? cursors[index]?.pipeline) !== false;
   const memberCardsEnabled = Boolean(current && data?.pipelineAvailable);
@@ -459,6 +465,7 @@ export function LeadsContent({
               note: row.note,
               owner: row.assigned_name,
               completedAt: row.completed_at,
+              outcome: followupOutcomes[row.activity_id],
               completedLabel: row.completed_at ? shortFollowupDate(row.completed_at) : null,
               ...duePresentation(row.due_at),
             };

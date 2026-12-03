@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
-import { getTemporal } from "@/lib/temporal";
 import { BackendError } from "@/lib/backend";
 import type { ClientScope } from "@/lib/scoped-backend";
 import { ScheduleTimeError } from "@/features/schedule/schedule-time";
@@ -15,6 +14,7 @@ import { LeadCommandNotice } from "@/features/leads/lead-command-notice";
 import {
   emptyLeadDraft,
   leadDraftSchema,
+  followupDateDraft,
   type LeadActivityAction,
   type LeadDraft,
 } from "@/features/leads/lead-draft";
@@ -68,18 +68,17 @@ export function MemberFollowupEditor({
     queryFn: async (context) => {
       if (!target.activityId) throw Error("LEAD_ACTIVITY_UNAVAILABLE");
       const row = await readPersonFollowup(scope, target.personId, target.activityId, context);
-      const T = await getTemporal();
-      const due = row.values.due_at
-        ? T.Instant.from(row.values.due_at).toZonedDateTimeISO(timezone)
-        : null;
       return {
         row,
         draft: {
           ...emptyLeadDraft,
           kind: target.action === "complete" ? ("outcome" as const) : ("followup" as const),
           note: row.values.note ?? "",
-          due: due?.toPlainDateTime().toString({ smallestUnit: "minute" }) ?? "",
-          dueOffset: due?.offset ?? "",
+          ...(await followupDateDraft(
+            row.values.due_at ?? null,
+            timezone,
+            target.action === "reschedule",
+          )),
         },
       };
     },
@@ -190,6 +189,8 @@ export function MemberFollowupEditor({
     <LeadSheet
       mode="activity"
       activityAction={target.action}
+      followupDue={activity.data?.row.values.due_at}
+      timeZone={timezone}
       name={target.name}
       draft={draft}
       onDraft={(value) => {

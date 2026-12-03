@@ -607,7 +607,9 @@ test("a renewal card creates a member followup that can be postponed and complet
   const card = page.getByRole("region", { name: "Yenileme yaklaşan üyeler", exact: true });
   await activate(card.getByRole("button", { name: "Takip ekle", exact: true }));
   const add = page.getByRole("dialog", { name: "Takip ekle", exact: true });
-  await expect(add.getByLabel("Not", { exact: true })).toHaveValue("Paket yenileme teklifini ilet");
+  await expect(add.getByLabel("Yapılacak", { exact: true })).toHaveValue(
+    "Paket yenileme teklifini ilet",
+  );
   await add.getByLabel("Ne zaman", { exact: true }).fill("2026-11-25T15:00");
   expect(native.writes).toHaveLength(0);
   await activate(add.getByRole("checkbox"), "Space");
@@ -629,8 +631,9 @@ test("a renewal card creates a member followup that can be postponed and complet
     .filter({ hasText: "Örnek sorumlu" });
   await activate(task.getByRole("button", { name: "Ertele", exact: true }));
   const postpone = page.getByRole("dialog", { name: "Takibi ertele", exact: true });
-  await expect(postpone.getByLabel("Yeni tarih", { exact: true })).toHaveValue("2026-11-25T15:00");
-  await postpone.getByLabel("Yeni tarih", { exact: true }).fill("2026-11-26T16:00");
+  const newDate = postpone.getByLabel("Yeni tarih", { exact: true });
+  await expect(newDate).toHaveAttribute("type", "date");
+  await expect(newDate).toHaveValue("2026-11-26");
   expect(native.writes).toHaveLength(1);
   await activate(postpone.getByRole("checkbox"), "Space");
   await activate(postpone.getByRole("button", { name: "Ertele", exact: true }));
@@ -640,7 +643,7 @@ test("a renewal card creates a member followup that can be postponed and complet
     person_id: I.self,
     lead_id: null,
     expected_version: 1,
-    due_at: "2026-11-26T13:00:00Z",
+    due_at: "2026-11-26T12:00:00Z",
   });
   await closeLead(page);
   await activate(task.getByRole("button", { name: "Tamamla", exact: true }));
@@ -655,7 +658,7 @@ test("a renewal card creates a member followup that can be postponed and complet
     lead_id: null,
     expected_version: 2,
     kind: "outcome",
-    due_at: "2026-11-26T13:00:00Z",
+    due_at: "2026-11-26T12:00:00Z",
     outcome: "Üyeye ulaşıldı",
   });
   await closeLead(page);
@@ -664,7 +667,7 @@ test("a renewal card creates a member followup that can be postponed and complet
   await activate(page.getByRole("button", { name: "Takip ekle", exact: true }).first());
   const picker = page.getByRole("dialog", { name: "Takip ekle", exact: true });
   await picker.getByLabel("Kişi", { exact: true }).selectOption(`member:${I.self}`);
-  await expect(picker.getByLabel("Not", { exact: true })).toBeVisible();
+  await expect(picker.getByLabel("Yapılacak", { exact: true })).toBeVisible();
   await closeLead(page);
   expect(native.writes).toHaveLength(3);
   expect(native.leads).toHaveLength(1);

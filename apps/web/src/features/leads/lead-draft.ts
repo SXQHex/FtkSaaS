@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getTemporal } from "@/lib/temporal";
 
 export type LeadActivityAction = "add" | "complete" | "reschedule";
 export type LeadMode = "edit" | "stage" | "activity" | "offer" | "confirm" | "convert";
@@ -37,3 +38,28 @@ export const emptyLeadDraft: LeadDraft = {
   offerId: "",
   reviewed: false,
 };
+
+export async function followupDateDraft(
+  instant: string | null,
+  timezone: string,
+  reschedule: boolean,
+): Promise<Pick<LeadDraft, "due" | "dueOffset">> {
+  if (!instant) return { due: "", dueOffset: "" };
+  const T = await getTemporal();
+  const existing = T.Instant.from(instant).toZonedDateTimeISO(timezone);
+  if (!reschedule)
+    return {
+      due: existing.toPlainDateTime().toString({ smallestUnit: "minute" }),
+      dueOffset: existing.offset,
+    };
+  const afterExisting = existing.toPlainDate().add({ days: 1 });
+  const tomorrow = T.Instant.fromEpochMilliseconds(Date.now())
+    .toZonedDateTimeISO(timezone)
+    .toPlainDate()
+    .add({ days: 1 });
+  const day = T.PlainDate.compare(afterExisting, tomorrow) < 0 ? tomorrow : afterExisting;
+  return {
+    due: day.toPlainDateTime(existing.toPlainTime()).toString({ smallestUnit: "minute" }),
+    dueOffset: "",
+  };
+}

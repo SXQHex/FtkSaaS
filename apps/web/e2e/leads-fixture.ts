@@ -662,6 +662,6 @@ export async function openLead(page: Page) {
 }
 export async function closeLead(page: Page) {
   await activate(
-    page.locator('[data-slot="sheet-footer"]').getByRole("button", { name: "Kapat", exact: true }),
+    page.locator('[data-slot="sheet-footer"]').getByRole("button", { name: /^(Kapat|Vazgeç)$/ }),
   );
 }

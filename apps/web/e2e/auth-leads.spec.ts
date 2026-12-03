@@ -588,13 +588,15 @@ test("followup date groups open direct completion and postponement without mutat
   await activate(today.getByRole("button", { name: "Ertele", exact: true }));
   const postpone = page.getByRole("dialog", { name: "Takibi ertele", exact: true });
   const newDate = postpone.getByLabel("Yeni tarih", { exact: true });
-  await expect(newDate).toHaveValue("2026-11-16T00:00");
+  await expect(newDate).toHaveValue("2026-11-17");
   expect(native.writes).toHaveLength(0);
+  await newDate.fill("2026-11-16");
   await activate(postpone.getByRole("checkbox"), "Space");
   await activate(footer(page).getByRole("button", { name: "Ertele", exact: true }));
   await expect(newDate).toHaveAccessibleDescription(/Farklı bir tarih seç/);
   expect(native.writes).toHaveLength(0);
-  await newDate.fill("2026-11-25T15:00");
+  await newDate.fill("2026-11-25");
+  await expect(postpone.getByText("Pzt 16 Kas → Çar 25 Kas", { exact: true })).toBeVisible();
   await activate(postpone.getByRole("checkbox"), "Space");
   await activate(footer(page).getByRole("button", { name: "Ertele", exact: true }));
   await expect(postpone.getByText(saved, { exact: true })).toBeVisible();
@@ -602,29 +604,65 @@ test("followup date groups open direct completion and postponement without mutat
     activity_id: leadIds.activity,
     expected_version: 2,
     kind: "followup",
-    due_at: "2026-11-25T12:00:00Z",
+    due_at: "2026-11-24T21:00:00Z",
   });
   await closeLead(page);
   const later = panel.getByRole("grid", { name: "Daha sonra", exact: true });
   const task = later.getByRole("row").filter({ hasText: "İlk görüşmeyi yap" });
   await activate(task.getByRole("button", { name: "Tamamla", exact: true }));
   const complete = page.getByRole("dialog", { name: "Takibi tamamla", exact: true });
-  await complete.getByLabel("Sonuç", { exact: true }).fill("Görüşüldü");
+  const outcome = complete.getByLabel("Sonuç", { exact: true });
+  const reviewed = complete.getByRole("checkbox", {
+    name: "İşlemi ve etkilerini inceledim.",
+    exact: true,
+  });
+  await outcome.fill("Sonuç taslağı");
+  await activate(reviewed, "Space");
+  await outcome.fill("Görüşüldü");
+  await expect(reviewed).not.toBeChecked();
   expect(native.writes).toHaveLength(1);
-  await activate(complete.getByRole("checkbox"), "Space");
+  await activate(reviewed, "Space");
   await activate(footer(page).getByRole("button", { name: "Tamamla", exact: true }));
   await expect(complete.getByText(saved, { exact: true })).toBeVisible();
   expect(native.writes[1]?.request).toMatchObject({
     activity_id: leadIds.activity,
     expected_version: 3,
     kind: "outcome",
-    due_at: "2026-11-25T12:00:00Z",
+    due_at: "2026-11-24T21:00:00Z",
     outcome: "Görüşüldü",
   });
   await closeLead(page);
   await expect(
     panel.getByRole("heading", { name: "Son tamamlananlar", exact: true }),
   ).toBeVisible();
+  await expect(panel.getByText("Görüşüldü", { exact: true })).toBeVisible();
+});
+
+test("recent completion shows the stored activity outcome on first read without writing", async ({
+  page,
+}) => {
+  const native = await mockLeads(page);
+  Object.assign(native.activities[0]!, {
+    kind: "outcome",
+    state: "completed",
+    outcome: "Paket seçenekleri konuşuldu",
+  });
+  await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
+  const panel = page.getByRole("tabpanel", { name: "Takipler", exact: true });
+  await expect(
+    panel.getByRole("heading", { name: "Son tamamlananlar", exact: true }),
+  ).toBeVisible();
+  await expect(panel.getByText("Paket seçenekleri konuşuldu", { exact: true })).toBeVisible();
+  expect(native.reads).toContainEqual({
+    operation: "management_state_get_v1",
+    request: expect.objectContaining({
+      operation: "crm_activity_save_v1",
+      selector: expect.objectContaining({
+        key: { lead_id: leadIds.first, activity_id: leadIds.activity },
+      }),
+    }),
+  });
+  expect(native.writes).toHaveLength(0);
 });
 
 test("Takip ekle selects an authorized candidate and writes one future followup", async ({
@@ -636,7 +674,7 @@ test("Takip ekle selects an authorized candidate and writes one future followup"
   const add = page.getByRole("dialog", { name: "Takip ekle", exact: true });
   await add.getByLabel("Kişi", { exact: true }).selectOption(leadIds.first);
   await add.getByLabel("Ne zaman", { exact: true }).fill("2026-11-25T15:00");
-  await add.getByLabel("Not", { exact: true }).fill("Haftalık dersleri konuş");
+  await add.getByLabel("Yapılacak", { exact: true }).fill("Haftalık dersleri konuş");
   expect(native.writes).toHaveLength(0);
   await activate(add.getByRole("checkbox"), "Space");
   await activate(footer(page).getByRole("button", { name: "Takibi kaydet", exact: true }));

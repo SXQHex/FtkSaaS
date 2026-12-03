@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Button } from "@ftksaas/ui/components/button";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
-import { Item, ItemContent, ItemGroup, ItemTitle } from "@ftksaas/ui/components/item";
+import { FollowupSummaryList } from "./followup-summary-list";
 import {
   Table,
   TableBody,
@@ -31,6 +31,7 @@ export interface LeadFollowupRow {
   group: DueGroup;
   owner: string | null;
   completedAt: string | null;
+  outcome?: string | null;
   completedLabel: string | null;
 }
 
@@ -180,20 +181,14 @@ export function LeadFollowups({
       {recent.length > 0 && (
         <section>
           <h2 className="mb-1 text-[0.8125rem] font-medium">{t(($) => $.leads.recentFollowups)}</h2>
-          <ItemGroup>
-            {recent.map((row) => (
-              <Item key={row.id} role="listitem" size="xs">
-                <ItemContent>
-                  <ItemTitle>
-                    {row.name} · {row.note ?? row.kind}
-                  </ItemTitle>
-                </ItemContent>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {row.completedLabel}
-                </span>
-              </Item>
-            ))}
-          </ItemGroup>
+          <FollowupSummaryList
+            entries={recent.map((row) => ({
+              id: row.id,
+              label: `${row.name} · ${row.note ?? row.kind}`,
+              value: row.completedLabel,
+              detail: row.outcome,
+            }))}
+          />
         </section>
       )}
     </>
