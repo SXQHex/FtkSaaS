@@ -39,9 +39,20 @@ async function setup(
     freezeEnabled?: boolean;
     existingFreeze?: "active" | "scheduled";
     freezeBinding?: boolean;
+    studentLimitScope?: boolean;
   } = {},
 ) {
-  await mockStudio(page);
+  const studio = await mockStudio(page);
+  if (options.studentLimitScope) {
+    studio.people[0]!.relationships.push({ center_id: I.center, kind: "student", state: "active" });
+    studio.people[0]!.discipline_relationships.push({
+      center_id: I.center,
+      discipline_id: I.discipline,
+      kind: "student",
+      state: "active",
+      version: 1,
+    });
+  }
   const writes: Record<string, unknown>[] = [],
     previews: Record<string, unknown>[] = [];
   let saved = false,
@@ -90,6 +101,33 @@ async function setup(
         route.fulfill({ json: { ok: false, error: { code, retryable, trace_id: I.role } } });
     if (op === "products_list_v1")
       return send({ items: [p], next_cursor: null, as_of: new Date().toISOString() });
+    if (op === "person_get_v1" && req.profile_payment_page) {
+      const person = studio.people.find((person) => person.id === req.person_id);
+      if (!person) return route.fallback();
+      expect(req).toMatchObject({ center_id: I.center, profile_payment_page: { limit: 20 } });
+      const occurred_at = "2026-11-15T10:00:00Z";
+      return send({
+        ...person,
+        profile_payments: {
+          status: "available",
+          items: saved
+            ? [
+                {
+                  id: saleId,
+                  kind: "package_sale",
+                  label: p.terms.name,
+                  amount_minor: options.discounted ? "75000" : "100000",
+                  currency: "TRY",
+                  occurred_at,
+                },
+              ]
+            : [],
+          currencies: saved ? ["TRY"] : [],
+          as_of: occurred_at,
+          next_cursor: null,
+        },
+      });
+    }
     if (op === "entitlements_get_v1") {
       expect(req.person_id).toBe(I.instructor);
       expect(req.include_timed_rights).toBe(true);
@@ -270,8 +308,27 @@ test("mobile native sale reviews exact debt/rights even with empty effects then 
   await expect(
     page.locator("[data-profile-metrics]").getByText("₺1.000,00", { exact: true }),
   ).toBeVisible();
-  await expect(page.getByLabel("Para birimi", { exact: true })).toHaveValue("TRY");
-  await expect(page.getByText("kullanılabilir:", { exact: false })).toBeVisible();
+  await activate(page.getByRole("tab", { name: "Ödemeler", exact: true }));
+  const saleRow = page.getByRole("row").filter({ hasText: "Paket satışı" });
+  await expect(saleRow.locator("td")).toHaveText([
+    "15 Kas",
+    "Paket satışı",
+    "Sentetik 8 ders",
+    "₺1.000",
+  ]);
+  await expect(page.getByLabel("Para birimi", { exact: true })).toHaveCount(0);
+  await activate(
+    page
+      .getByRole("tabpanel", { name: "Ödemeler" })
+      .getByRole("button", { name: "Tahsilat al", exact: true }),
+  );
+  await expect(page.getByRole("dialog").getByLabel("Tutar (₺)", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog").getByLabel("Para birimi", { exact: true })).toHaveCount(0);
+  await activate(page.getByRole("dialog").getByRole("button", { name: "Vazgeç", exact: true }));
+  await activate(page.getByRole("tab", { name: "Haklar", exact: true }));
+  const balance = page.locator("[data-credit-breakdown]");
+  await expect(balance.locator("dt")).toHaveText(["kullanılabilir", "ayrılmış", "kullanılmış"]);
+  await expect(balance.locator("dd")).toHaveText(["8", "0", "0"]);
   expect(await page.evaluate("document.documentElement.scrollWidth>innerWidth")).toBe(false);
 });
 test("timed weekly quota is not presented as zero usable rights", async ({ page }) => {
@@ -615,12 +672,15 @@ test("mobile member reservations preserve native cursor pages, current member at
   }
   expect((await scanAccessibility(page, "member-reservation-first-page")).violations).toEqual([]);
   await activate(page.getByRole("button", { name: "Sonraki rezervasyonlar", exact: true }));
-  await expect(grid.getByText("İptal", { exact: true })).toBeVisible();
+  await expect(grid.getByText("İptal edildi", { exact: true })).toBeVisible();
   await expect(grid.getByText("Tamamlandı", { exact: true })).toHaveCount(0);
   await expect(grid.getByText("Yoklama kaydı yok", { exact: true })).toBeVisible();
+  const attendance = grid.getByRole("gridcell", { name: "Yoklama kaydı yok", exact: true });
+  await expect(attendance).toBeVisible();
+  await expect(attendance.getByText("-", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Sonraki rezervasyonlar", exact: true }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
   await activate(page.getByRole("button", { name: "Önceki rezervasyonlar", exact: true }));
   await expect(grid.getByText("Tamamlandı", { exact: true })).toBeVisible();
   expect(reads.some((r) => (r.page as { cursor?: string }).cursor === "native-second")).toBe(true);
@@ -634,7 +694,7 @@ test("native reservation time filters discard the previous cursor chain and rere
   const { grid, reads, cancelWrites } = await reservationSetup(page);
   await expect(grid.getByText("Tamamlandı", { exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: "Sonraki rezervasyonlar", exact: true }));
-  await expect(grid.getByText("İptal", { exact: true })).toBeVisible();
+  await expect(grid.getByText("İptal edildi", { exact: true })).toBeVisible();
   const filtered: Record<string, unknown>[] = [];
   const futureSession = "019a7b00-0000-7000-8000-000000000095";
   await page.route("**/functions/v1/backend-v1/*", async (route) => {
@@ -708,7 +768,10 @@ test("native reservation time filters discard the previous cursor chain and rere
   await expect(grid.getByText("Kesin", { exact: true })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Önceki rezervasyonlar", exact: true }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Sonraki rezervasyonlar", exact: true }),
+  ).toHaveCount(0);
   const past = filtered.find((req) => req.time_filter === "past");
   expect(past).toBeDefined();
   expect(past!.page).not.toHaveProperty("cursor");
@@ -716,7 +779,7 @@ test("native reservation time filters discard the previous cursor chain and rere
   await expect(grid.getByText("Tamamlandı", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Önceki rezervasyonlar", exact: true }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
   expect(filtered.at(-1)).toMatchObject({ time_filter: "all" });
   expect(filtered.at(-1)!.page).not.toHaveProperty("cursor");
   expect(reads.some((req) => (req.page as { cursor?: string }).cursor === "native-second")).toBe(
@@ -739,6 +802,9 @@ test("denied attendance stays unknown while authorized reservation and lesson re
   ).toBeVisible();
   await expect(grid.getByText("Geldi", { exact: true })).toHaveCount(0);
   await expect(grid.getByText("Yoklama kaydı yok", { exact: true })).toHaveCount(0);
+  await expect(grid.getByRole("gridcell", { name: "Yoklama kaydı yok", exact: true })).toHaveCount(
+    0,
+  );
   options.denied = false;
   await activate(page.getByRole("button", { name: "Rezervasyonları yeniden oku", exact: true }));
   await expect(grid.getByText("Geldi", { exact: true })).toBeVisible();
@@ -763,8 +829,8 @@ test("reservation page read errors do not relabel stale rows as the next page an
   ).toBeVisible();
   await expect(grid.getByText("Tamamlandı", { exact: true })).toHaveCount(0);
   await activate(page.getByRole("button", { name: "Rezervasyonları yeniden oku", exact: true }));
-  await expect(grid.getByText("İptal", { exact: true })).toBeVisible();
-  const cancelled = grid.getByRole("row").filter({ hasText: "İptal" });
+  await expect(grid.getByText("İptal edildi", { exact: true })).toBeVisible();
+  const cancelled = grid.getByRole("row").filter({ hasText: "İptal edildi" });
   await expectEmptyActionCell(cancelled.getByRole("gridcell").last());
   expect(writes).toHaveLength(0);
 });
@@ -802,12 +868,12 @@ test("reservation cancellation validates reason, uses the native version and rer
   ).toBeVisible();
   expect(cancelWrites).toHaveLength(1);
   await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
-  await expect(grid.getByText("İptal", { exact: true })).toBeVisible();
+  await expect(grid.getByText("İptal edildi", { exact: true })).toBeVisible();
   await expect(grid.getByRole("button", { name: /^İptal et/ })).toHaveCount(0);
-  const cancelled = grid.getByRole("row").filter({ hasText: "İptal" });
+  const cancelled = grid.getByRole("row").filter({ hasText: "İptal edildi" });
   await expectEmptyActionCell(cancelled.getByRole("gridcell").last());
   await expect(
-    page.getByRole("button", { name: "Rezervasyonları yeniden oku", exact: true }),
+    page.getByRole("region", { name: "Rezervasyon ve yoklama geçmişi", exact: true }),
   ).toBeFocused();
   expect(await page.evaluate("document.documentElement.scrollWidth>innerWidth")).toBe(false);
 });
@@ -903,11 +969,17 @@ test("reservation cancellation needs a fresh source and explicit confirmation af
 
 async function negativeSetup(
   page: Page,
-  options: { disabled?: boolean; unknown?: boolean; unread?: boolean } = {},
+  options: {
+    disabled?: boolean;
+    unknown?: boolean;
+    unread?: boolean;
+    profileUnread?: boolean;
+    manual?: boolean;
+  } = {},
 ) {
-  await setup(page, { openSale: false });
   const writes: Record<string, unknown>[] = [],
-    previews: Record<string, unknown>[] = [];
+    previews: Record<string, unknown>[] = [],
+    profileLimitReads: boolean[] = [];
   let saved = false,
     unread = false;
   await page.route("**/functions/v1/backend-v1/*", async (route) => {
@@ -921,7 +993,12 @@ async function negativeSetup(
         center_id: I.center,
         include_delegation: true,
       });
-      if (options.unread && saved && !unread) {
+      if (req.include_unit_values === true) profileLimitReads.push(saved);
+      if (
+        saved &&
+        !unread &&
+        (options.unread || (options.profileUnread && req.include_unit_values === true))
+      ) {
         unread = true;
         return route.abort("failed");
       }
@@ -939,6 +1016,14 @@ async function negativeSetup(
         policy_version_ids: [],
         override_version: saved ? 1 : null,
         personal_override_enabled: !options.disabled,
+        ...(req.include_unit_values === true
+          ? {
+              unit_values: [
+                { format: "group", amount_minor: "25000", currency: "TRY" },
+                { format: "private", amount_minor: "25000", currency: "TRY" },
+              ],
+            }
+          : {}),
       };
       return send(row);
     }
@@ -982,7 +1067,10 @@ async function negativeSetup(
     if (op === "reservation_impact_apply_v1") throw new Error("ALTERNATIVE_WRITER_MUST_NOT_RUN");
     return route.fallback();
   });
-  await page.getByLabel("Disiplin", { exact: true }).selectOption(I.discipline);
+  await setup(page, { openSale: false, studentLimitScope: !options.manual });
+  await expect(
+    page.getByRole("main").getByRole("combobox", { name: "Disiplin", exact: true }),
+  ).toHaveCount(0);
   const section = page
     .getByRole("heading", { name: "Negatif limit", exact: true })
     .locator("..")
@@ -992,6 +1080,7 @@ async function negativeSetup(
   return {
     writes,
     previews,
+    profileLimitReads,
     edit,
     section,
     panel: page.getByRole("dialog", { name: "Negatif limit", exact: true }),
@@ -1012,7 +1101,9 @@ test("negative limit preserves native zero, validates fields, reviews effects an
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  const { edit, panel, writes, previews } = await negativeSetup(page);
+  const { edit, panel, writes, previews, section, profileLimitReads } = await negativeSetup(page);
+  const documentTime = await page.evaluate(() => performance.timeOrigin);
+  await expect(section.getByRole("definition")).toHaveText(["0", "0", "₺250"]);
   await activate(edit);
   await expect(panel.getByLabel("Limit (ders, 0 kapalı)", { exact: true })).toHaveValue("0");
   await panel.getByLabel("Limit (ders, 0 kapalı)", { exact: true }).fill("1.5");
@@ -1037,6 +1128,25 @@ test("negative limit preserves native zero, validates fields, reviews effects an
   expect(writes).toHaveLength(1);
   await expect(confirm).toBeDisabled();
   expect(await page.evaluate("document.documentElement.scrollWidth>innerWidth")).toBe(false);
+  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
+  await expect(section.getByRole("definition")).toHaveText(["2", "0", "₺250"]);
+  expect(profileLimitReads).toContain(true);
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentTime);
+});
+test("an unconfirmed discipline can be chosen only in the negative limit editor", async ({
+  page,
+}) => {
+  const { edit, panel, writes, previews } = await negativeSetup(page, { manual: true });
+  await activate(edit);
+  const scope = panel.getByRole("combobox", { name: "Disiplin", exact: true });
+  const review = panel.getByRole("button", { name: "Etkiyi incele", exact: true });
+  await expect(scope).toBeVisible();
+  await expect(review).toBeDisabled();
+  await scope.selectOption(I.discipline);
+  await expect(panel.getByLabel("Limit (ders, 0 kapalı)", { exact: true })).toHaveValue("0");
+  await expect(review).toBeEnabled();
+  expect(writes).toHaveLength(0);
+  expect(previews).toHaveLength(0);
 });
 test("negative limit does not bypass a disabled organization delegation", async ({ page }) => {
   const { section, edit, writes, previews } = await negativeSetup(page, { disabled: true });
@@ -1050,7 +1160,7 @@ test("negative limit does not bypass a disabled organization delegation", async 
   expect(writes).toHaveLength(0);
   expect(previews).toHaveLength(0);
 });
-for (const mode of ["unknown", "unread"] as const)
+for (const mode of ["unknown", "unread", "profileUnread"] as const)
   test(`negative limit ${mode} result recovers without changing the reviewed intent`, async ({
     page,
   }) => {
@@ -1602,9 +1712,15 @@ test("freeze review validates dates and preserves native reserved rights and tim
   expect(row.available).toBe(7);
   expect(row.reserved).toBe(1);
   await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
-  await expect(
-    page.getByText("2026-11-15 – 2026-11-24 · Europe/Istanbul", { exact: true }),
-  ).toBeVisible();
+  const updatedPeriod = page
+    .getByRole("tabpanel", { name: "Haklar" })
+    .locator('time[datetime="2026-11-24"]')
+    .locator("..");
+  await expect(updatedPeriod).toHaveText("· 15 Kas - 24 Kas");
+  await expect(updatedPeriod.getByText("15 Kas", { exact: true })).toHaveAttribute(
+    "datetime",
+    "2026-11-15",
+  );
   await expect(
     page.getByRole("button", { name: "Dondurmayı iptal et", exact: true }),
   ).toBeEnabled();

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { BackendError } from "../../lib/backend";
-import { MemberActionSheet, type MemberEffect } from "./member-action-sheet";
+import { MemberActionSheet, type MemberEffect } from "@/components/member-action-sheet";
 import { emptyMemberDraft, type MemberDraft } from "./member-draft";
 import { previewFreeze, freezeIntent, type FreezeReview, type FreezeResult } from "./freeze";
 import { useMemberCommand } from "./use-member-command";

@@ -11,12 +11,13 @@ import { DebtEditor } from "./debt-editor";
 import type { DebtAction } from "./debt-command";
 import { CreditRefundEditor } from "./credit-refund-editor";
 import { CorrectionEditor } from "./correction-editor";
-import { FinanceActionSheet } from "./finance-action-sheet";
+import { FinanceActionSheet } from "@/components/finance-action-sheet";
 import { PreparationPicker } from "../settings/preparation-picker";
 import {
   readFinancePage,
   readCollectionAuthority,
   collectionIntent,
+  collectionAmountInMinorUnits,
   financeDraft,
   type FinanceSelection,
   type CollectionIntent,
@@ -560,6 +561,7 @@ export function CollectionEditor({
   canWrite,
   onClose,
   onRefresh,
+  profileDescription,
   onAccessLost,
   onLockChange,
 }: {
@@ -572,9 +574,13 @@ export function CollectionEditor({
   onRefresh: FinanceReadback;
   onAccessLost: (error: unknown) => boolean;
   onLockChange: (locked: boolean) => void;
+  profileDescription?: string;
 }) {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState(() => financeDraft(selection)),
+  const [draft, setDraft] = useState(() => ({
+      ...financeDraft(selection),
+      ...(profileDescription ? { method: "cash" as const } : {}),
+    })),
     [review, setReview] = useState<CollectionIntent>(),
     [accepted, setAccepted] = useState(false),
     [prepareError, setPrepareError] = useState<string>(),
@@ -599,7 +605,10 @@ export function CollectionEditor({
     try {
       if (!(await readCollectionAuthority(scope, selection.personId)))
         throw new Error("FINANCE_AUTHORITY_UNAVAILABLE");
-      setReview(await collectionIntent(scope, selection, timezone, draft));
+      const input = profileDescription
+        ? { ...draft, amount: collectionAmountInMinorUnits(draft.amount, selection.currency) }
+        : draft;
+      setReview(await collectionIntent(scope, selection, timezone, input));
       setAccepted(false);
     } catch (error) {
       if (!onAccessLost(error)) {
@@ -656,6 +665,21 @@ export function CollectionEditor({
       draft={draft}
       errors={errors}
       pinnedSelection
+      profileCollection={
+        profileDescription
+          ? {
+              description: profileDescription,
+              amountSymbol:
+                new Intl.NumberFormat("tr-TR", {
+                  style: "currency",
+                  currency: selection.currency,
+                  currencyDisplay: "narrowSymbol",
+                })
+                  .formatToParts(0)
+                  .find(({ type }) => type === "currency")?.value ?? selection.currency,
+            }
+          : undefined
+      }
       people={[{ id: selection.personId, label: personLabel }]}
       debts={[]}
       effects={
@@ -683,7 +707,7 @@ export function CollectionEditor({
           <p className="text-sm text-muted-foreground">
             {t(($) => $.finance.timezone, { timezone })}
           </p>
-          {!review && canWrite && status === "ready" && (
+          {!profileDescription && !review && canWrite && status === "ready" && (
             <PreparationPicker
               scope={scope}
               kind="collection"

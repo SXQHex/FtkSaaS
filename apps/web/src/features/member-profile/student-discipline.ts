@@ -2,6 +2,7 @@ import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
 import { readPerson } from "../people/people";
+import { profilePersonOptions } from "./profile-read";
 import { readProfileDisciplines } from "./profile-read";
 
 export type StudentDisciplineState = "active" | "inactive";
@@ -89,10 +90,7 @@ export async function studentDisciplineReceipt(intent: StudentDisciplineIntent) 
   return receipt;
 }
 export async function readStudentDisciplineResult(intent: StudentDisciplineIntent) {
-  const person = await readPerson(intent.scope, intent.personId, {
-    membershipDate: true,
-    memberSummary: true,
-  });
+  const person = await readPerson(intent.scope, intent.personId, profilePersonOptions);
   const rows = person.discipline_relationships.filter(
     (row) =>
       row.center_id === intent.scope.centerId &&

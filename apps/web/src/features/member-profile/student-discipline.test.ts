@@ -12,7 +12,10 @@ const { personRead, disciplinesRead, call } = vi.hoisted(() => ({
   call: vi.fn(),
 }));
 vi.mock("../people/people", () => ({ readPerson: personRead }));
-vi.mock("./profile-read", () => ({ readProfileDisciplines: disciplinesRead }));
+vi.mock("./profile-read", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./profile-read")>()),
+  readProfileDisciplines: disciplinesRead,
+}));
 vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: async () => ({ call }) }));
 const id = (n: number) => `019ab7b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
 const scope = { accountId: id(1), orgId: id(2), centerId: id(3) },
@@ -85,7 +88,7 @@ it("updates only the native student relation version and requires a newer matchi
   });
   expect(personRead).toHaveBeenLastCalledWith(scope, person.id, {
     membershipDate: true,
-    memberSummary: true,
+    profileDetails: true,
   });
   expect(person.discipline_relationships[0]!.version).toBe(2);
   expect(person.discipline_relationships[1]!.version).toBe(8);

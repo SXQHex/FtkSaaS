@@ -2496,7 +2496,11 @@
     "unknown": "—",
     "readRequired": "Bilgi henüz alınmadı.",
     "available": "Kullanılabilir hak",
+    "creditsUsed_one": "{{count}} ders kullanıldı",
+    "creditsUsed_other": "{{count}} ders kullanıldı",
     "upcoming": "Yaklaşan rezervasyon",
+    "nextReservation": "Sıradaki: {{time}}",
+    "noUpcomingReservations": "Rezervasyon yok",
     "debt": "Açık borç",
     "attendance": "Son 90 gün yoklama",
     "sections": "Üye bölümleri",
@@ -2556,7 +2560,6 @@
     "negativeReadError": "Negatif limit kaynağı veya işlem yetkisi okunamadı. Yeniden oku.",
     "negativeReading": "Negatif limit ve rezervasyon etkisi okunuyor.",
     "negativeBefore": "Mevcut etkin limit: {{value}}",
-    "negativeDeficit": "{{reserved}} ayrılmış · {{consumed}} kullanılmış",
     "negativeProtection": "Korunacak rezervasyonlar",
     "negativeProtectionHint": "Listelenen kesin rezervasyonlar korunur. Bu onay diğer borç, belge veya katılım koşullarını kaldırmaz.",
     "negativeProtectedReservation": "Korunan rezervasyon",
@@ -2566,11 +2569,17 @@
     "negativeStale": "Kaynak veya önizleme değişti. Düzenlemeye dönüp yeni önizlemeyi onayla.",
     "negativeRejected": "Negatif limit değişikliği reddedildi. Güncel koşulları yeniden oku.",
     "negativeFields": {
-      "limit": "Ders limiti",
-      "used": "Kullanıldı",
-      "unitValue": "Ders değeri"
+      "limit": "ders limit",
+      "used": "kullanıldı",
+      "unitValue": "ders değeri",
+      "reserved": "ayrılmış",
+      "closed": ", kapalı"
     },
     "ledger": "Hak hareketleri",
+    "ledgerGrantForPackage": "Paket tahsisi: {{name}}",
+    "ledgerClosedLessons": "Yoklaması kapanan dersler",
+    "ledgerAggregate": "Toplam",
+    "unlimitedLessons": "Ders sayısı sınırı yok",
     "past": "Geçmiş haklar",
     "noRecords": "Kayıt yok.",
     "reservationHistory": "Rezervasyon ve yoklama geçmişi",
@@ -2592,7 +2601,35 @@
       "detail": "Yöntem / kalem",
       "amount": "Tutar"
     },
+    "calendarLink": {
+      "title": "Takvim bağlantısı",
+      "state": "Durum",
+      "created": "{{date}} tarihinde oluşturuldu",
+      "absent": "Bağlantı yok",
+      "hint": "Bağlantıyı yalnızca üyenin kendisi oluşturur, yeniler ve kapatır.",
+      "labels": {
+        "active": "Etkin",
+        "absent": "Yok",
+        "restricted": "Kısıtlı",
+        "not_enabled": "Kullanılamıyor",
+        "unknown": "Bilinmiyor"
+      }
+    },
+    "paymentKinds": {
+      "package_sale": "Paket satışı",
+      "event_payment": "Etkinlik ödemesi"
+    },
+    "attendanceSummary": "{{attended}} geldi, {{absent}} gelmedi",
+    "awaitingCollection": "Tahsilat bekliyor",
+    "collectionNoDebt": "{{name}} · açık borç yok",
+    "collectionAmount": "Tutar ({{currency}})",
+    "collectionCard": "Kart",
+    "timedUntil": "{{date}}'e kadar",
+    "unlimited": "Sınırsız",
+    "creditReserved": "Ayrıldı",
+    "creditReleased": "İade +{{quantity}}",
     "contact": "Kişi bilgileri",
+    "accountContactHint": "Bu bilgileri yalnızca üyenin kendisi değiştirebilir.",
     "contactHint": "Alanların kaynağı ve düzenleme yetkisi kişi kaydından okunur. Hesap alanlarını yalnız hesap sahibi değiştirir.",
     "actions": {
       "allocate": "Paket / hak tahsis et",
@@ -2731,6 +2768,7 @@
     "unknownScopeCenter": "Belirli merkez (adı alınamadı)",
     "unknownScopeDiscipline": "Belirli disiplin (adı alınamadı)",
     "attendanceDraft": "Taslak · {{result}}",
+    "attendancePending": "Bekliyor",
     "attendanceNoEntry": "Yoklama kaydı yok",
     "attendanceResults": {
       "attended": "Geldi",
@@ -2749,7 +2787,7 @@
     "reservationRetry": "Rezervasyonları yeniden oku",
     "reservationStates": {
       "active": "Kesin",
-      "cancelled": "İptal",
+      "cancelled": "İptal edildi",
       "completed": "Tamamlandı"
     },
     "cancelReading": "İptal yetkisi ve güncel rezervasyon okunuyor…",
@@ -2762,9 +2800,8 @@
     "cancelStale": "Rezervasyon değişti. Güncel kaydı yeniden oku ve tekrar onayla.",
     "cancelRejected": "Rezervasyon iptal edilemedi. Güncel kaydı ve iptal koşullarını kontrol et.",
     "cancelReload": "İptal bilgisini yeniden oku",
-    "ledgerSale": "Hak kaynağı",
-    "readLedger": "Hareketleri göster",
-    "ledgerHint": "Seçili satışın kaynak hareketleri gösterilir. Ayırma/bırakma miktarı, bakiye değişimiyle aynı değildir.",
+    "ledgerPackage": "Paket",
+    "moreLedger": "Daha fazla hareket",
     "ledgerError": "Hak hareketleri okunamadı. Kapsamı kontrol edip ilk sayfadan yeniden dene.",
     "linkedLedger": "Önceki harekete bağlı",
     "ledgerSource": "Kaynak: {{source}} · {{id}}",

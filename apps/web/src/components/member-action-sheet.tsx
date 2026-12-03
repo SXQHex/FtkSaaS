@@ -38,12 +38,12 @@ import {
   ItemTitle,
   ItemDescription,
 } from "@ftksaas/ui/components/item";
-import type { MemberAction } from "./member-profile-view";
+import type { MemberAction } from "@/components/member-profile-view";
 export type LifecycleAction = Exclude<
   MemberAction,
   "collect" | "deactivate" | "activate" | "cancelReservation"
 >;
-import type { MemberDraft } from "./member-draft";
+import type { MemberDraft } from "@/features/member-profile/member-draft";
 export interface MemberEffect {
   id: string;
   label: string;
@@ -66,6 +66,7 @@ export function MemberActionSheet({
   notice,
   sourceSelection,
   pending = false,
+  showDiscipline = true,
   readOnly = false,
   freezePlanned = false,
   onDraft,
@@ -90,6 +91,7 @@ export function MemberActionSheet({
   notice?: ReactNode;
   sourceSelection?: ReactNode;
   pending?: boolean;
+  showDiscipline?: boolean;
   readOnly?: boolean;
   freezePlanned?: boolean;
   onDraft: (draft: MemberDraft) => void;
@@ -265,7 +267,7 @@ export function MemberActionSheet({
                   {t(($) => $.memberProfile.dateHint)}
                 </p>
               )}
-              {action === "negative" && (
+              {action === "negative" && showDiscipline && (
                 <Field data-invalid={Boolean(errors?.disciplineId)}>
                   <FieldLabel htmlFor="member-discipline">
                     {t(($) => $.memberProfile.fields.disciplineId)}

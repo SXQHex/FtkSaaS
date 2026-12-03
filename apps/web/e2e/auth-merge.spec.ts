@@ -444,11 +444,24 @@ test("Merge: a denied directory clears private selection and offers only explici
   expect(state.writes).toHaveLength(0);
 });
 
+async function readProfileFinance(page: Page) {
+  await activate(page.getByRole("button", { name: "Tahsilat al", exact: true }));
+  const drawer = page.getByRole("dialog", { name: "Tahsilat al", exact: true });
+  await drawer.getByRole("textbox", { name: "Para birimi", exact: true }).fill("TRY");
+  const financeResponse = page.waitForResponse((response) =>
+    response.url().endsWith("/finance_get_v1"),
+  );
+  await activate(drawer.getByRole("button", { name: "Finansı getir", exact: true }));
+  const result = await (await financeResponse).json();
+  await activate(drawer.getByRole("button", { name: "Vazgeç", exact: true }));
+  return result;
+}
+
 test("Merge: returning to a warm canonical profile rereads old rights and debt in the same SPA document", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-11-18T08:00:00Z"));
-  const f = await mockMemberLifecycle(page);
+  const f = await mockMemberLifecycle(page, { studentActive: true });
   const reads = { rights: 0, finance: 0 };
   const linkedDebt: FinanceView["debts"][number] = {
     id: "019a7b00-0000-7000-8000-000000000098",
@@ -472,8 +485,7 @@ test("Merge: returning to a warm canonical profile rereads old rights and debt i
     return route.fallback();
   });
   // Load finance into the existing profile as well as its initial rights snapshot.
-  await page.locator("#member-finance-currency").fill("TRY");
-  await activate(page.getByRole("button", { name: "Finansı getir", exact: true }));
+  await readProfileFinance(page);
   await expect.poll(() => reads.finance).toBeGreaterThan(0);
   await expect(page.getByText("8", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("₺1.000,00", { exact: true }).first()).toBeVisible();
@@ -510,12 +522,7 @@ test("Merge: returning to a warm canonical profile rereads old rights and debt i
   ).toBeVisible();
   await expect.poll(() => reads.rights).toBeGreaterThan(warmRights);
   await expect(page.getByText("15", { exact: true }).first()).toBeVisible();
-  await page.locator("#member-finance-currency").fill("TRY");
-  const financeResponse = page.waitForResponse((response) =>
-    response.url().endsWith("/finance_get_v1"),
-  );
-  await activate(page.getByRole("button", { name: "Finansı getir", exact: true }));
-  const { data } = await (await financeResponse).json();
+  const { data } = await readProfileFinance(page);
   expect(data.debts).toEqual([
     expect.objectContaining({ id: lifecycleIds.debt, remaining_minor: "100000" }),
     linkedDebt,

@@ -6,7 +6,7 @@ import type { RequestSalePreview, RequestSaleApply, SalePreview } from "@ftksaas
 import common from "../src/locales/tr/common.json" with { type: "json" };
 const id = (n: number) => `019ab7b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
 async function setup(page: import("@playwright/test").Page) {
-  const f = await mockMemberLifecycle(page);
+  const f = await mockMemberLifecycle(page, { studentActive: true });
   const previews: RequestSalePreview[] = [],
     writes: RequestSaleApply[] = [];
   const state = { acceptedPurchase: undefined as string | undefined, failRecheck: false };

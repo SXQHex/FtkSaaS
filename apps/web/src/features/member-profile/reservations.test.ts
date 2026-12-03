@@ -247,9 +247,10 @@ it("labels an open attendance result as draft and distinguishes actual empty att
   );
   nativeAttendance.entries = [];
   result = await readMemberReservations(scope, personId);
-  expect(memberReservationRows(result.items, "Europe/Istanbul", [], i18n.t)[0]!.attendance).toBe(
-    "Yoklama kaydı yok",
-  );
+  expect(memberReservationRows(result.items, "Europe/Istanbul", [], i18n.t)[0]).toMatchObject({
+    attendance: "-",
+    attendanceExplanation: "Yoklama kaydı yok",
+  });
 });
 it("uses server lesson order and the same opted-in source summary on continuation pages", async () => {
   const result = await readMemberReservations(scope, personId, "own-second", "upcoming", {

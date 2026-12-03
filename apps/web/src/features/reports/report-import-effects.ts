@@ -18,6 +18,7 @@ export async function invalidateStudentImportViews(queries: QueryClient, scope: 
       ["finance", ...tenant],
       ["finance-directory-credit-debts", ...tenant],
       ["profile-person", ...tenant],
+      ["profile-payment-history", ...tenant],
       ["profile-rights", ...tenant],
       ["profile-ledger", ...tenant],
       ["member-entitlements", ...tenant],

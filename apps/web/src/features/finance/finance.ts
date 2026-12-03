@@ -4,7 +4,7 @@ import { z } from "zod";
 import { BackendError, queryBackendRead } from "../../lib/backend";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import type { FinanceView, RequestCollectionRecord } from "@ftksaas/api-contracts";
-import type { FinanceDraft } from "./finance-action-sheet";
+import type { FinanceDraft } from "@/components/finance-action-sheet";
 import { getTemporal } from "../../lib/temporal";
 
 const money = z
@@ -165,6 +165,28 @@ export interface CollectionIntent {
   selection: FinanceSelection;
   request: Omit<RequestCollectionRecord, "request_id">;
 }
+
+export function collectionAmountInMinorUnits(amount: string, code: string) {
+  const digits =
+    new Intl.NumberFormat("tr-TR", { style: "currency", currency: code }).resolvedOptions()
+      .maximumFractionDigits ?? 0;
+  const [, fraction = ""] = amount.trim().split(",");
+  const checked = z
+    .object({
+      amount: z
+        .string()
+        .trim()
+        .regex(/^[0-9]+(?:,[0-9]+)?$/)
+        .refine(() => fraction.length <= digits),
+    })
+    .parse({ amount });
+  const [whole] = checked.amount.split(",");
+  return (
+    BigInt(whole!) * 10n ** BigInt(digits) +
+    BigInt(fraction.padEnd(digits, "0") || "0")
+  ).toString();
+}
+
 export async function collectionIntent(
   scope: ClientScope,
   selection: FinanceSelection,

@@ -6,6 +6,7 @@ const { call } = vi.hoisted(() => ({ call: vi.fn() }));
 vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: vi.fn(async () => ({ call })) }));
 import {
   financeDraft,
+  collectionAmountInMinorUnits,
   collectionIntent,
   readFinancePage,
   readCollectionAuthority,
@@ -13,6 +14,14 @@ import {
   readCollectionResult,
   readCollectionReceipt,
 } from "./finance";
+
+it("converts the profile's currency input to exact native minor units", () => {
+  expect(collectionAmountInMinorUnits("450", "TRY")).toBe("45000");
+  expect(collectionAmountInMinorUnits("90071992547409,93", "TRY")).toBe("9007199254740993");
+  expect(collectionAmountInMinorUnits("450", "JPY")).toBe("450");
+  expect(() => collectionAmountInMinorUnits("450,5", "JPY")).toThrow();
+  expect(() => collectionAmountInMinorUnits("1.450,99", "TRY")).toThrow();
+});
 const scope = {
     accountId: "019a7b00-0000-7000-8000-000000000002",
     orgId: "019a7b00-0000-7000-8000-000000000003",

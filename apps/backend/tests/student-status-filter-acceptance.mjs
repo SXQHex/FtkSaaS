@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
 import {authUser,fixturePlatform,must,call} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
@@ -126,19 +127,20 @@ test('Student status filters selected-center current membership before paginatio
   await db.query("insert into core.account_links(id,org_id,person_id,account_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,people[4],memberAccount.id]);
   assert.deepEqual((await read({query:null,student_status:'active',page:{}},member)).items.map(x=>x.id),[people[4]]);assert.deepEqual((await read({query:null,student_status:'inactive',page:{}},member)).items,[]);
  });
- await t.test('visible-page member summaries preserve native balances, currency precision and future lesson scope',async()=>{
+ await t.test('visible-page member summaries preserve native balances, currency precision and future lesson scope',async t=>{
   const target=people[5],day=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
   const discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'Synthetic summary',state:'active'},key())).primary_id;for(const c of [center,other])await api('center_discipline_set_v1',{center_id:c,discipline_id:discipline,state:'active'});
   const terms={name:'Synthetic credits',kind:'credits',booking_mode:'flexible',credits:10,price_minor:'0',currency:'USD',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson']}]};
   const product=(await api('product_publish_v1',{terms})).primary_id;
   const sale=async(v,c=center,dates={})=>{const p=await api('sale_preview_v1',{center_id:c,person_id:target,product_version_id:v,start_date:day(-2),end_date:day(40),...dates});return (await api('sale_apply_v1',{center_id:c,preview:{id:p.id,token:p.token}})).primary_id;};
-  const creditSale=await sale(product,center,{start_date:day(-4)});await sale(product,center,{start_date:'2020-01-01',end_date:'2020-02-01'});
+  const creditSale=await sale(product,center,{start_date:day(-4)});
+  const expiredSale=await sale(product,center,{start_date:'2020-01-01',end_date:'2020-02-01'});
   const timedProduct=(await api('product_publish_v1',{terms:{...terms,name:'Synthetic timed',kind:'timed',credits:null,quota:null,freeze:{enabled:true,extends_validity:true,max_days:10}}})).primary_id;
   const timedSale=await sale(timedProduct,center,{start_date:day(-3)});
   await relation(target,other,'active');const remoteProduct=(await api('product_publish_v1',{center_id:other,terms:{...terms,name:'Synthetic other-center credits'}})).primary_id;await sale(remoteProduct,other);
   for(const [c,currency,amount] of [[center,'USD','9007199254740993'],[center,'USD','12'],[center,'EUR','30'],[other,'USD','999']])await db.query("insert into core.debts(id,org_id,center_id,person_id,amount_minor,currency,due_at,state) values($1,$2,$3,$4,$5,$6,now(),'open')",[key(),org,c,target,amount,currency]);
   const policy=key();await db.query("insert into core.policy_versions(id,org_id,scope_center_id,key,effective_at,mandatory,value) values($1,$2,null,'student_cancel_group',now(),false,$3)",[policy,org,{kind:'cancellation',terms:{cutoff_minutes:0,before_cutoff:'release',after_cutoff:'consume',no_show:'consume'}}]);
-  const book=async(c,hours,state='active')=>{const id=key(),starts=new Date(Date.now()+hours*3600000),ends=new Date(+starts+3600000);await db.query("insert into core.sessions(id,org_id,center_id,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state) values($1,$2,$3,$4,'group',$5,$6,10,10,'planned','open')",[id,org,c,discipline,starts,ends]);await db.query("insert into core.reservations(id,org_id,center_id,session_id,person_id,mode,state,policy_version_id) values($1,$2,$3,$4,$5,'flexible',$6,$7)",[key(),org,c,id,target,state,policy]);return {id,starts:starts.toISOString()};};
+  const book=async(c,hours,state='active')=>{const id=key(),reservationId=key(),starts=new Date(Date.now()+hours*3600000),ends=new Date(+starts+3600000);await db.query("insert into core.sessions(id,org_id,center_id,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state) values($1,$2,$3,$4,'group',$5,$6,10,10,'planned','open')",[id,org,c,discipline,starts,ends]);await db.query("insert into core.reservations(id,org_id,center_id,session_id,person_id,mode,state,policy_version_id) values($1,$2,$3,$4,$5,'flexible',$6,$7)",[reservationId,org,c,id,target,state,policy]);return {id,reservationId,starts:starts.toISOString()};};
   await book(center,-5);await book(center,1,'cancelled');await book(other,2);const nearest=await book(center,3);await book(center,8);
   const summary=async(u=owner,b={})=>{const p=await read({query:'Synthetic status 5',include_member_summary:true,page:{limit:1},...b},u);assert.equal(p.items.length,1);return p.items[0].member_summary;};
   const counts=async()=>(await db.query('select (select count(*) from core.audit_events where org_id=$1) a,(select count(*) from core.operation_receipts where org_id=$1) r,(select count(*) from core.outbox_jobs where org_id=$1) o',[org])).rows;const before=await counts(),initial=await summary();assert.deepEqual(await counts(),before);assert.deepEqual(initial.rights,{status:'available',available_credits:'10',available_timed_packages:1});assert.deepEqual(initial.debt,{status:'available',by_currency:[{currency:'EUR',remaining_minor:'30'},{currency:'USD',remaining_minor:'9007199254741005'}]});assert.equal(initial.next_lesson.status,'available');assert.equal(initial.next_lesson.lesson.session_id,nearest.id);assert.equal(Date.parse(initial.next_lesson.lesson.starts_at),Date.parse(nearest.starts));
@@ -166,6 +168,69 @@ test('Student status filters selected-center current membership before paginatio
   });
   assert.equal(detailFromOldCursor.result.ok,false);
   assert.equal(detailFromOldCursor.result.error.code,'VALIDATION_FAILED');
+  await t.test('opt-in profile summarizes visible native records and minimizes calendar disclosure',async()=>{
+   const old=await api('person_get_v1',{person_id:target,include_member_summary:true});
+   assert.deepEqual(old.member_summary.rights,initial.rights);
+   assert(!('calendar_link' in old.member_summary));
+   assert(!('upcoming_count' in old.member_summary.next_lesson));
+   assert(!('profile_payments' in old));
+   const profile=async(u=owner,details={})=>api('person_get_v1',{
+    person_id:target,include_member_summary:true,include_profile_details:true,profile_payment_page:{limit:1},...details
+   },u);
+   for(const [c,hours,result] of [[center,-12,'attended'],[center,-24,'no_show'],[center,-2200,'attended'],[other,-4,'no_show']]){
+    const {id,reservationId}=await book(c,hours,'completed');
+    await db.query("update core.sessions set state='occurred',attendance_state='closed' where org_id=$1 and id=$2",[org,id]);
+    await db.query("insert into core.attendance_entries(id,org_id,center_id,reservation_id,result) values($1,$2,$3,$4,$5)",[key(),org,c,reservationId,result]);
+   }
+   const next=await profile();
+   assert.deepEqual(next.member_summary.rights,(await summary(owner,rightsDisplay)).rights);
+   assert.equal(next.member_summary.next_lesson.upcoming_count,'2');
+   assert.equal(next.member_summary.next_lesson.lesson.session_id,nearest.id);
+   assert.deepEqual(next.member_summary.attendance_90_days,{status:'available',attended:'1',no_show:'1'});
+   assert.deepEqual(next.member_summary.calendar_link,{status:'absent'});
+   assert.equal(next.profile_payments.status,'available');
+   assert.deepEqual(next.profile_payments.currencies,['EUR','USD']);
+   assert.equal(next.profile_payments.items[0].kind,'package_sale');
+   assert.notEqual(next.profile_payments.items[0].label,'Synthetic other-center credits');
+   const second=await profile(owner,{profile_payment_page:{limit:1,cursor:next.profile_payments.next_cursor}});
+   assert.notEqual(second.profile_payments.items[0].id,next.profile_payments.items[0].id);
+   const wrongPerson=await call(owner,'person_get_v1',{org_id:org,center_id:center,person_id:people[4],profile_payment_page:{limit:1,cursor:next.profile_payments.next_cursor}});
+   assert.equal(wrongPerson.result.ok,false);
+   assert.equal(wrongPerson.result.error.code,'VALIDATION_FAILED');
+
+   const link=key(),created=new Date(Date.now()-86400000).toISOString();
+   await db.query("insert into private.personal_calendar_links(id,account_id,org_id,kinds,token_hash,created_at) values($1,$2,$3,array['lessons'],$4,$5)",[link,memberAccount.id,org,randomBytes(32).toString('hex'),created]);
+   const currentLink=(await profile(owner,{person_id:people[4]})).member_summary.calendar_link;
+   assert.deepEqual(Object.keys(currentLink).sort(),['created_at','status']);
+   assert.equal(currentLink.status,'active');
+   assert.equal(Date.parse(currentLink.created_at),Date.parse(created));
+   const denied=await profile(staff);
+   assert.deepEqual(denied.member_summary.calendar_link,{status:'restricted'});
+   assert.deepEqual(denied.member_summary.attendance_90_days,{status:'restricted'});
+   assert.deepEqual(denied.profile_payments,{status:'restricted'});
+   await db.query("update private.personal_calendar_links set state='revoked' where id=$1",[link]);
+   assert.deepEqual((await profile(owner,{person_id:people[4]})).member_summary.calendar_link,{status:'absent'});
+   const otherCenter=await profile(owner,{center_id:other});
+   assert.equal(otherCenter.member_summary.next_lesson.upcoming_count,'1');
+   assert.deepEqual(otherCenter.member_summary.attendance_90_days,{status:'available',attended:'0',no_show:'1'});
+   assert(otherCenter.profile_payments.items.every(row=>row.label==='Synthetic other-center credits'));
+   for(const [scope,mandatory,amount] of [[center,false,'12000'],[null,true,'15000']]){
+    await db.query("insert into core.policy_versions(id,org_id,scope_center_id,key,effective_at,mandatory,value) values($1,$2,$3,'negative_valuation',now(),$4,$5)",
+     [key(),org,scope,mandatory,{kind:'valuation',discipline_id:discipline,format:'group',amount_minor:amount,currency:'TRY'}]);
+   }
+   const limitBody={person_id:target,discipline_id:discipline};
+   assert.deepEqual((await api('negative_limits_get_v1',{...limitBody,include_unit_values:true})).unit_values,
+    [{format:'group',currency:'TRY',amount_minor:'15000'}]);
+   assert(!('unit_values' in await api('negative_limits_get_v1',limitBody)));
+   const allocation=key();
+   await db.query('update core.reservations set source_sale_id=$1 where org_id=$2 and id=$3',[expiredSale,org,nearest.reservationId]);
+   await db.query("insert into core.entitlement_allocations(id,org_id,sale_id,reservation_id,quantity,state) values($1,$2,$3,$4,2,'reserved')",
+    [allocation,org,expiredSale,nearest.reservationId]);
+   const reserved=await api('reservation_list_v1',{person_id:target,session_id:nearest.id,include_source_summary:true,page:{limit:1}});
+   assert.deepEqual(reserved.items[0].source_summary.lesson_credit,{state:'reserved',quantity:'2'});
+   const unchanged=await api('reservation_list_v1',{person_id:target,session_id:nearest.id,page:{limit:1}});
+   assert(!('source_summary' in unchanged.items[0]));
+  });
   await db.query("update core.saas_plan_versions set features=array_remove(features,'F16') where id=$1",[plan]);
   try{
    assert.deepEqual((await summary(owner,rightsDisplay)).rights,{

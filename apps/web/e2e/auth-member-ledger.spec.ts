@@ -18,7 +18,13 @@ const sale = "019a7b00-0000-7000-8000-000000000070",
   secondSale = "019a7b00-0000-7000-8000-000000000071";
 async function setup(
   page: Page,
-  options: { denied?: boolean; empty?: boolean; noMembership?: boolean; noRights?: boolean } = {},
+  options: {
+    denied?: boolean;
+    empty?: boolean;
+    noMembership?: boolean;
+    noRights?: boolean;
+    singleSale?: boolean;
+  } = {},
 ) {
   const studio = await mockStudio(page),
     reads: LedgerRead[] = [],
@@ -45,9 +51,14 @@ async function setup(
       req = route.request().postDataJSON(),
       send = (data: unknown) => route.fulfill({ json: { ok: true, data, trace_id: I.role } });
     if (op === "person_get_v1") {
+      if (req.profile_payment_page) {
+        expect(req.profile_payment_page).toEqual({ limit: 20 });
+        return send({ ...studio.people[0], profile_payments: { status: "restricted" } });
+      }
       personReads.push(req);
       expect(req.include_membership_date).toBe(true);
       expect(req.include_member_summary).toBe(true);
+      expect(req.include_profile_details).toBe(true);
       return send({
         ...studio.people[0],
         membership_started_at: options.noMembership ? null : "2026-11-13T22:00:00Z",
@@ -58,10 +69,9 @@ async function setup(
     if (op === "entitlements_get_v1") {
       expect(req.person_id).toBe(I.instructor);
       expect(req.center_id).toBe(I.center);
-      const rows = [
-        { ...entitlement },
-        { ...entitlement, sale_id: secondSale, start_date: "2026-11-16" },
-      ];
+      const rows = [entitlement];
+      if (!options.singleSale)
+        rows.push({ ...entitlement, sale_id: secondSale, start_date: "2026-11-16" });
       if (options.noRights) return send([]);
       if (req.ledger_sale_id) {
         if (!req.ledger_page) throw Error("LEDGER_PAGE_UNAVAILABLE");
@@ -75,7 +85,7 @@ async function setup(
           });
         const item: EntitlementLedgerItem = {
           id: req.ledger_page.cursor ? I.availability : I.role,
-          created_at: "2026-11-15T23:30:00Z",
+          created_at: req.ledger_page.cursor ? "2026-11-15T23:30:00Z" : "2026-11-15T22:30:00Z",
           kind: req.ledger_page.cursor ? "reserve" : "grant",
           quantity: req.ledger_page.cursor ? 1 : 8,
           balance_delta: req.ledger_page.cursor ? 0 : 8,
@@ -93,7 +103,10 @@ async function setup(
                   ...value,
                   movements: {
                     items: options.empty ? [] : [item],
-                    next_cursor: !options.empty && !req.ledger_page.cursor ? "native-next" : null,
+                    next_cursor:
+                      !options.empty && !options.singleSale && !req.ledger_page.cursor
+                        ? "native-next"
+                        : null,
                     as_of: "2026-11-16T10:00:00Z",
                   },
                 }
@@ -119,7 +132,7 @@ async function setup(
     .last();
   return { studio, reads, personReads, panel };
 }
-test("mobile profile reads canonical membership date and only explicitly selected sale ledger pages", async ({
+test("mobile profile reads the selected sale immediately and keeps earlier ledger rows on load more", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 950 });
@@ -127,29 +140,30 @@ test("mobile profile reads canonical membership date and only explicitly selecte
   await expect(page.getByText("Üye: 14 Kas 2026", { exact: true })).toBeVisible();
   expect(state.reads).toHaveLength(0);
   await state.panel
-    .getByRole("combobox", { name: common.memberProfile.ledgerSale, exact: true })
+    .getByRole("combobox", { name: common.memberProfile.ledgerPackage, exact: true })
     .selectOption(sale);
-  expect(state.reads).toHaveLength(0);
-  await activate(
-    state.panel.getByRole("button", { name: common.memberProfile.readLedger, exact: true }),
-  );
+  await expect(
+    state.panel.getByRole("button", { name: "Hareketleri göster", exact: true }),
+  ).toHaveCount(0);
   await expect(state.panel.getByText("Miktar 8 · Bakiye farkı +8", { exact: true })).toBeVisible();
+  expect(state.reads.at(-1)?.ledger_sale_id).toBe(sale);
   await expect(state.panel.getByText(`Kaynak: Satış · ${sale}`, { exact: true })).toBeVisible();
-  await activate(state.panel.getByRole("button", { name: common.finance.next, exact: true }));
+  await activate(
+    state.panel.getByRole("button", { name: common.memberProfile.moreLedger, exact: true }),
+  );
   await expect(state.panel.getByText("Miktar 1 · Bakiye farkı 0", { exact: true })).toBeVisible();
   await expect(state.panel.getByText("16.11.2026 02:30", { exact: true })).toBeVisible();
+  await expect(state.panel.locator("time")).toHaveText(["16.11.2026 01:30", "16.11.2026 02:30"]);
   await expect(
     state.panel.getByText(`Kaynak: Rezervasyon · ${I.availability}`, { exact: true }),
   ).toBeVisible();
   expect(state.reads.at(-1)?.ledger_page.cursor).toBe("native-next");
+  await expect(state.panel.getByText("Miktar 8 · Bakiye farkı +8", { exact: true })).toBeVisible();
+  await expect(state.panel.getByRole("button")).toHaveCount(0);
   await state.panel
-    .getByRole("combobox", { name: common.memberProfile.ledgerSale, exact: true })
+    .getByRole("combobox", { name: common.memberProfile.ledgerPackage, exact: true })
     .selectOption(secondSale);
   await expect(state.panel.getByText("Miktar 1 · Bakiye farkı 0", { exact: true })).toHaveCount(0);
-  expect(state.reads.at(-1)?.ledger_sale_id).toBe(sale);
-  await activate(
-    state.panel.getByRole("button", { name: common.memberProfile.readLedger, exact: true }),
-  );
   await expect.poll(() => state.reads.at(-1)?.ledger_sale_id).toBe(secondSale);
   expect(state.reads.at(-1)?.ledger_page.cursor).toBeUndefined();
   expect(state.studio.writes).toHaveLength(0);
@@ -160,12 +174,10 @@ test("ledger permission denial preserves independently readable profile and neve
   page,
 }) => {
   const state = await setup(page, { denied: true });
+  expect(state.reads).toHaveLength(0);
   await state.panel
-    .getByRole("combobox", { name: common.memberProfile.ledgerSale, exact: true })
+    .getByRole("combobox", { name: common.memberProfile.ledgerPackage, exact: true })
     .selectOption(sale);
-  await activate(
-    state.panel.getByRole("button", { name: common.memberProfile.readLedger, exact: true }),
-  );
   await expect(
     state.panel.getByText(common.memberProfile.ledgerError, { exact: true }),
   ).toBeVisible();
@@ -175,23 +187,38 @@ test("ledger permission denial preserves independently readable profile and neve
   );
   expect(state.studio.writes).toHaveLength(0);
 });
+
+test("a single authorized sale opens its native ledger without a selector or paging controls", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 930 });
+  const state = await setup(page, { singleSale: true });
+  await expect(
+    state.panel.getByText(common.memberProfile.ledgerKinds.grant, { exact: true }),
+  ).toBeVisible();
+  await expect(state.panel.locator("time")).toHaveText("16 Kas");
+  await expect(state.panel.getByText("+8", { exact: true })).toBeVisible();
+  await expect(state.panel.getByRole("button")).toHaveCount(0);
+  await expect(state.panel.getByRole("combobox")).toHaveCount(0);
+  expect(state.reads).toHaveLength(1);
+  expect(state.reads.at(0)).toMatchObject({ person_id: I.instructor, ledger_sale_id: sale });
+  expect(state.studio.writes).toHaveLength(0);
+  expect((await scanAccessibility(page, "member-ledger-single-sale")).violations).toEqual([]);
+});
 test("null membership does not use account or creation date, while a successful empty ledger stays empty", async ({
   page,
 }) => {
   const state = await setup(page, { empty: true, noMembership: true });
   await expect(page.getByText(/^Üye:/)).toHaveCount(0);
   await state.panel
-    .getByRole("combobox", { name: common.memberProfile.ledgerSale, exact: true })
+    .getByRole("combobox", { name: common.memberProfile.ledgerPackage, exact: true })
     .selectOption(sale);
-  await activate(
-    state.panel.getByRole("button", { name: common.memberProfile.readLedger, exact: true }),
-  );
   await expect(
     state.panel.getByText(common.memberProfile.noRecords, { exact: true }),
   ).toBeVisible();
   await expect(
-    state.panel.getByRole("button", { name: common.finance.next, exact: true }),
-  ).toBeDisabled();
+    state.panel.getByRole("button", { name: common.memberProfile.moreLedger, exact: true }),
+  ).toHaveCount(0);
   expect(state.studio.writes).toHaveLength(0);
 });
 
@@ -203,10 +230,10 @@ test("an authorized profile without rights reports no visible source and never i
     state.panel.getByText(common.memberProfile.ledgerNoSource, { exact: true }),
   ).toBeVisible();
   await expect(
-    state.panel.getByRole("combobox", { name: common.memberProfile.ledgerSale, exact: true }),
-  ).toBeDisabled();
+    state.panel.getByRole("combobox", { name: common.memberProfile.ledgerPackage, exact: true }),
+  ).toHaveCount(0);
   await expect(
-    state.panel.getByRole("button", { name: common.memberProfile.readLedger, exact: true }),
-  ).toBeDisabled();
+    state.panel.getByRole("button", { name: "Hareketleri göster", exact: true }),
+  ).toHaveCount(0);
   expect(state.reads).toHaveLength(0);
 });

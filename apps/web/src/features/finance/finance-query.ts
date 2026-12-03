@@ -8,6 +8,8 @@ export const financeKeys = {
     ["finance", scope.accountId, scope.orgId, scope.centerId, personId, currency] as const,
   directory: (scope: ClientScope) =>
     ["finance-directory", scope.accountId, scope.orgId, scope.centerId] as const,
+  profileHistory: (scope: ClientScope, personId: string) =>
+    ["profile-payment-history", scope.accountId, scope.orgId, scope.centerId, personId] as const,
   creditDebt: (scope: ClientScope, personId: string, currency: string) =>
     [
       "finance-directory-credit-debts",
@@ -29,6 +31,7 @@ export async function invalidateFinanceViews(
   const tenant = [scope.accountId, scope.orgId, scope.centerId] as const;
   const families: (readonly unknown[])[] = [
     financeKeys.person(scope, personId, currency),
+    financeKeys.profileHistory(scope, personId),
     ["profile-person", ...tenant, personId],
     ["people", ...tenant],
     ["lesson-requests", ...tenant],

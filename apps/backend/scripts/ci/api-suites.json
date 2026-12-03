@@ -282,15 +282,15 @@
     },
     {
       "path": "apps/backend/tests/event-payment.test.mjs",
-      "sha256": "780c06469281c39e2adcc7b410abc969a49389a1b9b7d8e5dadfa93554ca71fa",
+      "sha256": "90f4e3d6684e2dd65b93666f959da3d0a54f64a7322b2110c07f3ad0b678a212",
       "shared": [
         [
           3,
           46
         ],
         [
-          298,
-          299
+          312,
+          313
         ]
       ],
       "parts": [
@@ -299,11 +299,11 @@
           "ranges": [
             [
               47,
-              154
+              168
             ],
             [
-              300,
-              300
+              314,
+              314
             ]
           ]
         },
@@ -311,12 +311,12 @@
           "id": "event-paid-capacity",
           "ranges": [
             [
-              155,
-              201
+              169,
+              215
             ],
             [
-              301,
-              301
+              315,
+              315
             ]
           ]
         },
@@ -324,12 +324,12 @@
           "id": "event-financial-cancellation",
           "ranges": [
             [
-              202,
-              253
+              216,
+              267
             ],
             [
-              302,
-              302
+              316,
+              316
             ]
           ]
         },
@@ -337,12 +337,12 @@
           "id": "event-payment-authority",
           "ranges": [
             [
-              254,
-              297
+              268,
+              311
             ],
             [
-              303,
-              303
+              317,
+              317
             ]
           ]
         },
@@ -350,8 +350,8 @@
           "id": "event-payment-root-2",
           "ranges": [
             [
-              304,
-              509
+              318,
+              523
             ]
           ]
         }
@@ -368,32 +368,32 @@
           "sha256": "cf4d42661229442a6039e46c14848964e4fea381e2b22c140b55ad9988e20fdc"
         },
         {
-          "line": 510,
+          "line": 524,
           "path": "apps/backend/tests/event-directory-finance-acceptance.mjs",
           "sha256": "8a63a2636fee9b588029881edde0d20ae8045eca6f62b3ce389a0a0c06d4eddb"
         },
         {
-          "line": 511,
+          "line": 525,
           "path": "apps/backend/tests/ledger-inbox-automation-acceptance.mjs",
           "sha256": "9c1373c3ed0821a16e7f00ce33785a8e94465aadf54edbee20eb5576758c9fc5"
         },
         {
-          "line": 512,
+          "line": 526,
           "path": "apps/backend/tests/intake-crm-work-acceptance.mjs",
           "sha256": "b58caa5a8768016214aa91961f208f28abfc4424e8ca6b8a54f226dc7c53ba9c"
         },
         {
-          "line": 513,
+          "line": 527,
           "path": "apps/backend/tests/public-program-discovery-acceptance.mjs",
           "sha256": "ed32a7c3f553f97341a0a38d6ceb516807e6320858f8558328e2fca4ae2b7818"
         },
         {
-          "line": 514,
+          "line": 528,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
           "sha256": "ce51ccb3dc682a81c605dc47b960418d3f268c8e488080102933ce833c67e168"
         },
         {
-          "line": 515,
+          "line": 529,
           "path": "apps/backend/tests/document-directory-acceptance.mjs",
           "sha256": "6c801ff5ebcbc804837ff6959b27fdf452fc852a1204e37d350a7b0a5a435159"
         }
@@ -676,7 +676,7 @@
         {
           "line": 407,
           "path": "apps/backend/tests/student-status-filter-acceptance.mjs",
-          "sha256": "eb10d4743002771afaf626eb4f28069f8a0780914ba447cec04c6d7d29fdc7fe"
+          "sha256": "862cc7bddf5a93ad2085240013b9e3d90f7753e6fa4c6ec754e4ca0ede76dc13"
         },
         {
           "line": 409,

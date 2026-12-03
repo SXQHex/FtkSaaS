@@ -2625,6 +2625,7 @@ export default interface Resources {
     },
     "memberProfile": {
       "accepted": "Etkiyi okudum",
+      "accountContactHint": "Bu bilgileri yalnızca üyenin kendisi değiştirebilir.",
       "actions": {
         "activate": "Üyeyi etkinleştir",
         "adjust": "Hakkı düzelt",
@@ -2645,15 +2646,32 @@ export default interface Resources {
       "attendance": "Son 90 gün yoklama",
       "attendanceDraft": "Taslak · {{result}}",
       "attendanceNoEntry": "Yoklama kaydı yok",
+      "attendancePending": "Bekliyor",
       "attendanceResults": {
         "attended": "Geldi",
         "blocked": "Engelli",
         "no_show": "Gelmedi",
         "unmarked": "İşaretlenmedi"
       },
+      "attendanceSummary": "{{attended}} geldi, {{absent}} gelmedi",
       "available": "Kullanılabilir hak",
+      "awaitingCollection": "Tahsilat bekliyor",
       "back": "Üyeler",
       "backToEdit": "Geri",
+      "calendarLink": {
+        "absent": "Bağlantı yok",
+        "created": "{{date}} tarihinde oluşturuldu",
+        "hint": "Bağlantıyı yalnızca üyenin kendisi oluşturur, yeniler ve kapatır.",
+        "labels": {
+          "absent": "Yok",
+          "active": "Etkin",
+          "not_enabled": "Kullanılamıyor",
+          "restricted": "Kısıtlı",
+          "unknown": "Bilinmiyor"
+        },
+        "state": "Durum",
+        "title": "Takvim bağlantısı"
+      },
       "cancel": "Vazgeç",
       "cancelFreeze": "Dondurmayı iptal et",
       "cancelPolicyHint": "İptal politikası kayıt sırasında uygulanır. Güncel hak sonucu işlemden sonra okunur.",
@@ -2670,6 +2688,9 @@ export default interface Resources {
       "catalogQuota": "{{limit}} · {{period}} kullanım sınırı",
       "choose": "Seç…",
       "close": "Kapat",
+      "collectionAmount": "Tutar ({{currency}})",
+      "collectionCard": "Kart",
+      "collectionNoDebt": "{{name}} · açık borç yok",
       "columns": {
         "actions": "İşlemler",
         "amount": "Tutar",
@@ -2693,6 +2714,9 @@ export default interface Resources {
         "consumed": "kullanılmış",
         "reserved": "ayrılmış"
       },
+      "creditReleased": "İade +{{quantity}}",
+      "creditReserved": "Ayrıldı",
+      "creditsUsed": "{{count}} ders kullanıldı" | "{{count}} ders kullanıldı",
       "currencyHint": "Ödeme kayıtlarını açık para birimiyle getir. Farklı para birimleri birleştirilmez.",
       "currencyInvalid": "Üç büyük harften oluşan para birimini gir.",
       "current": "Mevcut haklar",
@@ -2741,8 +2765,10 @@ export default interface Resources {
       "joined": "Üye: {{date}}",
       "keepReservation": "Kesin kalsın",
       "ledger": "Hak hareketleri",
+      "ledgerAggregate": "Toplam",
+      "ledgerClosedLessons": "Yoklaması kapanan dersler",
       "ledgerError": "Hak hareketleri okunamadı. Kapsamı kontrol edip ilk sayfadan yeniden dene.",
-      "ledgerHint": "Seçili satışın kaynak hareketleri gösterilir. Ayırma/bırakma miktarı, bakiye değişimiyle aynı değildir.",
+      "ledgerGrantForPackage": "Paket tahsisi: {{name}}",
       "ledgerKinds": {
         "adjust_add": "Hak ekleme",
         "adjust_subtract": "Hak azaltma",
@@ -2754,7 +2780,7 @@ export default interface Resources {
         "settle_deficit": "Eksik hakkı kapatma"
       },
       "ledgerNoSource": "Bu kişi için görünür hak kaynağı yok.",
-      "ledgerSale": "Hak kaynağı",
+      "ledgerPackage": "Paket",
       "ledgerSource": "Kaynak: {{source}} · {{id}}",
       "ledgerSources": {
         "event": "Etkinlik kaydı",
@@ -2792,20 +2818,22 @@ export default interface Resources {
       },
       "limitLabel": "Limit (ders, 0 kapalı)",
       "linkedLedger": "Önceki harekete bağlı",
+      "moreLedger": "Daha fazla hareket",
       "nativeEffectsHint": "Hak, borç ve rezervasyon etkileri önizlemeden okunur. Tahsilat ve nakit iade ayrı işlemlerdir.",
       "negative": "Negatif limit",
       "negativeBefore": "Mevcut etkin limit: {{value}}",
       "negativeBlocked": "Güncel koşullar bu değişikliğe izin vermiyor. Düzenlemeye dönüp kaynağı yeniden oku.",
-      "negativeDeficit": "{{reserved}} ayrılmış · {{consumed}} kullanılmış",
       "negativeErrors": {
         "disciplineId": "Geçerli bir disiplin seç.",
         "quantity": "Limiti 0 veya pozitif tam sayı olarak gir.",
         "reason": "Değişiklik gerekçesini gir."
       },
       "negativeFields": {
-        "limit": "Ders limiti",
-        "unitValue": "Ders değeri",
-        "used": "Kullanıldı"
+        "closed": ", kapalı",
+        "limit": "ders limit",
+        "reserved": "ayrılmış",
+        "unitValue": "ders değeri",
+        "used": "kullanıldı"
       },
       "negativeProtectedReservation": "Korunan rezervasyon",
       "negativeProtection": "Korunacak rezervasyonlar",
@@ -2818,10 +2846,12 @@ export default interface Resources {
       "negativeUnread": "Negatif limit kaydedildi; güncel kaynak henüz okunamadı. Tekrar yazmadan sonucu oku.",
       "netMinor": "Satış bedeli (alt birim, isteğe bağlı)",
       "netMinorHint": "Boş bırakırsan paketin liste fiyatı kullanılır. Farklı bedeli para biriminin alt birimiyle gir; örneğin TRY için 100000 = 1.000,00 ₺. Kaydedilecek borcu sonraki adımda incele.",
+      "nextReservation": "Sıradaki: {{time}}",
       "noEntitlement": "Bu kapsamda okunmuş hak yok.",
       "noFutureReservations": "Bu satışa bağlı gelecek rezervasyon yok.",
       "noProducts": "Bu kapsamda uygun paketler henüz alınmadı.",
       "noRecords": "Kayıt yok.",
+      "noUpcomingReservations": "Rezervasyon yok",
       "past": "Geçmiş haklar",
       "paymentChoices": {
         "collect": "Satıştan sonra tahsilatı aç",
@@ -2832,6 +2862,10 @@ export default interface Resources {
         "debt": "Satışın borç etkisi önizlemede gösterilir."
       },
       "paymentHistory": "Ödeme kayıtları",
+      "paymentKinds": {
+        "event_payment": "Etkinlik ödemesi",
+        "package_sale": "Paket satışı"
+      },
       "paymentPlan": "Ödeme",
       "personalLimitDisabled": "Organizasyon kişisel negatif limit değişikliğine izin vermiyor. Mevcut politika geçerlidir.",
       "product": "Paket",
@@ -2839,7 +2873,6 @@ export default interface Resources {
       "profileUnavailable": "Bu kişi kapsamına erişim yok. Güncel hesabı ve merkezi kontrol et.",
       "quantityLabel": "Ders sayısı",
       "quotaUsage": "{{limit}} ders kotası · {{reserved}} ayrılmış · {{consumed}} kullanılmış",
-      "readLedger": "Hareketleri göster",
       "readRequired": "Bilgi henüz alınmadı.",
       "reason": "Gerekçe",
       "reasonHint": "Gerekçe zorunludur ve işlem geçmişinde korunur.",
@@ -2855,7 +2888,7 @@ export default interface Resources {
       "reservationRetry": "Rezervasyonları yeniden oku",
       "reservationStates": {
         "active": "Kesin",
-        "cancelled": "İptal",
+        "cancelled": "İptal edildi",
         "completed": "Tamamlandı"
       },
       "review": "Etkiyi incele",
@@ -2933,6 +2966,7 @@ export default interface Resources {
         "rights": "Haklar"
       },
       "timedHint": "Süreli kullanım hakkı; kullanım koşulları paket bilgilerinde gösterilir.",
+      "timedUntil": "{{date}}'e kadar",
       "title": "Üye profili",
       "titles": {
         "activate": "Üyeyi etkinleştir",
@@ -2952,6 +2986,8 @@ export default interface Resources {
       "unknown": "—",
       "unknownScopeCenter": "Belirli merkez (adı alınamadı)",
       "unknownScopeDiscipline": "Belirli disiplin (adı alınamadı)",
+      "unlimited": "Sınırsız",
+      "unlimitedLessons": "Ders sayısı sınırı yok",
       "unverified": "Doğrulanmadı",
       "upcoming": "Yaklaşan rezervasyon",
       "verified": "Doğrulandı"

@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "4a870f13cd89634e3d693c236dac92eaac33f6ce6fdebde05a045b98d530567f",
-        "reason": "Üye listesi yeni isteğe bağlı hak alanlarıyla eski istemci ve oturum sözleşmesini korur. Kişi birleştirme ekranı için değişen dört test beklentisi 16 Aralık 2026’ya kadar ayrı parmak izleriyle kaydedildi. Kişi kimliği, kanonik profil, ilk sayfanın yeniden okunması ve yeni imleç tarayıcıda doğrulandı."
+        "fingerprint": "d2d1672381b9f2bdd9a68ce88fa8bc1f88031ca5d28a8532352d98b14820d76d",
+        "reason": "Profil borç kartı tahsilat düzeltmesinden önce ve sonra hedef tutar biçimini kesin eşitlikle denetliyor. Onaylanan iki geçici istisna kaydedildi."
       }
     },
     {
@@ -590,8 +590,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "480ec7eb4955354865582397d2633c3833c392f181d3ff98f2403cf852d37762",
-        "reason": "Ortak kişi kabul testi kapsam ve rol sınırlarını korur. Hak ayrıntısı mevcut alan okuma yetkisinden sonra eklenir."
+        "fingerprint": "73e7ce2a240fcf47d4bed53e9c916ad09b91edd5ed281f3f0a6c57d6404b0adf",
+        "reason": "Ortak öğrenci kabul testindeki profil eklemeleri merkez yöneticisi ve personel okuma sınırlarını doğruluyor."
       }
     },
     {
@@ -728,8 +728,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "ab2aec119eb69a69bb3eec3058cc402a96cd7d48909772dd8617ae6ef7830fbd",
-        "reason": "Ortak üye testi seans görünürlüğü ve sıradaki dersin yetkili merkezde kalması beklentilerini korur."
+        "fingerprint": "ca799e9fd06c3d942d7e32b45f874f0d21ac6ff35c353630fdec4b4d05c09549",
+        "reason": "Profil sayım testi başka merkez, geçmiş ders ve iptal kayıtlarını yaklaşan ders sayısının dışında tutuyor."
       }
     },
     {
@@ -857,7 +857,8 @@
         "apps/backend/supabase/migrations/20261201090556_route_people_reads.sql",
         "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
-        "apps/backend/supabase/migrations/20261202181730_member_list_rights_display.sql"
+        "apps/backend/supabase/migrations/20261202181730_member_list_rights_display.sql",
+        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql"
       ],
       "operations": [
         "account_access_send_v1",
@@ -876,8 +877,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "c79025ce4bfc5258482c4ef55df24aa61d4e9451e67dbef8dc7992e1d1026615",
-        "reason": "Görünür sayfada opt-in, cursor ve yetki sınırı, düzeltme sonrası toplam ve kayıtlı süre sonu incelendi. Devam eden dondurma bitiş etiketi üretmez."
+        "fingerprint": "26bb9f54e828191ea0a4df64bd7a8b70a73680769596e0d0b89fedaf9824b763",
+        "reason": "Profil göstergeleri seçili merkezde mevcut liste ve kişi izinlerini paylaşır. Bir hesap bağlantısına ait takvim metadatası sınırlıdır."
       }
     },
     {
@@ -996,7 +997,8 @@
         "apps/backend/supabase/migrations/20261130230452_read_scoped_ledger_components_once.sql",
         "apps/backend/supabase/migrations/20261201000340_index_pinned_document_versions.sql",
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql"
       ],
       "operations": [
         "products_list_v1",
@@ -1028,8 +1030,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "5bdec299bf0e72d5896a522b29b7e9dc3001590ef211b1f7040ee25ca33e5049",
-        "reason": "Üye özetinde toplam kredi yerel tahsis ve düzeltme hareketlerinden okunur. Satış ve hak yazma kuralları korunur."
+        "fingerprint": "d70a629caa8ce85759822ad33023417af5e1c1aeecdf002b2108f43b078334cf",
+        "reason": "Hak defterindeki yoklama kaynağı işlem makbuzuna, grup ve özel ders değeri yürürlükteki native politikaya bağlıdır."
       }
     },
     {
@@ -1065,7 +1067,8 @@
         "apps/backend/tests/reservation-lock-acceptance.mjs",
         "apps/backend/tests/cancellation-offer-lock-acceptance.mjs",
         "apps/backend/tests/attendance-lock-acceptance.mjs",
-        "apps/backend/tests/competing-transactions.mjs"
+        "apps/backend/tests/competing-transactions.mjs",
+        "apps/backend/tests/student-status-filter-acceptance.mjs"
       ],
       "sources": [
         "apps/backend/supabase/migrations/20261202060142_waitlist_reservation_eligibility.sql",
@@ -1154,7 +1157,8 @@
         "apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql",
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
-        "apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql"
+        "apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql",
+        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql"
       ],
       "operations": [
         "lesson_request_create_v1",
@@ -1169,8 +1173,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "c3141f11797dec59195c26156c2ee224808524eac33531b084f4bf436ebda4bc",
-        "reason": "Ortak etkinlik testi güncellendi. Ders rezervasyonunda son hak ve ayrı Paketli Pratik senaryosu korundu."
+        "fingerprint": "f502caf38aa666aea1359155f4f166ede95a2cdefeba9546ad0387ad56df665b",
+        "reason": "Rezervasyonun kendi kredi tahsisi gerçek satış bağı ve mevcut hak görünürlüğü altında incelendi."
       }
     },
     {
@@ -1333,7 +1337,8 @@
         "apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql",
         "apps/backend/supabase/migrations/20261130230452_read_scoped_ledger_components_once.sql",
         "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql"
       ],
       "operations": [
         "finance_get_v1",
@@ -1347,8 +1352,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "0effcb56fbd1733161d297cd05e534280ff789962c1709a41c6de8422aa0cbad",
-        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
+        "fingerprint": "507e1b8f506ae3a5d6fcae8d917839aada428808373978a15113d0d986925758",
+        "reason": "Profil finans sayfasının kişi ve merkez kapsamı, cursor bağı ve tahsilatın etkinlik tahsisine ayrılan gerçek payı incelendi."
       }
     },
     {
@@ -1388,7 +1393,8 @@
         "apps/backend/tests/spa-ingress-unit.mjs",
         "apps/backend/tests/spa-public-acceptance.mjs",
         "apps/backend/tests/intake-crm-work-unit.mjs",
-        "apps/backend/tests/public-program-discovery-acceptance.mjs"
+        "apps/backend/tests/public-program-discovery-acceptance.mjs",
+        "apps/backend/tests/student-status-filter-acceptance.mjs"
       ],
       "sources": [
         "apps/backend/database/studio-calendar-import-results-report-retry.sql",
@@ -1455,7 +1461,8 @@
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql",
         "apps/backend/supabase/migrations/20261130165454_unify_public_address_lookups.sql",
-        "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql"
+        "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql",
+        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql"
       ],
       "operations": [
         "publication_set_v1",
@@ -1469,8 +1476,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "e9bcb5a3749c5a887b858189a0c0f5175629de16f1061b11be34d9585dffab4f",
-        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
+        "fingerprint": "0dc8a011a20b9f186ff9507e1504ad38d3936c3879f4b6bfdb7fd237a507c521",
+        "reason": "Yönetim profiline yalnız seçili organizasyondaki doğrulanmış aktif ders aboneliğinin durumu ve tarihi yansıtılıyor."
       }
     },
     {
@@ -1980,8 +1987,8 @@
         "instructor_finance_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "4cc3b8e38025b3a0ae7c0dea180243521a9b73fc6b5d2abfadae73919a4dc599",
-        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
+        "fingerprint": "5a03bf7f1e711f113a05b797fe91405e2b88ccd39ec0faefa771bfb7f8e3882b",
+        "reason": "Paylaşılan ödeme testi üye profiline ek okuma doğrulaması aldı. Eğitmen ödeme komutları ve hakediş davranışı aynı sözleşmeye bağlı."
       }
     },
     {
@@ -2074,8 +2081,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "dd7aa1277323e7ffd06710e49f6369de6af93950a3900de32860f52af3db8e5a",
-        "reason": "Kesin etkinlik kaydındaki seçili kaynak, eski kayıt tahsisi, etiketi okuma yetkisi ve hak tüketmeme koşulu incelendi."
+        "fingerprint": "b28bd9ab534b11d0716157571b67c1ea509d567926ab9cbb25cbfc717d7f2868",
+        "reason": "Etkinlik tahsilatını profil satırında doğrulayan test yalnız gerçek borç tahsisindeki payın gösterildiğini ölçüyor."
       }
     },
     {

@@ -9,6 +9,7 @@ const aliasFamilies = new Set([
   "profile-rights",
   "profile-ledger",
   "profile-reservations",
+  "profile-payment-history",
   "merge-evidence",
   "profile-negative-limit",
   "finance",

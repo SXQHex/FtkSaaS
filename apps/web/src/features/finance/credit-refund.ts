@@ -5,7 +5,7 @@ import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
 import type { RequestStudentCreditRefund } from "@ftksaas/api-contracts";
 import { readFinancePage, type FinanceSelection } from "./finance";
-import type { FinanceDraft } from "./finance-action-sheet";
+import type { FinanceDraft } from "@/components/finance-action-sheet";
 
 export interface CreditRefundIntent {
   scope: ClientScope;

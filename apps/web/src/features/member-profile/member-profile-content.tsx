@@ -1,16 +1,17 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { useCallback, useEffect, useState, useRef } from "react";
-import { useNavigate, useRouter } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { MemberProfileView, type ProfileTab } from "./member-profile-view";
+import { MemberProfileView, type ProfileTab } from "@/components/member-profile-view";
 import { readMemberReservations, memberReservationRows } from "./reservations";
 import { CancelReservation } from "./cancel-reservation";
-import { readNegativeLimit } from "./negative-limit";
-import { NegativeLimitEditor } from "./negative-limit-editor";
+import { negativeLimitQuery } from "./negative-limit";
+import { NegativeLimitEditor } from "@/components/negative-limit-editor";
 import { RightAdjustmentEditor } from "./right-adjustment-editor";
 import { FreezeEditor } from "./freeze-editor";
-import { ProfileLedger } from "./profile-ledger";
+import { ProfileLedger } from "@/components/profile-ledger";
+import { ProfilePagination } from "@/components/profile-pagination";
 import { StudentStateEditor } from "./student-state";
 import { PersonEditor } from "./person-editor";
 import { StudentDisciplineEditor } from "./student-discipline-editor";
@@ -22,12 +23,21 @@ import {
   readProfileRights,
   readProfileCatalog,
   readProfileDisciplines,
+  readProfilePaymentPage,
+  profilePersonOptions,
 } from "./profile-read";
-import { entitlementRows, profileMetrics, scopedProfileDebt } from "./profile-presentation";
+import {
+  entitlementRows,
+  expiredProfileEntitlement,
+  profileHistoryPeriod,
+  profileMetrics,
+  profilePaymentRows,
+  scopedProfileDebt,
+} from "./profile-presentation";
 import { readPerson } from "../people/people";
 
 import { readFinancePage } from "../finance/finance";
-import { invalidateFinanceViews } from "../finance/finance-query";
+import { financeKeys, invalidateFinanceViews } from "../finance/finance-query";
 import { invalidatePeoplePages, invalidatePersonIdentityViews } from "../people/people-query";
 import { invalidateProductPages, invalidateProductSalesViews } from "../products/products-query";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
@@ -36,12 +46,13 @@ import { CollectionEditor } from "../finance/finance-content";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { formatMinorAmount } from "../../lib/money";
-import { Card, CardHeader, CardTitle, CardContent } from "@ftksaas/ui/components/card";
-import { Field, FieldLabel, FieldError } from "@ftksaas/ui/components/field";
-import { Input } from "@ftksaas/ui/components/input";
-import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
+import { MemberFinanceScope } from "@/components/member-finance-scope";
+import { writablePersonField } from "../studio/instructor-identity";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+
+const profileReservationOptions = { includeTitle: true, includeSourceSummary: true } as const;
+
 export function MemberProfileContent({
   scope,
   personId,
@@ -54,14 +65,11 @@ export function MemberProfileContent({
   preservePending?: boolean;
 }) {
   const { t } = useTranslation(),
-    navigate = useNavigate(),
     router = useRouter(),
     queries = useQueryClient();
   const [tab, setTab] = useState<ProfileTab>("rights"),
     [filter, setFilter] = useState<"all" | "upcoming" | "past">("all"),
-    [currencyDraft, setCurrencyDraft] = useState(""),
     [currency, setCurrency] = useState<string>(),
-    [currencyInvalid, setCurrencyInvalid] = useState(false),
     [index, setIndex] = useState(0),
     [cursors, setCursors] = useState<(string | undefined)[]>([undefined]),
     [sale, setSale] = useState(false),
@@ -72,8 +80,10 @@ export function MemberProfileContent({
     [collect, setCollect] = useState(false),
     [locked, setLocked] = useState(false),
     [commandInvalid, setInvalid] = useState(false),
-    [negativeDiscipline, setNegativeDiscipline] = useState(""),
-    [editNegative, setEditNegative] = useState(false),
+    [editNegative, setEditNegative] = useState<{
+      disciplines: { id: string; name: string }[];
+      initialDisciplineId?: string;
+    }>(),
     [freezeTarget, setFreezeTarget] = useState<{
       action: "freeze" | "unfreeze" | "cancelFreeze";
       saleId: string;
@@ -92,15 +102,15 @@ export function MemberProfileContent({
     [cancelTarget, setCancelTarget] = useState<{ id: string; sessionId: string; label: string }>(),
     [reservationIndex, setReservationIndex] = useState(0),
     [reservationCursors, setReservationCursors] = useState<(string | undefined)[]>([undefined]);
-  const reservationRetry = useRef<HTMLButtonElement>(null);
+  const reservationRegion = useRef<HTMLDivElement>(null);
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId),
     center = workspace.data?.centers.find((x) => x.id === scope.centerId && x.accessible);
   const personKey = ["profile-person", scope.accountId, scope.orgId, scope.centerId, personId],
-    rightsKey = profileRightsKey(scope, personId);
+    rightsKey = profileRightsKey(scope, personId),
+    paymentHistoryKey = financeKeys.profileHistory(scope, personId);
   const person = useQuery({
     queryKey: personKey,
-    queryFn: (readContext) =>
-      readPerson(scope, personId, { membershipDate: true, memberSummary: true }, readContext),
+    queryFn: (readContext) => readPerson(scope, personId, profilePersonOptions, readContext),
     enabled: Boolean(center),
     retry: false,
   });
@@ -122,6 +132,24 @@ export function MemberProfileContent({
     enabled: Boolean(center && person.data),
     retry: false,
   });
+  const negativeDisciplines = disciplines.isSuccess
+    ? disciplines.data.filter(
+        (row) => row.state === "active" && row.presentation?.center?.state !== "inactive",
+      )
+    : [];
+  const soleDiscipline = negativeDisciplines.length === 1 ? negativeDisciplines[0] : undefined;
+  const automaticDiscipline =
+    soleDiscipline?.state === "active" &&
+    !person.isError &&
+    person.data?.discipline_relationships.some(
+      (row) =>
+        row.center_id === scope.centerId &&
+        row.discipline_id === soleDiscipline.id &&
+        row.kind === "student" &&
+        row.state === "active",
+    )
+      ? soleDiscipline
+      : undefined;
   const reservations = useQuery({
     queryKey: [
       "profile-reservations",
@@ -138,25 +166,15 @@ export function MemberProfileContent({
         personId,
         reservationCursors[reservationIndex],
         filter,
-        undefined,
+        profileReservationOptions,
         readContext,
       ),
     enabled: Boolean(center && person.data && tab === "reservations"),
     retry: false,
   });
-  const negativeKey = [
-    "profile-negative-limit",
-    scope.accountId,
-    scope.orgId,
-    scope.centerId,
-    personId,
-    negativeDiscipline,
-  ];
   const negativeLimit = useQuery({
-    queryKey: negativeKey,
-    queryFn: (readContext) => readNegativeLimit(scope, personId, negativeDiscipline, readContext),
-    enabled: Boolean(center && person.data && negativeDiscipline),
-    retry: false,
+    ...negativeLimitQuery(scope, personId, automaticDiscipline?.id, true),
+    enabled: Boolean(center && automaticDiscipline),
   });
   const financeKey = (code: string, cursor?: string) => [
     "finance",
@@ -168,15 +186,32 @@ export function MemberProfileContent({
     cursor,
   ];
   const finance = useQuery({
-    queryKey: financeKey(currency ?? "", cursors[index]),
+    queryKey: financeKey(currency ?? ""),
     queryFn: ({ signal, client }) =>
-      readFinancePage(scope, { personId, currency: currency! }, cursors[index], signal, {
+      readFinancePage(scope, { personId, currency: currency! }, undefined, signal, {
         client,
         signal,
       }),
     enabled: Boolean(center && person.data && currency),
     retry: false,
   });
+  const paymentOptions = (cursor?: string) =>
+    queryOptions({
+      queryKey: [...paymentHistoryKey, cursor],
+      queryFn: (context) => readProfilePaymentPage(scope, personId, cursor, context),
+      retry: false,
+    });
+  const paymentHistory = useQuery({
+    ...paymentOptions(cursors[index]),
+    enabled: Boolean(center && person.data && !person.isError),
+  });
+  const refreshPaymentHistory = async () => {
+    await queries.cancelQueries({ queryKey: paymentHistoryKey });
+    await queries.invalidateQueries({ queryKey: paymentHistoryKey, refetchType: "none" });
+    await queries.fetchQuery(paymentOptions());
+    setCursors([undefined]);
+    setIndex(0);
+  };
   const accessLost = useCallback(
     (error: unknown) => {
       if (
@@ -204,6 +239,7 @@ export function MemberProfileContent({
       catalog.error,
       disciplines.error,
       finance.error,
+      paymentHistory.error,
       reservations.error,
       negativeLimit.error,
     ].some(authLost);
@@ -222,7 +258,20 @@ export function MemberProfileContent({
       center && !workspace.isError && person.data && !person.isError && !invalid,
     ),
     p = person.isError ? undefined : person.data,
-    f = finance.isError ? undefined : finance.data;
+    f = finance.isError ? undefined : finance.data,
+    paymentPage = paymentHistory.isError ? undefined : paymentHistory.data,
+    currencies = paymentPage?.status === "available" ? paymentPage.currencies : [],
+    collectionCurrency = currency ?? (currencies.length === 1 ? currencies[0] : undefined);
+  const studentRows =
+    p?.relationships.filter((row) => row.center_id === scope.centerId && row.kind === "student") ??
+    [];
+  const activeStudent = studentRows.some((row) => row.state === "active");
+  const inactiveStudent = studentRows.length > 0 && !activeStudent;
+  const canEditLocalPerson = Boolean(
+    writablePersonField(p?.field_policy?.display_name) ||
+    p?.contacts?.some((row) => writablePersonField(row.field_policy)),
+  );
+  const canManageDiscipline = activeStudent && negativeDisciplines.length > 0;
   const personEditor = editPerson && (!invalid || preservePending) && (
     <PersonEditor
       key={personId + ":edit"}
@@ -256,7 +305,8 @@ export function MemberProfileContent({
         rights.isError ||
         catalog.isError ||
         disciplines.isError ||
-        finance.isError) && (
+        finance.isError ||
+        (tab === "payments" && paymentHistory.isError)) && (
         <Alert variant="destructive">
           <AlertDescription>
             {t(($) => $.memberProfile.profileReadError)}
@@ -273,6 +323,7 @@ export function MemberProfileContent({
                     catalog.refetch(),
                     disciplines.refetch(),
                     ...(currency ? [finance.refetch()] : []),
+                    ...(tab === "payments" ? [paymentHistory.refetch()] : []),
                   ]);
                 }}
               >
@@ -282,66 +333,24 @@ export function MemberProfileContent({
           </AlertDescription>
         </Alert>
       )}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t(($) => $.memberProfile.financeScope)}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form
-            method="post"
-            aria-label={t(($) => $.memberProfile.financeScope)}
-            className="flex flex-wrap items-end gap-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (locked) return;
-              if (!/^[A-Z]{3}$/.test(currencyDraft)) {
-                setCurrencyInvalid(true);
-                return;
-              }
-              setCurrency(currencyDraft);
-              setCursors([undefined]);
-              setIndex(0);
-              setCurrencyInvalid(false);
-            }}
-          >
-            <Field className="max-w-56">
-              <FieldLabel htmlFor="member-finance-currency">
-                {t(($) => $.finance.currency)}
-              </FieldLabel>
-              <Input
-                id="member-finance-currency"
-                name="currency"
-                value={currencyDraft}
-                autoComplete="off"
-                disabled={locked}
-                aria-invalid={currencyInvalid}
-                aria-describedby={currencyInvalid ? "member-currency-error" : undefined}
-                onChange={(event) => setCurrencyDraft(event.target.value)}
-              />
-              <FieldError id="member-currency-error">
-                {currencyInvalid ? t(($) => $.memberProfile.currencyInvalid) : undefined}
-              </FieldError>
-            </Field>
-            <Button type="submit" isDisabled={!sourceAvailable || locked}>
-              {t(($) => $.finance.read)}
-            </Button>
-          </form>
-          <p className="mt-2 text-xs text-muted-foreground">
-            {t(($) => $.memberProfile.currencyHint)}
-          </p>
-        </CardContent>
-      </Card>
     </>
+  );
+  const contactsAccountManaged = Boolean(
+    p?.contacts?.length &&
+    p.contacts.every(
+      ({ field_policy }) =>
+        field_policy?.source === "native_auth" && !field_policy.person_update_writable,
+    ),
   );
   const contactRows =
     p?.contacts?.map((row, i) => ({
       id: String(i),
       label: t(($) => $.memberProfile.contactKinds[row.kind]),
       value: row.value,
-      verification: t(($) =>
-        row.verified_at ? $.memberProfile.verified : $.memberProfile.unverified,
-      ),
-      source: t(($) => $.studio.personFieldSource[row.field_policy?.source ?? "unknown"]),
+      verified: Boolean(row.verified_at),
+      source: contactsAccountManaged
+        ? null
+        : t(($) => $.studio.personFieldSource[row.field_policy?.source ?? "unknown"]),
     })) ?? null;
   const presentedRights =
     !rights.isError && rights.data
@@ -459,7 +468,32 @@ export function MemberProfileContent({
   const closedSales = new Set(
     rights.data?.filter((x) => x.state === "closed").map((x) => x.sale_id) ?? [],
   );
-  const selectedNegativeDiscipline = disciplines.data?.find((x) => x.id === negativeDiscipline);
+  const creditRights = presentedRights?.filter((row) => row.kind === "credit") ?? [];
+  const valuations = negativeLimit.isSuccess ? (negativeLimit.data.unit_values ?? []) : [];
+  const prices = valuations.map((value) =>
+    formatMinorAmount(value.amount_minor, value.currency, { trimZeroFraction: true }),
+  );
+  const sameUnitValue =
+    valuations.length === 2 &&
+    valuations[0]?.amount_minor === valuations[1]?.amount_minor &&
+    valuations[0]?.currency === valuations[1]?.currency;
+  const negativeUnitValue = sameUnitValue
+    ? (prices[0] ?? null)
+    : valuations
+        .map(({ format }, i) => `${t(($) => $.schedule.formats[format])} ${prices[i]}`)
+        .join(" · ") || null;
+  const openRights = presentedRights?.filter((row) => !closedSales.has(row.id)) ?? null;
+  const expiredSale = rights.isSuccess ? expiredProfileEntitlement(p, rights.data) : undefined;
+  const expiredRight = presentedRights?.find((row) => row.id === expiredSale?.sale_id);
+  const currentCreditRights = creditRights.filter((row) => !closedSales.has(row.id));
+  const ledgerRights = currentCreditRights.length
+    ? currentCreditRights
+    : expiredRight?.kind === "credit"
+      ? [expiredRight]
+      : creditRights;
+  const showNegativeLimit =
+    creditRights.some((row) => !closedSales.has(row.id) || row.id === expiredRight?.id) ||
+    (presentedRights?.length === 0 && !inactiveStudent && negativeDisciplines.length > 0);
   const reservationRows =
     center && reservations.data && !reservations.isError
       ? memberReservationRows(
@@ -488,38 +522,34 @@ export function MemberProfileContent({
     <>
       <MemberProfileView
         studentTools={
-          <>
-            <Button
-              variant="outline"
-              isDisabled={locked || !sourceAvailable || !p}
-              onPress={() => setEditPerson(true)}
-            >
-              {t(($) => $.personEdit.title)}
-            </Button>
-            <Button
-              variant="outline"
-              isDisabled={
-                locked ||
-                !sourceAvailable ||
-                !p ||
-                disciplines.isError ||
-                disciplines.isFetching ||
-                !disciplines.data?.length ||
-                (!p.relationships.some(
-                  (row) =>
-                    row.center_id === scope.centerId &&
-                    row.kind === "student" &&
-                    row.state === "active",
-                ) &&
-                  !p.discipline_relationships.some(
-                    (row) => row.center_id === scope.centerId && row.kind === "student",
-                  ))
-              }
-              onPress={() => setStudentDiscipline(true)}
-            >
-              {t(($) => $.studentDiscipline.title)}
-            </Button>
-          </>
+          (canEditLocalPerson || canManageDiscipline) && (
+            <>
+              {canEditLocalPerson && (
+                <Button
+                  variant="outline"
+                  isDisabled={locked || !sourceAvailable || !p}
+                  onPress={() => setEditPerson(true)}
+                >
+                  {t(($) => $.personEdit.title)}
+                </Button>
+              )}
+              {canManageDiscipline && (
+                <Button
+                  variant="outline"
+                  isDisabled={
+                    locked ||
+                    !sourceAvailable ||
+                    !p ||
+                    disciplines.isError ||
+                    disciplines.isFetching
+                  }
+                  onPress={() => setStudentDiscipline(true)}
+                >
+                  {t(($) => $.studentDiscipline.title)}
+                </Button>
+              )}
+            </>
+          )
         }
         name={p?.display_name ?? t(($) => $.memberProfile.title)}
         initials={
@@ -532,14 +562,9 @@ export function MemberProfileContent({
         stateLabel={
           p
             ? t(($) =>
-                p.relationships.some(
-                  (x) =>
-                    x.center_id === scope.centerId && x.kind === "student" && x.state === "active",
-                )
+                activeStudent
                   ? $.people.states.active
-                  : p.relationships.some(
-                        (x) => x.center_id === scope.centerId && x.kind === "student",
-                      )
+                  : inactiveStudent
                     ? $.people.states.inactive
                     : $.memberProfile.studentUnknown,
               )
@@ -554,7 +579,7 @@ export function MemberProfileContent({
             : null
         }
         actions={[
-          ...(["renew", "change"] as const).map((action) => ({
+          ...(!inactiveStudent ? (["renew", "change"] as const) : []).map((action) => ({
             kind: action,
             disabled:
               !sourceAvailable ||
@@ -568,49 +593,45 @@ export function MemberProfileContent({
           ...(p
             ? [
                 {
-                  kind: p.relationships.some(
-                    (row) =>
-                      row.center_id === scope.centerId &&
-                      row.kind === "student" &&
-                      row.state === "active",
-                  )
-                    ? ("deactivate" as const)
-                    : ("activate" as const),
+                  kind: activeStudent ? ("deactivate" as const) : ("activate" as const),
                   disabled: !sourceAvailable || locked,
-                  onPress: () =>
-                    setStudentAction(
-                      p.relationships.some(
-                        (row) =>
-                          row.center_id === scope.centerId &&
-                          row.kind === "student" &&
-                          row.state === "active",
-                      )
-                        ? "deactivate"
-                        : "activate",
-                    ),
+                  onPress: () => setStudentAction(activeStudent ? "deactivate" : "activate"),
                 },
               ]
             : []),
-          {
-            kind: "allocate",
-            disabled:
-              !sourceAvailable ||
-              rights.isError ||
-              !rights.data ||
-              catalog.isError ||
-              !catalog.data ||
-              locked,
-            onPress: () => setSale(true),
-          },
-          {
-            kind: "collect",
-            disabled: !sourceAvailable || !currency || locked,
-            onPress: () => setCollect(true),
-          },
+          ...(!inactiveStudent
+            ? [
+                {
+                  kind: "allocate" as const,
+                  disabled:
+                    !sourceAvailable ||
+                    rights.isError ||
+                    !rights.data ||
+                    catalog.isError ||
+                    !catalog.data ||
+                    locked,
+                  onPress: () => setSale(true),
+                },
+                {
+                  kind: "collect" as const,
+                  disabled: !sourceAvailable || locked,
+                  onPress: () => {
+                    setCurrency(collectionCurrency);
+                    setCollect(true);
+                  },
+                },
+              ]
+            : []),
         ]}
         metrics={
           p
-            ? profileMetrics(p, t, center?.timezone, f)
+            ? profileMetrics(p, t, {
+                timezone: center?.timezone,
+                finance: f,
+                currentRights: rights.isSuccess ? rights.data : undefined,
+                catalog: catalog.isSuccess ? catalog.data : undefined,
+                currency: collectionCurrency,
+              })
             : {
                 available: { value: null, detail: null },
                 upcoming: { value: null, detail: null },
@@ -620,24 +641,43 @@ export function MemberProfileContent({
         }
         tab={tab}
         onTab={setTab}
-        entitlements={presentedRights?.filter((x) => !closedSales.has(x.id)) ?? null}
+        entitlements={
+          expiredRight
+            ? [
+                {
+                  ...expiredRight,
+                  state:
+                    expiredRight.kind === "timed"
+                      ? t(($) => $.people.rowSummary.timedExpired)
+                      : expiredRight.state,
+                },
+              ]
+            : openRights
+        }
         past={
           presentedRights
-            ?.filter((x) => closedSales.has(x.id))
-            .map((x) => ({ id: x.id, title: x.name, date: x.period, detail: x.state })) ?? null
+            ?.filter((x) => closedSales.has(x.id) && x.id !== expiredRight?.id)
+            .map((x) => ({
+              id: x.id,
+              title: x.name,
+              date: profileHistoryPeriod(x.validity.start, x.validity.end),
+              detail: x.counts
+                ? t(($) => $.memberProfile.creditsUsed, { count: x.counts.consumed })
+                : x.state,
+            })) ?? null
         }
         ledger={null}
+        showLedger={creditRights.length > 0 || presentedRights?.length === 0}
         ledgerPanel={
           center && (
             <ProfileLedger
               scope={scope}
               personId={personId}
-              sales={
-                presentedRights?.map((row) => ({
-                  id: row.id,
-                  label: `${row.name} · ${row.period}`,
-                })) ?? []
-              }
+              sales={ledgerRights.map((row) => ({
+                id: row.id,
+                label: `${row.name} · ${row.period}`,
+                productName: row.productName,
+              }))}
               available={!invalid && !rights.isError && Boolean(rights.data)}
               revision={rights.dataUpdatedAt}
               timezone={center.timezone}
@@ -646,85 +686,76 @@ export function MemberProfileContent({
           )
         }
 
-        negative={{
-          limit:
-            negativeLimit.isError || negativeLimit.data?.effective_limit == null
-              ? t(($) => $.memberProfile.unknown)
-              : String(negativeLimit.data.effective_limit),
-          used:
-            negativeLimit.data && !negativeLimit.isError
-              ? t(($) => $.memberProfile.negativeDeficit, {
-                  reserved: negativeLimit.data.reserved_deficit,
-                  consumed: negativeLimit.data.consumed_deficit,
-                })
-              : t(($) => $.memberProfile.unknown),
-          unitValue: null,
-          action: {
-            kind: "negative",
-            disabled:
-              !sourceAvailable ||
-              locked ||
-              !negativeLimit.data ||
-              negativeLimit.isError ||
-              negativeLimit.isFetching ||
-              negativeLimit.data.personal_override_enabled !== true,
-            onPress: () => setEditNegative(true),
-          },
-          selector: (
-            <>
-              <Field>
-                <FieldLabel htmlFor="profile-negative-discipline">
-                  {t(($) => $.memberProfile.fields.disciplineId)}
-                </FieldLabel>
-                <NativeSelect
-                  id="profile-negative-discipline"
-                  name="negativeDiscipline"
-                  value={negativeDiscipline}
-                  disabled={locked || disciplines.isError || !disciplines.data?.length}
-                  onChange={(event) => setNegativeDiscipline(event.target.value)}
-                >
-                  <NativeSelectOption value="">
-                    {t(($) => $.memberProfile.choose)}
-                  </NativeSelectOption>
-                  {(!disciplines.isError ? (disciplines.data ?? []) : []).map((row) => (
-                    <NativeSelectOption key={row.id} value={row.id}>
-                      {row.name}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </Field>
-              {negativeLimit.data?.personal_override_enabled !== true &&
-                negativeLimit.isSuccess && (
-                  <p className="text-sm text-muted-foreground">
-                    {t(($) =>
-                      negativeLimit.data?.personal_override_enabled === false
-                        ? $.memberProfile.personalLimitDisabled
-                        : $.memberProfile.negativeReadError,
+        negative={
+          showNegativeLimit
+            ? {
+                limit:
+                  negativeLimit.isError || negativeLimit.data?.effective_limit == null
+                    ? t(($) => $.memberProfile.unknown)
+                    : String(negativeLimit.data.effective_limit),
+                used:
+                  negativeLimit.data && !negativeLimit.isError
+                    ? String(negativeLimit.data.consumed_deficit)
+                    : t(($) => $.memberProfile.unknown),
+                reserved:
+                  !negativeLimit.isError && negativeLimit.data?.reserved_deficit
+                    ? String(negativeLimit.data.reserved_deficit)
+                    : undefined,
+                unitValue: negativeUnitValue,
+                action: inactiveStudent
+                  ? undefined
+                  : {
+                      kind: "negative",
+                      disabled:
+                        !sourceAvailable ||
+                        locked ||
+                        !negativeDisciplines.length ||
+                        (!!automaticDiscipline &&
+                          (!negativeLimit.isSuccess ||
+                            negativeLimit.isFetching ||
+                            negativeLimit.data.personal_override_enabled !== true)),
+                      onPress: () =>
+                        setEditNegative({
+                          disciplines: negativeDisciplines,
+                          initialDisciplineId: automaticDiscipline?.id,
+                        }),
+                    },
+                notice: (
+                  <>
+                    {negativeLimit.data?.personal_override_enabled !== true &&
+                      negativeLimit.isSuccess && (
+                        <p className="text-sm text-muted-foreground">
+                          {t(($) =>
+                            negativeLimit.data?.personal_override_enabled === false
+                              ? $.memberProfile.personalLimitDisabled
+                              : $.memberProfile.negativeReadError,
+                          )}
+                        </p>
+                      )}
+                    {negativeLimit.isFetching && !negativeLimit.data && (
+                      <p role="status">{t(($) => $.memberProfile.negativeReading)}</p>
                     )}
-                  </p>
-                )}
-              {negativeLimit.isFetching && (
-                <p role="status">{t(($) => $.memberProfile.negativeReading)}</p>
-              )}
-              {negativeLimit.isError && (
-                <Alert variant="destructive">
-                  <AlertDescription>
-                    {t(($) => $.memberProfile.negativeReadError)}
-                    <Button
-                      variant="outline"
-                      isDisabled={locked || negativeLimit.isFetching}
-                      onPress={() => {
-                        void negativeLimit.refetch();
-                      }}
-                    >
-                      {t(($) => $.finance.retry)}
-                    </Button>
-                  </AlertDescription>
-                </Alert>
-              )}
-            </>
-          ),
-        }}
+                    {negativeLimit.isError && (
+                      <Alert variant="destructive">
+                        <AlertDescription>
+                          {t(($) => $.memberProfile.negativeReadError)}
+                          <Button
+                            variant="outline"
+                            isDisabled={locked || negativeLimit.isFetching}
+                            onPress={() => {
+                              void negativeLimit.refetch();
+                            }}
+                          >
+                            {t(($) => $.finance.retry)}
+                          </Button>
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                  </>
+                ),
+              }
+            : null
+        }
         reservations={reservationRows}
         reservationFilter={filter}
         onReservationFilter={(value) => {
@@ -743,138 +774,126 @@ export function MemberProfileContent({
           setFilter(value);
         }}
         reservationFiltersDisabled={locked}
+        reservationRegionRef={reservationRegion}
         reservationFooter={
-          <div className="mt-3 flex flex-col gap-3">
-            {(reservations.isError || reservations.data?.partial) && (
-              <Alert variant={reservations.isError ? "destructive" : "default"}>
-                <AlertDescription>
-                  {t(($) =>
-                    reservations.isError
-                      ? $.memberProfile.reservationReadError
-                      : $.memberProfile.reservationPartial,
-                  )}
-                </AlertDescription>
-              </Alert>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                isDisabled={locked || reservations.isFetching || reservationIndex === 0}
-                onPress={() => setReservationIndex((i) => i - 1)}
-              >
-                {t(($) => $.memberProfile.reservationPrevious)}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                isDisabled={
-                  locked ||
-                  reservations.isFetching ||
-                  reservations.isError ||
-                  !reservations.data?.nextCursor
-                }
-                onPress={() => {
-                  const cursor = reservations.data?.nextCursor;
-                  if (cursor) {
-                    setReservationCursors((old) => [...old.slice(0, reservationIndex + 1), cursor]);
-                    setReservationIndex((i) => i + 1);
-                  }
-                }}
-              >
-                {t(($) => $.memberProfile.reservationNext)}
-              </Button>
-              <Button
-                ref={reservationRetry}
-                size="sm"
-                variant="outline"
-                isDisabled={locked || reservations.isFetching}
-                onPress={() => {
-                  void reservations.refetch();
-                }}
-              >
-                {t(($) => $.memberProfile.reservationRetry)}
-              </Button>
-              {!reservations.isError && reservations.data && (
-                <span className="text-xs text-muted-foreground">
-                  {t(($) => $.memberProfile.reservationPageCount, {
-                    count: reservations.data.items.length,
-                  })}
-                </span>
+          (reservationIndex > 0 ||
+            reservations.data?.nextCursor ||
+            reservations.isError ||
+            reservations.data?.partial) && (
+            <div className="mt-3 flex flex-col gap-3">
+              {(reservations.isError || reservations.data?.partial) && (
+                <Alert variant={reservations.isError ? "destructive" : "default"}>
+                  <AlertDescription>
+                    {t(($) =>
+                      reservations.isError
+                        ? $.memberProfile.reservationReadError
+                        : $.memberProfile.reservationPartial,
+                    )}
+                  </AlertDescription>
+                </Alert>
               )}
+              <div className="flex flex-wrap items-center gap-2">
+                <ProfilePagination
+                  label={t(($) => $.memberProfile.reservationHistory)}
+                  busy={locked || reservations.isFetching}
+                  previous={
+                    reservationIndex > 0
+                      ? {
+                          label: t(($) => $.memberProfile.reservationPrevious),
+                          onPress: () => setReservationIndex((value) => value - 1),
+                        }
+                      : undefined
+                  }
+                  next={
+                    reservations.data?.nextCursor && !reservations.isError
+                      ? {
+                          label: t(($) => $.memberProfile.reservationNext),
+                          onPress: () => {
+                            const cursor = reservations.data?.nextCursor;
+                            if (!cursor) return;
+                            setReservationCursors((old) => [
+                              ...old.slice(0, reservationIndex + 1),
+                              cursor,
+                            ]);
+                            setReservationIndex((value) => value + 1);
+                          },
+                        }
+                      : undefined
+                  }
+                />
+                {(reservations.isError || reservations.data?.partial) && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    isDisabled={locked || reservations.isFetching}
+                    onPress={() => {
+                      void reservations.refetch();
+                    }}
+                  >
+                    {t(($) => $.memberProfile.reservationRetry)}
+                  </Button>
+                )}
+              </div>
             </div>
-          </div>
+          )
         }
         payments={
-          f
-            ? f.movements.items.map((row) => ({
-                id: row.id,
-                date: new Intl.DateTimeFormat("tr-TR", {
-                  dateStyle: "short",
-                  timeStyle: "short",
-                  timeZone: center?.timezone,
-                }).format(new Date(row.occurred_at)),
-                kind: t(($) => $.finance.movementKinds[row.kind]),
-                detail: row.payment
-                  ? t(($) =>
-                      row.payment!.method === "cash"
-                        ? $.finance.cash
-                        : row.payment!.method === "card_pos"
-                          ? $.finance.card
-                          : $.finance.bank,
-                    ) + (row.payment.reference ? ` · ${row.payment.reference}` : "")
-                  : t(($) => $.finance.unknown),
-                amount: formatMinorAmount(row.amount_minor, row.currency),
-              }))
-            : null
+          paymentPage?.status === "available" && center
+            ? profilePaymentRows(paymentPage.items, center.timezone, t)
+            : paymentPage === null && f && center
+              ? profilePaymentRows(f.movements.items, center.timezone, t)
+              : null
         }
         debt={
           p?.member_summary?.debt.status === "available"
             ? p.member_summary.debt.by_currency.length
               ? p.member_summary.debt.by_currency
-                  .map((x) => formatMinorAmount(x.remaining_minor, x.currency))
+                  .map((x) =>
+                    formatMinorAmount(x.remaining_minor, x.currency, { trimZeroFraction: true }),
+                  )
                   .join(" · ")
-              : t(($) => $.people.rowSummary.noDebt)
+              : collectionCurrency
+                ? formatMinorAmount("0", collectionCurrency, { trimZeroFraction: true })
+                : "0"
             : f
               ? scopedProfileDebt(f)
               : null
         }
         contacts={contactRows}
-        back={() => {
-          if (!locked)
-            void navigate({
-              to: "/o/$orgId/c/$centerId/people",
-              params: { orgId: scope.orgId, centerId: scope.centerId },
-            });
-        }}
+        contactsAccountManaged={contactsAccountManaged}
+        calendarLink={p?.member_summary?.calendar_link}
+        timezone={center?.timezone}
+        scope={scope}
+        navigationDisabled={locked}
         loading={person.isPending}
         notice={notices}
         paymentPagination={
-          currency && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                isDisabled={index === 0 || locked || finance.isFetching}
-                onPress={() => setIndex((x) => x - 1)}
-              >
-                {t(($) => $.finance.previous)}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                isDisabled={!f?.movements.next_cursor || locked || finance.isFetching}
-                onPress={() => {
-                  const next = f?.movements.next_cursor;
-                  if (next) {
-                    setCursors((old) => [...old.slice(0, index + 1), next]);
-                    setIndex((x) => x + 1);
-                  }
-                }}
-              >
-                {t(($) => $.finance.next)}
-              </Button>
-            </div>
+          paymentPage?.status === "available" && (
+            <ProfilePagination
+              label={t(($) => $.memberProfile.paymentHistory)}
+              busy={locked || paymentHistory.isFetching}
+              previous={
+                index > 0
+                  ? {
+                      label: t(($) => $.finance.previous),
+                      onPress: () => setIndex((value) => value - 1),
+                    }
+                  : undefined
+              }
+              next={
+                paymentPage.next_cursor
+                  ? {
+                      label: t(($) => $.finance.next),
+                      onPress: () => {
+                        const cursor = paymentPage.next_cursor;
+                        if (!cursor) return;
+                        setCursors((old) => [...old.slice(0, index + 1), cursor]);
+                        setIndex((value) => value + 1);
+                      },
+                    }
+                  : undefined
+              }
+            />
           )
         }
       />
@@ -934,36 +953,46 @@ export function MemberProfileContent({
           }}
         />
       )}
-      {editNegative &&
-        center &&
-        negativeLimit.data &&
-        selectedNegativeDiscipline &&
-        (sourceAvailable || preservePending) && (
-          <NegativeLimitEditor
-            scope={scope}
-            personId={personId}
-            personLabel={p?.display_name ?? ""}
-            discipline={selectedNegativeDiscipline}
-            initialLimit={negativeLimit.data.override ?? negativeLimit.data.effective_limit}
-            timezone={center.timezone}
-            sourceAvailable={sourceAvailable}
-            onClose={() => setEditNegative(false)}
-            onLockChange={changeLock}
-            onAccessLost={accessLost}
-            onRefresh={async (result, assertCurrent) => {
-              assertCurrent();
-              await Promise.all([
-                cacheVerifiedReadback(queries, negativeKey, result.limit),
-                cacheVerifiedReadback(queries, rightsKey, result.rights),
-              ]);
-              await invalidateMemberReservationViews(queries, scope, personId, {
-                verifiedProfileRights: true,
-              });
-              assertCurrent();
-              await person.refetch({ throwOnError: true });
-            }}
-          />
-        )}
+      {editNegative && center && (sourceAvailable || preservePending) && (
+        <NegativeLimitEditor
+          scope={scope}
+          personId={personId}
+          personLabel={p?.display_name ?? ""}
+          disciplines={editNegative.disciplines}
+          initialDisciplineId={editNegative.initialDisciplineId}
+          timezone={center.timezone}
+          sourceAvailable={sourceAvailable}
+          onClose={() => setEditNegative(undefined)}
+          onLockChange={changeLock}
+          onAccessLost={accessLost}
+          onRefresh={async (result, assertCurrent) => {
+            assertCurrent();
+            await Promise.all([
+              cacheVerifiedReadback(
+                queries,
+                negativeLimitQuery(scope, personId, result.limit.discipline_id).queryKey,
+                result.limit,
+              ),
+              cacheVerifiedReadback(queries, rightsKey, result.rights),
+            ]);
+            await invalidateMemberReservationViews(queries, scope, personId, {
+              verifiedProfileRights: true,
+            });
+            assertCurrent();
+            await Promise.all([
+              queries.invalidateQueries(
+                {
+                  queryKey: negativeLimitQuery(scope, personId, result.limit.discipline_id, true)
+                    .queryKey,
+                  exact: true,
+                },
+                { throwOnError: true },
+              ),
+              person.refetch({ throwOnError: true }),
+            ]);
+          }}
+        />
+      )}
       {cancelTarget && (sourceAvailable || preservePending) && (
         <CancelReservation
           key={cancelTarget.id}
@@ -977,7 +1006,10 @@ export function MemberProfileContent({
           onAccessLost={accessLost}
           onClose={(saved) => {
             setCancelTarget(undefined);
-            if (saved) requestAnimationFrame(() => reservationRetry.current?.focus());
+            if (saved)
+              requestAnimationFrame(() =>
+                reservationRegion.current?.focus({ preventScroll: true }),
+              );
           }}
           onRefresh={async (result, assertCurrent) => {
             await queries.fetchQuery({
@@ -990,7 +1022,15 @@ export function MemberProfileContent({
                 filter,
                 undefined,
               ],
-              queryFn: () => readMemberReservations(scope, personId, undefined, filter),
+              queryFn: (readContext) =>
+                readMemberReservations(
+                  scope,
+                  personId,
+                  undefined,
+                  filter,
+                  profileReservationOptions,
+                  readContext,
+                ),
               staleTime: 0,
               retry: false,
             });
@@ -1039,14 +1079,10 @@ export function MemberProfileContent({
             ]);
             assertCurrent();
             setCurrency(result.finance.currency);
-            setCurrencyDraft(result.finance.currency);
-            setIndex(0);
-            setCursors([undefined]);
-            await person.refetch({ throwOnError: true });
+            await Promise.all([person.refetch({ throwOnError: true }), refreshPaymentHistory()]);
           }}
           onCollect={(code) => {
             setCurrency(code);
-            setCurrencyDraft(code);
             setSale(false);
             setCollect(true);
           }}
@@ -1128,9 +1164,6 @@ export function MemberProfileContent({
               );
               assertCurrent();
               setCurrency(result.finance.currency);
-              setCurrencyDraft(result.finance.currency);
-              setIndex(0);
-              setCursors([undefined]);
             }
             await Promise.all([
               invalidateMemberReservationViews(queries, scope, personId, {
@@ -1139,8 +1172,16 @@ export function MemberProfileContent({
               invalidateProductSalesViews(queries, scope),
             ]);
             assertCurrent();
-            await person.refetch({ throwOnError: true });
+            await Promise.all([person.refetch({ throwOnError: true }), refreshPaymentHistory()]);
           }}
+        />
+      )}
+      {collect && !currency && sourceAvailable && (
+        <MemberFinanceScope
+          personLabel={p?.display_name ?? t(($) => $.memberProfile.title)}
+          currencies={currencies}
+          onClose={() => setCollect(false)}
+          onSelect={setCurrency}
         />
       )}
       {collect && currency && center && (sourceAvailable || preservePending) && (
@@ -1149,6 +1190,12 @@ export function MemberProfileContent({
           scope={scope}
           selection={{ personId, currency }}
           personLabel={p?.display_name ?? t(($) => $.memberProfile.title)}
+          profileDescription={
+            p?.member_summary?.debt.status === "available" &&
+            !p.member_summary.debt.by_currency.length
+              ? t(($) => $.memberProfile.collectionNoDebt, { name: p.display_name })
+              : (p?.display_name ?? t(($) => $.memberProfile.title))
+          }
           timezone={center.timezone}
           canWrite={sourceAvailable}
           onClose={() => setCollect(false)}
@@ -1160,10 +1207,9 @@ export function MemberProfileContent({
             await Promise.all([
               cacheVerifiedReadback(queries, financeKey(currency!, undefined), firstPage),
               person.refetch({ throwOnError: true }),
+              refreshPaymentHistory(),
             ]);
             assertCurrent();
-            setCursors([undefined]);
-            setIndex(0);
           }}
         />
       )}

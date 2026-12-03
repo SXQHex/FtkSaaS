@@ -249,7 +249,12 @@ async function setup(
   const centerPath = `${origin}/o/${I.org}/c/${I.center}`;
   if (options.openProfileFirst) {
     await page.goto(`${centerPath}/people/${I.instructor}`);
-    await expect(page.getByRole("definition").filter({ hasText: "₺600,00" })).toBeVisible();
+    await expect(
+      page
+        .locator("[data-profile-metrics]")
+        .getByRole("definition")
+        .filter({ hasText: /^₺600$/ }),
+    ).toBeVisible();
     await clickWorkspaceLink(page, "Finans");
   } else {
     await page.goto(`${centerPath}/finance`);
@@ -511,7 +516,12 @@ test("a full collection correction restores the same debt in the cached profile 
   expect(state.corrections).toHaveLength(1);
   await page.goBack();
   await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/people/${I.instructor}`);
-  await expect(page.getByRole("definition").filter({ hasText: "₺1.000,00" })).toBeVisible();
+  await expect(
+    page
+      .locator("[data-profile-metrics]")
+      .getByRole("definition")
+      .filter({ hasText: /^₺1\.000$/ }),
+  ).toBeVisible();
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStartedAt);
 });
 

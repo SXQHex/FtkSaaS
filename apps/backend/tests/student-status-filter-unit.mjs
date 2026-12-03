@@ -47,6 +47,24 @@ test('Member list rights display is opt in and hides new values on restricted su
  assert.equal(validators.success_people_list_v1(response({status:'restricted',total_credits:'8'})),false);
 });
 
+test('Member profile projections require a selected center and define a closed calendar status',()=>{
+ const base={client_api_version:1,request_id:key(),org_id:key(),person_id:key()};
+ const profile={include_member_summary:true,include_profile_details:true};
+ assert(validators.request_person_get_v1({...base,center_id:key(),...profile}));
+ assert.equal(validators.request_person_get_v1({...base,...profile}),false);
+ assert.equal(validators.request_person_get_v1({...base,center_id:key(),include_profile_details:true}),false);
+ assert(validators.request_person_get_v1({...base,center_id:key(),profile_payment_page:{limit:20}}));
+ assert.equal(validators.request_person_get_v1({...base,profile_payment_page:{}}),false);
+ assert.equal(validators.request_person_get_v1({...base,center_id:key(),profile_payment_page:{limit:51}}),false);
+ const now=new Date().toISOString();
+ const summary={as_of:now,rights:{status:'restricted'},debt:{status:'restricted'},next_lesson:{status:'available',lesson:null,upcoming_count:'0'},attendance_90_days:{status:'available',attended:'0',no_show:'0'}};
+ const result=calendar_link=>({ok:true,trace_id:key(),data:{id:base.person_id,display_name:'Synthetic',relationships:[],discipline_relationships:[],version:1,member_summary:{...summary,calendar_link}}});
+ assert(validators.success_person_get_v1(result({status:'active',created_at:now})));
+ assert(validators.success_person_get_v1(result({status:'absent'})));
+ assert.equal(validators.success_person_get_v1(result({status:'restricted',created_at:now})),false);
+ assert.equal(validators.success_person_get_v1(result({status:'active',created_at:now,link_id:key()})),false);
+});
+
 test('Access discovery delivery/name metadata is closed and keeps hidden facts unknown',()=>{
  const now=new Date().toISOString(),id=key(),operation='account_access_revoke_v1';
  const detail={kind:'invitation',display_name:null,created_at:now,expires_at:now,can_resend:false,delivery:{visibility:'restricted'}};

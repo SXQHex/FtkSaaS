@@ -37,7 +37,7 @@ import {
   AlertDialogFooter,
 } from "@ftksaas/ui/components/alert-dialog";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
-import type { FinanceAction } from "./finance-view";
+import type { FinanceAction } from "@/features/finance/finance-view";
 
 export interface FinanceDraft {
   personId: string;
@@ -71,6 +71,7 @@ export function FinanceActionSheet({
   pending = false,
   readOnly = false,
   pinnedSelection = false,
+  profileCollection,
   onClose,
   onDraft,
   onReview,
@@ -92,6 +93,7 @@ export function FinanceActionSheet({
   pending?: boolean;
   readOnly?: boolean;
   pinnedSelection?: boolean;
+  profileCollection?: { description: string; amountSymbol: string };
   onClose: () => void;
   onDraft: (draft: FinanceDraft) => void;
   onReview?: () => void;
@@ -136,7 +138,8 @@ export function FinanceActionSheet({
       <SheetHeader className="relative pe-14">
         <SheetTitle>{t(($) => $.finance.titles[action])}</SheetTitle>
         <SheetDescription>
-          {collect ? t(($) => $.finance.collectDescription) : sourceLabel}
+          {profileCollection?.description ??
+            (collect ? t(($) => $.finance.collectDescription) : sourceLabel)}
         </SheetDescription>
         <Button
           className="absolute end-4 top-4"
@@ -168,7 +171,7 @@ export function FinanceActionSheet({
             }}
           >
             <FieldGroup>
-              {collect && (
+              {collect && !profileCollection && (
                 <Field data-invalid={invalid("personId")}>
                   <FieldLabel htmlFor="finance-person">{t(($) => $.finance.member)}</FieldLabel>
                   <NativeSelect
@@ -218,27 +221,37 @@ export function FinanceActionSheet({
                 <>
                   <Field data-invalid={invalid("amount")}>
                     <FieldLabel htmlFor="finance-amount">
-                      {correction
-                        ? t(($) => $.finance.correctionAmount)
-                        : t(($) => $.finance.amountMinor)}
+                      {profileCollection
+                        ? t(($) => $.memberProfile.collectionAmount, {
+                            currency: profileCollection.amountSymbol,
+                          })
+                        : correction
+                          ? t(($) => $.finance.correctionAmount)
+                          : t(($) => $.finance.amountMinor)}
                     </FieldLabel>
-                    <FieldDescription id="finance-money-hint">
-                      {correction
-                        ? t(($) => $.finance.correctionHint)
-                        : t(($) => $.finance.moneyHint)}
-                    </FieldDescription>
+                    {!profileCollection && (
+                      <FieldDescription id="finance-money-hint">
+                        {correction
+                          ? t(($) => $.finance.correctionHint)
+                          : t(($) => $.finance.moneyHint)}
+                      </FieldDescription>
+                    )}
                     <Input
                       id="finance-amount"
                       name="amount"
                       required
-                      inputMode="numeric"
+                      inputMode={profileCollection ? "decimal" : "numeric"}
                       value={draft.amount}
                       disabled={pending || readOnly}
                       aria-invalid={invalid("amount")}
                       aria-describedby={
-                        errors?.amount
-                          ? "finance-money-hint finance-amount-error"
-                          : "finance-money-hint"
+                        profileCollection
+                          ? errors?.amount
+                            ? "finance-amount-error"
+                            : undefined
+                          : errors?.amount
+                            ? "finance-money-hint finance-amount-error"
+                            : "finance-money-hint"
                       }
                       onChange={(event) => set("amount", event.target.value)}
                     />
@@ -246,22 +259,24 @@ export function FinanceActionSheet({
                   </Field>
                 </>
               )}
-              <Field data-invalid={invalid("currency")}>
-                <FieldLabel htmlFor="finance-currency">{t(($) => $.finance.currency)}</FieldLabel>
-                <Input
-                  id="finance-currency"
-                  name="currency"
-                  required
-                  value={draft.currency}
-                  readOnly={!collect || pinnedSelection}
-                  disabled={pending || readOnly}
-                  autoComplete="off"
-                  aria-invalid={invalid("currency")}
-                  aria-describedby={errors?.currency ? "finance-currency-error" : undefined}
-                  onChange={(event) => set("currency", event.target.value)}
-                />
-                <FieldError id="finance-currency-error">{errors?.currency}</FieldError>
-              </Field>
+              {!profileCollection && (
+                <Field data-invalid={invalid("currency")}>
+                  <FieldLabel htmlFor="finance-currency">{t(($) => $.finance.currency)}</FieldLabel>
+                  <Input
+                    id="finance-currency"
+                    name="currency"
+                    required
+                    value={draft.currency}
+                    readOnly={!collect || pinnedSelection}
+                    disabled={pending || readOnly}
+                    autoComplete="off"
+                    aria-invalid={invalid("currency")}
+                    aria-describedby={errors?.currency ? "finance-currency-error" : undefined}
+                    onChange={(event) => set("currency", event.target.value)}
+                  />
+                  <FieldError id="finance-currency-error">{errors?.currency}</FieldError>
+                </Field>
+              )}
               {(collect || correction) && (
                 <FieldSet>
                   <FieldLegend>{t(($) => $.finance.method)}</FieldLegend>
@@ -280,7 +295,11 @@ export function FinanceActionSheet({
                     }
                   >
                     <ToggleGroupItem id="cash">{t(($) => $.finance.cash)}</ToggleGroupItem>
-                    <ToggleGroupItem id="card_pos">{t(($) => $.finance.card)}</ToggleGroupItem>
+                    <ToggleGroupItem id="card_pos">
+                      {t(($) =>
+                        profileCollection ? $.memberProfile.collectionCard : $.finance.card,
+                      )}
+                    </ToggleGroupItem>
                     <ToggleGroupItem id="bank_transfer">{t(($) => $.finance.bank)}</ToggleGroupItem>
                   </ToggleGroup>
                   <FieldError id="finance-method-error">{errors?.method}</FieldError>
