@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "d2d1672381b9f2bdd9a68ce88fa8bc1f88031ca5d28a8532352d98b14820d76d",
-        "reason": "Profil borç kartı tahsilat düzeltmesinden önce ve sonra hedef tutar biçimini kesin eşitlikle denetliyor. Onaylanan iki geçici istisna kaydedildi."
+        "fingerprint": "a2ace3e282cb66a246f2c8fec24b4043defbd89afe2c098da518e199be9a9169",
+        "reason": "Migration envanteri 350 oldu. Ortak istemci protokolü, işlem alanları ve API sözleşmesi aynı."
       }
     },
     {
@@ -542,6 +542,7 @@
         "apps/backend/database/platform-console-completion.sql",
         "apps/backend/supabase/migrations/20261119060000_platform_console_completion.sql",
         "apps/backend/supabase/migrations/20261119150000_centers_list_rls.sql",
+        "apps/backend/supabase/migrations/20261203225502_centers_read_scope_initplan.sql",
         "packages/api-contracts/src/read-transport.ts",
         "apps/backend/supabase/migrations/20261119170000_shared_center_authorization.sql",
         "apps/backend/supabase/migrations/20261119170002_sql_list_pagination.sql",
@@ -590,8 +591,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "73e7ce2a240fcf47d4bed53e9c916ad09b91edd5ed281f3f0a6c57d6404b0adf",
-        "reason": "Ortak öğrenci kabul testindeki profil eklemeleri merkez yöneticisi ve personel okuma sınırlarını doğruluyor."
+        "fingerprint": "a8a656df8e61a5a82745fe79eb25d94cb112f5a005569eb545eb76e70bac3d63",
+        "reason": "Merkez kapsam ayarını sorgu başına bir kez okuyan eşdeğer RLS ifadesi incelendi. WF02 rol, organizasyon, merkez, oturum ve DTO davranışı aynı."
       }
     },
     {
