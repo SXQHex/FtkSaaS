@@ -12,28 +12,30 @@ import {
 } from "@ftksaas/ui/components/card";
 export function InstructorSessionView({
   title,
-  subtitle,
   badges,
   facts,
   timezone,
   attendance,
+  attendanceClosed,
   startEditor,
   overlays,
   notice,
+  retry,
   fallback,
   onBack,
   onStart,
   locked = false,
 }: {
   title: string;
-  subtitle: string;
   badges: string[];
   facts: { label: string; value: string }[];
   timezone: string;
   attendance: ReactNode;
+  attendanceClosed: boolean;
   startEditor?: ReactNode;
   overlays?: ReactNode;
   notice?: ReactNode;
+  retry?: ReactNode;
   fallback?: ReactNode;
   onBack: () => void;
   onStart?: () => void;
@@ -48,19 +50,21 @@ export function InstructorSessionView({
       </>
     );
   return (
-    <div className="@container flex min-w-0 flex-col gap-5 p-4 md:p-6">
-      <div>
-        <Button variant="link" className="px-0" isDisabled={locked} onPress={onBack}>
+    <div className="@container flex min-w-0 flex-col gap-4 p-4 md:px-8 md:pt-5 md:pb-6">
+      <header className="min-w-0 space-y-2">
+        <Button
+          variant="muted-link"
+          className="min-h-6 px-0 py-0 has-data-[icon=inline-start]:pl-0"
+          isDisabled={locked}
+          onPress={onBack}
+        >
           <ArrowLeftIcon data-icon="inline-start" />
           {t(($) => $.instructorSession.back)}
         </Button>
-      </div>
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="break-words text-2xl font-semibold tracking-tight">{title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+        <h1 className="text-2xl leading-[1.25] font-semibold wrap-anywhere tracking-tight">
+          {title}
+        </h1>
+        <div className="flex flex-wrap gap-1.5">
           {badges.map((text) => (
             <Badge key={text} variant="outline">
               {text}
@@ -69,35 +73,49 @@ export function InstructorSessionView({
         </div>
       </header>
       {notice}
-      <Card className="min-w-0">
-        <CardContent className="grid min-w-0 grid-cols-1 gap-4 pt-5 @sm:grid-cols-2 @3xl:grid-cols-4">
-          {facts.map((row) => (
-            <div key={row.label} className="min-w-0">
-              <p className="text-xs text-muted-foreground">{row.label}</p>
-              <p className="mt-1 break-words font-medium">{row.value}</p>
-            </div>
-          ))}
+      <Card className="min-w-0 py-0">
+        <CardContent className="px-0">
+          <dl className="grid min-w-0 grid-cols-2 @lg:grid-cols-4">
+            {facts.map((row) => (
+              <div
+                key={row.label}
+                className="min-w-0 border-border px-4 py-3 odd:border-e nth-[-n+2]:border-b @lg:border-e @lg:nth-[-n+2]:border-b-0 @lg:last:border-e-0"
+              >
+                <dt className="text-xs text-muted-foreground">{row.label}</dt>
+                <dd className="mt-1 font-medium wrap-anywhere tabular-nums">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
         </CardContent>
       </Card>
-      <p className="text-sm text-muted-foreground">{timezone}</p>
-      <Card className="min-w-0">
+      <Card className="min-w-0 gap-3">
         <CardHeader>
           <CardTitle>
             <h2>{t(($) => $.instructorSession.attendance)}</h2>
           </CardTitle>
-          <CardDescription>{t(($) => $.instructorSession.explicitSave)}</CardDescription>
+          <CardDescription>
+            {t(($) =>
+              startEditor
+                ? $.instructorSession.startHelp
+                : attendanceClosed
+                  ? $.instructorSession.closedHelp
+                  : $.instructorSession.explicitSave,
+            )}
+          </CardDescription>
         </CardHeader>
-        <CardContent className="min-w-0 space-y-4">
-          {startEditor}
-          {(onStart || startEditor) && (
-            <Button isDisabled={locked || !onStart} onPress={onStart}>
+        {(onStart || startEditor) && (
+          <CardContent className="min-w-0 space-y-3">
+            {startEditor}
+            <Button className="min-w-42" isDisabled={locked || !onStart} onPress={onStart}>
               <PlayIcon data-icon="inline-start" />
               {t(($) => $.instructorSession.start)}
             </Button>
-          )}
-          {attendance}
-        </CardContent>
+          </CardContent>
+        )}
+        {attendance}
       </Card>
+      <p className="text-sm text-muted-foreground">{timezone}</p>
+      <div>{retry}</div>
       {overlays}
     </div>
   );

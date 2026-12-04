@@ -572,6 +572,8 @@ export function SessionAttendance({
   correction,
   unavailable = false,
   markingStyle = "select",
+  audience = "management",
+  showFooter = true,
 }: {
   rows: SessionAttendanceRow[];
   startedAt?: string;
@@ -592,11 +594,13 @@ export function SessionAttendance({
   correction?: ReactNode;
   unavailable?: boolean;
   markingStyle?: "select" | "segmented";
+  audience?: "management" | "instructor";
+  showFooter?: boolean;
 }) {
   const { t } = useTranslation(),
     reasonId = useId(),
     incompleteId = useId();
-  const management = markingStyle === "segmented";
+  const management = audience === "management";
   return (
     <div className="flex min-w-0 flex-col">
       <CardContent className={cn("flex min-w-0 flex-col", management ? "pb-2" : "gap-3 py-3")}>
@@ -752,6 +756,7 @@ export function SessionAttendance({
           "flex-wrap justify-between gap-x-3 [.border-t]:pt-2.5",
           management ? "gap-y-2" : "gap-y-3",
         )}
+        hidden={!showFooter}
       >
         <p
           id={incomplete ? incompleteId : undefined}

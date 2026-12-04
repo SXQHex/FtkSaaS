@@ -67,7 +67,7 @@ test("instructor today and weekly navigation retain center scope and open only t
   await expect(actualTime).toHaveAttribute("aria-invalid", "false");
   await expect(actualTime).not.toHaveAttribute("aria-describedby", "actual-time-error");
   const beforeWeekReads = state.calendarReads.length;
-  await activate(page.getByRole("button", { name: "Bugünkü derslerime dön", exact: true }));
+  await activate(page.getByRole("button", { name: "Bugün", exact: true }));
   await expect(page).toHaveURL(`${origin}/instructor/today?org=${I.org}&center=${I.center}`);
   await expectSamePanel();
   await expect(page.getByText(/Atanmış salon/).first()).toBeVisible();
@@ -116,7 +116,7 @@ test("Starter instructor opens an assigned lesson from the daily panel after rol
     starterRoleGate: true,
     now: calendarDay,
   });
-  await activate(page.getByRole("button", { name: "Bugünkü derslerime dön", exact: true }));
+  await activate(page.getByRole("button", { name: "Bugün", exact: true }));
   await expect(page).toHaveURL(`${origin}/instructor/today?org=${I.org}&center=${I.center}`);
   await activate(page.getByRole("button", { name: /Sentetik seans/ }));
   await expect(page).toHaveURL(
@@ -152,24 +152,27 @@ test("a closed lesson allows only its center manager to correct the native atten
       .toString({ smallestUnit: "minute" }),
   ).toBe(time);
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
-  const draft = page.getByRole("combobox", { name: "Yoklama — Örnek öğrenci", exact: true });
+  const draft = page.getByRole("radiogroup", { name: "Yoklama — Örnek öğrenci", exact: true });
   const closeRevision = state.attendance.revision;
   const closeButton = page.getByRole("button", { name: "Yoklamayı kapat", exact: true });
   await expect(closeButton).toBeDisabled();
   await expect(closeButton).toHaveAccessibleDescription(
     "Kapatmadan önce tüm yoklama sonuçlarını kaydet.",
   );
-  await draft.selectOption("no_show");
+  const absent = draft.getByRole("radio", { name: "Gelmedi", exact: true });
+  await activate(absent);
+  await expect(absent).toBeChecked();
   await expect(closeButton).toBeDisabled();
+  expect(state.writes.map((row) => row.operation)).toEqual(["attendance_start_v1"]);
   await activate(page.getByRole("button", { name: "Kaydet — Örnek öğrenci", exact: true }));
   await expect(page.getByText(saved, { exact: true })).toBeVisible();
   expect(state.attendance.entries[0]!.result).toBe("no_show");
   expect(state.attendance.closure_state).toBe("open");
   expect(state.attendance.revision).toBe(closeRevision);
   await expect(closeButton).toBeEnabled();
-  await page
-    .getByRole("combobox", { name: "Yoklama — Örnek öğrenci", exact: true })
-    .selectOption("attended");
+  const present = draft.getByRole("radio", { name: "Geldi", exact: true });
+  await activate(present);
+  await expect(present).toBeChecked();
   await activate(page.getByRole("button", { name: "Kaydet — Örnek öğrenci", exact: true }));
   await expect(page.getByText(saved, { exact: true })).toBeVisible();
   expect(state.attendance.entries[0]!.result).toBe("attended");
@@ -192,7 +195,7 @@ test("a closed lesson allows only its center manager to correct the native atten
   const closedRevision = state.attendance.revision;
   const sessionVersion = state.session.version;
   await expect(page.getByRole("button", { name: "Yoklamayı düzenle", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Düzeltme talebi gönder" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Düzeltme iste", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Talebi kabul et" })).toHaveCount(0);
   expect(state.attendance.entries[0]!.result).toBe("attended");
   expect(
@@ -270,7 +273,7 @@ test("a closed lesson allows only its center manager to correct the native atten
     await expect(page.getByRole("combobox", { name: "Yoklama — Örnek öğrenci" })).toHaveValue(
       "no_show",
     );
-    await expect(page.getByRole("button", { name: "Düzeltme talebi gönder" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Düzeltme iste", exact: true })).toBeVisible();
   } finally {
     await manager.close();
   }
@@ -299,6 +302,123 @@ test("a closed lesson allows only its center manager to correct the native atten
     await member.close();
   }
 });
+async function openClosedAttendance(page: Page, options: Parameters<typeof mockSessionDetail>[1]) {
+  const state = await mockSessionDetail(page, {
+    ...options,
+    existing: true,
+    instructor: true,
+    openDetail: false,
+  });
+  state.session.attendance_state = "closed";
+  state.session.state = "occurred";
+  state.attendance.closure_state = "closed";
+  state.attendance.revision = 2;
+  state.attendance.actual_started_at = state.session.starts_at;
+  state.attendance.entries[0]!.result = "attended";
+  await page.goto(`${origin}/instructor/sessions/${S.session}?org=${I.org}&center=${I.center}`);
+  await expect(page.getByRole("heading", { name: "Sentetik seans", exact: true })).toBeVisible();
+  return state;
+}
+
+for (const correctionRequest of ["success", "unknown"] as const) {
+  test(`assigned instructor submits one closed attendance request with ${correctionRequest} outcome`, async ({
+    page,
+  }) => {
+    const state = await openClosedAttendance(page, { correctionRequest });
+    const trigger = page.getByRole("button", { name: "Düzeltme iste", exact: true });
+    const dialog = page.getByRole("dialog", { name: "Düzeltme iste", exact: true });
+    const reason = dialog.getByLabel("Gerekçe", { exact: true });
+    const send = dialog.getByRole("button", { name: "Yöneticiye gönder", exact: true });
+    const action = "Katılımın yeniden incelenmesini istiyorum.";
+    await activate(trigger, "Enter");
+    await activate(send);
+    await expect(reason).toBeFocused();
+    await expect(reason).toHaveAccessibleDescription("1–1000 karakterlik bir gerekçe yaz.");
+    expect(state.writes).toHaveLength(0);
+    await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+    await expect(dialog).toHaveCount(0);
+    if (!hasTouchInput(page)) await expect(trigger).toBeFocused();
+    await activate(trigger, "Enter");
+    await reason.fill(`  ${action}  `);
+    await activate(send);
+    if (correctionRequest === "unknown") {
+      await expect(dialog.getByText(/Sonuç bilinmiyor/)).toBeVisible();
+      await attemptOutsideDismissal(dialog);
+      await expect(dialog).toBeVisible();
+      await activate(dialog.getByRole("button", { name: "İşlem sonucunu oku", exact: true }));
+    }
+    await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+    await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
+    const requests = page.getByRole("region", { name: "Yoklama düzeltme talepleri" });
+    await expect(requests.getByText(/İnceleme bekliyor/)).toBeVisible();
+    await expect(requests.getByText(action, { exact: true })).toBeVisible();
+    await expect(trigger).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Talebi (kabul et|reddet)/ })).toHaveCount(0);
+    expect(state.writes).toEqual([
+      {
+        operation: "attendance_correction_request_v1",
+        request: expect.objectContaining({
+          session_id: S.session,
+          closure_revision: 2,
+          reason: action,
+        }),
+      },
+    ]);
+    expect(state.attendance.revision).toBe(2);
+    expect(state.session.version).toBe(3);
+    expect(state.attendance.entries[0]!.result).toBe("attended");
+    expect(state.reads).not.toContain("entitlements_get_v1");
+    const request = state.attendance.correction_requests![0]!;
+    request.state = "accepted";
+    request.version = 2;
+    request.reviewed_at = new Date().toISOString();
+    await page.reload();
+    await expect(requests.getByText(/Talep kabul edildi/)).toBeVisible();
+    await expect(trigger).toHaveCount(0);
+  });
+}
+
+test("assigned attendance assistant can read the closed roster without a request writer", async ({
+  page,
+}) => {
+  const state = await openClosedAttendance(page, { instructorDuty: "assistant" });
+  await expect(page.getByRole("combobox", { name: "Yoklama — Örnek öğrenci" })).toHaveValue(
+    "attended",
+  );
+  await expect(page.getByRole("button", { name: "Düzeltme iste", exact: true })).toHaveCount(0);
+  expect(state.writes).toHaveLength(0);
+});
+test("assigned assistant can start and mark an open roster while only the instructor can close it", async ({
+  page,
+}) => {
+  const now = Date.now();
+  const state = await mockSessionDetail(page, {
+    existing: true,
+    instructor: true,
+    instructorDuty: "assistant",
+    attendanceWindow: {
+      policy_id: S.preview,
+      opens_at: new Date(now - 40 * 60_000).toISOString(),
+      closes_at: new Date(now + 55 * 60_000).toISOString(),
+    },
+  });
+  const { dialog } = await begin(page);
+  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+  const draft = page.getByRole("radiogroup", { name: "Yoklama — Örnek öğrenci", exact: true });
+  await activate(draft.getByRole("radio", { name: "Geldi", exact: true }));
+  await activate(page.getByRole("button", { name: "Kaydet — Örnek öğrenci", exact: true }));
+  await expect(page.getByText(saved, { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Yoklamayı kapat", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Düzeltme iste", exact: true })).toHaveCount(0);
+  expect(state.writes.map((row) => row.operation)).toEqual([
+    "attendance_start_v1",
+    "attendance_mark_v1",
+  ]);
+  expect(state.attendance.closure_state).toBe("open");
+  expect(state.attendance.entries[0]!.result).toBe("attended");
+});
+
 test("native attendance window opens and closes without reloading the session", async ({
   page,
 }) => {

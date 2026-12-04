@@ -14,6 +14,7 @@ export const sessionIds = {
   sale: "019a7b00-0000-7000-8000-000000000086",
   reservation: "019a7b00-0000-7000-8000-000000000087",
   preview: "019a7b00-0000-7000-8000-000000000090",
+  correctionRequest: "019a7b00-0000-7000-8000-000000000091",
 };
 export async function mockSessionDetail(
   page: Page,
@@ -30,11 +31,13 @@ export async function mockSessionDetail(
     writeDenied?: boolean;
     allowEditor?: boolean;
     instructor?: boolean;
+    instructorDuty?: "instructor" | "assistant";
     starterRoleGate?: boolean;
     attendanceUnknown?: boolean;
     attendanceAckUnread?: boolean;
     paginatedParticipants?: boolean;
     attendanceWindow?: AttendanceView["attendance_window"];
+    correctionRequest?: "success" | "unknown";
     centerManager?: boolean;
     now?: Date;
     origins?: Parameters<typeof mockStudio>[1];
@@ -64,7 +67,7 @@ export async function mockSessionDetail(
     attendance_state: "open",
     starts_at: new Date(start).toISOString(),
     ends_at: new Date(start + 3600000).toISOString(),
-    assignments: [{ person_id: I.instructor, duty: "instructor" }],
+    assignments: [{ person_id: I.instructor, duty: options.instructorDuty ?? "instructor" }],
     version: 3,
     capacity: {
       total: options.full ? 1 : 12,
@@ -139,7 +142,12 @@ export async function mockSessionDetail(
               person_id: I.instructor,
               subscriber_number: null,
               centers: [
-                { center_id: I.center, instructor: true, student: false, assistant: false },
+                {
+                  center_id: I.center,
+                  instructor: options.instructorDuty !== "assistant",
+                  student: false,
+                  assistant: options.instructorDuty === "assistant",
+                },
               ],
             },
           },
@@ -455,8 +463,39 @@ export async function mockSessionDetail(
         return route.abort("failed");
       return send({ primary_id: id, changed: [], jobs: [] });
     }
-    if (operation === "attendance_correction_request_v1")
-      throw Error("Web1 must not write attendance correction requests");
+    if (operation === "attendance_correction_request_v1") {
+      if (
+        !options.correctionRequest ||
+        !options.instructor ||
+        options.instructorDuty === "assistant"
+      )
+        throw Error("Unexpected attendance correction request writer");
+      writes.push({ operation, request: req });
+      expect(req.org_id).toBe(I.org);
+      expect(req.center_id).toBe(I.center);
+      expect(req.session_id).toBe(S.session);
+      expect(req.closure_revision).toBe(attendance.revision);
+      expect(attendance.closure_state).toBe("closed");
+      expect(req).not.toHaveProperty("decision");
+      expect(req).not.toHaveProperty("expected_version");
+      expect(req).not.toHaveProperty("correction_request_id");
+      expect(attendance.correction_requests).toEqual([]);
+      attendance.correction_requests = [
+        {
+          id: S.correctionRequest,
+          instructor_id: I.instructor,
+          closure_revision: attendance.revision,
+          reason: req.reason,
+          state: "pending",
+          version: 1,
+          created_at: new Date().toISOString(),
+          reviewed_at: null,
+        },
+      ];
+      receipts.set(req.operation_key, { operation, type: "sessions", id: S.session });
+      if (options.correctionRequest === "unknown") return route.abort("failed");
+      return send({ primary_id: S.correctionRequest, changed: [], jobs: [] });
+    }
     if (operation === "attendance_correct_preview_v1") {
       expect(req.reason).toBe("Sentetik yoklama düzeltmesi");
       expect(req.corrections).toEqual([{ reservation_id: S.reservation, result: "no_show" }]);

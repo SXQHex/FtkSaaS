@@ -168,10 +168,12 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[Seans yoklaması](../design-reference/index.html#egt-seans)** · `/instructor/sessions/$sessionId`.
   - [ ] Geri bağlantısı, seans özeti, durum rozetleri, fiilî başlangıç/gerekçe, yoklama satırları ve durumuna bağlı eylemleri karşılaştır.
   - [ ] Yetkili eğitmen/asistan için zaman penceresini, başlatma, işaretleme, kapatma ve düzeltme isteğini doğrula. Kapalı yoklama ve sonuçlanan düzeltme isteğindeki izinli görünümü test et. [WF07](../../../docs/workflows.md#wf07)
+  - **Fark kaydı.** Başlatmada gün, fiilî saat ve gerçek gerekçe ayrı doğrulanır. İşaretler kullanıcı kaydedince yazılır. Atanmış asistan pencere içinde başlatır ve işaretler. Kapatma yetkisi atanmış eğitmendedir. Düzeltme isteği yalnız atanmış eğitmende ve kapanış revizyonu başına bir kez açıktır. Talep sonucu, yoklamaya uygulanmış bir düzeltmeden ayrı okunur. [Tarayıcı regresyonu](../e2e/auth-instructor-flows.spec.ts)
 
 - [ ] **[Hakedişim](../design-reference/index.html#egt-hakedis)** · `/instructor/earnings`.
   - [ ] Dönem seçimi, hakediş/ödenen/kalan göstergeleri, Seans satırları ve Ödemeler sekmeleri ile tarih, hesap, durum, tutar ve not alanlarını karşılaştır.
   - [ ] Kendi kayıtlarıyla sınırlı dönem okumasını, kapatılmış seans ve ödeme/düzeltme bilgisini, boş dönem ve toplamları doğrula. [WF14](../../../docs/workflows.md#wf14)
+  - **Fark kaydı.** Hakediş ve ödeme dönemleri ayrı okunur. Tutar ve kalan para birimine göre yayımlanmış toplamdan gelir. Ödeme okumasında hedefteki açıklama notu yayımlanmamış. Tarihsel seans başlığı, süre, katılan sayısı ve anlaşma sürümü yalnız dönen kayıttan gösterilir. [Tarayıcı regresyonu](../e2e/auth-instructor-earnings.spec.ts)
 
 #### Üye (6)
 
