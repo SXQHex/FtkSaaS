@@ -1,8 +1,10 @@
 import { useId, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { XIcon } from "lucide-react";
 import { Button } from "@ftksaas/ui/components/button";
 import {
   Sheet,
+  SheetClose,
   SheetHeader,
   SheetTitle,
   SheetDescription,
@@ -63,6 +65,8 @@ export function SessionBookingSheet({
   open,
   waitlist,
   title,
+  startsAt,
+  timezone,
   draft,
   people,
   sales,
@@ -79,6 +83,8 @@ export function SessionBookingSheet({
   open: boolean;
   waitlist: boolean;
   title: string;
+  startsAt: string;
+  timezone?: string;
   draft: SessionBookingDraft;
   people: { id: string; label: string }[];
   sales: { id: string; label: string }[];
@@ -92,8 +98,17 @@ export function SessionBookingSheet({
   recovery?: ReactNode;
   peoplePagination?: ReactNode;
 }) {
-  const { t } = useTranslation(),
+  const { t, i18n } = useTranslation(),
     id = useId();
+  const scheduled = timezone
+    ? new Intl.DateTimeFormat(i18n.language, {
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: timezone,
+      }).format(new Date(startsAt))
+    : undefined;
+  const sessionLabel = scheduled ? `${title}, ${scheduled}` : title;
   function set<K extends keyof SessionBookingDraft>(key: K, value: SessionBookingDraft[K]) {
     onDraft({ ...draft, [key]: value, reviewed: key === "reviewed" ? Boolean(value) : false });
   }
@@ -107,13 +122,27 @@ export function SessionBookingSheet({
       isDismissable={!locked}
       showCloseButton={false}
     >
-      <SheetHeader>
-        <SheetTitle>
-          {t(($) => (waitlist ? $.sessionDetail.addWaitlist : $.sessionDetail.addParticipant))}
-        </SheetTitle>
-        <SheetDescription>
-          {title} · {t(($) => $.sessionDetail.addDescription)}
-        </SheetDescription>
+      <SheetHeader className="flex-row items-start justify-between gap-3">
+        <div>
+          <SheetTitle className="leading-[1.4] tracking-[-0.01em]">
+            {t(($) => (waitlist ? $.sessionDetail.addWaitlist : $.sessionDetail.addParticipant))}
+          </SheetTitle>
+          <SheetDescription className="mt-0.5 leading-normal">
+            {sessionLabel}.{" "}
+            {t(($) =>
+              waitlist ? $.sessionDetail.addWaitlistDescription : $.sessionDetail.addDescription,
+            )}
+          </SheetDescription>
+        </div>
+        <SheetClose
+          variant="ghost"
+          size="icon-sm"
+          className="shrink-0"
+          aria-label={t(($) => $.sessionDetail.close)}
+          isDisabled={locked}
+        >
+          <XIcon />
+        </SheetClose>
       </SheetHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
         <form

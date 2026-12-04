@@ -301,11 +301,16 @@ export function SessionDetailContent({
         name: row.person?.display_name ?? unknown,
       })) ?? [])
     : [];
+  const roles = workspace.isError ? [] : workspaceRoles(workspace.data, scope.centerId);
   return (
     <SessionWaitlistController
       scope={scope}
       session={native}
+      title={title}
       visible={tab === "waitlist"}
+      canReadOfferPolicy={roles.some(
+        (role) => role === "owner" || role === "org_manager" || role === "center_manager",
+      )}
       recoveryOnly={recoveryOnly}
       refreshRevision={refreshRevision}
       timezone={center?.timezone}
@@ -320,10 +325,7 @@ export function SessionDetailContent({
       {(waitlistUi) => (
         <SessionAttendanceController
           scope={scope}
-          canCorrectAttendance={
-            !workspace.isError &&
-            workspaceRoles(workspace.data, scope.centerId).includes("center_manager")
-          }
+          canCorrectAttendance={roles.includes("center_manager")}
           session={native}
           recoveryOnly={recoveryOnly}
           attendance={currentAttendance}
@@ -637,6 +639,7 @@ export function SessionDetailContent({
                       scope={scope}
                       session={native}
                       title={title}
+                      timezone={center?.timezone}
                       recoveryOnly={recoveryOnly}
                       onClose={() => setBooking(false)}
                       onLockChange={setBookingLocked}

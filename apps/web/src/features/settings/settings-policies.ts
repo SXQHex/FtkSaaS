@@ -49,6 +49,7 @@ export async function readSettingsPolicies(
   scope: ClientScope,
   level: SettingsLevel,
   readContext?: AccountReadContext,
+  keys: readonly PolicyKey[] = settingsPolicyKeys,
 ) {
   const items = await (
     await scopedBackend(scope, undefined, readContext)
@@ -57,12 +58,12 @@ export async function readSettingsPolicies(
     request_id: uuidv7(),
     org_id: scope.orgId,
     ...(level === "center" ? { center_id: scope.centerId } : {}),
-    keys: [...settingsPolicyKeys],
+    keys: [...keys],
   });
   const seen = new Set<PolicyKey>();
   for (const item of items) {
     if (
-      !settingsPolicyKeys.some((key) => key === item.key) ||
+      !keys.includes(item.key) ||
       seen.has(item.key) ||
       (item.scope.kind === "organization" && item.scope.center_id != null) ||
       (item.scope.kind === "center" &&

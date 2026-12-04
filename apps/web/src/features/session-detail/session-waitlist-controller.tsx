@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { SessionView, WaitlistEntryView, SeatOfferView } from "@ftksaas/api-contracts";
 import { readPeoplePage } from "../people/people";
+import { readSettingsPolicies, settingsPoliciesKey } from "../settings/settings-policies";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { readSessionWaitlist } from "./session-detail-read";
+import { useSessionBookingForm } from "./session-booking-form";
 import {
   waitlistIntent,
   writeWaitlist,
@@ -24,22 +26,26 @@ import {
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import {
-  Sheet,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-  SheetFooter,
-} from "@ftksaas/ui/components/sheet";
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@ftksaas/ui/components/alert-dialog";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
+import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 
 export function SessionWaitlistController({
   scope,
   session,
+  title,
   refreshRevision,
   ownPersonId,
   timezone,
   disabled,
   visible,
+  canReadOfferPolicy,
   recoveryOnly = false,
   onLockChange,
   onAccessLost,
@@ -48,11 +54,13 @@ export function SessionWaitlistController({
 }: {
   scope: ClientScope;
   session: SessionView;
+  title: string;
   refreshRevision: number;
   ownPersonId?: string;
   timezone?: string;
   disabled: boolean;
   visible: boolean;
+  canReadOfferPolicy: boolean;
   recoveryOnly?: boolean;
   onLockChange: (locked: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
@@ -61,6 +69,8 @@ export function SessionWaitlistController({
 }) {
   const { t } = useTranslation();
   const queries = useQueryClient();
+  const approvalId = useId();
+  const safeAction = useRef<HTMLButtonElement>(null);
   const lastRefreshRevision = useRef(refreshRevision);
   const [entriesCursors, setEntriesCursors] = useState<(string | undefined)[]>([undefined]),
     [offersCursors, setOffersCursors] = useState<(string | undefined)[]>([undefined]),
@@ -79,16 +89,7 @@ export function SessionWaitlistController({
     entry?: WaitlistEntryView;
     offer?: SeatOfferView;
   }>();
-  const [draft, setDraft] = useState<SessionBookingDraft>({
-    query: "",
-    personId: "",
-    saleId: "",
-    mode: "flexible",
-    category: "",
-    override: false,
-    reason: "",
-    reviewed: false,
-  });
+  const { draft, setDraft, submit: submitJoin } = useSessionBookingForm("waitlist", submit);
   const prefix = [
     "session-detail",
     scope.accountId,
@@ -101,7 +102,7 @@ export function SessionWaitlistController({
     queryKey: [...prefix, "entries", entriesCursors[entriesPage]],
     queryFn: (readContext) =>
       readSessionWaitlist(scope, session.id, "entries", entriesCursors[entriesPage], readContext),
-    enabled: visible && !recoveryOnly,
+    enabled: !recoveryOnly && (entriesPage === 0 || visible),
     retry: false,
   });
   const offers = useQuery({
@@ -116,6 +117,20 @@ export function SessionWaitlistController({
     queryFn: (readContext) =>
       readSessionWaitlist(scope, session.id, "results", resultsCursors[resultsPage], readContext),
     enabled: visible && !recoveryOnly,
+    retry: false,
+  });
+  const offerPolicy = useQuery({
+    queryKey: [...settingsPoliciesKey(scope, "center"), "waitlist_offer_minutes"],
+    queryFn: async (context) => {
+      const { items } = await readSettingsPolicies(scope, "center", context, [
+        "waitlist_offer_minutes",
+      ]);
+      const policy = items[0];
+      return policy?.value.kind === "integer" && policy.offer_duration_usable
+        ? policy.value.value
+        : null;
+    },
+    enabled: visible && canReadOfferPolicy && !recoveryOnly && entries.isSuccess,
     retry: false,
   });
   const people = useQuery({
@@ -179,9 +194,15 @@ export function SessionWaitlistController({
     return () => onLockChange(false);
   }, [locked, onLockChange]);
   useEffect(() => {
-    for (const failure of [entries.error, offers.error, results.error, people.error])
+    for (const failure of [
+      entries.error,
+      offers.error,
+      results.error,
+      people.error,
+      offerPolicy.error,
+    ])
       if (failure) onAccessLost(failure);
-  }, [entries.error, offers.error, results.error, people.error, onAccessLost]);
+  }, [entries.error, offers.error, results.error, people.error, offerPolicy.error, onAccessLost]);
   function open(next: NonNullable<typeof target>) {
     if (locked || disabled) return;
     command.reset();
@@ -192,7 +213,7 @@ export function SessionWaitlistController({
     setPeoplePage(0);
     setTarget(next);
   }
-  async function submit() {
+  async function submit(draft: SessionBookingDraft) {
     if (!target || locked || disabled || !draft.reviewed || command.state === "saved") return;
     setBusy(true);
     setError(false);
@@ -321,22 +342,31 @@ export function SessionWaitlistController({
       })
     : undefined;
   function pagination(
-    result: typeof entries,
+    result: { isError: boolean; isFetching: boolean; data?: { next_cursor?: string | null } },
     page: number,
     setPage: typeof setEntriesPage,
     setCursors: typeof setEntriesCursors,
+    onChange?: () => void,
   ) {
     const cursor = result.isError ? undefined : result.data?.next_cursor;
     if (page === 0 && !cursor) return;
     return (
       <SessionCursorButtons
         disabled={disabled || locked || result.isFetching}
-        previous={page > 0 ? () => setPage((value) => value - 1) : undefined}
+        previous={
+          page > 0
+            ? () => {
+                onChange?.();
+                setPage(page - 1);
+              }
+            : undefined
+        }
         next={
           cursor
             ? () => {
+                onChange?.();
                 setCursors((old) => [...old.slice(0, page + 1), cursor]);
-                setPage((value) => value + 1);
+                setPage(page + 1);
               }
             : undefined
         }
@@ -362,11 +392,56 @@ export function SessionWaitlistController({
   const deadlines = new Map(
     activeOffers.map(({ offer }) => [offer.entry_id, hour?.format(new Date(offer.expires_at))]),
   );
+  const offerCount =
+    offersPage === 0 && !offers.isError && offers.data?.next_cursor === null
+      ? activeOffers.length
+      : undefined;
+  const { categories, category_held: categoryHeld } = session.capacity;
+  const fullCategories = (["male", "female"] as const).flatMap((category) => {
+    const total = categories?.[category];
+    const held = categoryHeld?.[category];
+    return total != null &&
+      held != null &&
+      held >= total &&
+      queue.some(({ entry }) => entry.booking_category === category)
+      ? [
+          t(($) => $.sessionDetail.fullWaitlistCategory, {
+            category: t(($) => $.sessionDetail[category]),
+            held,
+            total,
+          }),
+        ]
+      : [];
+  });
+  const activeOffer = offerCount === 1 ? activeOffers[0] : undefined;
+  const activeDeadline = activeOffer && deadlines.get(activeOffer.offer.entry_id);
+  const fifoNote = t(($) => $.sessionDetail.fifoNote);
+  let banner: string | undefined;
+  if (activeOffer && activeDeadline) {
+    banner = t(($) => $.sessionDetail.activeOfferNotice, {
+      name: activeOffer.name,
+      time: activeDeadline,
+    });
+  } else if (offerCount === 0 && session.state === "planned") {
+    banner = [t(($) => $.sessionDetail.noOpenOffer), ...fullCategories, fifoNote].join(" ");
+  } else if (entries.data && !entries.isError && session.state === "planned") {
+    banner = fifoNote;
+  }
+  const leaving = target?.action === "leave";
+  const leavingIndex = leaving ? queue.findIndex(({ id }) => id === target.entry?.id) : -1;
+  const following = count !== undefined && leavingIndex >= 0 ? count - leavingIndex - 1 : undefined;
   return children({
     count,
     panel: (
       <SessionWaitlist
         count={count}
+        offerCount={offerCount}
+        banner={banner}
+        offerNote={
+          canReadOfferPolicy && !offerPolicy.isError && offerPolicy.data
+            ? t(($) => $.sessionDetail.offerPolicyNote, { count: offerPolicy.data })
+            : t(($) => $.sessionDetail.offerNote)
+        }
         locked={disabled || locked || Boolean(target)}
         onAdd={session.state === "planned" ? () => open({ action: "join" }) : undefined}
         entriesAvailable={!entries.isError && Boolean(entries.data)}
@@ -449,9 +524,6 @@ export function SessionWaitlistController({
         offerPagination={pagination(results, resultsPage, setResultsPage, setResultsCursors)}
         notice={
           <>
-            {entries.data && !entries.isError && (
-              <p className="text-xs text-muted-foreground">{t(($) => $.sessionDetail.fifoNote)}</p>
-            )}
             {activeOffers
               .filter(({ offer }) => offer.person_id === ownPersonId)
               .map(({ id, name, entry, offer }) => (
@@ -505,7 +577,9 @@ export function SessionWaitlistController({
         <SessionBookingSheet
           open
           waitlist
-          title={t(($) => $.sessionDetail.waitlist)}
+          title={title}
+          startsAt={session.starts_at}
+          timezone={timezone}
           draft={draft}
           sales={[]}
           canOverride={false}
@@ -529,45 +603,16 @@ export function SessionWaitlistController({
             setDraft((value) => ({ ...value, reviewed: false, personId: "" }));
             if (query === draft.query.trim()) void people.refetch();
           }}
-          peoplePagination={
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                isDisabled={locked || people.isFetching || peoplePage === 0}
-                onPress={() => {
-                  setPeoplePage((value) => value - 1);
-                  setDraft((value) => ({ ...value, personId: "", reviewed: false }));
-                }}
-              >
-                {t(($) => $.sessionDetail.previous)}
-              </Button>
-              <Button
-                variant="outline"
-                isDisabled={
-                  locked || people.isFetching || people.isError || !people.data?.next_cursor
-                }
-                onPress={() => {
-                  const cursor = people.data?.next_cursor;
-                  if (cursor) {
-                    setPeopleCursors((old) => [...old.slice(0, peoplePage + 1), cursor]);
-                    setPeoplePage((value) => value + 1);
-                    setDraft((value) => ({ ...value, personId: "", reviewed: false }));
-                  }
-                }}
-              >
-                {t(($) => $.sessionDetail.next)}
-              </Button>
-            </div>
-          }
+          peoplePagination={pagination(people, peoplePage, setPeoplePage, setPeopleCursors, () =>
+            setDraft((value) => ({ ...value, personId: "", reviewed: false })),
+          )}
           onClose={() => {
             if (!locked) setTarget(undefined);
           }}
           onSubmit={
             command.state === "saved" || command.unavailable || people.isError
               ? undefined
-              : () => {
-                  void submit();
-                }
+              : submitJoin
           }
           notice={
             <>
@@ -582,42 +627,68 @@ export function SessionWaitlistController({
           recovery={recovery}
         />
       ) : target ? (
-        <Sheet
+        <AlertDialog
           isOpen
+          className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto rounded-xl border border-border bg-card p-0 data-[size=default]:max-w-[min(26rem,calc(100%-2rem))]!"
           isDismissable={!locked}
           isKeyboardDismissDisabled={locked}
-          showCloseButton={false}
+          onEnter={() => safeAction.current?.focus()}
           onOpenChange={(value) => {
             if (!value && !locked) setTarget(undefined);
           }}
         >
-          <SheetHeader>
-            <SheetTitle>{t(($) => $.sessionDetail.offerActions[target.action])}</SheetTitle>
-            <SheetDescription>
-              {target.name} · {t(($) => $.sessionDetail.waitlistReview)}
-            </SheetDescription>
-          </SheetHeader>
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
+          <AlertDialogHeader className="place-items-start px-5 pt-4 text-left">
+            <AlertDialogTitle className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
+              {t(($) => $.sessionDetail.offerActions[target.action])}
+            </AlertDialogTitle>
+          </AlertDialogHeader>
+          <div className="flex flex-col gap-3 px-5 pt-3.5 pb-4">
+            <AlertDialogDescription className="text-wrap">
+              {leaving ? (
+                <>
+                  {t(($) => $.sessionDetail.waitlistLeaveDescription, {
+                    name: target.name ?? t(($) => $.sessionDetail.unknown),
+                  })}{" "}
+                  {target.entry && deadlines.has(target.entry.id)
+                    ? t(($) => $.sessionDetail.waitlistLeaveOffer)
+                    : following !== undefined
+                      ? t(($) => $.sessionDetail.waitlistLeaveFollowing, { count: following })
+                      : null}
+                </>
+              ) : (
+                target.name
+              )}
+            </AlertDialogDescription>
             {notice}
-            <Checkbox
-              isSelected={draft.reviewed}
-              isDisabled={locked || command.state === "saved"}
-              onChange={(reviewed) => setDraft((value) => ({ ...value, reviewed }))}
-            >
-              {t(($) => $.sessionDetail.waitlistReview)}
-            </Checkbox>
+            <Field orientation="horizontal">
+              <Checkbox
+                id={approvalId}
+                isSelected={draft.reviewed}
+                isDisabled={locked || command.state === "saved"}
+                onChange={(reviewed) => setDraft((value) => ({ ...value, reviewed }))}
+              />
+              <FieldLabel htmlFor={approvalId}>
+                {t(($) => $.sessionDetail.waitlistReview)}
+              </FieldLabel>
+            </Field>
             {recovery}
           </div>
-          <SheetFooter>
-            <Button
-              variant="outline"
+          <AlertDialogFooter className="flex-row flex-wrap justify-end border-t bg-muted/50 px-5 py-2.5">
+            <AlertDialogCancel
+              ref={safeAction}
+              variant="outline-subtle"
               isDisabled={locked}
               onPress={() => setTarget(undefined)}
               autoFocus
             >
-              {t(($) => $.sessionDetail.close)}
-            </Button>
+              {t(($) =>
+                leaving && command.state !== "saved"
+                  ? $.sessionDetail.cancel
+                  : $.sessionDetail.close,
+              )}
+            </AlertDialogCancel>
             <Button
+              variant={leaving ? "destructive-outline-subtle" : "default"}
               isDisabled={
                 disabled ||
                 locked ||
@@ -626,13 +697,13 @@ export function SessionWaitlistController({
                 command.unavailable
               }
               onPress={() => {
-                void submit();
+                void submit(draft);
               }}
             >
-              {t(($) => $.sessionDetail.confirm)}
+              {t(($) => (leaving ? $.sessionDetail.waitlistLeaveConfirm : $.sessionDetail.confirm))}
             </Button>
-          </SheetFooter>
-        </Sheet>
+          </AlertDialogFooter>
+        </AlertDialog>
       ) : null,
   });
 }

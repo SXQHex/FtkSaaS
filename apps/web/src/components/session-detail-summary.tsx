@@ -30,8 +30,12 @@ export function SessionPersonAvatar({
     .map((word) => Array.from(word)[0])
     .join("");
   return (
-    <Avatar size={size} aria-hidden="true">
-      <AvatarFallback className={size === "sm" ? "text-[0.625rem]" : "text-xs"}>
+    <Avatar
+      size={size}
+      className="after:mix-blend-normal dark:after:mix-blend-normal"
+      aria-hidden="true"
+    >
+      <AvatarFallback className="text-xs group-data-[size=sm]/avatar:text-[0.625rem]">
         {initials.toLocaleUpperCase(i18n.language)}
       </AvatarFallback>
     </Avatar>
@@ -44,24 +48,20 @@ function SessionCapacity({ capacity }: { capacity: SessionCapacityView }) {
   const showSeats = total > 0 && total <= 24 && held + remaining === total;
 
   return (
-    <Card className="gap-3">
+    <Card className="gap-0">
       <CardHeader>
         <CardTitle>
-          <h2>{t(($) => $.sessionDetail.capacity)}</h2>
+          <h2 className="leading-[1.4] tracking-[-0.01em]">{t(($) => $.sessionDetail.capacity)}</h2>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-col gap-0.5">
-          <p className="flex items-baseline gap-1 tabular-nums">
-            <strong className="text-[2rem] leading-none font-semibold tracking-tight">
-              {held}
-            </strong>{" "}
-            <span className="text-lg text-muted-foreground">/ {total}</span>
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {t(($) => $.sessionDetail.remaining, { remaining })}
-          </p>
-        </div>
+      <CardContent className="pt-3.5">
+        <p className="text-[2rem] leading-[1.1] font-semibold tracking-[-0.02em] tabular-nums">
+          {held}
+          <span className="text-[1.1rem] font-normal text-muted-foreground"> / {total}</span>
+        </p>
+        <p className="mb-3 leading-normal text-muted-foreground">
+          {t(($) => $.sessionDetail.remaining, { remaining })}
+        </p>
         <Progress
           aria-label={t(($) => $.sessionDetail.capacity)}
           value={Math.min(held, total)}
@@ -76,14 +76,14 @@ function SessionCapacity({ capacity }: { capacity: SessionCapacityView }) {
                   variant={index < held ? "default" : "outline"}
                   className={cn(
                     "h-7 w-full rounded-[0.3125rem] p-0",
-                    index >= held && "border-primary",
+                    index >= held && "border-0 inset-ring-[1.5px] inset-ring-primary",
                   )}
                 />
               ))}
             </div>
           )}
         </Progress>
-        <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-muted-foreground tabular-nums">
+        <div className="mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-xs leading-normal text-muted-foreground tabular-nums">
           <span className="inline-flex items-center gap-1.5">
             <Badge aria-hidden="true" className="size-2.5 rounded-[3px] p-0" />
             {t(($) => $.sessionDetail.allocatedSeats, { held })}
@@ -92,15 +92,15 @@ function SessionCapacity({ capacity }: { capacity: SessionCapacityView }) {
             <Badge
               aria-hidden="true"
               variant="outline"
-              className="size-2.5 rounded-[3px] border-primary p-0"
+              className="size-2.5 rounded-[3px] border-0 p-0 inset-ring-[1.5px] inset-ring-primary"
             />
             {t(($) => $.sessionDetail.availableSeats, { remaining })}
           </span>
         </div>
         {categories && (
           <>
-            <Separator className="mt-1.5" />
-            <div className="flex flex-col gap-3">
+            <Separator className="mt-4" />
+            <div className="flex flex-col gap-2.5 pt-3.5">
               {(["male", "female"] as const).map((category) => {
                 const limit = categories[category];
                 const filled = categoryHeld?.[category];
@@ -108,7 +108,7 @@ function SessionCapacity({ capacity }: { capacity: SessionCapacityView }) {
                 const label = t(($) => $.sessionDetail[category]);
                 return (
                   <div key={category} className="flex flex-col gap-1">
-                    <div className="flex justify-between gap-2 text-[0.8125rem] tabular-nums">
+                    <div className="flex justify-between gap-2 text-[0.8125rem] leading-normal tabular-nums">
                       <span>{label}</span>
                       <span>
                         {t(($) => $.sessionDetail.capacityValue, {
@@ -122,7 +122,7 @@ function SessionCapacity({ capacity }: { capacity: SessionCapacityView }) {
                         aria-label={label}
                         value={Math.min(filled, limit)}
                         maxValue={Math.max(1, limit)}
-                        className="[&_[data-slot=progress-track]]:h-1"
+                        className="[&_[data-slot=progress-track]]:h-1 [&_[data-slot=progress-indicator]]:rounded-full"
                       />
                     )}
                   </div>
@@ -131,7 +131,9 @@ function SessionCapacity({ capacity }: { capacity: SessionCapacityView }) {
             </div>
           </>
         )}
-        <p className="text-xs text-muted-foreground">{t(($) => $.sessionDetail.capacityHint)}</p>
+        <p className="mt-3 text-xs leading-normal text-muted-foreground">
+          {t(($) => $.sessionDetail.capacityHint)}
+        </p>
       </CardContent>
     </Card>
   );
@@ -153,7 +155,7 @@ export function SessionDetailSummary({
   return (
     <aside className="flex min-w-0 flex-col gap-4">
       <SessionCapacity capacity={capacity} />
-      <Card>
+      <Card className="pt-3.5">
         <CardHeader className="sr-only">
           <CardTitle>
             <h2>{teacher}</h2>
@@ -170,9 +172,9 @@ export function SessionDetailSummary({
                   className="flex-nowrap gap-3 border-0 p-0"
                 >
                   <SessionPersonAvatar name={person.name} size="default" />
-                  <ItemContent className="min-w-0 gap-0">
-                    <ItemTitle className="wrap-anywhere">{person.name}</ItemTitle>
-                    <ItemDescription className="text-[0.8125rem]">{teacher}</ItemDescription>
+                  <ItemContent className="min-w-0 group-data-[size=xs]/item:gap-0">
+                    <ItemTitle className="leading-normal wrap-anywhere">{person.name}</ItemTitle>
+                    <ItemDescription size="sm">{teacher}</ItemDescription>
                   </ItemContent>
                 </Item>
               ))}
