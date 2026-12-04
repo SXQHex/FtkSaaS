@@ -1,10 +1,10 @@
-import { workspacePanel, PanelError, PanelPending } from "../features/workspace/panel-routes";
+import { workspacePanel, PanelError, panelLoading } from "../features/workspace/panel-routes";
 import { createFileRoute } from "@tanstack/react-router";
 import { requireAccountSession, loadScopedAccount } from "../features/auth/account-guard";
 import { AuditRoutePage } from "../features/audit/audit-page";
 export const Route = createFileRoute("/o/$orgId/c/$centerId/audit")({
   staticData: workspacePanel,
-  pendingComponent: PanelPending,
+  ...panelLoading,
   beforeLoad: requireAccountSession,
   loader: ({ context, params }) => loadScopedAccount(context, params.orgId),
   component: AuditRoutePage,

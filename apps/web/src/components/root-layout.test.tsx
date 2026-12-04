@@ -218,8 +218,7 @@ it("keeps same-user native commands mounted but entirely hidden and inert until 
   await act(async () => rerender(<RootLayout />));
   expect(privateContent).toBeInTheDocument();
   expect(privateContent).not.toBeVisible();
-  expect(privateContent.parentElement).toHaveAttribute("aria-hidden", "true");
-  expect(privateContent.parentElement).toHaveAttribute("inert");
+  expect(privateContent.closest('[aria-hidden="true"]')).toHaveAttribute("inert");
   await act(async () => {
     state.ready = true;
     state.onSessionHandoff?.(false);

@@ -1,11 +1,11 @@
-import { workspacePanel, PanelError, PanelPending } from "../features/workspace/panel-routes";
+import { workspacePanel, PanelError, panelLoading } from "../features/workspace/panel-routes";
 import { z } from "zod";
 import { createFileRoute } from "@tanstack/react-router";
 import { requireAccountSession, loadScopedAccount } from "../features/auth/account-guard";
 import { ScheduleRoutePage } from "../features/schedule/schedule-page";
 export const Route = createFileRoute("/o/$orgId/c/$centerId/schedule")({
   staticData: workspacePanel,
-  pendingComponent: PanelPending,
+  ...panelLoading,
   validateSearch: (search) =>
     z
       .object({

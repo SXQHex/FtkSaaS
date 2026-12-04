@@ -18,6 +18,7 @@ import {
   type WorkspaceChrome,
   type MemberChrome,
   type PanelRoute,
+  type PanelScope,
   type Registration,
   type PreferredView,
   type RenderChrome,
@@ -59,10 +60,12 @@ export function WorkspaceFrame({
 export function MemberFrame({
   chrome,
   contentKey,
+  checkingAccess = false,
   children,
 }: {
   chrome?: MemberChrome;
   contentKey?: string;
+  checkingAccess?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -74,14 +77,34 @@ export function MemberFrame({
       links={chrome?.links ?? []}
       actions={chrome?.actions}
       linksDisabled={chrome?.linksDisabled}
+      checkingAccess={checkingAccess}
     >
-      {chrome?.scopeSelectors}
+      <div className={checkingAccess ? "contents invisible" : "contents"} inert={checkingAccess}>
+        {chrome?.scopeSelectors}
+      </div>
       {children}
     </MemberShellView>
   );
 }
 
-export function ActivePanel({ route, children }: { route: PanelRoute; children: ReactNode }) {
+function matchesSelection(scope: PanelScope, selection: WorkspaceSelection) {
+  return (
+    (!scope.organizationId || scope.organizationId === selection.organizationId) &&
+    (!scope.centerId || scope.centerId === selection.centerId)
+  );
+}
+
+export function ActivePanel({
+  route,
+  pending,
+  routeReady,
+  children,
+}: {
+  route: PanelRoute;
+  pending?: { restoring: boolean; scope: PanelScope | undefined };
+  routeReady: boolean;
+  children: ReactNode;
+}) {
   const [registration, setRegistration] = useState<Registration>();
   const [preference, setPreference] = useState<PreferredView>();
   const attach = useCallback(
@@ -97,14 +120,30 @@ export function ActivePanel({ route, children }: { route: PanelRoute; children: 
     () => ({ route, preference, setPreference, attach, detach }),
     [route, preference, attach, detach],
   );
-  // During a child load the last verified shell can stay visible in this scope.
-  // Leaf-owned controls are inactive until the new child supplies its callbacks.
-  const active = registration?.route === route && registration.attached;
-  const sameScope =
-    (!route.organizationId || registration?.selection.organizationId === route.organizationId) &&
-    (!route.centerId || registration?.selection.centerId === route.centerId);
-  const chrome = active || sameScope ? registration?.render(active) : undefined;
-  const content = <Suspense fallback={<PanelPending />}>{children}</Suspense>;
+  const sameDestination =
+    pending?.scope?.kind === route.kind &&
+    !!registration &&
+    pending.scope.organizationId === registration.selection.organizationId &&
+    pending.scope.centerId === registration.selection.centerId;
+  // History always rechecks access. A different scope may only render once its guards finish.
+  const verifying = !!pending && (pending.restoring || !sameDestination);
+  const active = !pending && routeReady && registration?.route === route && registration.attached;
+  // A terminal route error never registers new chrome after an access check.
+  const concealChrome = verifying || (!pending && !active);
+  const sameScope = registration && matchesSelection(route, registration.selection);
+  const chrome =
+    registration && (active || sameScope || pending)
+      ? registration.render(active, concealChrome)
+      : undefined;
+  const content = verifying ? (
+    <PanelPending />
+  ) : (
+    <Suspense fallback={<PanelPending />}>
+      <div className="contents" inert={!!pending}>
+        {children}
+      </div>
+    </Suspense>
+  );
   return (
     <PanelContext value={context}>
       {route.kind === "workspace" ? (
@@ -112,7 +151,11 @@ export function ActivePanel({ route, children }: { route: PanelRoute; children: 
           {content}
         </WorkspaceFrame>
       ) : (
-        <MemberFrame chrome={chrome?.kind === "member" ? chrome : undefined} contentKey={route.id}>
+        <MemberFrame
+          chrome={chrome?.kind === "member" ? chrome : undefined}
+          contentKey={route.id}
+          checkingAccess={concealChrome}
+        >
           {content}
         </MemberFrame>
       )}

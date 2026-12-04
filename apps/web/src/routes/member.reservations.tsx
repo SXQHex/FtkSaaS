@@ -1,4 +1,4 @@
-import { memberPanel, PanelError, PanelPending } from "../features/workspace/panel-routes";
+import { memberPanel, PanelError, panelLoading } from "../features/workspace/panel-routes";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { requireAccountSession, loadScopedAccount } from "../features/auth/account-guard";
@@ -11,7 +11,7 @@ const search = z.object({
 });
 export const Route = createFileRoute("/member/reservations")({
   staticData: memberPanel,
-  pendingComponent: PanelPending,
+  ...panelLoading,
   beforeLoad: requireAccountSession,
   validateSearch: (input) => search.parse(input),
   loaderDeps: ({ search: { org } }) => ({ org }),

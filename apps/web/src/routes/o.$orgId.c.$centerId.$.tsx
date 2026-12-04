@@ -2,13 +2,13 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { z } from "zod";
 import { requireAccountSession, loadScopedAccount } from "../features/auth/account-guard";
 import { WorkspaceMissingPage } from "../features/states/workspace-missing-page";
-import { workspacePanel, PanelError, PanelPending } from "../features/workspace/panel-routes";
+import { workspacePanel, PanelError, panelLoading } from "../features/workspace/panel-routes";
 
 const scope = z.object({ orgId: z.uuid(), centerId: z.uuid() });
 
 export const Route = createFileRoute("/o/$orgId/c/$centerId/$")({
   staticData: workspacePanel,
-  pendingComponent: PanelPending,
+  ...panelLoading,
   beforeLoad: requireAccountSession,
   loader: ({ context, params }) => {
     const parsed = scope.safeParse(params);

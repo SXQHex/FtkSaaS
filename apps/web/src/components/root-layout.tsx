@@ -1,4 +1,5 @@
 import { PanelOutlet } from "./panel-outlet";
+import { preloadLinkedRoute } from "./route-code-preload";
 import {
   Dialog,
   I18nProvider,
@@ -16,8 +17,8 @@ import { calendarSessionReturn } from "../features/auth/calendar-session-return"
 import { PrivateSessionRevision } from "../features/auth/private-session-revision";
 import { observeQueryAccessFailures } from "../features/auth/query-access-recovery";
 import { PanelPending, RoutePendingPage } from "../features/states/route-state-pages";
-import { StateView } from "../features/states/state-view";
 import { NetworkNotice } from "../features/states/network-notice";
+import { isUnscopedPath, usePendingDestination } from "../lib/route-navigation";
 
 const isDevelopment = import.meta.env.DEV && import.meta.env.MODE === "development";
 const Devtools = isDevelopment ? lazy(() => import("./devtools")) : () => null;
@@ -34,6 +35,7 @@ export function RootLayout() {
   const [sessionRevision, setSessionRevision] = useState(0);
   const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pendingLocation = usePendingDestination();
   const anonymousProgram = pathname.startsWith("/public/");
   const onSessionHandoff = useCallback((pending: boolean) => {
     setSameActorHandoff(pending);
@@ -42,18 +44,7 @@ export function RootLayout() {
   const authReady = useAuthSession(!anonymousProgram, onSessionHandoff);
   // These screens have no domain account Query; MFA/recovery still enforce
   // native session and assurance in their own Router beforeLoad guards.
-  const unscopedRoute =
-    anonymousProgram ||
-    [
-      "/",
-      "/login",
-      "/signup",
-      "/verify-email",
-      "/forgot-password",
-      "/auth/callback",
-      "/mfa",
-      "/reset-password",
-    ].includes(pathname);
+  const unscopedRoute = isUnscopedPath(pathname);
   useEffect(() => {
     if (unscopedRoute) return;
     return observeQueryAccessFailures(queries, {
@@ -90,6 +81,12 @@ export function RootLayout() {
         <NetworkNotice />
         <div
           className="contents"
+          onPointerOver={(event) => {
+            void preloadLinkedRoute(router, event.target, event.relatedTarget);
+          }}
+          onFocusCapture={(event) => {
+            void preloadLinkedRoute(router, event.target, event.relatedTarget);
+          }}
           style={{ display: privatePresentationHidden ? "none" : undefined }}
           inert={privatePresentationHidden}
           aria-hidden={privatePresentationHidden}
@@ -103,7 +100,7 @@ export function RootLayout() {
                   <FormPreview />
                 ) : (
                   <PrivateSessionRevision value={sessionRevision}>
-                    <PanelOutlet>
+                    <PanelOutlet pendingLocation={pendingLocation}>
                       <Outlet />
                     </PanelOutlet>
                   </PrivateSessionRevision>
@@ -112,7 +109,11 @@ export function RootLayout() {
             )}
           </UNSAFE_PortalProvider>
           {/* Mount open overlays only once their native focus/aria hooks have a connected host. */}
-          <div ref={setPortalContainer} className="contents" />
+          <div
+            ref={setPortalContainer}
+            className={pendingLocation ? "contents invisible" : "contents"}
+            inert={!!pendingLocation}
+          />
         </div>
         <ModalOverlay
           isOpen={privatePresentationHidden}
@@ -125,7 +126,7 @@ export function RootLayout() {
               aria-label={t(($) => $.states.content.loading.title)}
               className="size-full outline-none"
             >
-              <StateView kind="loading" />
+              <PanelPending />
             </Dialog>
           </Modal>
         </ModalOverlay>

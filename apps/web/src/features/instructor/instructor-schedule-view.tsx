@@ -11,6 +11,7 @@ import {
 } from "@ftksaas/ui/components/card";
 import { Button } from "@ftksaas/ui/components/button";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
+import { LoadingProgress } from "@/components/loading-progress";
 import { MemberReadSkeleton } from "../member/member-read-skeleton";
 import {
   InstructorSessionTimeline,
@@ -146,7 +147,7 @@ export function InstructorScheduleView({
         {state === "ready" &&
           (view === "week" && timezone && initialDate ? (
             <CardContent className="min-w-0">
-              <Suspense fallback={<MemberReadSkeleton label={loading} />}>
+              <Suspense fallback={<LoadingProgress className="min-h-12" label={loading} />}>
                 <Calendar
                   key={`${timezone}:${initialDate}:${weekStart}`}
                   showToolbar={false}

@@ -12,4 +12,5 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: RouteErrorPage,
   notFoundComponent: RouteNotFoundPage,
   pendingComponent: RoutePendingPage,
+  pendingMs: 0,
 });

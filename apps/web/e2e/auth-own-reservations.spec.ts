@@ -69,6 +69,87 @@ test("student with no upcoming bookings can open classes in the same center", as
   expect(state.writes).toHaveLength(0);
 });
 
+for (const authorityStatus of [200, 503]) {
+  test(`search-only Back hides member reservations until the center is verified again (HTTP ${authorityStatus})`, async ({
+    page,
+  }) => {
+    const state = await mockOwnReservations(page, { projectLinkedReservation: true });
+    const listURL = page.url();
+    const detailURL = new URL(listURL);
+    detailURL.searchParams.set("session", state.reservations[0]!.session_id);
+    await page.goto(detailURL.href);
+
+    const privateLesson = page.getByText("Sentetik gelecek ders", { exact: true });
+    const pastLesson = page.getByText("Sentetik geçmiş ders", { exact: true });
+    await expect(privateLesson).toBeVisible();
+    await activate(page.getByRole("link", { name: "Tüm rezervasyonlarım", exact: true }), "Enter");
+    await expect(page).toHaveURL(listURL);
+    await expect(privateLesson).toBeVisible();
+    await expect(pastLesson).toBeVisible();
+    const memberNavLabel = page.getByText("Dersler", { exact: true });
+    const signOut = page.getByRole("button", { name: "Çıkış yap", exact: true });
+    await expect(memberNavLabel).toBeVisible();
+    await expect(signOut).toBeVisible();
+    const documentLifetime = await page.evaluate(() => performance.timeOrigin);
+
+    let releaseAuthority!: () => void;
+    const held = new Promise<void>((resolve) => {
+      releaseAuthority = resolve;
+    });
+    const endpoint = "**/functions/v1/backend-v1/centers_list_v1";
+    await page.route(
+      endpoint,
+      async (route) => {
+        await held;
+        if (authorityStatus === 200) return route.fallback();
+        return route.fulfill({
+          status: authorityStatus,
+          json: {
+            ok: false,
+            error: {
+              code: "SERVICE_UNAVAILABLE",
+              retryable: false,
+              trace_id: state.reservations[0]!.id,
+            },
+          },
+        });
+      },
+      { times: 1 },
+    );
+    const authorityRead = page.waitForRequest(endpoint);
+    const back = page.goBack();
+    try {
+      await expect(page).toHaveURL(detailURL.href);
+      await authorityRead;
+      // The destination has the same path and loader dependencies as the list.
+      // Give the browser a paint while the native authority read is still held.
+      await page.evaluate(
+        "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
+      );
+      expect(await privateLesson.isVisible()).toBe(false);
+      expect(await pastLesson.isVisible()).toBe(false);
+    } finally {
+      releaseAuthority();
+      await back;
+    }
+
+    if (authorityStatus === 200) {
+      await expect(privateLesson).toBeVisible();
+    } else {
+      await expect(
+        page.getByRole("heading", { name: "Liste yüklenemedi", exact: true }),
+      ).toBeVisible();
+      await expect(privateLesson).toBeHidden();
+      await expect(memberNavLabel).toBeHidden();
+      await expect(page.getByRole("link", { name: "Dersler", exact: true })).toHaveCount(0);
+      await expect(signOut).toHaveCount(0);
+    }
+    await expect(pastLesson).toBeHidden();
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentLifetime);
+    expect(state.writes).toHaveLength(0);
+  });
+}
+
 test("student cancellation validates reason and rereads the actual cancelled reservation", async ({
   page,
 }) => {
