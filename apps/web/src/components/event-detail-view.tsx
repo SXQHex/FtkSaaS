@@ -363,7 +363,7 @@ export function EventDetailView({
                   {t(($) => $.eventDetail.actions.register)}
                 </Button>
               </CardContent>
-              <CardContent className="min-w-0 pb-2 max-[900px]:pe-0">
+              <CardContent className="min-w-0 pb-2 has-[>[data-slot=table-container]]:px-0 [&>[data-slot=table-container]]:px-(--card-spacing)">
                 {rows === null ? (
                   <p role="status" className="py-6">
                     {t(($) => $.eventDetail.unread)}
