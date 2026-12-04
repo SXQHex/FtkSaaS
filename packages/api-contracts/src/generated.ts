@@ -12193,6 +12193,10 @@ scope: ChangeScope
 reason: Text
 offset_choices?: LocalOffsetChoice[]
 work_calendar_exception?: WorkCalendarExceptionInput
+/**
+ * On apply, send in-app notifications to affected reservation holders. Omission keeps automatic notifications; changing this choice requires a new preview.
+ */
+notify_members?: boolean
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

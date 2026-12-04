@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "5ac1aef33c8cde3ab84207562540471effbbd1228bcded155be347bc2ebb0a50",
-        "reason": "Migration envanteri ve yerel test aracı güncellendi. Ortak istemci protokolü ve API verileri korunuyor. Atanmış eğitmenin kapanış sonrası düzeltme talebi ile haftalık programdaki ders ve salon alanları için onaylanmış üç süreli kalite kaydı korundu."
+        "fingerprint": "4d6a34f18926e2889a4be253f433fbf8c3c32d3f2160ca722978392d2500d870",
+        "reason": "Sözleşme üretimleri, önizleme girdi doğrulaması ve değişen program kabul dosyasının CI kaynak kaydı incelendi."
       }
     },
     {
@@ -706,7 +706,8 @@
         "apps/backend/supabase/migrations/20261130164729_batch_visible_session_and_event_occupancy.sql",
         "apps/backend/supabase/migrations/20261130215312_maintain_period_quota_deltas.sql",
         "apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261204193605_session_change_notification_preference.sql"
       ],
       "operations": [
         "availability_save_v1",
@@ -729,8 +730,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "ca799e9fd06c3d942d7e32b45f874f0d21ac6ff35c353630fdec4b4d05c09549",
-        "reason": "Profil sayım testi başka merkez, geçmiş ders ve iptal kayıtlarını yaklaşan ders sayısının dışında tutuyor."
+        "fingerprint": "41c0eb34a1a3298f2f73ce08e57cf5824766ad33807fdb7ee96ee2d58ab1d891",
+        "reason": "Tekil ve seri seans değişikliği mevcut önizleme isteğindeki bildirim tercihine bağlandı."
       }
     },
     {
@@ -1647,6 +1648,7 @@
         "apps/backend/database/event-registration-document-discovery.sql",
         "apps/backend/supabase/migrations/20261117232051_event_registration_document_discovery.sql",
         "apps/backend/database/reservation-debt-and-session-change-notice.sql",
+        "apps/backend/supabase/migrations/20261204193605_session_change_notification_preference.sql",
         "apps/backend/supabase/migrations/20261118010101_reservation_debt_and_session_change_notice.sql",
         "apps/backend/database/member-inbox-actions.sql",
         "apps/backend/supabase/migrations/20261118205000_member_inbox_actions.sql",
@@ -1678,8 +1680,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "979ce0290256e81241a6ab4efac399b90482193dda5748d94f5554e69f23f96f",
-        "reason": "Mevcut etkinlik belge kapısı ayrı kalır. Ortak test yetkisiz öz okumadan yönetim etiketi çıkmadığını denetler."
+        "fingerprint": "5a414f94c418b641118cd1294f64c1fb7e6ac27f678f0601bdf18c097b548bdc",
+        "reason": "Aktif rezervasyon bildirimi için onaylı tercih, otomatik varsayılan, işlem onayı ve tekrar sınırı incelendi."
       }
     },
     {
@@ -1988,8 +1990,8 @@
         "instructor_finance_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "5a03bf7f1e711f113a05b797fe91405e2b88ccd39ec0faefa771bfb7f8e3882b",
-        "reason": "Paylaşılan ödeme testi üye profiline ek okuma doğrulaması aldı. Eğitmen ödeme komutları ve hakediş davranışı aynı sözleşmeye bağlı."
+        "fingerprint": "8c23c45f328fbcafa4fcdfcc03b15db2304c84df98b37507f5a6612d64d38ce2",
+        "reason": "Ortak program fixture’ındaki bildirim testi değişikliği incelendi. Anlaşma ve hakediş senaryoları aynı."
       }
     },
     {
