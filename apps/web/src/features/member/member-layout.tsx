@@ -21,6 +21,7 @@ import { usePanelChrome } from "../workspace/panel-context";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
+import { cn } from "@ftksaas/ui/lib/utils";
 import { MemberInboxLink } from "../inbox/member-inbox-link";
 export function MemberLayout({
   account,
@@ -33,14 +34,16 @@ export function MemberLayout({
   account: AccountView;
   initial: { org?: string; center?: string };
   title: string;
-  active: "classes" | "reservations" | "entitlements" | "requests" | "account" | "inbox";
+  active?: "classes" | "reservations" | "entitlements" | "requests" | "account" | "inbox";
   onScope: (selection: { org?: string; center?: string }) => void;
   children: (context: {
     scope: ClientScope;
     personId: string;
     timezone: string;
-    weekStart: "monday" | "sunday" | null;
+    centerName: string;
     onLockChange: (locked: boolean) => void;
+    signingOut: boolean;
+    onSignOut: () => Promise<void>;
   }) => ReactNode;
 }) {
   const { t } = useTranslation(),
@@ -50,7 +53,7 @@ export function MemberLayout({
   const [locked, setLocked] = useState(false),
     [signingOut, setSigningOut] = useState(false),
     [signOutError, setSignOutError] = useState(false);
-  const appearance = useAccountAppearance(account.id);
+  useAccountAppearance(account.id);
   const workspace = useQuery(workspaceQuery(queries, account.id, initial.org));
   const source = !workspace.isError || locked ? workspace.data : undefined;
   const org = source?.selected;
@@ -61,6 +64,16 @@ export function MemberLayout({
       : undefined;
   const self = org?.self_context;
   const student = self?.centers.some((row) => row.center_id === center?.id && row.student);
+  const canRenderMemberPage =
+    org &&
+    center &&
+    self?.person_id &&
+    student &&
+    initial.org === org.id &&
+    initial.center === center.id;
+  const signOutInPage = active === "account" && canRenderMemberPage;
+  const oneScope =
+    canRenderMemberPage && source?.organizations.length === 1 && source.centers.length === 1;
   useEffect(() => {
     const previous = document.title;
     document.title = `${title} · Fethiye Tango`;
@@ -94,6 +107,8 @@ export function MemberLayout({
   ).map((link) => ({
     ...link,
     label: t(($) => $.memberReservations.links[link.id]),
+    mobileLabel:
+      link.id === "reservations" ? t(($) => $.memberReservations.mobileReservations) : undefined,
     current: link.id === active,
     href:
       (link.id === "classes" ||
@@ -110,15 +125,17 @@ export function MemberLayout({
     if (locked || signingOut) return;
     setSigningOut(true);
     setSignOutError(false);
-    const { error } = await getSupabaseClient().auth.signOut({ scope: "local" });
-    if (error) {
+    try {
+      const { error } = await getSupabaseClient().auth.signOut({ scope: "local" });
+      if (error) throw error;
+      queries.clear();
+      await navigate({ to: "/login", replace: true });
+      await router.invalidate();
+    } catch {
       setSignOutError(true);
+    } finally {
       setSigningOut(false);
-      return;
     }
-    queries.clear();
-    await navigate({ to: "/login", replace: true });
-    await router.invalidate();
   }
   const renderChrome = (interactive: boolean) => ({
     kind: "member" as const,
@@ -147,19 +164,18 @@ export function MemberLayout({
         >
           <MoonIcon aria-hidden="true" />
         </Button>
-        <Button
-          variant="ghost"
-          isDisabled={locked || signingOut}
-          onPress={() => {
-            void signOut();
-          }}
-        >
-          {t(($) => $.auth.signout)}
-        </Button>
+        {!signOutInPage && (
+          <Button variant="ghost" isDisabled={locked || signingOut} onPress={() => void signOut()}>
+            {t(($) => $.auth.signout)}
+          </Button>
+        )}
       </div>
     ),
     scopeSelectors: (
-      <div className="mx-auto flex max-w-5xl flex-wrap gap-3 px-4 pt-4" inert={!interactive}>
+      <div
+        className={cn("mx-auto max-w-5xl flex-wrap gap-3 px-4 pt-4", oneScope ? "hidden" : "flex")}
+        inert={!interactive}
+      >
         <NativeSelect
           aria-label={t(($) => $.memberReservations.chooseOrg)}
           className="w-full sm:w-56"
@@ -205,20 +221,15 @@ export function MemberLayout({
           <AlertDescription>{t(($) => $.auth.readError)}</AlertDescription>
         </Alert>
       )}
-      {org &&
-      center &&
-      self?.person_id &&
-      student &&
-      initial.org === org.id &&
-      initial.center === center.id ? (
+      {canRenderMemberPage ? (
         children({
           scope: { accountId: account.id, orgId: org.id, centerId: center.id },
           personId: self.person_id,
           timezone: center.timezone,
-          weekStart: appearance.isPending
-            ? null
-            : ((appearance.isError ? undefined : appearance.data?.values.week_start) ?? "monday"),
+          centerName: center.name,
           onLockChange: setLocked,
+          signingOut,
+          onSignOut: signOut,
         })
       ) : (
         <div className="space-y-4 p-6">

@@ -18,6 +18,7 @@ import { readFinancePage } from "../finance/finance";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { Pagination, PaginationContent, PaginationItem } from "@ftksaas/ui/components/pagination";
 export function MemberEntitlementsContent({
   scope,
   personId,
@@ -175,26 +176,39 @@ export function MemberEntitlementsContent({
       }}
       movements={movements}
       movementPagination={
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            isDisabled={!selected || ledger.isFetching || cursors.length === 1}
-            onPress={() => setCursors((old) => old.slice(0, -1))}
-          >
-            {t(($) => $.memberEntitlements.previous)}
-          </Button>
-          <Button
-            variant="outline"
-            isDisabled={
-              !selected || ledger.isFetching || ledger.isError || !next || cursors.includes(next)
-            }
-            onPress={() => {
-              if (next && !cursors.includes(next)) setCursors((old) => [...old, next]);
-            }}
-          >
-            {t(($) => $.memberEntitlements.next)}
-          </Button>
-        </div>
+        <Pagination
+          aria-label={t(($) => $.memberEntitlements.movements)}
+          className="mx-0 w-auto justify-start"
+        >
+          <PaginationContent className="flex-wrap gap-2">
+            <PaginationItem>
+              <Button
+                variant="outline"
+                isDisabled={!selected || ledger.isFetching || cursors.length === 1}
+                onPress={() => setCursors((old) => old.slice(0, -1))}
+              >
+                {t(($) => $.memberEntitlements.previous)}
+              </Button>
+            </PaginationItem>
+            <PaginationItem>
+              <Button
+                variant="outline"
+                isDisabled={
+                  !selected ||
+                  ledger.isFetching ||
+                  ledger.isError ||
+                  !next ||
+                  cursors.includes(next)
+                }
+                onPress={() => {
+                  if (next && !cursors.includes(next)) setCursors((old) => [...old, next]);
+                }}
+              >
+                {t(($) => $.memberEntitlements.next)}
+              </Button>
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
       }
       payments={paymentHistory}
       paymentControl={
@@ -225,30 +239,41 @@ export function MemberEntitlementsContent({
           aria-label={t(($) => $.memberEntitlements.payments)}
           className="flex flex-wrap gap-2"
         >
-          <Button
-            variant="outline"
-            isDisabled={!currency || payments.isFetching || paymentCursors.length === 1}
-            onPress={() => setPaymentCursors((old) => old.slice(0, -1))}
+          <Pagination
+            aria-label={t(($) => $.memberEntitlements.payments)}
+            className="mx-0 w-auto justify-start"
           >
-            {t(($) => $.memberEntitlements.previous)}
-          </Button>
-          <Button
-            variant="outline"
-            isDisabled={
-              !currency ||
-              payments.isFetching ||
-              payments.isError ||
-              !payments.data?.movements.next_cursor ||
-              paymentCursors.includes(payments.data.movements.next_cursor)
-            }
-            onPress={() => {
-              const next = payments.data?.movements.next_cursor;
-              if (next && !paymentCursors.includes(next))
-                setPaymentCursors((old) => [...old, next]);
-            }}
-          >
-            {t(($) => $.memberEntitlements.next)}
-          </Button>
+            <PaginationContent className="flex-wrap gap-2">
+              <PaginationItem>
+                <Button
+                  variant="outline"
+                  isDisabled={!currency || payments.isFetching || paymentCursors.length === 1}
+                  onPress={() => setPaymentCursors((old) => old.slice(0, -1))}
+                >
+                  {t(($) => $.memberEntitlements.previous)}
+                </Button>
+              </PaginationItem>
+              <PaginationItem>
+                <Button
+                  variant="outline"
+                  isDisabled={
+                    !currency ||
+                    payments.isFetching ||
+                    payments.isError ||
+                    !payments.data?.movements.next_cursor ||
+                    paymentCursors.includes(payments.data.movements.next_cursor)
+                  }
+                  onPress={() => {
+                    const next = payments.data?.movements.next_cursor;
+                    if (next && !paymentCursors.includes(next))
+                      setPaymentCursors((old) => [...old, next]);
+                  }}
+                >
+                  {t(($) => $.memberEntitlements.next)}
+                </Button>
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
         </div>
       }
       balance={
@@ -280,36 +305,37 @@ export function MemberEntitlementsContent({
           : null
       }
       notice={
-        <div className="space-y-3">
-          {(rights.isError ||
-            debt.isError ||
-            currencies.isError ||
-            (currency && payments.isError) ||
-            (selected && ledger.isError)) && (
-            <Alert variant="destructive">
-              <AlertDescription>{t(($) => $.memberEntitlements.unread)}</AlertDescription>
-            </Alert>
-          )}
-          <Button
-            variant="outline"
-            isDisabled={
-              rights.isFetching ||
-              debt.isFetching ||
-              ledger.isFetching ||
-              currencies.isFetching ||
-              payments.isFetching
-            }
-            onPress={() => {
-              void currencies.refetch();
-              if (currency) void payments.refetch();
-              void rights.refetch();
-              void debt.refetch();
-              if (selected) void ledger.refetch();
-            }}
-          >
-            {t(($) => $.memberEntitlements.retry)}
-          </Button>
-        </div>
+        (rights.isError ||
+          debt.isError ||
+          currencies.isError ||
+          (currency && payments.isError) ||
+          (selected && ledger.isError)) && (
+          <Alert variant="destructive">
+            <AlertDescription>{t(($) => $.memberEntitlements.unread)}</AlertDescription>
+          </Alert>
+        )
+      }
+      retry={
+        <Button
+          variant="outline"
+          className="self-start"
+          isDisabled={
+            rights.isFetching ||
+            debt.isFetching ||
+            ledger.isFetching ||
+            currencies.isFetching ||
+            payments.isFetching
+          }
+          onPress={() => {
+            void currencies.refetch();
+            if (currency) void payments.refetch();
+            void rights.refetch();
+            void debt.refetch();
+            if (selected) void ledger.refetch();
+          }}
+        >
+          {t(($) => $.memberEntitlements.retry)}
+        </Button>
       }
     />
   );

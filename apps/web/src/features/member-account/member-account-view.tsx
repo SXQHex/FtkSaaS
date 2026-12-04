@@ -43,6 +43,7 @@ export function MemberAccountView({
   calendar,
   preferences,
   navigationDisabled = false,
+  onSignOut,
 }: {
   profile: ReactNode;
   deletion: ReactNode;
@@ -50,10 +51,11 @@ export function MemberAccountView({
   calendar?: ReactNode;
   preferences?: ReactNode;
   navigationDisabled?: boolean;
+  onSignOut: () => Promise<void>;
 }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div className="flex flex-col gap-4 px-4 pt-6 pb-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-.02em]">
@@ -61,9 +63,19 @@ export function MemberAccountView({
           </h1>
           <p className="mt-1 text-muted-foreground">{t(($) => $.memberAccount.description)}</p>
         </div>
-        <LinkButton isDisabled={navigationDisabled} href="/account" variant="outline" size="sm">
-          {t(($) => $.memberAccount.security)}
-        </LinkButton>
+        <div className="flex flex-wrap items-center gap-2">
+          <LinkButton isDisabled={navigationDisabled} href="/account" variant="outline">
+            {t(($) => $.memberAccount.security)}
+          </LinkButton>
+          <Button
+            variant="outline"
+            className="h-10"
+            isDisabled={navigationDisabled}
+            onPress={() => void onSignOut()}
+          >
+            {t(($) => $.auth.signout)}
+          </Button>
+        </div>
       </header>
       {profile}
       <Card>

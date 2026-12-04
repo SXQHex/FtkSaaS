@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Card,
@@ -21,6 +21,7 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 import { Skeleton } from "@ftksaas/ui/components/skeleton";
+import { cn } from "@ftksaas/ui/lib/utils";
 import { MemberReadSkeleton } from "../member/member-read-skeleton";
 export interface InstructorEarningRow {
   id: string;
@@ -43,6 +44,7 @@ export function InstructorEarningsView({
   periods,
   onPeriod,
   totals,
+  remainingBalance,
   agreement,
   lines,
   payments,
@@ -57,7 +59,8 @@ export function InstructorEarningsView({
   period: string;
   periods: { id: string; label: string; disabled?: boolean }[];
   onPeriod: (value: string) => void;
-  totals: { earned: string | null; paid: string | null; remaining: string | null };
+  totals: { earned: string[] | null; paid: string[] | null; remaining: string[] | null };
+  remainingBalance: boolean;
   agreement: ReactNode;
   lines: InstructorEarningRow[] | null;
   payments: InstructorPaymentRow[] | null;
@@ -71,10 +74,10 @@ export function InstructorEarningsView({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="@container flex min-w-0 flex-col gap-5 p-4 md:p-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="@container flex min-w-0 flex-col gap-4 p-4 md:px-8 md:pt-5 md:pb-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-2xl leading-[1.25] font-semibold tracking-tight">
             {t(($) => $.instructorEarnings.title)}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -82,7 +85,7 @@ export function InstructorEarningsView({
           </p>
         </div>
         <NativeSelect
-          className="w-full @sm:w-44"
+          className="h-8 w-36 rounded-lg border-border"
           aria-label={t(($) => $.instructorEarnings.period)}
           value={period}
           onChange={(event) => onPeriod(event.target.value)}
@@ -94,28 +97,46 @@ export function InstructorEarningsView({
           ))}
         </NativeSelect>
       </header>
-      <div aria-busy={loadingTotals} className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-3">
+      <div aria-busy={loadingTotals} className="grid min-w-0 grid-cols-1 gap-3 @xs:grid-cols-3">
         {(["earned", "paid", "remaining"] as const).map((key) => (
-          <Card key={key}>
-            <CardHeader>
-              <CardDescription>{t(($) => $.instructorEarnings.metrics[key])}</CardDescription>
-              <CardTitle className="break-words text-2xl tabular-nums">
+          <Card key={key} size="sm" className="min-w-0 py-3">
+            <CardHeader className="gap-1 px-3 @lg:px-4">
+              <CardDescription className="text-xs leading-4">
+                {t(($) => $.instructorEarnings.metrics[key])}
+              </CardDescription>
+              <CardTitle
+                className={cn(
+                  "text-sm leading-tight wrap-anywhere tabular-nums @lg:text-[1.375rem]",
+                  key === "remaining" && remainingBalance && "text-destructive",
+                )}
+              >
                 {loadingTotals ? (
                   <Skeleton aria-hidden="true" className="h-8 w-24" />
                 ) : (
-                  (totals[key] ?? "—")
+                  (totals[key]?.map((amount, index) => (
+                    <Fragment key={amount}>
+                      {index > 0 && (
+                        <span className="hidden @lg:inline" aria-hidden="true">
+                          {" "}
+                          ·{" "}
+                        </span>
+                      )}
+                      <span className="block @lg:inline">{amount}</span>
+                    </Fragment>
+                  )) ?? "—")
                 )}
               </CardTitle>
-              <CardDescription>{t(($) => $.instructorEarnings.metricHints[key])}</CardDescription>
+              <CardDescription className="text-xs leading-4">
+                {t(($) => $.instructorEarnings.metricHints[key])}
+              </CardDescription>
             </CardHeader>
           </Card>
         ))}
       </div>
-      {notice}
       <Card className="min-w-0">
-        <CardContent className="pt-5">
-          <h2 className="text-sm font-semibold">{t(($) => $.instructorEarnings.agreement)}</h2>
-          <div aria-busy={loadingAgreement} className="mt-2 text-sm text-muted-foreground">
+        <CardContent>
+          <h2 className="text-sm font-medium">{t(($) => $.instructorEarnings.agreement)}</h2>
+          <div aria-busy={loadingAgreement} className="mt-1 text-sm text-muted-foreground">
             {loadingAgreement ? <Skeleton aria-hidden="true" className="h-10 w-full" /> : agreement}
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
@@ -123,22 +144,22 @@ export function InstructorEarningsView({
           </p>
         </CardContent>
       </Card>
-      <Card className="min-w-0">
+      <Card className="min-w-0 gap-0">
         <Tabs
           selectedKey={tab}
           onSelectionChange={(key) => {
             if (key === "lines" || key === "payments") onTab(key);
           }}
         >
-          <CardHeader className="border-b">
-            <TabsList aria-label={t(($) => $.instructorEarnings.tabsLabel)}>
+          <CardHeader className="border-b pb-3">
+            <TabsList aria-label={t(($) => $.instructorEarnings.tabsLabel)} className="rounded-lg">
               <TabsTrigger id="lines">{t(($) => $.instructorEarnings.tabs.lines)}</TabsTrigger>
               <TabsTrigger id="payments">
                 {t(($) => $.instructorEarnings.tabs.payments)}
               </TabsTrigger>
             </TabsList>
           </CardHeader>
-          <CardContent className="min-w-0 pt-4 [&_[data-slot=table-container]]:max-h-[min(65dvh,36rem)]">
+          <CardContent className="min-w-0 pb-2 [&_[data-slot=table-container]]:max-h-[min(65dvh,36rem)]">
             <TabsContent id="lines">
               {loadingRows ? (
                 <MemberReadSkeleton label={t(($) => $.instructorEarnings.loading)} />
@@ -244,8 +265,9 @@ export function InstructorEarningsView({
             </TabsContent>
           </CardContent>
         </Tabs>
-        <CardFooter>{pagination}</CardFooter>
+        {pagination && <CardFooter>{pagination}</CardFooter>}
       </Card>
+      {notice}
     </div>
   );
 }

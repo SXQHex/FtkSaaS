@@ -22,6 +22,14 @@ import type {
 } from "@ftksaas/api-contracts";
 export const origin = "http://127.0.0.1:4175";
 
+export async function openAccountFromWorkspacePicker(page: Page, organizationId?: string) {
+  const scope = organizationId ? `org=${organizationId}` : "";
+  await expect(page).toHaveURL(`${origin}/account/workspace${scope ? `?${scope}` : ""}`);
+  await activate(page.getByRole("button", { name: "Hesabıma geç", exact: true }));
+  await expect(page).toHaveURL(`${origin}/account?${scope ? `${scope}&` : ""}personal=true`);
+  await page.goto(`${origin}/account`);
+}
+
 export async function openWorkspaceNavigation(page: Page) {
   const navigation = page.getByRole("navigation", { name: "Ana menü", exact: true });
   const open = page

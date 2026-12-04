@@ -11,6 +11,7 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
+  CardFooter,
 } from "@ftksaas/ui/components/card";
 import {
   Sheet,
@@ -58,6 +59,7 @@ export function DeletionPreviewPanel({
   const closeButton = useRef<HTMLButtonElement>(null);
   const retryButton = useRef<HTMLButtonElement>(null);
   const impact = view?.impact;
+  const PreviewActionContainer = variant === "member" ? CardFooter : CardContent;
   useEffect(() => {
     onLockChange?.(applying);
     return () => onLockChange?.(false);
@@ -118,11 +120,14 @@ export function DeletionPreviewPanel({
           </CardTitle>
           <CardDescription>{t(($) => $.accountDeletion.description)}</CardDescription>
         </CardHeader>
-        <CardContent className="max-w-full shrink-0">
+        <PreviewActionContainer
+          className={variant === "member" ? "justify-end pt-2.5!" : "max-w-full shrink-0"}
+        >
           <Button
             variant="destructive"
             isDisabled={disabled}
             size="sm"
+            className={variant === "member" ? "h-9" : undefined}
             onPress={() => {
               setOpen(true);
               void load();
@@ -130,7 +135,7 @@ export function DeletionPreviewPanel({
           >
             {t(($) => $.accountDeletion.openPreview)}
           </Button>
-        </CardContent>
+        </PreviewActionContainer>
       </Card>
       <Sheet
         isOpen={open}

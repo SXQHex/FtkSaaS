@@ -27,8 +27,10 @@ import { Skeleton } from "@ftksaas/ui/components/skeleton";
 export function EmailChange({
   disabled,
   onRefresh,
+  compact = false,
 }: {
   disabled: boolean;
+  compact?: boolean;
   onRefresh: () => Promise<AccountIdentityView | undefined>;
 }) {
   const { t } = useTranslation();
@@ -101,9 +103,11 @@ export function EmailChange({
   return (
     <>
       <Button
-        variant="outline"
-        size="sm"
-        className="w-auto! self-start"
+        variant={compact ? "muted-link" : "outline"}
+        size={compact ? "xs" : "sm"}
+        className={
+          compact ? "col-start-2 row-start-1 w-auto! self-center px-0" : "w-auto! self-start"
+        }
         isDisabled={disabled || busy}
         onPress={() => {
           void begin();

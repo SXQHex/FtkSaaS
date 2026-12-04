@@ -57,6 +57,7 @@ export function DocumentsView({
   onAdd,
   onOpen,
   notice,
+  summaryNote,
   pagination,
   locked = false,
   acceptancePrompt,
@@ -79,6 +80,7 @@ export function DocumentsView({
   onAdd: () => void;
   onOpen?: (id: string) => void;
   notice?: ReactNode;
+  summaryNote?: string;
   pagination?: ReactNode;
   locked?: boolean;
   acceptancePrompt?: string;
@@ -88,10 +90,12 @@ export function DocumentsView({
   const { t } = useTranslation();
   const unknown = t(($) => $.documents.unknown);
   return (
-    <div className="flex min-w-0 flex-col gap-6 p-4 md:p-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">{t(($) => $.documents.title)}</h1>
+    <div className="@container flex min-w-0 flex-col gap-4 px-4 pt-5 pb-12 md:px-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl leading-[1.25] font-semibold tracking-tight">
+            {t(($) => $.documents.title)}
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">{t(($) => $.documents.description)}</p>
         </div>
         <Button isDisabled={locked} onPress={onAdd}>
@@ -99,30 +103,38 @@ export function DocumentsView({
           {t(($) => $.documents.add)}
         </Button>
       </header>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
         {(["published", "draft", "pending", "lastPublished"] as const).map((key) => (
-          <Card key={key} className="min-w-0">
+          <Card key={key} size="sm" className="min-w-0 py-3">
             <CardHeader>
-              <CardDescription>{t(($) => $.documents.metrics[key])}</CardDescription>
-              <CardTitle className="text-2xl tabular-nums wrap-anywhere">
+              <CardDescription className="text-xs leading-[1.5]">
+                {t(($) => $.documents.metrics[key])}
+              </CardDescription>
+              <CardTitle className="text-[1.375rem]/[1.3] tabular-nums wrap-anywhere">
                 {summary[key] ?? unknown}
               </CardTitle>
-              <CardDescription>{t(($) => $.documents.metricHints[key])}</CardDescription>
+              <CardDescription className="text-xs leading-[1.5]">
+                {t(($) => $.documents.metricHints[key])}
+              </CardDescription>
             </CardHeader>
           </Card>
         ))}
       </div>
-      {notice}
-      <Card className="min-w-0">
+      <Card className="min-w-0 py-0">
         <Tabs
+          className="min-w-0 gap-3"
           selectedKey={tab}
           onSelectionChange={(key) => {
             if (!locked && (key === "documents" || key === "acceptance" || key === "catalog"))
               onTab(key);
           }}
         >
-          <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-            <TabsList aria-label={t(($) => $.documents.tabsLabel)} variant="line">
+          <CardHeader className="flex flex-wrap items-center justify-between gap-3 pt-3">
+            <TabsList
+              aria-label={t(($) => $.documents.tabsLabel)}
+              variant="segmented"
+              className="max-w-full justify-start overflow-x-auto"
+            >
               <TabsTrigger id="documents" isDisabled={locked}>
                 {t(($) => $.documents.title)}
               </TabsTrigger>
@@ -155,6 +167,7 @@ export function DocumentsView({
               </ToggleGroup>
             )}
           </CardHeader>
+          {notice && <CardContent className="min-w-0">{notice}</CardContent>}
           <TabsContent id="documents">
             <CardContent className="min-w-0">
               {documents === null ? (
@@ -168,7 +181,7 @@ export function DocumentsView({
                   aria-label={t(($) => $.documents.title)}
                   className="min-w-0 focus-visible:outline-2 focus-visible:outline-ring [&_[data-slot=table-container]]:max-h-[min(65dvh,36rem)]"
                 >
-                  <Table aria-label={t(($) => $.documents.title)} className="min-w-[43rem]">
+                  <Table aria-label={t(($) => $.documents.title)} className="min-w-[35rem]">
                     <TableHeader className="sticky top-0 z-20 bg-card">
                       <TableHead isRowHeader className="sticky start-0 z-30 bg-card">
                         {t(($) => $.documents.columns.document)}
@@ -177,7 +190,9 @@ export function DocumentsView({
                       <TableHead>{t(($) => $.documents.columns.version)}</TableHead>
                       <TableHead>{t(($) => $.documents.columns.published)}</TableHead>
                       <TableHead>{t(($) => $.documents.columns.acceptance)}</TableHead>
-                      <TableHead>{t(($) => $.documents.columns.state)}</TableHead>
+                      <TableHead className="last:pr-3 last:text-left">
+                        {t(($) => $.documents.columns.state)}
+                      </TableHead>
                     </TableHeader>
                     <TableBody
                       renderEmptyState={() => (
@@ -192,15 +207,15 @@ export function DocumentsView({
                         <TableRow
                           key={row.id}
                           id={row.id}
-                          onAction={() => {
-                            if (!locked) onOpen?.(row.id);
-                          }}
-                          className="cursor-pointer"
+                          onAction={!locked && onOpen ? () => onOpen(row.id) : undefined}
+                          className={!locked && onOpen ? "cursor-pointer" : undefined}
                         >
                           <TableCell className="sticky start-0 z-10 bg-card">
                             <span className="flex items-center gap-2">
                               <FileTextIcon aria-hidden="true" className="size-4 shrink-0" />
-                              <span className="font-medium">{row.name}</span>
+                              <span className="max-w-48 font-medium whitespace-normal">
+                                {row.name}
+                              </span>
                             </span>
                           </TableCell>
                           <TableCell>
@@ -243,8 +258,8 @@ export function DocumentsView({
                               unknown
                             )}
                           </TableCell>
-                          <TableCell>
-                            <Badge variant={row.state === "draft" ? "secondary" : "outline"}>
+                          <TableCell className="last:pr-3 last:text-left">
+                            <Badge variant={row.state === "published" ? "success" : "secondary"}>
                               {t(($) => $.documents.states[row.state])}
                             </Badge>
                           </TableCell>
@@ -255,8 +270,11 @@ export function DocumentsView({
                 </div>
               )}
             </CardContent>
-            <CardFooter className="flex flex-wrap justify-between gap-2">
-              <p className="text-xs text-muted-foreground">{t(($) => $.documents.historyHint)}</p>
+            <CardFooter className="flex flex-wrap justify-between gap-2 !pt-2.5">
+              <div className="text-xs text-muted-foreground">
+                <p>{t(($) => $.documents.historyHint)}</p>
+                {summaryNote && <p>{summaryNote}</p>}
+              </div>
               {pagination}
             </CardFooter>
           </TabsContent>
@@ -276,14 +294,16 @@ export function DocumentsView({
                   aria-label={t(($) => $.documents.acceptanceTab)}
                   className="min-w-0 focus-visible:outline-2 focus-visible:outline-ring [&_[data-slot=table-container]]:max-h-[min(65dvh,36rem)]"
                 >
-                  <Table aria-label={t(($) => $.documents.acceptanceTab)} className="min-w-[37rem]">
+                  <Table aria-label={t(($) => $.documents.acceptanceTab)} className="min-w-[34rem]">
                     <TableHeader className="sticky top-0 z-20 bg-card">
                       <TableHead isRowHeader className="sticky start-0 z-30 bg-card">
                         {t(($) => $.documents.columns.member)}
                       </TableHead>
                       <TableHead>{t(($) => $.documents.columns.document)}</TableHead>
                       <TableHead>{t(($) => $.documents.columns.requiredVersion)}</TableHead>
-                      <TableHead>{t(($) => $.documents.columns.state)}</TableHead>
+                      <TableHead className="last:pr-3 last:text-left">
+                        {t(($) => $.documents.columns.state)}
+                      </TableHead>
                     </TableHeader>
                     <TableBody
                       renderEmptyState={() => (
@@ -301,7 +321,7 @@ export function DocumentsView({
                               <Avatar size="sm">
                                 <AvatarFallback>{row.initials}</AvatarFallback>
                               </Avatar>
-                              <span>
+                              <span className="max-w-40 whitespace-normal">
                                 {row.name}
                                 {row.context && (
                                   <span className="mt-1 block text-xs text-muted-foreground">
@@ -312,9 +332,20 @@ export function DocumentsView({
                             </span>
                           </TableCell>
                           <TableCell>{row.document}</TableCell>
-                          <TableCell className="tabular-nums">{row.requiredVersion}</TableCell>
-                          <TableCell>
-                            <Badge variant={row.state === "pending" ? "destructive" : "secondary"}>
+                          <TableCell className="tabular-nums">
+                            {row.requiredVersion}
+                            {(row.state === "recorded" || row.state === "invalidated") && (
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {row.acceptedVersion}
+                              </p>
+                            )}
+                          </TableCell>
+                          <TableCell className="last:pr-3 last:text-left">
+                            <Badge
+                              variant={
+                                row.state === "pending" ? "destructive-outline" : "secondary"
+                              }
+                            >
                               {row.state === "old"
                                 ? t(($) => $.documents.oldVersion, {
                                     version: row.acceptedVersion ?? unknown,
@@ -340,13 +371,16 @@ export function DocumentsView({
                 </div>
               )}
             </CardContent>
-            <CardFooter className="flex flex-wrap justify-between gap-2">
-              <p className="text-xs text-muted-foreground">{t(($) => $.documents.selfOnly)}</p>
+            <CardFooter className="flex flex-wrap justify-between gap-2 !pt-2.5">
+              <div className="text-xs text-muted-foreground">
+                <p>{t(($) => $.documents.selfOnly)}</p>
+                {summaryNote && <p>{summaryNote}</p>}
+              </div>
               {pagination}
             </CardFooter>
           </TabsContent>
           <TabsContent id="catalog">
-            <CardContent className="min-w-0">{contentCatalog}</CardContent>
+            <CardContent className="min-w-0 pb-4">{contentCatalog}</CardContent>
           </TabsContent>
         </Tabs>
       </Card>

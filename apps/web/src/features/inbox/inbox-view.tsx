@@ -41,6 +41,9 @@ export interface InboxRow {
   body: string;
   kind: string;
   created: string;
+  createdAt: string;
+  memberDate?: string;
+  emailState?: string;
   read: boolean;
   language?: string;
   actionState?: string;
@@ -69,6 +72,7 @@ export function InboxView({
   onUndo,
   locked = false,
   notice,
+  scopeHint,
   detailNotice,
   pagination,
   sourceAction,
@@ -101,6 +105,7 @@ export function InboxView({
   onUndo?: () => void;
   locked?: boolean;
   notice?: ReactNode;
+  scopeHint?: ReactNode;
   detailNotice?: ReactNode;
   pagination?: ReactNode;
   sourceAction?: ReactNode;
@@ -127,11 +132,138 @@ export function InboxView({
       heading.current?.focus();
     } else if (previous.current) buttons.current.get(previous.current)?.focus();
   }, [selectedId]);
+  const selectionActions = (
+    <div
+      role="group"
+      aria-label={t(($) => $.inbox.selectionActions)}
+      className={cn("flex flex-wrap items-center gap-2", member && "gap-x-3")}
+    >
+      <Field orientation="horizontal" className="w-auto">
+        <Checkbox
+          id="inbox-select-visible"
+          className="bg-input/70"
+          isSelected={visibleChecked > 0 && visibleChecked === rows?.length}
+          isIndeterminate={visibleChecked > 0 && visibleChecked < (rows?.length ?? 0)}
+          isDisabled={locked || !rows?.length}
+          onChange={onSelectVisible}
+        />
+        <FieldLabel htmlFor="inbox-select-visible">{t(($) => $.inbox.selectVisible)}</FieldLabel>
+      </Field>
+      <Button
+        variant="outline"
+        isDisabled={locked || !canMarkSelection}
+        onPress={() => onMarkSelected(true)}
+      >
+        {t(($) => $.inbox.markSelected)}
+        {checked.length > 0 && <Badge variant="secondary">{checked.length}</Badge>}
+      </Button>
+      <Button
+        variant="outline"
+        isDisabled={locked || !canMarkSelection}
+        onPress={() => onMarkSelected(false)}
+      >
+        {t(($) => $.inbox.markSelectedUnread)}
+      </Button>
+      {!member && (
+        <>
+          <Button
+            variant="outline"
+            isDisabled={locked || !canMarkSelection}
+            onPress={() => onMoveSelected(outsideInbox ? "inbox" : "archived")}
+          >
+            {t(($) => (outsideInbox ? $.inbox.restoreSelected : $.inbox.archiveSelected))}
+          </Button>
+          {filter !== "deleted" && (
+            <Button
+              variant="outline"
+              isDisabled={locked || !canMarkSelection}
+              onPress={() => setDeleteOpen(true)}
+            >
+              {t(($) => $.inbox.deleteSelected)}
+            </Button>
+          )}
+        </>
+      )}
+    </div>
+  );
+  const searchActions = (
+    <div className="flex min-w-0 flex-col gap-3">
+      <form
+        className="flex min-w-0 items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSearch?.();
+        }}
+      >
+        <Field className="min-w-0 flex-1">
+          <FieldLabel htmlFor="inbox-search" className="sr-only">
+            {t(($) => $.inbox.search)}
+          </FieldLabel>
+          <Input
+            id="inbox-search"
+            type="search"
+            value={query}
+            placeholder={t(($) => $.inbox.search)}
+            disabled={locked || !advancedAvailable}
+            onChange={(event) => onQuery(event.target.value)}
+          />
+        </Field>
+        <Button type="submit" variant="outline" isDisabled={locked || !advancedAvailable}>
+          {t(($) => $.inbox.searchSubmit)}
+        </Button>
+      </form>
+      <ToggleGroup
+        aria-label={t(($) => $.inbox.filter)}
+        selectionMode="single"
+        disallowEmptySelection
+        selectedKeys={[filter]}
+        onSelectionChange={(keys) => {
+          const value = [...keys][0];
+          const next = filters.find((filter) => filter === value);
+          if (next) onFilter(next);
+        }}
+        variant="segmented"
+        className="max-w-full flex-wrap"
+      >
+        {filters.map((value) => (
+          <ToggleGroupItem
+            aria-label={t(($) => $.inbox.filters[value])}
+            id={value}
+            key={value}
+            isDisabled={locked || (value === "todo" && !advancedAvailable)}
+          >
+            {t(($) => $.inbox.filters[value])}
+            {summary && !outsideInbox && value !== "archived" && value !== "deleted" && (
+              <Badge variant="secondary">
+                {summary[value === "all" ? "total" : value === "unread" ? "unread" : "pending"]}
+              </Badge>
+            )}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      {member && selectionActions}
+    </div>
+  );
+  const pageControls = (
+    <CardFooter className="flex-wrap justify-between gap-3">
+      <span className="text-sm text-muted-foreground tabular-nums">
+        {rows ? t(($) => $.inbox.pageCount, { count: rows.length }) : t(($) => $.inbox.unknown)}
+      </span>
+      {pagination}
+    </CardFooter>
+  );
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <div className={cn("flex min-w-0 flex-col gap-5", member && "gap-4")}>
+      <header
+        className={cn(
+          "flex flex-wrap items-start justify-between gap-4",
+          member && "items-end gap-3",
+        )}
+      >
         <div>
-          <h1 className="text-2xl font-semibold">
+          <h1
+            className={cn("text-2xl font-semibold", member && "leading-[1.25] tracking-[-.02em]")}
+          >
             {t(($) => (member ? $.workspace.notifications : $.inbox.title))}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -141,62 +273,14 @@ export function InboxView({
         {member && (
           <Button
             variant="outline"
+            className="border-border px-3 shadow-xs"
             isDisabled={locked || !onMarkInboxRead}
             onPress={onMarkInboxRead}
           >
             {t(($) => $.inbox.markInboxRead)}
           </Button>
         )}
-        <div
-          role="group"
-          aria-label={t(($) => $.inbox.selectionActions)}
-          className="flex flex-wrap items-center gap-2"
-        >
-          <Checkbox
-            className="bg-input/70"
-            isSelected={visibleChecked > 0 && visibleChecked === rows?.length}
-            isIndeterminate={visibleChecked > 0 && visibleChecked < (rows?.length ?? 0)}
-            isDisabled={locked || !rows?.length}
-            onChange={onSelectVisible}
-          >
-            {t(($) => $.inbox.selectVisible)}
-          </Checkbox>
-          <Button
-            variant="outline"
-            isDisabled={locked || !canMarkSelection}
-            onPress={() => onMarkSelected(true)}
-          >
-            {t(($) => $.inbox.markSelected)}
-            {checked.length > 0 && <Badge variant="secondary">{checked.length}</Badge>}
-          </Button>
-          <Button
-            variant="outline"
-            isDisabled={locked || !canMarkSelection}
-            onPress={() => onMarkSelected(false)}
-          >
-            {t(($) => $.inbox.markSelectedUnread)}
-          </Button>
-          {!member && (
-            <>
-              <Button
-                variant="outline"
-                isDisabled={locked || !canMarkSelection}
-                onPress={() => onMoveSelected(outsideInbox ? "inbox" : "archived")}
-              >
-                {t(($) => (outsideInbox ? $.inbox.restoreSelected : $.inbox.archiveSelected))}
-              </Button>
-              {filter !== "deleted" && (
-                <Button
-                  variant="outline"
-                  isDisabled={locked || !canMarkSelection}
-                  onPress={() => setDeleteOpen(true)}
-                >
-                  {t(($) => $.inbox.deleteSelected)}
-                </Button>
-              )}
-            </>
-          )}
-        </div>
+        {!member && selectionActions}
       </header>
       {notice}
       {onUndo && (
@@ -204,73 +288,16 @@ export function InboxView({
           {t(($) => (undoVisibility ? $.inbox.undoVisibilityChange : $.inbox.undoReadChange))}
         </Button>
       )}
-      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_26rem]">
-        <Card className={cn("min-w-0", selected && "hidden xl:flex")}>
-          <CardHeader>
-            <CardTitle className="sr-only">
-              <h2>{t(($) => $.inbox.messages)}</h2>
-            </CardTitle>
-            <div className="flex min-w-0 flex-col gap-3">
-              <form
-                className="flex min-w-0 items-end gap-2"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  onSearch?.();
-                }}
-              >
-                <Field className="min-w-0 flex-1">
-                  <FieldLabel htmlFor="inbox-search" className="sr-only">
-                    {t(($) => $.inbox.search)}
-                  </FieldLabel>
-                  <Input
-                    id="inbox-search"
-                    type="search"
-                    value={query}
-                    placeholder={t(($) => $.inbox.search)}
-                    disabled={locked || !advancedAvailable}
-                    onChange={(event) => onQuery(event.target.value)}
-                  />
-                </Field>
-                <Button type="submit" variant="outline" isDisabled={locked || !advancedAvailable}>
-                  {t(($) => $.inbox.searchSubmit)}
-                </Button>
-              </form>
-              <ToggleGroup
-                aria-label={t(($) => $.inbox.filter)}
-                selectionMode="single"
-                disallowEmptySelection
-                selectedKeys={[filter]}
-                onSelectionChange={(keys) => {
-                  const value = [...keys][0];
-                  const next = filters.find((filter) => filter === value);
-                  if (next) onFilter(next);
-                }}
-                variant="segmented"
-                className="max-w-full flex-wrap"
-              >
-                {filters.map((value) => (
-                  <ToggleGroupItem
-                    aria-label={t(($) => $.inbox.filters[value])}
-                    id={value}
-                    key={value}
-                    isDisabled={locked || (value === "todo" && !advancedAvailable)}
-                  >
-                    {t(($) => $.inbox.filters[value])}
-                    {summary && !outsideInbox && value !== "archived" && value !== "deleted" && (
-                      <Badge variant="secondary">
-                        {
-                          summary[
-                            value === "all" ? "total" : value === "unread" ? "unread" : "pending"
-                          ]
-                        }
-                      </Badge>
-                    )}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </div>
-          </CardHeader>
-          <CardContent>
+      <div
+        className={cn(
+          "grid min-w-0 items-start gap-5",
+          (!member || selected) && "xl:grid-cols-[minmax(0,1fr)_26rem]",
+        )}
+      >
+        <Card className={cn("min-w-0", member && "gap-0 py-0", selected && "hidden xl:flex")}>
+          <h2 className="sr-only">{t(($) => $.inbox.messages)}</h2>
+          {!member && <CardHeader>{searchActions}</CardHeader>}
+          <CardContent className={member ? "px-0" : undefined}>
             {loading && <MemberReadSkeleton label={t(($) => $.inbox.loading)} />}
             {rows &&
               (rows.length === 0 ? (
@@ -278,71 +305,125 @@ export function InboxView({
                   <EmptyDescription>{t(($) => $.inbox.empty)}</EmptyDescription>
                 </Empty>
               ) : (
-                <ItemGroup>
-                  {rows.map((row) => (
-                    <Item
-                      role="listitem"
-                      key={row.id}
-                      variant={selected?.id === row.id ? "muted" : "outline"}
-                      size="sm"
-                    >
-                      {onCheck && (
-                        <Checkbox
-                          aria-label={t(($) => $.inbox.selectMessage, { title: row.title })}
-                          isSelected={checked.includes(row.id)}
-                          isDisabled={locked}
-                          onChange={(value) => onCheck(row.id, value)}
-                        />
-                      )}
-                      <ItemContent className="min-w-0">
-                        <ItemTitle className="w-full">
-                          <Button
-                            ref={(node) => {
-                              if (node) buttons.current.set(row.id, node);
-                              else buttons.current.delete(row.id);
-                            }}
-                            variant="ghost"
-                            className="h-auto w-full min-w-0 justify-start px-0 text-start whitespace-normal"
-                            isDisabled={locked}
-                            aria-controls="inbox-detail"
-                            aria-current={selected?.id === row.id ? true : undefined}
-                            onPress={() => onOpen(row.id)}
+                <ItemGroup className={member ? "has-data-[size=sm]:gap-0" : undefined}>
+                  {rows.map((row) => {
+                    const selectRow = onCheck && (
+                      <Checkbox
+                        aria-label={t(($) => $.inbox.selectMessage, { title: row.title })}
+                        isSelected={checked.includes(row.id)}
+                        isDisabled={locked}
+                        onChange={(value) => onCheck(row.id, value)}
+                      />
+                    );
+                    const openRow = (
+                      <Button
+                        ref={(node) => {
+                          if (node) buttons.current.set(row.id, node);
+                          else buttons.current.delete(row.id);
+                        }}
+                        variant={member ? "outline" : "ghost"}
+                        className={
+                          member
+                            ? "border-border px-3 shadow-xs"
+                            : "h-auto w-full min-w-0 justify-start px-0 text-start whitespace-normal"
+                        }
+                        isDisabled={locked}
+                        aria-label={
+                          member ? t(($) => $.inbox.openMessage, { title: row.title }) : undefined
+                        }
+                        aria-controls="inbox-detail"
+                        aria-current={selected?.id === row.id ? true : undefined}
+                        onPress={() => onOpen(row.id)}
+                      >
+                        {member ? t(($) => $.inbox.openRow) : row.title}
+                      </Button>
+                    );
+                    return (
+                      <Item
+                        role="listitem"
+                        key={row.id}
+                        variant={selected?.id === row.id ? "muted" : member ? "default" : "outline"}
+                        size="sm"
+                        className={
+                          member
+                            ? "grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-none border-0 border-b border-border px-5 py-4 last:border-b-0 sm:grid-cols-[4rem_minmax(0,1fr)_auto]"
+                            : undefined
+                        }
+                      >
+                        {member ? (
+                          <time
+                            dateTime={row.createdAt}
+                            className="text-xs whitespace-pre-line text-muted-foreground tabular-nums"
                           >
-                            {row.title}
-                          </Button>
-                        </ItemTitle>
-                        <ItemDescription className="line-clamp-2 break-words" lang={row.language}>
-                          {row.body}
-                        </ItemDescription>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          <Badge variant="outline">{row.kind}</Badge>
-                          <Badge variant={row.read ? "secondary" : "default"}>
-                            {row.read ? t(($) => $.inbox.read) : t(($) => $.inbox.unread)}
-                          </Badge>
-                          {row.actionState && <Badge variant="outline">{row.actionState}</Badge>}
-                        </div>
-                      </ItemContent>
-                      <ItemActions className="max-w-full self-start text-xs text-muted-foreground tabular-nums">
-                        {row.created}
-                      </ItemActions>
-                    </Item>
-                  ))}
+                            {row.memberDate}
+                          </time>
+                        ) : (
+                          selectRow
+                        )}
+                        <ItemContent className={cn("min-w-0", member && "gap-0.5")}>
+                          <ItemTitle className="w-full">
+                            {member && !row.read && <Badge>{t(($) => $.inbox.newMessage)}</Badge>}
+                            {member ? (
+                              <span className="min-w-0 wrap-anywhere">{row.title}</span>
+                            ) : (
+                              openRow
+                            )}
+                          </ItemTitle>
+                          <div
+                            className={
+                              member ? "flex flex-wrap items-center gap-x-2 gap-y-1" : undefined
+                            }
+                          >
+                            <ItemDescription
+                              size={member ? "sm" : "default"}
+                              className="line-clamp-2 break-words"
+                              lang={row.language}
+                            >
+                              {row.body}
+                            </ItemDescription>
+                            {member && row.emailState && (
+                              <Badge variant="secondary">
+                                {t(($) => $.inbox.rowEmailState, { state: row.emailState })}
+                              </Badge>
+                            )}
+                          </div>
+                          {!member && (
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              <Badge variant="outline">{row.kind}</Badge>
+                              <Badge variant={row.read ? "secondary" : "default"}>
+                                {row.read ? t(($) => $.inbox.read) : t(($) => $.inbox.unread)}
+                              </Badge>
+                              {row.actionState && (
+                                <Badge variant="outline">{row.actionState}</Badge>
+                              )}
+                            </div>
+                          )}
+                        </ItemContent>
+                        {member ? (
+                          <ItemActions className="col-start-2 gap-3 justify-self-start sm:col-start-auto">
+                            {selectRow}
+                            {openRow}
+                          </ItemActions>
+                        ) : (
+                          <ItemActions className="max-w-full self-start text-xs text-muted-foreground tabular-nums">
+                            <time dateTime={row.createdAt}>{row.created}</time>
+                          </ItemActions>
+                        )}
+                      </Item>
+                    );
+                  })}
                 </ItemGroup>
               ))}
           </CardContent>
-          <CardFooter className="flex-wrap justify-between gap-3">
-            <span className="text-sm text-muted-foreground tabular-nums">
-              {rows
-                ? t(($) => $.inbox.pageCount, { count: rows.length })
-                : t(($) => $.inbox.unknown)}
-            </span>
-            {pagination}
-          </CardFooter>
+          {!member && pageControls}
         </Card>
         <aside
           id="inbox-detail"
           aria-label={t(($) => $.inbox.detail)}
-          className={cn("min-w-0 xl:sticky xl:top-20", !selected && "hidden xl:block")}
+          className={cn(
+            "min-w-0 xl:sticky xl:top-20",
+            !selected && (member ? "hidden" : "hidden xl:block"),
+          )}
         >
           <Card className="min-w-0">
             {selected ? (
@@ -412,6 +493,13 @@ export function InboxView({
           </Card>
         </aside>
       </div>
+      {member && (
+        <Card className={cn("min-w-0", selected && "hidden xl:flex")}>
+          <CardHeader>{searchActions}</CardHeader>
+          {pageControls}
+        </Card>
+      )}
+      {scopeHint}
       <AlertDialog isOpen={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogHeader>
           <AlertDialogTitle>{t(($) => $.inbox.deleteSelected)}</AlertDialogTitle>

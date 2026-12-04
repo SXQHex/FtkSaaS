@@ -1,7 +1,7 @@
 import { activate } from "./device-input.js";
 import { expect, type Page } from "@playwright/test";
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
-import { origin } from "./auth-fixture.js";
+import { openAccountFromWorkspacePicker, origin } from "./auth-fixture.js";
 import type { AttendanceView, ReservationView, SessionView } from "@ftksaas/api-contracts";
 const id = (n: number) => `019a7b00-0000-7000-8000-${String(n).padStart(12, "0")}`;
 export async function mockOwnReservations(
@@ -16,6 +16,7 @@ export async function mockOwnReservations(
     unknown?: boolean;
     ackUnread?: boolean;
     cancelDenied?: boolean;
+    noUpcoming?: boolean;
     staleLesson?: boolean;
     weekStart?: "monday" | "sunday";
     secondSessionCenter?: string;
@@ -190,7 +191,9 @@ export async function mockOwnReservations(
               )
             : req.time_filter === "past"
               ? [reservations[2]!]
-              : [reservations[req.page.cursor ? 1 : 0]!];
+              : options.noUpcoming
+                ? []
+                : [reservations[req.page.cursor ? 1 : 0]!];
       return send({
         items: items.map((reservation) => {
           if (!options.projectLinkedReservation || !req.session_id || !req.include_self_summary)
@@ -221,7 +224,12 @@ export async function mockOwnReservations(
           } satisfies ReservationView;
         }),
         next_cursor:
-          !req.session_id && req.time_filter === "upcoming" && !req.page.cursor ? "own-next" : null,
+          !options.noUpcoming &&
+          !req.session_id &&
+          req.time_filter === "upcoming" &&
+          !req.page.cursor
+            ? "own-next"
+            : null,
         as_of:
           closedLesson && req.time_filter === "past"
             ? new Date().toISOString()
@@ -402,6 +410,7 @@ export async function mockOwnReservations(
     await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
     await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
     await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+    if (options.secondSessionCenter) await openAccountFromWorkspacePicker(page, I.org);
     await expect(page).toHaveURL(`${origin}/account`);
     await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
     await page.goto(`${origin}/member/reservations?org=${I.org}&center=${I.center}`);

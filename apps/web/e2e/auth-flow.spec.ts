@@ -68,6 +68,30 @@ test("resending confirmation is explicit and does not claim email verification",
   expect(calls.resend).toBe(1);
 });
 
+test("native rejection for an unconfirmed address opens verification without establishing access", async ({
+  page,
+}) => {
+  const calls = await mockNative(page);
+  await page.route("**/auth/v1/token?grant_type=password", (route) =>
+    route.fulfill({
+      status: 400,
+      headers: { "x-supabase-api-version": "2024-01-01" },
+      json: { code: "email_not_confirmed", msg: "Synthetic unconfirmed address" },
+    }),
+  );
+  await page.goto("/login");
+  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
+  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
+  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await expect(page).toHaveURL(`${origin}/verify-email`);
+  await expect(page.getByRole("heading", { name: "E-postanı doğrula" })).toBeVisible();
+  expect(calls.account).toBe(0);
+  expect(calls.resend).toBe(0);
+  await page.goto("/account");
+  await expect(page).toHaveURL(`${origin}/login`);
+  expect(calls.account).toBe(0);
+});
+
 test("native TOTP keeps the protected target closed until verification and AAL2 reread", async ({
   page,
 }, testInfo) => {
@@ -937,6 +961,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await activate(resend);
     await expect(email).toHaveAttribute("aria-invalid", "true");
     await expect(email).toHaveAccessibleDescription("Geçerli bir e-posta adresi gir.");
+    await expect(email).toBeFocused();
     expect(attempts).toBe(0);
     await email.fill("fixture@example.invalid");
     await activate(resend);
@@ -1094,6 +1119,11 @@ test("signup validates policy, stops existing accounts and requests native confi
     org_id: studioIds.org,
     person_id: studioIds.self,
   });
+  await page.goto("/verify-email");
+  await expect(page.getByRole("heading", { name: "E-postan doğrulandı" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Yeniden gönder" })).toHaveCount(0);
+  await activate(page.getByRole("link", { name: "Hesabım" }));
+  await expect(page).toHaveURL(`${origin}/account`);
   await activate(page.getByRole("button", { name: "Çıkış yap", exact: true }));
   await expect(page).toHaveURL(`${origin}/login`);
   await expect(page.getByRole("button", { name: "Giriş yap", exact: true })).toBeVisible();
@@ -1103,6 +1133,7 @@ test("signup validates policy, stops existing accounts and requests native confi
   });
   await expect(page).toHaveURL(`${origin}/auth/callback`);
   await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "E-postan doğrulandı" })).toHaveCount(0);
   expect(scopeReads).toHaveLength(beforeExpired);
   await activate(page.getByRole("link", { name: "Girişe dön", exact: true }));
   await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");

@@ -2,6 +2,8 @@ import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
 import { mockOwnPrivateLessons, openOwnRequestForm } from "./member-private-lessons-fixture.js";
+import { origin } from "./auth-fixture.js";
+import { studioIds as I } from "./studio-fixture.js";
 const saved = "İşlem kaydedildi; güncel talep yeniden okundu.";
 test("member request list shows a skeleton until the private lesson rows arrive", async ({
   page,
@@ -28,6 +30,61 @@ test("member request list shows a skeleton until the private lesson rows arrive"
   expect(await page.evaluate("document.documentElement.scrollWidth > innerWidth")).toBe(false);
   expect(state.writes).toHaveLength(0);
 });
+test("member request sheet closes with its header button and restores focus without writing", async ({
+  page,
+}) => {
+  const state = await mockOwnPrivateLessons(page);
+  const opener = page.getByRole("button", { name: "Yeni talep", exact: true });
+  await activate(opener, "Enter");
+  const dialog = page.getByRole("dialog", { name: "Özel ders talebi", exact: true });
+  await expect(dialog).toBeVisible();
+  await activate(dialog.getByRole("button", { name: "Çekmeceyi kapat", exact: true }), "Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  expect(state.writes).toHaveLength(0);
+});
+test("a closed native request window leaves the member draft and creates no request", async ({
+  page,
+}) => {
+  const state = await mockOwnPrivateLessons(page, { closedWindow: true });
+  const dialog = await openOwnRequestForm(page);
+  await activate(dialog.getByRole("button", { name: "Talebi gönder", exact: true }));
+  await expect(dialog.getByRole("status")).toHaveText(
+    "İşlem reddedildi; güncel koşulları kontrol et.",
+  );
+  await expect(dialog.getByLabel("Başlangıç", { exact: true })).toHaveValue("16:00");
+  await expect(dialog.getByText(saved, { exact: true })).toHaveCount(0);
+  expect(state.writes).toHaveLength(1);
+  expect(state.requests.map(({ state }) => state)).toEqual(["pending", "alternative_offered"]);
+});
+
+test("a center-approved own request identifies the exact owned reservation", async ({ page }) => {
+  const state = await mockOwnPrivateLessons(page, { withApproval: true });
+  const reservation = state.ownReservations.reservations[0]!;
+  const approved = state.requests.find(({ state }) => state === "approved");
+  expect(approved?.reservation_id).toBe(reservation.id);
+  await expect(page.getByRole("listitem").filter({ hasText: "Onaylandı" })).toHaveCount(1);
+  const before = state.ownReservations.reads.length;
+  await page.goto(
+    `${origin}/member/reservations?org=${I.org}&center=${I.center}&session=${reservation.session_id}`,
+  );
+  await expect(page.getByText("Sentetik gelecek ders", { exact: true })).toBeVisible();
+  expect(state.ownReservations.reads.slice(before)).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        operation: "reservation_list_v1",
+        request: expect.objectContaining({
+          person_id: I.self,
+          center_id: I.center,
+          session_id: reservation.session_id,
+        }),
+      }),
+    ]),
+  );
+  expect(state.writes).toHaveLength(0);
+  expect(state.ownReservations.writes).toHaveLength(0);
+});
+
 test("member sends a native private lesson request after validation without reserving rights", async ({
   page,
 }) => {

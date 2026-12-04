@@ -12,4 +12,4 @@ export const stateKinds = [
   "expired",
   "received",
 ] as const;
-export type StateKind = (typeof stateKinds)[number];
+export type StateKind = (typeof stateKinds)[number] | "planUnavailable";

@@ -69,6 +69,7 @@ test("help has all reference groups and questions, supports multiple keyboard di
   else await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Durum ekranları", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Durum ekranları", exact: true })).toHaveCount(0);
 });
 test("help copies the displayed approved contact repeatedly without disabling or moving the focused button", async ({
   page,

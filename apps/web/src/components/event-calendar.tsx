@@ -58,6 +58,7 @@ export interface EventCalendarProps extends Omit<
   toolbarVariant?: EventCalendarToolbarProps["variant"];
   beforeViews?: ReactNode;
   toolbarDisabled?: boolean;
+  showToolbar?: boolean;
   viewMinWidths?: Record<string, string>;
   scrollRegionLabel?: string;
   viewScrollHeight?: string;
@@ -78,6 +79,7 @@ export function EventCalendar({
   toolbarVariant,
   beforeViews,
   toolbarDisabled,
+  showToolbar = true,
   viewMinWidths,
   scrollRegionLabel,
   viewScrollHeight,
@@ -111,16 +113,18 @@ export function EventCalendar({
       style={{ height }}
       dir={direction === "rtl" ? "rtl" : undefined}
     >
-      <EventCalendarToolbar
-        className={!hasBorderX ? "px-5" : undefined}
-        controller={controller}
-        availableViews={availableViews}
-        addButton={addButton}
-        content={toolbarContent}
-        disabled={toolbarDisabled}
-        timeZone={restOptions.timeZone}
-        variant={toolbarVariant}
-      />
+      {showToolbar && (
+        <EventCalendarToolbar
+          className={!hasBorderX ? "px-5" : undefined}
+          controller={controller}
+          availableViews={availableViews}
+          addButton={addButton}
+          content={toolbarContent}
+          disabled={toolbarDisabled}
+          timeZone={restOptions.timeZone}
+          variant={toolbarVariant}
+        />
+      )}
       {beforeViews}
       <div
         ref={attachScroll}

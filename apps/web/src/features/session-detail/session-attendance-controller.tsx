@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -14,6 +14,7 @@ import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { formatMinorAmount } from "../../lib/money";
 import { SessionAttendance } from "@/components/session-detail-view";
+import { AttendanceCorrectionRequestDialog } from "@/components/attendance-correction-request-dialog";
 import { AttendanceCorrectionRequests } from "./attendance-correction-requests";
 import {
   SessionAttendanceStart,
@@ -30,7 +31,9 @@ import {
   hasUnmarkedAttendance,
   previewAttendanceCorrection,
   attendanceCorrectionIntent,
+  attendanceCorrectionRequestIntent,
   attendanceWindowState,
+  canRequestAttendanceCorrection,
   writeSessionAttendance,
   readSessionAttendanceReceipt,
   readSessionAttendanceResult,
@@ -44,6 +47,8 @@ export function SessionAttendanceController({
   scope,
   audience = "management",
   canCorrectAttendance = false,
+  allowCloseAttendance = true,
+  correctionRequesterId,
   startTime,
   session,
   attendance,
@@ -61,6 +66,8 @@ export function SessionAttendanceController({
   scope: ClientScope;
   audience?: "management" | "instructor";
   canCorrectAttendance?: boolean;
+  allowCloseAttendance?: boolean;
+  correctionRequesterId?: string;
   startTime?: string;
   session: SessionView;
   attendance?: AttendanceView;
@@ -93,6 +100,8 @@ export function SessionAttendanceController({
     [accepted, setAccepted] = useState(false),
     [performed, setPerformed] = useState(false),
     [performedIds, setPerformedIds] = useState<string[]>([]);
+  const [requestRevision, setRequestRevision] = useState<number>();
+  const requestHeading = useRef<HTMLHeadingElement>(null);
   const [editing, setEditing] = useState(false),
     [results, setResults] = useState<Record<string, AttendanceResult>>({}),
     [review, setReview] = useState<AttendanceReview>(),
@@ -133,7 +142,8 @@ export function SessionAttendanceController({
       }
     },
     readReceipt: readSessionAttendanceReceipt,
-    readResult: (intent) => readSessionAttendanceResult(intent, audience === "management"),
+    readResult: (intent, primaryId) =>
+      readSessionAttendanceResult(intent, audience === "management", primaryId),
     onAccessLost,
     onRefresh: async (result) => {
       setRightsUnavailable(result.rightsUnavailable);
@@ -286,15 +296,66 @@ export function SessionAttendanceController({
   const incomplete = Boolean(
     attendance && attendance.closure_state === "open" && hasUnmarkedAttendance(attendance),
   );
-  const canClose = Boolean(attendance?.actual_started_at && !incomplete);
+  const canClose = Boolean(
+    allowCloseAttendance &&
+    attendance?.closure_state === "open" &&
+    attendance.actual_started_at &&
+    !incomplete,
+  );
+  const canRequest = Boolean(
+    correctionRequesterId &&
+    attendance &&
+    !disabled &&
+    canRequestAttendanceCorrection(session, attendance, correctionRequesterId),
+  );
   const dateLabel = new Intl.DateTimeFormat("tr-TR", {
     dateStyle: "short",
     timeStyle: "short",
     timeZone: timezone,
   });
-  const panel = (
+  const panelNotice = (
+    <>
+      {window && timezone && (audience !== "management" || !draftAllowed) && (
+        <p className="text-sm text-muted-foreground">
+          {t(($) => $.sessionDetail.attendanceWindow, {
+            opens: dateLabel.format(new Date(window.opens_at)),
+            closes: dateLabel.format(new Date(window.closes_at)),
+          })}
+          {!draftAllowed && attendance?.closure_state === "open"
+            ? ` ${t(($) => $.sessionDetail.windowUnavailable)}`
+            : ""}
+        </p>
+      )}
+      {!attendance && (
+        <Alert>
+          <AlertDescription>
+            <p>{t(($) => $.sessionDetail.readFailed)}</p>
+            <Button variant="outline" size="sm" onPress={onRetry}>
+              {t(($) => $.sessionDetail.retry)}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+      {notice}
+      {recovery}
+    </>
+  );
+  const awaitingStart =
+    audience === "instructor" &&
+    attendance?.closure_state === "open" &&
+    !attendance.actual_started_at;
+  const panel = awaitingStart ? (
+    (window || command.state !== "ready" || error) && (
+      <div className="space-y-2 px-5">{panelNotice}</div>
+    )
+  ) : (
     <SessionAttendance
-      markingStyle={audience === "management" ? "segmented" : "select"}
+      markingStyle="segmented"
+      audience={audience}
+      showFooter={
+        audience === "management" ||
+        (allowCloseAttendance && attendance?.closure_state !== "closed")
+      }
       rows={
         attendance?.entries.map((entry) => ({
           id: entry.reservation_id,
@@ -401,33 +462,7 @@ export function SessionAttendanceController({
             }
           : undefined
       }
-      notice={
-        <>
-          {window && timezone && (audience !== "management" || !draftAllowed) && (
-            <p className="text-sm text-muted-foreground">
-              {t(($) => $.sessionDetail.attendanceWindow, {
-                opens: dateLabel.format(new Date(window.opens_at)),
-                closes: dateLabel.format(new Date(window.closes_at)),
-              })}
-              {!draftAllowed && attendance?.closure_state === "open"
-                ? ` ${t(($) => $.sessionDetail.windowUnavailable)}`
-                : ""}
-            </p>
-          )}
-          {!attendance && (
-            <Alert>
-              <AlertDescription>
-                <p>{t(($) => $.sessionDetail.readFailed)}</p>
-                <Button variant="outline" size="sm" onPress={onRetry}>
-                  {t(($) => $.sessionDetail.retry)}
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-          {notice}
-          {recovery}
-        </>
-      }
+      notice={panelNotice}
       correction={
         attendance?.closure_state === "closed" &&
         attendance.correction_requests && (
@@ -436,6 +471,16 @@ export function SessionAttendanceController({
             revision={attendance.revision}
             requests={attendance.correction_requests}
             instructors={instructors}
+            headingRef={requestHeading}
+            locked={locked}
+            onRequest={
+              canRequest
+                ? () => {
+                    reset();
+                    setRequestRevision(attendance.revision);
+                  }
+                : undefined
+            }
           />
         )
       }
@@ -462,6 +507,33 @@ export function SessionAttendanceController({
         : undefined,
     overlays: (
       <>
+        {requestRevision !== undefined && (
+          <AttendanceCorrectionRequestDialog
+            locked={locked}
+            saved={command.state === "saved"}
+            notice={notice}
+            recovery={recovery}
+            onClose={() => {
+              setRequestRevision(undefined);
+              if (command.state === "saved")
+                requestAnimationFrame(() => requestHeading.current?.focus());
+            }}
+            onSubmit={
+              canRequest && correctionRequesterId && attendance?.revision === requestRevision
+                ? (reason) =>
+                    run(() =>
+                      attendanceCorrectionRequestIntent(
+                        scope,
+                        session,
+                        attendance,
+                        correctionRequesterId,
+                        reason,
+                      ),
+                    )
+                : undefined
+            }
+          />
+        )}
         <SessionAttendanceStart
           open={startOpen}
           actualLabel={

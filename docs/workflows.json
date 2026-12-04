@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "b52737dcf4e6ba708daf047b7abc6536b59767a8c37a7896041452f8e624b486",
-        "reason": "Migration envanteri ve yerel test aracı güncellendi. Ortak istemci protokolü ve API verileri korunuyor."
+        "fingerprint": "5ac1aef33c8cde3ab84207562540471effbbd1228bcded155be347bc2ebb0a50",
+        "reason": "Migration envanteri ve yerel test aracı güncellendi. Ortak istemci protokolü ve API verileri korunuyor. Atanmış eğitmenin kapanış sonrası düzeltme talebi ile haftalık programdaki ders ve salon alanları için onaylanmış üç süreli kalite kaydı korundu."
       }
     },
     {

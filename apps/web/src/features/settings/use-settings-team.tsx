@@ -185,7 +185,7 @@ export function useSettingsTeam({
             </span>
           )}
         </div>,
-        <div key="roles" className="flex flex-wrap gap-1">
+        <div key="roles" className="flex flex-wrap gap-x-1 gap-y-0.5">
           {owner && <Badge>{t(($) => $.settings.teamNative.owner)}</Badge>}
           {roles.map((role) => (
             <Badge key={role} variant={role === "staff" ? "secondary" : "outline"}>
@@ -236,6 +236,7 @@ export function useSettingsTeam({
         {inviting && canCreate && (
           <SettingsTeamInvite
             scope={scope}
+            canReadOrganization={canReadOrganization}
             canManageManagers={canManageManagers}
             existingEmails={emails}
             onClose={() => setInviting(false)}

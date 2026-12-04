@@ -123,6 +123,7 @@ export function ProfileForm({
 }) {
   const { t } = useTranslation();
   const titleId = useId();
+  const formElement = useRef<HTMLFormElement>(null);
   const [base, setBase] = useState(latest);
   const [notice, setNotice] = useState<Notice>("clean");
   const [reading, setReading] = useState(false);
@@ -153,6 +154,16 @@ export function ProfileForm({
   const form = useForm({
     defaultValues: base.values,
     validationLogic: revalidateLogic({ mode: "blur", modeAfterSubmission: "change" }),
+    onSubmitInvalid:
+      variant === "member"
+        ? () => {
+            requestAnimationFrame(() =>
+              formElement.current
+                ?.querySelector<HTMLInputElement>('[aria-invalid="true"]')
+                ?.focus(),
+            );
+          }
+        : undefined,
     onSubmit: async ({ value }) => {
       if (disabled || writeKnown || preparingPhoto) return;
       const photo = photoDraft === null ? null : photoDraft?.upload;
@@ -253,6 +264,7 @@ export function ProfileForm({
   const identity = (latest.version >= base.version ? latest : base).account.identity;
   return (
     <form
+      ref={formElement}
       aria-labelledby={titleId}
       noValidate
       onSubmit={(event) => {
@@ -294,7 +306,7 @@ export function ProfileForm({
                 <FieldGroup
                   className={
                     variant === "member"
-                      ? "grid gap-x-4 gap-y-3 sm:grid-cols-2"
+                      ? "grid gap-x-4 gap-y-4 min-[360px]:grid-cols-2"
                       : "grid gap-x-4 gap-y-3 min-[901px]:grid-cols-3"
                   }
                 >
@@ -313,7 +325,11 @@ export function ProfileForm({
                       >
                         {(field) => (
                           <Field
-                            className="gap-1 pb-1"
+                            className={
+                              variant === "member"
+                                ? "gap-1 pb-1 has-[>[data-slot=field-error]]:pb-0"
+                                : "gap-1"
+                            }
                             data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
                           >
                             <FieldLabel
@@ -350,6 +366,9 @@ export function ProfileForm({
                             />
                             <FieldError
                               id={`profile-${descriptor.name}-error`}
+                              className={
+                                variant === "member" ? "text-[0.8125rem]/normal" : undefined
+                              }
                               errors={field.state.meta.isTouched ? field.state.meta.errors : []}
                             />
                           </Field>
@@ -360,8 +379,8 @@ export function ProfileForm({
                     <Field
                       className={
                         variant === "member"
-                          ? "gap-1 pb-1 sm:col-span-2"
-                          : "gap-1 pb-1 min-[901px]:col-span-2"
+                          ? "gap-1 pb-1 min-[360px]:col-span-2"
+                          : "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 pb-1 min-[901px]:col-span-2"
                       }
                     >
                       <FieldLabel className="w-full flex-wrap items-center" htmlFor="profile-email">
@@ -377,14 +396,18 @@ export function ProfileForm({
                         id="profile-email"
                         type="email"
                         readOnly
+                        className={variant === "account" ? "col-span-2 row-start-2" : undefined}
                         value={identity.email ?? ""}
                       />
                       <EmailChange
+                        compact={variant === "account"}
                         disabled={disabled || submitting || reading || writeKnown || preparingPhoto}
                         onRefresh={async () => (await refresh(false))?.account.identity}
                       />
                       {identity.pending_email && (
-                        <FieldDescription>
+                        <FieldDescription
+                          className={variant === "account" ? "col-span-2" : undefined}
+                        >
                           {t(($) => $.profile.pendingEmail, { value: identity.pending_email })}
                         </FieldDescription>
                       )}
@@ -470,7 +493,13 @@ export function ProfileForm({
             )}
           </form.Subscribe>
         </CardContent>
-        <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 pt-3!">
+        <CardFooter
+          className={
+            variant === "member"
+              ? "flex-wrap justify-between gap-x-3 gap-y-2 pt-2.5!"
+              : "flex-wrap justify-between gap-x-3 gap-y-2 pt-3!"
+          }
+        >
           <form.Subscribe
             selector={(state) => ({ dirty: state.isDirty, pending: state.isSubmitting })}
           >
@@ -490,6 +519,7 @@ export function ProfileForm({
                   <div className="flex max-w-full flex-wrap gap-2">
                     <Button
                       variant="outline"
+                      className={variant === "member" ? "h-10" : undefined}
                       isDisabled={
                         disabled || pending || reading || writeKnown || preparingPhoto || !dirty
                       }
@@ -503,6 +533,7 @@ export function ProfileForm({
                     </Button>
                     <Button
                       type="submit"
+                      className={variant === "member" ? "h-10" : undefined}
                       isDisabled={
                         disabled ||
                         pending ||

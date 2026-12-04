@@ -1,7 +1,6 @@
 import { FirstCenterSetup } from "../workspace/first-center-setup";
 import { StudioSetupRequestCard } from "../workspace/studio-setup-request-card";
 import { WorkspaceLayout } from "../workspace/workspace-layout";
-import { WorkspaceEntry } from "../workspace/workspace-entry";
 import { Skeleton } from "@ftksaas/ui/components/skeleton";
 import { AppearancePanel, type AppearanceActions } from "../account/appearance-panel";
 import { useAccountAppearance } from "../account/use-account-appearance";
@@ -11,8 +10,14 @@ import { MonitorIcon, ShieldIcon, UserIcon } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ftksaas/ui/components/tabs";
 import { SessionsPanel } from "../account/sessions-panel";
 import { SecurityPanel } from "../account/security-panel";
-import { useRef, useState } from "react";
-import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import {
+  Navigate,
+  useNavigate,
+  useRouter,
+  useRouterState,
+  useSearch,
+} from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useAccountProjection } from "./use-account-projection";
@@ -32,6 +37,10 @@ export function AccountPage() {
   const mobile = useIsMobile();
   const account = useAccountProjection(true);
   const search = useSearch({ from: "/account" });
+  const chooseWorkspace = useRouterState({
+    select: ({ location }) =>
+      "chooseWorkspace" in location.state && location.state.chooseWorkspace === true,
+  });
   const appearance = useAccountAppearance(account.id);
   const appearanceActions = useRef<AppearanceActions>(null);
   const [appearanceDisabled, setAppearanceDisabled] = useState(true);
@@ -42,7 +51,6 @@ export function AccountPage() {
   const [organizationChoice, setOrganizationChoice] = useState(search.org);
   const [centerChoice, setCenterChoice] = useState(search.center);
   const accountHeading = useRef<HTMLHeadingElement>(null);
-  const [entryDismissed, setEntryDismissed] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
   const [setupLocked, setSetupLocked] = useState(false);
@@ -51,6 +59,9 @@ export function AccountPage() {
   const [studioCalendarLocked, setStudioCalendarLocked] = useState(false);
   const calendarLocked = instructorCalendarLocked || studioCalendarLocked;
   const accountLocked = setupLocked || requestLocked || calendarLocked;
+  useEffect(() => {
+    if (search.personal) accountHeading.current?.focus();
+  }, [search.personal]);
   function chooseOrganization(id?: string) {
     setOrganizationChoice(id);
     setCenterChoice(undefined);
@@ -135,22 +146,51 @@ export function AccountPage() {
           activeCenters.length > 1 &&
           !activeCenters.some((center) => center.id === centerId),
         );
-        const showEntry = !entryDismissed && (needsOrganization || needsCenter);
-        const waitingForEntry = !entryDismissed && Boolean(organizationChoice) && !workspace;
-        const continueToAccount = () => {
-          setEntryDismissed(true);
-          accountHeading.current?.focus();
-        };
+        const missingOrganization = Boolean(workspace && search.org && !organizationId);
+        const needsScope = needsOrganization || needsCenter;
+        const requestedScope = chooseWorkspace || Boolean(organizationChoice);
+        if (
+          !search.personal &&
+          !accountLocked &&
+          (missingOrganization || (needsScope && requestedScope))
+        )
+          return (
+            <Navigate
+              to="/account/workspace"
+              search={{ org: organizationId ?? search.org }}
+              replace
+            />
+          );
+        const waitingForEntry = !search.personal && Boolean(organizationChoice) && !workspace;
         return (
           <div className="account-view flex min-w-0 w-full max-w-[76rem] flex-col gap-4 px-4 pt-5 pb-12 md:px-8">
             <header className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h1 className="text-2xl font-semibold" ref={accountHeading} tabIndex={-1}>
+                <h1
+                  className="text-2xl leading-[1.25] font-semibold tracking-tight"
+                  ref={accountHeading}
+                  tabIndex={-1}
+                >
                   {t(($) => $.auth.account)}
                 </h1>
-                <p className="text-muted-foreground">{t(($) => $.auth.accountDescription)}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {t(($) => $.auth.accountDescription)}
+                </p>
               </div>
               <div className="flex flex-wrap gap-2">
+                {needsScope && (
+                  <LinkButton
+                    href={
+                      organizationId
+                        ? `/account/workspace?org=${organizationId}`
+                        : "/account/workspace"
+                    }
+                    variant="outline"
+                    isDisabled={pending || accountLocked}
+                  >
+                    {t(($) => $.workspace.entry.openPicker)}
+                  </LinkButton>
+                )}
                 {account.platform_scope?.organizations === true && (
                   <LinkButton
                     href="/platform"
@@ -190,34 +230,6 @@ export function AccountPage() {
                   </AlertDescription>
                 </Alert>
               )
-            ) : showEntry ? (
-              <WorkspaceEntry
-                key={needsOrganization ? "organization" : organizationId}
-                step={needsOrganization ? "organization" : "center"}
-                options={
-                  needsOrganization
-                    ? organizations.map((organization) => ({
-                        id: organization.id,
-                        name: organization.name,
-                        disabled:
-                          organization.state !== "active" || organization.access_mode === "closed",
-                      }))
-                    : activeCenters
-                }
-                onChoose={(id) => {
-                  if (needsOrganization) {
-                    chooseOrganization(id);
-                    accountHeading.current?.focus();
-                  } else {
-                    setCenterChoice(id);
-                    continueToAccount();
-                  }
-                }}
-                onBack={
-                  needsCenter && organizations.length > 1 ? () => chooseOrganization() : undefined
-                }
-                onAccount={continueToAccount}
-              />
             ) : (
               <>
                 {workspace && organizations.length === 0 && (
@@ -237,7 +249,11 @@ export function AccountPage() {
                   defaultSelectedKey="profile"
                   disabledKeys={calendarLocked ? ["security", "sessions"] : undefined}
                 >
-                  <TabsList variant="sidebar" aria-label={t(($) => $.security.sections)}>
+                  <TabsList
+                    variant="sidebar"
+                    className="p-0 group-data-vertical/tabs:p-0"
+                    aria-label={t(($) => $.security.sections)}
+                  >
                     <TabsTrigger id="profile">
                       <UserIcon />
                       {t(($) => $.security.profile)}

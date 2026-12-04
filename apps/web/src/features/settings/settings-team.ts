@@ -151,12 +151,18 @@ export async function readTeamPeople(
   manager?: ManagerRole,
   readContext?: AccountReadContext,
 ) {
-  return (await scopedBackend(scope, undefined, readContext)).call("people_list_v1", {
-    ...(manager ? organizationCommon(scope) : common(scope)),
-    request_id: uuidv7(),
-    query: z.string().trim().min(2).max(200).parse(query),
-    page: { limit: 20, ...(cursor ? { cursor } : {}) },
-  });
+  const signal = readContext?.signal;
+  return queryBackendRead(
+    await scopedBackend(scope, signal, readContext),
+    "people_list_v1",
+    {
+      ...(manager ? organizationCommon(scope) : common(scope)),
+      request_id: uuidv7(),
+      query: z.string().trim().min(2).max(200).parse(query),
+      page: { limit: 20, ...(cursor ? { cursor } : {}) },
+    },
+    signal,
+  );
 }
 export async function readTeamPerson(
   scope: ClientScope,

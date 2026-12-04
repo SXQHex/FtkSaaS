@@ -7,7 +7,7 @@ import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { getTemporal } from "../../lib/temporal";
 import { useInstructorScope } from "./use-instructor-scope";
-import { readInstructorSession, instructorRoomLabel } from "./instructor-read";
+import { readInstructorSession, instructorAssigned, instructorRoomLabel } from "./instructor-read";
 import { InstructorSessionView } from "./instructor-session-view";
 import { SessionAttendanceController } from "../session-detail/session-attendance-controller";
 import { scheduleInterval, ScheduleTimeError } from "../schedule/schedule-time";
@@ -21,17 +21,19 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 export function InstructorSessionContent({
   scope,
   sessionId,
+  backLabel,
   onBack,
   onLockChange,
   preservePending = false,
 }: {
   scope: ClientScope;
   sessionId: string;
+  backLabel: string;
   onBack: () => void;
   onLockChange: (value: boolean) => void;
   preservePending?: boolean;
 }) {
-  const { t } = useTranslation(),
+  const { t, i18n } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
   const { workspace, center, identity, self } = useInstructorScope(scope, preservePending);
@@ -179,16 +181,34 @@ export function InstructorSessionContent({
     source.attendance.status === "available" && !sourceUnavailable
       ? source.attendance.attendance
       : undefined;
-  const fmt = new Intl.DateTimeFormat("tr-TR", {
-    dateStyle: "medium",
+  const starts = new Date(source.session.starts_at);
+  const ends = new Date(source.session.ends_at);
+  const date = new Intl.DateTimeFormat(i18n.language, {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    timeZone: center?.timezone,
+  });
+  const clock = new Intl.DateTimeFormat(i18n.language, {
     timeStyle: "short",
     timeZone: center?.timezone,
   });
+  const seconds = (ends.getTime() - starts.getTime()) / 1000;
+  const wholeMinutes = seconds % 60 === 0;
+  const duration = new Intl.NumberFormat(i18n.language, {
+    style: "unit",
+    unit: wholeMinutes ? "minute" : "second",
+  }).format(wholeMinutes ? seconds / 60 : seconds);
+  const startLabel = clock.format(starts);
   return (
     <SessionAttendanceController
       key={sessionId}
       scope={scope}
       audience="instructor"
+      allowCloseAttendance={Boolean(
+        self?.instructor && personId && instructorAssigned(source.session, personId),
+      )}
+      correctionRequesterId={self?.instructor ? personId : undefined}
       startTime={startAt}
       session={source.session}
       attendance={attendance}
@@ -213,28 +233,26 @@ export function InstructorSessionContent({
         <InstructorSessionView
           fallback={sourceUnavailable ? unavailable : undefined}
           title={source.header.title}
-          subtitle={fmt.format(new Date(source.session.starts_at))}
           badges={[
             t(($) => $.schedule.sessionStates[source.session.state]),
             t(($) =>
-              source.session.attendance_state === "open"
-                ? $.sessionDetail.open
-                : $.sessionDetail.closed,
+              source.session.attendance_state === "closed"
+                ? $.sessionDetail.closed
+                : attendance?.actual_started_at
+                  ? $.sessionDetail.open
+                  : $.instructorSession.notStarted,
             ),
           ]}
           facts={[
             {
-              label: t(($) => $.instructorSession.planned),
-              value: fmt.format(new Date(source.session.starts_at)),
+              label: t(($) => $.instructorSession.date),
+              value: date.formatRange(starts, ends),
             },
             {
-              label: t(($) => $.instructorSession.actual),
-              value: attendance?.actual_started_at
-                ? fmt.format(new Date(attendance.actual_started_at))
-                : attendance
-                  ? t(($) => $.instructorSession.notStarted)
-                  : t(($) => $.instructorSession.unknown),
+              label: t(($) => $.instructorSession.timeRange),
+              value: `${startLabel} - ${clock.format(ends)}`,
             },
+            { label: t(($) => $.instructorSession.duration), value: duration },
             {
               label: t(($) => $.instructorSession.room),
               value: instructorRoomLabel(
@@ -243,13 +261,10 @@ export function InstructorSessionContent({
                 t(($) => $.instructorToday.roomUnassigned),
               ),
             },
-            {
-              label: t(($) => $.instructorSession.members),
-              value: String(source.session.capacity.held),
-            },
           ]}
           timezone={t(($) => $.instructorToday.timezone, { timezone: center?.timezone ?? "" })}
           locked={locked}
+          backLabel={backLabel}
           onBack={onBack}
           onStart={ui.onStart}
           startEditor={
@@ -257,8 +272,19 @@ export function InstructorSessionContent({
             source.session.state === "planned" &&
             !attendance.actual_started_at &&
             attendance.closure_state === "open" ? (
-              <div className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2">
-                <Field>
+              <div className="grid min-w-0 grid-cols-1 gap-3 @lg:grid-cols-[2fr_1fr_1fr]">
+                <Field className="gap-1">
+                  <FieldLabel htmlFor="planned-time">
+                    {t(($) => $.instructorSession.planned)}
+                  </FieldLabel>
+                  <Input
+                    id="planned-time"
+                    value={startLabel}
+                    readOnly
+                    className="border-border bg-muted text-muted-foreground tabular-nums"
+                  />
+                </Field>
+                <Field className="gap-1">
                   <FieldLabel htmlFor="actual-day">
                     {t(($) => $.instructorSession.actualDay)}
                   </FieldLabel>
@@ -273,7 +299,7 @@ export function InstructorSessionContent({
                     }}
                   />
                 </Field>
-                <Field>
+                <Field className="gap-1">
                   <FieldLabel htmlFor="actual-time">
                     {t(($) => $.instructorSession.actualTime)}
                   </FieldLabel>
@@ -317,16 +343,15 @@ export function InstructorSessionContent({
             ) : undefined
           }
           attendance={ui.panel}
+          attendanceClosed={source.session.attendance_state === "closed"}
           overlays={ui.overlays}
+          retry={retry}
           notice={
-            <>
-              {error && (
-                <Alert variant="destructive">
-                  <AlertDescription>{t(($) => $.instructorSession.sourceError)}</AlertDescription>
-                </Alert>
-              )}
-              {retry}
-            </>
+            error && (
+              <Alert variant="destructive">
+                <AlertDescription>{t(($) => $.instructorSession.sourceError)}</AlertDescription>
+              </Alert>
+            )
           }
         />
       )}

@@ -965,12 +965,21 @@ test("staff saves from the team drawer and native channel/template limits stay r
   await page.setViewportSize({ width: 320, height: 900 });
   const f = await mockSettingsCompletion(page);
   await activate(page.getByRole("tab", { name: "Ekip", exact: true }));
+  const directory = page.getByRole("region", { name: "Ekip üyeleri", exact: true });
+  const dimensions = await directory.evaluate((region) => ({
+    visible: region.clientWidth,
+    total: region.scrollWidth,
+    document: region.ownerDocument.documentElement.scrollWidth,
+  }));
+  expect(dimensions.total).toBeGreaterThan(dimensions.visible);
+  expect(dimensions.document).toBe(320);
   await activate(
     page
       .getByRole("row")
       .filter({ hasText: "Sentetik yönetici" })
       .getByRole("button", { name: common.settings.teamNative.edit, exact: true }),
   );
+  expect(await directory.evaluate((region) => region.scrollLeft)).toBeGreaterThan(0);
   const editor = page.getByRole("dialog");
   await activate(editor.getByRole("checkbox", { name: "Personel", exact: true }), "Space");
   await activate(
@@ -1278,6 +1287,10 @@ test("the team invitation creates a person and queues one email independently of
   await expect(send).toBeDisabled();
   await drawer.getByRole("textbox", { name: "Ad soyad", exact: true }).fill("Sentetik davet");
   const email = drawer.getByRole("textbox", { name: "E-posta", exact: true });
+  await email.fill("gecersiz-adres");
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+  await expect(email).toHaveAccessibleDescription(common.settings.teamEditor.invalidEmail);
+  await expect(send).toBeDisabled();
   await email.fill("davet@example.invalid");
   await activate(staff, "Space");
   await expect(staff).toBeChecked();
@@ -1316,6 +1329,102 @@ test("the team invitation creates a person and queues one email independently of
   ]);
   expect(requestsFor(f.writes, "role_assign_v1")).toHaveLength(0);
   expect(requestsFor(f.writes, "center_manager_assign_v1")).toHaveLength(0);
+});
+
+for (const changedContact of [false, true]) {
+  test(`team invitation checks a selected organization person again before sending (contact changed: ${changedContact})`, async ({
+    page,
+  }) => {
+    const f = await mockSettingsCompletion(page, {
+      billingOwner: true,
+      startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+    });
+    const person = {
+      ...f.studio.people[0]!,
+      id: uid(192),
+      display_name: "Aranan ekip kişisi",
+      relationships: [],
+      contacts: [{ kind: "email" as const, value: "mevcut@example.invalid" }],
+    };
+    f.studio.people.push(person);
+    await activate(page.getByRole("button", { name: "Kişi davet et", exact: true }));
+    const drawer = page.getByRole("dialog", { name: "Kişi davet et", exact: true });
+    const searchName = common.settings.teamNative.searchOrganization;
+    await activate(drawer.getByRole("button", { name: searchName, exact: true }));
+    const searchField = drawer.getByRole("combobox", { name: searchName, exact: true });
+    await expect(searchField).toBeFocused();
+    await searchField.fill("Aranan ekip");
+    const option = drawer.getByRole("option", { name: /Aranan ekip kişisi/ });
+    if (changedContact) {
+      await activate(option);
+    } else {
+      await expect(option).toBeVisible();
+      await searchField.press("ArrowDown");
+      await searchField.press("Enter");
+    }
+    await expect(drawer.getByRole("textbox", { name: "Ad soyad", exact: true })).toHaveValue(
+      person.display_name,
+    );
+    const email = drawer.getByRole("textbox", { name: "E-posta", exact: true });
+    await expect(email).toHaveAttribute("readonly", "");
+    await expect(email).toHaveValue("mevcut@example.invalid");
+    const search = requestsFor(f.requests, "people_list_v1").find(
+      ({ r }) => r.query === "Aranan ekip",
+    );
+    expect(search?.r.org_id).toBe(I.org);
+    expect(search?.r.center_id).toBeUndefined();
+    const lookup = () =>
+      requestsFor(f.requests, "person_get_v1").filter(({ r }) => r.person_id === person.id);
+    expect(lookup()).toHaveLength(1);
+    if (changedContact) person.contacts[0]!.value = "degismis@example.invalid";
+    await activate(drawer.getByRole("button", { name: "Davet gönder", exact: true }));
+    if (changedContact) {
+      await expect(drawer.getByRole("alert")).toContainText(
+        common.settings.teamNative.inviteRecipientChanged,
+      );
+      expect(requestsFor(f.requests, "account_access_send_v1")).toHaveLength(0);
+    } else {
+      await expect(drawer).toHaveCount(0);
+      expect(requestsFor(f.requests, "account_access_send_v1").map(({ r }) => r)).toEqual([
+        expect.objectContaining({ org_id: I.org, center_id: I.center, person_id: person.id }),
+      ]);
+      expect(requestsFor(f.requests, "job_status_get_v1").map(({ r }) => r.job_id)).toEqual([
+        uid(770),
+      ]);
+    }
+    expect(lookup()).toHaveLength(2);
+    expect(requestsFor(f.requests, "person_create_v1")).toHaveLength(0);
+  });
+}
+
+test("team invitation limits a center reader to the selected center and requires a current email", async ({
+  page,
+}) => {
+  const f = await mockSettingsCompletion(page, { startUrl: null });
+  await page.route("**/functions/v1/backend-v1/settings_catalog_get_v1", (route) => {
+    if (route.request().postDataJSON().scope !== "organization") return route.fallback();
+    return route.fulfill({
+      status: 403,
+      json: { ok: false, error: { code: "FORBIDDEN", retryable: false, trace_id: uid(990) } },
+    });
+  });
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`);
+  await activate(page.getByRole("button", { name: "Kişi davet et", exact: true }));
+  const drawer = page.getByRole("dialog", { name: "Kişi davet et", exact: true });
+  const searchName = common.settings.teamNative.search;
+  await activate(drawer.getByRole("button", { name: searchName, exact: true }));
+  await drawer.getByRole("combobox", { name: searchName, exact: true }).fill("Sentetik personel");
+  await activate(page.getByRole("option", { name: "Sentetik personel", exact: true }));
+  await expect(drawer.getByRole("alert")).toContainText(
+    common.settings.teamNative.inviteEmailUnavailable,
+  );
+  await expect(drawer.getByRole("button", { name: "Davet gönder", exact: true })).toBeDisabled();
+  const search = requestsFor(f.requests, "people_list_v1").find(
+    ({ r }) => r.query === "Sentetik personel",
+  );
+  expect(search?.r).toMatchObject({ org_id: I.org, center_id: I.center });
+  expect(requestsFor(f.requests, "person_create_v1")).toHaveLength(0);
+  expect(requestsFor(f.requests, "account_access_send_v1")).toHaveLength(0);
 });
 
 test("team invitation saves both roles after the invite and reuses the uncertain role key", async ({

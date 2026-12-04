@@ -144,6 +144,37 @@
   border-collapse: collapse;
 }
 
+.team-people-table {
+  min-width: 43.75rem;
+  table-layout: fixed;
+}
+
+.team-people-table th:nth-child(1) {
+  width: 21.16%;
+}
+
+.team-people-table th:nth-child(2) {
+  width: 25.41%;
+}
+
+.team-people-table th:nth-child(3) {
+  width: 15.49%;
+}
+
+@media (max-width: 900px) {
+  .team-people-table th:nth-child(1) {
+    width: 22%;
+  }
+
+  .team-people-table th:nth-child(2) {
+    width: 22.4%;
+  }
+
+  .team-people-table th:nth-child(3) {
+    width: 16.1%;
+  }
+}
+
 .team-table th {
   padding: 0 0.75rem 0.5rem 0;
   color: var(--muted-foreground);
@@ -176,6 +207,7 @@
 
 .team-row-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.25rem;
 }
@@ -184,6 +216,11 @@
   display: block;
   color: var(--muted-foreground);
   font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.team-people-table tbody tr {
+  height: 4rem;
 }
 
 .team-matrix-content {
@@ -195,6 +232,43 @@
 
 .team-permission-table :is(th, td):not(:first-child) {
   text-align: center;
+}
+
+.team-permission-table thead th:first-child {
+  width: 42.7%;
+}
+
+.team-permission-table [data-team-role="owner"] {
+  width: 14.7%;
+  min-width: 7.5rem;
+}
+
+.team-permission-table [data-team-role="manager"] {
+  width: 10%;
+  min-width: 5.1875rem;
+}
+
+.team-permission-table [data-team-role="staff"] {
+  min-width: 8.375rem;
+}
+
+@media (max-width: 900px) {
+  .team-permission-table thead th:first-child {
+    width: 5.875rem;
+    min-width: 5.875rem;
+  }
+
+  .team-permission-table [data-team-role="owner"] {
+    width: 7.625rem;
+  }
+
+  .team-permission-table [data-team-role="manager"] {
+    width: 5.1875rem;
+  }
+
+  .team-permission-table th[scope="row"] {
+    overflow-wrap: anywhere;
+  }
 }
 
 .team-permission-table tbody tr {
@@ -380,21 +454,50 @@
   padding: 0.625rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: 0.5rem;
+  background: transparent;
+  color: var(--foreground);
 }
 
-.team-role-option:has(input:checked) {
+.team-role-option[data-selected] {
   border-color: var(--foreground);
 }
 
-.team-role-option:has(input:enabled) {
+.team-role-option:not([data-disabled]) {
   cursor: pointer;
 }
 
-.team-role-option input {
+.team-role-option[data-focus-visible] {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.team-role-option[data-disabled] {
+  opacity: 1;
+}
+
+.team-role-option [data-slot="checkbox-indicator"] {
   flex: none;
-  margin: revert;
-  margin-top: 0.1875rem;
-  accent-color: var(--primary);
+  width: 0.8125rem;
+  height: 0.8125rem;
+  margin: 0.1875rem 0.1875rem 0;
+  margin-inline-start: 0.25rem;
+  border: 1px solid var(--input);
+  border-radius: 0.1875rem;
+  background: light-dark(
+    var(--background),
+    color-mix(in oklch, var(--muted), var(--foreground) 11.5%)
+  );
+}
+
+.team-role-option[data-selected] [data-slot="checkbox-indicator"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.team-role-option [data-slot="checkbox-indicator"] > svg {
+  width: 0.6875rem;
+  height: 0.6875rem;
 }
 
 .team-role-option .team-role-label {

@@ -148,105 +148,125 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[Belgeler](../design-reference/index.html#belgeler)** · `documents`.
   - [ ] Belgeler, Kabul durumu ve İçerik kataloğu sekmelerini, belge/sürüm/yayın bilgilerini, gereken işlem, kişi ve kabul satırlarını karşılaştır.
   - [ ] Dosya ve dijital metin girişinde doğrulamayı, yayın etki önizlemesini, eski kabullerin korunması veya yeniden kabul gerekliliğini ve güncel sürüm/kabul okumasını doğrula. [WF11](../../../docs/workflows.md#wf11)
+  - Açık karşılaştırma farkları: Kabul ve katalog dizinleri seçili belge ve canlı kapsamla okunur. Güncel gereksinim ve tarihsel kabul ayrı satırlardır. Katalogda kaynak sürümü, dil ve yerel yetkiye bağlı eylemler ek. Yayımlanmış yükleme/dijital metin sözleşmesi sürüm etiketi ve gerektiğinde metin dili ister. Engelli etkiyle yayın yapılamaz, etki yeniden okunabilir.
 
 - [ ] **[Denetim](../design-reference/index.html#denetim)** · `audit`.
   - [ ] Denetim kaydı ve İşlemler sekmelerini, arama/dönem filtrelerini, Zaman, Kişi, İşlem, Nesne, Sonuç sütunlarını ve kayıt ayrıntısını karşılaştır.
   - [ ] Yetkili dışa aktarma ve ilerleme, önizleme süresi, kısmi sonuç ve tekrar deneme durumlarını yalnız yayımlanmış işlem kapsamında doğrula. [WF00](../../../docs/workflows.md#wf00) · [WF10](../../../docs/workflows.md#wf10)
+  - Açık karşılaştırma farkları: Denetim kaynağı kesinleşmiş merkez kayıtlarını döndürür. Başarısız ve reddedilen denemeler, cihaz/IP, örnek saklama süresi ve başka hesabın ayrıntılı işlem durumuna geçiş yayımlanmış okumada yok. Yetkili CSV aynı filtrelerle doğrudan iner. İşler sekmesi doğal iş ilerlemesini, kesin kısmi sonucu ve önizleme geçerlilik zamanını gösterir. Yayımlanmış rapor tekrar yolu aynı merkezdeki Raporlar ekranından açılır. Genel uygulama, önizleme yenileme ve başarısız içe aktarımları tekrar çalıştırma eylemleri kaynak iş akışlarına aittir.
 
 - [ ] **[Yardım](../design-reference/index.html#yardim)** · `/help`.
   - [ ] Soru araması, eşleşen/boş sonuç, destek kartı, kısayollar ve Durum ekranları bağlantısının metnini, sıralamasını ve davranışını karşılaştır.
   - [ ] Adresi kopyala ve destek/yardım bağlantılarında gösterilen hedefi, geri bildirimi ve klavye erişimini doğrula.
+  - Açık karşılaştırma farkları: Destek kartı onaylı adresi ve hafta içi/cumartesi çalışma saatlerini kullanır. Yanıt süresi henüz belirtilmedi. Kısayol kartında desteklenen Ctrl/⌘ K, Esc, Enter ve Tab gösterilir. Hedefteki Shift+ok yönetim akışı uygulamada kullanılamıyor. Durum ekranları bağlantısı geliştirme kipinde gerçek örnek galerisine gider.
 
 - [ ] **[Hesabım](../design-reference/index.html#hesap)** · `/account`.
   - [ ] Profil, Güvenlik ve Oturumlar sekmelerini, fotoğraf ve kişi alanları, takvim bağlantısı, görünüm tercihleri, doğrulama durumları, güvenlik geçmişi ve oturum satırlarıyla karşılaştır.
   - [ ] Profil kaydet/vazgeç, parola/MFA, bağlantı kaldırma, oturum kapatma ve silme akışlarını kendi hesap kapsamındaki gerçek sonuçlarla test et. [WF01](../../../docs/workflows.md#wf01) · [WF17](../../../docs/workflows.md#wf17)
   - [ ] Eğitmen Bugün, Eğitmen Programı ve Üye Dersleri hafta aralıkları etkin arayüz diline bağlanıp doğrulandıktan sonra Görünüm’deki Hafta başlangıcı tercihini kaldır.
+  - Açık karşılaştırma farkları: Doğrulanmış adresin yanında native e-posta değiştirme eylemi var. Güvenlik geçmişi yayımlanmış olay türü ve zamanını gösterir. Parolanın son değişiklik tarihi, güvenlik olayı cihazı ve IP alanları yayımlanmış okumada yok. Oturum sütunundaki zaman native son yenileme zamanıdır. Hedefteki kurgusal giriş ekranları kartı ürün akışında yer almaz. Stüdyo ve eğitmen takvimleri güncel kapsam yetkileriyle açılır. Görünüm yayımlanmış kullanıcı tercihi seçeneklerini kullanır.
 
 #### Eğitmen (4)
 
 - [ ] **[Bugün](../design-reference/index.html#egt-bugun)** · `/instructor/today`.
   - [ ] Bugünkü seanslar ve haftanın sonraki seansları bölümlerini, seans satırı bilgilerini, durumları, boş listeleri ve Haftalık programım bağlantısını karşılaştır.
   - [ ] Stüdyo saatinde gün ayrımını, etkin dile göre hafta sınırını ve yalnız yetkili atamalara ait seansların doğru ayrıntıya açılmasını doğrula. [WF03](../../../docs/workflows.md#wf03)
+  - **Fark kaydı.** Gün sınırı merkez saatine, hafta başlangıcı etkin arayüz diline bağlı. Durum ve seans eylemi merkezde yayımlanan yoklama penceresi ile canlı okumadan gelir. [Tarayıcı regresyonu](../e2e/auth-instructor-flows.spec.ts)
 
 - [ ] **[Programım](../design-reference/index.html#egt-program)** · `/instructor/schedule`.
   - [ ] Hafta başlığı, gün sırası, önceki/sonraki ve Bu hafta eylemleri, seans kartları, boş gün ve mobil kaydırmayı karşılaştır.
   - [ ] Türkçede Pazartesi ve `en-US` dilinde Pazar başlangıcını, okunan tarih aralığını ve yetkili seans ayrıntısı geçişini test et. [WF03](../../../docs/workflows.md#wf03)
+  - **Fark kaydı.** Program gün grupları, saat ve ayrılmış yer sayısı seçili merkezin atanmış seanslarından gelir. Ajanda hedef görünüm olarak açılır. Hafta görünümü aynı yetkili seansları gösterir. Seçilen hafta URL’de tutulur. Programdan açılan seansın geri eylemi aynı haftaya döner. [Tarayıcı regresyonu](../e2e/auth-instructor-flows.spec.ts)
 
 - [ ] **[Seans yoklaması](../design-reference/index.html#egt-seans)** · `/instructor/sessions/$sessionId`.
   - [ ] Geri bağlantısı, seans özeti, durum rozetleri, fiilî başlangıç/gerekçe, yoklama satırları ve durumuna bağlı eylemleri karşılaştır.
   - [ ] Yetkili eğitmen/asistan için zaman penceresini, başlatma, işaretleme, kapatma ve düzeltme isteğini doğrula. Kapalı yoklama ve sonuçlanan düzeltme isteğindeki izinli görünümü test et. [WF07](../../../docs/workflows.md#wf07)
+  - **Fark kaydı.** Başlatmada gün, fiilî saat ve gerçek gerekçe ayrı doğrulanır. İşaretler kullanıcı kaydedince yazılır. Atanmış asistan pencere içinde başlatır ve işaretler. Kapatma yetkisi atanmış eğitmendedir. Düzeltme isteği yalnız atanmış eğitmende ve kapanış revizyonu başına bir kez açıktır. Talep sonucu, yoklamaya uygulanmış bir düzeltmeden ayrı okunur. [Tarayıcı regresyonu](../e2e/auth-instructor-flows.spec.ts)
 
 - [ ] **[Hakedişim](../design-reference/index.html#egt-hakedis)** · `/instructor/earnings`.
   - [ ] Dönem seçimi, hakediş/ödenen/kalan göstergeleri, Seans satırları ve Ödemeler sekmeleri ile tarih, hesap, durum, tutar ve not alanlarını karşılaştır.
   - [ ] Kendi kayıtlarıyla sınırlı dönem okumasını, kapatılmış seans ve ödeme/düzeltme bilgisini, boş dönem ve toplamları doğrula. [WF14](../../../docs/workflows.md#wf14)
+  - **Fark kaydı.** Hakediş ve ödeme dönemleri ayrı okunur. Tutar ve kalan para birimine göre yayımlanmış toplamdan gelir. Ödeme okumasında hedefteki açıklama notu yayımlanmamış. Tarihsel seans başlığı, süre, katılan sayısı ve anlaşma sürümü yalnız dönen kayıttan gösterilir. [Tarayıcı regresyonu](../e2e/auth-instructor-earnings.spec.ts)
 
 #### Üye (6)
 
 - [ ] **[Dersler](../design-reference/index.html#m-dersler)** · `/member/classes`.
   - [ ] Hafta gezinmesi ve gün grupları, sıradaki ders, rezervasyon kuralı notu ve ders satırındaki saat, eğitmen, salon, durum ve eylemleri karşılaştır.
   - [ ] Türkçe ve `en-US` hafta sınırlarını, kayıt, bekleme sırası ve yer teklifi durumlarını test et. Hak, borç, belge, zaman ve kapasite engellerini güncel yetkili sonuçla doğrula. [WF06](../../../docs/workflows.md#wf06) · [WF19](../../../docs/workflows.md#wf19)
+  - **Fark kaydı.** Hafta başlangıcı etkin arayüz dilinden, yerel sınırlar merkez saat diliminden gelir. Sıradaki ders, yetkili üye özeti ve eşleşen takvim kaydıyla gösterilir. Sayfanın altındaki kural notu her dersin güncel veya rezervasyona sabitlenmiş koşullarına yönlendirir. Genel bir saat veya gün eşiği varsayılmaz. [Tarayıcı regresyonu](../e2e/auth-member-classes.spec.ts)
 
 - [ ] **[Rezervasyonlarım](../design-reference/index.html#m-rez)** · `/member/reservations`.
   - [ ] Yaklaşan, Bekleme listesi ve Geçmiş bölümlerindeki satır sırasını, tarih ve durumları, sıra/teklif bilgisini ve boş bölüm bağlantılarını karşılaştır.
   - [ ] Kendi kayıtlarıyla sınırlı iptal, teklif kabul/ret ve sıradan ayrılma akışlarını, geç iptal etkisi, teklif süresi ve sonuç sonrası güncel hak/rezervasyon okumasıyla doğrula. [WF06](../../../docs/workflows.md#wf06) · [WF19](../../../docs/workflows.md#wf19)
+  - **Fark kaydı.** Yaklaşan, Bekleme listesi ve Geçmiş ayrı yetkili kaynaklardan okunur. Yaklaşan boşsa Derslere göz at bağlantısı görünür. Hedefteki sıra numarası mevcut üye kaydında paylaşılmıyorsa bilinmiyor durumu gösterilir. Aktif teklifin süresi native zamanla değerlendirilir. [Tarayıcı regresyonu](../e2e/auth-own-reservations.spec.ts) · [Bekleme listesi](../e2e/auth-own-waitlist.spec.ts)
 
 - [ ] **[Haklarım](../design-reference/index.html#m-haklarim)** · `/member/entitlements`.
   - [ ] Paket adı/sürümü, kullanılabilir ve toplam hak, süre, ayrılmış/kullanılmış hak ve ödeme satırlarının gösterimini karşılaştır. Süreli hak, biten hak ve boş paket durumlarını ayrı kontrol et.
   - [ ] Hak, ödeme ve varsa açık borcu kendi merkezindeki yetkili sonuçtan doğrula. Para birimini, tarih ve tutar biçimini ve sayfa geçişinde güncel toplamları test et. [WF05](../../../docs/workflows.md#wf05) · [WF08](../../../docs/workflows.md#wf08)
+  - **Fark kaydı.** Paket etiketi satın alınan sürümün yerleşik adıdır. Kullanılabilir hakkın yanında yayımlanmış başlangıç kredisi gösterilir. Süreli hakta geçerlilik ve varsa kota görünür. Hedefteki ödeme yöntemi ve satış açıklaması için doğrulanabilir üye alanı eksik. Para birimi ve paket seçimleri yetkili kaynaktaki birden çok değer için açıktır. [Tarayıcı regresyonu](../e2e/auth-own-entitlements.spec.ts)
 
 - [ ] **[Özel ders](../design-reference/index.html#m-ozel)** · `/member/private-lessons`.
   - [ ] Yeni talep, talep çekmecesindeki alanlar, istenen zaman ve yanıt satırları ile bekleyen, alternatif, onay, ret ve geri çekme durumlarını karşılaştır.
   - [ ] Talep oluşturma, alternatif yanıtlama ve geri çekmeyi kendi kayıtları, tarih/pencere ve belge sınırlarıyla test et. Kesin rezervasyon sonucunu merkez onayından sonra doğrula. [WF06](../../../docs/workflows.md#wf06)
+  - **Fark kaydı.** Yeni talep mevcut disiplin ve isteğe bağlı eğitmen kataloğunu kullanır. Öğrenci alternatif kabul edebilir veya talebini geri çekebilir. Ayrı öğrenci ret işlemi yayımlanmamış. Nihai rezervasyon ve belge kapısı yetkili merkez onayıyla değerlendirilir. [Tarayıcı regresyonu](../e2e/auth-own-private-lessons.spec.ts)
 
 - [ ] **[Bildirimler](../design-reference/index.html#m-bildirim)** · `/inbox?view=member`.
   - [ ] Üye kabuğu, liste boş durumu, okundu ve okunmadı satırları, zaman/özet, Tümünü okundu yap ve ilişkili eylem bağlantısını karşılaştır.
   - [ ] Bildirimin kendi alıcı kapsamını, açılan hedefin güncel durumunu ve okundu sonrası sayaç/listenin yenilenmesini doğrula. [WF11](../../../docs/workflows.md#wf11)
+  - **Fark kaydı.** Üye listesi tarih, okunmamış işareti, özet ve varsa native e-posta teslimat durumunu gösterir. Satır sonundaki Aç eylemi önce yetkili ayrıntıyı, ilişkili eylem ise güncel native hedefi açar. Arama, süzgeç ve toplu seçim araçları listenin altında bulunur. [Tarayıcı regresyonu](../e2e/auth-inbox.spec.ts)
 
 - [ ] **[Hesabım](../design-reference/index.html#m-hesap)** · `/member/account`.
   - [ ] Kişi bilgileri, Belgeler, Takvimime ekle, Bildirim tercihlerim ve Hesabı sil kartlarını ve görünen gezinme eylemlerini karşılaştır.
   - [ ] Kendi ad, telefon ve e-posta düzenlemesini, gerektiğinde yeni e-posta doğrulamasını, belge kabulü, takvim bağlantısı ve bildirim tercihlerini gerçek hesap/kapsam sonuçlarıyla doğrula. Silme ve çıkış koşullarını test et. [WF01](../../../docs/workflows.md#wf01) · [WF11](../../../docs/workflows.md#wf11) · [WF12](../../../docs/workflows.md#wf12) · [WF17](../../../docs/workflows.md#wf17)
+  - **Fark kaydı.** Görünen ad ve doğrulanmamış telefon mevcut profil alanlarıdır. E-posta için ayrı değişiklik ve sağlayıcı onayı vardır. Takvim bağlantısı, tercih ve silme eylemleri mevcut yetki, önizleme ve yeniden okuma akışlarını kullanır. Birden çok kapsam varsa kapsam seçicileri açıktır. Çıkış mevcut native oturumu kapatır. [Tarayıcı regresyonu](../e2e/auth-member-account.spec.ts)
 
 #### Giriş ve hesap yaşam döngüsü (11)
 
 - [ ] **[Giriş](../design-reference/index.html#a-giris)** · `/login`.
   - [ ] Marka kabuğu, e-posta/parola alanları, parola kurtarma ve kayıt bağlantıları, Giriş yap ve Google eylemini karşılaştır.
   - [ ] Başarılı ve hatalı giriş, bekleyen e-posta doğrulaması, gerçek sağlayıcı dönüşü ve gerekiyorsa MFA yönlendirmesini test et. [WF01](../../../docs/workflows.md#wf01)
+  - **Fark kaydı.** Örnek hesap ve kod notu çizimin önizlemesine aittir. Hatalı parola ve doğrulanmamış adres native sonuçla ayrılır. Bekleyen doğrulama hesap okuması, posta gönderimi veya oturum açma başlatmaz. Google ve gerekli TOTP mevcut native yollarını kullanır. [Tarayıcı regresyonu](../e2e/auth-flow.spec.ts)
 
 - [ ] **[Kayıt](../design-reference/index.html#a-kayit)** · `/signup`.
   - [ ] Ad soyad, e-posta, parola gereksinimleri, kullanım şartları ve gizlilik onayı ile Hesap oluştur ve Giriş yap kontrollerini karşılaştır.
   - [ ] Uygun ve mevcut e-posta ön denetimini, form hatalarını ve native doğrulama adımına geçişi test et. Başarı ve hata metnini gerçek sonuçla doğrula. [WF01](../../../docs/workflows.md#wf01)
+  - **Fark kaydı.** Başlık hesap açılmasını anlatır. Mevcut parola koşulu, parola tekrarı ve Google ile kayıt korunur. Çizimdeki kullanım şartları ve gizlilik onayı için hesap kaydı sırasında okunabilir sürüm ve kabul kaydı yayımlanmamıştır. Ön kontrol mevcut adres için kayıt oluşturmaz ve posta göndermez. [Kayıt sözleşmesi](../../../docs/settings.md#e-posta-parola-kayıt-tüketicisi)
 
 - [ ] **[E-posta doğrulama](../design-reference/index.html#a-dogrula)** · `/verify-email`.
   - [ ] Bekleyen doğrulama ve E-postan doğrulandı görünümlerini, durum metnini, yeniden gönderme ve girişe dönüşü karşılaştır. Çizimdeki önizleme bağlantısının ürün karşılığını kaydet.
   - [ ] Native dönüş, geçersiz veya süresi dolmuş bağlantı ve yeniden gönderme sonucunda doğru hesap, durum ve sonraki rotayı doğrula. [WF01](../../../docs/workflows.md#wf01)
+  - **Fark kaydı.** Native doğrulama e-postadaki bağlantıyla tamamlanır. Sağlayıcı yeniden gönderme sınırını uygular. Çizimdeki 20 saniyelik sayaç önizlemeye aittir. Callback başarıda izinli hesap rotasını açar. Doğrulama sayfası aynı native oturumun güncel hesabındaki doğrulanmış e-postayı okuyabildiğinde E-postan doğrulandı görünümünü gösterir. [Callback sözleşmesi](../../../docs/client-integration.md#statik-spa-transportu) · [Tarayıcı regresyonu](../e2e/auth-flow.spec.ts)
 
 - [ ] **[Parola kurtarma](../design-reference/index.html#a-parola)** · `/forgot-password`.
   - [ ] E-posta girişini, Bağlantı gönder, E-postanı kontrol et ve Girişe dön durumlarını karşılaştır. Çizimdeki önizleme bağlantısının ürün karşılığını kaydet.
   - [ ] Sağlayıcı isteği, güvenli geri bildirim ve bağlantının izinli dönüş rotasını test et. Kayıtlı adres bilgisi için yayımlanan gizlilik davranışını koru. [WF01](../../../docs/workflows.md#wf01)
+  - **Fark kaydı.** Ürün kayıtlı adresi açıklamayan yanıtı ve native 60 dakikalık bağlantı süresini gösterir. Yeni parola ekranı e-postadaki tek kullanımlık native bağlantıdan açılır. [Native kurtarma sözleşmesi](../../../docs/settings.md#parola-değişimi-ve-güvenlik-bildirimi) · [Tarayıcı regresyonu](../e2e/auth-recovery.spec.ts)
 
 - [ ] **[Yeni parola](../design-reference/index.html#a-yeni-parola)** · `/reset-password`.
   - [ ] Yeni parola, tekrar, parola koşulları ve kaydetme durumlarını karşılaştır. Geçerli, uyuşmayan ve eksik alanlarda hata/odak davranışını test et.
   - [ ] Geçerli, süresi dolmuş ve eksik kurtarma bağlamında native parola değişimi ve sonraki oturum/rota davranışını doğrula. [WF01](../../../docs/workflows.md#wf01)
+  - **Fark kaydı.** Çizimdeki iki parola koşulu üründe yazarken güncellenen önerilerdir. Geçerli parola koşullarını native Auth uygular. Native kaydetme mevcut kurtarma oturumunu korur ve hesap aynı kullanıcı kapsamından yeniden okunur. Kurtarma oturumu sona ererse yeni bağlantı istenir. [Native parola sözleşmesi](../../../docs/settings.md#parola-değişimi-ve-güvenlik-bildirimi) · [Tarayıcı regresyonu](../e2e/auth-reset.spec.ts)
 
 - [ ] **[İki adımlı doğrulama](../design-reference/index.html#a-mfa)** · `/mfa`.
   - [ ] Kod alanını, Doğrula, Kurtarma kodu kullan ve Girişe dön eylemlerini karşılaştır. Kurtarma seçeneğinin yayımlanan karşılığını kaydet.
   - [ ] Eksik, yanlış ve geçerli kod, varsa kurtarma yolu ve gerekli oturum güvenlik düzeyine ulaşınca izinli hedefe geçişi doğrula. [WF01](../../../docs/workflows.md#wf01) · [WF12](../../../docs/workflows.md#wf12)
+  - **Fark kaydı.** Çizimdeki kurtarma kodu eylemi ve ekranı için yayımlanmış ürün desteği yoktur. Birden fazla doğrulanmış uygulaması olan hesapta uygulama seçimi açılır. Native doğrulama AAL2 düzeyine ulaştıktan sonra hesap yeniden okunur. Hesap okuma hatasında yeniden deneme yalnız bu okumayı tekrarlar. [Native TOTP sözleşmesi](../../../docs/settings.md#hesap-oturum-ve-totp-api-devri) · [Tarayıcı regresyonu](../e2e/auth-mfa.spec.ts)
 
 - [ ] **[Stüdyo kurulumu](../design-reference/index.html#a-kurulum)** · `/account` üzerindeki stüdyo kurulum talebiyle eşleme açık.
   - [ ] Üç adımın başlığı ve ilerlemesi, stüdyo bilgileri, salon/kapasite/ders türü, son özet, Geri, Sonra yaparım ve Devam durumlarını karşılaştır.
-  - [ ] Hedef adımları mevcut talep akışının izinli alanlarına ve gerçek durumlarına eşle. Kurulumun hangi aşamada stüdyo erişimi verdiğini yetkili sonuçla doğrula. [WF02](../../../docs/workflows.md#wf02) · [WF17](../../../docs/workflows.md#wf17)
+  - [ ] İlk talep `studio_setup_open_v1` ile yalnız stüdyo adını gönderir. Aynı anahtarla kurtarma ve doğrulanmış talep sonucu korunur. Kuruluş ancak Platform onayı sonrası yetkili okumada görünür. İlk merkez adımları ad ve saat dilimini doğrular. Yazma sonrasında merkez gerçek kapsam sorgusuyla doğrulanınca ayarları açılır. Salon, kapasite ve disiplin için merkez yetkisi ayrıca gerekir. [WF02](../../../docs/workflows.md#wf02) · [WF17](../../../docs/workflows.md#wf17) · [Tarayıcı regresyonu](../e2e/auth-studio-setup.spec.ts)
 
 - [ ] **[Davet kabulü](../design-reference/index.html#a-davet)** · `/invite`.
   - [ ] Davet eden stüdyo ve rol, salt okunur e-posta, ilk hesap alanları, parola koşulları, şart onayı ve kabul eylemini karşılaştır.
-  - [ ] Geçerli davet, mevcut hesap/oturum, adres uyuşmazlığı ve geçersiz davet koşullarında gerçek kabul sonucunu ve yetkili kapsama yönlendirmeyi test et. [WF04](../../../docs/workflows.md#wf04)
+  - [ ] Alıcıya kabul öncesinde davet eden stüdyo, atanacak rol veya davet adresi için doğrulanabilir bir okuma yayımlanmıyor. Salt okunur adres ve ad oturumdaki hesaptan gelir. Yeni hesap ve parola native hesap açılışında yönetilir. Yetkili doğrulanmış hesapla kabul, aynı anahtar kurtarması ve son kapsam okuması korunur. [WF04](../../../docs/workflows.md#wf04) · [Tarayıcı regresyonu](../e2e/auth-invitation.spec.ts)
 
 - [ ] **[Süresi dolan davet](../design-reference/index.html#a-davet-bitti)** · `/invite/expired`.
   - [ ] Süre durumu, açıklama, Stüdyoya haber ver ve Girişe dön eylemini karşılaştır. Geçerlilik bilgisinin ve stüdyoya ulaşma eyleminin yayımlanan karşılığını doğrula.
-  - [ ] Süresi dolmuş, geri çekilmiş ve geçersiz bağlantının izinli sonucu ile geri dönüş rotasını test et. [WF04](../../../docs/workflows.md#wf04)
+  - [ ] Süresi dolmuş, geri çekilmiş ve geçersiz bağlantı `INVITATION_UNAVAILABLE` sonucunu paylaşır. Alıcıya kesin süre veya stüdyo için doğrulanmış bir iletişim eylemi dönmez. Yardım ekranı genel sonucu, doğru hesabı kontrol etme ve girişe dönüş eylemlerini gösterir. [WF04](../../../docs/workflows.md#wf04) · [Tarayıcı regresyonu](../e2e/auth-invitation-unavailable.spec.ts)
 
-- [ ] **[Stüdyo ve merkez seçimi](../design-reference/index.html#a-alan)** · mevcut kapsam seçicileriyle eşleme açık.
+- [ ] **[Stüdyo ve merkez seçimi](../design-reference/index.html#a-alan)** · `/account/workspace`.
   - [ ] Stüdyo seçimi, merkez seçimi ve Erişimin yok görünümlerini, seçeneklerin durumunu, Devam et/Geri/Merkezi aç eylemlerini ve girişe dönüşü karşılaştır.
-  - [ ] Tek ve birden çok kapsam, kaldırılmış erişim, eski derin bağlantı ve seçimden sonraki doğru rol/merkez geçişini yetkili kapsam okumasıyla doğrula. [WF02](../../../docs/workflows.md#wf02)
+  - [ ] Korumalı rota yetkili organizasyonları ve merkezleri mevcut kapsam sorgusundan alır. Giriş sonrası birden çok seçenek varsa seçici açılır. Doğrudan Hesabım bağlantısında kişisel ayarlar erişilebilir kalır. Merkez seçimi sonrası aynı organizasyon yeniden okunur. Seçili merkez artık erişilebilir değilse başka bir merkeze otomatik geçilmez. Tek ve birden çok kapsam, eski bağlantı ve güncel rol/merkez geçişini doğrula. [WF02](../../../docs/workflows.md#wf02) · [Tarayıcı regresyonu](../e2e/auth-workspace.spec.ts)
 
 - [ ] **[Hesap silme sonucu](../design-reference/index.html#a-silindi)** · `/account/deletion`.
   - [ ] Hesabın silindi başlığı, açıklama ve Girişe dön eylemini karşılaştır. Kişisel ve saklanan kayıtlarla ilgili metni gerçek sonuç ve kabul edilen saklama kuralıyla doğrula.
@@ -268,17 +288,17 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 ### Ortak durum görünümleri (3)
 
-- [ ] **[Durum](../design-reference/index.html#durum)**. Yönetim ve rol kabuğunda bulunamadı, plan ve erişim reddinin metnini, ikonlarını, bağlantılarını ve gerçek izin sonucunu karşılaştır.
-- [ ] **[Durum ekranları](../design-reference/index.html#durumlar)**. Örnekleri gerçek sayfa durumlarına bağla. Yükleme, ilk boş durum, filtre sonucu yok, sunucu hatası, çevrimdışı, sürüm çakışması, plan limiti, yetkisiz erişim, kapalı erişim, bulunamadı, önizleme süresi ve tek işlem sonucu için görünüm, eylem ve kurtarmayı doğrula.
-- [ ] **[Genel yer tutucu](../design-reference/index.html#taslak)**. Çizimdeki Sayfa başlığı ve Genel bakışa dön eylemini uygulamanın geçerli bulunamadı/geri dönüş davranışıyla eşle. Bilinmeyen adreste doğru kabuk, başlık ve çıkış bağlantısını doğrula.
+- [ ] **[Durum](../design-reference/index.html#durum)**. Yönetim ve rol kabuğunda bulunamadı, kapsam reddi, planda bulunmayan özellik ve dolan kullanım limiti ayrı sonuçlardır. Yol yükleyicisi yayımlanmış hata kodunu gösterir. Erişim doğrulanamadığında dönüş bağlantısı Hesabım'a gider. Destek kimliği yalnız doğrulanmış biçimde gösterilir. [Tarayıcı regresyonu](../e2e/auth-states.spec.ts)
+- [ ] **[Durum ekranları](../design-reference/index.html#durumlar)**. Yükleme, ilk boş durum, filtre sonucu yok ve sunucu hatası Üyeler listesindeki sorgu durumlarına bağlanır. Filtre temizliği aramaya odaklanır ve filtresiz listeye döner. Yeniden dene mevcut filtreyi okur. Çevrimdışı, sürüm çakışması, plan limiti, yetkisiz erişim, kapalı erişim, bulunamadı, önizleme süresi ve tek işlem sonucu için görünümü, eylemi ve kurtarmayı doğrula. 12 örnek içeren katalog geliştirme modunda açılır. [Tarayıcı regresyonu](../e2e/auth-states.spec.ts)
+- [ ] **[Genel yer tutucu](../design-reference/index.html#taslak)**. Çizimdeki başlık, açıklama ve tek çıkış eylemi bilinmeyen adreslerde kullanılır. Uygulama doğrulanmış kapsamda Sayfa bulunamadı başlığını ve yönetici, eğitmen veya üye paneline uygun dönüş bağlantısını gösterir. Doğrulanamayan yönetim merkezinde özel menü ve merkezin Genel Bakış bağlantısı gizlenir. [Tarayıcı regresyonu](../e2e/auth-states.spec.ts)
 
 ## Ekip görsel ve native kabulü
 
-- [ ] **Ayarlar → Ekip.** Görsel kaynak [yerel HTML](../design-reference/index.html) ve bağlı JS/CSS. Kişiler, İzinler ve Düzenle aynı viewport ve veri durumunda önce koyu temada karşılaştırılır. Kişi davet et ve Düzenle çekmecelerinde Merkez yöneticisi ve Personel doğrudan rol olarak seçilir. Personel türü alanı her iki çekmeceden kaldırılmıştır. Sahip, organizasyon sahibinde salt okunur görünür. Düzenle’de rol ekleme Kaydet ile uygulanır ve güncel okuma doğrulanınca çekmece kapanır. Kişi ve hesap daveti, rol atamasından bağımsızdır. Davet `person_create_v1`, `person_get_v1` ve `account_access_send_v1` ile oluşturulur. Seçilen roller daha sonra aynı kişi ve merkez için `center_manager_assign_v1` ve `role_assign_v1` ile ayrı anahtarlarla kaydedilir. Belirsiz yanıtta aynı anahtar kullanılır. `job_status_get_v1` gönderim işinin ilk sonucunu doğrular. Ekip listesi etkin atamaları mevcut rol dizininden okur. Kabul öncesi atamaların yeniden okunması için [ortak okuma ihtiyacı](../../../docs/requests.md#xreq-075-ekip-davetinde-rol-atama) açık. [XREQ-075](../../../docs/requests.md#xreq-075-ekip-davetinde-rol-atama)
+- [ ] **Ayarlar → Ekip.** Görsel kaynak [yerel HTML](../design-reference/index.html) ve bağlı JS/CSS. Kişiler, İzinler ve Düzenle aynı viewport ve veri durumunda önce koyu temada karşılaştırılır. Kişi davet et ve Düzenle çekmecelerinde Merkez yöneticisi ve Personel doğrudan rol olarak seçilir. Personel türü alanı her iki çekmeceden kaldırılmıştır. Sahip, organizasyon sahibinde salt okunur görünür. Düzenle’de rol ekleme Kaydet ile uygulanır ve güncel okuma doğrulanınca çekmece kapanır. Kişi ve hesap daveti, rol atamasından bağımsızdır. Kişi davet et, `people_list_v1` ile yetkili organizasyonda veya seçili merkezde mevcut kişiyi arar. Seçilen kişi `person_get_v1` ile okunur ve gönderim öncesinde kişi kimliği ile tek e-posta adresi yeniden doğrulanır. Mevcut kişi için `person_create_v1` çağrısı yapılmaz. Yeni kişi için `person_create_v1` ve `person_get_v1` sırası korunur. Davet `account_access_send_v1` ile açık seçili merkezde oluşturulur. Seçilen roller daha sonra aynı kişi ve merkez için `center_manager_assign_v1` ve `role_assign_v1` ile ayrı anahtarlarla kaydedilir. Belirsiz yanıtta aynı anahtar kullanılır. `job_status_get_v1` gönderim işinin ilk sonucunu doğrular. Ekip listesi etkin atamaları mevcut rol dizininden okur. Kabul öncesi atamaların yeniden okunması için [ortak okuma ihtiyacı](../../../docs/requests.md#xreq-075-ekip-davetinde-rol-atama) açık. [XREQ-075](../../../docs/requests.md#xreq-075-ekip-davetinde-rol-atama)
 - [ ] **Ekip İzinler matrisi.** Matris referanstaki tablo ve Kaydet/Vazgeç akışı içinde seçilen 12 tekil izni gösterir. [XREQ-077](../../../docs/requests.md#xreq-077) merkez dizini `management_state_get_v1` ile sayfa başına okunur. Merkez yöneticisi ve Sahip sütunları izinleri salt okunur tik ya da çizgiyle gösterir. Merkez yöneticisinin satış indirimi ayrı verilen izne göre işaretlenir. Aç/kapat anahtarı yalnız Personel sütununda, backend’in düzenlenebilir işaretlediği hücrelerde bulunur. Kaydet yalnız değişen hücreler için `permission_set_v1` çalıştırır. Aynı kişiye ait sonraki komut önceki komutun döndürdüğü kişi sürümünü kullanır. Belirsiz yanıtta aynı komut anahtarıyla devam edilir. Sonuç merkez dizini ilk sayfadan yeniden okunarak gösterilir. Dönen kişi sürümü komutun onayladığı sürüme ulaşmadıysa tekrar yalnız sonuç okunur. [WF02](../../../docs/workflows.md#wf02)
 - [ ] **XREQ-079 · Personel rolü kaldırma.** Düzenle, seçilen Personel atamasının kimliğini önizleme boyunca korur ve güncel sürümüyle `role_revoke_preview_v1` okur. Kaybedilecek izinler ve açık CRM işleri gösterilir. İş devri gerekiyorsa uygun alıcı seçilir. Açık onaydan sonra `role_revoke_v1` önizleme onayını ve varsa alıcıyı gönderir. Eski önizleme yenilenir ve yeni onay alınır. Onaydan sonra önizleme okumaları durur ve rol eklemeyle aynı kayıt döngüsü sonucu takip eder. Başarıda rolün pasif durumu doğrulanır ve bu okuma editörde yeniden kullanılır. Ekip ve çalışma alanı yenilenir. Etkilenen CRM sorguları yenilenmek üzere işaretlenir. Doğrulama tamamlanınca önizleme ve Düzenle kapanır, «Roller kaydedildi» bildirimi gösterilir. [WF02](../../../docs/workflows.md#wf02) · [Backend teslimi](https://github.com/SXQHex/FtkSaaS/pull/485)
 - [ ] **Sahibin Merkez yöneticisi rolünü üstlenmesi.** Seçili merkez için `manager_self_assign_center_v1` gönderilir. Belirsiz yazma sonucu aynı işlem anahtarı ve aynı hedefle tekrar denenebilir. Bekleyen işlem makbuzdan, onaylanmış işlem güncel çalışma alanından doğrulanır. Merkezin erişilebilir olduğu ve yönetime dahil olduğu okunduğunda kilit kalkar. [WF02](../../../docs/workflows.md#wf02) · [Regresyon](../src/features/settings/settings-center-assignment.test.tsx)
-- [ ] **Ekip API karşılıkları.** Personel görünümü ve Merkez yöneticisi rolü kaldırmanın etki/iş devri için ürün kararı ve sözleşme beklenir. [WF02](../../../docs/workflows.md#wf02)
+- [ ] **Ekip API karşılıkları.** 4 Aralık 2026 kararıyla Ekip’in görsel kabulü mevcut API kapsamıyla ilerler. Davet kabulünden önce seçilen rolleri yeni oturumdan yeniden okuma, Personel olarak görüntüleme ve Merkez yöneticisi rolü kaldırmanın etki/iş devri bu maddede açık kalır. [XREQ-075](../../../docs/requests.md#xreq-075-ekip-davetinde-rol-atama) · [WF02](../../../docs/workflows.md#wf02)
 
 ## Panel geçişi kabulü
 
@@ -371,7 +391,7 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 <a id="xreq-078-istemci-uyumu"></a>
 
-- [ ] **XREQ-078 · İstemci uyumu.** Web komut hazırlıkları `request_id` eklenene kadar yayımlanmış istek biçiminin zorunlu alanlarını korur. Ekip izin fixture’ı tekli ve toplu yazmaları işler. Belge sonrasında satış önizlemesi aynı satın alma girdileriyle özgün belge satın alma kimliğini gönderir. Aynı adayda Web ve UI tip kontrolü, tarayıcı regresyonları ve SPA derlemesi geçer. [Ortak talep](../../../docs/requests.md#xreq-078) · [Aday](https://github.com/SXQHex/FtkSaaS/pull/479)
+- [x] **XREQ-078 · İstemci uyumu.** [Ortak talep](../../../docs/requests.md#xreq-078) · [Kaynak ve CI kanıtı](handover.md#xreq-078-kaynak-kabulu)
 
 - [x] **XREQ-071 · Platform ödeme onayı.** Yetkili sentetik operatörle eş koşullarda gerçek bekleyen test ödemeleri onaylandı. Son onaydan ACK ve doğrulanmış ekran sonucuna kadar geçen süre ve Edge istek sayısı önce ve sonra ölçüldü. [Kabul sözleşmesi](../../../docs/requests.md#xreq-071) · [Canlı ölçüm](handover.md#xreq-071-canli-kabul).
 - [x] **XREQ-042 · Yayımlı public başvuru.** Sentetik formda gerçek Turnstile, Worker gönderimi ve yetkili merkez gelen kutusu doğrulandı. [Canlı kabul](handover.md#xreq-042-canli-kabul).

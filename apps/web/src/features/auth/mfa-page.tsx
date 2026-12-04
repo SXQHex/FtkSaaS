@@ -1,5 +1,5 @@
 import { Link as AriaLink } from "react-aria-components";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLoaderData, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
@@ -17,6 +17,7 @@ export function MfaPage() {
   const { next } = useSearch({ from: "/mfa" });
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const formElement = useRef<HTMLFormElement>(null);
   const [failed, setFailed] = useState(false);
   const [verified, setVerified] = useState(false);
   const [reading, setReading] = useState(false);
@@ -26,6 +27,12 @@ export function MfaPage() {
     try {
       const to = await continueAfterMfa();
       if (to === "/account" && next) await navigate({ href: next, replace: true });
+      else if (to === "/account")
+        await navigate({
+          to,
+          replace: true,
+          state: (current) => ({ ...current, chooseWorkspace: true }),
+        });
       else await navigate({ to, replace: true });
     } catch {
       setFailed(true);
@@ -35,24 +42,33 @@ export function MfaPage() {
   }
   const form = useForm({
     defaultValues: { code: "", factorId: factors.length === 1 ? factors[0].id : "" },
-    validationLogic: revalidateLogic({ mode: "blur", modeAfterSubmission: "change" }),
+    validationLogic: revalidateLogic({ mode: "submit", modeAfterSubmission: "change" }),
+    onSubmitInvalid: () => {
+      requestAnimationFrame(() =>
+        formElement.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      );
+    },
     onSubmit: async ({ value }) => {
       setFailed(false);
       try {
         await verifyTotp(value.factorId, value.code);
-        setVerified(true);
-        form.reset();
-        await continueToAccount();
       } catch {
         setFailed(true);
+        requestAnimationFrame(() =>
+          formElement.current?.querySelector<HTMLInputElement>("#mfa-code")?.focus(),
+        );
+        return;
       }
+      setVerified(true);
+      form.reset();
+      await continueToAccount();
     },
   });
   return (
     <AuthLayout>
       <div className="flex flex-col gap-4">
         <div>
-          <h1>{t(($) => $.auth.mfaTitle)}</h1>
+          <h1 id="mfa-title">{t(($) => $.auth.mfaTitle)}</h1>
           <p className="mt-1 text-muted-foreground">{t(($) => $.auth.mfaDescription)}</p>
         </div>
         {factors.length === 0 ? (
@@ -77,6 +93,8 @@ export function MfaPage() {
           </div>
         ) : (
           <form
+            ref={formElement}
+            aria-labelledby="mfa-title"
             noValidate
             onSubmit={(event) => {
               event.preventDefault();
@@ -102,6 +120,8 @@ export function MfaPage() {
                       <FieldLabel htmlFor="mfa-factor">{t(($) => $.auth.mfaFactor)}</FieldLabel>
                       <NativeSelect
                         id="mfa-factor"
+                        name="factorId"
+                        required
                         value={field.state.value}
                         onChange={(event) => field.handleChange(event.target.value)}
                         onBlur={field.handleBlur}
@@ -137,38 +157,40 @@ export function MfaPage() {
                   ),
                 }}
               >
-                {(field) => (
-                  <Field
-                    className="gap-1 pb-1"
-                    data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
-                  >
-                    <FieldLabel htmlFor="mfa-code">{t(($) => $.auth.mfaCode)}</FieldLabel>
-                    <Input
-                      id="mfa-code"
-                      name="code"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      maxLength={6}
-                      value={field.state.value}
-                      onChange={(event) => field.handleChange(event.target.value)}
-                      onBlur={field.handleBlur}
-                      aria-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
-                      aria-describedby={
-                        field.state.meta.errors.length ? "mfa-code-error" : undefined
-                      }
-                    />
-                    <FieldError
-                      id="mfa-code-error"
-                      errors={field.state.meta.isTouched ? field.state.meta.errors : []}
-                    />
-                  </Field>
-                )}
+                {(field) => {
+                  const invalid =
+                    failed || (field.state.meta.isTouched && !field.state.meta.isValid);
+                  return (
+                    <Field className="gap-1" data-invalid={invalid}>
+                      <FieldLabel htmlFor="mfa-code">{t(($) => $.auth.mfaCode)}</FieldLabel>
+                      <Input
+                        id="mfa-code"
+                        name="code"
+                        className="tabular-nums"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        required
+                        value={field.state.value}
+                        onChange={(event) => {
+                          setFailed(false);
+                          field.handleChange(event.target.value);
+                        }}
+                        onBlur={field.handleBlur}
+                        aria-invalid={invalid}
+                        aria-describedby={invalid ? "mfa-code-error" : undefined}
+                      />
+                      <FieldError
+                        id="mfa-code-error"
+                        className="text-[0.8125rem]/normal"
+                        errors={invalid ? field.state.meta.errors : []}
+                      >
+                        {failed ? t(($) => $.auth.mfaError) : undefined}
+                      </FieldError>
+                    </Field>
+                  );
+                }}
               </form.Field>
-              {failed && (
-                <Alert variant="destructive">
-                  <AlertDescription>{t(($) => $.auth.mfaError)}</AlertDescription>
-                </Alert>
-              )}
               <form.Subscribe selector={(state) => state.isSubmitting}>
                 {(pending) => (
                   <Button type="submit" isDisabled={pending}>
@@ -179,9 +201,9 @@ export function MfaPage() {
             </FieldGroup>
           </form>
         )}
-        <p>
+        <div className="flex min-h-8 justify-end">
           <AriaLink href="/login">{t(($) => $.auth.backLogin)}</AriaLink>
-        </p>
+        </div>
       </div>
     </AuthLayout>
   );

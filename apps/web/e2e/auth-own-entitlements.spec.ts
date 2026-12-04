@@ -16,6 +16,8 @@ async function fixture(
   page: Page,
   options: {
     two?: boolean;
+    timed?: boolean;
+    noPackages?: boolean;
     denied?: boolean;
     emptyDebt?: boolean;
     noCurrencies?: boolean;
@@ -51,6 +53,17 @@ async function fixture(
       purchase_summary: { product_name: "Satın alınan sabit Tango paketi", initial_credits: 8 },
     },
   ];
+  if (options.noPackages) rights.length = 0;
+  if (options.timed) {
+    rights[0] = {
+      ...rights[0]!,
+      kind: "timed",
+      available: 0,
+      reserved: 0,
+      consumed: 0,
+      purchase_summary: { product_name: "Süreli Tango paketi", initial_credits: null },
+    };
+  }
   if (options.two)
     rights.push({
       ...rights[0]!,
@@ -218,7 +231,7 @@ test("a reservation cancellation refreshes the warm rights panel on return", asy
   await expect(available.getByText("3", { exact: true })).toBeVisible();
   await expect(track).toHaveCSS("background-image", /37\.5%.*62\.5%/);
   const nav = page.getByRole("navigation");
-  await activate(nav.getByRole("link", { name: "Rezervasyonlarım", exact: true }));
+  await activate(nav.getByRole("link", { name: /^Rezervasyon(?:larım)?$/ }));
   await expect(page.getByText("Sentetik gelecek ders", { exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: /^İptal et —/ }));
   const dialog = page.getByRole("alertdialog");
@@ -329,7 +342,7 @@ test("Starter period keeps the same confirmed reservations, attendance, purchase
 }) => {
   const state = await fixture(page);
   const navigation = page.getByRole("navigation", { name: "Üye menüsü", exact: true });
-  const reservations = navigation.getByRole("link", { name: "Rezervasyonlarım", exact: true });
+  const reservations = navigation.getByRole("link", { name: /^Rezervasyon(?:larım)?$/ });
   const rights = navigation.getByRole("link", { name: "Haklarım", exact: true });
 
   async function expectHistoricalRights() {
@@ -422,6 +435,41 @@ test("own rights show native counts, exact separate debt currencies and a cursor
     ),
   ).toHaveLength(0);
   await expect(page.getByText(id(960), { exact: false })).toHaveCount(0);
+});
+test("timed rights display their validity without a credit total", async ({ page }) => {
+  const state = await fixture(page, { timed: true });
+  await expect(
+    page.getByRole("heading", { name: "Süreli Tango paketi", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Süreli hak; geçerlilik ve kota koşulları uygulanır.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  await page
+    .getByRole("combobox", { name: "Ödeme para birimi seç", exact: true })
+    .selectOption("TRY");
+  const paymentGrid = page.getByRole("grid", { name: "Ödemelerim", exact: true });
+  await expect(paymentGrid).toContainText("₺50,00");
+  await expect(
+    page.getByRole("region", { name: "Ödeme tablosu kaydırma alanı", exact: true }),
+  ).toHaveAttribute("tabindex", "0");
+  expect(
+    state.reads.some(
+      ({ operation, request }) => operation === "finance_get_v1" && request.currency === "TRY",
+    ),
+  ).toBe(true);
+});
+test("absence of packages and debt stays separate from the payment directory", async ({ page }) => {
+  const state = await fixture(page, { noPackages: true, emptyDebt: true });
+  await expect(
+    page.getByRole("heading", { name: "Bu merkezde açık paket kaydı yok.", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Bu merkezde açık borcun yok.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  await expect(
+    page.getByRole("combobox", { name: "Ödeme para birimi seç", exact: true }),
+  ).toBeEnabled();
+  expect(state.reads.some(({ request }) => Boolean(request.ledger_sale_id))).toBe(false);
 });
 test("multiple owned packages require explicit selection and reset the ledger cursor on change", async ({
   page,

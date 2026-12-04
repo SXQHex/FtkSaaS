@@ -25,10 +25,11 @@ import { Button } from "@ftksaas/ui/components/button";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon, XIcon } from "lucide-react";
 import { MemberReadSkeleton } from "../member/member-read-skeleton";
 export interface PrivateLessonRow {
   id: string;
+  startsAt: string;
   time: string;
   duration: string;
   title: string;
@@ -36,6 +37,7 @@ export interface PrivateLessonRow {
   studentNote?: string;
   hint: string;
   state: string;
+  tone: "outline" | "success" | "default" | "secondary";
   actions?: ReactNode;
 }
 export function MemberPrivateLessonsView({
@@ -48,56 +50,62 @@ export function MemberPrivateLessonsView({
 }: {
   rows: PrivateLessonRow[] | null;
   pending: boolean;
-  onCreate: () => void;
+  onCreate: (trigger: Element) => void;
   disabled: boolean;
   notice?: ReactNode;
   pagination?: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
-    <div className="@container mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 p-4">
+    <div className="@container mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 px-4 pt-6 pb-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-0.02em]">
             {t(($) => $.memberPrivateLessons.title)}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm leading-normal text-muted-foreground">
             {t(($) => $.memberPrivateLessons.description)}
           </p>
         </div>
-        <Button onPress={onCreate} isDisabled={disabled}>
+        <Button className="h-10" onPress={(event) => onCreate(event.target)} isDisabled={disabled}>
           <PlusIcon aria-hidden="true" />
           {t(($) => $.memberPrivateLessons.newRequest)}
         </Button>
       </header>
-      {notice}
-      <Card className="min-w-0">
-        <CardContent>
+      <Card className="min-w-0 gap-0 py-0">
+        <CardContent className="px-0">
           {pending ? (
-            <MemberReadSkeleton label={t(($) => $.memberPrivateLessons.loading)} />
+            <div className="p-5">
+              <MemberReadSkeleton label={t(($) => $.memberPrivateLessons.loading)} />
+            </div>
           ) : rows === null ? (
-            <p className="py-5 text-sm text-muted-foreground">
+            <p className="p-5 text-sm text-muted-foreground">
               {t(($) => $.memberPrivateLessons.unread)}
             </p>
           ) : rows.length === 0 ? (
-            <Empty>
+            <Empty className="items-start rounded-none px-5 py-4 text-left">
               <EmptyDescription>{t(($) => $.memberPrivateLessons.empty)}</EmptyDescription>
             </Empty>
           ) : (
-            <ItemGroup className="gap-0 divide-y">
+            <ItemGroup className="gap-0">
               {rows.map((row) => (
                 <Item
                   role="listitem"
                   key={row.id}
-                  className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-none border-0 px-0 py-4 @lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,14rem)]"
+                  className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 rounded-none border-0 border-b border-border px-5 py-4 last:border-b-0 @4xl:grid-cols-[4rem_minmax(0,1fr)_auto]"
                 >
-                  <div className="w-14 shrink-0 text-sm tabular-nums">
-                    <p className="font-semibold">{row.time}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{row.duration}</p>
+                  <div className="tabular-nums">
+                    <time
+                      dateTime={row.startsAt}
+                      className="block text-base leading-[1.2] font-semibold"
+                    >
+                      {row.time}
+                    </time>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{row.duration}</p>
                   </div>
-                  <ItemContent className="min-w-0">
+                  <ItemContent className="min-w-0 gap-0.5">
                     <ItemTitle className="wrap-anywhere">{row.title}</ItemTitle>
-                    <ItemDescription className="line-clamp-none break-words">
+                    <ItemDescription size="sm" className="line-clamp-none break-words">
                       {row.metadata}
                     </ItemDescription>
                     <p className="text-xs text-muted-foreground">{row.hint}</p>
@@ -105,8 +113,11 @@ export function MemberPrivateLessonsView({
                       <p className="text-sm wrap-anywhere whitespace-pre-wrap">{row.studentNote}</p>
                     )}
                   </ItemContent>
-                  <ItemActions className="col-start-2 min-w-0 flex-wrap gap-2 @lg:col-start-3 @lg:flex-col @lg:items-end">
-                    <Badge variant="outline" className="h-auto max-w-full whitespace-normal">
+                  <ItemActions className="col-start-2 min-w-0 flex-wrap gap-x-3 gap-y-2 @4xl:col-start-3 @4xl:justify-end">
+                    <Badge
+                      variant={row.tone}
+                      className="h-auto min-h-[22px] max-w-full whitespace-normal"
+                    >
                       {row.state}
                     </Badge>
                     {row.actions}
@@ -118,6 +129,7 @@ export function MemberPrivateLessonsView({
         </CardContent>
         {pagination && <CardFooter>{pagination}</CardFooter>}
       </Card>
+      {notice}
     </div>
   );
 }
@@ -132,10 +144,14 @@ export interface OwnRequestDraft {
   alternativeId: string;
   reviewed: boolean;
 }
+export type OwnRequestEdit =
+  | [field: "reviewed", value: boolean]
+  | [field: Exclude<keyof OwnRequestDraft, "reviewed">, value: string];
+
 export function OwnRequestSheet({
   mode,
   draft,
-  onDraft,
+  onFieldChange,
   disciplines,
   instructors,
   alternatives,
@@ -151,7 +167,7 @@ export function OwnRequestSheet({
 }: {
   mode: "create" | "withdraw" | "accept";
   draft: OwnRequestDraft;
-  onDraft: (draft: OwnRequestDraft) => void;
+  onFieldChange: (...edit: OwnRequestEdit) => void;
   disciplines: { id: string; name: string }[];
   instructors: { id: string; name: string }[];
   alternatives: { id: string; name: string }[];
@@ -171,8 +187,7 @@ export function OwnRequestSheet({
     if (errors && Object.keys(errors).length)
       form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [errors]);
-  const set = <K extends keyof OwnRequestDraft>(key: K, value: OwnRequestDraft[K]) =>
-    onDraft({ ...draft, [key]: value });
+
   return (
     <Sheet
       isOpen
@@ -183,20 +198,30 @@ export function OwnRequestSheet({
         if (!open && !locked) onClose();
       }}
     >
-      <SheetHeader>
+      <SheetHeader className="pr-16">
         <SheetTitle>{t(($) => $.memberPrivateLessons.actions[mode])}</SheetTitle>
         <SheetDescription>
           {t(($) => $.memberPrivateLessons.formHint, { timezone })}
         </SheetDescription>
       </SheetHeader>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 [overscroll-behavior:contain]">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t(($) => $.memberPrivateLessons.closeSheet)}
+        className="absolute top-4 right-4"
+        isDisabled={locked}
+        onPress={onClose}
+      >
+        <XIcon aria-hidden="true" />
+      </Button>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 [overscroll-behavior:contain]">
         {notice}
         <form
           ref={form}
           id="own-request-form"
           method="post"
           noValidate
-          className="space-y-4"
+          className="space-y-4 [&_[data-slot=field]]:gap-1"
           onSubmit={(event) => {
             event.preventDefault();
             if (!locked) onSubmit?.();
@@ -215,7 +240,7 @@ export function OwnRequestSheet({
                   disabled={locked || readOnly}
                   aria-invalid={Boolean(errors?.disciplineId)}
                   aria-describedby={errors?.disciplineId ? "own-discipline-error" : undefined}
-                  onChange={(event) => set("disciplineId", event.target.value)}
+                  onChange={(event) => onFieldChange("disciplineId", event.target.value)}
                 >
                   <NativeSelectOption value="">
                     {t(($) => $.memberPrivateLessons.chooseDiscipline)}
@@ -236,7 +261,7 @@ export function OwnRequestSheet({
                   id="own-request-instructor"
                   value={draft.instructorId}
                   disabled={locked || readOnly}
-                  onChange={(event) => set("instructorId", event.target.value)}
+                  onChange={(event) => onFieldChange("instructorId", event.target.value)}
                 >
                   <NativeSelectOption value="">
                     {t(($) => $.memberPrivateLessons.noPreference)}
@@ -248,7 +273,7 @@ export function OwnRequestSheet({
                   ))}
                 </NativeSelect>
               </Field>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
                 <Field data-invalid={Boolean(errors?.day)}>
                   <FieldLabel htmlFor="own-request-day">
                     {t(($) => $.memberPrivateLessons.day)}
@@ -261,7 +286,7 @@ export function OwnRequestSheet({
                     disabled={locked || readOnly}
                     aria-invalid={Boolean(errors?.day)}
                     aria-describedby={errors?.day ? "own-day-error" : undefined}
-                    onChange={(event) => set("day", event.target.value)}
+                    onChange={(event) => onFieldChange("day", event.target.value)}
                   />
                   <FieldError id="own-day-error">{errors?.day}</FieldError>
                 </Field>
@@ -278,7 +303,7 @@ export function OwnRequestSheet({
                     disabled={locked || readOnly}
                     aria-invalid={Boolean(errors?.time)}
                     aria-describedby={errors?.time ? "own-time-error" : undefined}
-                    onChange={(event) => set("time", event.target.value)}
+                    onChange={(event) => onFieldChange("time", event.target.value)}
                   />
                   <FieldError id="own-time-error">{errors?.time}</FieldError>
                 </Field>
@@ -292,7 +317,7 @@ export function OwnRequestSheet({
                     id="own-request-offset"
                     value={draft.offset}
                     disabled={locked || readOnly}
-                    onChange={(event) => set("offset", event.target.value)}
+                    onChange={(event) => onFieldChange("offset", event.target.value)}
                   >
                     <NativeSelectOption value="">
                       {t(($) => $.memberPrivateLessons.chooseOffset)}
@@ -315,9 +340,10 @@ export function OwnRequestSheet({
                   isDisabled={locked || readOnly}
                   onSelectionChange={(keys) => {
                     const value = [...keys][0];
-                    if (typeof value === "string") set("duration", value);
+                    if (typeof value === "string") onFieldChange("duration", value);
                   }}
-                  variant="outline"
+                  variant="segmented"
+                  className="w-full justify-start"
                 >
                   {["45", "60"].map((value) => (
                     <ToggleGroupItem key={value} id={value}>
@@ -333,13 +359,15 @@ export function OwnRequestSheet({
                 <Textarea
                   id="own-request-note"
                   name="student_note"
+                  placeholder={t(($) => $.memberPrivateLessons.noteExample)}
+                  className="min-h-16 rounded-lg border-border bg-transparent px-3 text-sm"
                   value={draft.studentNote}
                   disabled={locked || readOnly}
                   aria-invalid={Boolean(errors?.studentNote)}
                   aria-describedby={
                     errors?.studentNote ? "own-note-hint own-note-error" : "own-note-hint"
                   }
-                  onChange={(event) => set("studentNote", event.target.value)}
+                  onChange={(event) => onFieldChange("studentNote", event.target.value)}
                 />
                 <FieldDescription id="own-note-hint">
                   {t(($) => $.memberPrivateLessons.noteHint)}
@@ -360,7 +388,7 @@ export function OwnRequestSheet({
                     disabled={locked || readOnly}
                     aria-invalid={Boolean(errors?.alternativeId)}
                     aria-describedby={errors?.alternativeId ? "own-alternative-error" : undefined}
-                    onChange={(event) => set("alternativeId", event.target.value)}
+                    onChange={(event) => onFieldChange("alternativeId", event.target.value)}
                   >
                     <NativeSelectOption value="">
                       {t(($) => $.memberPrivateLessons.chooseAlternative)}
@@ -381,18 +409,28 @@ export function OwnRequestSheet({
                     : $.memberPrivateLessons.withdrawHint,
                 )}
               </p>
-              <Checkbox
-                isSelected={draft.reviewed}
-                isDisabled={locked || readOnly}
-                onChange={(value) => set("reviewed", value)}
-              >
-                {t(($) => $.memberPrivateLessons.review)}
-              </Checkbox>
+              <Field orientation="horizontal">
+                <Checkbox
+                  id="own-request-reviewed"
+                  isSelected={draft.reviewed}
+                  isDisabled={locked || readOnly}
+                  onChange={(value) => onFieldChange("reviewed", value)}
+                />
+                <FieldLabel htmlFor="own-request-reviewed">
+                  {t(($) => $.memberPrivateLessons.review)}
+                </FieldLabel>
+              </Field>
             </>
           )}
-          <p className="text-sm text-muted-foreground">
-            {t(($) => $.memberPrivateLessons.noReservation)}
-          </p>
+          <div className="space-y-0.5 rounded-lg border border-border px-3 py-2.5">
+            <div className="flex flex-wrap justify-between gap-x-2">
+              <span>{t(($) => $.memberPrivateLessons.right)}</span>
+              <strong>{t(($) => $.memberPrivateLessons.afterApproval)}</strong>
+            </div>
+            <p className="text-[0.8125rem] text-muted-foreground">
+              {t(($) => $.memberPrivateLessons.noReservation)}
+            </p>
+          </div>
         </form>
         {recovery}
       </div>

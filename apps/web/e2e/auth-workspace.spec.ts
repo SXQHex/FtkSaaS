@@ -432,6 +432,7 @@ test("workspace entry offers authorized studios and keeps the selected center on
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
   const studioHeading = page.getByRole("heading", { name: "Hangi stüdyoyla devam edeceksin?" });
   await expect(studioHeading).toBeFocused();
+  await expect(page).toHaveURL(`${origin}/account/workspace`);
   await expect(page.getByRole("radio", { name: /Askıdaki stüdyo/ })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Devam et", exact: true })).toBeDisabled();
   const studio = page.getByRole("radio", { name: "Açık stüdyo", exact: true });
@@ -442,7 +443,6 @@ test("workspace entry offers authorized studios and keeps the selected center on
   await expect(page.getByRole("radio", { name: "Yetkisiz merkez" })).toHaveCount(0);
   await activate(page.getByRole("button", { name: "Stüdyo seçimine dön" }));
   await expect(studioHeading).toBeFocused();
-  if (!(await studio.isChecked())) await activate(studio, "Space");
   await expect(studio).toBeChecked();
   await activate(page.getByRole("button", { name: "Devam et", exact: true }));
   const selected = page.getByRole("radio", { name: "Seçilen merkez", exact: true });
@@ -519,4 +519,65 @@ test("workspace entry offers authorized studios and keeps the selected center on
     page.getByText("Devam etmek için organizasyon ve merkez seç.", { exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("tab", { name: "Özet", exact: true })).toHaveCount(0);
+});
+
+test("workspace entry rereads a selected center and rejects a removed studio address", async ({
+  page,
+}) => {
+  await mockNative(page);
+  const removedStudio = "019a7b00-0000-7000-8000-000000000015";
+  const secondCenter = "019a7b00-0000-7000-8000-000000000016";
+  const pagination = { next_cursor: null, as_of: "2026-11-14T06:00:00Z" };
+  const active = { version: 1, state: "active" as const };
+  let secondCenterAccessible = true;
+  const centerReads: string[] = [];
+  await page.route("**/functions/v1/backend-v1/organizations_list_v1", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        trace_id: org,
+        data: {
+          ...pagination,
+          items: [{ ...active, id: org, name: "Açık stüdyo", access_mode: "normal" }],
+        },
+      } satisfies SuccessOrganizationsList,
+    }),
+  );
+  await page.route("**/functions/v1/backend-v1/centers_list_v1", (route) => {
+    const request = route.request().postDataJSON() as { org_id: string };
+    centerReads.push(request.org_id);
+    return route.fulfill({
+      json: {
+        ok: true,
+        trace_id: org,
+        data: {
+          ...pagination,
+          items: [
+            { id: center, name: "Açık merkez", accessible: true },
+            { id: secondCenter, name: "Kaldırılacak merkez", accessible: secondCenterAccessible },
+          ].map((item) => ({ ...active, timezone: "Europe/Istanbul", ...item })),
+        },
+      } satisfies SuccessCentersList,
+    });
+  });
+  await page.goto("/login");
+  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
+  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
+  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await expect(page).toHaveURL(`${origin}/account/workspace?org=${org}`);
+  const selected = page.getByRole("radio", { name: "Kaldırılacak merkez", exact: true });
+  await activate(selected, "Space");
+  await expect(selected).toBeChecked();
+  secondCenterAccessible = false;
+  const open = page.getByRole("button", { name: "Merkezi aç", exact: true });
+  await activate(open, "Enter");
+  await expect(selected).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Açık merkez", exact: true })).toBeVisible();
+  await expect(open).toBeDisabled();
+  await expect(page).toHaveURL(`${origin}/account/workspace?org=${org}`);
+  await page.goto(`/account?org=${removedStudio}&center=${secondCenter}`);
+  await expect(page.getByRole("heading", { name: "Erişimin yok", exact: true })).toBeFocused();
+  expect(centerReads).not.toContain(removedStudio);
+  await activate(page.getByRole("link", { name: "Girişe dön", exact: true }));
+  await expect(page).toHaveURL(`${origin}/login`);
 });

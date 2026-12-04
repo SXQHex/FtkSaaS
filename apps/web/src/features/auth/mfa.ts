@@ -1,11 +1,12 @@
 import { getSupabaseClient } from "../../lib/supabase";
-import { readAccount } from "../../lib/account";
+import { queryClient } from "../../lib/query-client";
 import { hasDeletionReceipt } from "../account/deletion";
 import {
   hasPendingPasswordReplacement,
   retirePreviousPasswordSession,
 } from "../account/fresh-session";
 import { hasRecoverySession } from "./password-recovery";
+import { accountQuery } from "./account-query";
 
 export async function readTotpFactors() {
   const { data, error } = await getSupabaseClient().auth.mfa.listFactors();
@@ -38,7 +39,11 @@ export async function continueAfterMfa() {
   );
   if (hasDeletionReceipt(data.session.user.id) && !(await hasRecoverySession()))
     return "/account/deletion" as const;
-  await readAccount();
+  await queryClient.query({
+    ...accountQuery(data.session.user.id),
+    staleTime: 0,
+    networkMode: "always",
+  });
   await retirePreviousPasswordSession(data.session);
   return (await hasRecoverySession()) ? "/reset-password" : "/account";
 }

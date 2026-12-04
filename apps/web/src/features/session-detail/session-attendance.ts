@@ -14,6 +14,7 @@ import type {
   RequestAttendanceBlock,
   RequestAttendanceClose,
   RequestAttendanceCorrectApply,
+  RequestAttendanceCorrectionRequest,
   SessionView,
 } from "@ftksaas/api-contracts";
 import { readScheduleSession } from "../schedule/schedule-read";
@@ -40,6 +41,11 @@ export type SessionAttendanceIntent = Context &
     | {
         operation: "attendance_correct_apply_v1";
         request: Omit<RequestAttendanceCorrectApply, "request_id">;
+      }
+    | {
+        operation: "attendance_correction_request_v1";
+        instructorId: string;
+        request: WithoutRequestId<Extract<RequestAttendanceCorrectionRequest, { reason: string }>>;
       }
   );
 
@@ -226,6 +232,49 @@ export function attendanceCorrectionIntent(review: AttendanceReview): SessionAtt
   };
 }
 
+export const attendanceCorrectionRequestReason = z.string().trim().min(1).max(1000);
+
+export function canRequestAttendanceCorrection(
+  session: SessionView,
+  attendance: AttendanceView,
+  instructorId: string,
+) {
+  return (
+    attendance.closure_state === "closed" &&
+    attendance.revision > 0 &&
+    session.assignments.some(
+      (row) => row.duty === "instructor" && row.person_id === instructorId,
+    ) &&
+    attendance.correction_requests?.every(
+      (row) => row.closure_revision !== attendance.revision || row.instructor_id !== instructorId,
+    ) === true
+  );
+}
+
+export function attendanceCorrectionRequestIntent(
+  scope: ClientScope,
+  session: SessionView,
+  attendance: AttendanceView,
+  instructorId: string,
+  reason: string,
+): SessionAttendanceIntent {
+  const base = context(scope, session, attendance);
+  if (!canRequestAttendanceCorrection(session, attendance, instructorId))
+    throw new Error("SESSION_ATTENDANCE_SOURCE_CHANGED");
+  return {
+    ...base,
+    operation: "attendance_correction_request_v1",
+    instructorId,
+    request: {
+      ...common(scope),
+      operation_key: uuidv7(),
+      session_id: session.id,
+      closure_revision: z.number().int().positive().safe().parse(attendance.revision),
+      reason: attendanceCorrectionRequestReason.parse(reason),
+    },
+  };
+}
+
 export async function writeSessionAttendance(intent: SessionAttendanceIntent) {
   const backend = await scopedBackend(intent.scope);
   switch (intent.operation) {
@@ -238,6 +287,8 @@ export async function writeSessionAttendance(intent: SessionAttendanceIntent) {
     case "attendance_close_v1":
       return backend.call(intent.operation, { ...intent.request, request_id: uuidv7() });
     case "attendance_correct_apply_v1":
+      return backend.call(intent.operation, { ...intent.request, request_id: uuidv7() });
+    case "attendance_correction_request_v1":
       return backend.call(intent.operation, { ...intent.request, request_id: uuidv7() });
   }
 }
@@ -266,12 +317,25 @@ export async function readSessionAttendanceReceipt(intent: SessionAttendanceInte
 export async function readSessionAttendanceResult(
   intent: SessionAttendanceIntent,
   readMemberRights = true,
+  primaryId?: string,
 ) {
   const [session, attendance] = await Promise.all([
     readScheduleSession(intent.scope, intent.sessionId),
     readSessionAttendance(intent.scope, intent.sessionId),
   ]);
   context(intent.scope, session, attendance);
+  if (intent.operation === "attendance_correction_request_v1") {
+    const request = attendance.correction_requests?.find(
+      (row) =>
+        row.instructor_id === intent.instructorId &&
+        row.closure_revision === intent.request.closure_revision &&
+        row.reason === intent.request.reason,
+    );
+    // The write returns the request ID. Its receipt identifies the parent session.
+    if (!request || (primaryId && primaryId !== intent.sessionId && primaryId !== request.id))
+      throw new Error("SESSION_ATTENDANCE_RESULT_UNAVAILABLE");
+    return { session, attendance, rightsUnavailable: false, affectedPeople: undefined };
+  }
   if (
     session.version <= intent.before.session_version ||
     ((intent.operation === "attendance_mark_v1" || intent.operation === "attendance_block_v1") &&

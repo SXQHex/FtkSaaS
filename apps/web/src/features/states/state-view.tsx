@@ -33,6 +33,7 @@ const icons = {
   offline: WifiOffIcon,
   conflict: GitMergeIcon,
   limit: PackageIcon,
+  planUnavailable: LockIcon,
   forbidden: LockIcon,
   readOnly: BanIcon,
   notFound: SearchIcon,
@@ -45,61 +46,80 @@ export function StateView({
   actions,
   traceId,
   motionPaused = false,
+  compact = false,
+  title,
+  description,
+  showLoadingHeading = true,
 }: {
   kind: StateKind;
   headingLevel?: 1 | 2 | 3;
   actions?: ReactNode;
   traceId?: string;
   motionPaused?: boolean;
+  compact?: boolean;
+  title?: string;
+  description?: string;
+  showLoadingHeading?: boolean;
 }) {
   const { t } = useTranslation();
   const Heading = headingLevel === 1 ? "h1" : headingLevel === 2 ? "h2" : "h3";
+  const label = title ?? t(($) => $.states.content[kind].title);
   if (kind === "loading")
     return (
       <div
         aria-busy="true"
         className={cn(
-          "flex min-w-0 flex-col gap-4 p-6",
+          "flex min-w-0 flex-col gap-4 p-5",
           motionPaused && "[&_*]:[animation-play-state:paused]",
         )}
       >
-        <div
-          role="progressbar"
-          aria-label={t(($) => $.states.content.loading.title)}
-          className="flex items-center gap-2"
-        >
-          <Spinner
-            aria-hidden="true"
-            role="presentation"
-            aria-label={undefined}
-            className="motion-reduce:[animation-duration:6s]"
-          />
-          <Heading className="text-sm font-medium">
-            {t(($) => $.states.content.loading.title)}
-          </Heading>
+        {showLoadingHeading && (
+          <div className="flex items-center gap-2">
+            <Spinner
+              aria-hidden="true"
+              role="presentation"
+              aria-label={undefined}
+              className="motion-reduce:[animation-duration:6s]"
+            />
+            <Heading className="text-sm font-medium">{label}</Heading>
+          </div>
+        )}
+        <div role="progressbar" aria-label={label} className="flex flex-col gap-3">
+          <Skeleton className="h-3.5 w-2/5 rounded-md motion-reduce:animate-none" />
+          <Skeleton className="h-3.5 w-full rounded-md motion-reduce:animate-none" />
+          <Skeleton className="h-3.5 w-[85%] rounded-md motion-reduce:animate-none" />
+          <Skeleton className="h-3.5 w-3/5 rounded-md motion-reduce:animate-none" />
         </div>
-        <div aria-hidden="true" className="flex flex-col gap-3">
-          <Skeleton className="h-4 w-2/5 motion-reduce:animate-none" />
-          <Skeleton className="h-4 w-full motion-reduce:animate-none" />
-          <Skeleton className="h-4 w-4/5 motion-reduce:animate-none" />
-          <Skeleton className="h-4 w-3/5 motion-reduce:animate-none" />
-        </div>
-        {actions}
+        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
     );
   const Icon = icons[kind];
   return (
-    <Empty role={kind === "error" ? "alert" : undefined} className="min-w-0">
-      <EmptyHeader>
-        <EmptyMedia variant="icon" aria-hidden="true">
-          <Icon />
+    <Empty
+      role={kind === "error" ? "alert" : undefined}
+      className={cn(
+        "grid min-w-0 justify-items-center gap-2 text-wrap",
+        compact ? "px-4 py-6" : "px-5 py-10",
+      )}
+    >
+      <EmptyHeader className="contents">
+        <EmptyMedia
+          variant="icon"
+          aria-hidden="true"
+          className={cn(
+            "mb-0 size-11 rounded-full text-muted-foreground",
+            kind === "error" &&
+              "bg-[color-mix(in_oklab,var(--destructive)_12%,var(--background))] text-destructive",
+          )}
+        >
+          <Icon className="size-4" />
         </EmptyMedia>
-        <EmptyTitle>
-          <Heading tabIndex={headingLevel === 1 ? -1 : undefined}>
-            {t(($) => $.states.content[kind].title)}
-          </Heading>
+        <EmptyTitle className="mt-1 leading-normal font-semibold tracking-normal">
+          <Heading tabIndex={headingLevel === 1 ? -1 : undefined}>{label}</Heading>
         </EmptyTitle>
-        <EmptyDescription>{t(($) => $.states.content[kind].description)}</EmptyDescription>
+        <EmptyDescription className="max-w-[30rem] leading-normal">
+          {description ?? t(($) => $.states.content[kind].description)}
+        </EmptyDescription>
       </EmptyHeader>
       {traceId && (
         <p className="max-w-full text-xs text-muted-foreground wrap-anywhere">
@@ -107,7 +127,7 @@ export function StateView({
         </p>
       )}
       {actions && (
-        <EmptyContent>
+        <EmptyContent className="mt-2 w-auto max-w-full">
           <div className="flex flex-wrap justify-center gap-2">{actions}</div>
         </EmptyContent>
       )}

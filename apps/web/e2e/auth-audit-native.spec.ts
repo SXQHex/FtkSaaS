@@ -1,6 +1,13 @@
 import { activate, closeWithDevice, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
-import { mockCompletion, completionUrl, nativePage, uid, at } from "./pro-completion-fixture.js";
+import {
+  mockCompletion,
+  completionUrl,
+  nativePage,
+  requestsFor,
+  uid,
+  at,
+} from "./pro-completion-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 const record = {
   id: uid(1),
@@ -217,6 +224,19 @@ test("tracking distinguishes definitive partial import counts from worker progre
             next_attempt_at: null,
             retry_mode: "report_export",
           },
+          {
+            ...tracking,
+            kind: "preview",
+            id: uid(9),
+            operation: "document_publication_preview_v1",
+            state: "expired",
+            expires_at: at,
+            progress_count: null,
+            total_count: null,
+            next_attempt_at: null,
+            safe_error_code: null,
+            retry_mode: "none",
+          },
         ],
         summary,
         as_of: at,
@@ -233,6 +253,16 @@ test("tracking distinguishes definitive partial import counts from worker progre
   await expect(page.getByRole("listitem").filter({ hasText: "report_build_v1" })).toContainText(
     "Dışa aktarma Raporlar ekranından yeniden başlatılabilir.",
   );
+  await expect(
+    page
+      .getByRole("listitem")
+      .filter({ hasText: "report_build_v1" })
+      .getByRole("link", { name: "Raporlar", exact: true }),
+  ).toHaveAttribute("href", new URL(completionUrl("reports")).pathname);
+  const expired = page.getByRole("listitem").filter({ hasText: "document_publication_preview_v1" });
+  await expect(expired).toContainText("Önizleme süresi doldu");
+  await expect(expired).toContainText("Son geçerlilik: 17.11.2026 15:00 Europe/Istanbul");
+  await expect(expired.getByRole("button")).toHaveCount(0);
 });
 test("denied audit source does not become an empty successful table or reveal cached detail", async ({
   page,
@@ -247,4 +277,32 @@ test("denied audit source does not become an empty successful table or reveal ca
       .filter({ hasText: "Bu kapsamın kayıtları henüz okunamadı." }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "person_update_v1" })).toHaveCount(0);
+});
+
+test("audit renders the native subject type and returns to the first page after a stale cursor", async ({
+  page,
+}) => {
+  let firstPages = 0;
+  const { subject_title: _subjectTitle, ...unlabelled } = record;
+  const fixture = await mockCompletion(page, async ({ op, r, send, fail }) => {
+    if (op !== "audit_list_v1") return;
+    if (r.page.cursor) return fail("VERSION_CONFLICT");
+    firstPages += 1;
+    await send(
+      nativePage(
+        [{ ...unlabelled, actor_display: firstPages === 1 ? "İlk okuma" : "Güncel okuma" }],
+        firstPages === 1 ? "stale" : null,
+      ),
+    );
+  });
+  await page.goto(completionUrl("audit"));
+  const recordRow = page.getByRole("row").filter({ hasText: "İlk okuma" });
+  await expect(recordRow.getByText("people", { exact: true })).toBeVisible();
+  await activate(page.getByRole("button", { name: "Sonraki sayfa", exact: true }));
+  await expect(page.getByText("Güncel okuma", { exact: true })).toBeVisible();
+  expect(requestsFor(fixture.requests, "audit_list_v1").map(({ r }) => r.page.cursor)).toEqual([
+    undefined,
+    "stale",
+    undefined,
+  ]);
 });

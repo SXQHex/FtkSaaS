@@ -1,6 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { z } from "zod";
 import type { PersonView } from "@ftksaas/api-contracts";
 import { Button } from "@ftksaas/ui/components/button";
 import { Dialog, DialogTitle } from "@ftksaas/ui/components/dialog";
@@ -9,7 +11,7 @@ import { BackendError } from "../../lib/backend";
 import { cacheVerifiedReadback, invalidateCachedFamilies } from "../../lib/cache-invalidation";
 import { invalidateLeadPages } from "../leads/leads-query";
 import { useMemberCommand } from "../member-profile/use-member-command";
-import { TeamSheet } from "./team-sheet";
+import { TeamSheet } from "../../components/team-sheet";
 import { SettingsStaffRoleRemoval } from "./settings-staff-role-removal";
 import {
   readTeamPersonRoles,
@@ -22,6 +24,10 @@ import {
 
 const roleOptions = ["center_manager", "staff"] as const;
 type EditableTeamRole = (typeof roleOptions)[number];
+const roleChanges = z.object({
+  center_manager: z.boolean().optional(),
+  staff: z.boolean().optional(),
+});
 type RemovalPreview =
   | { kind: "staff"; assignmentId: string }
   | { kind: "blocked"; roles: EditableTeamRole[]; hasSeparateAddition: boolean };
@@ -53,7 +59,12 @@ export function SettingsTeamEditor({
   const queryClient = useQueryClient();
   const name = initial.display_name;
   const email = initial.contacts?.find((row) => row.kind === "email")?.value ?? "";
-  const [changes, setChanges] = useState<Partial<Record<EditableTeamRole, boolean>>>({});
+  const form = useForm({
+    defaultValues: {} as z.input<typeof roleChanges>,
+    validators: { onSubmit: roleChanges },
+    onSubmit: () => submit(),
+  });
+  const changes = useStore(form.store, (state) => state.values);
   const [preview, setPreview] = useState<RemovalPreview>();
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState(false);
@@ -259,9 +270,11 @@ export function SettingsTeamEditor({
         canCheckResult={recovery && !command.busy && !preparing}
         onRole={(role, value) => {
           if (locked || (role !== "center_manager" && role !== "staff")) return;
-          setChanges((previous) => ({ ...previous, [role]: value }));
+          form.setFieldValue(role, value);
         }}
-        onReview={submit}
+        onReview={() => {
+          void form.handleSubmit();
+        }}
         onClose={onClose}
         error={
           missingAccount

@@ -17,6 +17,7 @@ import { InstructorEarningsView } from "./instructor-earnings-view";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
+import { Pagination, PaginationContent, PaginationItem } from "@ftksaas/ui/components/pagination";
 import { FieldSet } from "@ftksaas/ui/components/field";
 import { AgreementTermsFields } from "../studio/agreement-terms-fields";
 import { termsDraft } from "../studio/agreement";
@@ -200,8 +201,8 @@ export function InstructorEarningsContent({
   const metric = (key: "earned_minor" | "paid_minor" | "remaining_minor") =>
     values
       ? values.length
-        ? values.map((row) => formatMinorAmount(row[key], row.currency)).join(" · ")
-        : t(($) => $.instructorEarnings.emptyTotals)
+        ? values.map((row) => formatMinorAmount(row[key], row.currency))
+        : [t(($) => $.instructorEarnings.emptyTotals)]
       : null;
   const earnings = (
     <InstructorEarningsView
@@ -219,6 +220,7 @@ export function InstructorEarningsContent({
         paid: metric("paid_minor"),
         remaining: metric("remaining_minor"),
       }}
+      remainingBalance={values?.some((row) => BigInt(row.remaining_minor) > 0n) ?? false}
       loadingTotals={payments.isLoading}
       loadingAgreement={agreements.isLoading}
       loadingRows={currentQuery.isLoading}
@@ -262,32 +264,43 @@ export function InstructorEarningsContent({
             ) : (
               <p>{t(($) => $.instructorEarnings.noAgreement)}</p>
             )}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                isDisabled={agreementCursors.length === 1 || agreements.isFetching}
-                onPress={() => setAgreementCursors((old) => old.slice(0, -1))}
+            {(agreementCursors.length > 1 || agreements.data.next_cursor) && (
+              <Pagination
+                aria-label={t(($) => $.instructorEarnings.agreement)}
+                className="justify-start"
               >
-                {t(($) => $.instructorEarnings.previousAgreements)}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                isDisabled={
-                  !agreements.data.next_cursor ||
-                  agreements.isFetching ||
-                  agreementCursors.includes(agreements.data.next_cursor)
-                }
-                onPress={() => {
-                  const next = agreements.data?.next_cursor;
-                  if (next && !agreementCursors.includes(next))
-                    setAgreementCursors((old) => [...old, next]);
-                }}
-              >
-                {t(($) => $.instructorEarnings.moreAgreements)}
-              </Button>
-            </div>
+                <PaginationContent>
+                  <PaginationItem>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      isDisabled={agreementCursors.length === 1 || agreements.isFetching}
+                      onPress={() => setAgreementCursors((old) => old.slice(0, -1))}
+                    >
+                      {t(($) => $.instructorEarnings.previousAgreements)}
+                    </Button>
+                  </PaginationItem>
+                  <PaginationItem>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      isDisabled={
+                        !agreements.data.next_cursor ||
+                        agreements.isFetching ||
+                        agreementCursors.includes(agreements.data.next_cursor)
+                      }
+                      onPress={() => {
+                        const next = agreements.data?.next_cursor;
+                        if (next && !agreementCursors.includes(next))
+                          setAgreementCursors((old) => [...old, next]);
+                      }}
+                    >
+                      {t(($) => $.instructorEarnings.moreAgreements)}
+                    </Button>
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            )}
           </div>
         )
       }
@@ -369,9 +382,9 @@ export function InstructorEarningsContent({
       }}
       notice={
         <div className="space-y-3">
-          <Alert>
-            <AlertDescription>{t(($) => $.instructorEarnings.sourceLimits)}</AlertDescription>
-          </Alert>
+          <p className="text-sm text-muted-foreground">
+            {t(($) => $.instructorEarnings.sourceLimits)}
+          </p>
           {values
             ?.filter((row) => BigInt(row.overpaid_minor) > 0n)
             .map((row) => (
@@ -408,26 +421,37 @@ export function InstructorEarningsContent({
         </div>
       }
       pagination={
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            isDisabled={cursors.length === 1 || currentQuery.isFetching}
-            onPress={() => setCursors((old) => old.slice(0, -1))}
-          >
-            {t(($) => $.instructorEarnings.previous)}
-          </Button>
-          <Button
-            variant="outline"
-            isDisabled={
-              !next || currentQuery.isError || currentQuery.isFetching || cursors.includes(next)
-            }
-            onPress={() => {
-              if (next && !cursors.includes(next)) setCursors((old) => [...old, next]);
-            }}
-          >
-            {t(($) => $.instructorEarnings.next)}
-          </Button>
-        </div>
+        (cursors.length > 1 || Boolean(next)) && (
+          <Pagination aria-label={t(($) => $.instructorEarnings.title)} className="justify-start">
+            <PaginationContent>
+              <PaginationItem>
+                <Button
+                  variant="outline"
+                  isDisabled={cursors.length === 1 || currentQuery.isFetching}
+                  onPress={() => setCursors((old) => old.slice(0, -1))}
+                >
+                  {t(($) => $.instructorEarnings.previous)}
+                </Button>
+              </PaginationItem>
+              <PaginationItem>
+                <Button
+                  variant="outline"
+                  isDisabled={
+                    !next ||
+                    currentQuery.isError ||
+                    currentQuery.isFetching ||
+                    cursors.includes(next)
+                  }
+                  onPress={() => {
+                    if (next && !cursors.includes(next)) setCursors((old) => [...old, next]);
+                  }}
+                >
+                  {t(($) => $.instructorEarnings.next)}
+                </Button>
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        )
       }
     />
   );
@@ -450,12 +474,16 @@ function InstructorAgreementSummary({
 }) {
   const { t } = useTranslation();
   const terms = useMemo(() => termsDraft(row.terms), [row.terms]);
+  const fixed = row.terms.components.find(
+    (component) => component.kind === "session_fixed",
+  )?.amount_minor;
   return (
-    <div>
+    <div className="space-y-2">
       <p>
-        {t(($) => $.studio.payModels[row.terms.model])} · {row.terms.currency}
-      </p>
-      <p>
+        {t(($) => $.studio.payModels[row.terms.model])}
+        {" · "}
+        {fixed ? formatMinorAmount(fixed, row.terms.currency) : row.terms.currency}
+        {" · "}
         {t(($) => $.instructorEarnings.agreementVersion, {
           version: row.version,
           date: new Intl.DateTimeFormat("tr-TR", {
@@ -464,9 +492,11 @@ function InstructorAgreementSummary({
           }).format(new Date(row.valid.starts_at)),
         })}
       </p>
-      <Button variant="outline" onPress={onOpenDocument}>
-        {t(($) => $.agreementDocument.open)}
-      </Button>
+      <div className="flex justify-end border-t pt-3">
+        <Button variant="outline" size="sm" onPress={onOpenDocument}>
+          {t(($) => $.agreementDocument.open)}
+        </Button>
+      </div>
       <details>
         <summary className="cursor-pointer rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-ring">
           {t(($) => $.instructorEarnings.agreementTerms)}

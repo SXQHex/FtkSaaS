@@ -55,7 +55,6 @@ function Harness({
 }
 it.each([
   ["İçerik dili", "en", { field: "language", value: "en" }],
-  ["Hafta başı", "sunday", { field: "week_start", value: "sunday" }],
   ["Saat dilimi", "Europe/Istanbul", { field: "timezone_name", value: "Europe/Istanbul" }],
   ["Kontrast", "high", { field: "contrast", value: "high" }],
 ] as const)("saves and rereads the selected preference: %s", async (label, value, change) => {
@@ -70,6 +69,17 @@ it.each([
   expect(save).toHaveBeenCalledWith(expect.objectContaining({ change, version: 0 }));
   expect(refresh).toHaveBeenCalledTimes(1);
   expect(screen.getByRole("combobox", { name: label })).toHaveValue(value);
+});
+it("opens the appearance panel with an existing week preference and offers the current controls", () => {
+  render(
+    <Harness
+      initial={{ ...base, values: { ...base.values, week_start: "sunday" } }}
+      refresh={vi.fn()}
+    />,
+  );
+  expect(screen.queryByRole("combobox", { name: "Hafta başı" })).not.toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "Saat dilimi" })).toBeEnabled();
+  expect(save).not.toHaveBeenCalled();
 });
 it("shares the existing write and recovery path with the toolbar theme action", async () => {
   save.mockResolvedValue({});

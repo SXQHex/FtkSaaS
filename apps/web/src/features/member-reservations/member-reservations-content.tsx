@@ -22,6 +22,7 @@ import { MemberWaitlistEditor } from "./member-waitlist-editor";
 import type { WaitlistAction } from "../session-detail/session-waitlist";
 import { MemberReservationsView } from "./member-reservations-view";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
+import { Pagination, PaginationContent, PaginationItem } from "@ftksaas/ui/components/pagination";
 export function MemberReservationsContent({
   scope,
   personId,
@@ -159,27 +160,39 @@ export function MemberReservationsContent({
       cursors = usesPrimary ? primaryCursors : pastCursors;
     const setCursors = usesPrimary ? setPrimaryCursors : setPastCursors,
       next = query.data?.nextCursor;
+    if (cursors.length === 1 && !next) return;
     return (
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          isDisabled={locked || query.isFetching || cursors.length === 1}
-          onPress={() => setCursors((old) => old.slice(0, -1))}
-        >
-          {t(($) => $.memberReservations.previous)}
-        </Button>
-        <Button
-          variant="outline"
-          isDisabled={
-            locked || query.isFetching || query.isError || !next || cursors.includes(next)
-          }
-          onPress={() => {
-            if (next && !cursors.includes(next)) setCursors((old) => [...old, next]);
-          }}
-        >
-          {t(($) => $.memberReservations.next)}
-        </Button>
-      </div>
+      <Pagination
+        aria-label={t(($) =>
+          kind === "upcoming" ? $.memberReservations.upcoming : $.memberReservations.history,
+        )}
+        className="mx-0 w-auto justify-start"
+      >
+        <PaginationContent className="flex-wrap gap-2">
+          <PaginationItem>
+            <Button
+              variant="outline"
+              isDisabled={locked || query.isFetching || cursors.length === 1}
+              onPress={() => setCursors((old) => old.slice(0, -1))}
+            >
+              {t(($) => $.memberReservations.previous)}
+            </Button>
+          </PaginationItem>
+          <PaginationItem>
+            <Button
+              variant="outline"
+              isDisabled={
+                locked || query.isFetching || query.isError || !next || cursors.includes(next)
+              }
+              onPress={() => {
+                if (next && !cursors.includes(next)) setCursors((old) => [...old, next]);
+              }}
+            >
+              {t(($) => $.memberReservations.next)}
+            </Button>
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
     );
   }
   function label(row: OwnReservations["items"][number]) {
@@ -277,6 +290,7 @@ export function MemberReservationsContent({
         upcoming={
           upcoming?.items.map((row) => ({
             id: row.reservation.id,
+            startsAt: row.session?.starts_at,
             time: row.session
               ? time.format(new Date(row.session.starts_at))
               : t(($) => $.memberReservations.unknown),
@@ -296,7 +310,11 @@ export function MemberReservationsContent({
               ...(row.lesson?.rooms ?? []),
             ].join(" · "),
             policy: row.lesson ? (
-              <MemberCancellationPolicy value={row.lesson.cancellation} timezone={timezone} />
+              <MemberCancellationPolicy
+                compact
+                value={row.lesson.cancellation}
+                timezone={timezone}
+              />
             ) : undefined,
             hint: [
               row.reservation.source_summary?.status === "available"
@@ -316,7 +334,7 @@ export function MemberReservationsContent({
               Date.parse(row.session.starts_at) >= Date.parse(upcoming.asOf) ? (
                 <Button
                   variant="outline"
-                  size="sm"
+                  className="border-border px-3 shadow-xs"
                   isDisabled={
                     locked || Boolean(target) || Boolean(waitTarget) || primary.isFetching
                   }
@@ -328,7 +346,8 @@ export function MemberReservationsContent({
                     })
                   }
                 >
-                  {t(($) => $.memberReservations.cancel)} — {label(row)}
+                  {t(($) => $.memberReservations.cancel)}
+                  <span className="sr-only"> — {label(row)}</span>
                 </Button>
               ) : undefined,
           })) ?? null
@@ -351,6 +370,10 @@ export function MemberReservationsContent({
                   !offers.isFetching;
                 return {
                   id: `${row.offer ? "offer" : "entry"}:${row.id}`,
+                  startsAt: row.session.interval.starts_at,
+                  offerActive:
+                    row.offer?.state === "active" &&
+                    Date.parse(row.offer.expires_at) > Date.parse(offerPage.asOf),
                   title: row.session.title,
                   time: new Intl.DateTimeFormat("tr-TR", {
                     timeStyle: "short",
@@ -382,8 +405,10 @@ export function MemberReservationsContent({
                           (action) => (
                             <Button
                               key={action}
-                              size="sm"
-                              variant="outline"
+                              variant={action === "accept" ? "default" : "outline"}
+                              className={
+                                action === "accept" ? "px-3" : "border-border px-3 shadow-xs"
+                              }
                               isDisabled={
                                 !eligible ||
                                 Boolean(
@@ -403,13 +428,18 @@ export function MemberReservationsContent({
               })
         }
         waitingPagination={
-          offerId ? undefined : (
+          !offerId &&
+          (entryCursors.length > 1 ||
+            offerCursors.length > 1 ||
+            waiting.data?.nextCursor ||
+            offers.data?.nextCursor) ? (
             <div className="flex flex-wrap gap-4">
               {(["entries", "offers"] as const).map((view) => {
                 const query = view === "entries" ? waiting : offers,
                   cursors = view === "entries" ? entryCursors : offerCursors,
                   setCursors = view === "entries" ? setEntryCursors : setOfferCursors,
                   next = query.data?.nextCursor;
+                if (cursors.length === 1 && !next) return null;
                 return (
                   <div
                     key={view}
@@ -420,33 +450,45 @@ export function MemberReservationsContent({
                     <span className="text-xs">
                       {t(($) => $.memberReservations.queuePages[view])}
                     </span>
-                    <Button
-                      variant="outline"
-                      isDisabled={locked || query.isFetching || cursors.length === 1}
-                      onPress={() => setCursors((old) => old.slice(0, -1))}
+                    <Pagination
+                      aria-label={t(($) => $.memberReservations.queuePages[view])}
+                      className="mx-0 w-auto justify-start"
                     >
-                      {t(($) => $.memberReservations.previous)}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      isDisabled={
-                        locked ||
-                        query.isFetching ||
-                        query.isError ||
-                        !next ||
-                        cursors.includes(next)
-                      }
-                      onPress={() => {
-                        if (next && !cursors.includes(next)) setCursors((old) => [...old, next]);
-                      }}
-                    >
-                      {t(($) => $.memberReservations.next)}
-                    </Button>
+                      <PaginationContent className="flex-wrap gap-2">
+                        <PaginationItem>
+                          <Button
+                            variant="outline"
+                            isDisabled={locked || query.isFetching || cursors.length === 1}
+                            onPress={() => setCursors((old) => old.slice(0, -1))}
+                          >
+                            {t(($) => $.memberReservations.previous)}
+                          </Button>
+                        </PaginationItem>
+                        <PaginationItem>
+                          <Button
+                            variant="outline"
+                            isDisabled={
+                              locked ||
+                              query.isFetching ||
+                              query.isError ||
+                              !next ||
+                              cursors.includes(next)
+                            }
+                            onPress={() => {
+                              if (next && !cursors.includes(next))
+                                setCursors((old) => [...old, next]);
+                            }}
+                          >
+                            {t(($) => $.memberReservations.next)}
+                          </Button>
+                        </PaginationItem>
+                      </PaginationContent>
+                    </Pagination>
                   </div>
                 );
               })}
             </div>
-          )
+          ) : undefined
         }
         history={
           historyRows?.map((row, index) => ({
@@ -458,9 +500,19 @@ export function MemberReservationsContent({
         }
         upcomingPagination={pagination("upcoming")}
         historyPagination={pagination("past")}
-        notice={
+        classes={
+          <LinkButton
+            href={`/member/classes?${new URLSearchParams({ org: scope.orgId, center: scope.centerId })}`}
+            variant="link"
+            className="inline h-auto p-0 underline"
+            isDisabled={locked}
+          >
+            {t(($) => $.memberReservations.browseClasses)}
+          </LinkButton>
+        }
+        notice={(sessionId || offerId) && allReservations}
+        footer={
           <div className="space-y-3">
-            {(sessionId || offerId) && allReservations}
             <p className="text-xs text-muted-foreground">
               {t(($) => $.memberReservations.historyHint)}
             </p>

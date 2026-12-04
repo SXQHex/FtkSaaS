@@ -183,3 +183,22 @@ it("allows category waitlist only for its actually full native category", async 
     await memberClassIntent(scope, id(5), category, "join", { ...draft, category: "male" }),
   ).toMatchObject({ value: { category: "male" } });
 });
+
+it("formats week labels in Turkish and English without moving local week boundaries", async () => {
+  const now = "2026-12-31T12:00:00Z";
+  const turkish = await memberClassWeek("Europe/Istanbul", now, 0, "tr-TR");
+  const english = await memberClassWeek("America/New_York", now, 0, "en-US");
+
+  expect(turkish.range).toBe("28 Ara 2026 - 3 Oca 2027");
+  expect(turkish.days[0]?.label).toBe("28 Aralık 2026 Pazartesi");
+  expect(turkish.interval).toEqual({
+    starts_at: "2026-12-27T21:00:00Z",
+    ends_at: "2027-01-03T21:00:00Z",
+  });
+  expect(english.range).toBe("Dec 27, 2026 - Jan 2, 2027");
+  expect(english.days[0]?.label).toBe("Sunday, December 27, 2026");
+  expect(english.interval).toEqual({
+    starts_at: "2026-12-27T05:00:00Z",
+    ends_at: "2027-01-03T05:00:00Z",
+  });
+});

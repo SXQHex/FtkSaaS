@@ -22,7 +22,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         p { margin-bottom: 2em !important; }`,
       });
       const controls = [
-        page.getByRole("link", { name: "FtkSaaS", exact: true }),
+        page.getByRole("link", { name: "F FtkSaaS", exact: true }),
         page.getByLabel("Ad soyad", { exact: true }),
         page.getByLabel("E-posta", { exact: true }),
         page.getByLabel("Parola", { exact: true }),

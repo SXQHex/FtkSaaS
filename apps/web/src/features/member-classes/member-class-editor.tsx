@@ -1,3 +1,4 @@
+import { useForm, useStore } from "@tanstack/react-form";
 import { memberReservationKeys } from "../member-reservations/member-reservations-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -21,7 +22,8 @@ import { MemberClassSheet } from "./member-class-sheet";
 import { Button } from "@ftksaas/ui/components/button";
 import { Field, FieldGroup, FieldLabel, FieldDescription } from "@ftksaas/ui/components/field";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
-import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
+import { RadioGroup } from "@ftksaas/ui/components/radio-group";
+import { MemberRightOption } from "@/components/member-right-option";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { MemberCancellationPolicy } from "./member-cancellation-policy";
@@ -50,17 +52,19 @@ export function MemberClassEditor({
   onAccessLost: (cause: unknown) => boolean;
 }) {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState<SessionBookingDraft>({
-      query: "",
-      personId,
-      saleId: "",
-      mode: action === "accept" ? "flexible" : "priority",
-      category: "",
-      override: false,
-      reason: "",
-      reviewed: false,
-    }),
-    [preparing, setPreparing] = useState(false),
+  const [initial] = useState<SessionBookingDraft>(() => ({
+    query: "",
+    personId,
+    saleId: "",
+    mode: action === "accept" ? "flexible" : "priority",
+    category: "",
+    override: false,
+    reason: "",
+    reviewed: false,
+  }));
+  const form = useForm({ defaultValues: initial, onSubmit: ({ value }) => submit(value) });
+  const draft = useStore(form.store, (state) => state.values);
+  const [preparing, setPreparing] = useState(false),
     [documentsLocked, setDocumentsLocked] = useState(false),
     [error, setError] = useState<string>();
   const executing = useRef(false),
@@ -100,10 +104,7 @@ export function MemberClassEditor({
     onAccessLost,
   });
   const documentLock = useCallback((value: boolean) => setDocumentsLocked(value), []);
-  const acceptedDocument = useCallback(
-    () => setDraft((value) => ({ ...value, reviewed: false })),
-    [],
-  );
+  const acceptedDocument = useCallback(() => form.setFieldValue("reviewed", false), [form]);
   const locked = preparing || command.locked || documentsLocked,
     readOnly = locked || command.state !== "ready";
   useEffect(() => {
@@ -135,7 +136,7 @@ export function MemberClassEditor({
       : t(($) => $.memberClasses[targetAction]);
   const categoryNeeded = Boolean(before.capacity.categories);
   const unavailable = joining && !before.member_lesson.waitlist_enabled;
-  async function submit(chosen: ClassAction = targetAction) {
+  async function submit(draft: SessionBookingDraft, chosen: ClassAction = targetAction) {
     if (executing.current || readOnly || unavailable) return;
     if (
       !draft.reviewed ||
@@ -194,7 +195,7 @@ export function MemberClassEditor({
           unavailable ||
           (!joining && action === "book" && (rights.isFetching || rights.isError)),
         onPress: () => {
-          void submit();
+          void form.handleSubmit();
         },
       }}
     >
@@ -213,8 +214,11 @@ export function MemberClassEditor({
                   disabled={readOnly}
                   onChange={(e) => {
                     const mode = e.target.value;
-                    if (mode === "priority" || mode === "flexible")
-                      setDraft({ ...draft, mode, saleId: "", reviewed: false });
+                    if (mode === "priority" || mode === "flexible") {
+                      form.setFieldValue("mode", mode);
+                      form.setFieldValue("saleId", "");
+                      form.setFieldValue("reviewed", false);
+                    }
                   }}
                 >
                   <NativeSelectOption value="priority">
@@ -240,27 +244,24 @@ export function MemberClassEditor({
                   aria-labelledby="member-class-rights"
                   value={draft.saleId}
                   isDisabled={readOnly || rights.isFetching}
-                  onChange={(saleId) => setDraft({ ...draft, saleId, reviewed: false })}
+                  onChange={(saleId) => {
+                    form.setFieldValue("saleId", saleId);
+                    form.setFieldValue("reviewed", false);
+                  }}
                 >
                   {sources.map((row) => (
-                    <RadioGroupItem
-                      key={row.sale_id}
-                      value={row.sale_id}
-                      className="h-auto w-full items-center gap-3 rounded-md border p-3"
-                    >
-                      <span>
-                        {t(($) => $.memberClasses.rightLabel, {
-                          start: row.start_date,
-                          end: row.end_date,
-                          amount:
-                            row.kind === "timed"
-                              ? t(($) => $.memberClasses.timed)
-                              : t(($) => $.memberClasses.credits, {
-                                  count: row.available_at_session ?? row.available,
-                                }),
-                        })}
-                      </span>
-                    </RadioGroupItem>
+                    <MemberRightOption key={row.sale_id} value={row.sale_id}>
+                      {t(($) => $.memberClasses.rightLabel, {
+                        start: row.start_date,
+                        end: row.end_date,
+                        amount:
+                          row.kind === "timed"
+                            ? t(($) => $.memberClasses.timed)
+                            : t(($) => $.memberClasses.credits, {
+                                count: row.available_at_session ?? row.available,
+                              }),
+                      })}
+                    </MemberRightOption>
                   ))}
                 </RadioGroup>
                 {!rights.isFetching && !sources.length && (
@@ -292,8 +293,10 @@ export function MemberClassEditor({
               disabled={readOnly}
               onChange={(e) => {
                 const category = e.target.value;
-                if (category === "" || category === "male" || category === "female")
-                  setDraft({ ...draft, category, reviewed: false });
+                if (category === "" || category === "male" || category === "female") {
+                  form.setFieldValue("category", category);
+                  form.setFieldValue("reviewed", false);
+                }
               }}
             >
               <NativeSelectOption value="">{t(($) => $.memberClasses.choose)}</NativeSelectOption>
@@ -349,7 +352,7 @@ export function MemberClassEditor({
             id="member-class-review"
             isSelected={draft.reviewed}
             isDisabled={readOnly}
-            onChange={(reviewed) => setDraft({ ...draft, reviewed })}
+            onChange={(reviewed) => form.setFieldValue("reviewed", reviewed)}
           />
           <FieldLabel htmlFor="member-class-review">{t(($) => $.memberClasses.review)}</FieldLabel>
         </Field>
@@ -359,7 +362,7 @@ export function MemberClassEditor({
           variant="outline"
           isDisabled={readOnly}
           onPress={() => {
-            void submit("reject");
+            void submit(form.state.values, "reject");
           }}
         >
           {t(($) => $.memberClasses.reject)}

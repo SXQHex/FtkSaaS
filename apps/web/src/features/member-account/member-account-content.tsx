@@ -11,10 +11,14 @@ export function MemberAccountContent({
   scope,
   personId,
   onLockChange,
+  signingOut,
+  onSignOut,
 }: {
   scope: ClientScope;
   personId: string;
   onLockChange: (locked: boolean) => void;
+  signingOut: boolean;
+  onSignOut: () => Promise<void>;
 }) {
   const [profile, setProfile] = useState(false),
     [calendar, setCalendar] = useState(false),
@@ -38,12 +42,13 @@ export function MemberAccountContent({
   }, [locked, onLockChange]);
   return (
     <MemberAccountView
-      navigationDisabled={locked}
+      navigationDisabled={locked || signingOut}
+      onSignOut={onSignOut}
       documents={
         <MemberDocumentContextsPanel
           scope={scope}
           personId={personId}
-          disabled={profile || calendar || preferences || deletion}
+          disabled={signingOut || profile || calendar || preferences || deletion}
           onLockChange={documentsLock}
         />
       }
@@ -51,7 +56,7 @@ export function MemberAccountContent({
         <ProfilePanel
           accountId={scope.accountId}
           variant="member"
-          disabled={calendar || preferences || deletion || documents}
+          disabled={signingOut || calendar || preferences || deletion || documents}
           onLockChange={profileLock}
         />
       }
@@ -59,7 +64,7 @@ export function MemberAccountContent({
         <DeletionPreviewPanel
           accountId={scope.accountId}
           variant="member"
-          disabled={profile || calendar || preferences || documents}
+          disabled={signingOut || profile || calendar || preferences || documents}
           onLockChange={deletionLock}
         />
       }
@@ -67,14 +72,14 @@ export function MemberAccountContent({
         <MemberCalendarPanel
           scope={scope}
           onLockChange={calendarLock}
-          disabled={profile || preferences || deletion || documents}
+          disabled={signingOut || profile || preferences || deletion || documents}
         />
       }
       preferences={
         <MemberPreferencesPanel
           scope={scope}
           onLockChange={preferencesLock}
-          disabled={profile || calendar || deletion || documents}
+          disabled={signingOut || profile || calendar || deletion || documents}
         />
       }
     />

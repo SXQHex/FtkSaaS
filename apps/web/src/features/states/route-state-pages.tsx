@@ -3,6 +3,7 @@ import { useRouter, useRouterState, type ErrorComponentProps } from "@tanstack/r
 import { useTranslation } from "react-i18next";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
+import { Card } from "@ftksaas/ui/components/card";
 import { StateView } from "./state-view";
 import { routeErrorState } from "./route-state";
 export function RouteNotFoundPage() {
@@ -22,7 +23,7 @@ export function RouteNotFoundPage() {
         actions={
           <>
             <LinkButton href="/account">{t(($) => $.states.home)}</LinkButton>
-            <LinkButton href="/help" variant="outline">
+            <LinkButton href="/help" variant="outline-subtle">
               {t(($) => $.states.help)}
             </LinkButton>
           </>
@@ -42,6 +43,7 @@ export function RouteErrorPage({
   const loading = useRouterState({ select: (state) => state.isLoading });
   const { reset: resetQueryError } = useQueryErrorResetBoundary();
   const state = routeErrorState(error);
+  const canRefresh = state.retryable || state.kind === "conflict" || state.kind === "expired";
   useEffect(() => {
     resetQueryError();
     main.current?.querySelector<HTMLElement>("h1")?.focus();
@@ -62,38 +64,45 @@ export function RouteErrorPage({
     heading.tabIndex = -1;
     heading.focus();
   }
+  const content = (
+    <StateView
+      kind={state.kind}
+      headingLevel={1}
+      traceId={state.traceId}
+      actions={
+        <>
+          {canRefresh && (
+            <Button
+              isDisabled={loading}
+              onPress={() => {
+                void reload();
+              }}
+            >
+              {state.retryable ? t(($) => $.states.retry) : t(($) => $.states.reload)}
+            </Button>
+          )}
+          <LinkButton href="/account" variant={canRefresh ? "outline-subtle" : "default"}>
+            {t(($) => $.states.home)}
+          </LinkButton>
+          <LinkButton href="/help" variant="outline-subtle">
+            {t(($) => $.states.help)}
+          </LinkButton>
+        </>
+      }
+    />
+  );
   return (
     <Container
       ref={(element) => {
         main.current = element;
       }}
-      className="mx-auto flex min-h-[50dvh] w-full max-w-2xl items-center p-4 [&_h1]:outline-none [&_h1]:focus-visible:underline"
+      className={
+        inPanel
+          ? "w-full max-w-[76rem] px-4 pt-5 pb-12 min-[901px]:px-8 [&_h1]:outline-none [&_h1]:focus-visible:underline"
+          : "mx-auto flex min-h-[50dvh] w-full max-w-2xl items-center p-4 [&_h1]:outline-none [&_h1]:focus-visible:underline"
+      }
     >
-      <StateView
-        kind={state.kind}
-        headingLevel={1}
-        traceId={state.traceId}
-        actions={
-          <>
-            {(state.retryable || state.kind === "conflict" || state.kind === "expired") && (
-              <Button
-                isDisabled={loading}
-                onPress={() => {
-                  void reload();
-                }}
-              >
-                {state.retryable ? t(($) => $.states.retry) : t(($) => $.states.reload)}
-              </Button>
-            )}
-            <LinkButton href="/account" variant="outline">
-              {t(($) => $.states.home)}
-            </LinkButton>
-            <LinkButton href="/help" variant="outline">
-              {t(($) => $.states.help)}
-            </LinkButton>
-          </>
-        }
-      />
+      {inPanel ? <Card className="rounded-[0.75rem] py-0">{content}</Card> : content}
     </Container>
   );
 }

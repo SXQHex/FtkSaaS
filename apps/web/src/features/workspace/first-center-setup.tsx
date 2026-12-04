@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -132,12 +133,10 @@ export function FirstCenterSetup({
     queries = useQueryClient(),
     router = useRouter(),
     id = useId();
-  const [open, setOpen] = useState(false),
-    [draft, setDraft] = useState({ name: "", timezone: "" });
-  const [errors, setErrors] = useState({ name: false, timezone: false });
+  const [open, setOpen] = useState(false);
   const [step, setStep] = useState<SetupStep>("studio");
   const [created, setCreated] = useState<Awaited<ReturnType<typeof readCreatedCenter>>["center"]>();
-  const form = useRef<HTMLFormElement>(null);
+  const formElement = useRef<HTMLFormElement>(null);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const entry = useRef<HTMLButtonElement>(null);
   const org = workspace?.selected;
@@ -195,6 +194,31 @@ export function FirstCenterSetup({
     },
   });
   const locked = command.locked;
+  const form = useForm({
+    defaultValues: { name: "", timezone: "" },
+    validationLogic: revalidateLogic({ mode: "submit", modeAfterSubmission: "change" }),
+    validators: { onDynamic: centerDraftSchema },
+    onSubmitInvalid: ({ value }) => {
+      setStep("studio");
+      const field = centerDraftSchema.shape.name.safeParse(value.name).success
+        ? "timezone"
+        : "name";
+      (formElement.current?.elements.namedItem(field) as HTMLElement | null)?.focus();
+    },
+    onSubmit: ({ value }) => {
+      if (!allowed || locked || command.state === "saved" || !organizationId) return;
+      if (step === "studio") {
+        setStep("resources");
+        return;
+      }
+      if (step === "resources") {
+        setStep("review");
+        return;
+      }
+      void command.start(centerCreateIntent({ accountId, orgId: organizationId }, value));
+    },
+  });
+  const draft = useStore(form.store, (state) => state.values);
   useEffect(() => {
     onLockChange(locked);
     return () => onLockChange(false);
@@ -205,46 +229,15 @@ export function FirstCenterSetup({
   if (initial && catalog.isPending && !locked) return <SetupLoading />;
   if (!allowed && !created && !locked && !unavailable)
     return resourceScope ? <NextCenterSetup scope={resourceScope} /> : null;
-  function change(field: keyof typeof draft, value: string) {
-    setDraft((current) => ({ ...current, [field]: value }));
-    if (errors[field])
-      setErrors((current) => ({
-        ...current,
-        [field]: !centerDraftSchema.shape[field].safeParse(value).success,
-      }));
+  function clearRejected() {
     if (["rejected", "stale"].includes(command.state)) command.reset();
-  }
-  function submit() {
-    if (!allowed || locked || command.state === "saved" || !organizationId) return;
-    if (step === "resources") {
-      setStep("review");
-      return;
-    }
-    const parsed = centerDraftSchema.safeParse(draft);
-    if (!parsed.success) {
-      const next = {
-        name: !centerDraftSchema.shape.name.safeParse(draft.name).success,
-        timezone: !centerDraftSchema.shape.timezone.safeParse(draft.timezone).success,
-      };
-      setErrors(next);
-      (
-        form.current?.elements.namedItem(next.name ? "name" : "timezone") as HTMLElement | null
-      )?.focus();
-      return;
-    }
-    if (step === "studio") {
-      setStep("resources");
-      return;
-    }
-    void command.start(centerCreateIntent({ accountId, orgId: organizationId }, parsed.data));
   }
   function closeSetup() {
     if (locked) return;
     command.reset();
     setOpen(false);
     setStep("studio");
-    setDraft({ name: "", timezone: "" });
-    setErrors({ name: false, timezone: false });
+    form.reset();
     entry.current?.focus();
   }
   const state = command.state;
@@ -306,14 +299,14 @@ export function FirstCenterSetup({
           </SheetHeader>
           <form
             id={id}
-            ref={form}
+            ref={formElement}
             className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-6 py-4"
             aria-labelledby={id + "-title"}
             method="post"
             noValidate
             onSubmit={(event) => {
               event.preventDefault();
-              submit();
+              void form.handleSubmit();
             }}
           >
             <h3 ref={stepHeading} tabIndex={-1} className="text-lg font-semibold">
@@ -321,54 +314,80 @@ export function FirstCenterSetup({
             </h3>
             {step === "studio" && (
               <FieldGroup>
-                <Field data-invalid={errors.name || undefined}>
-                  <FieldLabel htmlFor={id + "-name"}>{t(($) => $.centerSetup.name)}</FieldLabel>
-                  <Input
-                    id={id + "-name"}
-                    name="name"
-                    autoFocus
-                    autoComplete="organization"
-                    enterKeyHint="next"
-                    required
-                    value={draft.name}
-                    disabled={locked || command.state === "saved"}
-                    aria-invalid={errors.name}
-                    aria-describedby={errors.name ? id + "-name-error" : undefined}
-                    onChange={(event) => change("name", event.target.value)}
-                  />
-                  {errors.name && (
-                    <FieldError id={id + "-name-error"}>
-                      {t(($) => $.centerSetup.nameRequired)}
-                    </FieldError>
-                  )}
-                </Field>
-                <Field data-invalid={errors.timezone || undefined}>
-                  <FieldLabel htmlFor={id + "-zone"}>{t(($) => $.centerSetup.timezone)}</FieldLabel>
-                  <NativeSelect
-                    id={id + "-zone"}
-                    name="timezone"
-                    required
-                    value={draft.timezone}
-                    disabled={locked || command.state === "saved"}
-                    aria-invalid={errors.timezone}
-                    aria-describedby={errors.timezone ? id + "-zone-error" : undefined}
-                    onChange={(event) => change("timezone", event.target.value)}
-                  >
-                    <NativeSelectOption value="">
-                      {t(($) => $.centerSetup.chooseTimezone)}
-                    </NativeSelectOption>
-                    {zones.map((zone) => (
-                      <NativeSelectOption key={zone} value={zone}>
-                        {zone}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                  {errors.timezone && (
-                    <FieldError id={id + "-zone-error"}>
-                      {t(($) => $.centerSetup.zoneRequired)}
-                    </FieldError>
-                  )}
-                </Field>
+                <form.Field name="name">
+                  {(field) => {
+                    const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={invalid || undefined}>
+                        <FieldLabel htmlFor={id + "-name"}>
+                          {t(($) => $.centerSetup.name)}
+                        </FieldLabel>
+                        <Input
+                          id={id + "-name"}
+                          name={field.name}
+                          autoFocus
+                          autoComplete="organization"
+                          enterKeyHint="next"
+                          required
+                          value={field.state.value}
+                          disabled={locked || command.state === "saved"}
+                          aria-invalid={invalid}
+                          aria-describedby={invalid ? id + "-name-error" : undefined}
+                          onChange={(event) => {
+                            field.handleChange(event.target.value);
+                            clearRejected();
+                          }}
+                          onBlur={field.handleBlur}
+                        />
+                        {invalid && (
+                          <FieldError id={id + "-name-error"}>
+                            {t(($) => $.centerSetup.nameRequired)}
+                          </FieldError>
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+                <form.Field name="timezone">
+                  {(field) => {
+                    const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={invalid || undefined}>
+                        <FieldLabel htmlFor={id + "-zone"}>
+                          {t(($) => $.centerSetup.timezone)}
+                        </FieldLabel>
+                        <NativeSelect
+                          id={id + "-zone"}
+                          name={field.name}
+                          required
+                          value={field.state.value}
+                          disabled={locked || command.state === "saved"}
+                          aria-invalid={invalid}
+                          aria-describedby={invalid ? id + "-zone-error" : undefined}
+                          onChange={(event) => {
+                            field.handleChange(event.target.value);
+                            clearRejected();
+                          }}
+                          onBlur={field.handleBlur}
+                        >
+                          <NativeSelectOption value="">
+                            {t(($) => $.centerSetup.chooseTimezone)}
+                          </NativeSelectOption>
+                          {zones.map((zone) => (
+                            <NativeSelectOption key={zone} value={zone}>
+                              {zone}
+                            </NativeSelectOption>
+                          ))}
+                        </NativeSelect>
+                        {invalid && (
+                          <FieldError id={id + "-zone-error"}>
+                            {t(($) => $.centerSetup.zoneRequired)}
+                          </FieldError>
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
               </FieldGroup>
             )}
             {step === "resources" && (

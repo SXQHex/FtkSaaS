@@ -33,16 +33,31 @@ export function InstructorScheduleRoutePage() {
       title={t(($) => $.instructorSchedule.title)}
       onScope={resolve}
     >
-      {({ scope, weekStart }) => (
+      {({ scope }) => (
         <InstructorScheduleContent
           key={`${scope.orgId}:${scope.centerId}`}
           scope={scope}
-          weekStart={weekStart}
+          week={search.week ?? 0}
+          onWeek={(week) => {
+            void navigate({
+              to: "/instructor/schedule",
+              search: { org: scope.orgId, center: scope.centerId, week: week || undefined },
+              resetScroll: false,
+            });
+          }}
           onOpen={(sessionId) => {
             void navigate({
               to: "/instructor/sessions/$sessionId",
               params: { sessionId },
               search: { org: scope.orgId, center: scope.centerId },
+              state: (previous) => ({
+                ...previous,
+                instructorScheduleReturn: {
+                  org: scope.orgId,
+                  center: scope.centerId,
+                  week: search.week,
+                },
+              }),
             });
           }}
         />

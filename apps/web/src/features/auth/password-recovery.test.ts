@@ -36,7 +36,7 @@ it("keeps the current recovery session after a native password save", async () =
   });
   auth.updateUser.mockResolvedValue({ data: { user: {} }, error: null });
   sessionStorage.setItem("ftk-recovery-account", "recovery-account:native-session-one");
-  await saveRecoveredPassword("fixture-new-password");
+  await expect(saveRecoveredPassword("fixture-new-password")).resolves.toBe("recovery-account");
   expect(auth.updateUser).toHaveBeenCalledExactlyOnceWith({ password: "fixture-new-password" });
   expect(auth.signOut).not.toHaveBeenCalled();
   expect(sessionStorage.getItem("ftk-recovery-account")).toBeNull();

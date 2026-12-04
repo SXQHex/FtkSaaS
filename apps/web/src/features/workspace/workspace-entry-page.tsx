@@ -1,0 +1,192 @@
+import { useEffect, useRef, useState } from "react";
+import { Navigate, getRouteApi } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import type { CenterView } from "@ftksaas/api-contracts";
+import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { Button, LinkButton } from "@ftksaas/ui/components/button";
+import { Skeleton } from "@ftksaas/ui/components/skeleton";
+import { AuthLayout } from "../auth/auth-layout";
+import { useAccountProjection } from "../auth/use-account-projection";
+import { WorkspaceEntry } from "./workspace-entry";
+import { refreshWorkspace, useWorkspaceQuery } from "./workspace-query";
+
+const route = getRouteApi("/account_/workspace");
+
+export function WorkspaceEntryPage() {
+  const { t } = useTranslation();
+  const { org } = route.useSearch();
+  const navigate = route.useNavigate();
+  const account = useAccountProjection(true);
+  const queries = useQueryClient();
+  const workspace = useWorkspaceQuery(account.id, org);
+  const [lastOrganization, setLastOrganization] = useState(org);
+  const snapshot = workspace.data;
+  const selected = snapshot?.selected;
+  const centers = snapshot?.centers.filter((center) => center.state === "active") ?? [];
+  const unavailable =
+    !snapshot?.organizations.length ||
+    (org && !selected) ||
+    (selected && (selected.state !== "active" || selected.access_mode === "closed"));
+  const close = () =>
+    navigate({
+      to: "/account",
+      search: { org: unavailable ? undefined : selected?.id, personal: true },
+      replace: true,
+    });
+  if (workspace.isPending)
+    return (
+      <AuthLayout>
+        <div role="status" className="grid gap-3">
+          <p>{t(($) => $.workspace.entry.loading)}</p>
+          <Skeleton className="h-24" />
+        </div>
+      </AuthLayout>
+    );
+  if (workspace.isError)
+    return (
+      <AuthLayout>
+        <div className="grid gap-4">
+          <Alert variant="destructive">
+            <AlertDescription>{t(($) => $.auth.readError)}</AlertDescription>
+          </Alert>
+          <div className="flex flex-wrap gap-2">
+            <Button onPress={() => void workspace.refetch()}>{t(($) => $.auth.retry)}</Button>
+            <Button variant="outline" onPress={() => void close()}>
+              {t(($) => $.workspace.entry.account)}
+            </Button>
+          </div>
+        </div>
+      </AuthLayout>
+    );
+  if (unavailable)
+    return (
+      <AuthLayout>
+        <UnavailableWorkspace onAccount={() => void close()} />
+      </AuthLayout>
+    );
+  if (selected)
+    return (
+      <AuthLayout>
+        <WorkspaceCenterEntry
+          key={selected.id}
+          organizationId={selected.id}
+          centers={centers}
+          onChoose={async (centerId) => {
+            const verified = await refreshWorkspace(queries, account.id, selected.id).catch(
+              () => undefined,
+            );
+            if (
+              verified?.selected?.state !== "active" ||
+              verified.selected.access_mode === "closed" ||
+              !verified.centers.some(
+                (center) => center.id === centerId && center.state === "active",
+              )
+            )
+              return;
+            await navigate({
+              to: "/account",
+              search: { org: selected.id, center: centerId, personal: true },
+              replace: true,
+            });
+          }}
+          onBack={
+            (snapshot?.organizations.length ?? 0) > 1
+              ? () => void navigate({ search: {}, replace: true })
+              : undefined
+          }
+          onAccount={() => void close()}
+        />
+      </AuthLayout>
+    );
+  return (
+    <AuthLayout>
+      <WorkspaceEntry
+        key="organization"
+        step="organization"
+        initialChoice={lastOrganization}
+        options={(snapshot?.organizations ?? []).map((organization) => {
+          const scope = organization.self_management_scope;
+          const role = scope?.owner
+            ? "owner"
+            : scope?.org_manager
+              ? "org_manager"
+              : scope?.managed_center_ids.length
+                ? "center_manager"
+                : organization.self_context?.centers.some((center) => center.instructor)
+                  ? "instructor"
+                  : undefined;
+          return {
+            id: organization.id,
+            name: organization.name,
+            disabled: organization.state !== "active" || organization.access_mode === "closed",
+            detail: role && t(($) => $.workspace.roles[role]),
+          };
+        })}
+        onChoose={(id) => {
+          setLastOrganization(id);
+          return navigate({ search: { org: id }, replace: true });
+        }}
+        onAccount={() => void close()}
+      />
+    </AuthLayout>
+  );
+}
+
+function WorkspaceCenterEntry({
+  organizationId,
+  centers,
+  onChoose,
+  onBack,
+  onAccount,
+}: {
+  organizationId: string;
+  centers: CenterView[];
+  onChoose: (centerId: string) => Promise<void>;
+  onBack?: () => void;
+  onAccount: () => void;
+}) {
+  const [chooseCenter] = useState(() => centers.length > 1);
+  if (!chooseCenter)
+    return (
+      <Navigate
+        to="/account"
+        search={{ org: organizationId, center: centers[0]?.id, personal: true }}
+        replace
+      />
+    );
+  if (!centers.length) return <UnavailableWorkspace onAccount={onAccount} />;
+  return (
+    <WorkspaceEntry
+      step="center"
+      options={centers}
+      onChoose={onChoose}
+      onBack={onBack}
+      onAccount={onAccount}
+    />
+  );
+}
+
+function UnavailableWorkspace({ onAccount }: { onAccount: () => void }) {
+  const { t } = useTranslation();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+  return (
+    <section className="grid gap-4" aria-labelledby="workspace-entry-unavailable">
+      <div>
+        <h1 id="workspace-entry-unavailable" ref={heading} tabIndex={-1} className="outline-none">
+          {t(($) => $.workspace.entry.unavailable)}
+        </h1>
+        <p className="mt-1 text-muted-foreground">{t(($) => $.workspace.entry.unavailableHint)}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <LinkButton href="/login">{t(($) => $.auth.backLogin)}</LinkButton>
+        <Button variant="outline" onPress={onAccount}>
+          {t(($) => $.workspace.entry.account)}
+        </Button>
+      </div>
+    </section>
+  );
+}

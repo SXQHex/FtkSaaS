@@ -1,7 +1,7 @@
 import { activate } from "./device-input.js";
 import { expect, type Page, type Route } from "@playwright/test";
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
-import { origin } from "./auth-fixture.js";
+import { openAccountFromWorkspacePicker, origin } from "./auth-fixture.js";
 import type { Operations } from "@ftksaas/api-contracts";
 import * as validators from "@ftksaas/api-contracts/validators";
 export const at = "2026-11-17T12:00:00Z";
@@ -60,7 +60,7 @@ export type CompletionRequest = {
 export async function mockCompletion(
   page: Page,
   handler: (request: CompletionRequest) => Promise<void>,
-  sessionDestination?: string,
+  entry?: { sessionDestination?: string; centerPickerOrganization?: string },
 ) {
   const studio = await mockStudio(page);
   const requests: RecordedRequest[] = [];
@@ -94,14 +94,16 @@ export async function mockCompletion(
     await handler({ ...request, route, send, fail, abort });
     if (!handled) await route.fallback();
   });
-  if (sessionDestination) {
-    await studio.native.seedSession(sessionDestination);
-    await page.goto(sessionDestination);
+  if (entry?.sessionDestination) {
+    await studio.native.seedSession(entry.sessionDestination);
+    await page.goto(entry.sessionDestination);
   } else {
     await page.goto(`${origin}/login`);
     await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
     await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
     await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+    if (entry?.centerPickerOrganization)
+      await openAccountFromWorkspacePicker(page, entry.centerPickerOrganization);
     await expect(page).toHaveURL(`${origin}/account`);
     await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
   }

@@ -23,6 +23,7 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Button } from "@ftksaas/ui/components/button";
+import { Skeleton } from "@ftksaas/ui/components/skeleton";
 import { Progress } from "@ftksaas/ui/components/progress";
 import {
   ItemGroup,
@@ -42,6 +43,7 @@ export interface AuditFilter {
 export interface AuditRow {
   id: string;
   date: string;
+  dateTime: string;
   actor: string;
   action: string;
   subject: string;
@@ -55,6 +57,7 @@ export interface AuditOperationRow {
   state: string;
   note?: string;
   definitiveResult?: string;
+  action?: ReactNode;
   progress?: { count: number; total: number; label: string };
 }
 export function AuditView({
@@ -71,10 +74,13 @@ export function AuditView({
   attentionCount,
   count,
   notice,
+  trackingFilters,
+  refresh,
   pagination,
   onOpen,
   locked = false,
   filtersAvailable = false,
+  loading = false,
 }: {
   tab: "records" | "operations";
   headerAction?: ReactNode;
@@ -89,31 +95,36 @@ export function AuditView({
   attentionCount?: string;
   count?: string;
   notice?: ReactNode;
+  trackingFilters?: ReactNode;
+  refresh: ReactNode;
   pagination?: ReactNode;
   onOpen: (id: string) => void;
   locked?: boolean;
   filtersAvailable?: boolean;
+  loading?: boolean;
 }) {
   const { t } = useTranslation();
   return (
-    <div className="@container flex min-w-0 flex-col gap-5 p-4 md:p-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="@container flex min-w-0 flex-col gap-4 px-4 pt-5 pb-12 md:px-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{t(($) => $.audit.title)}</h1>
+          <h1 className="text-2xl leading-[1.25] font-semibold tracking-tight">
+            {t(($) => $.audit.title)}
+          </h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             {t(($) => $.audit.description)}
           </p>
         </div>
         {headerAction}
       </header>
-      {notice}
       <Tabs
+        className="min-w-0 gap-4"
         selectedKey={tab}
         onSelectionChange={(key) => {
           if (!locked && (key === "records" || key === "operations")) onTab(key);
         }}
       >
-        <TabsList variant="line" aria-label={t(($) => $.audit.tabsLabel)}>
+        <TabsList variant="segmented" aria-label={t(($) => $.audit.tabsLabel)}>
           <TabsTrigger id="records" isDisabled={locked}>
             {t(($) => $.audit.records)}
           </TabsTrigger>
@@ -123,9 +134,9 @@ export function AuditView({
           </TabsTrigger>
         </TabsList>
         <TabsContent id="records">
-          <Card className="min-w-0">
-            <CardHeader className="flex flex-wrap items-center gap-2">
-              <InputGroup className="w-full @md:max-w-sm">
+          <Card className="min-w-0 gap-0 pt-0">
+            <CardHeader className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+              <InputGroup className="h-8 w-full max-w-56 border-border">
                 <InputGroupAddon>
                   <SearchIcon />
                 </InputGroupAddon>
@@ -133,6 +144,7 @@ export function AuditView({
                   aria-label={t(($) => $.audit.searchLabel)}
                   placeholder={t(($) => $.audit.searchPlaceholder)}
                   value={filter.query}
+                  maxLength={200}
                   disabled={locked || !filtersAvailable}
                   onChange={(event) => onFilter({ ...filter, query: event.target.value })}
                 />
@@ -142,7 +154,7 @@ export function AuditView({
                 value={filter.module}
                 disabled={locked || !filtersAvailable}
                 onChange={(event) => onFilter({ ...filter, module: event.target.value })}
-                className="w-full @sm:w-40"
+                className="w-40 max-w-full"
               >
                 <NativeSelectOption value="">{t(($) => $.audit.allModules)}</NativeSelectOption>
                 {modules.map((row) => (
@@ -156,7 +168,7 @@ export function AuditView({
                 value={filter.result}
                 disabled={locked || !filtersAvailable}
                 onChange={(event) => onFilter({ ...filter, result: event.target.value })}
-                className="w-full @sm:w-36"
+                className="w-36 max-w-full"
               >
                 <NativeSelectOption value="">{t(($) => $.audit.allResults)}</NativeSelectOption>
                 {results.map((row) => (
@@ -167,6 +179,9 @@ export function AuditView({
               </NativeSelect>
               <ToggleGroup
                 aria-label={t(($) => $.audit.period)}
+                variant="segmented"
+                size="segmented"
+                spacing={0.5}
                 selectionMode="single"
                 disallowEmptySelection
                 selectedKeys={[filter.period]}
@@ -184,82 +199,97 @@ export function AuditView({
                 ))}
               </ToggleGroup>
             </CardHeader>
-            <CardContent className="min-w-0">
-              <div
-                role="region"
-                tabIndex={0}
-                aria-label={t(($) => $.audit.records)}
-                className="min-w-0 overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-ring [&>[data-slot=table-container]]:overflow-visible"
-              >
-                <Table
-                  aria-label={t(($) => $.audit.records)}
-                  className="min-w-[42rem] [&_[data-slot=table-head]]:sticky [&_[data-slot=table-head]]:top-0 [&_[data-slot=table-head]]:z-10 [&_[data-slot=table-head]]:bg-card"
-                >
-                  <TableHeader>
-                    <TableHead isRowHeader>{t(($) => $.audit.time)}</TableHead>
-                    <TableHead>{t(($) => $.audit.actor)}</TableHead>
-                    <TableHead>{t(($) => $.audit.action)}</TableHead>
-                    <TableHead>{t(($) => $.audit.subject)}</TableHead>
-                    <TableHead>{t(($) => $.audit.result)}</TableHead>
-                  </TableHeader>
-                  <TableBody
-                    renderEmptyState={() => (
-                      <Empty>
-                        <EmptyDescription>
-                          {rows === null ? t(($) => $.audit.unread) : t(($) => $.audit.empty)}
-                        </EmptyDescription>
-                      </Empty>
-                    )}
+            <CardContent className="min-w-0 pt-3 [&>[data-slot=table-container]]:max-h-[min(65dvh,36rem)]">
+              {notice}
+              {loading ? (
+                <div role="status" className="grid gap-3 py-3">
+                  <span>{t(($) => $.audit.loading)}</span>
+                  <Skeleton className="h-11 w-full" />
+                </div>
+              ) : (
+                rows !== null && (
+                  <Table
+                    aria-label={t(($) => $.audit.records)}
+                    scrollRegionLabel={t(($) => $.audit.records)}
+                    className="min-w-[34rem]"
                   >
-                    {(rows ?? []).map((row) => (
-                      <TableRow
-                        key={row.id}
-                        id={row.id}
-                        textValue={`${row.date} ${row.actor} ${row.action}`}
-                      >
-                        <TableCell className="tabular-nums text-muted-foreground">
-                          {row.date}
-                        </TableCell>
-                        <TableCell>{row.actor}</TableCell>
-                        <TableCell focusMode="child" className="py-6">
-                          <Button
-                            variant="link"
-                            className="h-auto whitespace-normal text-left"
-                            onPress={() => onOpen(row.id)}
-                            isDisabled={locked}
-                          >
-                            {row.action}
-                          </Button>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">{row.subject}</TableCell>
-                        <TableCell>
-                          <Badge variant={row.resultTone ?? "secondary"}>{row.result}</Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+                    <TableHeader className="sticky top-0 z-20 bg-card">
+                      <TableHead isRowHeader className="sticky start-0 z-30 bg-card">
+                        {t(($) => $.audit.time)}
+                      </TableHead>
+                      <TableHead>{t(($) => $.audit.actor)}</TableHead>
+                      <TableHead>{t(($) => $.audit.action)}</TableHead>
+                      <TableHead>{t(($) => $.audit.subject)}</TableHead>
+                      <TableHead className="last:pr-3 last:text-left">
+                        {t(($) => $.audit.result)}
+                      </TableHead>
+                    </TableHeader>
+                    <TableBody
+                      renderEmptyState={() => (
+                        <Empty>
+                          <EmptyDescription>{t(($) => $.audit.empty)}</EmptyDescription>
+                        </Empty>
+                      )}
+                    >
+                      {rows.map((row) => (
+                        <TableRow
+                          key={row.id}
+                          id={row.id}
+                          textValue={`${row.date} ${row.actor} ${row.action}`}
+                          onAction={locked ? undefined : () => onOpen(row.id)}
+                          className="cursor-pointer"
+                        >
+                          <TableCell className="sticky start-0 z-10 bg-card tabular-nums text-muted-foreground">
+                            <time dateTime={row.dateTime}>{row.date}</time>
+                          </TableCell>
+                          <TableCell>{row.actor}</TableCell>
+                          <TableCell focusMode="child">
+                            <Button
+                              variant="link"
+                              className="h-auto min-h-6 px-0 py-0 text-left whitespace-normal"
+                              onPress={() => onOpen(row.id)}
+                              isDisabled={locked}
+                            >
+                              {row.action}
+                            </Button>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">{row.subject}</TableCell>
+                          <TableCell className="last:pr-3 last:text-left">
+                            <Badge variant={row.resultTone ?? "secondary"}>{row.result}</Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )
+              )}
             </CardContent>
-            <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t">
+            <CardFooter className="flex flex-wrap items-center justify-between gap-3 !pt-2.5">
               <p role="status" className="text-xs text-muted-foreground">
-                {count ?? (rows === null ? t(($) => $.audit.unread) : undefined)}
+                {count ?? t(($) => $.audit.nativeRecords)}
               </p>
-              {pagination}
+              <div className="flex flex-wrap items-center gap-2">
+                {refresh}
+                {pagination}
+              </div>
             </CardFooter>
           </Card>
         </TabsContent>
         <TabsContent id="operations">
           <div className="flex min-w-0 flex-col gap-4">
-            <div className="grid min-w-0 grid-cols-2 gap-4 @4xl:grid-cols-4">
+            <div className="grid min-w-0 grid-cols-2 gap-3 @4xl:grid-cols-4">
               {(["attention", "running", "retry", "completed"] as const).map((key) => (
-                <Card key={key} className="min-w-0">
+                <Card key={key} size="sm" className="min-w-0 py-3">
                   <CardHeader>
-                    <CardDescription>{t(($) => $.audit.metrics[key])}</CardDescription>
-                    <CardTitle className="text-2xl tabular-nums wrap-anywhere">
+                    <CardDescription className="text-xs leading-[1.5]">
+                      {t(($) => $.audit.metrics[key])}
+                    </CardDescription>
+                    <CardTitle className="text-[1.375rem]/[1.3] tabular-nums wrap-anywhere">
                       {summary[key] ?? "—"}
                     </CardTitle>
-                    <CardDescription>{t(($) => $.audit.metricHints[key])}</CardDescription>
+                    <CardDescription className="text-xs leading-[1.5]">
+                      {t(($) => $.audit.metricHints[key])}
+                    </CardDescription>
                   </CardHeader>
                 </Card>
               ))}
@@ -272,49 +302,62 @@ export function AuditView({
                 <CardDescription>{t(($) => $.audit.operationsDescription)}</CardDescription>
               </CardHeader>
               <CardContent>
-                {operations === null || operations.length === 0 ? (
+                {trackingFilters}
+                {notice}
+                {loading ? (
+                  <div role="status" className="grid gap-3 py-3">
+                    <span>{t(($) => $.audit.loading)}</span>
+                    <Skeleton className="h-11 w-full" />
+                  </div>
+                ) : operations?.length === 0 ? (
                   <Empty>
-                    <EmptyDescription>
-                      {operations === null
-                        ? t(($) => $.audit.unread)
-                        : t(($) => $.audit.emptyOperations)}
-                    </EmptyDescription>
+                    <EmptyDescription>{t(($) => $.audit.emptyOperations)}</EmptyDescription>
                   </Empty>
                 ) : (
-                  <ItemGroup className="divide-y">
-                    {operations.map((row) => (
-                      <Item
-                        key={row.id}
-                        role="listitem"
-                        className="flex-col items-start px-0 @sm:flex-row @sm:items-center"
-                      >
-                        <ItemContent className="w-full min-w-0">
-                          <ItemTitle className="wrap-anywhere">{row.title}</ItemTitle>
-                          <ItemDescription className="wrap-anywhere">
-                            {row.context}
-                            {row.note ? ` · ${row.note}` : ""}
-                          </ItemDescription>
-                          {row.definitiveResult && (
-                            <p className="text-sm wrap-anywhere">{row.definitiveResult}</p>
-                          )}
-                          {row.progress && (
-                            <Progress
-                              aria-label={t(($) => $.audit.progress)}
-                              value={row.progress.count}
-                              maxValue={row.progress.total}
-                              valueLabel={row.progress.label}
-                            />
-                          )}
-                        </ItemContent>
-                        <ItemActions className="flex-wrap">
-                          <Badge variant="secondary">{row.state}</Badge>
-                        </ItemActions>
-                      </Item>
-                    ))}
-                  </ItemGroup>
+                  operations && (
+                    <ItemGroup className="divide-y">
+                      {operations.map((row) => (
+                        <Item
+                          key={row.id}
+                          role="listitem"
+                          className="flex-col items-start px-0 @sm:flex-row @sm:items-center"
+                        >
+                          <ItemContent className="w-full min-w-0">
+                            <ItemTitle className="wrap-anywhere">{row.title}</ItemTitle>
+                            <ItemDescription className="wrap-anywhere">
+                              {row.context}
+                              {row.note ? ` · ${row.note}` : ""}
+                            </ItemDescription>
+                            {row.definitiveResult && (
+                              <p className="text-sm wrap-anywhere">{row.definitiveResult}</p>
+                            )}
+                            {row.progress && (
+                              <Progress
+                                className="max-w-44"
+                                aria-label={t(($) => $.audit.progress)}
+                                value={row.progress.count}
+                                maxValue={row.progress.total}
+                                valueLabel={row.progress.label}
+                              />
+                            )}
+                          </ItemContent>
+                          <ItemActions className="flex-wrap">
+                            <Badge variant="secondary">{row.state}</Badge>
+                            {row.action}
+                          </ItemActions>
+                        </Item>
+                      ))}
+                    </ItemGroup>
+                  )
                 )}
               </CardContent>
-              {pagination && <CardFooter className="justify-end border-t">{pagination}</CardFooter>}
+              <CardFooter className="flex-wrap justify-between gap-3 !pt-2.5">
+                <p className="text-xs text-muted-foreground">{t(($) => $.audit.nativeTracking)}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {refresh}
+                  {pagination}
+                </div>
+              </CardFooter>
             </Card>
           </div>
         </TabsContent>

@@ -1,6 +1,7 @@
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
+import type { i18n as I18n } from "i18next";
 
 import type {
   ReservationView,
@@ -33,6 +34,7 @@ async function fixture(
     denied?: boolean;
     noStudent?: boolean;
     weekStart?: "monday" | "sunday";
+    withNextLesson?: boolean;
     ackUnread?: boolean;
     documents?: boolean;
     documentUnknown?: boolean;
@@ -89,6 +91,28 @@ async function fixture(
       own_waitlist: null,
     },
   };
+  const nextLesson = options.withNextLesson
+    ? {
+        ...structuredClone(row),
+        id: id(60),
+        title: "Örnek sonraki ders",
+        starts_at: "2026-11-16T16:30:00Z",
+        ends_at: "2026-11-16T17:30:00Z",
+        member_lesson: {
+          ...row.member_lesson,
+          own_reservation: {
+            id: id(61),
+            version: 1,
+            state: "active" as const,
+            mode: "flexible" as const,
+            cancellation: {
+              ...row.member_lesson.cancellation,
+              source: "reservation_policy" as const,
+            },
+          },
+        },
+      }
+    : undefined;
   const right = {
     sale_id: id(4),
     product_version_id: id(24),
@@ -275,8 +299,12 @@ async function fixture(
       const inRange =
         Date.parse(row.starts_at) < Date.parse(r.interval.ends_at) &&
         Date.parse(row.ends_at) > Date.parse(r.interval.starts_at);
+      const nextInRange =
+        nextLesson &&
+        Date.parse(nextLesson.starts_at) < Date.parse(r.interval.ends_at) &&
+        Date.parse(nextLesson.ends_at) > Date.parse(r.interval.starts_at);
       return send({
-        items: inRange ? [row] : [],
+        items: [...(inRange ? [row] : []), ...(nextInRange ? [nextLesson] : [])],
         next_cursor: null,
         as_of: "2026-11-16T12:00:00Z",
       });
@@ -340,7 +368,32 @@ async function fixture(
         as_of: "2026-11-16T12:00:00Z",
       });
     }
-    if (op === "person_get_v1") return reject();
+    if (op === "person_get_v1") {
+      if (!nextLesson || !r.include_member_summary) return reject();
+      expect(r.center_id).toBe(I.center);
+      expect(r.person_id).toBe(I.self);
+      return send({
+        id: I.self,
+        display_name: "Örnek Üye",
+        version: 1,
+        relationships: [],
+        discipline_relationships: [],
+        contacts: [],
+        member_summary: {
+          as_of: "2026-11-16T12:00:00Z",
+          rights: { status: "available", available_credits: "3" },
+          debt: { status: "available", by_currency: [] },
+          next_lesson: {
+            status: "available",
+            lesson: {
+              session_id: nextLesson.id,
+              starts_at: nextLesson.starts_at,
+              ends_at: nextLesson.ends_at,
+            },
+          },
+        },
+      });
+    }
     if (
       op === "management_state_get_v1" &&
       ["waitlist_join_v1", "waitlist_leave_v1"].includes(r.operation)
@@ -511,10 +564,35 @@ test("member discovery shows safe labels and one semantic menu across a narrow v
   await expect(
     page.getByRole("navigation").getByRole("link", { name: "Dersler", exact: true }),
   ).toHaveAttribute("aria-current", "page");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const reservationsLabel = page.getByRole("navigation").getByText("Rezervasyon", { exact: true });
+  await expect(reservationsLabel).toBeVisible();
+  expect(
+    await reservationsLabel.evaluate((node) => {
+      const range = node.ownerDocument.createRange();
+      range.selectNodeContents(node);
+      return range.getClientRects().length;
+    }),
+  ).toBe(1);
   expect(state.writes).toHaveLength(0);
   expect(state.reads.filter((row) => row.op === "calendar_get_v1")).toHaveLength(1);
   await activate(page.getByRole("button", { name: "Sonraki hafta", exact: true }));
   await expect.poll(() => state.reads.filter((row) => row.op === "calendar_get_v1").length).toBe(2);
+});
+test("member next lesson resolves the native center booking and links its exact reservation route", async ({
+  page,
+}) => {
+  const state = await fixture(page, { withNextLesson: true });
+  const summary = page.locator("main").getByText("Sıradaki dersin:", { exact: true }).locator("..");
+  await expect(summary).toContainText("Örnek sonraki ders");
+  await expect(summary.locator("time")).toHaveAttribute("datetime", "2026-11-16T16:30:00Z");
+  await expect(
+    page.locator("main").getByRole("link", { name: "Rezervasyonlarım", exact: true }),
+  ).toHaveAttribute(
+    "href",
+    `/member/reservations?org=${I.org}&center=${I.center}&session=${id(60)}`,
+  );
+  expect(state.writes).toHaveLength(0);
 });
 test("member navigation keeps the header, navigation and organization controls on the same document", async ({
   page,
@@ -523,7 +601,9 @@ test("member navigation keeps the header, navigation and organization controls o
   const header = await page.locator("header").first().elementHandle();
   const navigation = page.getByRole("navigation");
   const navNode = await navigation.elementHandle();
-  const scope = page.getByRole("combobox", { name: common.memberReservations.chooseOrg });
+  const scope = page.locator(`select[aria-label="${common.memberReservations.chooseOrg}"]`);
+  await expect(scope).toHaveCount(1);
+  await expect(scope).toBeHidden();
   const scopeNode = await scope.elementHandle();
   const assertPanel = async () => {
     expect(
@@ -556,19 +636,19 @@ test("member navigation keeps the header, navigation and organization controls o
   );
   await assertPanel();
 });
-test("member classes use the saved Sunday week and move the same native session after reread", async ({
+test("member classes read the active locale week and move the same native session after reread", async ({
   page,
 }) => {
   const state = await fixture(page, { weekStart: "sunday" });
   const days = page.getByRole("radiogroup", { name: "Gün seç", exact: true });
-  await expect(days.getByRole("radio").first()).toHaveAccessibleName("15 Kasım 2026 Pazar");
+  await expect(days.getByRole("radio").first()).toHaveAccessibleName("16 Kasım 2026 Pazartesi");
   await expect(page.getByRole("button", { name: "Kayıt ol", exact: true })).toHaveCount(1);
   const original = page.locator(`#member-class-${state.row.id}`);
   await expect(original).toBeVisible();
   const [first] = state.reads.filter((row) => row.op === "calendar_get_v1");
   expect(first?.request.interval).toEqual({
-    starts_at: "2026-11-14T21:00:00Z",
-    ends_at: "2026-11-21T21:00:00Z",
+    starts_at: "2026-11-15T21:00:00Z",
+    ends_at: "2026-11-22T21:00:00Z",
   });
   state.row.starts_at = "2026-11-17T16:00:00Z";
   state.row.ends_at = "2026-11-17T17:00:00Z";
@@ -582,6 +662,25 @@ test("member classes use the saved Sunday week and move the same native session 
   await expect(card.getByText("19:00", { exact: true })).toBeVisible();
   await expect(card.getByText(/Yeni salon/)).toBeVisible();
   await expect(card.getByRole("button", { name: "Kayıt ol", exact: true })).toHaveCount(1);
+  const changeLocale = (language: "en-US" | "tr-US") =>
+    page.evaluate(async (locale) => {
+      const modulePath = "/src/i18n/index.ts";
+      const { i18n } = (await import(modulePath)) as { i18n: I18n };
+      if (Array.isArray(i18n.options.supportedLngs) && !i18n.options.supportedLngs.includes(locale))
+        i18n.options.supportedLngs.push(locale);
+      i18n.addResourceBundle(locale, "common", {
+        memberClasses: { title: locale === "en-US" ? "Classes" : "Dersler" },
+      });
+      await i18n.changeLanguage(locale);
+    }, language);
+  await changeLocale("en-US");
+  await expect(page.getByRole("heading", { name: "Classes", exact: true })).toBeVisible();
+  await expect(days.getByRole("radio").first()).toHaveAccessibleName("Sunday, November 15, 2026");
+  await expect
+    .poll(() => state.reads.filter((row) => row.op === "calendar_get_v1").at(-1)?.request.interval)
+    .toEqual({ starts_at: "2026-11-14T21:00:00Z", ends_at: "2026-11-21T21:00:00Z" });
+  await changeLocale("tr-US");
+  await expect(days.getByRole("radio").first()).toHaveAccessibleName("15 Kasım 2026 Pazar");
   expect(state.writes).toHaveLength(0);
 });
 test("member booking requires an explicit right and review, then rereads native reservation and rights", async ({

@@ -2,6 +2,8 @@ import { requireAppOrigin } from "../../lib/public-config";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseClient } from "../../lib/supabase";
 
+const recoveryMarker = "ftk-recovery-account";
+
 export function recoveryCallbackUrl() {
   const origin = requireAppOrigin();
   return `${origin}/auth/callback?next=/reset-password`;
@@ -24,27 +26,38 @@ async function nativeSessionKey(session: Session) {
 }
 
 export async function rememberRecoverySession(session: Session) {
-  sessionStorage.setItem("ftk-recovery-account", await nativeSessionKey(session));
+  sessionStorage.setItem(recoveryMarker, await nativeSessionKey(session));
+}
+
+async function currentRecovery() {
+  const marker = sessionStorage.getItem(recoveryMarker);
+  if (!marker) return;
+  const { data, error } = await getSupabaseClient().auth.getSession();
+  if (error) throw error;
+  const session = data.session;
+  const matches = session && marker === (await nativeSessionKey(session));
+  if (sessionStorage.getItem(recoveryMarker) !== marker) return;
+  if (!session || !matches) {
+    sessionStorage.removeItem(recoveryMarker);
+    return;
+  }
+  return { marker, session };
 }
 
 export async function hasRecoverySession() {
-  const marker = sessionStorage.getItem("ftk-recovery-account");
-  if (!marker) return false;
-  const { data, error } = await getSupabaseClient().auth.getSession();
-  if (error) throw error;
-  const matches = data.session && marker === (await nativeSessionKey(data.session));
-  if (!matches) sessionStorage.removeItem("ftk-recovery-account");
-  return Boolean(matches);
+  return Boolean(await currentRecovery());
 }
 
 export async function requireRecoverySession() {
-  if (!(await hasRecoverySession())) throw new Error("RECOVERY_REQUIRED");
-  // The marker gates this UI; native Auth enforces the actual password/session policy.
+  const recovery = await currentRecovery();
+  if (!recovery) throw new Error("RECOVERY_REQUIRED");
+  return recovery;
 }
 
 export async function saveRecoveredPassword(password: string) {
-  await requireRecoverySession();
+  const { marker, session } = await requireRecoverySession();
   const { error } = await getSupabaseClient().auth.updateUser({ password });
   if (error) throw error;
-  sessionStorage.removeItem("ftk-recovery-account");
+  if (sessionStorage.getItem(recoveryMarker) === marker) sessionStorage.removeItem(recoveryMarker);
+  return session.user.id;
 }

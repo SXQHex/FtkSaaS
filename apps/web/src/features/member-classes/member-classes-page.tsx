@@ -24,13 +24,12 @@ export function MemberClassesRoutePage() {
       active="classes"
       onScope={onScope}
     >
-      {({ scope, personId, timezone, weekStart, onLockChange }) => (
+      {({ scope, personId, timezone, onLockChange }) => (
         <MemberClassesContent
           key={`${scope.orgId}:${scope.centerId}:${personId}`}
           scope={scope}
           personId={personId}
           timezone={timezone}
-          weekStart={weekStart}
           onLockChange={onLockChange}
         />
       )}

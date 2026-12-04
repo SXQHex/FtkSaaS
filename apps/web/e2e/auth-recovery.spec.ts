@@ -63,6 +63,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await submitWithDevice(controls[2]!);
       await expect(email).toHaveAttribute("aria-invalid", "true");
       await expect(email).toHaveAccessibleDescription("Geçerli bir e-posta adresi gir.");
+      await expect(email).toBeFocused();
       expect(attempts).toBe(0);
       await email.fill("fixture@example.invalid");
       if (touch) {
@@ -79,7 +80,13 @@ for (const colorScheme of ["light", "dark"] as const) {
       if (!touch) await email.focus();
       await submitWithDevice(controls[2]!);
       await expect(page.getByRole("heading", { name: "E-postanı kontrol et" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "E-postanı kontrol et" })).toBeFocused();
       await expect(page.getByRole("status")).toContainText("Adres uygunsa");
+      await expect(page.getByRole("status")).toContainText("60 dakika");
+      await expect(page.getByRole("link", { name: "Girişe dön" })).toHaveAttribute(
+        "href",
+        "/login",
+      );
       expect(attempts).toBe(2);
       expect(await page.evaluate("document.documentElement.scrollWidth > innerWidth")).toBe(false);
       expect((await scanAccessibility(page, "recovery-neutral-result")).violations).toEqual([]);

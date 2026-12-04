@@ -35,6 +35,7 @@ import { Skeleton } from "@ftksaas/ui/components/skeleton";
 
 export function SecurityPanel({ accountId }: { accountId: string }) {
   const { t } = useTranslation();
+  const eventTime = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short" });
   const router = useRouter();
   const queries = useQueryClient();
   const needsSessionsRead = useRef(false);
@@ -111,14 +112,14 @@ export function SecurityPanel({ accountId }: { accountId: string }) {
           </AlertDescription>
         </Alert>
       )}
-      <Card>
+      <Card className="gap-1">
         <CardHeader>
           <CardTitle>
             <h2>{t(($) => $.security.signinTitle)}</h2>
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <ItemGroup className="gap-0 [&>[data-slot=item]]:rounded-none">
+          <ItemGroup className="gap-0 [&>[data-slot=item]]:rounded-none [&>[data-slot=item]]:py-2.5">
             <Item
               role="listitem"
               className="rounded-none border-0 border-b border-border px-0 py-3"
@@ -260,17 +261,17 @@ export function SecurityPanel({ accountId }: { accountId: string }) {
                 .flatMap((page) => page.items)
                 .map((event) => (
                   <Item role="listitem" className="px-0 py-3" key={event.id}>
-                    <ItemContent>
+                    <ItemContent className="min-w-0">
                       <ItemTitle>{t(($) => $.security.events[event.action])}</ItemTitle>
-                      <ItemDescription>
-                        <time dateTime={event.at}>
-                          {new Intl.DateTimeFormat("tr-TR", {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          }).format(new Date(event.at))}
-                        </time>
-                      </ItemDescription>
                     </ItemContent>
+                    <ItemActions>
+                      <time
+                        className="text-[0.8125rem] text-muted-foreground tabular-nums"
+                        dateTime={event.at}
+                      >
+                        {eventTime.format(new Date(event.at))}
+                      </time>
+                    </ItemActions>
                   </Item>
                 ))}
               {history.data.pages[0].items.length === 0 && (
