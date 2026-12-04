@@ -6,6 +6,8 @@ import {
   SessionCommandRecovery,
   type SessionBookingDraft,
 } from "./session-detail-panels";
+import { useSessionBookingForm } from "./session-booking-form";
+import { SessionCursorButtons } from "@/components/session-detail-view";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { SessionView } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
@@ -33,6 +35,7 @@ export function SessionBookingEditor({
   scope,
   session,
   title,
+  timezone,
   recoveryOnly = false,
   onClose,
   onLockChange,
@@ -42,6 +45,7 @@ export function SessionBookingEditor({
   scope: ClientScope;
   session: SessionView;
   title: string;
+  timezone?: string;
   recoveryOnly?: boolean;
   onClose: () => void;
   onLockChange: (value: boolean) => void;
@@ -50,16 +54,7 @@ export function SessionBookingEditor({
 }) {
   const { t } = useTranslation();
   const queries = useQueryClient();
-  const [draft, setDraft] = useState<SessionBookingDraft>({
-    query: "",
-    personId: "",
-    saleId: "",
-    mode: "flexible",
-    category: "",
-    override: false,
-    reason: "",
-    reviewed: false,
-  });
+  const { draft, setDraft, submit: submitBooking } = useSessionBookingForm("reservation", submit);
   const [query, setQuery] = useState<string>(),
     [cursors, setCursors] = useState<(string | undefined)[]>([undefined]),
     [page, setPage] = useState(0),
@@ -148,7 +143,22 @@ export function SessionBookingEditor({
         : next,
     );
   }
-  async function submit() {
+  function movePeoplePage(direction: -1 | 1) {
+    if (direction === 1) {
+      const cursor = people.data?.next_cursor;
+      if (!cursor) return;
+      setCursors((old) => [...old.slice(0, page + 1), cursor]);
+    }
+    setPage(page + direction);
+    setDraft((value) => ({
+      ...value,
+      personId: "",
+      saleId: "",
+      reviewed: false,
+      override: false,
+    }));
+  }
+  async function submit(draft: SessionBookingDraft) {
     if (
       locked ||
       !draft.reviewed ||
@@ -264,6 +274,8 @@ export function SessionBookingEditor({
       open
       waitlist={false}
       title={title}
+      startsAt={session.starts_at}
+      timezone={timezone}
       draft={{ ...draft, reviewed: draft.reviewed && reviewVersion === session.version }}
       onDraft={update}
       people={
@@ -292,9 +304,7 @@ export function SessionBookingEditor({
       }}
       onSubmit={
         !rights.isError && command.state !== "saved" && !command.unavailable
-          ? () => {
-              void submit();
-            }
+          ? submitBooking
           : undefined
       }
       onSearch={() => {
@@ -313,50 +323,11 @@ export function SessionBookingEditor({
         }));
       }}
       peoplePagination={
-        query !== undefined && (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              isDisabled={locked || people.isFetching || page === 0}
-              onPress={() => {
-                setPage((value) => value - 1);
-                setDraft((value) => ({
-                  ...value,
-                  personId: "",
-                  saleId: "",
-                  reviewed: false,
-                  override: false,
-                }));
-              }}
-            >
-              {t(($) => $.sessionDetail.previous)}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              isDisabled={
-                locked || people.isFetching || people.isError || !people.data?.next_cursor
-              }
-              onPress={() => {
-                const cursor = people.data?.next_cursor;
-                if (cursor) {
-                  setCursors((old) => [...old.slice(0, page + 1), cursor]);
-                  setPage((value) => value + 1);
-                  setDraft((value) => ({
-                    ...value,
-                    personId: "",
-                    saleId: "",
-                    reviewed: false,
-                    override: false,
-                  }));
-                }
-              }}
-            >
-              {t(($) => $.sessionDetail.next)}
-            </Button>
-          </div>
-        )
+        <SessionCursorButtons
+          disabled={locked || people.isFetching}
+          previous={page > 0 ? () => movePeoplePage(-1) : undefined}
+          next={!people.isError && people.data?.next_cursor ? () => movePeoplePage(1) : undefined}
+        />
       }
       notice={
         <>

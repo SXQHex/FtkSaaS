@@ -188,7 +188,9 @@ async function setup(
   });
   await page.reload();
   await expect(page.getByRole("heading", { name: "Sentetik seans", exact: true })).toBeVisible();
-  await activate(page.getByRole("tab", { name: "Bekleme listesi", exact: true }));
+  const waitlistTab = page.getByRole("tab", { name: "Bekleme listesi", exact: true });
+  if (options.offered) await expect(waitlistTab.getByText("1", { exact: true })).toBeVisible();
+  await activate(waitlistTab);
   return {
     writes,
     restore: () => {
@@ -197,10 +199,10 @@ async function setup(
   };
 }
 const saved = "İşlem kaydedildi ve güncel sonuç okundu.";
-async function confirm(page: Page) {
-  const dialog = page.getByRole("dialog");
+async function confirm(page: Page, label = "Onayla") {
+  const dialog = page.getByRole("alertdialog");
   await activate(dialog.getByRole("checkbox"), "Space");
-  await activate(dialog.getByRole("button", { name: "Onayla", exact: true }));
+  await activate(dialog.getByRole("button", { name: label, exact: true }));
   await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
   await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
 }
@@ -222,9 +224,9 @@ test("completed mobile waitlist joins and leaves through native versions and kee
   await expect(queue.getByRole("columnheader", { name: "Görünen sıra" })).toBeVisible();
   await expect(queue.getByRole("rowheader")).toContainText("Kadın · 8 derslik paket, 4 hak kaldı");
   await expect(queue.getByText("Teklif verilmez: Açık borç", { exact: true })).toBeVisible();
-  await expect(page.getByText("1 kayıt görünüyor", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 kişi sırada", { exact: true })).toBeVisible();
   await activate(queue.getByRole("button", { name: "Çıkar — Örnek öğrenci", exact: true }));
-  await confirm(page);
+  await confirm(page, "Sıradan çıkar");
   expect(state.writes.map((row) => row.operation)).toEqual([
     "waitlist_join_v1",
     "waitlist_leave_v1",

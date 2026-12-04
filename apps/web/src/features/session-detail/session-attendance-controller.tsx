@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
 import { invalidateAttendanceEffects } from "./session-detail-query";
 import { useTranslation } from "react-i18next";
 import type {
@@ -88,7 +90,6 @@ export function SessionAttendanceController({
   }, [window, phase, now]);
   const [startOpen, setStartOpen] = useState(false),
     [closeOpen, setCloseOpen] = useState(false),
-    [reason, setReason] = useState(""),
     [accepted, setAccepted] = useState(false),
     [performed, setPerformed] = useState(false),
     [performedIds, setPerformedIds] = useState<string[]>([]);
@@ -101,6 +102,16 @@ export function SessionAttendanceController({
     [rightsUnavailable, setRightsUnavailable] = useState(false);
   const [acceptedVersion, setAcceptedVersion] = useState(session.version);
   const [acceptedStartTime, setAcceptedStartTime] = useState<string>();
+  const reasonForm = useForm({
+    defaultValues: { reason: "" },
+    validators: { onSubmit: z.object({ reason: z.string().trim().min(1) }) },
+    onSubmit: ({ value }) => (startOpen ? startAttendance(value.reason) : preview(value.reason)),
+  });
+  const reason = useStore(reasonForm.store, (state) => state.values.reason);
+  const setReason = (value: string) => reasonForm.setFieldValue("reason", value);
+  const submitReason = () => {
+    void reasonForm.handleSubmit();
+  };
   const liveAccepted =
     accepted &&
     acceptedVersion === session.version &&
@@ -181,7 +192,10 @@ export function SessionAttendanceController({
       )}
     </>
   );
-  const recovery = (
+  const needsRecovery = ["unknown", "pending", "saved-unread", "stale", "rejected"].includes(
+    command.state,
+  );
+  const recovery = needsRecovery && (
     <div className="flex flex-wrap gap-2">
       {["unknown", "pending", "saved-unread"].includes(command.state) && (
         <Button
@@ -245,16 +259,12 @@ export function SessionAttendanceController({
         },
       ];
     }) ?? [];
-  async function preview() {
-    if (
-      !canCorrectAttendance ||
-      !attendance ||
-      locked ||
-      disabled ||
-      !reason.trim() ||
-      !corrections.length
-    )
-      return;
+  async function startAttendance(reason: string) {
+    if (!attendance || !liveAccepted || disabled || locked || !draftAllowed) return;
+    await run(() => attendanceStartIntent(scope, session, attendance, reason, startTime));
+  }
+  async function preview(reason: string) {
+    if (!canCorrectAttendance || !attendance || locked || disabled || !corrections.length) return;
     reset();
     setBusy(true);
     setReview(undefined);
@@ -313,7 +323,9 @@ export function SessionAttendanceController({
       }
       unavailable={!attendance}
       closed={session.attendance_state === "closed"}
-      incomplete={incomplete}
+      incomplete={
+        incomplete && (audience !== "management" || Boolean(attendance?.actual_started_at))
+      }
       editing={editing}
       reason={reason}
       locked={locked || disabled}
@@ -377,13 +389,7 @@ export function SessionAttendanceController({
           setEditing(false);
         }
       }}
-      onPreview={
-        canCorrectAttendance && corrections.length
-          ? () => {
-              void preview();
-            }
-          : undefined
-      }
+      onPreview={canCorrectAttendance && corrections.length ? submitReason : undefined}
       onClose={
         canClose
           ? () => {
@@ -397,7 +403,7 @@ export function SessionAttendanceController({
       }
       notice={
         <>
-          {window && timezone && (
+          {window && timezone && (audience !== "management" || !draftAllowed) && (
             <p className="text-sm text-muted-foreground">
               {t(($) => $.sessionDetail.attendanceWindow, {
                 opens: dateLabel.format(new Date(window.opens_at)),
@@ -493,12 +499,7 @@ export function SessionAttendanceController({
             command.state !== "saved" &&
             draftAllowed &&
             !attendance.actual_started_at
-              ? () => {
-                  if (liveAccepted)
-                    void run(() =>
-                      attendanceStartIntent(scope, session, attendance, reason, startTime),
-                    );
-                }
+              ? submitReason
               : undefined
           }
           notice={notice}

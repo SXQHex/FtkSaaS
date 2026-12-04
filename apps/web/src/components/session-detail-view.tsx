@@ -4,8 +4,6 @@ import {
   ArrowLeftIcon,
   BanIcon,
   CheckIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   PencilIcon,
   PlayIcon,
   UserPlusIcon,
@@ -13,13 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
-import {
-  Card,
-  CardHeader,
-  CardContent,
-  CardDescription,
-  CardFooter,
-} from "@ftksaas/ui/components/card";
+import { Card, CardHeader, CardContent, CardFooter } from "@ftksaas/ui/components/card";
 import { Badge } from "@ftksaas/ui/components/badge";
 import {
   Dialog,
@@ -31,6 +23,13 @@ import {
   DialogTrigger,
 } from "@ftksaas/ui/components/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ftksaas/ui/components/tabs";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@ftksaas/ui/components/pagination";
 import {
   Table,
   TableHeader,
@@ -66,6 +65,7 @@ import type {
   SessionCapacityView,
 } from "@ftksaas/api-contracts";
 import { SessionDetailSummary, SessionPersonAvatar } from "./session-detail-summary";
+import { cn } from "@ftksaas/ui/lib/utils";
 
 function SessionDetailIconButton({
   label,
@@ -103,28 +103,37 @@ export function SessionCursorButtons({
   const { t } = useTranslation();
   if (!previous && !next) return null;
   return (
-    <div className="flex items-center gap-1">
-      {previous && (
-        <SessionDetailIconButton
-          size="icon"
-          variant="outline-surface"
-          icon={ChevronLeftIcon}
-          label={t(($) => $.sessionDetail.previous)}
-          isDisabled={disabled}
-          onPress={previous}
-        />
-      )}
-      {next && (
-        <SessionDetailIconButton
-          size="icon"
-          variant="outline-surface"
-          icon={ChevronRightIcon}
-          label={t(($) => $.sessionDetail.next)}
-          isDisabled={disabled}
-          onPress={next}
-        />
-      )}
-    </div>
+    <Pagination
+      aria-label={t(($) => $.sessionDetail.pagination)}
+      className="m-0 w-auto justify-start"
+    >
+      <PaginationContent>
+        {previous && (
+          <PaginationItem>
+            <PaginationPrevious
+              asButton
+              text={false}
+              variant="outline-surface"
+              aria-label={t(($) => $.sessionDetail.previous)}
+              isDisabled={disabled}
+              onPress={previous}
+            />
+          </PaginationItem>
+        )}
+        {next && (
+          <PaginationItem>
+            <PaginationNext
+              asButton
+              text={false}
+              variant="outline-surface"
+              aria-label={t(($) => $.sessionDetail.next)}
+              isDisabled={disabled}
+              onPress={next}
+            />
+          </PaginationItem>
+        )}
+      </PaginationContent>
+    </Pagination>
   );
 }
 
@@ -258,9 +267,11 @@ export function SessionDetailView({
         <CardContent className="px-0">
           <dl className="grid grid-cols-2 gap-px bg-border min-[901px]:grid-cols-4">
             {facts.map((fact) => (
-              <div key={fact.label} className="min-w-0 bg-card px-(--card-spacing) py-[0.8125rem]">
-                <dt className="text-xs text-muted-foreground">{fact.label}</dt>
-                <dd className="mt-0.5 font-medium tabular-nums wrap-anywhere">{fact.value}</dd>
+              <div key={fact.label} className="min-w-0 bg-card px-(--card-spacing) py-3">
+                <dt className="text-xs leading-normal text-muted-foreground">{fact.label}</dt>
+                <dd className="mt-0.5 leading-normal font-medium tabular-nums wrap-anywhere">
+                  {fact.value}
+                </dd>
               </div>
             ))}
           </dl>
@@ -277,20 +288,21 @@ export function SessionDetailView({
             className="min-w-0 gap-0"
           >
             <CardHeader className="min-w-0 border-b [.border-b]:pb-3">
-              <div className="min-w-0 overflow-x-auto p-px max-[900px]:-me-3">
+              <div className="-m-1 min-w-0 overflow-x-auto p-1 max-[900px]:-me-4">
                 <TabsList
+                  variant="segmented"
                   aria-label={t(($) => $.sessionDetail.sections)}
-                  className="max-w-full gap-0.5 rounded-lg group-data-horizontal/tabs:h-9 max-[900px]:w-full"
+                  className="w-max min-w-0 max-w-full rounded-lg"
                 >
                   <TabsTrigger
-                    className="rounded-md px-3 forced-colors:data-selected:outline-2 max-[380px]:px-2 min-[901px]:flex-none"
+                    className="group-data-[variant=segmented]/tabs-list:gap-2.5 group-data-[variant=segmented]/tabs-list:rounded-md forced-colors:data-selected:outline-2 max-[380px]:group-data-[variant=segmented]/tabs-list:px-2"
                     id="participants"
                   >
                     {t(($) => $.sessionDetail.participants)}
                     {participantCount !== undefined && (
                       <Badge
                         variant="secondary"
-                        className="h-[1.125rem] min-w-5 px-1 tabular-nums"
+                        className="h-[1.125rem] min-w-5 justify-center px-1 text-[0.6875rem] text-foreground tabular-nums"
                         aria-hidden="true"
                       >
                         {participantCount}
@@ -298,20 +310,20 @@ export function SessionDetailView({
                     )}
                   </TabsTrigger>
                   <TabsTrigger
-                    className="rounded-md px-3 forced-colors:data-selected:outline-2 max-[380px]:px-2 min-[901px]:flex-none"
+                    className="group-data-[variant=segmented]/tabs-list:rounded-md forced-colors:data-selected:outline-2 max-[380px]:group-data-[variant=segmented]/tabs-list:px-2"
                     id="attendance"
                   >
                     {t(($) => $.sessionDetail.attendance)}
                   </TabsTrigger>
                   <TabsTrigger
-                    className="rounded-md px-3 text-center whitespace-normal forced-colors:data-selected:outline-2 max-[380px]:px-2 min-[901px]:flex-none min-[901px]:whitespace-nowrap"
+                    className="min-w-0 text-center whitespace-normal group-data-[variant=segmented]/tabs-list:shrink group-data-[variant=segmented]/tabs-list:gap-2.5 group-data-[variant=segmented]/tabs-list:rounded-md forced-colors:data-selected:outline-2 max-[380px]:group-data-[variant=segmented]/tabs-list:px-2 min-[901px]:whitespace-nowrap"
                     id="waitlist"
                   >
                     {t(($) => $.sessionDetail.waitlist)}
                     {waitlistCount !== undefined && (
                       <Badge
                         variant="secondary"
-                        className="h-[1.125rem] min-w-5 px-1 tabular-nums"
+                        className="h-[1.125rem] min-w-5 justify-center px-1 text-[0.6875rem] text-foreground tabular-nums"
                         aria-hidden="true"
                       >
                         {waitlistCount}
@@ -437,7 +449,7 @@ export function SessionParticipants({
           scrollRegionLabel={t(($) => $.sessionDetail.participants)}
           className="min-w-[34rem]"
         >
-          <TableHeader>
+          <TableHeader className="[&_[data-slot=table-head]]:leading-normal">
             <TableHead isRowHeader className="w-[6.5rem] min-w-[6.5rem] min-[901px]:w-36">
               {t(($) => $.sessionDetail.person)}
             </TableHead>
@@ -584,17 +596,23 @@ export function SessionAttendance({
   const { t } = useTranslation(),
     reasonId = useId(),
     incompleteId = useId();
+  const management = markingStyle === "segmented";
   return (
     <div className="flex min-w-0 flex-col">
-      <CardContent className="flex min-w-0 flex-col gap-3 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[0.8125rem] text-muted-foreground">
+      <CardContent className={cn("flex min-w-0 flex-col", management ? "pb-2" : "gap-3 py-3")}>
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-x-3 text-[0.8125rem] text-muted-foreground",
+            management ? "gap-y-2 py-3 leading-normal" : "gap-y-1",
+          )}
+        >
           <p>
             {startedAt
               ? t(($) => $.sessionDetail.attendanceStarted, { date: startedAt })
               : t(($) => $.sessionDetail.attendanceNote)}
           </p>
           {!!rows.length && !unavailable && (
-            <p className="tabular-nums">
+            <p className="ms-auto tabular-nums">
               {t(($) => $.sessionDetail.attendanceCounts, {
                 present: rows.filter((row) => row.result === "attended").length,
                 absent: rows.filter((row) => row.result === "no_show").length,
@@ -603,7 +621,7 @@ export function SessionAttendance({
             </p>
           )}
         </div>
-        {notice}
+        <div className={cn("empty:hidden", management && "mb-3")}>{notice}</div>
         <ItemGroup className="has-data-[size=xs]:gap-0">
           {rows.map((row) => {
             const segmented = markingStyle === "segmented" && !closed && row.result !== "blocked";
@@ -729,8 +747,19 @@ export function SessionAttendance({
         )}
         {correction}
       </CardContent>
-      <CardFooter className="flex-wrap justify-between gap-3 [.border-t]:pt-2.5">
-        <p id={incomplete ? incompleteId : undefined} className="text-xs text-muted-foreground">
+      <CardFooter
+        className={cn(
+          "flex-wrap justify-between gap-x-3 [.border-t]:pt-2.5",
+          management ? "gap-y-2" : "gap-y-3",
+        )}
+      >
+        <p
+          id={incomplete ? incompleteId : undefined}
+          className={cn(
+            "text-muted-foreground",
+            management ? "text-[0.8125rem] leading-normal" : "text-xs",
+          )}
+        >
           {incomplete
             ? t(($) => $.sessionDetail.incompleteAttendance)
             : t(($) => $.sessionDetail.attendanceEffect)}
@@ -770,6 +799,9 @@ export function SessionWaitlist({
   rows,
   offers,
   count,
+  offerCount,
+  banner,
+  offerNote,
   notice,
   disabled,
   onAdd,
@@ -782,6 +814,9 @@ export function SessionWaitlist({
   rows: SessionWaitRow[];
   offers: SessionOfferRow[];
   count?: number;
+  offerCount?: number;
+  banner?: string;
+  offerNote: string;
   notice?: ReactNode;
   disabled?: boolean;
   onAdd?: () => void;
@@ -798,6 +833,7 @@ export function SessionWaitlist({
         {count !== undefined && (
           <p className="text-[0.8125rem] text-muted-foreground tabular-nums">
             {t(($) => $.sessionDetail.waitlistCount, { count })}
+            {!!offerCount && t(($) => $.sessionDetail.openOfferCount, { count: offerCount })}
           </p>
         )}
         <Button
@@ -811,8 +847,13 @@ export function SessionWaitlist({
           {t(($) => $.sessionDetail.addWaitlist)}
         </Button>
       </CardContent>
-      <CardContent className="flex min-w-0 flex-col gap-3 pb-3">
-        {notice}
+      <CardContent className="flex min-w-0 flex-col pb-2 pe-0 min-[901px]:pe-(--card-spacing)">
+        {banner && (
+          <p className="mb-3 pe-(--card-spacing) text-xs leading-normal text-muted-foreground min-[901px]:pe-0">
+            {banner}
+          </p>
+        )}
+        <div className="empty:hidden mb-3 pe-(--card-spacing) min-[901px]:pe-0">{notice}</div>
         {disabled && (
           <Empty>
             <EmptyDescription>
@@ -825,10 +866,13 @@ export function SessionWaitlist({
           <Table
             aria-label={t(($) => $.sessionDetail.waitlist)}
             scrollRegionLabel={t(($) => $.sessionDetail.waitlist)}
-            className="min-w-[32rem]"
+            className="min-w-[34rem]"
           >
-            <TableHeader>
-              <TableHead>{t(($) => $.sessionDetail.visibleWaitlistPosition)}</TableHead>
+            <TableHeader className="[&_[data-slot=table-head]]:leading-normal">
+              <TableHead className="w-11">
+                <span aria-hidden="true">{t(($) => $.sessionDetail.waitlistPosition)}</span>
+                <span className="sr-only">{t(($) => $.sessionDetail.visibleWaitlistPosition)}</span>
+              </TableHead>
               <TableHead isRowHeader>{t(($) => $.sessionDetail.person)}</TableHead>
               <TableHead>{t(($) => $.sessionDetail.joined)}</TableHead>
               <TableHead>{t(($) => $.sessionDetail.state)}</TableHead>
@@ -845,16 +889,14 @@ export function SessionWaitlist({
             >
               {rows.map((row) => (
                 <TableRow key={row.id} id={row.id}>
-                  <TableCell className="w-11 text-muted-foreground tabular-nums">
-                    {row.position}
-                  </TableCell>
+                  <TableCell className="w-11 tabular-nums">{row.position}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2.5">
                       <SessionPersonAvatar name={row.name} />
-                      <div className="flex flex-col">
+                      <div className="flex min-w-0 flex-col leading-[1.3]">
                         <span>{row.name}</span>
                         {row.details && (
-                          <span className="max-w-64 text-xs whitespace-normal text-muted-foreground">
+                          <span className="text-xs whitespace-normal text-muted-foreground">
                             {row.details}
                           </span>
                         )}
@@ -865,12 +907,12 @@ export function SessionWaitlist({
                   <TableCell>
                     <Badge variant="secondary">{row.state}</Badge>
                     {row.replyBy && (
-                      <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                      <p className="mt-0.5 text-xs leading-normal text-muted-foreground tabular-nums">
                         {t(($) => $.sessionDetail.offerReplyBy, { time: row.replyBy })}
                       </p>
                     )}
                     {row.blockReason && (
-                      <p className="mt-0.5 text-xs text-destructive">
+                      <p className="mt-0.5 text-xs leading-normal text-destructive">
                         {t(($) => $.sessionDetail.waitlistOfferBlocked, {
                           reason: row.blockReason,
                         })}
@@ -883,15 +925,17 @@ export function SessionWaitlist({
             </TableBody>
           </Table>
         )}
-        {pagination && <div className="flex flex-wrap gap-2">{pagination}</div>}
-        <h2 className="font-medium">{t(($) => $.sessionDetail.offerHistoryTitle)}</h2>
+        {pagination && <div className="mt-2 flex flex-wrap gap-2">{pagination}</div>}
+        <h2 className="mt-4 text-[0.8125rem] leading-normal font-medium">
+          {t(($) => $.sessionDetail.offerHistoryTitle)}
+        </h2>
         {offersAvailable && (
           <Table
             aria-label={t(($) => $.sessionDetail.offerHistory)}
             scrollRegionLabel={t(($) => $.sessionDetail.offerHistory)}
-            className="min-w-[28rem]"
+            className="min-w-[34rem]"
           >
-            <TableHeader>
+            <TableHeader className="[&_[data-slot=table-head]]:leading-normal">
               <TableHead isRowHeader>{t(($) => $.sessionDetail.person)}</TableHead>
               <TableHead>{t(($) => $.sessionDetail.result)}</TableHead>
               <TableHead>{t(($) => $.sessionDetail.offerTime)}</TableHead>
@@ -941,7 +985,7 @@ export function SessionWaitlist({
         {offerPagination}
       </CardContent>
       <CardFooter className="[.border-t]:pt-2.5">
-        <CardDescription>{t(($) => $.sessionDetail.offerNote)}</CardDescription>
+        <p className="text-[0.8125rem] leading-normal text-muted-foreground">{offerNote}</p>
       </CardFooter>
     </div>
   );

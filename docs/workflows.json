@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "029e497169b3e0a3852a67323e98337145e5d8961eda68258f9f0b63f3373e91",
-        "reason": "Taslak ve hazır PR'ler aynı kaynak kanıtını kullanır. GitHub taslak birleşim kuralını uygular. Commit, taban, ağaç ve test sonucu kontrolleri ile Genel Bakış ayraç testi için onaylanan tek süreli kalite kaydı korunur."
+        "fingerprint": "ae5f1c1ea7afd49c2af11841b1e35158490583bfd8ddf49cb752f43e3ccff8d0",
+        "reason": "Seans Detayı bekleme listesi sayacının hedef metnini doğrulayan tek bulgu için 14 günlük, dosya ve parmak izine bağlı kalite kaydı incelendi."
       }
     },
     {
