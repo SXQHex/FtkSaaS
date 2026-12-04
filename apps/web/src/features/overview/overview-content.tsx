@@ -9,7 +9,7 @@ import { hasWorkspaceManagementScope } from "../workspace/workspace";
 import { readOverviewDay, readOverviewLabels, readOverviewParticipants } from "./overview-read";
 import { scheduleCacheKeys } from "../schedule/schedule-cache";
 import { useOverviewWork } from "./use-overview-work";
-import { OverviewView } from "./overview-view";
+import { OverviewView } from "@/components/overview-view";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 export function OverviewContent({
@@ -100,30 +100,34 @@ export function OverviewContent({
     const detail = !labels.isError ? labels.data?.get(row.session.id) : undefined;
     const instructors = detail?.instructors.join(" · ") || unknown,
       rooms = detail?.rooms.join(" · ") || unknown;
+    const isNext = row.session.id === program.data?.nextId;
+    const minutesUntilNext = program.data?.minutesUntilNext ?? 0;
     return {
       id: row.session.id,
       title: row.item.title,
       starts: date!.format(new Date(row.session.starts_at)),
       ends: date!.format(new Date(row.session.ends_at)),
-      metadata: `${instructors} · ${rooms}`,
+      metadata: `${instructors}, ${rooms}`,
       instructors,
       rooms,
-      state: t(($) => $.overview.states[row.session.state]),
+      state:
+        isNext && minutesUntilNext > 0
+          ? t(($) => $.overview.startsIn, { minutes: minutesUntilNext })
+          : t(($) => $.overview.states[row.session.state]),
       past: row.session.state === "occurred",
-      next: row.session.id === program.data?.nextId,
+      next: isNext,
       capacity: row.session.capacity,
     };
   });
   const active = rows?.find((row) => row.id === selected?.session.id);
   const canAdd = !workspace.isError && hasWorkspaceManagementScope(workspace.data, scope.centerId);
-  function session(tab: "participants" | "attendance" = "participants") {
-    if (!active) return;
-    void navigate({
-      to: "/o/$orgId/c/$centerId/sessions/$sessionId",
-      params: { orgId: scope.orgId, centerId: scope.centerId, sessionId: active.id },
-      search: { tab },
-    });
-  }
+  const params = { orgId: scope.orgId, centerId: scope.centerId };
+  const sessionLocation = active
+    ? {
+        to: "/o/$orgId/c/$centerId/sessions/$sessionId" as const,
+        params: { ...params, sessionId: active.id },
+      }
+    : undefined;
   const error = workspace.isError || program.isError || labels.isError || members.isError;
   return (
     <>
@@ -134,12 +138,14 @@ export function OverviewContent({
         taskEmptyMessage={work.emptyMessage}
         date={program.data?.date ?? ""}
         now={program.data?.now ?? ""}
+        clockIndex={program.data?.clockIndex ?? 0}
         lessons={rows ?? null}
         loading={!!center && program.isPending}
         selected={active}
+        participantCount={members.isError ? null : (members.data?.visibleCount ?? null)}
         participants={
           selected && !members.isError && members.data
-            ? members.data.map((row) => {
+            ? members.data.rows.map((row) => {
                 const summary = row.reservation.source_summary,
                   name = row.person?.display_name ?? t(($) => $.overview.memberNameUnavailable);
                 return {
@@ -164,30 +170,30 @@ export function OverviewContent({
                             : undefined,
                         ]
                           .filter(Boolean)
-                          .join(" · ")
+                          .join(", ")
                       : t(($) => $.overview.sourceUnavailable),
                 };
               })
             : null
         }
         onSelect={setChosen}
-        onProgram={() => {
-          void navigate({
-            to: "/o/$orgId/c/$centerId/schedule",
-            params: { orgId: scope.orgId, centerId: scope.centerId },
-            search: {},
-          });
-        }}
+        scheduleHref={
+          router.buildLocation({ to: "/o/$orgId/c/$centerId/schedule", params, search: {} }).href
+        }
+        participantsHref={
+          sessionLocation &&
+          router.buildLocation({ ...sessionLocation, search: { tab: "participants" } }).href
+        }
         onAdd={() => {
           void navigate({
             to: "/o/$orgId/c/$centerId/schedule",
-            params: { orgId: scope.orgId, centerId: scope.centerId },
+            params,
             search: { create: true },
           });
         }}
-        onSession={() => session()}
-        onAllParticipants={() => session()}
-        onAttendance={() => session("attendance")}
+        onAttendance={() => {
+          if (sessionLocation) void navigate({ ...sessionLocation, search: { tab: "attendance" } });
+        }}
         canAdd={canAdd}
         canAttend={!!selected}
         notice={

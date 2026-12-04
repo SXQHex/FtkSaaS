@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "cn";
 
-import { LinkButton } from "./button";
+import { Button, LinkButton } from "./button";
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
 
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
@@ -48,40 +48,57 @@ function PaginationLink({ className, isActive, size = "icon", ...props }: Pagina
   );
 }
 
-function PaginationPrevious({
+type DirectionProps = { text?: string | false } & (
+  | ({ asButton: true } & Omit<React.ComponentProps<typeof Button>, "children">)
+  | ({ asButton?: false } & Omit<PaginationLinkProps, "children">)
+);
+
+function PaginationDirection({
+  direction,
+  text = direction === "previous" ? "Previous" : "Next",
+  size = text === false ? "icon" : "default",
   className,
-  text = "Previous",
   ...props
-}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+}: DirectionProps & { direction: "previous" | "next" }) {
+  const previous = direction === "previous";
+  const content = (
+    <>
+      {previous && (
+        <ChevronLeftIcon aria-hidden className="rtl:rotate-180" data-icon="inline-start" />
+      )}
+      {text !== false && <span className="hidden sm:block">{text}</span>}
+      {!previous && (
+        <ChevronRightIcon aria-hidden className="rtl:rotate-180" data-icon="inline-end" />
+      )}
+    </>
+  );
+  const controlProps = {
+    "aria-label": previous ? "Go to previous page" : "Go to next page",
+    size,
+    className: cn(text !== false && (previous ? "ps-1.5!" : "pe-1.5!"), className),
+  };
+  if (props.asButton) {
+    const { asButton: _asButton, ...buttonProps } = props;
+    return (
+      <Button {...controlProps} variant="ghost" data-slot="pagination-button" {...buttonProps}>
+        {content}
+      </Button>
+    );
+  }
+  const { asButton: _asButton, ...linkProps } = props;
   return (
-    <PaginationLink
-      aria-label="Go to previous page"
-      size="default"
-      className={cn("pl-1.5!", className)}
-      {...props}
-    >
-      <ChevronLeftIcon data-icon="inline-start" />
-      <span className="hidden sm:block">{text}</span>
+    <PaginationLink {...controlProps} {...linkProps}>
+      {content}
     </PaginationLink>
   );
 }
 
-function PaginationNext({
-  className,
-  text = "Next",
-  ...props
-}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
-  return (
-    <PaginationLink
-      aria-label="Go to next page"
-      size="default"
-      className={cn("pr-1.5!", className)}
-      {...props}
-    >
-      <span className="hidden sm:block">{text}</span>
-      <ChevronRightIcon data-icon="inline-end" />
-    </PaginationLink>
-  );
+function PaginationPrevious(props: DirectionProps) {
+  return <PaginationDirection direction="previous" {...props} />;
+}
+
+function PaginationNext(props: DirectionProps) {
+  return <PaginationDirection direction="next" {...props} />;
 }
 
 function PaginationEllipsis({ className, ...props }: React.ComponentProps<"span">) {

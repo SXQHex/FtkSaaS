@@ -4,8 +4,15 @@ import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { ManagementWorkView } from "@ftksaas/api-contracts";
 import { Button } from "@ftksaas/ui/components/button";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@ftksaas/ui/components/pagination";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import type { OverviewTask } from "./overview-view";
+import type { OverviewTask } from "@/components/overview-view";
 import { OverviewWorkPanel } from "./overview-work-panel";
 import { overviewWorkKey, readOverviewWork } from "./overview-work";
 import { invalidateLeadPages } from "../leads/leads-query";
@@ -107,27 +114,35 @@ export function useOverviewWork({
         <p className="text-sm text-muted-foreground">
           {t(($) => $.overview.workPage, { page: index + 1 })}
         </p>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            isDisabled={!enabled || locked || query.isFetching || index === 0}
-            onPress={() => setIndex((value) => value - 1)}
-          >
-            {t(($) => $.people.previous)}
-          </Button>
-          <Button
-            variant="outline"
-            isDisabled={!enabled || locked || query.isFetching || !source?.next_cursor}
-            onPress={() => {
-              const cursor = source?.next_cursor;
-              if (cursor) {
-                setCursors([...cursors.slice(0, index + 1), cursor]);
-                setIndex(index + 1);
-              }
-            }}
-          >
-            {t(($) => $.people.next)}
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Pagination aria-label={t(($) => $.overview.tasksTitle)} className="m-0 w-auto">
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  asButton
+                  text={false}
+                  aria-label={t(($) => $.people.previous)}
+                  isDisabled={!enabled || locked || query.isFetching || index === 0}
+                  onPress={() => setIndex((value) => value - 1)}
+                />
+              </PaginationItem>
+              <PaginationItem>
+                <PaginationNext
+                  asButton
+                  text={false}
+                  aria-label={t(($) => $.people.next)}
+                  isDisabled={!enabled || locked || query.isFetching || !source?.next_cursor}
+                  onPress={() => {
+                    const cursor = source?.next_cursor;
+                    if (cursor) {
+                      setCursors([...cursors.slice(0, index + 1), cursor]);
+                      setIndex(index + 1);
+                    }
+                  }}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
           <Button
             variant="outline"
             isDisabled={!enabled || locked || query.isFetching}

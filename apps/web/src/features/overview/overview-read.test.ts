@@ -125,6 +125,8 @@ it("reads one local day and preserves native lifecycle instead of completing pas
   expect(result.sessions.map((r) => r.session.id)).toEqual([id(8), session.id]);
   expect(result.sessions[0]?.session.state).toBe("planned");
   expect(result.nextId).toBe(session.id);
+  expect(result.clockIndex).toBe(1);
+  expect(result.minutesUntilNext).toBe(60);
   expect(range).toHaveBeenCalledWith(
     scope,
     {
@@ -207,10 +209,21 @@ it("previews at most three native registered members, following only the selecte
       items: [row(21), row(22), row(23), row(24)],
       next_cursor: "unneeded",
     });
-  const result = await readOverviewParticipants(scope, session.id);
+  const { rows: result, visibleCount } = await readOverviewParticipants(scope, session.id);
   expect(result.map((r) => r.reservation.id)).toEqual([id(21), id(22), id(23)]);
+  expect(visibleCount).toBeNull();
   expect(participants).toHaveBeenCalledTimes(2);
   expect(participants).toHaveBeenLastCalledWith(scope, session.id, undefined, "next");
+});
+it("counts registered members when an already-read roster page completes the list", async () => {
+  participants.mockResolvedValueOnce({
+    items: [row(20, "cancelled"), row(21), row(22, "completed"), row(23), row(24)],
+    next_cursor: null,
+  });
+  const result = await readOverviewParticipants(scope, session.id);
+  expect(result.rows.map((r) => r.reservation.id)).toEqual([id(21), id(22), id(23)]);
+  expect(result.visibleCount).toBe(4);
+  expect(participants).toHaveBeenCalledTimes(1);
 });
 it("shares the owning Query context through overview sources and subsequent cursor reads", async () => {
   const context = { client: new QueryClient(), signal: new AbortController().signal };

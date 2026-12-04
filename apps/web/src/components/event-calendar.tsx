@@ -24,7 +24,12 @@ const defaultAvailableViews = [
 const navLinkDayClick = "timeGridDay";
 const navLinkWeekClick = "timeGridWeek";
 
-function scrollToInitialHour(scroll: HTMLElement, root: HTMLElement, targetClass?: string) {
+function scrollToInitialHour(
+  scroll: HTMLElement,
+  root: HTMLElement,
+  inset: number,
+  targetClass?: string,
+) {
   const target = targetClass ? root.getElementsByClassName(targetClass)[0] : undefined;
   if (!target) return;
   const header = root.querySelector('[role="rowgroup"]');
@@ -37,7 +42,8 @@ function scrollToInitialHour(scroll: HTMLElement, root: HTMLElement, targetClass
         target.getBoundingClientRect().top -
         scroll.getBoundingClientRect().top +
         scroll.scrollTop -
-        (header?.getBoundingClientRect().height ?? 0);
+        (header?.getBoundingClientRect().height ?? 0) -
+        inset;
     });
   });
 }
@@ -56,6 +62,7 @@ export interface EventCalendarProps extends Omit<
   scrollRegionLabel?: string;
   viewScrollHeight?: string;
   initialScrollTargetClass?: string;
+  initialScrollInset?: number;
   addButton?: {
     isPrimary?: boolean;
     text?: string;
@@ -75,6 +82,7 @@ export function EventCalendar({
   scrollRegionLabel,
   viewScrollHeight,
   initialScrollTargetClass,
+  initialScrollInset = 0,
   className,
   height,
   contentHeight,
@@ -88,9 +96,9 @@ export function EventCalendar({
     (scroll: HTMLDivElement | null) => {
       scrollRef.current = scroll;
       // The SDK mounts before its containing div's ref is attached on the initial render.
-      if (scroll) scrollToInitialHour(scroll, scroll, initialScrollTargetClass);
+      if (scroll) scrollToInitialHour(scroll, scroll, initialScrollInset, initialScrollTargetClass);
     },
-    [initialScrollTargetClass],
+    [initialScrollInset, initialScrollTargetClass],
   );
 
   const hasBorderX = !(restOptions.borderlessX ?? restOptions.borderless);
@@ -110,6 +118,7 @@ export function EventCalendar({
         addButton={addButton}
         content={toolbarContent}
         disabled={toolbarDisabled}
+        timeZone={restOptions.timeZone}
         variant={toolbarVariant}
       />
       {beforeViews}
@@ -151,7 +160,8 @@ export function EventCalendar({
             viewDidMount={(info) => {
               restOptions.viewDidMount?.(info);
               const scroll = scrollRef.current;
-              if (scroll) scrollToInitialHour(scroll, info.el, initialScrollTargetClass);
+              if (scroll)
+                scrollToInitialHour(scroll, info.el, initialScrollInset, initialScrollTargetClass);
             }}
           />
         </div>

@@ -1,13 +1,5 @@
-import { XIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { XIcon, ChevronDownIcon } from "lucide-react";
 import { cn } from "@ftksaas/ui/lib/utils";
-
-export function EventCalendarPrevIcon() {
-  return <ChevronLeftIcon className="[[dir=rtl]_&]:rotate-180" />;
-}
-
-export function EventCalendarNextIcon() {
-  return <ChevronRightIcon className="[[dir=rtl]_&]:rotate-180" />;
-}
 
 const hoverIconClassName =
   "text-muted-foreground group-hover:text-foreground group-focus-visible:text-foreground";

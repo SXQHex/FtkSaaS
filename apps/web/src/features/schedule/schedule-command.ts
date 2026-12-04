@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
-import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
+import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
+import { queryBackendRead } from "../../lib/backend";
 import { getTemporal } from "../../lib/temporal";
 import type { Operations } from "@ftksaas/api-contracts";
 import type {
@@ -163,16 +164,22 @@ export async function previewScheduleChange(
   patch: SessionPatch,
   changeScope: "single" | "this_and_future",
   reason: string,
+  readContext?: AccountReadContext,
 ): Promise<ScheduleReview> {
   if (!reason.trim() || !Object.keys(patch).length) throw new Error("SCHEDULE_INVALID");
-  const backend = await scopedBackend(scope);
-  const preview = await backend.call("session_change_preview_v1", {
-    ...common(scope),
-    session_id: session.id,
-    patch: structuredClone(patch),
-    scope: changeScope,
-    reason: reason.trim(),
-  });
+  const backend = await scopedBackend(scope, undefined, readContext);
+  const preview = await queryBackendRead(
+    backend,
+    "session_change_preview_v1",
+    {
+      ...common(scope),
+      session_id: session.id,
+      patch: structuredClone(patch),
+      scope: changeScope,
+      reason: reason.trim(),
+    },
+    readContext?.signal,
+  );
   if (!preview.sessions?.some((item) => item.session_id === session.id))
     throw new Error("SCHEDULE_PREVIEW_UNAVAILABLE");
   validateSessionDependency(preview, session);

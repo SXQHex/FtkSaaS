@@ -9,7 +9,7 @@ export function OverviewCurrentTime({ time }: { time: string }) {
     <Item
       role="listitem"
       aria-label={t(($) => $.overview.now, { time })}
-      className="overview-current-time relative z-1 h-0 border-0 p-0 first:mt-3 last:mb-3"
+      className="overview-current-time relative z-1 h-px border-0 p-0 first:mt-3 last:mb-3"
     >
       <ItemSeparator aria-hidden className="absolute inset-x-0 top-0 m-0" />
       <Badge

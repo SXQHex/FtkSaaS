@@ -1262,10 +1262,11 @@
   },
   "schedule": {
     "viewLabel": "Takvim görünümü",
+    "periodNavigation": "Takvim dönemleri",
     "title": "Ders programı",
     "daysScroll": "Program günleri",
     "editorUnavailable": "Seans ayrıntıları okunabiliyor; düzenleme için gereken güncel kaynak şu anda alınamıyor.",
-    "description": "Seansı sürükleyerek gün ve saatini değiştir; taslakları önizleyip kaydet.",
+    "description": "Seansı sürükleyerek gün ve saatini değiştir, değişiklikleri tek seferde kaydet.",
     "today": "Bugün",
     "week": "Hafta",
     "day": "Gün",
@@ -1274,6 +1275,9 @@
     "empty": "Bu aralıkta görünür seans yok.",
     "capacity": "Seans kontenjanı",
     "occupancy": "{{reserved}} / {{capacity}}",
+    "occupancyCompact": "{{reserved}}/{{capacity}}",
+    "full": "Dolu",
+    "cancelledShort": "İptal",
     "draft": "Taslak (kaydedilmedi)",
     "sessionStates": {
       "planned": "Planlandı",
@@ -1289,10 +1293,11 @@
     "allInstructors": "Tüm eğitmenler",
     "keyboardHint": "Sürükleyerek taşı, alt kenardan süreyi değiştir. Klavyeyle açıp panelden düzenle.",
     "unsaved": "Kaydedilmemiş değişiklikler",
-    "pending_one": "{{count}} kaydedilmemiş değişiklik",
-    "pending_other": "{{count}} kaydedilmemiş değişiklik",
+    "pending_one": "{{count}} seans değişti",
+    "pending_other": "{{count}} seans değişti",
     "undo": "Geri al",
-    "reviewChanges": "Değişiklikleri önizle",
+    "saveDraft": "Kaydet",
+    "pendingWithMembers": "{{sessions}} seans değişti, {{members}} üye etkilenecek",
     "singleTitle": "Tek seans ekle",
     "seriesTitle": "Seri oluştur",
     "timezone": "Saatler merkez saat dilimindedir: {{timezone}}.",
@@ -1333,7 +1338,21 @@
     "createSingle": "Seansı oluştur",
     "createSeries": "Seriyi oluştur",
     "saveTitle": "Değişiklikleri kaydet",
-    "saveHint": "Önce her değişikliğin kapsamını ve güncel etkisini incele. Kaydedilen adımlar tekrar uygulanmaz.",
+    "draftSaveHints": {
+      "single": "Yalnızca bu haftanın seansları değişir.",
+      "this_and_future": "Bu seanstan sonraki haftalar da değişir."
+    },
+    "draftMemberCount": "{{members}} üye",
+    "draftAffected": "{{members}} üyenin rezervasyonu etkilenir",
+    "draftDuration": "Süre {{before}} → {{after}} dk",
+    "draftScopes": {
+      "single": "Yalnız bu hafta",
+      "this_and_future": "Bu ve sonraki haftalar"
+    },
+    "draftScopeHints": {
+      "single": "Seriyi bozmaz, yalnız bu seansı taşır",
+      "this_and_future": "Seri bu seanstan itibaren yeni gün ve saatte devam eder"
+    },
     "changeScope": "Değişiklik kapsamı",
     "scopes": {
       "single": "Yalnız bu seans",
@@ -1342,7 +1361,6 @@
     "reason": "Gerekçe",
     "notify": "Üyelere bildirim gönder",
     "notificationUnavailable": "Bildirim tercihi bu işlemde değiştirilemiyor.",
-    "applyChanges": "Onaylanan değişiklikleri kaydet",
     "panelTitles": {
       "view": "Seans ayrıntıları",
       "edit": "Seansı düzenle",
@@ -1389,7 +1407,6 @@
     "invalid": "Gerekli alanları ve tarih/saat seçimlerini kontrol et.",
     "timeGap": "Seçilen yerel saat bu zaman diliminde oluşmuyor. Başka bir saat seç.",
     "timeAmbiguous": "Bu saat iki kez oluşuyor. Her tarih için açık saat farkını seç.",
-    "batchHint": "Değişiklikler ayrı native işlemlerdir. Her sıradaki seans güncel önizleme ve ayrı onay gerektirir.",
     "replacementAction": "Telafi seansını ayrıca oluştur",
     "previewExpired": "Önizlemenin süresi doldu. Yeniden önizle.",
     "sourceUnavailable": "Merkez veya program kaynakları okunamadı.",
@@ -5075,6 +5092,7 @@
     "openProgram": "Programı aç",
     "addLesson": "Ders ekle",
     "now": "Şu an {{time}}",
+    "startsIn": "{{minutes}} dk sonra",
     "unread": "Bugünün programı okunamadı.",
     "empty": "Bugün görünür ders yok.",
     "nextLesson": "Sıradaki ders",
@@ -5086,6 +5104,8 @@
     "participantsUnread": "Kayıtlı üyeler okunamadı.",
     "noParticipants": "Görünür kayıtlı üye yok.",
     "allParticipants": "Tümünü gör",
+    "allParticipantsWithCount_one": "Tümünü gör ({{count}})",
+    "allParticipantsWithCount_other": "Tümünü gör ({{count}})",
     "openSession": "Seansı aç",
     "openAttendance": "Yoklamayı aç",
     "instructor": "Eğitmen",

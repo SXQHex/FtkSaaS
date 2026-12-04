@@ -1,6 +1,6 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { invalidateCachedFamilies } from "../../lib/cache-invalidation";
 import { useBlocker, useRouter, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -23,6 +23,8 @@ import { ScheduleChangeDialog } from "./schedule-change-dialog";
 import { ScheduleDiscardDialog } from "./schedule-discard-dialog";
 import {
   readScheduleSources,
+  readScheduleDraftMembers,
+  readScheduleHasFutureSessions,
   readScheduleEditor,
   readScheduleSession,
   scheduleLocalDate,
@@ -52,6 +54,12 @@ import { ScheduleReplacements } from "./schedule-replacements";
 
 type Sources = Awaited<ReturnType<typeof readScheduleSources>>;
 type Editor = Awaited<ReturnType<typeof readScheduleEditor>>;
+type ScheduleDraft = ScheduleDraftChange & {
+  title: string;
+  room: string | null;
+  originalStart: string;
+  originalEnd: string;
+};
 const emptyCreate = (date: string): ScheduleCreateDraft => ({
   mode: "single",
   classId: "",
@@ -79,7 +87,7 @@ export function ScheduleContent({
   initialCreate?: boolean;
   initialMode?: SchedulePanelMode;
 }) {
-  const { t } = useTranslation(),
+  const { t, i18n } = useTranslation(),
     router = useRouter(),
     navigate = useNavigate(),
     queries = useQueryClient();
@@ -100,11 +108,14 @@ export function ScheduleContent({
   const [mode, setMode] = useState<SchedulePanelMode>("view"),
     [review, setReview] = useState<ScheduleReview>();
   const [offsetRequests, setOffsetRequests] = useState<ScheduleOffsetRequest[]>([]);
-  const [drafts, setDrafts] = useState<Record<string, ScheduleDraftChange>>({}),
+  const [drafts, setDrafts] = useState<Record<string, ScheduleDraft>>({}),
     [changesOpen, setChangesOpen] = useState(false),
     [changeScope, setChangeScope] = useState<"single" | "this_and_future">("single"),
     [reason, setReason] = useState("");
+  const [draftPreviewAttempt, setDraftPreviewAttempt] = useState(0);
   const [discard, setDiscard] = useState(false);
+  const draftRows = Object.values(drafts);
+  const firstDraft = draftRows[0];
   const [rosterLocked, setRosterLocked] = useState(false);
   const afterDiscard = useRef<(() => void) | undefined>(undefined);
   const reading = useRef(false),
@@ -137,11 +148,14 @@ export function ScheduleContent({
       setCreateOpen(false);
       setReview(undefined);
       setDrafts({});
+      setChangesOpen(false);
       setNotice(undefined);
       setError(undefined);
       for (const key of [
         "schedule-sources",
         "schedule-range",
+        "schedule-draft-members",
+        "schedule-draft-series",
         "schedule-group",
         "schedule-group-people",
         "schedule-group-rights",
@@ -252,6 +266,40 @@ export function ScheduleContent({
     ...calendarOptions,
     enabled: Boolean(sources.data && range),
   });
+  const hasFuture = useQuery({
+    queryKey: [...scheduleCacheKeys.draftSeries(scope), firstDraft?.id],
+    queryFn: ({ client, signal }) =>
+      readScheduleHasFutureSessions(scope, firstDraft!.id, { client, signal }),
+    enabled: Boolean(changesOpen && firstDraft),
+    retry: false,
+  });
+  const scopeToPreview = hasFuture.data ? changeScope : "single";
+  const previewIds =
+    changesOpen && review?.operation === "session_change_apply_v1"
+      ? (review.preview.sessions ?? []).map((item) => item.session_id)
+      : [];
+  const draftIds = draftRows.map((row) => row.id);
+  const reviewedIds = [...new Set([...draftIds, ...previewIds])];
+  const memberReads = useQueries({
+    queries: reviewedIds.map((id) => ({
+      queryKey: [...scheduleCacheKeys.draftMembers(scope), id],
+      queryFn: ({ client, signal }: { client: typeof queries; signal: AbortSignal }) =>
+        readScheduleDraftMembers(scope, id, { client, signal }),
+      retry: false,
+    })),
+  });
+  const members = new Map(
+    reviewedIds.map((id, index) => [
+      id,
+      memberReads[index]?.isSuccess ? memberReads[index].data : undefined,
+    ]),
+  );
+  function countMembers(ids: string[]) {
+    const counts = ids.map((id) => members.get(id));
+    return counts.every((count) => count !== undefined)
+      ? counts.reduce((sum, count) => sum + count, 0)
+      : undefined;
+  }
   const command = useScheduleCommand({
     onAccessLost: accessLost,
     onRefresh: async (intent) => {
@@ -277,24 +325,32 @@ export function ScheduleContent({
         setCreateOpen(false);
       const temporal = await getTemporal();
       const completed = new Set(intent.expectedSessions.map((x) => x.id));
-      const remaining = Object.fromEntries(
-        Object.entries(drafts).filter(([id, draft]) => {
-          const expected = intent.expectedSessions.find((item) => item.id === id);
-          if (!expected) return true;
-          if (expected.state === "cancelled") return false;
-          return (
-            !expected.interval ||
-            !temporal.Instant.from(expected.interval.starts_at).equals(
-              temporal.Instant.from(draft.start),
-            ) ||
-            !temporal.Instant.from(expected.interval.ends_at).equals(
-              temporal.Instant.from(draft.end),
-            )
-          );
-        }),
-      );
+      const remaining = { ...drafts };
+      for (const expected of intent.expectedSessions) {
+        const draft = remaining[expected.id];
+        if (!draft) continue;
+        if (expected.state === "cancelled") {
+          delete remaining[expected.id];
+          continue;
+        }
+        const interval = expected.interval;
+        if (!interval) continue;
+        if (
+          temporal.Instant.from(interval.starts_at).equals(temporal.Instant.from(draft.start)) &&
+          temporal.Instant.from(interval.ends_at).equals(temporal.Instant.from(draft.end))
+        ) {
+          delete remaining[expected.id];
+        } else {
+          remaining[expected.id] = {
+            ...draft,
+            originalStart: interval.starts_at,
+            originalEnd: interval.ends_at,
+          };
+        }
+      }
       setDrafts(remaining);
       if (!Object.keys(remaining).length) setChangesOpen(false);
+      setChangeScope("single");
       const sourceTimezone = sources.data!.center.timezone;
       if (selected && completed.has(selected.session.id)) {
         const next =
@@ -519,24 +575,53 @@ export function ScheduleContent({
       }
     });
   }
-  async function previewChanges() {
-    await perform(async () => {
-      const change = Object.values(drafts)[0];
-      if (!change) return;
-      const session = await readScheduleSession(scope, change.id);
-      const next = await previewScheduleChange(
-        scope,
-        session,
-        { interval: { starts_at: change.start, ends_at: change.end } },
-        changeScope,
-        reason,
-      );
-      if (mounted.current) {
-        setReview(next);
-        setNotice(t(($) => $.schedule.batchHint));
-      }
-    });
-  }
+  const failDraftPreview = useEffectEvent(handle);
+  const draftReason = reason.trim();
+  const { accountId, orgId, centerId } = scope;
+  useEffect(() => {
+    if (!changesOpen || !firstDraft || !draftReason) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const context = { client: queries, signal };
+    const draftScope = { accountId, orgId, centerId };
+    const timeout = setTimeout(() => {
+      void (async () => {
+        try {
+          const session = await readScheduleSession(draftScope, firstDraft.id, false, context);
+          if (
+            Date.parse(session.starts_at) !== Date.parse(firstDraft.originalStart) ||
+            Date.parse(session.ends_at) !== Date.parse(firstDraft.originalEnd)
+          )
+            throw new Error("SCHEDULE_PREVIEW_STALE");
+          const next = await previewScheduleChange(
+            draftScope,
+            session,
+            { interval: { starts_at: firstDraft.start, ends_at: firstDraft.end } },
+            scopeToPreview,
+            draftReason,
+            context,
+          );
+          if (!signal.aborted) setReview(next);
+        } catch (failure) {
+          if (!signal.aborted) failDraftPreview(failure);
+        }
+      })();
+    }, 500);
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [
+    changesOpen,
+    firstDraft,
+    draftReason,
+    scopeToPreview,
+    draftPreviewAttempt,
+    accountId,
+    orgId,
+    centerId,
+    queries,
+  ]);
   async function apply() {
     if (locked || !review) return;
     try {
@@ -645,6 +730,20 @@ export function ScheduleContent({
       minute: "2-digit",
       timeZoneName: "shortOffset",
     }).format(new Date(value));
+  const shortDate = new Intl.DateTimeFormat(i18n.language, {
+    timeZone: source.center.timezone,
+    weekday: "short",
+  });
+  const shortTime = new Intl.DateTimeFormat(i18n.language, {
+    timeZone: source.center.timezone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const formatDraftTime = (value: string) => {
+    const date = new Date(value);
+    return `${shortDate.format(date)} ${shortTime.format(date)}`;
+  };
   const previewRows =
     review?.preview.sessions?.map((item) => ({
       id: item.session_id,
@@ -736,7 +835,8 @@ export function ScheduleContent({
         instructor={instructor}
         state={calendar.isError ? "error" : ready ? "ready" : "loading"}
         locked={locked}
-        pending={Object.keys(drafts).length}
+        pending={draftRows.length}
+        affectedMembers={countMembers(draftIds)}
         onRange={onRange}
         onRoom={(id) => guarded(() => setRoom(id))}
         onInstructor={(id) => guarded(() => setInstructor(id))}
@@ -761,7 +861,17 @@ export function ScheduleContent({
           if (!entry || entry.type !== "session" || entry.session.state !== "planned" || locked)
             return;
           resetReview();
-          setDrafts((old) => ({ ...old, [entry.item.id]: { ...change, id: entry.item.id } }));
+          setDrafts((old) => ({
+            ...old,
+            [entry.item.id]: {
+              ...change,
+              id: entry.item.id,
+              title: entry.item.title,
+              room: events.find((event) => event.id === change.id)?.room ?? null,
+              originalStart: entry.item.starts_at,
+              originalEnd: entry.item.ends_at,
+            },
+          }));
         }}
         onUndo={() => {
           afterDiscard.current = undefined;
@@ -769,6 +879,8 @@ export function ScheduleContent({
         }}
         onSave={() => {
           resetReview();
+          setChangeScope("single");
+          setReason("");
           setChangesOpen(true);
         }}
         onRetry={() => {
@@ -944,54 +1056,65 @@ export function ScheduleContent({
           }
         />
       )}
-      <ScheduleChangeDialog
-        recoveryActions={recovery}
-        open={changesOpen}
-        rows={Object.values(drafts).map((draft) => {
-          const entry = calendar.data?.entries.find(
-            (x) => x.type === "session" && x.item.id === draft.id,
-          );
-          return {
+      {changesOpen && (
+        <ScheduleChangeDialog
+          recoveryActions={recovery}
+          rows={draftRows.map((draft) => ({
             id: draft.id,
-            title: entry?.item.title ?? t(($) => $.schedule.unknown),
-            from: entry ? format(entry.item.starts_at) : t(($) => $.schedule.unknown),
-            to: format(draft.start),
-            detail: null,
-            status: null,
-          };
-        })}
-        scope={changeScope}
-        reason={reason}
-        notify={false}
-        affectedLabel={review?.preview.sessions ? String(review.preview.sessions.length) : null}
-        notice={t(($) => $.schedule.batchHint)}
-        error={previewError}
-        locked={locked}
-        onScope={(value) => {
-          setChangeScope(value);
-          resetReview();
-        }}
-        onReason={(value) => {
-          setReason(value);
-          resetReview();
-        }}
-        onClose={() => {
-          if (!locked) {
-            setChangesOpen(false);
-            resetReview();
+            title: draft.title,
+            room: draft.room,
+            members: members.get(draft.id),
+            from: formatDraftTime(draft.originalStart),
+            to: formatDraftTime(draft.start),
+            originalMinutes:
+              (Date.parse(draft.originalEnd) - Date.parse(draft.originalStart)) / 60_000,
+            minutes: (Date.parse(draft.end) - Date.parse(draft.start)) / 60_000,
+          }))}
+          scope={scopeToPreview}
+          showScope={hasFuture.data === true}
+          affectedMembers={countMembers(reviewedIds)}
+          error={
+            previewError ??
+            (["unknown", "pending", "saved-unread", "stale", "rejected"].includes(command.state)
+              ? message
+              : undefined)
           }
-        }}
-        onPreview={() => {
-          void previewChanges();
-        }}
-        onApply={
-          canApply
-            ? () => {
-                void apply();
-              }
-            : undefined
-        }
-      />
+          locked={locked}
+          preparing={Boolean(
+            draftReason && ((!review && !error) || memberReads.some((read) => read.isPending)),
+          )}
+          blocked={Boolean(review?.preview.blockers.length)}
+          onScope={(value) => {
+            if (scopeToPreview === value) return;
+            setChangeScope(value);
+            resetReview();
+          }}
+          onReason={(value) => {
+            setReason(value);
+            if (value.trim() !== draftReason) resetReview();
+          }}
+          onClose={() => {
+            if (!locked) {
+              setChangesOpen(false);
+              resetReview();
+            }
+          }}
+          onSave={async () => {
+            if (locked || review?.preview.blockers.length) return;
+            if (
+              !review ||
+              Date.parse(review.preview.expires_at) <= Date.now() ||
+              command.state === "stale" ||
+              command.state === "rejected"
+            ) {
+              resetReview();
+              setDraftPreviewAttempt((attempt) => attempt + 1);
+            } else if (canApply || command.state === "saved") {
+              await apply();
+            }
+          }}
+        />
+      )}
       <ScheduleDiscardDialog
         open={discard || blocker.status === "blocked"}
         onClose={() => {

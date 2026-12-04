@@ -40,6 +40,10 @@ export function ScheduleEventLabel({
 }) {
   const { t } = useTranslation();
   const state = event?.state;
+  const showCapacity =
+    event && state !== "cancelled" && event.reserved !== null && event.capacity !== null
+      ? { reserved: event.reserved, capacity: event.capacity }
+      : undefined;
   const initials = event?.instructor
     ?.split(" · ")
     .map((name) =>
@@ -55,10 +59,9 @@ export function ScheduleEventLabel({
   return (
     <span className="flex min-w-0 flex-col overflow-hidden px-1 pt-1 text-left min-[901px]:px-1.5">
       <span className="flex min-w-0 shrink-0 items-baseline gap-0.5 text-muted-foreground">
-        <span className="min-w-0 flex-1 truncate text-[0.6875rem]/[1.42] tabular-nums min-[901px]:text-xs/[1.3]">
-          {timeText}
-          {event?.kind === "event" && ` · ${t(($) => $.schedule.eventLabel)}`}
-          {state === "cancelled" && ` · ${t(($) => $.schedule.sessionStates.cancelled)}`}
+        <span className="min-w-0 flex-1 truncate text-xs/[1.3] tabular-nums">
+          {timeText.replace(/\s*–\s*/g, " - ")}
+          {state === "cancelled" && ` · ${t(($) => $.schedule.cancelledShort)}`}
         </span>
         {initials && (
           <span aria-hidden className="max-w-[24%] shrink-0 truncate text-[0.625rem] font-semibold">
@@ -66,6 +69,9 @@ export function ScheduleEventLabel({
           </span>
         )}
       </span>
+      {event?.kind === "event" && (
+        <span className="sr-only">{t(($) => $.schedule.eventLabel)} </span>
+      )}
       <span
         className={cn(
           "shrink-0 truncate text-[0.8125rem]/[1.3] font-medium",
@@ -77,24 +83,31 @@ export function ScheduleEventLabel({
       {event && (
         <>
           <span className="flex min-w-0 shrink-0 items-center gap-1.5 text-xs/[1.3] text-muted-foreground tabular-nums">
+            {event.kind === "event" && (
+              <Badge aria-hidden variant="outline" className="px-1.5">
+                {t(($) => $.schedule.eventLabel)}
+              </Badge>
+            )}
             {event.room && <span className="max-w-[55%] shrink-0 truncate">{event.room}</span>}
-            {event.state !== "cancelled" && event.reserved !== null && event.capacity !== null && (
+            {showCapacity && (
               <>
                 {event.room && <span aria-hidden>·</span>}
-                {event.capacity > 0 && (
+                {showCapacity.capacity > 0 && (
                   <Progress
-                    className="max-w-7 min-w-2 flex-1 [&_[data-slot=progress-track]]:h-1"
+                    className="max-w-7 min-w-2 flex-1 [&_[data-slot=progress-indicator]]:rounded-full [&_[data-slot=progress-track]]:h-1"
                     aria-label={t(($) => $.schedule.capacity)}
-                    value={event.reserved}
-                    maxValue={event.capacity}
+                    value={Math.min(showCapacity.reserved, showCapacity.capacity)}
+                    maxValue={showCapacity.capacity}
                   />
                 )}
-                <span className="shrink-0 max-[900px]:sr-only">
-                  {t(($) => $.schedule.occupancy, {
-                    reserved: event.reserved,
-                    capacity: event.capacity,
-                  })}
+                <span className="shrink-0">
+                  {t(($) => $.schedule.occupancyCompact, showCapacity)}
                 </span>
+                {showCapacity.capacity > 0 && showCapacity.reserved >= showCapacity.capacity && (
+                  <Badge variant="outline" className="px-1.5">
+                    {t(($) => $.schedule.full)}
+                  </Badge>
+                )}
               </>
             )}
           </span>

@@ -3046,6 +3046,7 @@ export default interface Resources {
     "overview": {
       "addLesson": "Ders ekle",
       "allParticipants": "Tümünü gör",
+      "allParticipantsWithCount": "Tümünü gör ({{count}})" | "Tümünü gör ({{count}})",
       "capacity": "Kontenjan",
       "capacityProgress": "{{name}} kontenjanı",
       "capacityValue": "{{held}} / {{total}}, {{remaining}} yer boş",
@@ -3067,6 +3068,7 @@ export default interface Resources {
       "room": "Salon",
       "selectedLesson": "Seçili ders",
       "sourceUnavailable": "Paket kaynağı paylaşılmıyor",
+      "startsIn": "{{minutes}} dk sonra",
       "states": {
         "cancelled": "İptal edildi",
         "occurred": "Tamamlandı",
@@ -4051,10 +4053,9 @@ export default interface Resources {
       "allInstructors": "Tüm eğitmenler",
       "allRooms": "Tüm salonlar",
       "apply": "Onayla ve uygula",
-      "applyChanges": "Onaylanan değişiklikleri kaydet",
-      "batchHint": "Değişiklikler ayrı native işlemlerdir. Her sıradaki seans güncel önizleme ve ayrı onay gerektirir.",
       "cancelScope": "İptal kapsamı",
       "cancelSingleHint": "İptal bu seans için uygulanır; sonraki seanslara otomatik yayılmaz.",
+      "cancelledShort": "İptal",
       "capacity": "Seans kontenjanı",
       "capacityCategories": {
         "female": "Kadın kontenjanı",
@@ -4069,11 +4070,26 @@ export default interface Resources {
       "date": "Tarih",
       "day": "Gün",
       "daysScroll": "Program günleri",
-      "description": "Seansı sürükleyerek gün ve saatini değiştir; taslakları önizleyip kaydet.",
+      "description": "Seansı sürükleyerek gün ve saatini değiştir, değişiklikleri tek seferde kaydet.",
       "discard": "Taslakları bırak",
       "discardDescription": "Kaydedilmeyen değişiklikler bırakılır. Kaydedilmiş işlemler geri alınmaz.",
       "discardTitle": "Taslak değişiklikler bırakılsın mı?",
       "draft": "Taslak (kaydedilmedi)",
+      "draftAffected": "{{members}} üyenin rezervasyonu etkilenir",
+      "draftDuration": "Süre {{before}} → {{after}} dk",
+      "draftMemberCount": "{{members}} üye",
+      "draftSaveHints": {
+        "single": "Yalnızca bu haftanın seansları değişir.",
+        "this_and_future": "Bu seanstan sonraki haftalar da değişir."
+      },
+      "draftScopeHints": {
+        "single": "Seriyi bozmaz, yalnız bu seansı taşır",
+        "this_and_future": "Seri bu seanstan itibaren yeni gün ve saatte devam eder"
+      },
+      "draftScopes": {
+        "single": "Yalnız bu hafta",
+        "this_and_future": "Bu ve sonraki haftalar"
+      },
       "duration": "Süre",
       "editRoster": "Üyeleri düzenle",
       "editorUnavailable": "Seans ayrıntıları okunabiliyor; düzenleme için gereken güncel kaynak şu anda alınamıyor.",
@@ -4110,6 +4126,7 @@ export default interface Resources {
         "group": "Grup dersi",
         "private": "Özel ders"
       },
+      "full": "Dolu",
       "instructor": "Eğitmen",
       "invalid": "Gerekli alanları ve tarih/saat seçimlerini kontrol et.",
       "keepEditing": "Düzenlemeye devam et",
@@ -4125,6 +4142,7 @@ export default interface Resources {
       "notificationUnavailable": "Bildirim tercihi bu işlemde değiştirilemiyor.",
       "notify": "Üyelere bildirim gönder",
       "occupancy": "{{reserved}} / {{capacity}}",
+      "occupancyCompact": "{{reserved}}/{{capacity}}",
       "offset": "Açık saat farkı",
       "offsetForDate": "{{date}} için açık saat farkı",
       "offsetHint": "Saat diliminde tekrar eden bir saat seçiyorsan geçerli farkı açıkça seç. Belirsiz veya olmayan saat otomatik düzeltilmez.",
@@ -4136,7 +4154,9 @@ export default interface Resources {
         "roster": "Sabit grubu düzenle",
         "view": "Seans ayrıntıları"
       },
-      "pending": "{{count}} kaydedilmemiş değişiklik" | "{{count}} kaydedilmemiş değişiklik",
+      "pending": "{{count}} seans değişti" | "{{count}} seans değişti",
+      "pendingWithMembers": "{{sessions}} seans değişti, {{members}} üye etkilenecek",
+      "periodNavigation": "Takvim dönemleri",
       "planReplacement": "Telafi seansı planla",
       "previewEffect": "Etkiyi önizle",
       "previewExpired": "Önizlemenin süresi doldu. Yeniden önizle.",
@@ -4154,10 +4174,9 @@ export default interface Resources {
       "replacementHistory": "Bağlı telafi seansları",
       "resultingSessions": "Oluşacak seanslar",
       "retryWrite": "Aynı isteği yeniden dene",
-      "reviewChanges": "Değişiklikleri önizle",
       "room": "Salon",
       "rosterUnavailable": "Sabit grubun kalıcı üyelik okuma/yazma desteği bekleniyor. Seans rezervasyonları ve eğitmen görevleri bu üyelik yerine geçmez.",
-      "saveHint": "Önce her değişikliğin kapsamını ve güncel etkisini incele. Kaydedilen adımlar tekrar uygulanmaz.",
+      "saveDraft": "Kaydet",
       "saveTitle": "Değişiklikleri kaydet",
       "saved": "İşlem kaydedildi ve güncel kaynak okundu.",
       "savedUnread": "İşlem kaydedildi; güncel sonuç okunamadı. Yalnız sonucu yeniden oku.",

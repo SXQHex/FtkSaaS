@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
+import { useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
 import { Text } from "react-aria-components";
+import { z } from "zod";
 import {
   Dialog,
   DialogHeader,
@@ -9,181 +11,229 @@ import {
   DialogFooter,
 } from "@ftksaas/ui/components/dialog";
 import { Button } from "@ftksaas/ui/components/button";
-import {
-  ItemGroup,
-  Item,
-  ItemContent,
-  ItemTitle,
-  ItemDescription,
-} from "@ftksaas/ui/components/item";
-import {
-  FieldSet,
-  FieldLegend,
-  Field,
-  FieldLabel,
-  FieldDescription,
-} from "@ftksaas/ui/components/field";
+import { Field, FieldError, FieldLabel } from "@ftksaas/ui/components/field";
 import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import { Switch } from "@ftksaas/ui/components/switch";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 
-export interface ScheduleChangeRow {
+interface ScheduleChangeRow {
   id: string;
   title: string;
+  room: string | null;
+  members?: number;
   from: string;
   to: string;
-  detail: string | null;
-  status: string | null;
+  originalMinutes: number;
+  minutes: number;
 }
+
+type ChangeScope = "single" | "this_and_future";
+
 export function ScheduleChangeDialog({
-  open,
   rows,
   scope,
-  reason,
-  notify,
-  affectedLabel,
-  notice,
+  showScope,
+  affectedMembers,
   error,
-  locked = false,
+  locked,
+  preparing,
+  blocked,
   onScope,
   onReason,
-  onNotify,
   onClose,
-  onPreview,
-  onApply,
+  onSave,
   recoveryActions,
 }: {
-  open: boolean;
   rows: ScheduleChangeRow[];
-  scope: "single" | "this_and_future";
-  reason: string;
-  notify: boolean;
-  affectedLabel: string | null;
-  notice?: string;
+  scope: ChangeScope;
+  showScope: boolean;
+  affectedMembers?: number;
   error?: string;
-  locked?: boolean;
-  onScope?: (scope: "single" | "this_and_future") => void;
-  onReason?: (reason: string) => void;
-  onNotify?: (notify: boolean) => void;
+  locked: boolean;
+  preparing: boolean;
+  blocked: boolean;
+  onScope: (scope: ChangeScope) => void;
+  onReason: (reason: string) => void;
   onClose: () => void;
-  onPreview?: () => void;
-  onApply?: () => void;
+  onSave: () => Promise<void>;
   recoveryActions?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const form = useForm({
+    defaultValues: { reason: "" },
+    validators: {
+      onSubmit: z.object({
+        reason: z
+          .string()
+          .trim()
+          .min(
+            1,
+            t(($) => $.schedule.invalid),
+          ),
+      }),
+    },
+    onSubmit: async () => {
+      if (!locked && !preparing && !blocked) await onSave();
+    },
+  });
   return (
     <Dialog
-      isOpen={open}
-      onOpenChange={(value) => {
-        if (!value && !locked) onClose();
+      isOpen
+      onOpenChange={(open) => {
+        if (!open && !locked) onClose();
       }}
       isDismissable={!locked}
       isKeyboardDismissDisabled={locked}
       showCloseButton={false}
-      className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+      overlayClassName="bg-black/45 supports-backdrop-filter:backdrop-blur-none"
+      className="max-h-[calc(100dvh-2rem)] max-w-[min(30rem,calc(100%-2rem))] gap-0 overflow-y-auto rounded-[0.75rem] border border-border bg-card p-0 leading-normal text-card-foreground shadow-[0_1rem_3rem_oklch(0_0_0/25%)] ring-0 sm:max-w-[30rem] dark:ring-0"
     >
-      <DialogHeader>
-        <DialogTitle>{t(($) => $.schedule.saveTitle)}</DialogTitle>
-        <Text slot="description" elementType="div">
-          <DialogDescription>{t(($) => $.schedule.saveHint)}</DialogDescription>
+      <DialogHeader className="gap-0 px-5 pt-4">
+        <DialogTitle className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
+          {t(($) => $.schedule.saveTitle)}
+        </DialogTitle>
+        <Text slot="description" elementType="div" className="mt-0.5">
+          <DialogDescription className="leading-normal">
+            {t(($) => $.schedule.draftSaveHints[scope])}
+          </DialogDescription>
         </Text>
       </DialogHeader>
-      <ItemGroup className="gap-2">
-        {rows.map((row) => (
-          <Item key={row.id} role="listitem" size="sm" variant="outline">
-            <ItemContent>
-              <ItemTitle>{row.title}</ItemTitle>
-              <ItemDescription>
-                {row.from} → {row.to}
-              </ItemDescription>
-              {row.detail && <ItemDescription>{row.detail}</ItemDescription>}
-              {row.status && <ItemDescription>{row.status}</ItemDescription>}
-            </ItemContent>
-          </Item>
-        ))}
-      </ItemGroup>
       <form
         id="schedule-save"
-        method="post"
-        aria-label={t(($) => $.schedule.saveTitle)}
+        className="px-5 pt-3.5 pb-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!locked) onPreview?.();
+          void form.handleSubmit();
         }}
       >
-        <FieldSet>
-          <FieldLegend variant="label">{t(($) => $.schedule.changeScope)}</FieldLegend>
+        <ul role="list" className="divide-y divide-border">
+          {rows.map((row) => (
+            <li key={row.id} className="flex justify-between gap-3 py-3">
+              <div>
+                <span className="font-medium">{row.title}</span>
+                <p className="text-[0.8125rem] text-muted-foreground">
+                  {row.room ?? t(($) => $.schedule.unknown)}
+                  {" · "}
+                  {row.members === undefined
+                    ? "—"
+                    : t(($) => $.schedule.draftMemberCount, { members: row.members })}
+                </p>
+              </div>
+              <div className="shrink-0 text-end tabular-nums">
+                {row.from}
+                <span className="text-muted-foreground"> → </span>
+                {row.to}
+                {row.minutes !== row.originalMinutes && (
+                  <p className="text-muted-foreground">
+                    {t(($) => $.schedule.draftDuration, {
+                      before: row.originalMinutes,
+                      after: row.minutes,
+                    })}
+                  </p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+        {showScope && (
           <RadioGroup
+            className="mt-3 gap-2"
             value={scope}
-            isDisabled={locked || !onScope}
-            aria-label={t(($) => $.schedule.changeScope)}
+            isDisabled={locked}
+            aria-labelledby="schedule-draft-scope"
             onChange={(value) => {
-              if (value === "single" || value === "this_and_future") onScope?.(value);
+              if (value === "single" || value === "this_and_future") onScope(value);
             }}
           >
+            <p id="schedule-draft-scope" className="font-medium">
+              {t(($) => $.schedule.changeScope)}
+            </p>
             {(["single", "this_and_future"] as const).map((value) => (
-              <Field key={value} orientation="horizontal">
-                <RadioGroupItem id={`schedule-scope-${value}`} value={value} />
-                <FieldLabel htmlFor={`schedule-scope-${value}`} className="py-2 whitespace-normal">
-                  {t(($) => $.schedule.scopes[value])}
-                </FieldLabel>
-              </Field>
+              <RadioGroupItem
+                key={value}
+                value={value}
+                className="aspect-auto h-auto w-full cursor-pointer items-start gap-2.5 rounded-[0.5rem] border-border bg-transparent px-3 py-2.5 text-foreground after:hidden data-selected:border-foreground data-selected:bg-transparent data-selected:text-foreground dark:data-selected:bg-transparent [&_[data-slot=radio-group-indicator]]:relative [&_[data-slot=radio-group-indicator]]:mt-[3px] [&_[data-slot=radio-group-indicator]]:size-[13px] [&_[data-slot=radio-group-indicator]]:shrink-0 [&_[data-slot=radio-group-indicator]]:rounded-full [&_[data-slot=radio-group-indicator]]:border [&_[data-slot=radio-group-indicator]]:border-muted-foreground not-data-selected:[&_[data-slot=radio-group-indicator]]:bg-[light-dark(var(--background),color-mix(in_oklab,var(--foreground)_25%,var(--background)))] [&_[data-slot=radio-group-indicator]>span]:size-[7px] [&_[data-slot=radio-group-indicator]>span]:bg-primary"
+              >
+                <span>
+                  <span className="block font-medium">
+                    {t(($) => $.schedule.draftScopes[value])}
+                  </span>
+                  <small className="block text-xs leading-normal text-muted-foreground">
+                    {t(($) => $.schedule.draftScopeHints[value])}
+                  </small>
+                </span>
+              </RadioGroupItem>
             ))}
           </RadioGroup>
-        </FieldSet>
-        <Field className="mt-4">
-          <FieldLabel htmlFor="schedule-save-reason">
-            {t(($) => $.schedule.reason)} <span aria-hidden="true">*</span>
-          </FieldLabel>
-          <Textarea
-            id="schedule-save-reason"
-            name="reason"
-            required
-            value={reason}
-            disabled={locked || !onReason}
-            onChange={(event) => onReason?.(event.target.value)}
-            className="max-h-48 resize-y! rounded-md border-input! bg-transparent!"
-          />
-        </Field>
-        <Field orientation="horizontal" className="mt-4">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <FieldLabel htmlFor="schedule-save-notify">{t(($) => $.schedule.notify)}</FieldLabel>
-            <FieldDescription>
-              {affectedLabel ?? t(($) => $.schedule.notificationUnavailable)}
-            </FieldDescription>
+        )}
+        {error && (
+          <Alert role="alert" variant="destructive" className="mt-3">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <div className="mt-3 flex items-center justify-between gap-4">
+          <div>
+            <p id="schedule-save-notify" className="font-medium">
+              {t(($) => $.schedule.notify)}
+            </p>
+            <p
+              id="schedule-save-affected"
+              className="text-[0.8125rem] text-muted-foreground tabular-nums"
+            >
+              {affectedMembers === undefined
+                ? "—"
+                : t(($) => $.schedule.draftAffected, { members: affectedMembers })}
+            </p>
           </div>
           <Switch
-            id="schedule-save-notify"
-            isSelected={notify}
-            isDisabled={locked || !onNotify}
-            onChange={onNotify}
+            aria-labelledby="schedule-save-notify"
+            aria-describedby="schedule-save-affected"
+            isSelected
+            isDisabled
+            className="mx-[3px] data-[size=default]:w-9 data-disabled:opacity-100 [&_[data-slot=switch-thumb]]:translate-x-4! [&_[data-slot=switch-thumb]]:bg-background!"
           />
-        </Field>
+        </div>
+        <form.Field name="reason">
+          {(field) => (
+            <Field className="mt-3 gap-1">
+              <FieldLabel htmlFor="schedule-save-reason">
+                {t(($) => $.schedule.reason)} <span aria-hidden="true">*</span>
+              </FieldLabel>
+              <Textarea
+                id="schedule-save-reason"
+                name={field.name}
+                aria-invalid={!field.state.meta.isValid}
+                aria-describedby={field.state.meta.isValid ? undefined : "schedule-reason-error"}
+                required
+                rows={2}
+                value={field.state.value}
+                disabled={locked}
+                onBlur={field.handleBlur}
+                onChange={(event) => {
+                  field.handleChange(event.target.value);
+                  onReason(event.target.value);
+                }}
+                className="max-h-48 min-h-14 resize-y! rounded-md border-input! bg-transparent!"
+              />
+              <FieldError id="schedule-reason-error" errors={field.state.meta.errors} />
+            </Field>
+          )}
+        </form.Field>
+        {recoveryActions}
       </form>
-      {error && (
-        <Alert role="alert" variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-      {notice && (
-        <Alert role="status">
-          <AlertDescription>{notice}</AlertDescription>
-        </Alert>
-      )}
-      {recoveryActions}
-      <DialogFooter>
-        <Button variant="outline" autoFocus onPress={onClose} isDisabled={locked}>
+      <DialogFooter className="flex-row flex-wrap items-center justify-between gap-x-3 rounded-b-[0.75rem] border-t border-border bg-muted/50 px-5 py-2.5 sm:justify-between">
+        <Button variant="outline-subtle" onPress={onClose} isDisabled={locked}>
           {t(($) => $.people.cancel)}
         </Button>
-        <Button type="submit" form="schedule-save" isDisabled={locked || !onPreview}>
-          {t(($) => $.schedule.reviewChanges)}
+        <Button
+          type="submit"
+          form="schedule-save"
+          autoFocus
+          isDisabled={locked || preparing || blocked}
+        >
+          {t(($) => $.schedule.saveDraft)}
         </Button>
-        {onApply && (
-          <Button onPress={onApply} isDisabled={locked}>
-            {t(($) => $.schedule.applyChanges)}
-          </Button>
-        )}
       </DialogFooter>
     </Dialog>
   );

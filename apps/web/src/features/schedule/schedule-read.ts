@@ -190,6 +190,88 @@ export async function readScheduleRange(
   return { entries, reads: [{ resource, asOf }] };
 }
 
+export async function readScheduleDraftMembers(
+  scope: ClientScope,
+  sessionId: string,
+  readContext: AccountReadContext,
+) {
+  const backend = await scopedBackend(scope, undefined, readContext);
+  const members = new Set<string>(),
+    cursors = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const page = await queryBackendRead(
+      backend,
+      "reservation_list_v1",
+      {
+        client_api_version: 1,
+        request_id: uuidv7(),
+        org_id: scope.orgId,
+        center_id: scope.centerId,
+        session_id: sessionId,
+        page: { limit: 50, sort: "created_at_asc", ...(cursor ? { cursor } : {}) },
+      },
+      readContext.signal,
+    );
+    for (const row of page.items) {
+      if (row.session_id !== sessionId) throw new Error("SCHEDULE_INVALID");
+      if (row.state === "active") members.add(row.person_id);
+    }
+    cursor = page.next_cursor ?? undefined;
+    if (cursor && cursors.has(cursor)) throw new Error("SCHEDULE_CURSOR_UNAVAILABLE");
+    if (cursor) cursors.add(cursor);
+  } while (cursor);
+  return members.size;
+}
+
+export async function readScheduleHasFutureSessions(
+  scope: ClientScope,
+  sessionId: string,
+  readContext: AccountReadContext,
+) {
+  const backend = await scopedBackend(scope, undefined, readContext);
+  const cursors = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const page = await queryBackendRead(
+      backend,
+      "management_state_get_v1",
+      {
+        client_api_version: 1,
+        request_id: uuidv7(),
+        org_id: scope.orgId,
+        center_id: scope.centerId,
+        operation: "session_change_preview_v1",
+        selector: {
+          operation: "session_change_preview_v1",
+          key: { session_id: sessionId, scope: "this_and_future" },
+        },
+        page: { limit: 50, ...(cursor ? { cursor } : {}) },
+      },
+      readContext.signal,
+    );
+    if (
+      page.items.some((item) => {
+        const current = item.current;
+        return (
+          item.exists &&
+          item.state === "planned" &&
+          item.entity?.type === "sessions" &&
+          item.entity.id !== sessionId &&
+          current?.operation === "session_change_preview_v1" &&
+          current.values.session_id === item.entity.id &&
+          Date.parse(current.values.patch?.interval?.starts_at ?? "") > Date.parse(page.as_of)
+        );
+      })
+    )
+      return true;
+    cursor = page.next_cursor ?? undefined;
+    if (cursor && cursors.has(cursor)) throw new Error("SCHEDULE_CURSOR_UNAVAILABLE");
+    if (cursor) cursors.add(cursor);
+  } while (cursor);
+  return false;
+}
+
 export async function readScheduleEditor(
   scope: ClientScope,
   sessionId: string,
