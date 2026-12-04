@@ -23,6 +23,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AccountDeletionRouteImport } from './routes/account_.deletion'
+import { Route as AccountWorkspaceRouteImport } from './routes/account_.workspace'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as InstructorEarningsRouteImport } from './routes/instructor.earnings'
 import { Route as InstructorScheduleRouteImport } from './routes/instructor.schedule'
@@ -128,6 +129,11 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
 const AccountDeletionRoute = AccountDeletionRouteImport.update({
   id: '/account_/deletion',
   path: '/account/deletion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountWorkspaceRoute = AccountWorkspaceRouteImport.update({
+  id: '/account_/workspace',
+  path: '/account/workspace',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
@@ -334,6 +340,7 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account/deletion': typeof AccountDeletionRoute
+  '/account/workspace': typeof AccountWorkspaceRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/instructor/earnings': typeof InstructorEarningsRoute
   '/instructor/schedule': typeof InstructorScheduleRoute
@@ -386,6 +393,7 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account/deletion': typeof AccountDeletionRoute
+  '/account/workspace': typeof AccountWorkspaceRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/instructor/earnings': typeof InstructorEarningsRoute
   '/instructor/schedule': typeof InstructorScheduleRoute
@@ -439,6 +447,7 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account_/deletion': typeof AccountDeletionRoute
+  '/account_/workspace': typeof AccountWorkspaceRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/instructor/earnings': typeof InstructorEarningsRoute
   '/instructor/schedule': typeof InstructorScheduleRoute
@@ -493,6 +502,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/verify-email'
     | '/account/deletion'
+    | '/account/workspace'
     | '/auth/callback'
     | '/instructor/earnings'
     | '/instructor/schedule'
@@ -545,6 +555,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/verify-email'
     | '/account/deletion'
+    | '/account/workspace'
     | '/auth/callback'
     | '/instructor/earnings'
     | '/instructor/schedule'
@@ -597,6 +608,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/verify-email'
     | '/account_/deletion'
+    | '/account_/workspace'
     | '/auth/callback'
     | '/instructor/earnings'
     | '/instructor/schedule'
@@ -650,6 +662,7 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   AccountDeletionRoute: typeof AccountDeletionRoute
+  AccountWorkspaceRoute: typeof AccountWorkspaceRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   InstructorEarningsRoute: typeof InstructorEarningsRoute
   InstructorScheduleRoute: typeof InstructorScheduleRoute
@@ -786,6 +799,13 @@ declare module '@tanstack/react-router' {
       path: '/account/deletion'
       fullPath: '/account/deletion'
       preLoaderRoute: typeof AccountDeletionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account_/workspace': {
+      id: '/account_/workspace'
+      path: '/account/workspace'
+      fullPath: '/account/workspace'
+      preLoaderRoute: typeof AccountWorkspaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/callback': {
@@ -1058,6 +1078,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   AccountDeletionRoute: AccountDeletionRoute,
+  AccountWorkspaceRoute: AccountWorkspaceRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   InstructorEarningsRoute: InstructorEarningsRoute,
   InstructorScheduleRoute: InstructorScheduleRoute,

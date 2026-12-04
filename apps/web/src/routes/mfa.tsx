@@ -24,7 +24,10 @@ export const Route = createFileRoute("/mfa")({
       if (await hasRecoverySession()) throw redirect({ to: "/reset-password" });
       if (next && !hasDeletionReceipt(data.session.user.id))
         throw redirect({ href: next, replace: true });
-      throw redirect({ to: "/account" });
+      throw redirect({
+        to: "/account",
+        state: (current) => ({ ...current, chooseWorkspace: true }),
+      });
     }
   },
   loader: readTotpFactors,

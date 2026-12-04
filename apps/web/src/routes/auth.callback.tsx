@@ -11,6 +11,12 @@ export const Route = createFileRoute("/auth/callback")({
     } catch {
       return null;
     }
+    if (destination === "/account")
+      throw redirect({
+        to: "/account",
+        replace: true,
+        state: (current) => ({ ...current, chooseWorkspace: true }),
+      });
     throw redirect({ href: destination, replace: true });
   },
   component: CallbackPage,

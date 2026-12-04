@@ -1,32 +1,37 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AuthLayout } from "../auth/auth-layout";
 import { LinkButton } from "@ftksaas/ui/components/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@ftksaas/ui/components/empty";
 
 export function InvitationUnavailablePage() {
   const { t } = useTranslation();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
   return (
     <AuthLayout>
-      <Empty className="items-start p-0 text-left">
-        <EmptyHeader className="items-start gap-1">
-          <EmptyTitle>
-            <h1>{t(($) => $.invitation.unavailableTitle)}</h1>
-          </EmptyTitle>
-          <EmptyDescription>{t(($) => $.invitation.unavailableDescription)}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent className="flex-row flex-wrap justify-start gap-2">
+      <section className="grid gap-4" aria-labelledby="invitation-unavailable-title">
+        <div>
+          <h1
+            id="invitation-unavailable-title"
+            ref={heading}
+            tabIndex={-1}
+            className="outline-none"
+          >
+            {t(($) => $.invitation.unavailableTitle)}
+          </h1>
+          <p className="mt-1 text-muted-foreground">
+            {t(($) => $.invitation.unavailableDescription)}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
           <LinkButton href="/invite">{t(($) => $.invitation.checkAccount)}</LinkButton>
           <LinkButton href="/login" variant="outline">
             {t(($) => $.auth.backLogin)}
           </LinkButton>
-        </EmptyContent>
-      </Empty>
+        </div>
+      </section>
     </AuthLayout>
   );
 }
