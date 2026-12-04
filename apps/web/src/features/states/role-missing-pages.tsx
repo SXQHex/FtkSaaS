@@ -1,6 +1,5 @@
-import { useRouter } from "@tanstack/react-router";
+import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { z } from "zod";
 import { PanelMissingPage } from "../../components/panel-missing-page";
 import { useAccountProjection } from "../auth/use-account-projection";
 import { InstructorLayout } from "../instructor/instructor-layout";
@@ -8,17 +7,16 @@ import { MemberLayout } from "../member/member-layout";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { workspaceRoles } from "../workspace/workspace";
 
-export const roleMissingSearch = z.object({
-  org: z.uuid().optional(),
-  center: z.uuid().optional(),
-});
-type Search = z.output<typeof roleMissingSearch>;
-type RoleMissingProps = { initial: Search; onScope: (search: Search) => void };
+const instructorRoute = getRouteApi("/instructor/$");
+const memberRoute = getRouteApi("/member/$");
 
-export function InstructorMissingPage({ initial, onScope }: RoleMissingProps) {
+export function InstructorMissingPage() {
   const { t } = useTranslation();
   const account = useAccountProjection();
   const router = useRouter();
+  const initial = instructorRoute.useSearch();
+  const params = instructorRoute.useParams();
+  const navigate = instructorRoute.useNavigate();
   const workspace = useWorkspaceQuery(account.id, initial.org);
   return (
     <InstructorLayout
@@ -32,7 +30,12 @@ export function InstructorMissingPage({ initial, onScope }: RoleMissingProps) {
           centerId &&
           (organizationId !== initial.org || centerId !== initial.center)
         )
-          onScope({ org: organizationId, center: centerId });
+          void navigate({
+            to: "/instructor/$",
+            params,
+            search: { org: organizationId, center: centerId },
+            replace: true,
+          });
       }}
     >
       {({ scope }) => {
@@ -61,16 +64,19 @@ export function InstructorMissingPage({ initial, onScope }: RoleMissingProps) {
   );
 }
 
-export function MemberMissingPage({ initial, onScope }: RoleMissingProps) {
+export function MemberMissingPage() {
   const { t } = useTranslation();
   const account = useAccountProjection();
   const router = useRouter();
+  const initial = memberRoute.useSearch();
+  const params = memberRoute.useParams();
+  const navigate = memberRoute.useNavigate();
   return (
     <MemberLayout
       account={account}
       initial={initial}
       title={t(($) => $.states.content.notFound.title)}
-      onScope={onScope}
+      onScope={(search) => void navigate({ to: "/member/$", params, search, replace: true })}
     >
       {({ scope }) => (
         <PanelMissingPage

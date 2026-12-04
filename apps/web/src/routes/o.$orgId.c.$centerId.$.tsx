@@ -15,11 +15,6 @@ export const Route = createFileRoute("/o/$orgId/c/$centerId/$")({
     if (!parsed.success) throw notFound();
     return loadScopedAccount(context, parsed.data.orgId);
   },
-  component: MissingWorkspaceRoute,
+  component: WorkspaceMissingPage,
   errorComponent: PanelError,
 });
-
-function MissingWorkspaceRoute() {
-  const { orgId, centerId } = Route.useParams();
-  return <WorkspaceMissingPage orgId={orgId} centerId={centerId} />;
-}

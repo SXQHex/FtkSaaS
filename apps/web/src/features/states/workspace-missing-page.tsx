@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { AccountView } from "@ftksaas/api-contracts";
@@ -16,7 +16,10 @@ import { workspaceRoles } from "../workspace/workspace";
 import { PanelPending } from "./route-state-pages";
 import { StateView } from "./state-view";
 
-export function WorkspaceMissingPage({ orgId, centerId }: { orgId: string; centerId: string }) {
+const route = getRouteApi("/o/$orgId/c/$centerId/$");
+
+export function WorkspaceMissingPage() {
+  const { orgId, centerId } = route.useParams();
   const account = useAccountProjection();
   const workspace = useWorkspaceQuery(account.id, orgId);
   if (workspace.isPending) return <PanelPending />;
