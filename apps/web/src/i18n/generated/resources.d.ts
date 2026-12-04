@@ -2013,7 +2013,7 @@ export default interface Resources {
       "denied": "Davet kabul edilmedi. Davetin bu hesaba gönderildiğini kontrol et; gerekirse doğru hesapla giriş yap.",
       "description": "Davetin gönderildiği adresle giriş yaparak stüdyo erişimini hesabına bağla.",
       "email": "E-posta",
-      "emailHint": "Giriş yaptığın hesabın doğrulanmış adresi",
+      "emailHint": "Giriş yaptığın hesabın adresi",
       "expiredResult": "İşlem sonucu artık alınamıyor. Mevcut erişimi stüdyoyla kontrol et; yeni kabul otomatik başlatılmadı.",
       "final": "İşlem tamamlanamadı. Stüdyoyla iletişime geç; yeni kabul otomatik başlatılmadı.",
       "help": "Bağlantı hakkında yardım",

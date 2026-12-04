@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useLoaderData, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AuthLayout } from "../auth/auth-layout";
@@ -34,6 +35,10 @@ function InvitationContent({
   const { t } = useTranslation();
   const { busy, phase, notice, unavailable, organizations, differentAccount, authenticate, act } =
     useInvitationAcceptance(account, invitation);
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    title.current?.focus();
+  }, []);
   return (
     <AuthLayout>
       <Card
@@ -42,7 +47,9 @@ function InvitationContent({
       >
         <CardHeader className="gap-1">
           <CardTitle>
-            <h1>{t(($) => $.invitation.title)}</h1>
+            <h1 ref={title} tabIndex={-1} className="text-balance outline-none">
+              {t(($) => $.invitation.title)}
+            </h1>
           </CardTitle>
           <CardDescription>{t(($) => $.invitation.description)}</CardDescription>
         </CardHeader>
@@ -73,7 +80,12 @@ function InvitationContent({
             <>
               <FieldGroup className="gap-4">
                 <Field>
-                  <FieldLabel htmlFor="invite-email">{t(($) => $.invitation.email)}</FieldLabel>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <FieldLabel htmlFor="invite-email">{t(($) => $.invitation.email)}</FieldLabel>
+                    <FieldDescription id="invite-email-hint" variant="hint">
+                      {t(($) => $.invitation.emailHint)}
+                    </FieldDescription>
+                  </div>
                   <Input
                     id="invite-email"
                     type="email"
@@ -81,9 +93,6 @@ function InvitationContent({
                     readOnly
                     aria-describedby="invite-email-hint"
                   />
-                  <FieldDescription id="invite-email-hint">
-                    {t(($) => $.invitation.emailHint)}
-                  </FieldDescription>
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="invite-name">{t(($) => $.invitation.name)}</FieldLabel>

@@ -225,11 +225,11 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 - [ ] **[Stüdyo kurulumu](../design-reference/index.html#a-kurulum)** · `/account` üzerindeki stüdyo kurulum talebiyle eşleme açık.
   - [ ] Üç adımın başlığı ve ilerlemesi, stüdyo bilgileri, salon/kapasite/ders türü, son özet, Geri, Sonra yaparım ve Devam durumlarını karşılaştır.
-  - [ ] Hedef adımları mevcut talep akışının izinli alanlarına ve gerçek durumlarına eşle. Kurulumun hangi aşamada stüdyo erişimi verdiğini yetkili sonuçla doğrula. [WF02](../../../docs/workflows.md#wf02) · [WF17](../../../docs/workflows.md#wf17)
+  - [ ] İlk talep `studio_setup_open_v1` ile yalnız stüdyo adını gönderir. Aynı anahtarla kurtarma ve doğrulanmış talep sonucu korunur. Kuruluş ancak Platform onayı sonrası yetkili okumada görünür. İlk merkez adımları ad ve saat dilimini doğrular. Yazma sonrasında merkez gerçek kapsam sorgusuyla doğrulanınca ayarları açılır. Salon, kapasite ve disiplin için merkez yetkisi ayrıca gerekir. [WF02](../../../docs/workflows.md#wf02) · [WF17](../../../docs/workflows.md#wf17) · [Tarayıcı regresyonu](../e2e/auth-studio-setup.spec.ts)
 
 - [ ] **[Davet kabulü](../design-reference/index.html#a-davet)** · `/invite`.
   - [ ] Davet eden stüdyo ve rol, salt okunur e-posta, ilk hesap alanları, parola koşulları, şart onayı ve kabul eylemini karşılaştır.
-  - [ ] Geçerli davet, mevcut hesap/oturum, adres uyuşmazlığı ve geçersiz davet koşullarında gerçek kabul sonucunu ve yetkili kapsama yönlendirmeyi test et. [WF04](../../../docs/workflows.md#wf04)
+  - [ ] Alıcıya kabul öncesinde davet eden stüdyo, atanacak rol veya davet adresi için doğrulanabilir bir okuma yayımlanmıyor. Salt okunur adres ve ad oturumdaki hesaptan gelir. Yeni hesap ve parola native hesap açılışında yönetilir. Yetkili doğrulanmış hesapla kabul, aynı anahtar kurtarması ve son kapsam okuması korunur. [WF04](../../../docs/workflows.md#wf04) · [Tarayıcı regresyonu](../e2e/auth-invitation.spec.ts)
 
 - [ ] **[Süresi dolan davet](../design-reference/index.html#a-davet-bitti)** · `/invite/expired`.
   - [ ] Süre durumu, açıklama, Stüdyoya haber ver ve Girişe dön eylemini karşılaştır. Geçerlilik bilgisinin ve stüdyoya ulaşma eyleminin yayımlanan karşılığını doğrula.

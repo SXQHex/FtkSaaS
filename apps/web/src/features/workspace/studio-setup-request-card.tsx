@@ -1,5 +1,6 @@
 import { cacheVerifiedReadback } from "../../lib/cache-invalidation";
 import { useEffect, useId, useRef, useState } from "react";
+import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -14,6 +15,7 @@ import {
 } from "@ftksaas/ui/components/card";
 import { Field, FieldError, FieldLabel } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
+import { z } from "zod";
 import { BackendError } from "../../lib/backend";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { useMemberCommand } from "../member-profile/use-member-command";
@@ -46,7 +48,6 @@ export function StudioSetupRequestCard({
   const field = useRef<HTMLInputElement>(null);
   const refreshing = useRef(false);
   const [checking, setChecking] = useState(false);
-  const [invalid, setInvalid] = useState(false);
   const [error, setError] = useState(false);
   const [intent, setIntent] = useState<ReturnType<typeof studioSetupIntent>>();
   const [accepted, setAccepted] = useState(false);
@@ -106,6 +107,25 @@ export function StudioSetupRequestCard({
   const data = !query.isError ? query.data : undefined;
   const current = data?.current;
   const locked = checking || command.locked;
+  const form = useForm({
+    defaultValues: { name: "" },
+    validationLogic: revalidateLogic({ mode: "submit", modeAfterSubmission: "change" }),
+    validators: { onDynamic: z.object({ name: studioSetupName }) },
+    onSubmitInvalid: () => field.current?.focus(),
+    onSubmit: ({ value }) => {
+      if (
+        locked ||
+        query.isFetching ||
+        intent ||
+        !eligible ||
+        !data ||
+        current ||
+        command.unavailable
+      )
+        return;
+      setIntent(studioSetupIntent(accountId, value.name, data));
+    },
+  });
   return (
     <Card className="min-w-0">
       <CardHeader>
@@ -151,35 +171,38 @@ export function StudioSetupRequestCard({
                 className="space-y-3"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  if (locked || query.isFetching || intent) return;
-                  const name = studioSetupName.safeParse(field.current?.value);
-                  if (!name.success) {
-                    setInvalid(true);
-                    field.current?.focus();
-                    return;
-                  }
-                  setIntent(studioSetupIntent(accountId, name.data, data));
+                  void form.handleSubmit();
                 }}
               >
-                <Field className="max-w-lg">
-                  <FieldLabel htmlFor={fieldId}>{t(($) => $.studioSetup.name)}</FieldLabel>
-                  <Input
-                    id={fieldId}
-                    ref={field}
-                    required
-                    maxLength={200}
-                    autoComplete="organization"
-                    aria-invalid={invalid}
-                    aria-describedby={invalid ? fieldId + "-error" : undefined}
-                    disabled={locked}
-                    onChange={() => setInvalid(false)}
-                  />
-                  {invalid && (
-                    <FieldError id={fieldId + "-error"}>
-                      {t(($) => $.studioSetup.nameError)}
-                    </FieldError>
-                  )}
-                </Field>
+                <form.Field name="name">
+                  {(name) => {
+                    const invalid = name.state.meta.isTouched && !name.state.meta.isValid;
+                    return (
+                      <Field className="max-w-lg" data-invalid={invalid || undefined}>
+                        <FieldLabel htmlFor={fieldId}>{t(($) => $.studioSetup.name)}</FieldLabel>
+                        <Input
+                          id={fieldId}
+                          name={name.name}
+                          ref={field}
+                          required
+                          maxLength={200}
+                          autoComplete="organization"
+                          aria-invalid={invalid}
+                          aria-describedby={invalid ? fieldId + "-error" : undefined}
+                          disabled={locked}
+                          value={name.state.value}
+                          onChange={(event) => name.handleChange(event.target.value)}
+                          onBlur={name.handleBlur}
+                        />
+                        {invalid && (
+                          <FieldError id={fieldId + "-error"}>
+                            {t(($) => $.studioSetup.nameError)}
+                          </FieldError>
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
                 <Button type="submit" isDisabled={locked || query.isFetching}>
                   {t(($) => $.studioSetup.review)}
                 </Button>
