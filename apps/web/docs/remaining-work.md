@@ -259,8 +259,8 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 ### Ortak durum görünümleri (3)
 
-- [ ] **[Durum](../design-reference/index.html#durum)**. Yönetim ve rol kabuğunda bulunamadı, plan ve erişim reddinin metnini, ikonlarını, bağlantılarını ve gerçek izin sonucunu karşılaştır.
-- [ ] **[Durum ekranları](../design-reference/index.html#durumlar)**. Örnekleri gerçek sayfa durumlarına bağla. Yükleme, ilk boş durum, filtre sonucu yok, sunucu hatası, çevrimdışı, sürüm çakışması, plan limiti, yetkisiz erişim, kapalı erişim, bulunamadı, önizleme süresi ve tek işlem sonucu için görünüm, eylem ve kurtarmayı doğrula.
+- [ ] **[Durum](../design-reference/index.html#durum)**. Yönetim ve rol kabuğunda bulunamadı, kapsam reddi, planda bulunmayan özellik ve dolan kullanım limiti ayrı sonuçlardır. Yol yükleyicisi yayımlanmış hata kodunu gösterir. Erişim doğrulanamadığında dönüş bağlantısı Hesabım'a gider. Destek kimliği yalnız doğrulanmış biçimde gösterilir. [Tarayıcı regresyonu](../e2e/auth-states.spec.ts)
+- [ ] **[Durum ekranları](../design-reference/index.html#durumlar)**. Yükleme, ilk boş durum, filtre sonucu yok ve sunucu hatası Üyeler listesindeki sorgu durumlarına bağlanır. Filtre temizliği aramaya odaklanır ve filtresiz listeye döner. Yeniden dene mevcut filtreyi okur. Çevrimdışı, sürüm çakışması, plan limiti, yetkisiz erişim, kapalı erişim, bulunamadı, önizleme süresi ve tek işlem sonucu için görünümü, eylemi ve kurtarmayı doğrula. 12 örnek içeren katalog geliştirme modunda açılır. [Tarayıcı regresyonu](../e2e/auth-states.spec.ts)
 - [ ] **[Genel yer tutucu](../design-reference/index.html#taslak)**. Çizimdeki başlık, açıklama ve tek çıkış eylemi bilinmeyen adreslerde kullanılır. Uygulama doğrulanmış kapsamda Sayfa bulunamadı başlığını ve yönetici, eğitmen veya üye paneline uygun dönüş bağlantısını gösterir. Doğrulanamayan yönetim merkezinde özel menü ve merkezin Genel Bakış bağlantısı gizlenir. [Tarayıcı regresyonu](../e2e/auth-states.spec.ts)
 
 ## Ekip görsel ve native kabulü

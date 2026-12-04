@@ -3139,6 +3139,8 @@ export default interface Resources {
       "description": "Üyelerin hakları, sıradaki dersleri ve açık borçları.",
       "email": "E-posta",
       "empty": "Aramana uygun üye yok.",
+      "emptyDirectoryDescription": "İlk üyeni davet et ya da üye listeni içe aktar.",
+      "emptyDirectoryTitle": "Henüz üye yok",
       "entitlement": "Hak",
       "entitlementFor": "{{name}} kullanılabilir hak",
       "entryDescription": "Önce kişi bilgilerini kaydet. Hesap daveti ayrı bir onayla gönderilir.",
@@ -5438,6 +5440,10 @@ export default interface Resources {
         "offline": {
           "description": "Sonucu bilinmeyen bir işlemi yeniden başlatmadan önce durumunu kontrol et. Bağlantı geldiğinde okuma işlemini yeniden deneyebilirsin.",
           "title": "Bağlantı yok"
+        },
+        "planUnavailable": {
+          "description": "Kullanılabilen özellikleri öğrenmek için stüdyo yöneticisiyle görüş.",
+          "title": "Bu özellik mevcut planında yok"
         },
         "readOnly": {
           "description": "Bu kapsamın erişim durumu değişiklikleri kısıtlıyor. Kullanılabilen işlemler kendi yetki ve plan denetimine tabidir.",

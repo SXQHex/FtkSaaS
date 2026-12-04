@@ -28,6 +28,7 @@ import { invalidateFinanceViews } from "../finance/finance-query";
 import { invalidateProductSalesViews } from "../products/products-query";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
 import { settingsSubscriptionQuery } from "../settings/settings-subscription";
+import { routeErrorState } from "../states/route-state";
 import type { AccountView, PersonView } from "@ftksaas/api-contracts";
 
 import { peopleRow, selectedPackageLabel } from "./people-summary";
@@ -376,7 +377,14 @@ function PeopleContent({
     <>
       <PeopleView
         rows={rows}
-        state={query.isError ? "error" : canRenderRows ? "ready" : "loading"}
+        state={
+          query.isError && !query.isFetching && search.trim() === queryText
+            ? "error"
+            : canRenderRows
+              ? "ready"
+              : "loading"
+        }
+        traceId={query.isError ? routeErrorState(query.error).traceId : undefined}
         search={search}
         filter={filter}
         onFilter={(value) => {

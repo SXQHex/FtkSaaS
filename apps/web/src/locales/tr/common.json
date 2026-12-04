@@ -985,6 +985,8 @@
     "retry": "Yeniden dene",
     "loading": "Üyeler yükleniyor…",
     "empty": "Aramana uygun üye yok.",
+    "emptyDirectoryTitle": "Henüz üye yok",
+    "emptyDirectoryDescription": "İlk üyeni davet et ya da üye listeni içe aktar.",
     "entitlementFor": "{{name}} kullanılabilir hak",
     "low": "Az kaldı",
     "entryDescription": "Önce kişi bilgilerini kaydet. Hesap daveti ayrı bir onayla gönderilir.",
@@ -5613,6 +5615,10 @@
       "limit": {
         "title": "Plan sınırına ulaşıldı",
         "description": "Bu işlem için gösterilen plan ve kullanım sınırlarını kontrol et."
+      },
+      "planUnavailable": {
+        "title": "Bu özellik mevcut planında yok",
+        "description": "Kullanılabilen özellikleri öğrenmek için stüdyo yöneticisiyle görüş."
       },
       "forbidden": {
         "title": "Bu sayfaya erişimin yok",

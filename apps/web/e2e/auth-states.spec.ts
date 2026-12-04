@@ -5,6 +5,7 @@ import { mockNative, openWorkspaceNavigation, origin } from "./auth-fixture.js";
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
 import { mockOwnReservations } from "./member-reservations-fixture.js";
 import { mockSessionDetail } from "./session-detail-fixture.js";
+import { scanAccessibility } from "./accessibility.js";
 async function signIn(page: Page) {
   await page.goto(`${origin}/login`);
   await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
@@ -91,10 +92,127 @@ test("a missing member page retains the verified scope and returns to member cla
   await expect(page).toHaveURL(`${origin}/member/classes${scope}`);
 });
 
+test("people loading becomes the initial empty state only after the first read", async ({
+  page,
+}) => {
+  const studio = await mockStudio(page);
+  await signIn(page);
+  let release!: () => void;
+  const firstRead = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const queries: (string | undefined)[] = [];
+  await page.route("**/functions/v1/backend-v1/people_list_v1", async (route) => {
+    const request = route.request().postDataJSON();
+    if (!request.include_member_rights_display) return route.fallback();
+    expect(request).toMatchObject({ org_id: I.org, center_id: I.center });
+    queries.push(request.query);
+    await firstRead;
+    return route.fulfill({
+      json: {
+        ok: true,
+        data: { items: [], next_cursor: null, as_of: "2026-11-16T12:00:00Z" },
+        trace_id: I.role,
+      },
+    });
+  });
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/people`, { waitUntil: "domcontentloaded" });
+  const empty = page.getByRole("heading", { name: "Henüz üye yok", exact: true });
+  const filtered = page.getByRole("heading", { name: "Bu filtreye uyan kayıt yok", exact: true });
+  try {
+    await expect(page.getByRole("progressbar", { name: "Üyeler yükleniyor…" })).toBeVisible();
+    await expect(empty).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(empty).toBeVisible();
+  await expect(filtered).toHaveCount(0);
+  expect((await scanAccessibility(page, "people-first-empty")).violations).toEqual([]);
+  await activate(
+    page
+      .getByRole("grid", { name: "Üyeler", exact: true })
+      .getByRole("button", { name: "Üye davet et" }),
+  );
+  await expect(page.getByRole("dialog", { name: "Üye davet et", exact: true })).toBeVisible();
+  expect(queries).toEqual([undefined]);
+  expect(studio.writes).toEqual([]);
+});
+
+test("people no-results clears the filter and returns to the loaded directory", async ({
+  page,
+}) => {
+  const studio = await mockStudio(page);
+  await signIn(page);
+  const queries: (string | undefined)[] = [];
+  await page.route("**/functions/v1/backend-v1/people_list_v1", (route) => {
+    const request = route.request().postDataJSON();
+    if (!request.include_member_rights_display) return route.fallback();
+    expect(request).toMatchObject({ org_id: I.org, center_id: I.center });
+    queries.push(request.query);
+    if (request.query !== "Eşleşme yok") return route.fallback();
+    return route.fulfill({
+      json: {
+        ok: true,
+        data: { items: [], next_cursor: null, as_of: "2026-11-16T12:00:00Z" },
+        trace_id: I.role,
+      },
+    });
+  });
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/people`);
+  const row = page.getByRole("row", { name: /Örnek Eğitmen/ });
+  await expect(row).toBeVisible();
+  const search = page.getByRole("textbox", { name: "Üye ara", exact: true });
+  await search.fill("Eşleşme yok");
+  await expect(
+    page.getByRole("heading", { name: "Bu filtreye uyan kayıt yok", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Henüz üye yok", exact: true })).toHaveCount(0);
+  await activate(page.getByRole("button", { name: "Filtreleri temizle", exact: true }));
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("");
+  await expect(row).toBeVisible();
+  expect(queries).toEqual([undefined, "Eşleşme yok"]);
+  expect(studio.writes).toEqual([]);
+});
+
+test("people read failure shows the trace and retries only the current filter", async ({
+  page,
+}) => {
+  const studio = await mockStudio(page);
+  await signIn(page);
+  const queries: (string | undefined)[] = [];
+  let unavailable = true;
+  await page.route("**/functions/v1/backend-v1/people_list_v1", (route) => {
+    const request = route.request().postDataJSON();
+    if (!request.include_member_rights_display) return route.fallback();
+    queries.push(request.query);
+    if (request.query !== "Örnek" || !unavailable) return route.fallback();
+    return route.fulfill({
+      status: 503,
+      json: { ok: false, error: { code: "TEMPORARY_FAILURE", retryable: true, trace_id: I.role } },
+    });
+  });
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/people`);
+  const search = page.getByRole("textbox", { name: "Üye ara", exact: true });
+  await expect(page.getByRole("row", { name: /Örnek Eğitmen/ })).toBeVisible();
+  await search.fill("Örnek");
+  const error = page.getByRole("alert").filter({ hasText: "Liste yüklenemedi" });
+  await expect(error).toContainText(I.role);
+  expect((await scanAccessibility(page, "people-read-error")).violations).toEqual([]);
+  unavailable = false;
+  await activate(error.getByRole("button", { name: "Tekrar dene", exact: true }));
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("Örnek");
+  await expect(error).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /Örnek Eğitmen/ })).toBeVisible();
+  expect(queries).toEqual([undefined, "Örnek", "Örnek"]);
+  expect(studio.writes).toEqual([]);
+});
+
 for (const [code, title] of [
   ["FORBIDDEN", "Bu sayfaya erişimin yok"],
   ["NOT_FOUND", "Sayfa bulunamadı"],
-  ["PLAN_FEATURE_UNAVAILABLE", "Plan sınırına ulaşıldı"],
+  ["PLAN_FEATURE_UNAVAILABLE", "Bu özellik mevcut planında yok"],
   ["PLAN_LIMIT_REACHED", "Plan sınırına ulaşıldı"],
 ] as const)
   test(`states native ${code} route failure retains its actual meaning and safe exits`, async ({
