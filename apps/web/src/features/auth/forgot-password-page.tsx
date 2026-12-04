@@ -18,7 +18,7 @@ export function ForgotPasswordPage() {
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const form = useForm({
     defaultValues: { email: "" },
-    validationLogic: revalidateLogic({ mode: "blur", modeAfterSubmission: "change" }),
+    validationLogic: revalidateLogic({ mode: "submit", modeAfterSubmission: "change" }),
     onSubmitInvalid: () => {
       requestAnimationFrame(() => emailInput.current?.focus());
     },

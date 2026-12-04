@@ -176,7 +176,7 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[Programım](../design-reference/index.html#egt-program)** · `/instructor/schedule`.
   - [ ] Hafta başlığı, gün sırası, önceki/sonraki ve Bu hafta eylemleri, seans kartları, boş gün ve mobil kaydırmayı karşılaştır.
   - [ ] Türkçede Pazartesi ve `en-US` dilinde Pazar başlangıcını, okunan tarih aralığını ve yetkili seans ayrıntısı geçişini test et. [WF03](../../../docs/workflows.md#wf03)
-  - **Fark kaydı.** Program gün grupları, saat ve ayrılmış yer sayısı seçili merkezin atanmış seanslarından gelir. Seçilen hafta URL’de tutulur. Programdan açılan seansın geri eylemi aynı haftaya döner. [Tarayıcı regresyonu](../e2e/auth-instructor-flows.spec.ts)
+  - **Fark kaydı.** Program gün grupları, saat ve ayrılmış yer sayısı seçili merkezin atanmış seanslarından gelir. Ajanda hedef görünüm olarak açılır. Hafta görünümü aynı yetkili seansları gösterir. Seçilen hafta URL’de tutulur. Programdan açılan seansın geri eylemi aynı haftaya döner. [Tarayıcı regresyonu](../e2e/auth-instructor-flows.spec.ts)
 
 - [ ] **[Seans yoklaması](../design-reference/index.html#egt-seans)** · `/instructor/sessions/$sessionId`.
   - [ ] Geri bağlantısı, seans özeti, durum rozetleri, fiilî başlangıç/gerekçe, yoklama satırları ve durumuna bağlı eylemleri karşılaştır.

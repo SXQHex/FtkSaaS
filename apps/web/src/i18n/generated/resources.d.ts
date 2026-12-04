@@ -1935,6 +1935,7 @@ export default interface Resources {
       "unreadPayments": "Güncel ödeme geçmişi okunamadı."
     },
     "instructorSchedule": {
+      "agenda": "Ajanda",
       "description": "Yalnızca sana atanmış seanslar. Program değişikliğini yönetici yapar.",
       "emptyDay": "Seans yok",
       "loading": "Atanmış program okunuyor…",
@@ -1990,7 +1991,6 @@ export default interface Resources {
       "notEnabled": "Bu bilgi mevcut planda kullanılamıyor.",
       "open": "Aç",
       "openAttendanceCount": "Bugün açık kalan yoklamalar",
-      "openSession": "{{action}} · {{time}} · {{title}}",
       "pendingHint": "Seansı aç ve işaretle",
       "privacy": "Eğitmen görünümünde üyelerin iletişim, ödeme ve paket bilgileri gösterilmez. Seans ve izinli yoklama kapsamı korunur.",
       "restricted": "Bu bilgiyi görme yetkisi yok.",
@@ -5376,6 +5376,7 @@ export default interface Resources {
       "usage": "Plan ve kullanım"
     },
     "states": {
+      "backToInstructorToday": "Bugünkü derslerime dön",
       "backToMemberClasses": "Derslere dön",
       "backToOverview": "Genel bakışa dön",
       "cancel": "Vazgeç",

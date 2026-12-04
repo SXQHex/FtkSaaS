@@ -198,6 +198,11 @@ test("Studio flow: an acknowledged closure missing from the fresh source only re
 test("Studio flow: replacement terms reset approval and unknown publication never duplicates", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    // Keep the native timestamp stable for each document when WebKit rounds repeated reads.
+    const origin = performance.timeOrigin;
+    Object.defineProperty(performance, "timeOrigin", { value: origin });
+  });
   const state = await mockStudio(page);
   state.roles[0]!.accountAccessGranted = true;
   state.agreements[0]!.valid.ends_at = "2029-12-31T00:00:00Z";
@@ -292,6 +297,7 @@ test("Studio flow: replacement terms reset approval and unknown publication neve
   }
   await openStudio(page);
   const documentTime = await page.evaluate(() => performance.timeOrigin);
+  const documentRoot = await page.locator("html").elementHandle();
   await programReview(true);
   expect(state.writes).toHaveLength(0);
   await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
@@ -331,6 +337,9 @@ test("Studio flow: replacement terms reset approval and unknown publication neve
   expect(selectedAgreements).toEqual([null, state.agreements[1]!.id]);
   expect(state.effects).toEqual(["instructor_agreement_publish_v1"]);
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentTime);
+  expect(
+    await documentRoot.evaluate((root) => root === root.ownerDocument.querySelector("html")),
+  ).toBe(true);
 });
 
 test("Studio flow: scoped setup distinguishes ready documents and missing confirmed delivery", async ({

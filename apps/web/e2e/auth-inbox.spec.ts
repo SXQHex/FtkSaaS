@@ -2,7 +2,7 @@ import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
-import { origin } from "./auth-fixture.js";
+import { openAccountFromWorkspacePicker, origin } from "./auth-fixture.js";
 import { mockOwnReservations } from "./member-reservations-fixture.js";
 import { mockOwnPrivateLessons } from "./member-private-lessons-fixture.js";
 const secondId = "019ab7b0-0000-7000-8000-000000000202";
@@ -31,12 +31,11 @@ async function fixture(
   const privateLessons = mode === "member-request" ? await mockOwnPrivateLessons(page) : undefined;
   const participant =
     mode === "participant" || mode === "member-offer"
-      ? await mockOwnReservations(
-          page,
-          mode === "participant" && options.crossCenter
-            ? { secondSessionCenter: participantCenter }
-            : {},
-        )
+      ? await mockOwnReservations(page, {
+          signIn: false,
+          secondSessionCenter:
+            mode === "participant" && options.crossCenter ? participantCenter : undefined,
+        })
       : undefined;
   const member = Boolean(participant || privateLessons);
   if (!member) await mockStudio(page);
@@ -398,6 +397,8 @@ async function fixture(
   await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
   await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  if (mode === "participant" && options.crossCenter)
+    await openAccountFromWorkspacePicker(page, I.org);
   await expect(page).toHaveURL(`${origin}/account`);
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
   if (member) {

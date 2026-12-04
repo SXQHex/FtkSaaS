@@ -127,13 +127,23 @@ test("people loading becomes the initial empty state only after the first read",
   }
   await expect(empty).toBeVisible();
   await expect(filtered).toHaveCount(0);
-  expect((await scanAccessibility(page, "people-first-empty")).violations).toEqual([]);
+  const documentScan = await scanAccessibility(page, "people-first-empty");
+  expect(documentScan.violations).toEqual([]);
+  await expect(page.getByRole("button", { name: "Üye davet et", exact: true })).toHaveCount(1);
   await activate(
     page
       .getByRole("grid", { name: "Üyeler", exact: true })
       .getByRole("button", { name: "Üye davet et" }),
   );
   await expect(page.getByRole("dialog", { name: "Üye davet et", exact: true })).toBeVisible();
+  const invite = page.getByRole("dialog", { name: "Üye davet et", exact: true });
+  const inviteScan = await scanAccessibility(page, "people-empty-invite", {
+    selector: '[data-slot="sheet"]',
+    documentScan,
+  });
+  expect(inviteScan.violations).toEqual([]);
+  await activate(invite.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(invite).toHaveCount(0);
   expect(queries).toEqual([undefined]);
   expect(studio.writes).toEqual([]);
 });

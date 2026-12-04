@@ -888,7 +888,10 @@ export async function mockSettingsCompletion(
       });
     }
   };
-  const f = await mockCompletion(page, handle, directMemberEntry);
+  const f = await mockCompletion(page, handle, {
+    sessionDestination: directMemberEntry,
+    centerPickerOrganization: options.businessDowngrade ? I.org : undefined,
+  });
   f.studio.people[0]!.display_name = "Sentetik personel";
   f.studio.people.push({ ...f.studio.people[0]!, id: I.self, display_name: "Sentetik hesap" });
   f.studio.people.push({ ...f.studio.people[0]!, id: uid(130), display_name: "Sentetik yönetici" });

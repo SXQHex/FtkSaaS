@@ -2,6 +2,7 @@ import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import {
   closeWorkspaceNavigation,
+  openAccountFromWorkspacePicker,
   openWorkspaceNavigation,
   mockNative,
   origin,
@@ -191,6 +192,7 @@ async function scopes(page: import("@playwright/test").Page) {
   await page.getByLabel("E-posta", { exact: true }).fill("scopes@example.invalid");
   await page.getByLabel("Parola", { exact: true }).fill("Synthetic123");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await openAccountFromWorkspacePicker(page);
   await expect(page).toHaveURL(`${origin}/account`);
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
   return { state, release };

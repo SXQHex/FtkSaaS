@@ -56,7 +56,7 @@ export function InstructorMissingPage() {
                   }).href
                 : "/account"
             }
-            label={assigned ? t(($) => $.instructorSession.back) : t(($) => $.states.home)}
+            label={assigned ? t(($) => $.states.backToInstructorToday) : t(($) => $.states.home)}
           />
         );
       }}

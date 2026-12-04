@@ -27,6 +27,7 @@ export function InstructorScheduleContent({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
+  const weekStart = firstWeekday(locale);
   const router = useRouter();
   const { center, identity, self } = useInstructorScope(scope);
   const personId = self?.instructor ? identity?.person_id : undefined;
@@ -37,7 +38,7 @@ export function InstructorScheduleContent({
     queryKey: ["instructor-week", timezone, locale, now, week],
     queryFn: async () => {
       const T = await getTemporal();
-      const result = await instructorPeriod(timezone!, firstWeekday(locale), now, week);
+      const result = await instructorPeriod(timezone!, weekStart, now, week);
       const start = T.PlainDate.from(result.start);
       const last = start.add({ days: 6 });
       const firstOptions: Intl.DateTimeFormatOptions = {
@@ -51,6 +52,11 @@ export function InstructorScheduleContent({
         return {
           id: date.toString(),
           label: `${date.toLocaleString(locale, { weekday: "long" })}, ${date.toLocaleString(locale, { day: "numeric", month: "short" })}`,
+          accessibleLabel: date.toLocaleString(locale, {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          }),
           today: date.toString() === result.today,
           start: date.toZonedDateTime(timezone!).epochMilliseconds,
           end: date.add({ days: 1 }).toZonedDateTime(timezone!).epochMilliseconds,
@@ -94,6 +100,11 @@ export function InstructorScheduleContent({
     const startsAt = Date.parse(session.starts_at);
     const cancelled = session.state === "cancelled";
     const closed = session.attendance_state === "closed";
+    const room = instructorRoomLabel(
+      session,
+      t(($) => $.instructorToday.roomUnread),
+      t(($) => $.instructorToday.roomUnassigned),
+    );
     const row: InstructorSessionRow = {
       id: session.id,
       title: item.title,
@@ -101,14 +112,9 @@ export function InstructorScheduleContent({
       duration: t(($) => $.instructorToday.minutes, {
         count: (Date.parse(session.ends_at) - startsAt) / 60_000,
       }),
-      context: [
-        instructorRoomLabel(
-          session,
-          t(($) => $.instructorToday.roomUnread),
-          t(($) => $.instructorToday.roomUnassigned),
-        ),
-        t(($) => $.instructorToday.members, { count: session.capacity.held }),
-      ].join(" · "),
+      context: [room, t(($) => $.instructorToday.members, { count: session.capacity.held })].join(
+        " · ",
+      ),
       state: cancelled
         ? t(($) => $.instructorToday.states.cancelled)
         : closed
@@ -117,12 +123,22 @@ export function InstructorScheduleContent({
       action: t(($) => (closed || cancelled ? $.instructorToday.view : $.instructorToday.open)),
       closed: closed || cancelled,
     };
-    return { row, startsAt };
+    return {
+      row,
+      startsAt,
+      event: {
+        id: row.id,
+        title: [row.title, room, cancelled ? row.state : ""].filter(Boolean).join(" · "),
+        start: session.starts_at,
+        end: session.ends_at,
+      },
+    };
   });
   const days: InstructorScheduleDay[] =
     period.data?.days.map((day) => ({
       id: day.id,
       label: day.label,
+      accessibleLabel: day.accessibleLabel,
       today: day.today,
       rows:
         mapped
@@ -160,6 +176,10 @@ export function InstructorScheduleContent({
   return (
     <InstructorScheduleView
       timezone={enabled ? timezone : undefined}
+      initialDate={period.data?.start}
+      weekStart={weekStart}
+      now={now}
+      events={mapped?.map(({ event }) => event) ?? []}
       range={period.data?.range}
       summary={summary}
       days={days}

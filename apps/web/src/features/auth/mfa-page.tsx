@@ -42,7 +42,7 @@ export function MfaPage() {
   }
   const form = useForm({
     defaultValues: { code: "", factorId: factors.length === 1 ? factors[0].id : "" },
-    validationLogic: revalidateLogic({ mode: "blur", modeAfterSubmission: "change" }),
+    validationLogic: revalidateLogic({ mode: "submit", modeAfterSubmission: "change" }),
     onSubmitInvalid: () => {
       requestAnimationFrame(() =>
         formElement.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),

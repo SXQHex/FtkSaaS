@@ -145,6 +145,7 @@ export function PeopleView({
   const filtersApplied = Boolean(search.trim()) || filter !== "all";
   const listState =
     state === "ready" ? (filtersApplied || hasPrevious ? "noResults" : "empty") : state;
+  const inviteInEmptyState = listState === "empty" && rows.length === 0 && !!onInvite;
   const unknown = t(($) => $.people.unknown);
   const status = (row: PeopleRow) => t(($) => $.people.states[row.state]);
   const initial = (row: PeopleRow) =>
@@ -243,10 +244,12 @@ export function PeopleView({
             <UploadIcon />
             {t(($) => $.people.import)}
           </Button>
-          <Button isDisabled={!onInvite} onPress={onInvite}>
-            <UserPlusIcon />
-            {t(($) => $.people.invite)}
-          </Button>
+          {!inviteInEmptyState && (
+            <Button isDisabled={!onInvite} onPress={onInvite}>
+              <UserPlusIcon />
+              {t(($) => $.people.invite)}
+            </Button>
+          )}
         </div>
       </div>
       {noticeContent}

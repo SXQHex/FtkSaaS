@@ -3351,7 +3351,6 @@
       "next": "Bu hafta başka seansın yok."
     },
     "privacy": "Eğitmen görünümünde üyelerin iletişim, ödeme ve paket bilgileri gösterilmez. Seans ve izinli yoklama kapsamı korunur.",
-    "openSession": "{{action}} · {{time}} · {{title}}",
     "attendanceHint": "Seansı açarak güncel yoklama durumunu ve izinli işlemleri incele.",
     "unknown": "Okunamadı",
     "earnings": "{{month}} hakedişim",
@@ -3399,6 +3398,7 @@
     "previous": "Önceki hafta",
     "next": "Sonraki hafta",
     "loading": "Atanmış program okunuyor…",
+    "agenda": "Ajanda",
     "emptyDay": "Seans yok",
     "today": "bugün",
     "region": "Atanmış haftalık program",
@@ -5744,6 +5744,7 @@
     "home": "Hesabıma dön",
     "backToOverview": "Genel bakışa dön",
     "backToMemberClasses": "Derslere dön",
+    "backToInstructorToday": "Bugünkü derslerime dön",
     "missingPageHint": "Bağlantı eski ya da yanlış olabilir.",
     "help": "Yardım",
     "clear": "Filtreleri temizle",

@@ -83,10 +83,19 @@ test("instructor today and weekly navigation retain center scope and open only t
   await expect(page).toHaveTitle("Programım · Fethiye Tango");
   await expectSamePanel();
   const slot = page
+    .getByRole("listitem", { name: "18 Kasım 2026", exact: true })
     .getByRole("listitem")
     .filter({ has: page.getByText("Sentetik seans", { exact: true }) });
   await expect(slot).toBeVisible();
   await expect(slot).toContainText("Atanmış salon · 1 ayrılmış yer");
+  await activate(page.getByRole("radio", { name: "Hafta", exact: true }));
+  await expect(
+    page
+      .getByRole("region", { name: "Hafta", exact: true })
+      .getByText("Sentetik seans · Atanmış salon", { exact: true }),
+  ).toBeVisible();
+  await activate(page.getByRole("radio", { name: "Ajanda", exact: true }));
+  await expect(slot).toBeVisible();
   expect(state.calendarReads.length - beforeWeekReads).toBe(1);
   await activate(page.getByRole("button", { name: "Sonraki hafta", exact: true }));
   await expect.poll(() => state.calendarReads.length).toBe(beforeWeekReads + 2);
@@ -96,7 +105,7 @@ test("instructor today and weekly navigation retain center scope and open only t
   await expect(slot).toBeVisible();
   await expect(slot).toContainText("Atanmış salon · 1 ayrılmış yer");
   expect(state.calendarReads.length).toBe(beforeWeekReads + 2);
-  await activate(slot.getByRole("button", { name: /Aç · .* · Sentetik seans/ }));
+  await activate(slot.getByRole("button", { name: /Sentetik seans · .* Aç$/ }));
   await expect(page).toHaveURL(
     `${origin}/instructor/sessions/${S.session}?org=${I.org}&center=${I.center}`,
   );
@@ -667,6 +676,7 @@ test("weekly instructor read denial stays unknown and recovers on explicit retry
   denied = false;
   await activate(page.getByRole("button", { name: "Yeniden oku", exact: true }));
   const slot = page
+    .getByRole("listitem", { name: "18 Kasım 2026", exact: true })
     .getByRole("listitem")
     .filter({ has: page.getByText("Sentetik seans", { exact: true }) });
   await expect(slot).toBeVisible();
