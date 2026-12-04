@@ -189,7 +189,7 @@ export function EventsView({
             ))}
           </ToggleGroup>
         </CardContent>
-        <CardContent className="min-w-0 pb-1 max-[900px]:pe-0">
+        <CardContent className="min-w-0 pb-1 has-[>[data-slot=table-container]]:px-0 [&>[data-slot=table-container]]:px-(--card-spacing)">
           {rows === null ? (
             <p role="status" className="py-8 text-sm text-muted-foreground">
               {t(($) => $.events.unread)}

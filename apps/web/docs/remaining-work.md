@@ -70,10 +70,12 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
 <a id="etkinlikler-cizim-uyumu"></a>
 
 - [ ] **Etkinlikler listesi.** [Hedef HTML](../design-reference/index.html#etkinlikler) ile dört özet kartını, aramayı, beş durum seçeneğini, altı sütunu, satır ve alt bilgi içeriğini açık ve koyu temada masaüstü ve mobilde karşılaştır. Arama, durum, cursor ve yönetici özeti `event_list_v1` üzerinden okunur. Varsayılan liste tek aya sınırlandırılmaz. Arama sayaçtaki sonuç sayısını değiştirir, merkez özetini korur. Sayfalama yalnız gezilebilen yönde, yeniden okuma yalnız kaynak hatasında görünür. [WF15](../../../docs/workflows.md#wf15) · [Tarayıcı regresyonu](../e2e/auth-events.spec.ts)
+  - Mobil tabloda her iki yatay kaydırma ucundaki 20 CSS piksel kart boşluğu ve klavye erişimi doğrulanır. [Tablo yerleşimi regresyonu](../e2e/auth-event-table-layout.spec.ts)
 
 <a id="etkinlik-detayi-cizim-uyumu"></a>
 
 - [ ] **Etkinlik Detayı.** [Hedef HTML](../design-reference/index.html#etkinlik) ile başlık ve duruma bağlı eylemler, dört bilgi alanı, Katılımcılar ve Yoklama sekmeleri, Kontenjan, Görevliler ve Koşullar kartları aynı veriyle dört görünümde karşılaştırılır. Katılımcı tablosunun her satır yüksekliği ve başlangıç konumu ayrı ölçülür. Tahsilat ve kayıt iptali aynı satırda sunulduğunda aralarında en az 24 CSS pikseli boşluk kalır. [WF15](../../../docs/workflows.md#wf15) kapsamındaki kayıt, tahsilat, iptal, yoklama ve görev kararları yetkili sonuçtan yeniden okunur. Etkinlik tamamlandığında açık yoklama işaretlenebilir. Kapanıştan sonra tamamlanan kayıtlar ve toplamlar görünür, değişiklikler yoklama düzeltme akışından yapılır. Hak sütunu yetkili ayrıntı okumasının döndürdüğü kayıt paket adını gösterir. Paket bağı bulunmayan eski kayıtta mevcut uygunluk bilgisi korunur. Ödeme yöntemi, belge adı ve etkinlik iptal gerekçesi ayrıntı okumasında yayımlanmadığında çizimdeki örnek metinlerle doldurulmaz. [Detay regresyonu](../e2e/auth-event-detail.spec.ts) · [Tahsilat regresyonu](../e2e/auth-existing-event-payments.spec.ts)
+  - Katılımcılar tablosunda aynı kart boşluğu korunur. Mobilde sağa kaydırıldığında kayıt eylemlerine erişilir. [Tablo yerleşimi regresyonu](../e2e/auth-event-table-layout.spec.ts)
 
 <a id="uyeler-cizim-uyumu"></a>
 
