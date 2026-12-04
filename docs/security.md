@@ -1,6 +1,6 @@
 # Güvenlik kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `f9c1ccbd4bc8fa78e9fb0b42c823e10415648a6654d024b72a39e770e52acf19`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `ed9d077f7c827d1a3b26fd1212c45999f5afb0292dd54fe5fe27484402a24c9a`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 İnsan istemci native Auth ile JWT doğrulanan Edge yolunu, düz merkez listesi ise [istemci protokolündeki](client-integration.md) Data API yolunu kullanır. Canlı oturum/MFA/tenant/rol/plan denetlenir. İstemci erişimi core/private ve service-only RPC dışında kalır. Worker ve public credential transport ayrı yetki yollarıdır. [Teknik sözleşme](contracts/02-FtkSaaS-teknik-sozlesme.md) ve [iş akışları](workflows.md#wf00) normatif ayrıntıyı taşır.
 
@@ -553,6 +553,8 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [20261203130945_member_profile_display.sql](../apps/backend/supabase/migrations/20261203130945_member_profile_display.sql) | `235f2281584abaf8e5c2038b7cb26f3b14c1700523d86bd9f5e9e6f0d8912edd` |
 | [20261203225502_centers_read_scope_initplan.sql](../apps/backend/supabase/migrations/20261203225502_centers_read_scope_initplan.sql) | `a25c81f8905939449fe45a0f2e15627bede5a83f3f9c041202c9c7ad4cbec658` |
 | [20261204140118_ops_cron_transaction_phases.sql](../apps/backend/supabase/migrations/20261204140118_ops_cron_transaction_phases.sql) | `f0518e517e95b1ae20cd67146f12cb975defa569d5c32d34dbe23ee8fb4e8ada` |
+| [20261204223803_pending_invitation_role_reads.sql](../apps/backend/supabase/migrations/20261204223803_pending_invitation_role_reads.sql) | `41d34f6a17b81d4065633f2aacd56c0a7db48d50315b7f363ef93ed0b9b269e3` |
+| [20261204223804_center_manager_role_revocation.sql](../apps/backend/supabase/migrations/20261204223804_center_manager_role_revocation.sql) | `008070bd3a08e708f098d2749c47429b683e264971abd2a02b7e565ddfc428df` |
 | [member-profile-lifecycle.sql](../apps/backend/tests/fixtures/member-profile-lifecycle.sql) | `1cac25c1610482b03cb7e594e4c28a61903bd047ae86ff724623c600dbf858d0` |
 | [product-class-management-acceptance.sql](../apps/backend/tests/fixtures/product-class-management-acceptance.sql) | `52141944d8ff08008a71d20be6b69d79e55480fad3e387f4ad377ace15a274d1` |
 | [sale-discount-acceptance.sql](../apps/backend/tests/fixtures/sale-discount-acceptance.sql) | `aa10a2d25d56b1f6dd2d0540f0b4ca93746932b5bed1a14294280190bf0d0d8c` |
