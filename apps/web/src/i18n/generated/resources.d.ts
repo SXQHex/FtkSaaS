@@ -258,6 +258,7 @@ export default interface Resources {
         "operation": "İşlem",
         "preview": "Önizleme"
       },
+      "loading": "Denetim bilgileri yükleniyor.",
       "metricHints": {
         "attention": "Geçerli önizlemeler",
         "completed": "Yetkili liste kapsamı",
@@ -289,7 +290,7 @@ export default interface Resources {
         "M17": "Otomasyon",
         "X": "Ortak işlemler"
       },
-      "nativeRecords": "Bu liste kesinleşmiş merkez kayıtlarını gösterir. Ret kayıtları ve denetim dışa aktarımı sunulmaz.",
+      "nativeRecords": "Liste yalnız kesinleşmiş merkez kayıtlarını kapsar.",
       "nativeTracking": "Yalnız kendi hesabının bu merkezde yetkili olduğu işlem, önizleme ve rapor/import işleri gösterilir. Güncelleme yalnız durumu yeniden okur.",
       "nextAttempt": "Sonraki deneme: {{time}}",
       "noDetails": "Ek ayrıntı yok.",
@@ -297,6 +298,7 @@ export default interface Resources {
       "operations": "İşlemler",
       "operationsDescription": "Önizlemeler, kaydedilen işlemler ve arka planda yürütülen işler.",
       "pageCount": "Bu sayfada {{count}} kayıt" | "Bu sayfada {{count}} kayıt",
+      "pagination": "Denetim sayfaları",
       "period": "Dönem",
       "periods": {
         "1": "Bugün",
@@ -777,6 +779,7 @@ export default interface Resources {
       "blocked": "Yayın önizlemesinde engel var. Güncel bilgileri yeniden oku.",
       "cancel": "Vazgeç",
       "centerScope": "Merkez belgeleri",
+      "chooseCatalogDocument": "İçerik kataloğunu görmek için bir belge seç.",
       "chooseDocument": "Kabul durumunu görmek için bir belge seç.",
       "chooseRenewal": "Yeni sürüm için kabul politikasını açıkça seç.",
       "close": "Kapat",
@@ -801,6 +804,7 @@ export default interface Resources {
         "channel": "Kanal",
         "channelDocument": "Belge",
         "code": "Kod",
+        "content": "İçerik",
         "draft": "Taslak",
         "edit": "Taslağı düzenle",
         "effect": {

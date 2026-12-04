@@ -1,5 +1,6 @@
 import { useEffect, useRef, useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { XIcon } from "lucide-react";
 import type { DocumentGate } from "@ftksaas/api-contracts";
 import {
   Sheet,
@@ -23,6 +24,7 @@ import { Input } from "@ftksaas/ui/components/input";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
 import { Button } from "@ftksaas/ui/components/button";
+import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import {
   ItemGroup,
@@ -40,6 +42,9 @@ export interface DocumentDraft {
   gates: DocumentGate[];
   renewedAcceptance: boolean | undefined;
 }
+export type DocumentDraftErrors = Partial<
+  Record<"name" | "versionLabel" | "file" | "digitalText" | "gates" | "renewedAcceptance", string>
+>;
 export interface DocumentHistoryRow {
   id: string;
   version: string;
@@ -55,6 +60,7 @@ export function DocumentSheet({
   history,
   preview,
   reviewed,
+  canPublish,
   onReviewed,
   onPreview,
   onPublish,
@@ -73,6 +79,7 @@ export function DocumentSheet({
   history: DocumentHistoryRow[] | null;
   preview?: ReactNode;
   reviewed: boolean;
+  canPublish: boolean;
   onReviewed: (value: boolean) => void;
   onPreview: () => void;
   onPublish: () => void;
@@ -80,7 +87,7 @@ export function DocumentSheet({
   locked?: boolean;
   readOnly?: boolean;
   fixedName?: boolean;
-  errors?: Partial<Record<"name" | "versionLabel" | "file" | "digitalText" | "gates", string>>;
+  errors?: DocumentDraftErrors;
   notice?: ReactNode;
 }) {
   const { t } = useTranslation(),
@@ -89,7 +96,11 @@ export function DocumentSheet({
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (errors && Object.keys(errors).length)
-      form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      form.current
+        ?.querySelector<HTMLElement>(
+          'input[aria-invalid="true"], textarea[aria-invalid="true"], [aria-invalid="true"] input',
+        )
+        ?.focus();
   }, [errors]);
   const set = <K extends keyof DocumentDraft>(key: K, value: DocumentDraft[K]) =>
     onDraft({ ...draft, [key]: value });
@@ -103,9 +114,20 @@ export function DocumentSheet({
       isKeyboardDismissDisabled={locked}
       showCloseButton={false}
     >
-      <SheetHeader>
-        <SheetTitle>{mode === "new" ? t(($) => $.documents.add) : draft.name}</SheetTitle>
-        <SheetDescription>{t(($) => $.documents.editorDescriptions[mode])}</SheetDescription>
+      <SheetHeader className="flex-row items-start justify-between gap-3">
+        <div className="min-w-0">
+          <SheetTitle>{mode === "new" ? t(($) => $.documents.add) : draft.name}</SheetTitle>
+          <SheetDescription>{t(($) => $.documents.editorDescriptions[mode])}</SheetDescription>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          isDisabled={locked}
+          aria-label={t(($) => $.audit.close)}
+          onPress={onClose}
+        >
+          <XIcon />
+        </Button>
       </SheetHeader>
       <form
         ref={form}
@@ -146,7 +168,7 @@ export function DocumentSheet({
             )}
           </FieldSet>
         )}
-        <FieldGroup>
+        <FieldGroup className="gap-4">
           <Field data-invalid={Boolean(errors?.name)}>
             <FieldLabel htmlFor={`${id}-name`}>{t(($) => $.documents.name)}</FieldLabel>
             <Input
@@ -180,24 +202,29 @@ export function DocumentSheet({
             )}
           </Field>
           {mode !== "draft" && (
-            <Field>
-              <FieldLabel htmlFor={`${id}-format`}>{t(($) => $.documents.format)}</FieldLabel>
-              <NativeSelect
-                id={`${id}-format`}
-                disabled={disabled}
-                value={draft.format}
-                onChange={(event) =>
-                  set("format", event.target.value === "digital" ? "digital" : "file")
-                }
+            <FieldSet className="gap-0">
+              <FieldLegend variant="label" className="mb-1">
+                {t(($) => $.documents.format)}
+              </FieldLegend>
+              <ToggleGroup
+                aria-label={t(($) => $.documents.format)}
+                variant="segmented"
+                spacing={0.5}
+                selectionMode="single"
+                disallowEmptySelection
+                isDisabled={disabled}
+                selectedKeys={[draft.format]}
+                onSelectionChange={(keys) => {
+                  const value = [...keys][0];
+                  if (value === "file" || value === "digital") set("format", value);
+                }}
               >
-                <NativeSelectOption value="file">
-                  {t(($) => $.documents.formatFile)}
-                </NativeSelectOption>
-                <NativeSelectOption value="digital">
+                <ToggleGroupItem id="file">{t(($) => $.documents.formatFile)}</ToggleGroupItem>
+                <ToggleGroupItem id="digital">
                   {t(($) => $.documents.formatDigital)}
-                </NativeSelectOption>
-              </NativeSelect>
-            </Field>
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </FieldSet>
           )}
           {draft.format === "digital" ? (
             <>
@@ -254,14 +281,21 @@ export function DocumentSheet({
               {errors?.file && <FieldError id={`${id}-file-error`}>{errors.file}</FieldError>}
             </Field>
           )}
-          <FieldSet>
+          <FieldSet className="gap-2">
             <FieldLegend>{t(($) => $.documents.needTitle)}</FieldLegend>
             {(["sale", "reservation", "attendance", "event_registration"] as const).map((gate) => (
-              <Field key={gate} orientation="horizontal" data-invalid={Boolean(errors?.gates)}>
+              <Field
+                key={gate}
+                orientation="horizontal"
+                data-invalid={Boolean(errors?.gates)}
+                className="items-start gap-2.5 rounded-lg border border-border px-3 py-2.5 has-[[data-selected]]:border-foreground"
+              >
                 <Checkbox
                   id={`${id}-${gate}`}
+                  className="mt-0.5"
+                  aria-label={t(($) => $.documents.gates[gate])}
                   aria-invalid={Boolean(errors?.gates)}
-                  aria-describedby={errors?.gates ? `${id}-gates-error` : undefined}
+                  aria-describedby={`${id}-${gate}-hint${errors?.gates ? ` ${id}-gates-error` : ""}`}
                   isSelected={draft.gates.includes(gate)}
                   isDisabled={disabled}
                   onChange={(selected) =>
@@ -273,21 +307,25 @@ export function DocumentSheet({
                     )
                   }
                 />
-                <div className="flex flex-col gap-1">
-                  <FieldLabel htmlFor={`${id}-${gate}`}>
+                <div className="min-w-0 flex-1">
+                  <FieldLabel className="cursor-pointer" htmlFor={`${id}-${gate}`}>
                     {t(($) => $.documents.gates[gate])}
                   </FieldLabel>
-                  <FieldDescription>{t(($) => $.documents.gateHints[gate])}</FieldDescription>
+                  <FieldDescription id={`${id}-${gate}-hint`}>
+                    {t(($) => $.documents.gateHints[gate])}
+                  </FieldDescription>
                 </div>
               </Field>
             ))}
             {errors?.gates && <FieldError id={`${id}-gates-error`}>{errors.gates}</FieldError>}
           </FieldSet>
           {mode === "version" && (
-            <FieldSet>
+            <FieldSet className="gap-2">
               <FieldLegend>{t(($) => $.documents.renewal)}</FieldLegend>
               <RadioGroup
                 aria-label={t(($) => $.documents.renewal)}
+                isInvalid={Boolean(errors?.renewedAcceptance)}
+                aria-describedby={errors?.renewedAcceptance ? `${id}-renewal-error` : undefined}
                 value={
                   draft.renewedAcceptance === undefined
                     ? ""
@@ -315,6 +353,9 @@ export function DocumentSheet({
                   </span>
                 </RadioGroupItem>
               </RadioGroup>
+              {errors?.renewedAcceptance && (
+                <FieldError id={`${id}-renewal-error`}>{errors.renewedAcceptance}</FieldError>
+              )}
             </FieldSet>
           )}
         </FieldGroup>
@@ -342,13 +383,17 @@ export function DocumentSheet({
         <Button variant="outline" isDisabled={locked} onPress={onClose}>
           {t(($) => $.documents.cancel)}
         </Button>
-        {preview ? (
-          <Button isDisabled={disabled || !reviewed} onPress={onPublish}>
+        <Button
+          form={id}
+          type="submit"
+          variant="outline"
+          isDisabled={disabled || (!!preview && canPublish)}
+        >
+          {t(($) => $.documents.preview)}
+        </Button>
+        {preview && (
+          <Button isDisabled={disabled || !canPublish || !reviewed} onPress={onPublish}>
             {t(($) => $.documents.publish)}
-          </Button>
-        ) : (
-          <Button form={id} type="submit" variant="outline" isDisabled={disabled}>
-            {t(($) => $.documents.preview)}
           </Button>
         )}
       </SheetFooter>

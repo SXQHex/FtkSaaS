@@ -16,6 +16,7 @@ async function setup(
     | "unread"
     | "prepare-unknown"
     | "transfer-unknown"
+    | "blocked"
     | "digital"
     | "catalog" = "normal",
 ) {
@@ -63,7 +64,10 @@ async function setup(
     scope_hash: "synthetic-scope",
     expires_at: "2099-01-01T00:00:00Z",
     dependencies: { versions: [] },
-    blockers: [],
+    blockers:
+      mode === "blocked"
+        ? [{ code: "RESOURCE_CONFLICT", retryable: false, trace_id: previewId }]
+        : [],
     effects: [],
   };
   await page.route("**/storage/v1/object/upload/sign/**", async (route) => {
@@ -359,6 +363,20 @@ test("M02 refreshes the directory after verified upload completion", async ({ pa
   await expect(page.getByRole("row").filter({ hasText: "Sentetik belge" })).toBeVisible();
 });
 
+test("document publication preserves a blocked preview and prevents publishing", async ({
+  page,
+}) => {
+  const state = await setup(page, "blocked");
+  const dialog = await fill(page);
+  await expect(
+    dialog.getByText("Yayın önizlemesinde engel var. Güncel bilgileri yeniden oku."),
+  ).toBeVisible();
+  await activate(dialog.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
+  await expect(dialog.getByRole("button", { name: "Yayınla", exact: true })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Etkiyi göster", exact: true })).toBeEnabled();
+  expect(state.writes.filter(({ op }) => op === "document_version_publish_v1")).toEqual([]);
+});
+
 for (const mode of ["normal", "unknown", "unread"] as const)
   test(`document publication ${mode} preserves reviewed scope and never repeats an acknowledged writer`, async ({
     page,
@@ -428,7 +446,7 @@ test("digital publication confirms exact server content without any Storage uplo
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Belge adı", { exact: true }).fill("Sentetik belge");
   await dialog.getByLabel("Sürüm etiketi", { exact: true }).fill("v1");
-  await dialog.getByLabel("Belge biçimi", { exact: true }).selectOption("digital");
+  await activate(dialog.getByRole("radio", { name: "Dijital metin", exact: true }));
   await expect(dialog.locator('input[type="file"]')).toHaveCount(0);
   await activate(dialog.getByRole("checkbox", { name: "Satış", exact: true }), "Space");
   const field = dialog.getByLabel("Dijital metin", { exact: true });
@@ -464,6 +482,7 @@ test("content catalogue manages an exact source translation and acknowledges inv
   await expect(grid.getByRole("rowheader").last()).toHaveText(`document.${documentId}`);
   await activate(page.getByRole("button", { name: "Çeviri ekle" }));
   const form = page.getByRole("form", { name: "Belge çevirisi" });
+  await expect(form.getByLabel("Çeviri adı", { exact: true })).toHaveValue("Sentetik belge");
   const field = form.getByLabel("Dijital metin");
   await activate(form.getByRole("button", { name: "Taslağı kaydet" }));
   await expect(field).toBeFocused();
