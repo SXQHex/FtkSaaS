@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { ClientScope, AccountReadContext } from "../../lib/scoped-backend";
 import { scopedBackend } from "../../lib/scoped-backend";
 import { queryBackendRead, type WithoutRequestId } from "../../lib/backend";
+import { invitationDirectoryRows, readInvitationDirectory } from "../access/access-directory";
 import type {
   InstructorRevocationPreview,
   ManagementSelectorPermissionSetV1,
@@ -19,6 +20,7 @@ import type {
 export const teamRoles = ["staff", "instructor", "assistant"] as const;
 export type TeamRole = (typeof teamRoles)[number];
 export type ManagerRole = "org_manager" | "center_manager";
+export type TeamRemovalRole = "center_manager" | "staff";
 export type TeamDirectoryRole = TeamRole | ManagerRole;
 export const directoryRoles = [...teamRoles, "center_manager", "org_manager"] as const;
 export const teamPermissions = [
@@ -169,9 +171,10 @@ export async function readTeamPerson(
   id: string,
   manager?: ManagerRole,
   signal?: AbortSignal,
+  context?: AccountReadContext,
 ) {
   return queryBackendRead(
-    await scopedBackend(scope, signal),
+    await scopedBackend(scope, signal, context),
     "person_get_v1",
     {
       ...(manager ? organizationCommon(scope) : common(scope)),
@@ -181,6 +184,42 @@ export async function readTeamPerson(
     signal,
   );
 }
+const pendingTeamRoles = z.array(
+  z.object({
+    assignment_id: z.uuid(),
+    role: z.enum(["center_manager", "staff", "instructor"]),
+    state: z.literal("pending"),
+  }),
+);
+
+export async function readPendingTeamInvitations(scope: ClientScope, context: AccountReadContext) {
+  const records = [];
+  const cursors = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const page = await readInvitationDirectory(scope, "pending", cursor, context, {
+      includePendingTeamRoles: true,
+    });
+    const invitations = invitationDirectoryRows(page, scope.centerId);
+    for (const [index, invitation] of invitations.entries()) {
+      const assignments = pendingTeamRoles.parse(page.items[index]?.pending_team_roles);
+      if (
+        invitation.state !== "pending" ||
+        new Set(assignments.map(({ role }) => role)).size !== assignments.length
+      )
+        throw Error("TEAM_SOURCE_INVALID");
+      const roles = assignments.flatMap(({ role }) => (role === "instructor" ? [] : [role]));
+      if (roles.length) records.push({ ...invitation, roles });
+    }
+    cursor = page.next_cursor ?? undefined;
+    if (cursor) {
+      if (cursors.has(cursor)) throw Error("TEAM_SOURCE_INVALID");
+      cursors.add(cursor);
+    }
+  } while (cursor);
+  return records;
+}
+
 export async function readTeamPersonRoles(
   scope: ClientScope,
   personId: string,
@@ -598,39 +637,42 @@ export async function prepareTeamRole(
   };
 }
 
-export async function readStaffRemovalPreview(
+export async function readTeamRoleRemovalPreview(
   scope: ClientScope,
   personId: string,
   assignmentId: string,
+  role: TeamRemovalRole,
   context: AccountReadContext,
 ) {
   const roles = await readTeamPersonRoles(scope, personId, undefined, context);
-  const staff = roles.find(
+  const assignment = roles.find(
     (row) =>
       row.id === assignmentId &&
-      row.role === "staff" &&
+      row.role === role &&
       row.state === "active" &&
       row.scope_center_id === scope.centerId,
   );
-  if (!staff) throw Error("TEAM_ROLE_NOT_ACTIVE");
+  if (!assignment) throw Error("TEAM_ROLE_NOT_ACTIVE");
   const preview = await queryBackendRead(
     await scopedBackend(scope, undefined, context),
     "role_revoke_preview_v1",
     {
       ...common(scope),
       request_id: uuidv7(),
-      assignment_id: staff.id,
-      expected_version: staff.version,
+      assignment_id: assignment.id,
+      expected_version: assignment.version,
+      ...(role === "center_manager" ? { role } : {}),
     },
     context.signal,
   );
-  const impact = preview.staff_impact;
+  const impact = role === "center_manager" ? preview.center_manager_impact : preview.staff_impact;
   if (
-    preview.assignment_id !== staff.id ||
-    preview.assignment_version !== staff.version ||
+    preview.assignment_id !== assignment.id ||
+    preview.assignment_version !== assignment.version ||
     !z.uuid().safeParse(preview.id).success ||
     !preview.token ||
     !(Date.parse(preview.expires_at) > Date.now()) ||
+    preview.sessions.length !== 0 ||
     !impact ||
     !Array.isArray(impact.lost_permissions) ||
     !Array.isArray(impact.open_leads) ||
@@ -638,34 +680,46 @@ export async function readStaffRemovalPreview(
     impact.handover_required !== impact.open_leads.length > 0
   )
     throw Error("TEAM_REVOCATION_PREVIEW_INVALID");
-  return { ...preview, staff_impact: impact };
+  return { ...preview, impact, personId, role };
 }
 
-export function confirmedStaffRemoval(
+export function confirmedTeamRoleRemoval(
   scope: ClientScope,
-  preview: Awaited<ReturnType<typeof readStaffRemovalPreview>>,
+  preview: Awaited<ReturnType<typeof readTeamRoleRemovalPreview>>,
   recipientId?: string,
-) {
-  const handover = preview.staff_impact.handover_required;
-  if (
-    handover &&
-    !preview.staff_impact.recipients.some((person) => person.person_id === recipientId)
-  )
+): TeamIntent {
+  const handover = preview.impact.handover_required;
+  if (handover && !preview.impact.recipients.some((person) => person.person_id === recipientId))
     throw Error("TEAM_REVOCATION_RECIPIENT_INVALID");
-  return {
-    scope: { ...scope },
-    operation: "role_revoke_v1" as const,
-    request: {
-      ...common(scope),
-      operation_key: uuidv7(),
-      assignment_id: preview.assignment_id,
-      expected_version: preview.assignment_version,
-      reason: "Ekip önizlemesinde onaylanan Personel rolü kaldırma işlemi.",
-      impact_approval: { id: preview.id, token: preview.token },
-      ...(handover ? { handover_person_id: recipientId } : {}),
-    },
-  } satisfies TeamIntent;
+  const request = {
+    ...common(scope),
+    operation_key: uuidv7(),
+    expected_version: preview.assignment_version,
+    impact_approval: { id: preview.id, token: preview.token },
+    ...(handover ? { handover_person_id: recipientId } : {}),
+  };
+  return preview.role === "center_manager"
+    ? {
+        scope: { ...scope },
+        operation: "center_manager_revoke_v1",
+        assignmentId: preview.assignment_id,
+        request: {
+          ...request,
+          person_id: preview.personId,
+          reason: "Ekip önizlemesinde onaylanan Merkez yöneticisi rolü kaldırma işlemi.",
+        },
+      }
+    : {
+        scope: { ...scope },
+        operation: "role_revoke_v1",
+        request: {
+          ...request,
+          assignment_id: preview.assignment_id,
+          reason: "Ekip önizlemesinde onaylanan Personel rolü kaldırma işlemi.",
+        },
+      };
 }
+
 export async function prepareTeamPermission(
   scope: ClientScope,
   personId: string,
@@ -765,7 +819,9 @@ export async function teamResult(intent: TeamIntent, id?: string) {
           row.id === id &&
           row.role === role &&
           row.scope_center_id === (role === "org_manager" ? null : intent.scope.centerId) &&
-          row.state === (revoke ? "inactive" : "active"),
+          row.state === (revoke ? "inactive" : "active") &&
+          (!("expected_version" in intent.request) ||
+            row.version > intent.request.expected_version),
       )
     )
       throw Error("TEAM_RESULT_UNAVAILABLE");

@@ -8,13 +8,19 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 import type { Permission, PersonView } from "@ftksaas/api-contracts";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { useMemberCommand } from "../member-profile/use-member-command";
-import { confirmedStaffRemoval, readStaffRemovalPreview, type TeamIntent } from "./settings-team";
+import {
+  confirmedTeamRoleRemoval,
+  readTeamRoleRemovalPreview,
+  type TeamIntent,
+  type TeamRemovalRole,
+} from "./settings-team";
 import { useTeamPermissionLabels } from "./team-permission-labels";
 
-export function SettingsStaffRoleRemoval({
+export function SettingsTeamRoleRemoval({
   scope,
   person,
   assignmentId,
+  role,
   canWrite,
   command,
   onClose,
@@ -23,21 +29,25 @@ export function SettingsStaffRoleRemoval({
   scope: ClientScope;
   person: PersonView;
   assignmentId: string;
+  role: TeamRemovalRole;
   canWrite: boolean;
   command: ReturnType<typeof useMemberCommand<TeamIntent, unknown>>;
   onClose: () => void;
   onAccessLost: (error: unknown) => boolean;
 }) {
   const { t } = useTranslation();
-  const labels: Partial<Record<Permission, string>> = useTeamPermissionLabels();
+  const labels: Partial<Record<Permission, string>> = {
+    ...useTeamPermissionLabels(),
+    ...t(($) => $.settings.teamEditor.managerPermissions, { returnObjects: true }),
+  };
   const selectId = useId();
   const [selection, setSelection] = useState<{ previewId: string; recipientId: string }>();
   const [submittedPreview, setSubmittedPreview] =
-    useState<Awaited<ReturnType<typeof readStaffRemovalPreview>>>();
+    useState<Awaited<ReturnType<typeof readTeamRoleRemovalPreview>>>();
   const readingPreview = !submittedPreview && command.state === "ready";
   const preview = useQuery({
-    queryKey: ["settings-staff-role-removal", scope, person.id, assignmentId],
-    queryFn: (context) => readStaffRemovalPreview(scope, person.id, assignmentId, context),
+    queryKey: ["settings-team-role-removal", scope, person.id, assignmentId, role],
+    queryFn: (context) => readTeamRoleRemovalPreview(scope, person.id, assignmentId, role, context),
     enabled: canWrite && readingPreview,
     gcTime: 0,
     staleTime: 0,
@@ -51,11 +61,13 @@ export function SettingsStaffRoleRemoval({
     if (previewError) onAccessLost(previewError);
   }, [onAccessLost, previewError]);
   const current = submittedPreview ?? (readingPreview && !previewError ? preview.data : undefined);
-  const impact = current?.staff_impact;
+  const impact = current?.impact;
   const recipientId =
     selection?.previewId === current?.id
       ? selection?.recipientId
-      : impact?.recipients[0]?.person_id;
+      : role === "staff"
+        ? impact?.recipients[0]?.person_id
+        : undefined;
   const followups =
     impact?.open_leads.reduce((total, lead) => total + lead.followups.length, 0) ?? 0;
 
@@ -78,7 +90,7 @@ export function SettingsStaffRoleRemoval({
       if (submittedPreview) setSubmittedPreview(undefined);
       else void preview.refetch();
     } else if (current) {
-      const intent = confirmedStaffRemoval(scope, current, recipientId);
+      const intent = confirmedTeamRoleRemoval(scope, current, recipientId);
       // The preview is valid for an active assignment. Once submitted, follow the write.
       setSubmittedPreview(current);
       void command.start(intent);
@@ -94,16 +106,19 @@ export function SettingsStaffRoleRemoval({
         if (!open && !command.locked) onClose();
       }}
       showCloseButton={false}
+      overlayClassName="bg-black/45 supports-backdrop-filter:backdrop-blur-none"
       className="team-removal-dialog"
     >
       <div className="team-card-header">
-        <DialogTitle>{t(($) => $.settings.teamEditor.removalTitle)}</DialogTitle>
+        <DialogTitle className="leading-normal">
+          {t(($) => $.settings.teamEditor.removalTitle)}
+        </DialogTitle>
       </div>
       <div className="team-card-content grid gap-3">
         <p className="text-muted-foreground">
           {t(($) => $.settings.teamEditor.removalDescription, {
             person: person.display_name,
-            role: t(($) => $.settings.teamNative.roles.staff),
+            role: t(($) => $.settings.teamNative.roles[role]),
           })}
         </p>
         {previewReading ? (
@@ -148,7 +163,7 @@ export function SettingsStaffRoleRemoval({
             </div>
             {impact.handover_required && (
               <Field>
-                <FieldLabel htmlFor={selectId}>
+                <FieldLabel className="justify-between" htmlFor={selectId}>
                   {t(($) => $.settings.teamEditor.handover)}
                   <span aria-hidden="true" className="text-xs text-muted-foreground">
                     {t(($) => $.settings.teamEditor.handoverRequired)}
@@ -166,6 +181,11 @@ export function SettingsStaffRoleRemoval({
                     })
                   }
                 >
+                  {role === "center_manager" && (
+                    <NativeSelectOption value="">
+                      {t(($) => $.settings.teamEditor.chooseHandoverRecipient)}
+                    </NativeSelectOption>
+                  )}
                   {impact.recipients.map((recipient) => (
                     <NativeSelectOption key={recipient.person_id} value={recipient.person_id}>
                       {recipient.display_name}
@@ -183,7 +203,9 @@ export function SettingsStaffRoleRemoval({
           <p role="status" className="text-muted-foreground">
             {t(($) =>
               previewError
-                ? $.settings.teamEditor.staffPreviewError
+                ? role === "staff"
+                  ? $.settings.teamEditor.staffPreviewError
+                  : $.settings.teamEditor.managerPreviewError
                 : $.events.commandStates[command.busy ? "writing" : command.state],
             )}
           </p>

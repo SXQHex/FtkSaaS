@@ -10,7 +10,7 @@ import { Button } from "@ftksaas/ui/components/button";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { SettingsTeamEditor } from "./settings-team-editor";
 import { SettingsTeamInvite } from "./settings-team-invite";
-import { readTeamPage, readTeamPerson } from "./settings-team";
+import { readPendingTeamInvitations, readTeamPage, readTeamPerson } from "./settings-team";
 import { teamPermissionsKey, useSettingsTeamPermissions } from "./use-settings-team-permissions";
 
 const directoryRoles = ["center_manager", "staff"] as const;
@@ -52,7 +52,14 @@ export function useSettingsTeam({
     return () => window.clearTimeout(timeout);
   }, [notice]);
   const directory = useQuery({
-    queryKey: ["settings-team-directory", scope, canReadCenter, ownerPersonId, canReadOrganization],
+    queryKey: [
+      "settings-team-directory",
+      scope,
+      canReadCenter,
+      ownerPersonId,
+      canReadOrganization,
+      canManageManagers,
+    ],
     enabled: visible && (canReadOrganization || canReadCenter),
     queryFn: async (context) => {
       async function readRole(role: DirectoryRole) {
@@ -73,14 +80,17 @@ export function useSettingsTeam({
       const byPerson = new Map<
         string,
         {
-          person: PersonView;
+          person: PersonView | null;
+          pending?: boolean;
           owner: boolean;
           roles: DirectoryRole[];
           active: boolean;
         }
       >();
-      if (canReadCenter) {
-        const lists = await Promise.all(directoryRoles.map(readRole));
+      const pending = canReadCenter ? await readPendingTeamInvitations(scope, context) : [];
+      if (canReadCenter || canManageManagers) {
+        const roles = canReadCenter ? directoryRoles : (["center_manager"] as const);
+        const lists = await Promise.all(roles.map(readRole));
         for (const row of lists.flat()) {
           if (!row.person || (row.role !== "center_manager" && row.role !== "staff"))
             throw Error("TEAM_SOURCE_INVALID");
@@ -100,12 +110,57 @@ export function useSettingsTeam({
         canReadOrganization &&
         ![...byPerson.values()].some(({ owner }) => owner)
       ) {
-        const person = await readTeamPerson(scope, ownerPersonId, "org_manager", context.signal);
+        const person = await readTeamPerson(
+          scope,
+          ownerPersonId,
+          "org_manager",
+          context.signal,
+          context,
+        );
         if (person.id !== ownerPersonId && !person.linked_person_ids?.includes(ownerPersonId))
           throw Error("TEAM_SOURCE_INVALID");
         byPerson.set(person.id, { person, owner: true, roles: [], active: true });
       }
-      return [...byPerson.values()].sort((a, b) => Number(b.owner) - Number(a.owner));
+      // A verified acceptance may land between the two reads. An effective role
+      // takes precedence over the earlier invitation for the same person.
+      const awaiting = pending.filter(({ personId }) => !byPerson.has(personId));
+      for (let start = 0; start < awaiting.length; start += 4) {
+        const rows = await Promise.all(
+          awaiting.slice(start, start + 4).map(async (invitation) => {
+            const person =
+              invitation.personName === null
+                ? null
+                : await readTeamPerson(
+                    scope,
+                    invitation.personId,
+                    undefined,
+                    context.signal,
+                    context,
+                  );
+            if (
+              person &&
+              person.id !== invitation.personId &&
+              !person.linked_person_ids?.includes(invitation.personId)
+            )
+              throw Error("TEAM_SOURCE_INVALID");
+            return { person, invitation };
+          }),
+        );
+        for (const { person, invitation } of rows) {
+          const id = person?.id ?? invitation.personId;
+          if (!byPerson.has(id))
+            byPerson.set(id, {
+              person,
+              owner: false,
+              roles: invitation.roles,
+              active: false,
+              pending: true,
+            });
+        }
+      }
+      return [...byPerson.entries()]
+        .map(([id, row]) => ({ id, ...row }))
+        .sort((a, b) => Number(b.owner) - Number(a.owner));
     },
     retry: false,
   });
@@ -126,7 +181,7 @@ export function useSettingsTeam({
   const permissionKey = teamPermissionsKey(scope);
   const permissions = useSettingsTeamPermissions({
     scope,
-    ownerPersonId: owner?.person.id ?? ownerPersonId,
+    ownerPersonId: owner?.id ?? ownerPersonId,
     enabled: visible && showPermissions && canReadCenter && !denied,
     locked,
     onLockChange,
@@ -135,7 +190,7 @@ export function useSettingsTeam({
   const permissionPeople: Omit<(typeof permissions.people)[number], "version">[] = [
     ...permissions.people,
   ];
-  if (owner && !permissionPeople.some((person) => person.owner))
+  if (owner?.person && !permissionPeople.some((person) => person.owner))
     permissionPeople.unshift({
       id: owner.person.id,
       name: owner.person.display_name,
@@ -149,8 +204,11 @@ export function useSettingsTeam({
     (a, b) => Number(b.owner) - Number(a.owner) || Number(b.manager) - Number(a.manager),
   );
   const canCreate = !denied && canReadCenter;
-  async function refresh() {
+  async function refresh(centerAuthorityChanged = false) {
     await invalidateCachedFamilies(queries, [["settings-team-directory", scope], permissionKey]);
+    // A self-removal publishes the new authority after the command's verified
+    // readback settles. The authority refresh can clear private Query state.
+    if (centerAuthorityChanged) return;
     await Promise.all([
       invalidateWorkspace(queries, scope.accountId, { throwOnError: true }),
       directory.refetch({ throwOnError: true }),
@@ -159,7 +217,7 @@ export function useSettingsTeam({
   const emails =
     people?.flatMap(
       ({ person }) =>
-        person.contacts?.filter((contact) => contact.kind === "email").map(({ value }) => value) ??
+        person?.contacts?.filter((contact) => contact.kind === "email").map(({ value }) => value) ??
         [],
     ) ?? [];
   return {
@@ -174,12 +232,14 @@ export function useSettingsTeam({
       if (canCreate) setInviting(true);
     },
     notice: notice?.text,
-    table: people?.map(({ person, owner, roles, active }) => ({
-      id: person.id,
+    table: people?.map(({ id, person, owner, roles, active, pending }) => ({
+      id,
       cells: [
         <div key="person">
-          <span className="font-medium">{person.display_name}</span>
-          {person.contacts?.find(({ kind }) => kind === "email")?.value && (
+          <span className="font-medium">
+            {person?.display_name ?? t(($) => $.settings.unknown)}
+          </span>
+          {person?.contacts?.find(({ kind }) => kind === "email")?.value && (
             <span className="team-person-email">
               {person.contacts.find(({ kind }) => kind === "email")?.value}
             </span>
@@ -198,15 +258,23 @@ export function useSettingsTeam({
           variant={active ? "outline" : "secondary"}
           className={active ? "text-success" : undefined}
         >
-          {active ? t(($) => $.settings.teamNative.states.active) : t(($) => $.settings.unknown)}
+          {active
+            ? t(($) => $.settings.teamNative.states.active)
+            : pending
+              ? t(($) => $.settings.teamNative.states.pending)
+              : t(($) => $.settings.unknown)}
         </Badge>,
         <div key="edit" className="team-row-actions">
           {owner && !roles.includes("center_manager") && ownerAction}
           <Button
             size="sm"
             variant="outline"
-            isDisabled={locked || denied || (!canReadCenter && !canManageManagers)}
-            onPress={() => setEditor({ person, owner })}
+            isDisabled={
+              pending || !person || locked || denied || (!canReadCenter && !canManageManagers)
+            }
+            onPress={() => {
+              if (person && !pending) setEditor({ person, owner });
+            }}
           >
             {t(($) => $.settings.teamNative.edit)}
           </Button>
@@ -224,9 +292,10 @@ export function useSettingsTeam({
             canManageManagers={canManageManagers}
             canReadCenter={canReadCenter}
             onClose={() => setEditor(undefined)}
-            onCompleted={() => {
+            onCompleted={(centerAuthorityChanged) => {
               setEditor(undefined);
               setNotice({ text: t(($) => $.settings.teamEditor.rolesSaved) });
+              if (centerAuthorityChanged) void invalidateWorkspace(queries, scope.accountId);
             }}
             onSaved={refresh}
             onLockChange={onLockChange}

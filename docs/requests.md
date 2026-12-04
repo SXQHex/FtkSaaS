@@ -80,9 +80,9 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-080 | Frontend · Seans Detayı bekleme listesi | Backend | [Paket özeti ve teklif sonuç zamanı](#xreq-080) · [WF19](workflows.md#wf19) | Yetkili bekleme satırında gerçek paket adı ve kalan hak, sonuç satırında gerçek sonuç zamanı görülebilir. | Backend alanları yayımlandı · Frontend ekran kabulü tamamlandı | [Backend teslimi](https://github.com/SXQHex/FtkSaaS/pull/520) · [Frontend kabulü](../apps/web/docs/remaining-work.md#seans-detayi-cizim-uyumu) |
 | XREQ-081 | Frontend · Üye Profili | Backend | [Profil göstergeleri ve takvim bağlantısı durumu](#xreq-081) · [WF04](workflows.md#wf04) · [WF06](workflows.md#wf06) · [WF09](workflows.md#wf09) | Yetkili profil, seçili kişi ve merkez için gerçek özetleri ve gösterilebilir bağlantı durumunu okur. | Kaynakta uygulandı, tasarım kabulü açık | [Frontend kabulü](../apps/web/docs/remaining-work.md#uye-profili-cizim-uyumu) |
 | XREQ-082 | Frontend · Ders Programı | Backend | [Seans değişikliği bildirim tercihi](#xreq-082) · [WF03](workflows.md#wf03) · [WF11](workflows.md#wf11) | Tek seans ve seri değişikliği için onaylanan tercih, uygulama sonrası üye bildirimini belirler. | Backend adayı hazır · teslim doğrulaması bekleniyor | [Backend sözleşmesi](workflows.md#wf03) · [Frontend kabulü](../apps/web/docs/remaining-work.md#ders-programi-cizim-uyumu) |
-| XREQ-083 | Frontend · Ayarlar Ekip | Backend | [Bekleyen davetin rollerini yeniden okuma](#xreq-083) · [WF04](workflows.md#wf04) | Davet kabul edilmeden önce seçilen roller kişi ve merkez kapsamında yeniden okunabilir. | Açık · Backend değerlendirmesi bekleniyor | [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari) |
-| XREQ-084 | Frontend · Ayarlar Ekip | Backend | [Bu kişi olarak görüntüle](#xreq-084) · [WF02](workflows.md#wf02) | Yetkili yönetici, seçtiği Personelin o merkezde görebildiği ekranları önizleyebilir. | Açık · Backend değerlendirmesi bekleniyor | [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari) |
-| XREQ-085 | Frontend · Ayarlar Ekip | Backend | [Merkez yöneticisi rolünü kaldırma önizlemesi ve iş devri](#xreq-085) · [WF02](workflows.md#wf02) | Kaldırma öncesi yetki kaybı ve açık işler görülür. Gereken devir açık onayla uygulanır. | Açık · Backend değerlendirmesi bekleniyor | [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari) |
+| XREQ-083 | Frontend · Ayarlar Ekip | Backend | [Bekleyen davetin rollerini yeniden okuma](#xreq-083) · [WF04](workflows.md#wf04) | Davet kabul edilmeden önce seçilen roller kişi ve merkez kapsamında yeniden okunabilir. | Açık · Backend teslimi doğrulandı, frontend kabulü bekliyor | [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari) |
+| XREQ-084 | Frontend · Ayarlar Ekip | Backend | [Bu kişi olarak görüntüle](#xreq-084) | Kullanıcı, Ekip’teki Personel görünümü önizlemesini iptal etti. | İptal · Kullanıcı kararı | [Ekip kabulü](../apps/web/docs/remaining-work.md#ekip-görsel-ve-native-kabulü) |
+| XREQ-085 | Frontend · Ayarlar Ekip | Backend | [Merkez yöneticisi rolünü kaldırma önizlemesi ve iş devri](#xreq-085) · [WF02](workflows.md#wf02) | Kaldırma öncesi yetki kaybı ve açık işler görülür. Gereken devir açık onayla uygulanır. | Açık · Backend teslimi doğrulandı, frontend kabulü bekliyor | [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1191,14 +1191,16 @@ Web istemcisi komutu hazırlayıp `request_id` eklerken seçilen istek biçimini
 
 **Kabul.** Yetkili Ekip çağıranı, seçili organizasyon ve merkezdeki gerçek açık davete bağlı rol atamalarını bekleyen durumuyla okuyabilir. Görünür atamalar geçerli davetle sınırlıdır. Kabul edilen atamalar mevcut etkin rol okumasında görünür. Sonuç yalnız yönetim için gereken davet ve atama bilgilerini kapsar. [WF04](workflows.md#wf04) · [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari)
 
+**Frontend değerlendirmesi.** [#550](https://github.com/SXQHex/FtkSaaS/pull/550) main’de ve [development dağıtımı](https://github.com/SXQHex/FtkSaaS/actions/runs/47442983614) başarılı. [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari) açık.
+
 ## XREQ-084
 
-**Frontend talebi · Bu kişi olarak görüntüle.** Ayarlar → Ekip’te yetkili yönetici, seçtiği Personel’in görebildiği ekranları aynı merkezde önizleyebilmeli. Yayımlanan izin matrisi, kişilerin seçili merkezdeki izinlerini gösterir. Hedefte menü ve sayfa erişimi seçilen kişiye göre önizlenir. [Hedef etkileşim](../apps/web/design-reference/index.html#ayarlar) · [WF02](workflows.md#wf02)
-
-**Kabul.** Önizleme seçili kişinin güncel etkin rolünü, izinlerini, planı ve merkez kapsamını kullanır. Çağıranın ve hedef kişinin merkez kapsamı sunucuda doğrulanır. Sonuç önizleme için gereken sayfa erişimini verir. Çağıranın oturumu ve işlem yetkisi korunur. [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari)
+**Kullanıcı kararı · İptal.** Ayarlar → Ekip’teki «Bu kişi olarak görüntüle» özelliği görsel ve işlevsel kabul kapsamından çıkarıldı. [Ekip kabulü](../apps/web/docs/remaining-work.md#ekip-görsel-ve-native-kabulü)
 
 ## XREQ-085
 
 **Frontend talebi · Merkez yöneticisi rolünü kaldırma önizlemesi ve iş devri.** Ayarlar → Ekip, `center_manager_revoke_v1` öncesinde seçili atamanın kaldırılma etkisini okuyabilmeli, gereken devir için uygun alıcıları gösterebilmeli. Personel rolü için önizleme ve devir [XREQ-079](#xreq-079) kapsamındadır. [WF02](workflows.md#wf02)
 
 **Kabul.** Önizleme güncel atama ve sürümden, kişinin kalan etkin rollerini hesaba katarak kaybedilecek izinleri, etkilenen açık işleri ve gerekiyorsa yetkili devir alıcılarını döndürür. Mevcut merkez yöneticisi kaldırma kuralları korunur. Devir ve kaldırma, açık onaydan sonra aynı işlemde doğrulanır ve uygulanır. Atama, etki veya alıcı değişirse güncel önizleme ve onay alınır. [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari)
+
+**Frontend değerlendirmesi.** [#550](https://github.com/SXQHex/FtkSaaS/pull/550) main’de ve [development dağıtımı](https://github.com/SXQHex/FtkSaaS/actions/runs/47442983614) başarılı. [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari) açık.
