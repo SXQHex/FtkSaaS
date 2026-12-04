@@ -70,7 +70,7 @@ export function SettingsTeamView({
             role="region"
             aria-label={t(($) => $.settings.cards["ekip-0"].title)}
           >
-            <table className="team-table">
+            <table className="team-table team-people-table">
               <thead>
                 <tr>
                   {(["person", "roles", "state", "action"] as const).map((key) => (
@@ -143,7 +143,11 @@ export function SettingsTeamView({
                 <tr>
                   <th scope="col">{t(($) => $.settings.columns.permission)}</th>
                   {matrix.people.map(({ id, name, manager, staff, owner }) => (
-                    <th key={id} scope="col">
+                    <th
+                      key={id}
+                      scope="col"
+                      data-team-role={owner ? "owner" : manager ? "manager" : "staff"}
+                    >
                       {name?.split(" ")[0] ?? t(($) => $.settings.unknown)}
                       <span className="team-column-role">
                         {manager

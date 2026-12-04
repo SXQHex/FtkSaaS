@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BanIcon, XIcon } from "lucide-react";
 import { Text } from "react-aria-components";
@@ -33,6 +33,7 @@ export function TeamSheet({
   title,
   description,
   identity,
+  recipientPicker,
   invalidField,
   onNameChange,
   onEmailChange,
@@ -53,6 +54,7 @@ export function TeamSheet({
   title: string;
   description: string;
   identity: { name: string; email: string; description?: string };
+  recipientPicker?: ReactNode;
   invalidField?: "name" | "email";
   onNameChange?: (value: string) => void;
   onEmailChange?: (value: string) => void;
@@ -115,6 +117,7 @@ export function TeamSheet({
         }}
       >
         <FieldGroup className="gap-4">
+          {recipientPicker}
           <Field>
             <FieldLabel htmlFor={`${id}-name`}>{t(($) => $.settings.teamEditor.name)}</FieldLabel>
             <Input

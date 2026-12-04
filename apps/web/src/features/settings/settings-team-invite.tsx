@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useBlocker } from "@tanstack/react-router";
 import { useForm, useStore } from "@tanstack/react-form";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
-import type { JobRef } from "@ftksaas/api-contracts";
+import type { JobRef, PersonSummary, PersonView } from "@ftksaas/api-contracts";
+import { Button } from "@ftksaas/ui/components/button";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
 import {
@@ -17,15 +19,32 @@ import {
   type PersonCreateIntent,
 } from "../people/people";
 import { TeamSheet } from "../../components/team-sheet";
-import { teamRoleAssignment, writeTeam } from "./settings-team";
+import { TeamInvitePersonPicker } from "../../components/team-invite-person-picker";
+import { readTeamPerson, teamRoleAssignment, writeTeam, type ManagerRole } from "./settings-team";
 
 const inviteRoles = ["center_manager", "staff"] as const;
 type InviteRole = (typeof inviteRoles)[number];
-type InviteFailure = "rejected" | "inviteUnread" | "roleUnread" | "rolesRejected" | "jobUnread";
+type InviteFailure =
+  | "rejected"
+  | "alreadyLinked"
+  | "recipientChanged"
+  | "inviteUnread"
+  | "roleUnread"
+  | "rolesRejected"
+  | "jobUnread";
+type InviteTarget =
+  | { kind: "new"; create: PersonCreateIntent }
+  | { kind: "existing"; id: string; email: string; directory?: ManagerRole };
+
+function singleInvitationEmail(person: PersonView | undefined) {
+  const addresses = person?.contacts?.filter((contact) => contact.kind === "email");
+  return addresses?.length === 1 ? addresses[0]?.value : undefined;
+}
 
 export function SettingsTeamInvite({
   scope,
   existingEmails,
+  canReadOrganization,
   canManageManagers,
   onQueued,
   onClose,
@@ -34,6 +53,7 @@ export function SettingsTeamInvite({
 }: {
   scope: ClientScope;
   existingEmails: string[];
+  canReadOrganization: boolean;
   canManageManagers: boolean;
   onQueued: (state: JobRef["state"]) => void;
   onClose: () => void;
@@ -44,8 +64,23 @@ export function SettingsTeamInvite({
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<InviteFailure>();
   const [created, setCreated] = useState(false);
+  const [selected, setSelected] = useState<PersonSummary>();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const directory = canReadOrganization ? "org_manager" : undefined;
+  const details = useQuery({
+    queryKey: ["team-invite-person", scope, directory, selected?.id],
+    queryFn: selected
+      ? ({ signal }) => readTeamPerson(scope, selected.id, directory, signal)
+      : skipToken,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const selectedDetails =
+    !details.isError && details.data?.id === selected?.id ? details.data : undefined;
+  const selectedEmail = singleInvitationEmail(selectedDetails);
   const attempt = useRef<{
-    create: PersonCreateIntent;
+    scope: ClientScope;
+    target: InviteTarget;
     inviteKey: string;
     createdId?: string;
     roles: readonly InviteRole[];
@@ -84,7 +119,10 @@ export function SettingsTeamInvite({
   });
   const form = useForm({
     defaultValues: { name: "", email: "", center_manager: false, staff: false },
-    validators: { onSubmit: identitySchema },
+    validators: {
+      onSubmit: ({ value }) =>
+        selected ? undefined : identitySchema.safeParse(value).error?.issues[0]?.message,
+    },
     onSubmit: async () => {
       await send();
     },
@@ -92,13 +130,16 @@ export function SettingsTeamInvite({
   const values = useStore(form.store, (state) => state.values);
   const validation = identitySchema.safeParse(values);
   const duplicate =
+    !selected &&
     validation.success &&
     existingEmails.some((value) => value.toLowerCase() === validation.data.email.toLowerCase());
   const selectedRoles = inviteRoles.filter((role) => values[role]);
   const canSend =
-    validation.success &&
+    (selected ? Boolean(selectedEmail && !details.isFetching) : validation.success) &&
     !duplicate &&
     failure !== "rolesRejected" &&
+    failure !== "alreadyLinked" &&
+    failure !== "recipientChanged" &&
     (!values.center_manager || canManageManagers);
   const effects: string[] = [t(($) => $.settings.teamEditor.inviteEffect)];
   if (selectedRoles.length) {
@@ -111,34 +152,46 @@ export function SettingsTeamInvite({
     );
   }
   async function send() {
-    if (running.current || !validation.success || (!canSend && !uncertain)) return;
-    const current = attempt.current ?? {
-      create: personCreateIntent(scope, validation.data),
-      inviteKey: uuidv7(),
-      roles: selectedRoles,
-    };
-    attempt.current = current;
+    if (running.current || (!canSend && !uncertain)) return;
+    let current = attempt.current;
+    if (!current) {
+      let target: InviteTarget;
+      if (selected && selectedEmail) {
+        target = { kind: "existing", id: selected.id, email: selectedEmail, directory };
+      } else if (!selected && validation.success) {
+        target = { kind: "new", create: personCreateIntent(scope, validation.data) };
+      } else return;
+      current = { scope: { ...scope }, target, inviteKey: uuidv7(), roles: selectedRoles };
+      attempt.current = current;
+    }
     running.current = true;
     setBusy(true);
     let stage: "invite" | "roles" | "job" = "invite";
     try {
       if (!current.job) {
-        current.createdId ??= await createPerson(current.create);
+        const target = current.target;
+        const personId =
+          target.kind === "existing"
+            ? target.id
+            : (current.createdId ??= await createPerson(target.create));
         if (!mounted.current) return;
-        setCreated(true);
-        const person = await readPerson(current.create.scope, current.createdId);
-        const recipient = person.contacts?.filter((contact) => contact.kind === "email") ?? [];
+        if (target.kind === "new") setCreated(true);
+        const person =
+          target.kind === "existing"
+            ? await readTeamPerson(current.scope, personId, target.directory)
+            : await readPerson(current.scope, personId);
+        const expectedEmail = target.kind === "existing" ? target.email : target.create.email;
         if (
-          recipient.length !== 1 ||
-          recipient[0]?.value.toLowerCase() !== current.create.email.toLowerCase()
+          person.id !== personId ||
+          singleInvitationEmail(person)?.toLowerCase() !== expectedEmail.toLowerCase()
         )
           throw Error("INVITATION_RECIPIENT_CHANGED");
         if (!mounted.current) return;
         current.remaining ??= current.roles.map((role) =>
-          teamRoleAssignment(current.create.scope, person.id, role),
+          teamRoleAssignment(current.scope, person.id, role),
         );
         current.job = await sendPersonInvitation({
-          scope: current.create.scope,
+          scope: current.scope,
           personId: person.id,
           key: current.inviteKey,
         });
@@ -152,7 +205,7 @@ export function SettingsTeamInvite({
         current.remaining = current.remaining?.slice(1);
       }
       stage = "job";
-      const job = await readPersonInvitationJob(current.create.scope, current.job);
+      const job = await readPersonInvitationJob(current.scope, current.job);
       if (job.id !== current.job.job_id) throw Error("INVITATION_READ_UNAVAILABLE");
       if (mounted.current) onQueued(job.state);
     } catch (error) {
@@ -172,7 +225,11 @@ export function SettingsTeamInvite({
       if (stage === "roles") setFailure(definite ? "rolesRejected" : "roleUnread");
       else if (stage === "job") setFailure(accessLost ? "rejected" : "jobUnread");
       else {
-        setFailure(definite ? "rejected" : "inviteUnread");
+        if (error instanceof BackendError && error.code === "ACCOUNT_ALREADY_LINKED") {
+          setFailure("alreadyLinked");
+        } else if (error instanceof Error && error.message === "INVITATION_RECIPIENT_CHANGED") {
+          setFailure("recipientChanged");
+        } else setFailure(definite ? "rejected" : "inviteUnread");
         if (definite && !current.createdId) attempt.current = undefined;
         if (definite && current.createdId) current.inviteKey = uuidv7();
       }
@@ -181,18 +238,26 @@ export function SettingsTeamInvite({
       if (mounted.current) setBusy(false);
     }
   }
-  const validationIssue = validation.error?.issues[0];
+  const validationIssue = values.name || values.email ? validation.error?.issues[0] : undefined;
   const error = failure
     ? {
         rejected: t(($) => $.people.writeRejected),
+        alreadyLinked: t(($) => $.settings.teamNative.inviteAlreadyLinked),
+        recipientChanged: t(($) => $.settings.teamNative.inviteRecipientChanged),
         inviteUnread: t(($) => $.settings.teamEditor.inviteUnread),
         roleUnread: t(($) => $.settings.teamEditor.inviteRoleUnread),
         rolesRejected: t(($) => $.settings.teamEditor.inviteRolesRejected),
         jobUnread: t(($) => $.people.jobUnread),
       }[failure]
-    : duplicate
-      ? t(($) => $.settings.teamEditor.duplicateEmail)
-      : validationIssue?.message;
+    : selected
+      ? details.isError
+        ? t(($) => $.settings.teamNative.searchFailed)
+        : details.isSuccess && !selectedEmail
+          ? t(($) => $.settings.teamNative.inviteEmailUnavailable)
+          : undefined
+      : duplicate
+        ? t(($) => $.settings.teamEditor.duplicateEmail)
+        : validationIssue?.message;
   const invalidField =
     duplicate || validationIssue?.path[0] === "email"
       ? "email"
@@ -205,10 +270,66 @@ export function SettingsTeamInvite({
       invite
       title={t(($) => $.settings.invite)}
       description={t(($) => $.settings.teamNative.inviteDescription)}
-      identity={{ name: values.name, email: values.email }}
-      invalidField={failure ? undefined : invalidField}
-      onNameChange={created ? undefined : (value) => form.setFieldValue("name", value)}
-      onEmailChange={created ? undefined : (value) => form.setFieldValue("email", value)}
+      recipientPicker={
+        selected ? (
+          <div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              autoFocus
+              isDisabled={locked}
+              onPress={() => {
+                attempt.current = undefined;
+                setFailure(undefined);
+                setSelected(undefined);
+                setSearchOpen(true);
+              }}
+            >
+              {t(($) => $.settings.teamNative.changeInvitePerson)}
+            </Button>
+          </div>
+        ) : created ? undefined : searchOpen ? (
+          <TeamInvitePersonPicker
+            scope={scope}
+            directory={directory}
+            disabled={locked}
+            onSelected={(person) => {
+              attempt.current = undefined;
+              setFailure(undefined);
+              setSelected(person);
+              setSearchOpen(false);
+            }}
+          />
+        ) : (
+          <div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              isDisabled={locked}
+              onPress={() => setSearchOpen(true)}
+            >
+              {t(($) =>
+                directory ? $.settings.teamNative.searchOrganization : $.settings.teamNative.search,
+              )}
+            </Button>
+          </div>
+        )
+      }
+      identity={
+        selected
+          ? {
+              name: selectedDetails?.display_name ?? selected.display_name,
+              email: selectedEmail ?? "",
+            }
+          : { name: values.name, email: values.email }
+      }
+      invalidField={failure || selected ? undefined : invalidField}
+      onNameChange={created || selected ? undefined : (value) => form.setFieldValue("name", value)}
+      onEmailChange={
+        created || selected ? undefined : (value) => form.setFieldValue("email", value)
+      }
       roles={inviteRoles.map((role) => ({
         key: role,
         label: t(($) => $.settings.teamNative.roles[role]),
