@@ -53,15 +53,23 @@ for (const colorScheme of ["light", "dark"] as const) {
           await expect(control).toBeInViewport({ ratio: 1 });
         }
       }
+      const save = page.getByRole("button", { name: "Parolayı kaydet" });
+      if (!touch) await save.focus();
+      await submitWithDevice(save);
+      await expect(password).toBeFocused();
+      await expect(password).toHaveAccessibleDescription(/^Parolanı gir\./);
+      await expect(confirm).toHaveAccessibleDescription("Parolanı tekrar gir.");
+      expect(calls.password).toBe(0);
       await password.fill("Fixture123");
       await confirm.fill("Different123");
-      await submitWithDevice(page.getByRole("button", { name: "Parolayı kaydet" }));
+      await submitWithDevice(save);
       await expect(confirm).toHaveAttribute("aria-invalid", "true");
       await expect(confirm).toHaveAccessibleDescription("Parolalar eşleşmiyor.");
+      await expect(confirm).toBeFocused();
       expect(calls.password).toBe(0);
       expect((await scanAccessibility(page, "recovery-password-mismatch")).violations).toEqual([]);
       await confirm.fill("Fixture123");
-      await submitWithDevice(page.getByRole("button", { name: "Parolayı kaydet" }));
+      await submitWithDevice(save);
       await expect(page.getByRole("status")).toContainText("Parolan kaydedildi.");
       expect(calls.exchange).toBe(1);
       expect(calls.password).toBe(1);

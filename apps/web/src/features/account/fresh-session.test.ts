@@ -19,6 +19,7 @@ vi.mock("../../lib/account", () => ({ readAccount }));
 vi.mock("../auth/password-recovery", () => ({ hasRecoverySession: async () => false }));
 import { freshPasswordSession, prepareOthersIntent, revokeOthers } from "./fresh-session";
 import { continueAfterMfa } from "../auth/mfa";
+import { queryClient } from "../../lib/query-client";
 
 const nativeUser = { id: "019a7b00-0000-7000-8000-000000000001", email: "fixture@example.invalid" };
 const previous = "019a7b00-0000-7000-8000-000000000002";
@@ -42,8 +43,10 @@ function beginReplacement() {
 }
 beforeEach(() => {
   backend.mockReturnValue({ call });
+  readAccount.mockResolvedValue({});
 });
 afterEach(() => {
+  queryClient.clear();
   localStorage.clear();
   vi.unstubAllGlobals();
   vi.resetAllMocks();
