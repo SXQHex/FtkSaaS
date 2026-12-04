@@ -1,11 +1,30 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
-import type { AttendanceEntryView, ReservationView, SessionView } from "@ftksaas/api-contracts";
+import type {
+  AttendanceEntryView,
+  PersonView,
+  ReservationView,
+  SessionView,
+} from "@ftksaas/api-contracts";
 import { BackendError, queryBackendRead } from "../../lib/backend";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import type { TFunction } from "i18next";
 import type { ProfileReservation } from "@/components/member-profile-view";
+import { personHistoryIds } from "../people/people";
 
+const reservationPageSize = 20;
+type ReservationFilter = "all" | "upcoming" | "past";
+type ReservationPageOptions = {
+  sort?: "created_at_desc" | "starts_at_asc";
+  includeSourceSummary?: boolean;
+  includeSelfSummary?: boolean;
+  sessionId?: string;
+  limit?: number;
+};
+type ReservationReadOptions = ReservationPageOptions & {
+  includeAttendance?: boolean | "past";
+  includeTitle?: boolean;
+};
 type Session = Pick<
   SessionView,
   | "id"
@@ -82,17 +101,13 @@ export async function readMemberReservationPage(
   scope: ClientScope,
   personId: string,
   cursor?: string,
-  timeFilter: "all" | "upcoming" | "past" = "all",
-  options: {
-    sort?: "created_at_desc" | "starts_at_asc";
-    includeSourceSummary?: boolean;
-    includeSelfSummary?: boolean;
-    sessionId?: string;
-  } = {},
+  timeFilter: ReservationFilter = "all",
+  options: ReservationPageOptions = {},
   readContext?: AccountReadContext,
 ) {
   z.uuid().parse(personId);
   if (options.sessionId) z.uuid().parse(options.sessionId);
+  const limit = options.limit ?? reservationPageSize;
   const backend = await scopedBackend(scope, undefined, readContext),
     common = { client_api_version: 1 as const, org_id: scope.orgId, center_id: scope.centerId };
   const page = await queryBackendRead(
@@ -106,12 +121,12 @@ export async function readMemberReservationPage(
       time_filter: timeFilter,
       ...(options.includeSourceSummary ? { include_source_summary: true } : {}),
       ...(options.includeSelfSummary ? { include_self_summary: true } : {}),
-      page: { limit: 20, sort: options.sort ?? "created_at_desc", ...(cursor ? { cursor } : {}) },
+      page: { limit, sort: options.sort ?? "created_at_desc", ...(cursor ? { cursor } : {}) },
     },
     readContext?.signal,
   );
   z.iso.datetime({ offset: true }).parse(page.as_of);
-  if (page.items.length > 20 || (cursor && page.next_cursor === cursor))
+  if (page.items.length > limit || (cursor && page.next_cursor === cursor))
     throw new Error("PROFILE_RESERVATIONS_UNAVAILABLE");
   const ids = new Set<string>();
   for (const row of page.items) {
@@ -140,15 +155,8 @@ export async function readMemberReservations(
   scope: ClientScope,
   personId: string,
   cursor?: string,
-  timeFilter: "all" | "upcoming" | "past" = "all",
-  options: {
-    sort?: "created_at_desc" | "starts_at_asc";
-    includeSourceSummary?: boolean;
-    includeSelfSummary?: boolean;
-    includeAttendance?: boolean | "past";
-    includeTitle?: boolean;
-    sessionId?: string;
-  } = {},
+  timeFilter: ReservationFilter = "all",
+  options: ReservationReadOptions = {},
   readContext?: AccountReadContext,
 ) {
   const { page, backend, common } = await readMemberReservationPage(
@@ -286,6 +294,61 @@ export async function readMemberReservations(
       (x) => !x.session || (options.includeAttendance !== false && !x.attendanceAvailable),
     ),
   };
+}
+
+export type ProfileReservationCursor = { personId: string; cursor?: string };
+
+export async function readProfileReservations(
+  scope: ClientScope,
+  person: Pick<PersonView, "id" | "linked_person_ids">,
+  position: ProfileReservationCursor | undefined,
+  filter: ReservationFilter,
+  options: Omit<ReservationReadOptions, "limit">,
+  context: AccountReadContext,
+) {
+  // Apply moves active reservations to the survivor. Historical rows and
+  // attendance retain their original person ID and their native read scope.
+  const owners = filter === "upcoming" ? [person.id] : personHistoryIds(person);
+  const start = owners.indexOf(position?.personId ?? person.id);
+  if (start === -1) throw new Error("PROFILE_RESERVATIONS_UNAVAILABLE");
+  const items: MemberReservation[] = [];
+  const ids = new Set<string>();
+  let partial = false;
+  let cursor = position?.cursor;
+  for (const personId of owners.slice(start)) {
+    context.signal.throwIfAborted();
+    const remaining = reservationPageSize - items.length;
+    if (!remaining) {
+      const { page } = await readMemberReservationPage(
+        scope,
+        personId,
+        undefined,
+        filter,
+        { ...options, limit: 1 },
+        context,
+      );
+      if (page.items.length) return { items, partial, nextCursor: { personId } };
+      continue;
+    }
+    const page = await readMemberReservations(
+      scope,
+      personId,
+      cursor,
+      filter,
+      { ...options, limit: remaining },
+      context,
+    );
+    for (const row of page.items) {
+      if (ids.has(row.reservation.id)) throw new Error("PROFILE_RESERVATIONS_UNAVAILABLE");
+      ids.add(row.reservation.id);
+      items.push(row);
+    }
+    partial ||= page.partial;
+    if (page.nextCursor)
+      return { items, partial, nextCursor: { personId, cursor: page.nextCursor } };
+    cursor = undefined;
+  }
+  return { items, partial, nextCursor: null };
 }
 export function memberReservationRows(
   items: MemberReservation[],

@@ -4,7 +4,11 @@ import { useRouter } from "@tanstack/react-router";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { MemberProfileView, type ProfileTab } from "@/components/member-profile-view";
-import { readMemberReservations, memberReservationRows } from "./reservations";
+import {
+  readProfileReservations,
+  memberReservationRows,
+  type ProfileReservationCursor,
+} from "./reservations";
 import { CancelReservation } from "./cancel-reservation";
 import { negativeLimitQuery } from "./negative-limit";
 import { NegativeLimitEditor } from "@/components/negative-limit-editor";
@@ -101,7 +105,9 @@ export function MemberProfileContent({
     }>(),
     [cancelTarget, setCancelTarget] = useState<{ id: string; sessionId: string; label: string }>(),
     [reservationIndex, setReservationIndex] = useState(0),
-    [reservationCursors, setReservationCursors] = useState<(string | undefined)[]>([undefined]);
+    [reservationCursors, setReservationCursors] = useState<
+      (ProfileReservationCursor | undefined)[]
+    >([undefined]);
   const reservationRegion = useRef<HTMLDivElement>(null);
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId),
     center = workspace.data?.centers.find((x) => x.id === scope.centerId && x.accessible);
@@ -150,26 +156,28 @@ export function MemberProfileContent({
     )
       ? soleDiscipline
       : undefined;
+  const reservationKey = (cursor?: ProfileReservationCursor) => [
+    "profile-reservations",
+    scope.accountId,
+    scope.orgId,
+    scope.centerId,
+    personId,
+    filter,
+    cursor,
+    person.data?.linked_person_ids,
+  ];
   const reservations = useQuery({
-    queryKey: [
-      "profile-reservations",
-      scope.accountId,
-      scope.orgId,
-      scope.centerId,
-      personId,
-      filter,
-      reservationCursors[reservationIndex],
-    ],
+    queryKey: reservationKey(reservationCursors[reservationIndex]),
     queryFn: (readContext) =>
-      readMemberReservations(
+      readProfileReservations(
         scope,
-        personId,
+        person.data!,
         reservationCursors[reservationIndex],
         filter,
         profileReservationOptions,
         readContext,
       ),
-    enabled: Boolean(center && person.data && tab === "reservations"),
+    enabled: Boolean(center && person.data && !person.isError && tab === "reservations"),
     retry: false,
   });
   const negativeLimit = useQuery({
@@ -505,7 +513,10 @@ export function MemberProfileContent({
           const source = reservations.data.items.find((x) => x.reservation.id === row.id)!;
           return {
             ...row,
-            ...(source.reservation.state === "active" && sourceAvailable && !locked
+            ...(source.reservation.state === "active" &&
+            source.reservation.person_id === personId &&
+            sourceAvailable &&
+            !locked
               ? {
                   onCancel: () =>
                     setCancelTarget({
@@ -1012,20 +1023,13 @@ export function MemberProfileContent({
               );
           }}
           onRefresh={async (result, assertCurrent) => {
+            if (!p) throw new Error("PROFILE_RESERVATIONS_UNAVAILABLE");
             await queries.fetchQuery({
-              queryKey: [
-                "profile-reservations",
-                scope.accountId,
-                scope.orgId,
-                scope.centerId,
-                personId,
-                filter,
-                undefined,
-              ],
+              queryKey: reservationKey(),
               queryFn: (readContext) =>
-                readMemberReservations(
+                readProfileReservations(
                   scope,
-                  personId,
+                  p,
                   undefined,
                   filter,
                   profileReservationOptions,

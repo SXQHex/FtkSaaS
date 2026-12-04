@@ -1,13 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
-import {
-  ArrowLeftIcon,
-  UserPlusIcon,
-  SearchIcon,
-  CopyIcon,
-  LockKeyholeIcon,
-  CheckIcon,
-} from "lucide-react";
+import { ArrowLeftIcon, UserPlusIcon, SearchIcon, LockKeyholeIcon, CheckIcon } from "lucide-react";
 import { Button } from "@ftksaas/ui/components/button";
 import { Card, CardHeader, CardContent, CardFooter } from "@ftksaas/ui/components/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ftksaas/ui/components/tabs";
@@ -393,15 +386,6 @@ export function AccessView({
                               </Button>
                               <Button
                                 variant="ghost"
-                                size="icon"
-                                isDisabled
-                                aria-label={t(($) => $.access.copyLink)}
-                                aria-describedby="access-copy-unavailable"
-                              >
-                                <CopyIcon />
-                              </Button>
-                              <Button
-                                variant="ghost"
                                 size="sm"
                                 isDisabled={!onAction || !item.canRevoke}
                                 aria-label={`${t(($) => $.access.cancelInvitation)} — ${item.personName ?? unknown}`}
@@ -421,9 +405,6 @@ export function AccessView({
             <CardFooter className="flex flex-wrap justify-between gap-x-3 gap-y-2 py-2.5 pt-2.5!">
               <p className="text-[0.8125rem] leading-[1.5] text-muted-foreground">
                 {t(($) => $.access.invitationFooter)}
-                <span id="access-copy-unavailable" className="sr-only">
-                  {t(($) => $.access.copyUnavailable)}
-                </span>
               </p>
               {invitationPaging && <AccessPagination {...invitationPaging} />}
             </CardFooter>

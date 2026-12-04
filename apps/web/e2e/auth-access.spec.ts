@@ -259,6 +259,11 @@ test("Access directory: server filters/cursors, summary scope, independent permi
   }
   await expect(page.getByRole("tab", { name: "Davetler 20", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Hesap bağlantıları 1", exact: true })).toBeVisible();
+  const invitation = page.getByRole("row").filter({ hasText: "Fixture Invite" });
+  expect(await invitation.getByRole("button").allTextContents()).toEqual([
+    "Yeniden gönder",
+    "İptal et",
+  ]);
   expect((await scanAccessibility(page, "access-invitations-desktop")).violations).toEqual([]);
   await activate(page.getByRole("tab", { name: /Hesap bağlantıları/ }));
   await activate(page.getByRole("button", { name: "Sonraki", exact: true }));
@@ -325,6 +330,12 @@ test("Access actions: same-key lost-reply recovery, versioned unlink and acknowl
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await activate(page.getByRole("tab", { name: /Hesap bağlantıları/ }));
   await activate(page.getByRole("button", { name: /Bağlantıyı kaldır — Fixture Account Link/ }));
+  await expect(dialog).toContainText(
+    "Üyenin kaydı, üyeliği, paketleri ve rezervasyonları korunur.",
+  );
+  await expect(dialog).toContainText(
+    "Bu hesabın kuruluşa erişimi ve hesaba bağlı yetkiler kapanır.",
+  );
   const reason = dialog.getByLabel("Gerekçe", { exact: false });
   await reason.fill("  ");
   await activate(dialog.getByRole("button", { name: "Bağlantıyı kaldır", exact: true }));

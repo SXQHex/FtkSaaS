@@ -144,15 +144,6 @@ export function MergeContent({
     // Reuse a confirmed native first-page readback after returning from page two.
     staleTime: 5_000,
   });
-  const availableApprovals = useQuery({
-    queryKey: ["merge-approvals", scope.accountId, scope.orgId, scope.centerId],
-    queryFn: async (context) =>
-      (await readMergeApprovals(scope, undefined, context)).items.some((row) =>
-        row.required_approvals.some((item) => item.center_id === scope.centerId && !item.approved),
-      ),
-    enabled: filter !== "approvals" && directory.isSuccess,
-    retry: false,
-  });
   const accessLost = useCallback(
     (error: unknown, preserveQuery?: readonly unknown[]) => {
       const code =
@@ -172,7 +163,7 @@ export function MergeContent({
       setHistory(undefined);
       setRecords([null, null]);
       form.setFieldValue("reason", "");
-      for (const key of ["merge-directory", "merge-approvals", "merge-people", "merge-evidence"])
+      for (const key of ["merge-directory", "merge-people", "merge-evidence"])
         queries.removeQueries({
           queryKey: [key, scope.accountId, scope.orgId, scope.centerId],
           predicate: (query) =>
@@ -393,9 +384,21 @@ export function MergeContent({
   ];
   function cell(person: PersonView, field: MergeComparisonField): string | null {
     const summary = peopleRow(person, scope.centerId, t);
-    if (field === "rights") return summary.entitlement?.label ?? null;
-    if (field === "debt") return summary.debt;
     const recordEvidence = evidence.isError ? undefined : evidence.data?.[person.id];
+    if (field === "rights") {
+      if (!recordEvidence?.packages?.length) return summary.entitlement?.label ?? null;
+      return recordEvidence.packages
+        .map((right) => {
+          const name = right.name ?? t(($) => $.peopleMerge.packageNameUnavailable);
+          if (right.state !== "active")
+            return `${name} · ${t(($) => $.memberProfile.rightStates[right.state])}`;
+          return right.kind === "credits"
+            ? t(($) => $.people.rowSummary.packageRemaining, { name, count: right.available })
+            : name;
+        })
+        .join("\n");
+    }
+    if (field === "debt") return summary.debt;
     if (field === "reservations")
       return recordEvidence?.reservations == null
         ? null
@@ -428,6 +431,10 @@ export function MergeContent({
     return null;
   }
   const notDuplicate = preview?.decision === "not_duplicate";
+  const transferDirection = t(($) => $.peopleMerge.impact.transferDirection, {
+    from: kept === "0" ? 2 : 1,
+    to: kept === "0" ? 1 : 2,
+  });
   const currentReview =
     directory.data?.kind === "reviews"
       ? directory.data.items.find((row) => row.id === selectedId)
@@ -513,17 +520,17 @@ export function MergeContent({
               : [
                   {
                     label: t(($) => $.peopleMerge.impact.rows.rights),
-                    value: t(($) => $.peopleMerge.impact.linkedRights, { keep: Number(kept) + 1 }),
+                    value: transferDirection,
                     description: t(($) => $.peopleMerge.impact.rights),
                   },
                   {
                     label: t(($) => $.peopleMerge.impact.rows.reservations),
-                    value: t(($) => $.peopleMerge.impact.linked),
+                    value: transferDirection,
                     description: t(($) => $.peopleMerge.impact.reservations),
                   },
                   {
                     label: t(($) => $.peopleMerge.impact.rows.payments),
-                    value: t(($) => $.peopleMerge.impact.linked),
+                    value: transferDirection,
                     description: t(($) => $.peopleMerge.impact.payments),
                   },
                   {
@@ -721,7 +728,6 @@ export function MergeContent({
           setPage(0);
         }
       }}
-      approvalsAvailable={Boolean(availableApprovals.data) && !directory.isError}
       onManual={
         filter === "pending" && !items.length && !directory.isError && !mode
           ? () => {

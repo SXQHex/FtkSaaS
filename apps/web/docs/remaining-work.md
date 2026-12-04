@@ -92,7 +92,7 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
 
 - [ ] **Kişileri birleştir.** [Hedef HTML](../design-reference/index.html#uye-birlestir) ile karşılaştır. Bekleyen öneriler ve tamamlanan kararlar [WF04](../../../docs/workflows.md#wf04) yetkisiyle okunur. İki kayıt dokuz alanla karşılaştırılır. Rezervasyon adedi yerel merkezdeki yetkili rezervasyon sayfalarından, belge kabulü aynı merkezin kişi kimliğiyle eşlenen güncel gereksinim ve kabul kayıtlarından okunur. Her iki okuma kendi yetkisini korur. Yetkili okumanın vermediği değerler boş gösterilir. Gerekçe değiştiğinde önceki etki onayı düşer. Uygulama yalnız güncel önizleme ve açık onayla yazılır. Kopya-değil ve merkez onayı ayrı native kararlar olarak korunur. Başarıdan sonra liste ve ilgili kişi yeniden okunur. [Birleştirme regresyonu](../e2e/auth-merge.spec.ts)
 
-  - Hedef HTML’deki Kaydı açan ve Ödemeler karşılaştırma satırları açık farktır. Native kapsam dokuz alanı ve kaynak kaydı silmeden geçmişi bağlayan etki önizlemesini içerir. Merkez onayı kendi yetkili durumunda görünür.
+  - Hak satırında paket adı tam katalog sürümünden veya aynı satışın yetkili ödeme kaydından gelir. Etki kartında paketler, haklar, borç ve alacaklar ile rezervasyon ve yoklama için birleştirme yönü gösterilir. Kalan profil, bağlı kişi kimliklerinin geçmiş rezervasyon ve yoklama kayıtlarını aynı merkez yetkisiyle okuyabilir. Merkez onayları boşken de sekmeden açılır. Hedefteki Kaydı açan ve Ödemeler karşılaştırma satırları açık farktır.
 
 <a id="kalan-sayfalar"></a>
 
@@ -104,12 +104,13 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 <a id="davetler-ve-hesaplar-cizim-uyumu"></a>
 
-- [ ] **[Davetler ve hesaplar](../design-reference/index.html#uye-hesaplar)** · `access` · yerel çalışma var.
+- [ ] **[Davetler ve hesaplar](../design-reference/index.html#uye-hesaplar)** · `access`.
   - [ ] Geri bağlantısı, Üye davet et, dört gösterge, sekme sayaçları, arama ve alt bilgiyi karşılaştır. Davetler’de Açık/Kapanan/Tümü filtrelerini ve Davet edilen, Gönderildi, Geçerlilik, Durum hücrelerini ölç. Hesap bağlantıları’nda Tümü/Bağlı/Bağlı değil filtrelerini ve Üye, Hesap, Bağlandı, Son giriş hücrelerini ölç. Koyu temada 1440 ve 390 CSS pikselde her durum satırını ve sondaki eylemleri karşılaştır.
   - [ ] Dizin sayımlarını, filtreleri ve imleçleri yetkili merkez okumasıyla doğrula. E-posta, son giriş, davet token’ı ve yeniden gönderim sınırı için yayımlanmış dizin kapsamını koru. [WF04](../../../docs/workflows.md#wf04)
   - [ ] Yeniden gönderme, iptal ve bağlantı kaldırmada izin ve güncel sürümü, belirsiz sonuçta aynı işlem anahtarını ve sonuçta güncel dizin okumasını test et. [Dizin regresyonu](../e2e/auth-access.spec.ts)
 
-  - [ ] Hedefte Açık filtresine süresi dolan davetler de girer. Yetkili dizinde bunlar Kapanan filtresindedir. Hedefteki e-posta, bağlantı ve son giriş tarihleri, yeniden gönderim sayısı ve kopyalanabilir davet bağlantısı için yayımlanmış satır verisi yoktur. Gönderim tarihi görünürlüğü ve kalan gün, dizin yanıtı ve merkezin saat diliminden gösterilir.
+  - [ ] Hedefte Açık filtresine süresi dolan davetler de girer. Yetkili dizinde bunlar Kapanan filtresindedir. Hedefteki e-posta, bağlantı ve son giriş tarihleri ile yeniden gönderim sayısı için yayımlanmış satır verisi yoktur. Gönderim tarihi görünürlüğü ve kalan gün, dizin yanıtı ve merkezin saat diliminden gösterilir.
+  - Davet bağlantısı e-postadan açılır. Satır eylemleri Yeniden gönder ve İptal et olarak gösterilir. Gerekçeli hesap bağlantısı onayı, üyelik ve kayıtların korunacağını ve kuruluş erişimi ile hesaba bağlı yetkilerin kapanacağını açıklar.
 
 - [ ] **[Adaylar](../design-reference/index.html#adaylar)** · `leads` · yerel çalışma var.
   - [ ] Başlık, Aday ekle, dört gösterge, aşama sayaçları ve Pano, Takipler, Başvurular, Liste sekmelerini karşılaştır. Beş liste sütununu ve aramayı, başvuru satırında iletişimi, izin kanıtını ve varsa eşleşme önerisini doğrula.
