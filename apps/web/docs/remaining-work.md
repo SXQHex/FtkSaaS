@@ -218,10 +218,12 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[Yeni parola](../design-reference/index.html#a-yeni-parola)** · `/reset-password`.
   - [ ] Yeni parola, tekrar, parola koşulları ve kaydetme durumlarını karşılaştır. Geçerli, uyuşmayan ve eksik alanlarda hata/odak davranışını test et.
   - [ ] Geçerli, süresi dolmuş ve eksik kurtarma bağlamında native parola değişimi ve sonraki oturum/rota davranışını doğrula. [WF01](../../../docs/workflows.md#wf01)
+  - **Fark kaydı.** Çizimdeki iki parola koşulu üründe yazarken güncellenen önerilerdir. Geçerli parola koşullarını native Auth uygular. Native kaydetme mevcut kurtarma oturumunu korur ve hesap aynı kullanıcı kapsamından yeniden okunur. Kurtarma oturumu sona ererse yeni bağlantı istenir. [Native parola sözleşmesi](../../../docs/settings.md#parola-değişimi-ve-güvenlik-bildirimi) · [Tarayıcı regresyonu](../e2e/auth-reset.spec.ts)
 
 - [ ] **[İki adımlı doğrulama](../design-reference/index.html#a-mfa)** · `/mfa`.
   - [ ] Kod alanını, Doğrula, Kurtarma kodu kullan ve Girişe dön eylemlerini karşılaştır. Kurtarma seçeneğinin yayımlanan karşılığını kaydet.
   - [ ] Eksik, yanlış ve geçerli kod, varsa kurtarma yolu ve gerekli oturum güvenlik düzeyine ulaşınca izinli hedefe geçişi doğrula. [WF01](../../../docs/workflows.md#wf01) · [WF12](../../../docs/workflows.md#wf12)
+  - **Fark kaydı.** Çizimdeki kurtarma kodu eylemi ve ekranı için yayımlanmış ürün desteği yoktur. Birden fazla doğrulanmış uygulaması olan hesapta uygulama seçimi açılır. Native doğrulama AAL2 düzeyine ulaştıktan sonra hesap yeniden okunur. Hesap okuma hatasında yeniden deneme yalnız bu okumayı tekrarlar. [Native TOTP sözleşmesi](../../../docs/settings.md#hesap-oturum-ve-totp-api-devri) · [Tarayıcı regresyonu](../e2e/auth-mfa.spec.ts)
 
 - [ ] **[Stüdyo kurulumu](../design-reference/index.html#a-kurulum)** · `/account` üzerindeki stüdyo kurulum talebiyle eşleme açık.
   - [ ] Üç adımın başlığı ve ilerlemesi, stüdyo bilgileri, salon/kapasite/ders türü, son özet, Geri, Sonra yaparım ve Devam durumlarını karşılaştır.

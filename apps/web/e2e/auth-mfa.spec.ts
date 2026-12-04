@@ -56,6 +56,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await code.fill("abc");
       await submitWithDevice(mfa.getByRole("button", { name: "Doğrula", exact: true }));
       await expect(code).toHaveAttribute("aria-invalid", "true");
+      await expect(code).toBeFocused();
       expect(calls.verify).toBe(0);
       await code.fill("000000");
       if (touch) {
@@ -65,6 +66,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(code).toHaveAttribute("aria-invalid", "false");
       await submitWithDevice(mfa.getByRole("button", { name: "Doğrula", exact: true }));
       await expect(page.getByRole("alert")).toContainText("Kod doğrulanamadı");
+      await expect(code).toBeFocused();
+      await expect(code).toHaveAccessibleDescription(/Kod doğrulanamadı/);
       expect(calls.account).toBe(0);
       expect(calls.verify).toBe(1);
       expect((await scanAccessibility(page, "mfa-provider-denial")).violations).toEqual([]);

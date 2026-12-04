@@ -15,13 +15,23 @@ vi.mock("../../lib/supabase", () => ({
 vi.mock("../../lib/account", () => ({ readAccount: account }));
 vi.mock("./password-recovery", () => ({ hasRecoverySession: recovery }));
 import { continueAfterMfa, verifyTotp } from "./mfa";
-beforeEach(() =>
+import { queryClient } from "../../lib/query-client";
+beforeEach(() => {
   native.getSession.mockResolvedValue({
-    data: { session: { user: { id: "019a7b00-0000-7000-8000-000000000001" } } },
+    data: {
+      session: {
+        access_token: "fixture-native-token",
+        user: { id: "019a7b00-0000-7000-8000-000000000001" },
+      },
+    },
     error: null,
-  }),
-);
-afterEach(() => vi.resetAllMocks());
+  });
+  account.mockResolvedValue({ id: "019a7b00-0000-7000-8000-000000000002" });
+});
+afterEach(() => {
+  queryClient.clear();
+  vi.resetAllMocks();
+});
 function factors() {
   native.listFactors.mockResolvedValue({
     data: {
