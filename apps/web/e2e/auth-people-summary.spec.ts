@@ -113,6 +113,9 @@ test("Members: a desktop row shows its summary and a narrow row opens the profil
   await expect(summary).toBeHidden();
   await activate(row);
   await expect(page).toHaveURL(`${listUrl}/${I.instructor}`);
+  await expect(
+    page.getByRole("heading", { name: "Örnek Eğitmen", exact: true, level: 1 }),
+  ).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Üye özeti", exact: true })).toHaveCount(0);
 });
 
