@@ -3,7 +3,9 @@ import { z } from "zod";
 import { v7 as uuidv7 } from "uuid";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
+import { firstWeekday } from "../../i18n/week";
 import { instructorPeriod } from "../instructor/instructor-read";
+import { readPerson } from "../people/people";
 import type {
   CalendarItem,
   Interval,
@@ -81,32 +83,49 @@ export type MemberClass = CalendarItem & {
   member_lesson: MemberLessonDiscovery;
   capacity: SessionCapacityView;
 };
-export async function memberClassWeek(
-  timezone: string,
-  now: string,
-  offset = 0,
-  weekStart: "monday" | "sunday" = "monday",
-) {
-  const base = await instructorPeriod(timezone, weekStart, now, offset),
+export async function memberClassWeek(timezone: string, now: string, offset = 0, locale = "tr-TR") {
+  const base = await instructorPeriod(timezone, firstWeekday(locale), now, offset),
     T = await getTemporal();
   const start = T.PlainDate.from(base.start);
+  const last = start.add({ days: 6 });
+  const formatDay = { day: "numeric", month: "short" } as const;
+  const withYear = { ...formatDay, year: "numeric" } as const;
   const days = Array.from({ length: 7 }, (_, i) => {
     const day = start.add({ days: i });
-    const date = new Date(day.toZonedDateTime(timezone).epochMilliseconds);
     return {
       id: day.toString(),
-      weekday: new Intl.DateTimeFormat("tr-TR", { weekday: "short", timeZone: timezone }).format(
-        date,
-      ),
+      weekday: day.toLocaleString(locale, { weekday: "short" }),
       day: String(day.day),
-      label: new Intl.DateTimeFormat("tr-TR", { dateStyle: "full", timeZone: timezone }).format(
-        date,
-      ),
+      label: day.toLocaleString(locale, { dateStyle: "full" }),
       today: day.toString() === base.today,
+      starts: day.toZonedDateTime(timezone).epochMilliseconds,
+      ends: day.add({ days: 1 }).toZonedDateTime(timezone).epochMilliseconds,
     };
   });
-  return { ...base, days, range: `${days[0]!.label} – ${days[6]!.label}` };
+  const first = start.toLocaleString(locale, start.year === last.year ? formatDay : withYear);
+  return { ...base, days, range: `${first} - ${last.toLocaleString(locale, withYear)}` };
 }
+
+const nextLesson = z.object({ session_id: z.uuid(), starts_at: instant, ends_at: instant });
+
+export async function readMemberNextLesson(
+  scope: ClientScope,
+  personId: string,
+  context: AccountReadContext,
+) {
+  const person = await readPerson(scope, personId, { memberSummary: true }, context);
+  const summary = person.member_summary;
+  if (summary?.next_lesson.status !== "available" || !summary.next_lesson.lesson) return null;
+  const result = nextLesson.parse(summary.next_lesson.lesson);
+  const asOf = Date.parse(instant.parse(summary.as_of));
+  if (
+    Date.parse(result.starts_at) < asOf ||
+    Date.parse(result.ends_at) <= Date.parse(result.starts_at)
+  )
+    throw new Error("MEMBER_NEXT_LESSON_UNAVAILABLE");
+  return result;
+}
+
 export async function readMemberClasses(
   scope: ClientScope,
   interval: Interval,

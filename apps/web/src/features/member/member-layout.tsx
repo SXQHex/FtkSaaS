@@ -41,7 +41,6 @@ export function MemberLayout({
     personId: string;
     timezone: string;
     centerName: string;
-    weekStart: "monday" | "sunday" | null;
     onLockChange: (locked: boolean) => void;
     signingOut: boolean;
     onSignOut: () => Promise<void>;
@@ -54,7 +53,7 @@ export function MemberLayout({
   const [locked, setLocked] = useState(false),
     [signingOut, setSigningOut] = useState(false),
     [signOutError, setSignOutError] = useState(false);
-  const appearance = useAccountAppearance(account.id);
+  useAccountAppearance(account.id);
   const workspace = useQuery(workspaceQuery(queries, account.id, initial.org));
   const source = !workspace.isError || locked ? workspace.data : undefined;
   const org = source?.selected;
@@ -74,13 +73,7 @@ export function MemberLayout({
     initial.center === center.id;
   const signOutInPage = active === "account" && canRenderMemberPage;
   const oneScope =
-    canRenderMemberPage &&
-    (active === "account" ||
-      active === "inbox" ||
-      active === "requests" ||
-      active === "entitlements") &&
-    source?.organizations.length === 1 &&
-    source.centers.length === 1;
+    canRenderMemberPage && source?.organizations.length === 1 && source.centers.length === 1;
   useEffect(() => {
     const previous = document.title;
     document.title = `${title} · Fethiye Tango`;
@@ -234,9 +227,6 @@ export function MemberLayout({
           personId: self.person_id,
           timezone: center.timezone,
           centerName: center.name,
-          weekStart: appearance.isPending
-            ? null
-            : ((appearance.isError ? undefined : appearance.data?.values.week_start) ?? "monday"),
           onLockChange: setLocked,
           signingOut,
           onSignOut: signOut,

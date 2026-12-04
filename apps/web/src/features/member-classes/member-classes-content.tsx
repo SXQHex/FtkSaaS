@@ -5,27 +5,31 @@ import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
-import { memberClassWeek, readMemberClasses, type MemberClass } from "./member-classes-read";
+import {
+  memberClassWeek,
+  readMemberClasses,
+  readMemberNextLesson,
+  type MemberClass,
+} from "./member-classes-read";
 import { MemberClassesView } from "./member-classes-view";
 import { MemberClassEditor } from "./member-class-editor";
 import type { ClassAction } from "./member-class-command";
 import { CancelReservation } from "../member-profile/cancel-reservation";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import { Button } from "@ftksaas/ui/components/button";
+import { Button, LinkButton } from "@ftksaas/ui/components/button";
+import { Card, CardContent } from "@ftksaas/ui/components/card";
 export function MemberClassesContent({
   scope,
   personId,
   timezone,
-  weekStart,
   onLockChange,
 }: {
   scope: ClientScope;
   personId: string;
   timezone: string;
-  weekStart: "monday" | "sunday" | null;
   onLockChange: (locked: boolean) => void;
 }) {
-  const { t } = useTranslation(),
+  const { t, i18n } = useTranslation(),
     queries = useQueryClient(),
     router = useRouter();
   const [now] = useState(() => new Date().toISOString()),
@@ -34,16 +38,21 @@ export function MemberClassesContent({
     [locked, setLocked] = useState(false),
     [target, setTarget] = useState<{ row: MemberClass; action: ClassAction | "cancel" }>();
   const prefix = ["member-classes", scope.accountId, scope.orgId, scope.centerId, personId];
+  const locale = i18n.language;
   const period = useQuery({
-    queryKey: [...prefix, "week", timezone, now, offset, weekStart],
-    queryFn: () => memberClassWeek(timezone, now, offset, weekStart!),
-    enabled: weekStart !== null,
+    queryKey: [...prefix, "week", timezone, now, offset, locale],
+    queryFn: () => memberClassWeek(timezone, now, offset, locale),
     retry: false,
   });
   const lessons = useQuery({
     queryKey: [...prefix, "lessons", period.data?.interval],
     queryFn: (readContext) => readMemberClasses(scope, period.data!.interval, readContext),
     enabled: !!period.data,
+    retry: false,
+  });
+  const next = useQuery({
+    queryKey: [...prefix, "next"],
+    queryFn: (context) => readMemberNextLesson(scope, personId, context),
     retry: false,
   });
   const lock = useCallback(
@@ -65,26 +74,33 @@ export function MemberClassesContent({
     [router],
   );
   useEffect(() => {
-    for (const cause of [period.error, lessons.error]) if (cause) accessLost(cause);
-  }, [period.error, lessons.error, accessLost]);
+    for (const cause of [period.error, lessons.error, next.error]) if (cause) accessLost(cause);
+  }, [period.error, lessons.error, next.error, accessLost]);
   const frame = period.data;
   const day =
-    frame?.days.find((value) => value.id === selected)?.id ??
-    frame?.days.find((value) => value.today)?.id ??
-    frame?.start ??
-    "";
-  const date = new Intl.DateTimeFormat("en-CA", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
+    frame?.days.find((value) => value.id === selected) ??
+    frame?.days.find((value) => value.today) ??
+    frame?.days[0];
+  const startsOn = (row: MemberClass, date: NonNullable<typeof day>) => {
+    const epoch = Date.parse(row.starts_at);
+    return epoch >= date.starts && epoch < date.ends;
+  };
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: timezone });
+  const dateTime = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
     timeZone: timezone,
   });
-  const key = (instant: string) => {
-    const parts = date.formatToParts(new Date(instant));
-    return `${parts.find((p) => p.type === "year")!.value}-${parts.find((p) => p.type === "month")!.value}-${parts.find((p) => p.type === "day")!.value}`;
-  };
-  const time = new Intl.DateTimeFormat("tr-TR", { timeStyle: "short", timeZone: timezone });
   const rows = !lessons.isError ? lessons.data : undefined;
+  const nextLesson = !next.isError ? next.data : undefined;
+  const nextTitle =
+    nextLesson &&
+    rows?.find(
+      (row) =>
+        row.id === nextLesson.session_id &&
+        Date.parse(row.starts_at) === Date.parse(nextLesson.starts_at) &&
+        row.member_lesson.own_reservation?.state === "active",
+    )?.title;
   async function refresh() {
     await invalidateMemberReservationViews(queries, scope, personId);
     await lessons.refetch({ throwOnError: true });
@@ -100,9 +116,9 @@ export function MemberClassesContent({
         range={frame?.range ?? t(($) => $.memberClasses.unknown)}
         days={(frame?.days ?? []).map((value) => ({
           ...value,
-          hasClasses: !!rows?.some((row) => key(row.starts_at) === value.id),
+          hasClasses: !!rows?.some((row) => startsOn(row, value)),
         }))}
-        selectedDay={day}
+        selectedDay={day?.id ?? ""}
         onDay={(value) => {
           if (!locked) setSelected(value);
         }}
@@ -115,7 +131,7 @@ export function MemberClassesContent({
         rows={
           rows
             ? rows
-                .filter((row) => key(row.starts_at) === day)
+                .filter((row) => day && startsOn(row, day))
                 .map((row) => {
                   const d = row.member_lesson,
                     own = d.own_reservation?.state === "active",
@@ -139,6 +155,9 @@ export function MemberClassesContent({
                           : undefined;
                   return {
                     id: row.id,
+                    startsAt: row.starts_at,
+                    booked: own,
+                    available: !own && !offer && !waiting && open && !full,
                     time: time.format(new Date(row.starts_at)),
                     duration: t(($) => $.memberClasses.duration, {
                       count: Math.round(
@@ -180,6 +199,7 @@ export function MemberClassesContent({
                               : action === "accept"
                                 ? t(($) => $.memberClasses.offer)
                                 : t(($) => $.memberClasses[action]),
+                          muted: action === "cancel" || action === "leave",
                           disabled: locked,
                           onPress: () => choose(row, action),
                         }
@@ -189,24 +209,53 @@ export function MemberClassesContent({
             : null
         }
         policy={t(($) => $.memberClasses.policyHint)}
+        notes={
+          nextLesson && (
+            <Card className="gap-0 py-0 shadow-none">
+              <CardContent className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <p>
+                  <strong>{t(($) => $.memberClasses.nextLesson)}</strong>{" "}
+                  {nextTitle && <>{nextTitle}, </>}
+                  <time dateTime={nextLesson.starts_at}>
+                    {dateTime.format(new Date(nextLesson.starts_at))}
+                  </time>
+                </p>
+                <LinkButton
+                  variant="outline"
+                  className="border-border px-3 shadow-xs"
+                  href={`/member/reservations?${new URLSearchParams({
+                    org: scope.orgId,
+                    center: scope.centerId,
+                    session: nextLesson.session_id,
+                  })}`}
+                  isDisabled={locked}
+                >
+                  {t(($) => $.memberReservations.links.reservations)}
+                </LinkButton>
+              </CardContent>
+            </Card>
+          )
+        }
         notice={
-          <>
-            {(period.isError || lessons.isError) && (
-              <Alert variant="destructive">
-                <AlertDescription>{t(($) => $.memberClasses.sourceError)}</AlertDescription>
-              </Alert>
-            )}
-            <Button
-              variant="outline"
-              isDisabled={locked || period.isFetching || lessons.isFetching}
-              onPress={() => {
-                if (period.isError) void period.refetch();
-                else void lessons.refetch();
-              }}
-            >
-              {t(($) => $.memberClasses.refresh)}
-            </Button>
-          </>
+          (period.isError || lessons.isError) && (
+            <Alert variant="destructive">
+              <AlertDescription>{t(($) => $.memberClasses.sourceError)}</AlertDescription>
+            </Alert>
+          )
+        }
+        refreshControl={
+          <Button
+            variant="outline"
+            className="self-start"
+            isDisabled={locked || period.isFetching || lessons.isFetching}
+            onPress={() => {
+              if (period.isError) void period.refetch();
+              else void lessons.refetch();
+              void next.refetch();
+            }}
+          >
+            {t(($) => $.memberClasses.refresh)}
+          </Button>
         }
       />
       {target && target.action !== "cancel" && (

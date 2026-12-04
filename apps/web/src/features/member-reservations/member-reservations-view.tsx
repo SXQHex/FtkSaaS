@@ -29,6 +29,8 @@ import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 import { MemberReadSkeleton } from "../member/member-read-skeleton";
 export interface MemberUpcomingRow {
   id: string;
+  startsAt?: string;
+  offerActive?: boolean;
   time: string;
   duration: string;
   title: string;
@@ -53,6 +55,8 @@ export function MemberReservationsView({
   historyPagination,
   pending,
   notice,
+  footer,
+  classes,
   showWaitlist,
 }: {
   upcoming: MemberUpcomingRow[] | null;
@@ -63,45 +67,65 @@ export function MemberReservationsView({
   historyPagination?: ReactNode;
   pending: { upcoming: boolean; waiting: boolean; history: boolean };
   notice?: ReactNode;
+  footer?: ReactNode;
+  classes?: ReactNode;
   showWaitlist: boolean;
 }) {
   const { t } = useTranslation();
   function list(rows: MemberUpcomingRow[] | null, kind: "upcoming" | "waiting") {
-    if (pending[kind]) return <MemberReadSkeleton label={t(($) => $.memberReservations.loading)} />;
+    if (pending[kind]) {
+      return (
+        <div className="px-5 py-4">
+          <MemberReadSkeleton label={t(($) => $.memberReservations.loading)} />
+        </div>
+      );
+    }
     if (rows === null)
       return (
-        <p className="py-6 text-sm text-muted-foreground">
+        <p className="px-5 py-4 text-sm text-muted-foreground">
           {t(($) => $.memberReservations.unread[kind])}
         </p>
       );
     if (rows.length === 0)
       return (
-        <Empty>
-          <EmptyDescription>{t(($) => $.memberReservations.empty[kind])}</EmptyDescription>
+        <Empty className="items-start rounded-none px-5 py-4 text-left">
+          <EmptyDescription>
+            <span>{t(($) => $.memberReservations.empty[kind])}</span>
+            {kind === "upcoming" && <> {classes}</>}
+          </EmptyDescription>
         </Empty>
       );
     return (
-      <ItemGroup className="gap-0 divide-y">
+      <ItemGroup className="gap-0">
         {rows.map((row) => (
           <Item
             role="listitem"
             key={row.id}
-            className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-none border-0 px-0 py-4 @lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,14rem)]"
+            className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-none border-0 border-b border-border px-5 py-4 last:border-b-0 @4xl:grid-cols-[4rem_minmax(0,1fr)_auto]"
           >
-            <div className="w-14 shrink-0 text-sm tabular-nums">
-              <p className="font-semibold">{row.time}</p>
+            <div className="text-sm tabular-nums">
+              {row.startsAt ? (
+                <time className="text-base leading-tight font-semibold" dateTime={row.startsAt}>
+                  {row.time}
+                </time>
+              ) : (
+                <span className="break-words">{row.time}</span>
+              )}
               <p className="mt-1 text-xs text-muted-foreground">{row.duration}</p>
             </div>
-            <ItemContent className="min-w-0">
+            <ItemContent className="min-w-0 gap-0.5">
               <ItemTitle className="break-words">{row.title}</ItemTitle>
-              <ItemDescription className="line-clamp-none break-words">
+              <ItemDescription size="sm" className="line-clamp-none break-words">
                 {row.metadata}
               </ItemDescription>
               {row.hint && <p className="text-xs text-muted-foreground">{row.hint}</p>}
               {row.policy}
             </ItemContent>
-            <ItemActions className="col-start-2 min-w-0 flex-wrap gap-2 @lg:col-start-3 @lg:flex-col @lg:items-end">
-              <Badge variant="outline" className="max-w-full whitespace-normal">
+            <ItemActions className="col-start-2 min-w-0 flex-wrap gap-3 @4xl:col-start-3 @4xl:justify-end">
+              <Badge
+                variant={row.offerActive ? "default" : "outline"}
+                className="max-w-full whitespace-normal"
+              >
                 {row.state}
               </Badge>
               {row.action}
@@ -112,36 +136,42 @@ export function MemberReservationsView({
     );
   }
   return (
-    <div className="@container mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 p-4">
+    <div className="@container mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 px-4 pt-6 pb-4">
       <header>
         <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-0.02em]">
           {t(($) => $.memberReservations.title)}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 text-sm leading-normal text-muted-foreground">
           {t(($) => $.memberReservations.description)}
         </p>
       </header>
       {notice}
       <Card className="min-w-0">
         <CardHeader>
-          <CardTitle>{t(($) => $.memberReservations.upcoming)}</CardTitle>
+          <CardTitle>
+            <h2>{t(($) => $.memberReservations.upcoming)}</h2>
+          </CardTitle>
         </CardHeader>
-        <CardContent>{list(upcoming, "upcoming")}</CardContent>
+        <CardContent className="px-0">{list(upcoming, "upcoming")}</CardContent>
         {upcomingPagination && <CardFooter>{upcomingPagination}</CardFooter>}
       </Card>
       {showWaitlist && (
         <Card className="min-w-0">
           <CardHeader>
-            <CardTitle>{t(($) => $.memberReservations.waiting)}</CardTitle>
+            <CardTitle>
+              <h2>{t(($) => $.memberReservations.waiting)}</h2>
+            </CardTitle>
             <CardDescription>{t(($) => $.memberReservations.waitingHint)}</CardDescription>
           </CardHeader>
-          <CardContent>{list(waiting, "waiting")}</CardContent>
+          <CardContent className="px-0">{list(waiting, "waiting")}</CardContent>
           {waitingPagination && <CardFooter>{waitingPagination}</CardFooter>}
         </Card>
       )}
       <Card className="min-w-0">
         <CardHeader>
-          <CardTitle>{t(($) => $.memberReservations.history)}</CardTitle>
+          <CardTitle>
+            <h2>{t(($) => $.memberReservations.history)}</h2>
+          </CardTitle>
         </CardHeader>
         <CardContent className="min-w-0 [&_[data-slot=table-container]]:max-h-[min(65dvh,36rem)]">
           {pending.history ? (
@@ -151,9 +181,16 @@ export function MemberReservationsView({
               {t(($) => $.memberReservations.unread.history)}
             </p>
           ) : (
-            <Table aria-label={t(($) => $.memberReservations.history)} className="min-w-[30rem]">
+            <Table
+              aria-label={t(($) => $.memberReservations.history)}
+              scrollRegionLabel={t(($) => $.memberReservations.historyScroll)}
+              className="min-w-[18rem] sm:min-w-[30rem]"
+            >
               <TableHeader className="sticky top-0 z-20 bg-card">
-                <TableHead isRowHeader className="sticky start-0 z-30 bg-card">
+                <TableHead
+                  isRowHeader
+                  className="sticky start-0 z-30 bg-card pl-0 text-xs font-normal text-muted-foreground"
+                >
                   {t(($) => $.memberReservations.date)}
                 </TableHead>
                 <TableHead>{t(($) => $.memberReservations.lesson)}</TableHead>
@@ -170,7 +207,7 @@ export function MemberReservationsView({
               >
                 {history.map((row) => (
                   <TableRow key={row.id} id={row.id}>
-                    <TableCell className="sticky start-0 z-10 bg-card tabular-nums">
+                    <TableCell className="sticky start-0 z-10 bg-card py-3 pl-0 whitespace-nowrap tabular-nums">
                       {row.date}
                     </TableCell>
                     <TableCell>{row.title}</TableCell>
@@ -185,6 +222,7 @@ export function MemberReservationsView({
         </CardContent>
         {historyPagination && <CardFooter>{historyPagination}</CardFooter>}
       </Card>
+      {footer}
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockOwnReservations } from "./member-reservations-fixture.js";
+import { studioIds as I } from "./studio-fixture.js";
+import { origin } from "./auth-fixture.js";
 const saved = "Rezervasyon iptal edildi; güncel rezervasyon, seans ve haklar okundu.";
 test("student own reservations keep separate native cursors, source package and self attendance", async ({
   page,
@@ -56,6 +58,17 @@ test("student own reservations keep separate native cursors, source package and 
   await expect(page.getByRole("button", { name: "Sonraki", exact: true }).first()).toBeDisabled();
   expect(state.writes).toHaveLength(0);
 });
+test("student with no upcoming bookings can open classes in the same center", async ({ page }) => {
+  const state = await mockOwnReservations(page, { noUpcoming: true });
+  await expect(page.getByText("Yaklaşan rezervasyonun yok.", { exact: true })).toBeVisible();
+  const link = page.getByRole("link", { name: "Derslere göz at", exact: true });
+  await expect(link).toHaveAttribute("href", `/member/classes?org=${I.org}&center=${I.center}`);
+  await expect(page.getByRole("grid", { name: "Geçmiş", exact: true })).toContainText("Geldi");
+  await activate(link);
+  await expect(page).toHaveURL(`${origin}/member/classes?org=${I.org}&center=${I.center}`);
+  expect(state.writes).toHaveLength(0);
+});
+
 test("student cancellation validates reason and rereads the actual cancelled reservation", async ({
   page,
 }) => {
