@@ -28,6 +28,7 @@
     "signup": "Kayıt ol",
     "invalidEmail": "Geçerli bir e-posta adresi gir.",
     "requiredPassword": "Parolanı gir.",
+    "invalidCredentials": "E-posta ya da parola hatalı.",
     "loginError": "Giriş yapılamadı. Bilgilerini kontrol edip yeniden dene.",
     "pending": "Giriş yapılıyor…",
     "brand": "FtkSaaS",
@@ -100,15 +101,14 @@
     "signupWeakPassword": "Parolan sağlayıcının güvenlik koşullarını karşılamıyor. Daha güçlü bir parola dene.",
     "signupHaveAccount": "Zaten hesabın var mı?",
     "signupPasswordRules": "En az 8 karakter, büyük harf, küçük harf ve sayı içerir.",
-    "signupEmailDescription": "Bu adresi seninle iletişim kurmak için kullanacağız. E-posta adresini başka kimseyle paylaşmayacağız.",
+    "signupPasswordLength": "En az {{length}} karakter",
+    "signupPasswordCharacters": "Büyük harf, küçük harf ve sayı içerir",
+    "signupPasswordRuleMet": "Uygun.",
     "signupConfirmPassword": "Parola tekrar",
     "signupConfirmDescription": "Lütfen parolanı doğrula.",
     "signupPasswordMismatch": "Parolalar eşleşmiyor.",
     "signupOr": "veya devam et",
-    "signupGoogle": "Google ile kayıt ol",
-    "signupBrand": "FtkSaaS",
-    "signupEmailPlaceholder": "ad@ornek.test",
-    "signupNamePlaceholder": "Ad Soyad"
+    "signupGoogle": "Google ile kayıt ol"
   },
   "security": {
     "profile": "Profil",
