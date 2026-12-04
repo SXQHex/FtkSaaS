@@ -156,7 +156,7 @@ export function OverviewView({
                       role="listitem"
                       variant={row.next ? "accent" : "default"}
                       className={cn(
-                        "grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-4 rounded-none border-0 px-5 py-4 @min-[30rem]/timeline:grid-cols-[4rem_minmax(0,1fr)_auto]",
+                        "grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-4 rounded-none border-0 px-5 py-4 transition-none @min-[30rem]/timeline:grid-cols-[4rem_minmax(0,1fr)_auto]",
                         index > 0 && "border-t border-border",
                         row.past &&
                           "text-muted-foreground [&_[data-slot=progress-indicator]]:opacity-60",
