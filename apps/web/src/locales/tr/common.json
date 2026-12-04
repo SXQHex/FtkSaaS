@@ -309,7 +309,7 @@
     "accept": "Daveti kabul et",
     "email": "E-posta",
     "name": "Ad soyad",
-    "emailHint": "Giriş yaptığın hesabın doğrulanmış adresi",
+    "emailHint": "Giriş yaptığın hesabın adresi",
     "verify": "Daveti kabul etmek için e-posta adresini doğrula.",
     "switch": "Başka hesapla giriş yap",
     "pending": "İşlem sürüyor. Sonucu yeniden kontrol edebilirsin.",

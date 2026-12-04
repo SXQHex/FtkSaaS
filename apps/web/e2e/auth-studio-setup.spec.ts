@@ -22,6 +22,15 @@ test("verified account submits one studio setup request and hands the fulfilled 
   await mockNative(page);
   const writes: Record<string, unknown>[] = [];
   let finished = false;
+  const center = {
+    id: I.center,
+    name: "Sentetik Merkez",
+    timezone: "Europe/Istanbul",
+    state: "active",
+    version: 1,
+    accessible: true,
+  };
+  let centerCreated = false;
   let platformQueries = 0;
   await page.route("**/functions/v1/backend-v1/*", async (route) => {
     const op = new URL(route.request().url()).pathname.split("/").at(-1);
@@ -80,7 +89,7 @@ test("verified account submits one studio setup request and hands the fulfilled 
       );
     if (op === "centers_list_v1" || op === "roles_list_v1") {
       expect(r.org_id).toBe(I.org);
-      return send(list([]));
+      return send(list(op === "centers_list_v1" && centerCreated ? [center] : []));
     }
     if (op === "settings_catalog_get_v1" && r.scope === "organization") {
       expect(r.org_id).toBe(I.org);
@@ -94,6 +103,11 @@ test("verified account submits one studio setup request and hands the fulfilled 
       });
     }
     if (op === "organization_create_v1" || op === "center_create_v1") platformQueries++;
+    if (op === "center_create_v1") {
+      expect(r).toMatchObject({ org_id: I.org, name: center.name, timezone: center.timezone });
+      centerCreated = true;
+      return send({ primary_id: center.id, replayed: false, related: [] });
+    }
     return route.fallback();
   });
   await signIn(page);
@@ -130,6 +144,38 @@ test("verified account submits one studio setup request and hands the fulfilled 
   await expect(page.getByRole("heading", { name: text.title, exact: true })).toHaveCount(0);
   expect(writes).toHaveLength(2);
   expect(platformQueries).toBe(0);
+
+  const setup = common.centerSetup;
+  await activate(page.getByRole("button", { name: setup.action, exact: true }));
+  const wizard = page.getByRole("dialog", { name: setup.action, exact: true });
+  const next = wizard.getByRole("button", { name: setup.continue, exact: true });
+  const centerName = wizard.getByRole("textbox", { name: setup.name, exact: true });
+  const timezone = wizard.getByRole("combobox", { name: setup.timezone, exact: true });
+  await activate(next);
+  await expect(centerName).toBeFocused();
+  await expect(centerName).toHaveAccessibleDescription(setup.nameRequired);
+  await centerName.fill(center.name);
+  await activate(next);
+  await expect(timezone).toBeFocused();
+  await expect(timezone).toHaveAccessibleDescription(setup.zoneRequired);
+  await timezone.selectOption(center.timezone);
+  await activate(next);
+  await expect(wizard.getByRole("heading", { name: setup.steps.resources })).toBeFocused();
+  await activate(wizard.getByRole("button", { name: setup.back, exact: true }));
+  await expect(centerName).toHaveValue(center.name);
+  await expect(timezone).toHaveValue(center.timezone);
+  await activate(next);
+  await activate(next);
+  await expect(wizard.getByRole("heading", { name: setup.steps.review })).toBeFocused();
+  expect(platformQueries).toBe(0);
+  await activate(wizard.getByRole("button", { name: setup.action, exact: true }));
+  await expect(wizard.getByRole("status")).toHaveText(setup.states.saved);
+  await activate(wizard.getByRole("button", { name: common.memberProfile.close, exact: true }));
+  await expect(page.getByRole("link", { name: setup.settings, exact: true })).toHaveAttribute(
+    "href",
+    `/o/${I.org}/c/${center.id}/settings`,
+  );
+  expect(platformQueries).toBe(1);
 });
 
 test("an unread studio setup source stays closed and a foreign row does not expose data", async ({
