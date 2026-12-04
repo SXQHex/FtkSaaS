@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { SearchIcon, LinkIcon, MergeIcon, UploadIcon, UserPlusIcon } from "lucide-react";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
@@ -17,9 +17,8 @@ import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Progress } from "@ftksaas/ui/components/progress";
 import { Pagination, PaginationContent, PaginationItem } from "@ftksaas/ui/components/pagination";
-import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
-import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { cn } from "@ftksaas/ui/lib/utils";
+import { StateView } from "../features/states/state-view";
 
 export interface PeopleRow {
   id: string;
@@ -100,6 +99,7 @@ export function PeopleView({
   onPrevious,
   onNext,
   onRetry,
+  traceId,
   actions,
   onInvite,
   mergeCount,
@@ -126,6 +126,7 @@ export function PeopleView({
   onPrevious: () => void;
   onNext: () => void;
   onRetry: () => void;
+  traceId?: string;
   actions: { invitations: string; merge: string; import: () => void };
   onInvite?: () => void;
   mergeCount?: number;
@@ -138,8 +139,12 @@ export function PeopleView({
 }) {
   const { t } = useTranslation();
   const mergeCountId = useId();
+  const searchInput = useRef<HTMLInputElement>(null);
   const mergeCountLabel = mergeCount?.toLocaleString("tr-TR");
   const selected = rows.find((row) => row.id === selectedId);
+  const filtersApplied = Boolean(search.trim()) || filter !== "all";
+  const listState =
+    state === "ready" ? (filtersApplied || hasPrevious ? "noResults" : "empty") : state;
   const unknown = t(($) => $.people.unknown);
   const status = (row: PeopleRow) => t(($) => $.people.states[row.state]);
   const initial = (row: PeopleRow) =>
@@ -248,16 +253,6 @@ export function PeopleView({
       {filterUnavailable && (
         <p className="text-xs text-muted-foreground">{t(($) => $.people.filterUnavailable)}</p>
       )}
-      {state === "error" && (
-        <Alert variant="destructive">
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            {t(($) => $.people.readError)}
-            <Button variant="outline" size="sm" onPress={onRetry}>
-              {t(($) => $.people.retry)}
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
       <div className="grid min-w-0 items-start gap-4 min-[1181px]:grid-cols-[minmax(0,1fr)_22rem]">
         <Card className="min-w-0 gap-0 pt-3">
           <CardHeader className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3">
@@ -266,6 +261,7 @@ export function PeopleView({
                 <SearchIcon />
               </InputGroupAddon>
               <InputGroupInput
+                ref={searchInput}
                 aria-label={t(($) => $.people.search)}
                 placeholder={t(($) => $.people.search)}
                 value={search}
@@ -292,7 +288,7 @@ export function PeopleView({
               </ToggleGroupItem>
             </ToggleGroup>
           </CardHeader>
-          <CardContent className="min-w-0 pb-1 max-[900px]:pe-0">
+          <CardContent className="@container min-w-0 pb-1 max-[900px]:pe-0">
             <Table
               aria-label={t(($) => $.people.title)}
               aria-busy={state === "loading"}
@@ -328,17 +324,62 @@ export function PeopleView({
               <TableBody
                 items={state === "ready" ? rows : []}
                 renderEmptyState={() => (
-                  <Empty className="p-5">
-                    <EmptyDescription>
-                      {t(($) =>
-                        state === "loading"
-                          ? $.people.loading
-                          : state === "error"
-                            ? $.people.readError
-                            : $.people.empty,
-                      )}
-                    </EmptyDescription>
-                  </Empty>
+                  <div className="sticky start-0 w-[100cqi] max-w-full">
+                    <StateView
+                      kind={listState}
+                      compact
+                      showLoadingHeading={false}
+                      traceId={traceId}
+                      title={
+                        listState === "empty"
+                          ? t(($) => $.people.emptyDirectoryTitle)
+                          : listState === "loading"
+                            ? t(($) => $.people.loading)
+                            : undefined
+                      }
+                      description={
+                        listState === "empty"
+                          ? t(($) => $.people.emptyDirectoryDescription)
+                          : listState === "error"
+                            ? t(($) => $.people.readError)
+                            : undefined
+                      }
+                      actions={
+                        listState === "error" ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            isDisabled={interactionLocked}
+                            onPress={() => {
+                              searchInput.current?.focus();
+                              onRetry();
+                            }}
+                          >
+                            {t(($) => $.states.retry)}
+                          </Button>
+                        ) : listState === "noResults" ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            isDisabled={interactionLocked}
+                            onPress={() => {
+                              searchInput.current?.focus();
+                              if (filtersApplied) {
+                                onSearch("");
+                                onFilter?.("all");
+                              } else onPrevious();
+                            }}
+                          >
+                            {t(($) => (filtersApplied ? $.states.clear : $.people.previous))}
+                          </Button>
+                        ) : listState === "empty" && onInvite ? (
+                          <Button size="sm" isDisabled={interactionLocked} onPress={onInvite}>
+                            {t(($) => $.people.invite)}
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  </div>
                 )}
               >
                 {(row) => (

@@ -31,7 +31,7 @@ export default function StateGallery() {
       kind,
       <Button
         key={kind}
-        variant="outline"
+        variant="outline-subtle"
         size="sm"
         onPress={() => {
           if (kind === "conflict") setConflict(true);
