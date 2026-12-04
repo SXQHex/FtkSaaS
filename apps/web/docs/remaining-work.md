@@ -49,6 +49,10 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
 
 ### Önceki sayfa teslimlerinin kabulü
 
+<a id="ilk-uc-sayfa-kaynak-kabulu"></a>
+
+[İlk üç sayfanın ek regresyon ve birleşim kanıtı](handover.md#pr-543-kaynak-kabulu)
+
 <a id="genel-bakis-cizim-uyumu"></a>
 
 - [x] **Genel Bakış · Bugünün programı.** Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. Sayfa kabulü kaynak ve dağıtım kanıtıyla kapandı. [Kapanış kanıtı](handover.md#genel-bakis-seans-detayi-kapanisi) · [Tarayıcı regresyonu](../e2e/auth-overview.spec.ts)

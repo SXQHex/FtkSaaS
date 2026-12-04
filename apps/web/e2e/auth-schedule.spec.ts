@@ -1083,6 +1083,11 @@ test("drag review counts paged active bookings and saves only the acknowledged p
   await expect(dialog.getByRole("switch")).toBeDisabled();
   await activate(dialog.getByRole("radio", { name: /Bu ve sonraki haftalar/ }), "Space");
   await expect(dialog).toContainText("Bu seanstan sonraki haftalar da değişir.");
+  await dialog.getByLabel("Gerekçe").fill("   ");
+  await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
+  await expect(dialog.getByLabel("Gerekçe")).toHaveAttribute("aria-invalid", "true");
+  expect(fixture.previews).toHaveLength(0);
+  expect(fixture.changes).toHaveLength(0);
   await dialog.getByLabel("Gerekçe").fill("Program saati değişti");
 
   await expect.poll(() => fixture.previews.length).toBe(1);
