@@ -1,22 +1,27 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { z } from "zod";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import {
   readTeamPermissionDirectory,
   teamPermissionIntent,
+  teamPermissions,
   writeTeam,
   type TeamPermission,
 } from "./settings-team";
 
-type Change = {
-  personId: string;
-  permission: TeamPermission;
-  enabled: boolean;
-  version: number;
-};
+const permissionChange = z.object({
+  personId: z.uuid(),
+  permission: z.enum(teamPermissions),
+  enabled: z.boolean(),
+  version: z.number().int().positive(),
+});
+type Change = z.input<typeof permissionChange>;
+const permissionForm = z.object({ draft: z.map(z.string(), permissionChange) });
 type SaveProgress = {
   changes: Change[];
   completed: number;
@@ -45,7 +50,17 @@ export function useSettingsTeamPermissions({
 }) {
   const { t } = useTranslation();
   const queries = useQueryClient();
-  const [draft, setDraft] = useState(new Map<string, Change>());
+  const form = useForm({
+    defaultValues: { draft: new Map<string, Change>() },
+    validators: { onSubmit: permissionForm },
+    onSubmit: () => {
+      if (!canSave) return;
+      if (command.state === "saved-unread") void command.readReceipt();
+      else if (recovery) void command.retry();
+      else void command.start(changes);
+    },
+  });
+  const draft = useStore(form.store, (state) => state.values.draft);
   const [matchesReadback, setMatchesReadback] = useState(true);
   const progress = useRef<SaveProgress | undefined>(undefined);
   const matrix = useQuery({
@@ -108,7 +123,7 @@ export function useSettingsTeamPermissions({
       return matches;
     },
     onRefresh: async (matches) => {
-      setDraft(new Map());
+      form.reset();
       setMatchesReadback(matches);
     },
     onAccessLost,
@@ -174,7 +189,7 @@ export function useSettingsTeamPermissions({
       const cell = person?.cells[permission];
       if (!editable || !person?.canAdjust || !cell?.writable) return;
       command.reset();
-      setDraft((previous) => {
+      form.setFieldValue("draft", (previous) => {
         const key = cellKey(personId, permission);
         const next = new Map(rejected ? undefined : previous);
         if (enabled === (cell.enabled ?? cell.effective)) next.delete(key);
@@ -191,13 +206,10 @@ export function useSettingsTeamPermissions({
     discard: () => {
       if (!canDiscard) return;
       command.reset();
-      setDraft(new Map());
+      form.reset();
     },
     save: () => {
-      if (!canSave) return;
-      if (command.state === "saved-unread") void command.readReceipt();
-      else if (recovery) void command.retry();
-      else void command.start(changes);
+      void form.handleSubmit();
     },
   };
 }

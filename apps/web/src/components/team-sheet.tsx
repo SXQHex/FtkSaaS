@@ -19,6 +19,7 @@ import {
 } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { Button } from "@ftksaas/ui/components/button";
+import { Checkbox } from "@ftksaas/ui/components/checkbox";
 type TeamSheetRole = {
   key: string;
   label: string;
@@ -32,6 +33,7 @@ export function TeamSheet({
   title,
   description,
   identity,
+  invalidField,
   onNameChange,
   onEmailChange,
   roles,
@@ -51,6 +53,7 @@ export function TeamSheet({
   title: string;
   description: string;
   identity: { name: string; email: string; description?: string };
+  invalidField?: "name" | "email";
   onNameChange?: (value: string) => void;
   onEmailChange?: (value: string) => void;
   roles: TeamSheetRole[];
@@ -69,28 +72,7 @@ export function TeamSheet({
   const { t } = useTranslation(),
     id = useId();
   const canSubmit = canCheckResult || (!locked && dirty && !rolesUnread);
-  function roleOption(role: TeamSheetRole) {
-    return (
-      <label key={role.key} className="team-role-option" data-slot="team-role-option">
-        <input
-          type="checkbox"
-          autoFocus={!onNameChange && role.key === "center_manager" && role.writable}
-          name={role.key}
-          checked={role.selected}
-          disabled={locked || !role.writable}
-          aria-labelledby={`${id}-${role.key}-label`}
-          aria-describedby={`${id}-${role.key}-hint`}
-          onChange={(event) => onRole(role.key, event.currentTarget.checked)}
-        />
-        <span>
-          <span id={`${id}-${role.key}-label`} className="team-role-label">
-            {role.label}
-          </span>
-          <small id={`${id}-${role.key}-hint`}>{role.description}</small>
-        </span>
-      </label>
-    );
-  }
+  const errorId = `${id}-error`;
   return (
     <Sheet
       className={invite ? "settings-team-sheet settings-team-invite" : "settings-team-sheet"}
@@ -144,6 +126,8 @@ export function TeamSheet({
               readOnly={!onNameChange}
               onChange={(event) => onNameChange?.(event.target.value)}
               disabled={locked}
+              aria-invalid={invalidField === "name" || undefined}
+              aria-describedby={invalidField === "name" ? errorId : undefined}
             />
           </Field>
           <Field>
@@ -159,7 +143,14 @@ export function TeamSheet({
               readOnly={!onEmailChange}
               onChange={(event) => onEmailChange?.(event.target.value)}
               disabled={locked}
-              aria-describedby={identity.description ? `${id}-identity-hint` : undefined}
+              aria-invalid={invalidField === "email" || undefined}
+              aria-describedby={
+                invalidField === "email"
+                  ? errorId
+                  : identity.description
+                    ? `${id}-identity-hint`
+                    : undefined
+              }
             />
             {identity.description && (
               <FieldDescription id={`${id}-identity-hint`}>{identity.description}</FieldDescription>
@@ -168,7 +159,26 @@ export function TeamSheet({
           {roles.length > 0 && (
             <FieldSet className="gap-2">
               <FieldLegend>{t(($) => $.settings.teamEditor.roles)}</FieldLegend>
-              {roles.map(roleOption)}
+              {roles.map((role) => (
+                <Checkbox
+                  key={role.key}
+                  className="team-role-option h-auto w-full justify-start after:hidden"
+                  autoFocus={!invite && role.key === "center_manager" && role.writable}
+                  name={role.key}
+                  isSelected={role.selected}
+                  isDisabled={locked || !role.writable}
+                  aria-labelledby={`${id}-${role.key}-label`}
+                  aria-describedby={`${id}-${role.key}-hint`}
+                  onChange={(selected) => onRole(role.key, selected)}
+                >
+                  <span>
+                    <span id={`${id}-${role.key}-label`} className="team-role-label">
+                      {role.label}
+                    </span>
+                    <small id={`${id}-${role.key}-hint`}>{role.description}</small>
+                  </span>
+                </Checkbox>
+              ))}
               {rolesUnread && <p role="status">{t(($) => $.settings.unread)}</p>}
             </FieldSet>
           )}
@@ -181,7 +191,7 @@ export function TeamSheet({
             </ul>
           </div>
           {error && (
-            <p className="team-warning" role="alert">
+            <p id={errorId} className="team-warning" role="alert">
               <BanIcon aria-hidden="true" />
               <span>{error}</span>
             </p>

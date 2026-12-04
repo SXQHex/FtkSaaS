@@ -3,6 +3,8 @@ import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
 import { mockNative, openWorkspaceNavigation, origin } from "./auth-fixture.js";
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
+import { mockOwnReservations } from "./member-reservations-fixture.js";
+import { mockSessionDetail } from "./session-detail-fixture.js";
 async function signIn(page: Page) {
   await page.goto(`${origin}/login`);
   await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
@@ -11,6 +13,84 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL(`${origin}/account`);
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
 }
+
+test("a missing center page keeps the verified management shell and returns to its overview", async ({
+  page,
+}) => {
+  await mockStudio(page);
+  await signIn(page);
+  const scopePath = `/o/${I.org}/c/${I.center}`;
+  await page.goto(`${origin}${scopePath}/eksik-sayfa`);
+  const content = page.getByRole("main");
+  const title = content.getByRole("heading", { name: "Sayfa bulunamadı", exact: true });
+  await expect(title).toBeFocused();
+  const toolbar = await page.locator(".workspace-topbar").elementHandle();
+  const back = content.getByRole("link", { name: "Genel bakışa dön", exact: true });
+  await expect(back).toHaveAttribute("href", `${scopePath}/overview`);
+  await activate(back);
+  await expect(page).toHaveURL(`${origin}${scopePath}/overview`);
+  await expect(
+    content.getByRole("heading", { name: "Bugünün programı", exact: true }),
+  ).toBeVisible();
+  expect(
+    await toolbar.evaluate(
+      (node) => node === node.ownerDocument.querySelector(".workspace-topbar"),
+    ),
+  ).toBe(true);
+  await page.goBack();
+  await expect(title).toBeFocused();
+});
+
+test("a missing page in an unverified center exposes only the account exit", async ({ page }) => {
+  await mockStudio(page);
+  await signIn(page);
+  const missingCenter = "019a7b00-0000-7000-8000-000000000999";
+  await page.goto(`${origin}/o/${I.org}/c/${missingCenter}/eksik-sayfa`);
+  await expect(
+    page.getByRole("heading", { name: "Bu sayfaya erişimin yok", exact: true }),
+  ).toBeFocused();
+  await expect(page.getByRole("link", { name: "Genel bakışa dön", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Hesabıma dön", exact: true })).toHaveAttribute(
+    "href",
+    "/account",
+  );
+  await expect(page.locator(".workspace-topbar")).toHaveCount(0);
+});
+
+test("a missing instructor page keeps the instructor shell and its scoped return", async ({
+  page,
+}) => {
+  const now = new Date("2026-11-18T09:00:00Z");
+  await page.clock.setFixedTime(now);
+  await mockSessionDetail(page, { existing: true, instructor: true, now });
+  const scope = `?org=${I.org}&center=${I.center}`;
+  await page.goto(`${origin}/instructor/eksik-sayfa${scope}`);
+  await expect(page.getByRole("heading", { name: "Sayfa bulunamadı", exact: true })).toBeFocused();
+  await expect(page.locator(".workspace-topbar")).toBeVisible();
+  const back = page.getByRole("main").getByRole("link", { name: "Bugünkü derslerime dön" });
+  await expect(back).toHaveAttribute("href", `/instructor/today${scope}`);
+  await activate(back);
+  await expect(page).toHaveURL(`${origin}/instructor/today${scope}`);
+  await expect(page.getByRole("heading", { name: "Bugün", exact: true })).toBeVisible();
+});
+
+test("a missing member page retains the verified scope and returns to member classes", async ({
+  page,
+}) => {
+  await mockOwnReservations(page);
+  const scope = `?org=${I.org}&center=${I.center}`;
+  await page.goto(`${origin}/member/eksik-sayfa`);
+  await expect(page).toHaveURL(`${origin}/member/eksik-sayfa${scope}`);
+  await expect(page.getByRole("heading", { name: "Sayfa bulunamadı", exact: true })).toBeFocused();
+  const navigation = page.getByRole("navigation", { name: "Üye menüsü", exact: true });
+  await expect(navigation).toBeVisible();
+  await expect(navigation.locator('[aria-current="page"]')).toHaveCount(0);
+  const back = page.getByRole("main").getByRole("link", { name: "Derslere dön", exact: true });
+  await expect(back).toHaveAttribute("href", `/member/classes${scope}`);
+  await activate(back);
+  await expect(page).toHaveURL(`${origin}/member/classes${scope}`);
+});
+
 for (const [code, title] of [
   ["FORBIDDEN", "Bu sayfaya erişimin yok"],
   ["NOT_FOUND", "Sayfa bulunamadı"],

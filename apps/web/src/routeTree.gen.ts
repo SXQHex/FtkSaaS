@@ -24,10 +24,12 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AccountDeletionRouteImport } from './routes/account_.deletion'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
+import { Route as InstructorSplatRouteImport } from './routes/instructor.$'
 import { Route as InstructorEarningsRouteImport } from './routes/instructor.earnings'
 import { Route as InstructorScheduleRouteImport } from './routes/instructor.schedule'
 import { Route as InstructorTodayRouteImport } from './routes/instructor.today'
 import { Route as InviteExpiredRouteImport } from './routes/invite_.expired'
+import { Route as MemberSplatRouteImport } from './routes/member.$'
 import { Route as MemberAccountRouteImport } from './routes/member.account'
 import { Route as MemberClassesRouteImport } from './routes/member.classes'
 import { Route as MemberEntitlementsRouteImport } from './routes/member.entitlements'
@@ -38,6 +40,7 @@ import { Route as PublicSlugApplyRouteImport } from './routes/public.$slug.apply
 import { Route as PublicSlugCalendarRouteImport } from './routes/public.$slug.calendar'
 import { Route as PublicSlugUnavailableRouteImport } from './routes/public.$slug.unavailable'
 import { Route as OrganizasyonOrgIdSeansSessionIdRouteImport } from './routes/organizasyon.$orgId.seans.$sessionId'
+import { Route as OOrgIdCCenterIdSplatRouteImport } from './routes/o.$orgId.c.$centerId.$'
 import { Route as OOrgIdCCenterIdAccessRouteImport } from './routes/o.$orgId.c.$centerId.access'
 import { Route as OOrgIdCCenterIdAuditRouteImport } from './routes/o.$orgId.c.$centerId.audit'
 import { Route as OOrgIdCCenterIdAutomationRouteImport } from './routes/o.$orgId.c.$centerId.automation'
@@ -135,6 +138,11 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InstructorSplatRoute = InstructorSplatRouteImport.update({
+  id: '/instructor/$',
+  path: '/instructor/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InstructorEarningsRoute = InstructorEarningsRouteImport.update({
   id: '/instructor/earnings',
   path: '/instructor/earnings',
@@ -153,6 +161,11 @@ const InstructorTodayRoute = InstructorTodayRouteImport.update({
 const InviteExpiredRoute = InviteExpiredRouteImport.update({
   id: '/invite_/expired',
   path: '/invite/expired',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MemberSplatRoute = MemberSplatRouteImport.update({
+  id: '/member/$',
+  path: '/member/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MemberAccountRoute = MemberAccountRouteImport.update({
@@ -207,6 +220,11 @@ const OrganizasyonOrgIdSeansSessionIdRoute =
     path: '/organizasyon/$orgId/seans/$sessionId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const OOrgIdCCenterIdSplatRoute = OOrgIdCCenterIdSplatRouteImport.update({
+  id: '/o/$orgId/c/$centerId/$',
+  path: '/o/$orgId/c/$centerId/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OOrgIdCCenterIdAccessRoute = OOrgIdCCenterIdAccessRouteImport.update({
   id: '/o/$orgId/c/$centerId/access',
   path: '/o/$orgId/c/$centerId/access',
@@ -335,10 +353,12 @@ export interface FileRoutesByFullPath {
   '/verify-email': typeof VerifyEmailRoute
   '/account/deletion': typeof AccountDeletionRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/instructor/$': typeof InstructorSplatRoute
   '/instructor/earnings': typeof InstructorEarningsRoute
   '/instructor/schedule': typeof InstructorScheduleRoute
   '/instructor/today': typeof InstructorTodayRoute
   '/invite/expired': typeof InviteExpiredRoute
+  '/member/$': typeof MemberSplatRoute
   '/member/account': typeof MemberAccountRoute
   '/member/classes': typeof MemberClassesRoute
   '/member/entitlements': typeof MemberEntitlementsRoute
@@ -349,6 +369,7 @@ export interface FileRoutesByFullPath {
   '/public/$slug/calendar': typeof PublicSlugCalendarRoute
   '/public/$slug/unavailable': typeof PublicSlugUnavailableRoute
   '/organizasyon/$orgId/seans/$sessionId': typeof OrganizasyonOrgIdSeansSessionIdRoute
+  '/o/$orgId/c/$centerId/$': typeof OOrgIdCCenterIdSplatRoute
   '/o/$orgId/c/$centerId/access': typeof OOrgIdCCenterIdAccessRoute
   '/o/$orgId/c/$centerId/audit': typeof OOrgIdCCenterIdAuditRoute
   '/o/$orgId/c/$centerId/automation': typeof OOrgIdCCenterIdAutomationRoute
@@ -387,10 +408,12 @@ export interface FileRoutesByTo {
   '/verify-email': typeof VerifyEmailRoute
   '/account/deletion': typeof AccountDeletionRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/instructor/$': typeof InstructorSplatRoute
   '/instructor/earnings': typeof InstructorEarningsRoute
   '/instructor/schedule': typeof InstructorScheduleRoute
   '/instructor/today': typeof InstructorTodayRoute
   '/invite/expired': typeof InviteExpiredRoute
+  '/member/$': typeof MemberSplatRoute
   '/member/account': typeof MemberAccountRoute
   '/member/classes': typeof MemberClassesRoute
   '/member/entitlements': typeof MemberEntitlementsRoute
@@ -401,6 +424,7 @@ export interface FileRoutesByTo {
   '/public/$slug/calendar': typeof PublicSlugCalendarRoute
   '/public/$slug/unavailable': typeof PublicSlugUnavailableRoute
   '/organizasyon/$orgId/seans/$sessionId': typeof OrganizasyonOrgIdSeansSessionIdRoute
+  '/o/$orgId/c/$centerId/$': typeof OOrgIdCCenterIdSplatRoute
   '/o/$orgId/c/$centerId/access': typeof OOrgIdCCenterIdAccessRoute
   '/o/$orgId/c/$centerId/audit': typeof OOrgIdCCenterIdAuditRoute
   '/o/$orgId/c/$centerId/automation': typeof OOrgIdCCenterIdAutomationRoute
@@ -440,10 +464,12 @@ export interface FileRoutesById {
   '/verify-email': typeof VerifyEmailRoute
   '/account_/deletion': typeof AccountDeletionRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/instructor/$': typeof InstructorSplatRoute
   '/instructor/earnings': typeof InstructorEarningsRoute
   '/instructor/schedule': typeof InstructorScheduleRoute
   '/instructor/today': typeof InstructorTodayRoute
   '/invite_/expired': typeof InviteExpiredRoute
+  '/member/$': typeof MemberSplatRoute
   '/member/account': typeof MemberAccountRoute
   '/member/classes': typeof MemberClassesRoute
   '/member/entitlements': typeof MemberEntitlementsRoute
@@ -454,6 +480,7 @@ export interface FileRoutesById {
   '/public/$slug/calendar': typeof PublicSlugCalendarRoute
   '/public/$slug/unavailable': typeof PublicSlugUnavailableRoute
   '/organizasyon/$orgId/seans/$sessionId': typeof OrganizasyonOrgIdSeansSessionIdRoute
+  '/o/$orgId/c/$centerId/$': typeof OOrgIdCCenterIdSplatRoute
   '/o/$orgId/c/$centerId/access': typeof OOrgIdCCenterIdAccessRoute
   '/o/$orgId/c/$centerId/audit': typeof OOrgIdCCenterIdAuditRoute
   '/o/$orgId/c/$centerId/automation': typeof OOrgIdCCenterIdAutomationRoute
@@ -494,10 +521,12 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/account/deletion'
     | '/auth/callback'
+    | '/instructor/$'
     | '/instructor/earnings'
     | '/instructor/schedule'
     | '/instructor/today'
     | '/invite/expired'
+    | '/member/$'
     | '/member/account'
     | '/member/classes'
     | '/member/entitlements'
@@ -508,6 +537,7 @@ export interface FileRouteTypes {
     | '/public/$slug/calendar'
     | '/public/$slug/unavailable'
     | '/organizasyon/$orgId/seans/$sessionId'
+    | '/o/$orgId/c/$centerId/$'
     | '/o/$orgId/c/$centerId/access'
     | '/o/$orgId/c/$centerId/audit'
     | '/o/$orgId/c/$centerId/automation'
@@ -546,10 +576,12 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/account/deletion'
     | '/auth/callback'
+    | '/instructor/$'
     | '/instructor/earnings'
     | '/instructor/schedule'
     | '/instructor/today'
     | '/invite/expired'
+    | '/member/$'
     | '/member/account'
     | '/member/classes'
     | '/member/entitlements'
@@ -560,6 +592,7 @@ export interface FileRouteTypes {
     | '/public/$slug/calendar'
     | '/public/$slug/unavailable'
     | '/organizasyon/$orgId/seans/$sessionId'
+    | '/o/$orgId/c/$centerId/$'
     | '/o/$orgId/c/$centerId/access'
     | '/o/$orgId/c/$centerId/audit'
     | '/o/$orgId/c/$centerId/automation'
@@ -598,10 +631,12 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/account_/deletion'
     | '/auth/callback'
+    | '/instructor/$'
     | '/instructor/earnings'
     | '/instructor/schedule'
     | '/instructor/today'
     | '/invite_/expired'
+    | '/member/$'
     | '/member/account'
     | '/member/classes'
     | '/member/entitlements'
@@ -612,6 +647,7 @@ export interface FileRouteTypes {
     | '/public/$slug/calendar'
     | '/public/$slug/unavailable'
     | '/organizasyon/$orgId/seans/$sessionId'
+    | '/o/$orgId/c/$centerId/$'
     | '/o/$orgId/c/$centerId/access'
     | '/o/$orgId/c/$centerId/audit'
     | '/o/$orgId/c/$centerId/automation'
@@ -651,10 +687,12 @@ export interface RootRouteChildren {
   VerifyEmailRoute: typeof VerifyEmailRoute
   AccountDeletionRoute: typeof AccountDeletionRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  InstructorSplatRoute: typeof InstructorSplatRoute
   InstructorEarningsRoute: typeof InstructorEarningsRoute
   InstructorScheduleRoute: typeof InstructorScheduleRoute
   InstructorTodayRoute: typeof InstructorTodayRoute
   InviteExpiredRoute: typeof InviteExpiredRoute
+  MemberSplatRoute: typeof MemberSplatRoute
   MemberAccountRoute: typeof MemberAccountRoute
   MemberClassesRoute: typeof MemberClassesRoute
   MemberEntitlementsRoute: typeof MemberEntitlementsRoute
@@ -665,6 +703,7 @@ export interface RootRouteChildren {
   PublicSlugCalendarRoute: typeof PublicSlugCalendarRoute
   PublicSlugUnavailableRoute: typeof PublicSlugUnavailableRoute
   OrganizasyonOrgIdSeansSessionIdRoute: typeof OrganizasyonOrgIdSeansSessionIdRoute
+  OOrgIdCCenterIdSplatRoute: typeof OOrgIdCCenterIdSplatRoute
   OOrgIdCCenterIdAccessRoute: typeof OOrgIdCCenterIdAccessRoute
   OOrgIdCCenterIdAuditRoute: typeof OOrgIdCCenterIdAuditRoute
   OOrgIdCCenterIdAutomationRoute: typeof OOrgIdCCenterIdAutomationRoute
@@ -795,6 +834,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/instructor/$': {
+      id: '/instructor/$'
+      path: '/instructor/$'
+      fullPath: '/instructor/$'
+      preLoaderRoute: typeof InstructorSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/instructor/earnings': {
       id: '/instructor/earnings'
       path: '/instructor/earnings'
@@ -821,6 +867,13 @@ declare module '@tanstack/react-router' {
       path: '/invite/expired'
       fullPath: '/invite/expired'
       preLoaderRoute: typeof InviteExpiredRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/member/$': {
+      id: '/member/$'
+      path: '/member/$'
+      fullPath: '/member/$'
+      preLoaderRoute: typeof MemberSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/member/account': {
@@ -891,6 +944,13 @@ declare module '@tanstack/react-router' {
       path: '/organizasyon/$orgId/seans/$sessionId'
       fullPath: '/organizasyon/$orgId/seans/$sessionId'
       preLoaderRoute: typeof OrganizasyonOrgIdSeansSessionIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/o/$orgId/c/$centerId/$': {
+      id: '/o/$orgId/c/$centerId/$'
+      path: '/o/$orgId/c/$centerId/$'
+      fullPath: '/o/$orgId/c/$centerId/$'
+      preLoaderRoute: typeof OOrgIdCCenterIdSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/o/$orgId/c/$centerId/access': {
@@ -1059,10 +1119,12 @@ const rootRouteChildren: RootRouteChildren = {
   VerifyEmailRoute: VerifyEmailRoute,
   AccountDeletionRoute: AccountDeletionRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  InstructorSplatRoute: InstructorSplatRoute,
   InstructorEarningsRoute: InstructorEarningsRoute,
   InstructorScheduleRoute: InstructorScheduleRoute,
   InstructorTodayRoute: InstructorTodayRoute,
   InviteExpiredRoute: InviteExpiredRoute,
+  MemberSplatRoute: MemberSplatRoute,
   MemberAccountRoute: MemberAccountRoute,
   MemberClassesRoute: MemberClassesRoute,
   MemberEntitlementsRoute: MemberEntitlementsRoute,
@@ -1073,6 +1135,7 @@ const rootRouteChildren: RootRouteChildren = {
   PublicSlugCalendarRoute: PublicSlugCalendarRoute,
   PublicSlugUnavailableRoute: PublicSlugUnavailableRoute,
   OrganizasyonOrgIdSeansSessionIdRoute: OrganizasyonOrgIdSeansSessionIdRoute,
+  OOrgIdCCenterIdSplatRoute: OOrgIdCCenterIdSplatRoute,
   OOrgIdCCenterIdAccessRoute: OOrgIdCCenterIdAccessRoute,
   OOrgIdCCenterIdAuditRoute: OOrgIdCCenterIdAuditRoute,
   OOrgIdCCenterIdAutomationRoute: OOrgIdCCenterIdAutomationRoute,

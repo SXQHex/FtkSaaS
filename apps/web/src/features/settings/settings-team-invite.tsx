@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useBlocker } from "@tanstack/react-router";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
 import { v7 as uuidv7 } from "uuid";
+import { z } from "zod";
 import type { JobRef } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
@@ -14,7 +16,7 @@ import {
   sendPersonInvitation,
   type PersonCreateIntent,
 } from "../people/people";
-import { TeamSheet } from "./team-sheet";
+import { TeamSheet } from "../../components/team-sheet";
 import { teamRoleAssignment, writeTeam } from "./settings-team";
 
 const inviteRoles = ["center_manager", "staff"] as const;
@@ -39,9 +41,6 @@ export function SettingsTeamInvite({
   onAccessLost: (error: unknown) => boolean;
 }) {
   const { t } = useTranslation();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [roles, setRoles] = useState({ center_manager: false, staff: false });
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<InviteFailure>();
   const [created, setCreated] = useState(false);
@@ -74,25 +73,39 @@ export function SettingsTeamInvite({
     enableBeforeUnload: locked,
     disabled: !locked,
   });
-  const validation = personEntrySchema({
+  const personSchema = personEntrySchema({
     name: t(($) => $.settings.teamEditor.requiredName),
     email: t(($) => $.settings.teamEditor.invalidEmail),
-  }).safeParse({ name, email: email.trim() });
+  });
+  const identitySchema = personSchema.extend({
+    email: z.string().trim().pipe(personSchema.shape.email),
+    center_manager: z.boolean(),
+    staff: z.boolean(),
+  });
+  const form = useForm({
+    defaultValues: { name: "", email: "", center_manager: false, staff: false },
+    validators: { onSubmit: identitySchema },
+    onSubmit: async () => {
+      await send();
+    },
+  });
+  const values = useStore(form.store, (state) => state.values);
+  const validation = identitySchema.safeParse(values);
   const duplicate =
     validation.success &&
     existingEmails.some((value) => value.toLowerCase() === validation.data.email.toLowerCase());
-  const selectedRoles = inviteRoles.filter((role) => roles[role]);
+  const selectedRoles = inviteRoles.filter((role) => values[role]);
   const canSend =
     validation.success &&
     !duplicate &&
     failure !== "rolesRejected" &&
-    (!roles.center_manager || canManageManagers);
+    (!values.center_manager || canManageManagers);
   const effects: string[] = [t(($) => $.settings.teamEditor.inviteEffect)];
   if (selectedRoles.length) {
     const labels = selectedRoles.map((role) => t(($) => $.settings.teamNative.roles[role]));
     effects.push(t(($) => $.settings.teamNative.effectAdd, { role: labels.join(", ") }));
     effects.push(
-      roles.center_manager
+      values.center_manager
         ? t(($) => $.settings.teamNative.centerManagerEffect)
         : t(($) => $.settings.teamEditor.staffInviteEffect),
     );
@@ -168,6 +181,7 @@ export function SettingsTeamInvite({
       if (mounted.current) setBusy(false);
     }
   }
+  const validationIssue = validation.error?.issues[0];
   const error = failure
     ? {
         rejected: t(($) => $.people.writeRejected),
@@ -178,16 +192,23 @@ export function SettingsTeamInvite({
       }[failure]
     : duplicate
       ? t(($) => $.settings.teamEditor.duplicateEmail)
-      : validation.error?.issues[0]?.message;
+      : validationIssue?.message;
+  const invalidField =
+    duplicate || validationIssue?.path[0] === "email"
+      ? "email"
+      : validationIssue?.path[0] === "name"
+        ? "name"
+        : undefined;
   return (
     <TeamSheet
       open
       invite
       title={t(($) => $.settings.invite)}
       description={t(($) => $.settings.teamNative.inviteDescription)}
-      identity={{ name, email }}
-      onNameChange={created ? undefined : setName}
-      onEmailChange={created ? undefined : setEmail}
+      identity={{ name: values.name, email: values.email }}
+      invalidField={failure ? undefined : invalidField}
+      onNameChange={created ? undefined : (value) => form.setFieldValue("name", value)}
+      onEmailChange={created ? undefined : (value) => form.setFieldValue("email", value)}
       roles={inviteRoles.map((role) => ({
         key: role,
         label: t(($) => $.settings.teamNative.roles[role]),
@@ -195,18 +216,18 @@ export function SettingsTeamInvite({
           role === "center_manager"
             ? t(($) => $.settings.teamNative.centerManagerDescription)
             : t(($) => $.settings.teamNative.staffDescription),
-        selected: roles[role],
+        selected: values[role],
         writable: !created && (role !== "center_manager" || canManageManagers),
       }))}
       rolesUnread={false}
       effects={effects}
       onRole={(role, selected) => {
         if (role === "center_manager" || role === "staff") {
-          setRoles((previous) => ({ ...previous, [role]: selected }));
+          form.setFieldValue(role, selected);
         }
       }}
       onReview={() => {
-        void send();
+        void form.handleSubmit();
       }}
       onClose={onClose}
       dirty={canSend}

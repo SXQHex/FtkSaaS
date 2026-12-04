@@ -1278,6 +1278,10 @@ test("the team invitation creates a person and queues one email independently of
   await expect(send).toBeDisabled();
   await drawer.getByRole("textbox", { name: "Ad soyad", exact: true }).fill("Sentetik davet");
   const email = drawer.getByRole("textbox", { name: "E-posta", exact: true });
+  await email.fill("gecersiz-adres");
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+  await expect(email).toHaveAccessibleDescription(common.settings.teamEditor.invalidEmail);
+  await expect(send).toBeDisabled();
   await email.fill("davet@example.invalid");
   await activate(staff, "Space");
   await expect(staff).toBeChecked();

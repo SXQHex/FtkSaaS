@@ -33,7 +33,7 @@ export function MemberLayout({
   account: AccountView;
   initial: { org?: string; center?: string };
   title: string;
-  active: "classes" | "reservations" | "entitlements" | "requests" | "account" | "inbox";
+  active?: "classes" | "reservations" | "entitlements" | "requests" | "account" | "inbox";
   onScope: (selection: { org?: string; center?: string }) => void;
   children: (context: {
     scope: ClientScope;

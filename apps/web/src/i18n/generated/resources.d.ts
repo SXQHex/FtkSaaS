@@ -5332,6 +5332,8 @@ export default interface Resources {
       "usage": "Plan ve kullanım"
     },
     "states": {
+      "backToMemberClasses": "Derslere dön",
+      "backToOverview": "Genel bakışa dön",
       "cancel": "Vazgeç",
       "catalog": {
         "conflict": {
@@ -5447,6 +5449,7 @@ export default interface Resources {
       "help": "Yardım",
       "home": "Hesabıma dön",
       "inspectLimit": "Sınırı incele",
+      "missingPageHint": "Bağlantı eski ya da yanlış olabilir.",
       "openConflict": "Çakışmayı aç",
       "openExample": "Ortak görünümü aç",
       "pauseMotion": "Animasyonu durdur",
