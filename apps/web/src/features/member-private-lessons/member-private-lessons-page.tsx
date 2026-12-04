@@ -24,13 +24,14 @@ export function MemberPrivateLessonsRoutePage() {
       active="requests"
       onScope={onScope}
     >
-      {({ scope, personId, timezone, onLockChange }) => (
+      {({ scope, personId, timezone, centerName, onLockChange }) => (
         <MemberPrivateLessonsContent
           key={`${scope.orgId}:${scope.centerId}:${personId}:${search.request ?? ""}`}
           scope={scope}
           personId={personId}
           requestId={search.request}
           timezone={timezone}
+          centerName={centerName}
           onLockChange={onLockChange}
         />
       )}

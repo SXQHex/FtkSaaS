@@ -21,6 +21,7 @@ import { usePanelChrome } from "../workspace/panel-context";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
+import { cn } from "@ftksaas/ui/lib/utils";
 import { MemberInboxLink } from "../inbox/member-inbox-link";
 export function MemberLayout({
   account,
@@ -39,6 +40,7 @@ export function MemberLayout({
     scope: ClientScope;
     personId: string;
     timezone: string;
+    centerName: string;
     weekStart: "monday" | "sunday" | null;
     onLockChange: (locked: boolean) => void;
     signingOut: boolean;
@@ -73,7 +75,10 @@ export function MemberLayout({
   const signOutInPage = active === "account" && canRenderMemberPage;
   const oneScope =
     canRenderMemberPage &&
-    (active === "account" || active === "inbox") &&
+    (active === "account" ||
+      active === "inbox" ||
+      active === "requests" ||
+      active === "entitlements") &&
     source?.organizations.length === 1 &&
     source.centers.length === 1;
   useEffect(() => {
@@ -173,8 +178,11 @@ export function MemberLayout({
         )}
       </div>
     ),
-    scopeSelectors: !oneScope && (
-      <div className="mx-auto flex max-w-5xl flex-wrap gap-3 px-4 pt-4" inert={!interactive}>
+    scopeSelectors: (
+      <div
+        className={cn("mx-auto max-w-5xl flex-wrap gap-3 px-4 pt-4", oneScope ? "hidden" : "flex")}
+        inert={!interactive}
+      >
         <NativeSelect
           aria-label={t(($) => $.memberReservations.chooseOrg)}
           className="w-full sm:w-56"
@@ -225,6 +233,7 @@ export function MemberLayout({
           scope: { accountId: account.id, orgId: org.id, centerId: center.id },
           personId: self.person_id,
           timezone: center.timezone,
+          centerName: center.name,
           weekStart: appearance.isPending
             ? null
             : ((appearance.isError ? undefined : appearance.data?.values.week_start) ?? "monday"),

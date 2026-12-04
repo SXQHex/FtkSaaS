@@ -15,9 +15,14 @@ export async function mockOwnPrivateLessons(
     catalogDenied?: boolean;
     listGate?: Promise<void>;
     paginated?: boolean;
+    withApproval?: boolean;
+    closedWindow?: boolean;
   } = {},
 ) {
-  await mockOwnReservations(page);
+  const ownReservations = await mockOwnReservations(
+    page,
+    options.withApproval ? { projectLinkedReservation: true } : {},
+  );
   await expect(page.getByText("Sentetik gelecek ders", { exact: true })).toBeVisible();
   const requests: LessonRequestView[] = [0, 1].map((index) => ({
     id: id(300 + index),
@@ -47,6 +52,14 @@ export async function mockOwnPrivateLessons(
             },
           ],
   }));
+  if (options.withApproval) {
+    requests.push({
+      ...requests[0]!,
+      id: id(303),
+      state: "approved",
+      reservation_id: ownReservations.reservations[0]!.id,
+    });
+  }
   const writes: { operation: string; request: Record<string, unknown> }[] = [],
     reads: { operation: string; request: Record<string, unknown> }[] = [];
   let denied = Boolean(options.denied),
@@ -166,6 +179,7 @@ export async function mockOwnPrivateLessons(
       if (operation === "lesson_request_create_v1") {
         expect(req.person_id).toBe(I.self);
         expect(req.discipline_id).toBe(I.discipline);
+        if (options.closedWindow) return reject();
         lastId = id(304);
         if (!requests.some((row) => row.id === lastId))
           requests.push({
@@ -218,6 +232,7 @@ export async function mockOwnPrivateLessons(
   await expect(page.getByRole("heading", { name: "Özel ders", exact: true })).toBeVisible();
   return {
     requests,
+    ownReservations,
     writes,
     reads,
     setAsOf: (value: string) => {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import type { ClientScope } from "../../lib/scoped-backend";
@@ -27,9 +28,11 @@ import {
   MemberPrivateLessonsView,
   OwnRequestSheet,
   type OwnRequestDraft,
+  type OwnRequestEdit,
 } from "./member-private-lessons-view";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { Pagination, PaginationContent, PaginationItem } from "@ftksaas/ui/components/pagination";
 const blank = (): OwnRequestDraft => ({
   disciplineId: "",
   instructorId: "",
@@ -45,12 +48,14 @@ export function MemberPrivateLessonsContent({
   scope,
   personId,
   timezone,
+  centerName,
   onLockChange,
   requestId,
 }: {
   scope: ClientScope;
   personId: string;
   timezone: string;
+  centerName: string;
   onLockChange: (locked: boolean) => void;
   requestId?: string;
 }) {
@@ -58,7 +63,6 @@ export function MemberPrivateLessonsContent({
     router = useRouter(),
     queries = useQueryClient();
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]),
-    [draft, setDraft] = useState(blank),
     [target, setTarget] = useState<{
       mode: "create" | "withdraw" | "accept";
       request?: LessonRequestView;
@@ -69,6 +73,13 @@ export function MemberPrivateLessonsContent({
     [offsets, setOffsets] = useState<{ id: string; label: string }[]>([]),
     [saved, setSaved] = useState<LessonRequestView>();
   const retryButton = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const [initialDraft, setInitialDraft] = useState(blank);
+  const form = useForm({
+    defaultValues: initialDraft,
+    onSubmit: ({ value }) => submit(value),
+  });
+  const draft = useStore(form.store, (state) => state.values);
   const prefix = memberPrivateLessonKeys.person(scope, personId);
   const list = useQuery({
     queryKey: [...prefix, "list", cursors.at(-1), requestId],
@@ -136,11 +147,16 @@ export function MemberPrivateLessonsContent({
     for (const failure of [list.error, disciplines.error, instructors.error])
       if (failure) accessLost(failure);
   }, [list.error, disciplines.error, instructors.error, accessLost]);
+  const requestWeekday = new Intl.DateTimeFormat("tr-TR", { weekday: "long", timeZone: timezone });
+  const requestDate = new Intl.DateTimeFormat("tr-TR", {
+    day: "numeric",
+    month: "short",
+    timeZone: timezone,
+  });
   const date = new Intl.DateTimeFormat("tr-TR", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: timezone,
-    timeZoneName: undefined,
   });
   const exactTime = new Intl.DateTimeFormat("tr-TR", {
     hour: "2-digit",
@@ -159,8 +175,13 @@ export function MemberPrivateLessonsContent({
     !instructors.isError &&
     Boolean(disciplines.data?.length) &&
     Boolean(instructors.data);
-  function open(mode: "create" | "withdraw" | "accept", request?: LessonRequestView) {
+  function open(
+    mode: "create" | "withdraw" | "accept",
+    trigger: Element,
+    request?: LessonRequestView,
+  ) {
     if (locked) return;
+    opener.current = trigger.closest("button");
     command.reset();
     setError(undefined);
     setErrors({});
@@ -170,10 +191,36 @@ export function MemberPrivateLessonsContent({
       const offered = request.alternatives.filter(isOffered);
       if (offered.length === 1) next.alternativeId = offered[0]!.id;
     }
-    setDraft(next);
+    setInitialDraft(next);
+    form.reset(next);
     setTarget({ mode, request });
   }
-  async function submit() {
+  function updateDraft(...[field, value]: OwnRequestEdit) {
+    if (locked) return;
+    command.reset();
+    setError(undefined);
+    setErrors({});
+    if (field === "reviewed") {
+      form.setFieldValue("reviewed", value);
+      return;
+    }
+    if ((field === "day" || field === "time") && value !== draft[field]) {
+      setOffsets([]);
+      form.setFieldValue("offset", "");
+    }
+    form.setFieldValue(field, value);
+  }
+  function close() {
+    if (locked) return;
+    setTarget(undefined);
+    requestAnimationFrame(() => {
+      const element = opener.current;
+      if (element?.isConnected && !element.matches(":disabled, [aria-disabled=true]"))
+        element.focus();
+      else retryButton.current?.focus();
+    });
+  }
+  async function submit(draft: OwnRequestDraft) {
     if (!target || locked || command.state !== "ready") return;
     setPreparing(true);
     setError(undefined);
@@ -202,7 +249,7 @@ export function MemberPrivateLessonsContent({
         );
         if (fresh.version !== target.request!.version) {
           setTarget({ ...target, request: fresh });
-          setDraft((value) => ({ ...value, reviewed: false }));
+          form.setFieldValue("reviewed", false);
           await list.refetch();
           throw new Error("OWN_REQUEST_SOURCE_CHANGED");
         }
@@ -255,86 +302,109 @@ export function MemberPrivateLessonsContent({
       <MemberPrivateLessonsView
         pending={loading}
         rows={
-          entries?.map((row) => ({
-            id: row.id,
-            time: time.format(new Date(row.requested_start)),
-            duration: t(($) => $.memberReservations.duration, { minutes: row.duration_minutes }),
-            title: [
-              t(($) => $.memberPrivateLessons.title),
-              row.preferred_instructor_id
-                ? (!instructors.isError &&
-                    instructors.data?.find((person) => person.id === row.preferred_instructor_id)
-                      ?.name) ||
-                  t(($) => $.memberPrivateLessons.unknownInstructor)
-                : t(($) => $.memberPrivateLessons.noInstructor),
-            ].join(" · "),
-            metadata: date.format(new Date(row.requested_start)),
-            studentNote: row.student_note,
-            hint: [
-              t(($) => $.memberPrivateLessons.sent, {
-                date: date.format(new Date(row.created_at)),
-              }),
-              ...row.alternatives
-                .filter((item) => ["offered", "accepted"].includes(item.state))
-                .map(alternativeName),
-              row.expires_at
-                ? t(($) => $.memberPrivateLessons.validUntil, {
-                    date: date.format(new Date(row.expires_at)),
-                  })
-                : undefined,
-            ]
-              .filter(Boolean)
-              .join(" · "),
-            state: nativeState(row),
-            actions:
-              asOf &&
-              ["pending", "alternative_offered"].includes(row.state) &&
-              (!row.expires_at || Date.parse(row.expires_at) > Date.parse(asOf)) ? (
-                <div className="flex flex-wrap gap-2">
-                  {row.alternatives.some(isOffered) && (
+          entries?.map((row) => {
+            const start = new Date(row.requested_start);
+            const alternatives = row.alternatives
+              .filter((item) => item.state === "offered" || item.state === "accepted")
+              .map(alternativeName);
+            return {
+              id: row.id,
+              startsAt: row.requested_start,
+              time: time.format(start),
+              duration: t(($) => $.memberReservations.duration, { minutes: row.duration_minutes }),
+              title: [
+                t(($) => $.memberPrivateLessons.title),
+                row.preferred_instructor_id
+                  ? (!instructors.isError &&
+                      instructors.data?.find((person) => person.id === row.preferred_instructor_id)
+                        ?.name) ||
+                    t(($) => $.memberPrivateLessons.unknownInstructor)
+                  : t(($) => $.memberPrivateLessons.noInstructor),
+              ].join(" · "),
+              metadata: `${requestWeekday.format(start)}, ${requestDate.format(start)} · ${centerName}`,
+              studentNote: row.student_note,
+              hint: [
+                alternatives.length
+                  ? t(($) => $.memberPrivateLessons.proposed, { slots: alternatives.join(" · ") })
+                  : t(($) => $.memberPrivateLessons.sent, {
+                      date: date.format(new Date(row.created_at)),
+                    }),
+                row.expires_at
+                  ? t(($) => $.memberPrivateLessons.validUntil, {
+                      date: date.format(new Date(row.expires_at)),
+                    })
+                  : undefined,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+              state: nativeState(row),
+              tone:
+                row.state === "pending"
+                  ? "outline"
+                  : row.state === "approved"
+                    ? "success"
+                    : row.state === "alternative_offered"
+                      ? "default"
+                      : "secondary",
+              actions:
+                asOf &&
+                ["pending", "alternative_offered"].includes(row.state) &&
+                (!row.expires_at || Date.parse(row.expires_at) > Date.parse(asOf)) ? (
+                  <div className="flex flex-wrap gap-3 @4xl:justify-end">
+                    {row.alternatives.some(isOffered) && (
+                      <Button
+                        className="px-3"
+                        isDisabled={locked || Boolean(target)}
+                        onPress={(event) => open("accept", event.target, row)}
+                      >
+                        {t(($) => $.memberPrivateLessons.actions.accept)}
+                      </Button>
+                    )}
                     <Button
-                      size="sm"
+                      variant="outline"
+                      className="border-border px-3 shadow-xs"
                       isDisabled={locked || Boolean(target)}
-                      onPress={() => open("accept", row)}
+                      onPress={(event) => open("withdraw", event.target, row)}
                     >
-                      {t(($) => $.memberPrivateLessons.actions.accept)}
+                      {t(($) => $.memberPrivateLessons.actions.withdraw)}
                     </Button>
-                  )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    isDisabled={locked || Boolean(target)}
-                    onPress={() => open("withdraw", row)}
-                  >
-                    {t(($) => $.memberPrivateLessons.actions.withdraw)}
-                  </Button>
-                </div>
-              ) : undefined,
-          })) ?? null
+                  </div>
+                ) : undefined,
+            };
+          }) ?? null
         }
-        onCreate={() => open("create")}
+        onCreate={(trigger) => open("create", trigger)}
         disabled={locked || Boolean(target) || list.isPending || list.isError}
         pagination={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              isDisabled={locked || list.isFetching || cursors.length === 1}
-              onPress={() => setCursors((old) => old.slice(0, -1))}
-            >
-              {t(($) => $.memberPrivateLessons.previous)}
-            </Button>
-            <Button
-              variant="outline"
-              isDisabled={
-                locked || list.isFetching || list.isError || !next || cursors.includes(next)
-              }
-              onPress={() => {
-                if (next && !cursors.includes(next)) setCursors((old) => [...old, next]);
-              }}
-            >
-              {t(($) => $.memberPrivateLessons.next)}
-            </Button>
-          </div>
+          <Pagination
+            aria-label={t(($) => $.memberPrivateLessons.title)}
+            className="mx-0 w-auto justify-start"
+          >
+            <PaginationContent className="flex-wrap gap-2">
+              <PaginationItem>
+                <Button
+                  variant="outline"
+                  isDisabled={locked || list.isFetching || cursors.length === 1}
+                  onPress={() => setCursors((old) => old.slice(0, -1))}
+                >
+                  {t(($) => $.memberPrivateLessons.previous)}
+                </Button>
+              </PaginationItem>
+              <PaginationItem>
+                <Button
+                  variant="outline"
+                  isDisabled={
+                    locked || list.isFetching || list.isError || !next || cursors.includes(next)
+                  }
+                  onPress={() => {
+                    if (next && !cursors.includes(next)) setCursors((old) => [...old, next]);
+                  }}
+                >
+                  {t(($) => $.memberPrivateLessons.next)}
+                </Button>
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
         }
         notice={
           <div className="space-y-3">
@@ -373,18 +443,7 @@ export function MemberPrivateLessonsContent({
         <OwnRequestSheet
           mode={target.mode}
           draft={draft}
-          onDraft={(value) => {
-            if (!locked) {
-              command.reset();
-              setError(undefined);
-              setErrors({});
-              if (value.day !== draft.day || value.time !== draft.time) {
-                setOffsets([]);
-                value = { ...value, offset: "" };
-              }
-              setDraft(value);
-            }
-          }}
+          onFieldChange={updateDraft}
           disciplines={disciplines.isError ? [] : (disciplines.data ?? [])}
           instructors={instructors.isError ? [] : (instructors.data ?? [])}
           alternatives={
@@ -397,19 +456,12 @@ export function MemberPrivateLessonsContent({
           locked={locked}
           readOnly={command.state === "saved"}
           timezone={timezone}
-          onClose={() => {
-            if (!locked) {
-              setTarget(undefined);
-              requestAnimationFrame(() => retryButton.current?.focus());
-            }
-          }}
+          onClose={close}
           onSubmit={
             command.state === "ready" &&
             !command.unavailable &&
             (target.mode !== "create" || choicesReady)
-              ? () => {
-                  void submit();
-                }
+              ? () => void form.handleSubmit()
               : undefined
           }
           notice={
