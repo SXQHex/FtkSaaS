@@ -1,0 +1,4 @@
+interface:
+  display_name: "FtkSaaS TanStack Form"
+  short_description: "FtkSaaS formlarında doğrulama ve gönderimi yönet"
+  default_prompt: "$ftksaas-tanstack-form ile bu formun doğrulama, hata ve gönderim akışını incele."

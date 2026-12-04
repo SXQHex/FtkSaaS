@@ -1,0 +1,4 @@
+interface:
+  display_name: "FtkSaaS Zod"
+  short_description: "Form, URL ve giriş doğrulamasında Zod kullan"
+  default_prompt: "$ftksaas-zod ile bu verinin giriş şemasını ve hata davranışını incele."
