@@ -1,5 +1,11 @@
 # Güncel kaynak ve kabul
 
+## XREQ-083 ve XREQ-085 — Ekip daveti ve yönetici rolü
+
+XREQ-083, seçili merkezdeki davetlerin gerçek bekleyen rol atamalarını [WF04](../../../docs/workflows.md#wf04) üzerinden okur. XREQ-085, merkez yöneticisi kaldırma önizlemesini ve onaylı CRM iş devrini [WF02](../../../docs/workflows.md#wf02) üzerinden yayımlar. [Frontend talebi](https://github.com/SXQHex/FtkSaaS/pull/549) · [Native kabul testi](../tests/team-invitation-and-manager-revocation-acceptance.mjs).
+
+354 migration ile temiz yerel Supabase ortamında 34 davet, rol ve merkez kapsamı testi geçti. Doğrulanmış davet kabulü, yenilenen ve süresi dolan davet, geri alınan alıcı yetkisi, geçersiz önizleme, geç hata sonrası atomik geri alma ve XREQ-079 gerileme testi kapsandı. Veritabanı danışmanları bulgu vermedi.
+
 ## XREQ-082 — Seans değişikliği bildirimi
 
 [Backend adayı](../../../docs/requests.md#xreq-082) seans değişikliği tercihini onaylanan önizlemeye bağlar. [WF03](../../../docs/workflows.md#wf03) çağrı sırasını, [WF11](../../../docs/workflows.md#wf11) alıcı ve bildirim koşullarını tanımlar. [Migration](../supabase/migrations/20261204193605_session_change_notification_preference.sql) · [Native kabul testi](../tests/program-configuration-acceptance.mjs).

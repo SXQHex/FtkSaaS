@@ -5684,6 +5684,7 @@ MemberLessonSummary?: MemberLessonSummary
 MemberPageSummary?: MemberPageSummary
 AccessDirectorySummary?: AccessDirectorySummary
 AccessDeliveryVisibility?: AccessDeliveryVisibility
+PendingTeamInvitationRole?: PendingTeamInvitationRole
 AccessDirectoryDetail?: AccessDirectoryDetail
 ReviewReason?: ReviewReason
 MergeReviewPerson?: MergeReviewPerson
@@ -16295,6 +16296,11 @@ expected_version: PositiveInt
  */
 person_id: string
 reason: Text
+impact_approval?: PreviewToken
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+handover_person_id?: string
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -19784,6 +19790,7 @@ merge_approval?: MergeApprovalDiscovery
  */
 account_access_granted?: boolean
 access_detail?: AccessDirectoryDetail
+pending_team_roles?: PendingTeamInvitationRole[]
 merge_review?: MergeReviewDetail
 group_student?: GroupStudentView
 waitlist_display_name?: (Text | null)
@@ -22653,6 +22660,18 @@ reason?: (ReviewReason | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "PendingTeamInvitationRole".
+ */
+export interface PendingTeamInvitationRole {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+assignment_id: string
+role: ("center_manager" | "staff" | "instructor")
+state: "pending"
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "MergeReviewDetail".
  */
 export interface MergeReviewDetail {
@@ -23339,15 +23358,27 @@ export interface ManagementSelectorAccountAccessRevokeV1 {
 operation: "account_access_revoke_v1"
 key: ({
 /**
+ * Include pending team assignments for the authorized center's invitations.
+ */
+include_pending_team_roles?: boolean
+/**
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 invitation_id: string
 } | {
 /**
+ * Include pending team assignments for the authorized center's invitations.
+ */
+include_pending_team_roles?: boolean
+/**
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 person_id: string
 } | {
+/**
+ * Include pending team assignments for the authorized center's invitations.
+ */
+include_pending_team_roles?: boolean
 directory: "center"
 query?: string
 status?: ("pending" | "expired" | "accepted" | "revoked" | "open" | "closed" | "all")
@@ -31415,6 +31446,10 @@ expected_version: PositiveInt
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 assignment_id: string
+/**
+ * Use the center-manager revocation authority to preview this assignment.
+ */
+role?: "center_manager"
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -31448,6 +31483,7 @@ assignment_id: string
 assignment_version: PositiveInt
 sessions: InstructorRevocationSession[]
 staff_impact?: StaffRevocationImpact
+center_manager_impact?: StaffRevocationImpact
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
