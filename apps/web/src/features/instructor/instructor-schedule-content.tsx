@@ -1,57 +1,70 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { Button } from "@ftksaas/ui/components/button";
+import { firstWeekday } from "../../i18n/week";
 import type { ClientScope } from "../../lib/scoped-backend";
-import type { Interval } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
+import { getTemporal } from "../../lib/temporal";
+import type { InstructorSessionRow } from "../../components/instructor-session-timeline";
 import { instructorPeriod, instructorRoomLabel } from "./instructor-read";
 import { instructorCalendarQuery } from "./instructor-query";
 import { useInstructorScope } from "./use-instructor-scope";
-import { InstructorScheduleView } from "./instructor-schedule-view";
-import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import { Button } from "@ftksaas/ui/components/button";
+import { InstructorScheduleView, type InstructorScheduleDay } from "./instructor-schedule-view";
+
 export function InstructorScheduleContent({
   scope,
-  weekStart,
+  week,
+  onWeek,
   onOpen,
 }: {
   scope: ClientScope;
-  weekStart?: "monday" | "sunday";
+  week: number;
+  onWeek: (week: number) => void;
   onOpen: (id: string) => void;
 }) {
-  const { t } = useTranslation(),
-    router = useRouter();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language;
+  const router = useRouter();
   const { center, identity, self } = useInstructorScope(scope);
   const personId = self?.instructor ? identity?.person_id : undefined;
+  const timezone = center?.timezone;
+  const enabled = Boolean(timezone && personId);
   const [now] = useState(() => new Date().toISOString());
-  const [range, setRange] = useState<Interval>();
   const period = useQuery({
-    queryKey: [
-      "instructor-week",
-      scope.accountId,
-      scope.orgId,
-      scope.centerId,
-      center?.timezone,
-      weekStart,
-      now,
-    ],
-    queryFn: () => instructorPeriod(center!.timezone, weekStart!, now),
-    enabled: Boolean(center && personId && weekStart),
+    queryKey: ["instructor-week", timezone, locale, now, week],
+    queryFn: async () => {
+      const T = await getTemporal();
+      const result = await instructorPeriod(timezone!, firstWeekday(locale), now, week);
+      const start = T.PlainDate.from(result.start);
+      const last = start.add({ days: 6 });
+      const firstOptions: Intl.DateTimeFormatOptions = {
+        day: "numeric",
+        month: "short",
+        year: last.year !== start.year ? "numeric" : undefined,
+      };
+      const range = `${start.toLocaleString(locale, firstOptions)} - ${last.toLocaleString(locale, { ...firstOptions, year: "numeric" })}`;
+      const days = Array.from({ length: 7 }, (_, index) => {
+        const date = start.add({ days: index });
+        return {
+          id: date.toString(),
+          label: `${date.toLocaleString(locale, { weekday: "long" })}, ${date.toLocaleString(locale, { day: "numeric", month: "short" })}`,
+          today: date.toString() === result.today,
+          start: date.toZonedDateTime(timezone!).epochMilliseconds,
+          end: date.add({ days: 1 }).toZonedDateTime(timezone!).epochMilliseconds,
+        };
+      });
+      return { ...result, range, days };
+    },
+    enabled,
     retry: false,
   });
-  const interval = range ?? period.data?.interval;
   const query = useQuery({
-    ...instructorCalendarQuery(scope, personId, interval),
-    enabled: Boolean(center && personId && weekStart && range),
+    ...instructorCalendarQuery(scope, personId, period.data?.interval),
+    enabled: enabled && !!period.data && !period.isError,
   });
-  const onRange = useCallback(
-    (next: Interval) =>
-      setRange((old) =>
-        old?.starts_at === next.starts_at && old.ends_at === next.ends_at ? old : next,
-      ),
-    [],
-  );
   useEffect(() => {
     for (const error of [period.error, query.error])
       if (
@@ -61,108 +74,101 @@ export function InstructorScheduleContent({
       )
         void router.invalidate();
   }, [period.error, query.error, router]);
-  if (center && personId && weekStart && period.isPending)
-    return (
-      <div className="space-y-4 p-6">
-        <h1 className="text-2xl font-semibold">{t(($) => $.instructorSchedule.title)}</h1>
-        <p>{t(($) => $.instructorSchedule.loading)}</p>
-      </div>
-    );
-  if (!center || !personId || !weekStart || !period.data || period.isError)
-    return (
-      <div className="flex flex-col gap-4 p-6">
-        <h1 className="text-2xl font-semibold">{t(($) => $.instructorSchedule.title)}</h1>
+
+  const entries = enabled && !query.isError ? query.data : undefined;
+  const clock = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: timezone });
+  const activeEntries = entries?.filter(({ session }) => session.state !== "cancelled");
+  const summary =
+    activeEntries &&
+    t(($) => $.instructorSchedule.summary, {
+      sessions: activeEntries.length,
+      hours: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(
+        activeEntries.reduce(
+          (hours, { session }) =>
+            hours + (Date.parse(session.ends_at) - Date.parse(session.starts_at)) / 3_600_000,
+          0,
+        ),
+      ),
+    });
+  const mapped = entries?.map(({ item, session }) => {
+    const startsAt = Date.parse(session.starts_at);
+    const cancelled = session.state === "cancelled";
+    const closed = session.attendance_state === "closed";
+    const row: InstructorSessionRow = {
+      id: session.id,
+      title: item.title,
+      time: clock.format(startsAt),
+      duration: t(($) => $.instructorToday.minutes, {
+        count: (Date.parse(session.ends_at) - startsAt) / 60_000,
+      }),
+      context: [
+        instructorRoomLabel(
+          session,
+          t(($) => $.instructorToday.roomUnread),
+          t(($) => $.instructorToday.roomUnassigned),
+        ),
+        t(($) => $.instructorToday.members, { count: session.capacity.held }),
+      ].join(" · "),
+      state: cancelled
+        ? t(($) => $.instructorToday.states.cancelled)
+        : closed
+          ? t(($) => $.instructorToday.states.closed)
+          : t(($) => $.schedule.sessionStates[session.state]),
+      action: t(($) => (closed || cancelled ? $.instructorToday.view : $.instructorToday.open)),
+      closed: closed || cancelled,
+    };
+    return { row, startsAt };
+  });
+  const days: InstructorScheduleDay[] =
+    period.data?.days.map((day) => ({
+      id: day.id,
+      label: day.label,
+      today: day.today,
+      rows:
+        mapped
+          ?.filter(({ startsAt }) => startsAt >= day.start && startsAt < day.end)
+          .map(({ row }) => row) ?? [],
+    })) ?? [];
+  const unread = !enabled || period.isError || query.isError;
+  const notice = (
+    <div className="space-y-3">
+      {unread && (
         <Alert variant="destructive">
           <AlertDescription>
-            {!center || !weekStart
+            {!timezone
               ? t(($) => $.instructorToday.chooseScope)
               : !personId
                 ? t(($) => $.instructorToday.unavailable)
                 : t(($) => $.instructorToday.unread)}
           </AlertDescription>
         </Alert>
-      </div>
-    );
-  const entries = !query.isError ? query.data : undefined;
-  const formatter = new Intl.DateTimeFormat("tr-TR", {
-    dateStyle: "medium",
-    timeZone: center.timezone,
-  });
-  const summary = entries
-    ? t(($) => $.instructorSchedule.summary, {
-        sessions: entries.filter((row) => row.session.state !== "cancelled").length,
-        hours: new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(
-          entries
-            .filter((row) => row.session.state !== "cancelled")
-            .reduce(
-              (sum, row) =>
-                sum + Date.parse(row.session.ends_at) - Date.parse(row.session.starts_at),
-              0,
-            ) / 3600000,
-        ),
-      })
-    : t(($) => $.instructorToday.unknown);
+      )}
+      {enabled && (
+        <Button
+          variant="outline"
+          isDisabled={period.isFetching || query.isFetching}
+          onPress={() => {
+            if (period.isError) void period.refetch();
+            else if (period.data) void query.refetch();
+          }}
+        >
+          {t(($) => $.instructorToday.retry)}
+        </Button>
+      )}
+    </div>
+  );
   return (
     <InstructorScheduleView
-      key={`${center.timezone}:${weekStart}`}
-      timezone={center.timezone}
-      initialDate={period.data.today}
-      weekStart={weekStart}
-      now={now}
-      range={
-        interval
-          ? formatter.formatRange(
-              new Date(interval.starts_at),
-              new Date(Date.parse(interval.ends_at) - 1),
-            )
-          : t(($) => $.instructorToday.unknown)
-      }
+      timezone={enabled ? timezone : undefined}
+      range={period.data?.range}
       summary={summary}
-      events={
-        entries?.map(({ item, session }) => ({
-          id: session.id,
-          title: [
-            item.title,
-            instructorRoomLabel(
-              session,
-              t(($) => $.instructorToday.roomUnread),
-              t(($) => $.instructorToday.roomUnassigned),
-            ),
-            session.state === "cancelled" ? t(($) => $.instructorToday.states.cancelled) : "",
-          ]
-            .filter(Boolean)
-            .join(" · "),
-          start: session.starts_at,
-          end: session.ends_at,
-          status:
-            session.state === "cancelled"
-              ? t(($) => $.instructorToday.states.cancelled)
-              : session.attendance_state === "closed"
-                ? t(($) => $.instructorToday.states.closed)
-                : t(($) => $.schedule.sessionStates[session.state]),
-        })) ?? []
-      }
-      state={query.isError ? "error" : query.isPending ? "pending" : "ready"}
-      onRange={onRange}
+      days={days}
+      state={unread ? "error" : entries ? "ready" : "pending"}
+      notice={notice}
+      onPrevious={() => onWeek(week - 1)}
+      onNext={() => onWeek(week + 1)}
+      onCurrent={() => onWeek(0)}
       onOpen={onOpen}
-      notice={
-        <>
-          {query.isError && (
-            <Alert variant="destructive">
-              <AlertDescription>{t(($) => $.instructorToday.unread)}</AlertDescription>
-            </Alert>
-          )}
-          <Button
-            variant="outline"
-            isDisabled={query.isFetching}
-            onPress={() => {
-              void query.refetch();
-            }}
-          >
-            {t(($) => $.instructorToday.retry)}
-          </Button>
-        </>
-      }
     />
   );
 }

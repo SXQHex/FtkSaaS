@@ -1939,16 +1939,16 @@ export default interface Resources {
       "unreadPayments": "Güncel ödeme geçmişi okunamadı."
     },
     "instructorSchedule": {
-      "agenda": "Ajanda",
       "description": "Yalnızca sana atanmış seanslar. Program değişikliğini yönetici yapar.",
-      "empty": "Bu hafta atanmış seansın yok.",
+      "emptyDay": "Seans yok",
       "loading": "Atanmış program okunuyor…",
       "next": "Sonraki hafta",
       "previous": "Önceki hafta",
       "region": "Atanmış haftalık program",
-      "summary": "{{sessions}} seans · {{hours}} saat",
+      "summary": "{{sessions}} seans, {{hours}} saat",
       "thisWeek": "Bu hafta",
-      "title": "Programım"
+      "title": "Programım",
+      "today": "bugün"
     },
     "instructorSession": {
       "actualDay": "Fiilî başlangıç günü",
@@ -1976,6 +1976,7 @@ export default interface Resources {
       "chooseScope": "Organizasyon ve merkez seç.",
       "earnings": "{{month}} hakedişim",
       "earningsHint": "Bu ay kaydedilen net hakedişler",
+      "earningsUnread": "Güncel hakediş toplamı okunamadı.",
       "empty": {
         "next": "Bu hafta başka seansın yok.",
         "today": "Bugün seansın yok."
@@ -1992,7 +1993,7 @@ export default interface Resources {
       "nonePending": "Bekleyen yok",
       "notEnabled": "Bu bilgi mevcut planda kullanılamıyor.",
       "open": "Aç",
-      "openAttendanceCount": "Bugünün iptal edilmemiş, kapanmamış yoklamaları",
+      "openAttendanceCount": "Bugün açık kalan yoklamalar",
       "openSession": "{{action}} · {{time}} · {{title}}",
       "pendingHint": "Seansı aç ve işaretle",
       "privacy": "Eğitmen görünümünde üyelerin iletişim, ödeme ve paket bilgileri gösterilmez. Seans ve izinli yoklama kapsamı korunur.",
@@ -2011,6 +2012,7 @@ export default interface Resources {
         "closed": "Yoklama kapandı",
         "pending": "Yoklama bekliyor",
         "planned": "Planlandı",
+        "ready": "Yoklama açılabilir",
         "started": "Yoklama açık"
       },
       "timezone": "Merkez saati: {{timezone}}",

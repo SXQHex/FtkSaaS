@@ -1,4 +1,3 @@
-import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -9,6 +8,9 @@ import { BackendError } from "../../lib/backend";
 import { instructorCalendarQuery } from "./instructor-query";
 import { scheduleCacheKeys } from "../schedule/schedule-cache";
 import { formatMinorAmount } from "../../lib/money";
+import { firstWeekday } from "../../i18n/week";
+import { useInstructorScope } from "./use-instructor-scope";
+import { attendanceWindowState } from "../session-detail/session-attendance";
 import {
   instructorPeriod,
   instructorRoomLabel,
@@ -16,27 +18,24 @@ import {
   readInstructorAttendance,
   instructorReadStatus,
 } from "./instructor-read";
-import {
-  InstructorTodayView,
-  type InstructorTodayData,
-  type InstructorSessionRow,
-} from "./instructor-today-view";
+import { InstructorTodayView, type InstructorTodayData } from "./instructor-today-view";
+import type { InstructorSessionRow } from "../../components/instructor-session-timeline";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 
 export function InstructorTodayContent({
   scope,
-  weekStart,
   onSchedule,
   onOpen,
 }: {
   scope: ClientScope;
-  weekStart?: "monday" | "sunday";
   onSchedule?: () => void;
   onOpen?: (id: string) => void;
 }) {
-  const { t } = useTranslation(),
+  const { t, i18n } = useTranslation(),
     router = useRouter();
+  const locale = i18n.language;
+  const weekStart = firstWeekday(locale);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const update = () => setNow(Date.now());
@@ -47,17 +46,9 @@ export function InstructorTodayContent({
       document.removeEventListener("visibilitychange", update);
     };
   }, []);
-  const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
-  const current =
-    !workspace.isError && workspace.data?.selected?.id === scope.orgId ? workspace.data : undefined;
-  const center = current?.centers.find((row) => row.id === scope.centerId && row.accessible);
-  const identity = current?.selected?.self_context;
-  const personId = identity?.centers.some(
-    (row) => row.center_id === scope.centerId && row.instructor,
-  )
-    ? identity.person_id
-    : undefined;
-  const enabled = Boolean(center && personId && weekStart);
+  const { center, identity, self } = useInstructorScope(scope);
+  const personId = self?.instructor ? identity?.person_id : undefined;
+  const enabled = Boolean(center && personId);
   const timezone = center?.timezone;
   const localDate = useMemo(
     () =>
@@ -74,7 +65,7 @@ export function InstructorTodayContent({
   const dateKey = localDate?.format(now);
   const period = useQuery({
     queryKey: ["instructor-day", timezone, weekStart, dateKey],
-    queryFn: () => instructorPeriod(timezone!, weekStart!, new Date(now).toISOString()),
+    queryFn: () => instructorPeriod(timezone!, weekStart, new Date(now).toISOString()),
     enabled,
     retry: false,
     staleTime: Infinity,
@@ -157,22 +148,17 @@ export function InstructorTodayContent({
   const source =
     enabled && period.data && !period.isError && items ? { period: period.data, items } : undefined;
   const time = center
-    ? new Intl.DateTimeFormat("tr-TR", {
+    ? new Intl.DateTimeFormat(locale, {
         hour: "2-digit",
         minute: "2-digit",
         timeZone: center.timezone,
       })
     : undefined;
   const date = center
-    ? new Intl.DateTimeFormat("tr-TR", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        timeZone: center.timezone,
-      }).format(new Date(now))
+    ? `${new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: center.timezone }).format(now)}, ${new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: center.timezone }).format(now)}`
     : unknown;
   const month = center
-    ? new Intl.DateTimeFormat("tr-TR", { month: "long", timeZone: center.timezone }).format(
+    ? new Intl.DateTimeFormat(locale, { month: "long", timeZone: center.timezone }).format(
         new Date(now),
       )
     : unknown;
@@ -188,6 +174,8 @@ export function InstructorTodayContent({
     return items.map(({ item, session, day }) => {
       const reading = !attendanceQuery.isError ? attendanceQuery.data?.get(session.id) : undefined;
       const attendance = reading?.status === "available" ? reading.attendance : undefined;
+      const phase = attendanceWindowState(attendance?.attendance_window, now);
+      const canMark = Boolean(attendance?.actual_started_at) || phase === "active";
       const state =
         session.state === "cancelled"
           ? t(($) => $.instructorToday.states.cancelled)
@@ -195,9 +183,13 @@ export function InstructorTodayContent({
             ? t(($) => $.instructorToday.states.closed)
             : attendance?.actual_started_at
               ? t(($) => $.instructorToday.states.started)
-              : day === localToday && reading?.status !== "available"
-                ? t(($) => $.instructorToday.attendanceUnread)
-                : t(($) => $.instructorToday.states.planned);
+              : phase === "active"
+                ? t(($) => $.instructorToday.states.ready)
+                : phase === "elapsed"
+                  ? t(($) => $.instructorToday.states.pending)
+                  : day === localToday && reading?.status !== "available"
+                    ? t(($) => $.instructorToday.attendanceUnread)
+                    : t(($) => $.instructorToday.states.planned);
       return {
         id: session.id,
         title: item.title,
@@ -211,11 +203,10 @@ export function InstructorTodayContent({
             t(($) => $.instructorToday.roomUnread),
             t(($) => $.instructorToday.roomUnassigned),
           ),
-          center!.name,
           t(($) => $.instructorToday.members, { count: session.capacity.held }),
           day === source?.period.today
             ? ""
-            : new Intl.DateTimeFormat("tr-TR", {
+            : new Intl.DateTimeFormat(locale, {
                 weekday: "long",
                 timeZone: center!.timezone,
               }).format(new Date(session.starts_at)),
@@ -226,7 +217,7 @@ export function InstructorTodayContent({
         current: session.id === currentId,
         closed: session.attendance_state === "closed" || session.state === "cancelled",
         action:
-          attendance?.actual_started_at && attendance.closure_state === "open"
+          canMark && session.attendance_state === "open" && session.state !== "cancelled"
             ? t(($) => $.instructorToday.attendance)
             : session.attendance_state === "closed"
               ? t(($) => $.instructorToday.view)
@@ -271,7 +262,7 @@ export function InstructorTodayContent({
         value: week ? t(($) => $.instructorToday.sessions, { count: week.length }) : null,
         detail: week
           ? t(($) => $.instructorToday.hours, {
-              hours: new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(
+              hours: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(
                 week.reduce(
                   (sum, row) =>
                     sum + Date.parse(row.session.ends_at) - Date.parse(row.session.starts_at),
@@ -289,8 +280,9 @@ export function InstructorTodayContent({
                 .map((row) => formatMinorAmount(row.amount, row.currency))
                 .join(" · ") || t(($) => $.instructorToday.noEarnings)
             : null,
-        detail:
-          availableEarnings?.status === "restricted"
+        detail: earnings.isError
+          ? t(($) => $.instructorToday.earningsUnread)
+          : availableEarnings?.status === "restricted"
             ? t(($) => $.instructorToday.restricted)
             : availableEarnings?.status === "not_enabled"
               ? t(($) => $.instructorToday.notEnabled)
@@ -308,14 +300,10 @@ export function InstructorTodayContent({
       onOpen={source ? onOpen : undefined}
       notice={
         <>
-          {(!enabled ||
-            query.isError ||
-            period.isError ||
-            attendanceQuery.isError ||
-            earnings.isError) && (
+          {(!enabled || query.isError || period.isError) && (
             <Alert variant="destructive">
               <AlertDescription>
-                {!center || !weekStart
+                {!center
                   ? t(($) => $.instructorToday.chooseScope)
                   : !personId
                     ? t(($) => $.instructorToday.unavailable)

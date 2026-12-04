@@ -3360,6 +3360,7 @@
     "unknown": "Okunamadı",
     "earnings": "{{month}} hakedişim",
     "earningsHint": "Bu ay kaydedilen net hakedişler",
+    "earningsUnread": "Güncel hakediş toplamı okunamadı.",
     "sessions": "{{count}} seans",
     "minutes": "{{count}} dk",
     "hours": "{{hours}} saat",
@@ -3370,6 +3371,7 @@
     "states": {
       "planned": "Planlandı",
       "started": "Yoklama açık",
+      "ready": "Yoklama açılabilir",
       "closed": "Yoklama kapandı",
       "cancelled": "İptal edildi",
       "pending": "Yoklama bekliyor"
@@ -3383,7 +3385,7 @@
     "notEnabled": "Bu bilgi mevcut planda kullanılamıyor.",
     "members": "{{count}} ayrılmış yer",
     "noEarnings": "Henüz hakediş yok",
-    "openAttendanceCount": "Bugünün iptal edilmemiş, kapanmamış yoklamaları",
+    "openAttendanceCount": "Bugün açık kalan yoklamalar",
     "roomUnread": "Salon bilgisi okunamadı",
     "roomUnassigned": "Salon atanmamış",
     "attendanceUnread": "Yoklama okunamadı",
@@ -3396,15 +3398,15 @@
   },
   "instructorSchedule": {
     "title": "Programım",
-    "agenda": "Ajanda",
     "description": "Yalnızca sana atanmış seanslar. Program değişikliğini yönetici yapar.",
     "thisWeek": "Bu hafta",
     "previous": "Önceki hafta",
     "next": "Sonraki hafta",
     "loading": "Atanmış program okunuyor…",
-    "empty": "Bu hafta atanmış seansın yok.",
+    "emptyDay": "Seans yok",
+    "today": "bugün",
     "region": "Atanmış haftalık program",
-    "summary": "{{sessions}} seans · {{hours}} saat"
+    "summary": "{{sessions}} seans, {{hours}} saat"
   },
   "instructorSession": {
     "back": "Bugün",

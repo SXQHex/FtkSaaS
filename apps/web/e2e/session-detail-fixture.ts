@@ -157,7 +157,13 @@ export async function mockSessionDetail(
       });
     if (options.instructor && operation === "earnings_list_v1") {
       expect(req.person_id).toBe(I.instructor);
-      return send({ items: [], next_cursor: null, as_of: new Date().toISOString() });
+      expect(req.summary_only).toBe(true);
+      return send({
+        items: [],
+        period_totals: [],
+        next_cursor: null,
+        as_of: new Date().toISOString(),
+      });
     }
     if (options.instructor && operation === "roles_list_v1")
       return reject(options.starterRoleGate ? "PLAN_FEATURE_UNAVAILABLE" : "FORBIDDEN");

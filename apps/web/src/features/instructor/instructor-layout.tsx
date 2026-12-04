@@ -21,7 +21,6 @@ export function InstructorLayout({
   onScope: (selection: WorkspaceSelection) => void;
   children: (context: {
     scope: ClientScope;
-    weekStart?: "monday" | "sunday";
     onLockChange: (value: boolean) => void;
     preservePending: boolean;
   }) => ReactNode;
@@ -30,7 +29,7 @@ export function InstructorLayout({
     navigate = useNavigate(),
     router = useRouter(),
     queries = useQueryClient();
-  const appearance = useAccountAppearance(account.id);
+  useAccountAppearance(account.id);
   useEffect(() => {
     const previous = document.title;
     document.title = `${title} · Fethiye Tango`;
@@ -99,7 +98,6 @@ export function InstructorLayout({
                   orgId: selection.organizationId,
                   centerId: selection.centerId,
                 },
-                weekStart: appearance.isError ? undefined : appearance.data?.values.week_start,
                 onLockChange: setLocked,
                 preservePending: locked,
               })

@@ -33,11 +33,10 @@ export function InstructorTodayRoutePage() {
       title={t(($) => $.instructorToday.title)}
       onScope={resolve}
     >
-      {({ scope, weekStart }) => (
+      {({ scope }) => (
         <InstructorTodayContent
           key={`${scope.orgId}:${scope.centerId}`}
           scope={scope}
-          weekStart={weekStart}
           onSchedule={() => {
             void navigate({
               to: "/instructor/schedule",

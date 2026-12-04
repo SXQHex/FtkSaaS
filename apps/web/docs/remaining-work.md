@@ -160,10 +160,12 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[Bugün](../design-reference/index.html#egt-bugun)** · `/instructor/today`.
   - [ ] Bugünkü seanslar ve haftanın sonraki seansları bölümlerini, seans satırı bilgilerini, durumları, boş listeleri ve Haftalık programım bağlantısını karşılaştır.
   - [ ] Stüdyo saatinde gün ayrımını, etkin dile göre hafta sınırını ve yalnız yetkili atamalara ait seansların doğru ayrıntıya açılmasını doğrula. [WF03](../../../docs/workflows.md#wf03)
+  - **Fark kaydı.** Gün sınırı merkez saatine, hafta başlangıcı etkin arayüz diline bağlı. Durum ve seans eylemi merkezde yayımlanan yoklama penceresi ile canlı okumadan gelir. [Tarayıcı regresyonu](../e2e/auth-instructor-flows.spec.ts)
 
 - [ ] **[Programım](../design-reference/index.html#egt-program)** · `/instructor/schedule`.
   - [ ] Hafta başlığı, gün sırası, önceki/sonraki ve Bu hafta eylemleri, seans kartları, boş gün ve mobil kaydırmayı karşılaştır.
   - [ ] Türkçede Pazartesi ve `en-US` dilinde Pazar başlangıcını, okunan tarih aralığını ve yetkili seans ayrıntısı geçişini test et. [WF03](../../../docs/workflows.md#wf03)
+  - **Fark kaydı.** Program gün grupları, saat ve ayrılmış yer sayısı seçili merkezin atanmış seanslarından gelir. Seçilen hafta URL’de tutulur. Programdan açılan seansın geri eylemi aynı haftaya döner. [Tarayıcı regresyonu](../e2e/auth-instructor-flows.spec.ts)
 
 - [ ] **[Seans yoklaması](../design-reference/index.html#egt-seans)** · `/instructor/sessions/$sessionId`.
   - [ ] Geri bağlantısı, seans özeti, durum rozetleri, fiilî başlangıç/gerekçe, yoklama satırları ve durumuna bağlı eylemleri karşılaştır.

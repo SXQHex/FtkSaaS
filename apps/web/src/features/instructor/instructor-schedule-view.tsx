@@ -1,151 +1,133 @@
-import { lazy, Suspense, useCallback, useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import trLocale from "@fullcalendar/react/locales/tr";
-import type { DatesSetInfo } from "@fullcalendar/react";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import {
   Card,
+  CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
-  CardDescription,
-  CardContent,
 } from "@ftksaas/ui/components/card";
-import { Skeleton } from "@ftksaas/ui/components/skeleton";
-import { Badge } from "@ftksaas/ui/components/badge";
-const Calendar = lazy(() =>
-  import("../../components/event-calendar").then((module) => ({ default: module.EventCalendar })),
-);
-const views = ["timeGridWeek", "listWeek"];
-const widths = { timeGridWeek: "52rem" };
-const viewOptions = {
-  listWeek: {
-    eventContent: (info: import("@fullcalendar/react").EventDisplayInfo) => (
-      <span className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="tabular-nums text-muted-foreground">{info.timeText}</span>
-        <span className="min-w-0 wrap-anywhere">{info.event.title}</span>
-        {typeof info.event.extendedProps.status === "string" && (
-          <Badge variant="outline" className="whitespace-normal">
-            {info.event.extendedProps.status}
-          </Badge>
-        )}
-      </span>
-    ),
-  },
-};
-export interface InstructorScheduleEvent {
+import { Button } from "@ftksaas/ui/components/button";
+import { MemberReadSkeleton } from "../member/member-read-skeleton";
+import {
+  InstructorSessionTimeline,
+  type InstructorSessionRow,
+} from "../../components/instructor-session-timeline";
+
+export interface InstructorScheduleDay {
   id: string;
-  title: string;
-  start: string;
-  end: string;
-  status: string;
+  label: string;
+  today: boolean;
+  rows: InstructorSessionRow[];
 }
+
 export function InstructorScheduleView({
   timezone,
-  initialDate,
-  weekStart,
-  now,
-  events,
+  days,
   range,
   summary,
   state,
   notice,
-  onRange,
+  onPrevious,
+  onNext,
+  onCurrent,
   onOpen,
 }: {
-  timezone: string;
-  initialDate: string;
-  weekStart: "monday" | "sunday";
-  now: string;
-  events: InstructorScheduleEvent[];
-  range: string;
-  summary: string;
+  timezone?: string;
+  days: InstructorScheduleDay[];
+  range?: string;
+  summary?: string;
   state: "pending" | "error" | "ready";
   notice?: ReactNode;
-  onRange: (interval: { starts_at: string; ends_at: string }) => void;
+  onPrevious: () => void;
+  onNext: () => void;
+  onCurrent: () => void;
   onOpen?: (id: string) => void;
 }) {
   const { t } = useTranslation();
-  const locale = useMemo(
-    () => ({
-      ...trLocale,
-      todayText: t(($) => $.instructorSchedule.thisWeek),
-      prevText: t(($) => $.instructorSchedule.previous),
-      nextText: t(($) => $.instructorSchedule.next),
-      listText: t(($) => $.instructorSchedule.agenda),
-      noEventsText:
-        state === "error"
-          ? t(($) => $.instructorToday.unread)
-          : state === "pending"
-            ? t(($) => $.instructorSchedule.loading)
-            : t(($) => $.instructorSchedule.empty),
-    }),
-    [t, state],
-  );
-  const datesSet = useCallback(
-    (info: DatesSetInfo) =>
-      onRange({ starts_at: info.start.toISOString(), ends_at: info.end.toISOString() }),
-    [onRange],
-  );
+  const loading = t(($) => $.instructorSchedule.loading);
   return (
-    <div className="@container flex min-w-0 flex-col gap-5 p-4 md:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {t(($) => $.instructorSchedule.title)}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t(($) => $.instructorSchedule.description)}
-        </p>
+    <div className="@container flex min-w-0 flex-col gap-4 p-4 pt-5 md:px-8 md:pb-6">
+      <header className="flex flex-wrap items-end justify-between gap-x-3 gap-y-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl leading-[1.25] font-semibold tracking-tight">
+            {t(($) => $.instructorSchedule.title)}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t(($) => $.instructorSchedule.description)}
+          </p>
+        </div>
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label={t(($) => $.instructorSchedule.region)}
+        >
+          <Button size="sm" variant="outline" onPress={onCurrent} isDisabled={!timezone}>
+            {t(($) => $.instructorSchedule.thisWeek)}
+          </Button>
+          <Button
+            size="icon"
+            variant="outline"
+            aria-label={t(($) => $.instructorSchedule.previous)}
+            onPress={onPrevious}
+            isDisabled={!timezone}
+          >
+            <ChevronLeftIcon aria-hidden="true" className="rtl:rotate-180" />
+          </Button>
+          <Button
+            size="icon"
+            variant="outline"
+            aria-label={t(($) => $.instructorSchedule.next)}
+            onPress={onNext}
+            isDisabled={!timezone}
+          >
+            <ChevronRightIcon aria-hidden="true" className="rtl:rotate-180" />
+          </Button>
+        </div>
       </header>
-      <p className="text-sm text-muted-foreground">
-        {t(($) => $.instructorToday.timezone, { timezone })}
-      </p>
-      {notice}
-      <Card className="min-w-0">
+      {timezone && (
+        <p className="text-[0.8125rem] text-muted-foreground">
+          {t(($) => $.instructorToday.timezone, { timezone })}
+        </p>
+      )}
+      <Card className="min-w-0 gap-2 pb-0" aria-busy={state === "pending"}>
         <CardHeader>
           <CardTitle>
-            <h2>{range}</h2>
+            <h2>{range ?? t(($) => $.instructorSchedule.region)}</h2>
           </CardTitle>
-          <CardDescription>{summary}</CardDescription>
+          {summary && <CardDescription>{summary}</CardDescription>}
         </CardHeader>
-        <CardContent className="min-w-0">
-          <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-            <Calendar
-              initialView="timeGridWeek"
-              availableViews={views}
-              views={viewOptions}
-              viewMinWidths={widths}
-              viewScrollHeight="min(65dvh,40rem)"
-              scrollRegionLabel={t(($) => $.instructorSchedule.region)}
-              timeZone={timezone}
-              initialDate={initialDate}
-              firstDay={weekStart === "sunday" ? 0 : 1}
-              now={now}
-              locale={locale}
-              height="auto"
-              editable={false}
-              selectable={false}
-              droppable={false}
-              eventStartEditable={false}
-              eventDurationEditable={false}
-              allDaySlot={false}
-              nowIndicator
-              events={
-                state === "ready"
-                  ? events.map(({ status, ...row }) => ({
-                      ...row,
-                      extendedProps: { status },
-                      interactive: Boolean(onOpen),
-                      editable: false,
-                    }))
-                  : []
-              }
-              datesSet={datesSet}
-              eventClick={(info) => {
-                if (state === "ready") onOpen?.(info.event.id);
-              }}
-            />
-          </Suspense>
-        </CardContent>
+        {state === "pending" && (
+          <CardContent className="pb-4">
+            <MemberReadSkeleton label={loading} />
+          </CardContent>
+        )}
+        {state === "error" && <CardContent className="pb-4">{notice}</CardContent>}
+        {state === "ready" && (
+          <CardContent className="divide-y divide-border px-0">
+            {days.map((day) => (
+              <section key={day.id} aria-labelledby={`instructor-day-${day.id}`} className="pt-2">
+                <h3
+                  id={`instructor-day-${day.id}`}
+                  className="px-5 pb-1 text-xs font-medium text-muted-foreground tabular-nums"
+                >
+                  <time dateTime={day.id}>{day.label}</time>
+                  {day.today && <> · {t(($) => $.instructorSchedule.today)}</>}
+                </h3>
+                {day.rows.length > 0 ? (
+                  <InstructorSessionTimeline label={day.label} rows={day.rows} onOpen={onOpen} />
+                ) : (
+                  <p className="px-5 pb-2 text-muted-foreground">
+                    {t(($) => $.instructorSchedule.emptyDay)}
+                  </p>
+                )}
+              </section>
+            ))}
+          </CardContent>
+        )}
       </Card>
+      {state !== "error" && notice}
     </div>
   );
 }

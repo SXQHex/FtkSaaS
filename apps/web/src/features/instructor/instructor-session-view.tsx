@@ -22,6 +22,7 @@ export function InstructorSessionView({
   notice,
   retry,
   fallback,
+  backLabel,
   onBack,
   onStart,
   locked = false,
@@ -37,6 +38,7 @@ export function InstructorSessionView({
   notice?: ReactNode;
   retry?: ReactNode;
   fallback?: ReactNode;
+  backLabel: string;
   onBack: () => void;
   onStart?: () => void;
   locked?: boolean;
@@ -59,7 +61,7 @@ export function InstructorSessionView({
           onPress={onBack}
         >
           <ArrowLeftIcon data-icon="inline-start" />
-          {t(($) => $.instructorSession.back)}
+          {backLabel}
         </Button>
         <h1 className="text-2xl leading-[1.25] font-semibold wrap-anywhere tracking-tight">
           {title}

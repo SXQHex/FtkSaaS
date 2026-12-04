@@ -21,12 +21,14 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 export function InstructorSessionContent({
   scope,
   sessionId,
+  backLabel,
   onBack,
   onLockChange,
   preservePending = false,
 }: {
   scope: ClientScope;
   sessionId: string;
+  backLabel: string;
   onBack: () => void;
   onLockChange: (value: boolean) => void;
   preservePending?: boolean;
@@ -262,6 +264,7 @@ export function InstructorSessionContent({
           ]}
           timezone={t(($) => $.instructorToday.timezone, { timezone: center?.timezone ?? "" })}
           locked={locked}
+          backLabel={backLabel}
           onBack={onBack}
           onStart={ui.onStart}
           startEditor={

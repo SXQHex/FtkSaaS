@@ -6,6 +6,7 @@ import {
 } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
+import type { i18n as I18n } from "i18next";
 import { Temporal } from "temporal-polyfill";
 import { mockSessionDetail, sessionIds as S } from "./session-detail-fixture.js";
 import { mockOwnReservations } from "./member-reservations-fixture.js";
@@ -70,6 +71,7 @@ test("instructor today and weekly navigation retain center scope and open only t
   await activate(page.getByRole("button", { name: "Bugün", exact: true }));
   await expect(page).toHaveURL(`${origin}/instructor/today?org=${I.org}&center=${I.center}`);
   await expectSamePanel();
+  await expect(page.getByText("Henüz hakediş yok", { exact: true })).toBeVisible();
   await expect(page.getByText(/Atanmış salon/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Sentetik seans/ })).toBeVisible();
   expect(state.calendarReads.length).toBe(beforeWeekReads + 1);
@@ -80,16 +82,21 @@ test("instructor today and weekly navigation retain center scope and open only t
   await expect(page).toHaveURL(`${origin}/instructor/schedule?org=${I.org}&center=${I.center}`);
   await expect(page).toHaveTitle("Programım · Fethiye Tango");
   await expectSamePanel();
-  await expect(page.getByText("Sentetik seans · Atanmış salon", { exact: true })).toBeVisible();
+  const slot = page
+    .getByRole("listitem")
+    .filter({ has: page.getByText("Sentetik seans", { exact: true }) });
+  await expect(slot).toBeVisible();
+  await expect(slot).toContainText("Atanmış salon · 1 ayrılmış yer");
   expect(state.calendarReads.length - beforeWeekReads).toBe(1);
   await activate(page.getByRole("button", { name: "Sonraki hafta", exact: true }));
   await expect.poll(() => state.calendarReads.length).toBe(beforeWeekReads + 2);
   expect(state.calendarReads.at(-1)?.interval).not.toEqual(currentWeek);
-  await expect(page.getByText("Sentetik seans · Atanmış salon", { exact: true })).toHaveCount(0);
+  await expect(slot).toHaveCount(0);
   await activate(page.getByRole("button", { name: "Önceki hafta", exact: true }));
-  await expect(page.getByText("Sentetik seans · Atanmış salon", { exact: true })).toBeVisible();
+  await expect(slot).toBeVisible();
+  await expect(slot).toContainText("Atanmış salon · 1 ayrılmış yer");
   expect(state.calendarReads.length).toBe(beforeWeekReads + 2);
-  await activate(page.getByText("Sentetik seans · Atanmış salon", { exact: true }));
+  await activate(slot.getByRole("button", { name: /Aç · .* · Sentetik seans/ }));
   await expect(page).toHaveURL(
     `${origin}/instructor/sessions/${S.session}?org=${I.org}&center=${I.center}`,
   );
@@ -100,11 +107,63 @@ test("instructor today and weekly navigation retain center scope and open only t
   expect(state.reads).not.toContain("entitlements_get_v1");
   await expect(page.getByRole("button", { name: "Üye ekle", exact: true })).toHaveCount(0);
   await page.goBack();
-  await expect(page.getByText("Sentetik seans · Atanmış salon", { exact: true })).toBeVisible();
+  await expect(slot).toBeVisible();
   await expectSamePanel();
   await page.goForward();
   await expect(page.getByText("Atanmış salon", { exact: true })).toBeVisible();
   await expectSamePanel();
+  await activate(page.getByRole("button", { name: "Programım", exact: true }));
+  await expect(page).toHaveURL(`${origin}/instructor/schedule?org=${I.org}&center=${I.center}`);
+});
+test("instructor agendas read the active language week and keep yesterday outside the center's today", async ({
+  page,
+}) => {
+  const now = new Date("2026-11-15T21:10:00Z");
+  await page.clock.setFixedTime(now);
+  const state = await mockSessionDetail(page, {
+    existing: true,
+    instructor: true,
+    now,
+    openDetail: false,
+  });
+  await page.goto(`${origin}/instructor/today?org=${I.org}&center=${I.center}`);
+  await expect(page.getByText("Pazartesi, 16 Kasım", { exact: true })).toBeVisible();
+  await expect(page.getByText("Bugün seansın yok.", { exact: true }).last()).toBeVisible();
+  await expect
+    .poll(() => state.calendarReads.at(-1)?.interval)
+    .toEqual({
+      starts_at: "2026-11-15T21:00:00.000Z",
+      ends_at: "2026-11-22T21:00:00.000Z",
+    });
+  await activate(page.getByRole("button", { name: "Haftalık programım", exact: true }));
+  const firstDay = page.locator("main time").first();
+  await expect(firstDay).toHaveAttribute("datetime", "2026-11-16");
+  await expect(firstDay).toHaveText("Pazartesi, 16 Kas");
+  await page.evaluate(async () => {
+    const modulePath = "/src/i18n/index.ts";
+    const { i18n } = (await import(modulePath)) as { i18n: I18n };
+    if (Array.isArray(i18n.options.supportedLngs)) i18n.options.supportedLngs.push("en-US");
+    i18n.addResourceBundle("en-US", "common", { instructorSchedule: { title: "My schedule" } });
+    await i18n.changeLanguage("en-US");
+  });
+  await expect(page.getByRole("heading", { name: "My schedule", exact: true })).toBeVisible();
+  await expect(firstDay).toHaveText("Sunday, Nov 15");
+  await expect(firstDay).toHaveAttribute("datetime", "2026-11-15");
+  await expect
+    .poll(() => state.calendarReads.at(-1)?.interval)
+    .toEqual({
+      starts_at: "2026-11-14T21:00:00.000Z",
+      ends_at: "2026-11-21T21:00:00.000Z",
+    });
+  const prior = page
+    .getByRole("region", { name: /Sunday, Nov 15/ })
+    .getByText("Sentetik seans", { exact: true });
+  await expect(prior).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText("Monday, November 16", { exact: true })).toBeVisible();
+  await expect(page.getByText("Bugün seansın yok.", { exact: true }).last()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Sentetik seans/ })).toHaveCount(0);
+  expect(state.writes).toHaveLength(0);
 });
 test("Starter instructor opens an assigned lesson from the daily panel after role plan denial", async ({
   page,
@@ -124,6 +183,29 @@ test("Starter instructor opens an assigned lesson from the daily panel after rol
   );
   await expect(page.getByText("Atanmış salon", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Stüdyo", exact: true })).toHaveCount(0);
+  expect(state.writes).toHaveLength(0);
+});
+test("session return retains the opened native week and center", async ({ page }) => {
+  await page.clock.setFixedTime(calendarDay);
+  const state = await mockSessionDetail(page, {
+    existing: true,
+    instructor: true,
+    now: new Date("2026-11-25T09:00:00Z"),
+    openDetail: false,
+  });
+  const week = `${origin}/instructor/schedule?org=${I.org}&center=${I.center}&week=1`;
+  await page.goto(week);
+  const firstDay = page.locator("main time").first();
+  await expect(firstDay).toHaveAttribute("datetime", "2026-11-23");
+  const session = page.getByRole("button", { name: /Sentetik seans/ });
+  await activate(session);
+  await expect(page).toHaveURL(
+    `${origin}/instructor/sessions/${S.session}?org=${I.org}&center=${I.center}`,
+  );
+  await activate(page.getByRole("button", { name: "Programım", exact: true }));
+  await expect(page).toHaveURL(week);
+  await expect(firstDay).toHaveAttribute("datetime", "2026-11-23");
+  await expect(session).toBeVisible();
   expect(state.writes).toHaveLength(0);
 });
 test("a closed lesson allows only its center manager to correct the native attendance", async ({
@@ -584,6 +666,10 @@ test("weekly instructor read denial stays unknown and recovers on explicit retry
   await expect(page.getByText("Bu hafta atanmış seansın yok.", { exact: true })).toHaveCount(0);
   denied = false;
   await activate(page.getByRole("button", { name: "Yeniden oku", exact: true }));
-  await expect(page.getByText("Sentetik seans · Atanmış salon", { exact: true })).toBeVisible();
+  const slot = page
+    .getByRole("listitem")
+    .filter({ has: page.getByText("Sentetik seans", { exact: true }) });
+  await expect(slot).toBeVisible();
+  await expect(slot).toContainText("Atanmış salon · 1 ayrılmış yer");
   expect(state.writes).toHaveLength(0);
 });
