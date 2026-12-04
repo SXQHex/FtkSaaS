@@ -997,7 +997,7 @@
         {
           "line": 137,
           "path": "apps/backend/tests/ops-hosted-acceptance.mjs",
-          "sha256": "89405b334f74f4c2b54e09b4331a1b77aa2de47fd2fa0240fef10036a526d26f"
+          "sha256": "12985e280000758bf998cb292828c55f5e9cbbf9007072d60a0b9f380f6398bf"
         },
         {
           "line": 138,
@@ -1017,7 +1017,7 @@
         {
           "line": 141,
           "path": "apps/backend/tests/p07-lifecycle-acceptance.mjs",
-          "sha256": "b7e3bdb6a8671079d5acfd7a884fb7e8dface2634ffcf68f68ece2c596895eab"
+          "sha256": "de00c868343f65a12b15e33d6bfa149866b7028c3358400993abbc027e794b95"
         },
         {
           "line": 143,

@@ -1,3 +1,4 @@
+import {runOpsTick} from '../scripts/db.mjs';
 // Existing registry shard. Native Auth -> Edge -> RPC plus real dedicated LOGIN sessions.
 import {eraseNativeAccount} from '../scripts/native-account-erasure.mjs';
 import {verifyNativeStorageErasure} from './p07-storage-erasure-acceptance.mjs';
@@ -230,13 +231,13 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
   await t.test('P07 hosted lanes use separate native identities, rotate global/tenant privacy fairly and stop when disabled',async()=>{
    const login=async lane=>{const role='ftk_ops_'+lane,password=randomBytes(24).toString('hex');hostedRoles.push(role);await db.query(`alter role ${role} password '${password}'`);const u=new URL(context().env.DB_URL);u.username=role;u.password=password;const c=await guard.connect(u.href);clients.push(c);return c;};
    await db.query("insert into private.p07_worker_scopes values('ftk_ops_p07',$1)",[org]);await db.query("insert into private.p07_privacy_worker_scopes values('ftk_ops_p07_privacy',null),('ftk_ops_p07_privacy',$1)",[org]);await db.query("update private.ops_worker_health set enabled=true where lane in ('p07','p07_privacy')");
-   const billing=await login('p07'),privacy=await login('p07_privacy');await assert.rejects(billing.query("call private.ops_run('p07_privacy')"),/FORBIDDEN/);await assert.rejects(privacy.query('select * from private.ops_worker_health'),/permission denied/);
-   await billing.query("call private.ops_run('p07')");assert.equal((await q("select last_status from private.ops_worker_health where lane='p07'"))[0].last_status,'idle');
+   const billing=await login('p07'),privacy=await login('p07_privacy');await assert.rejects(billing.query("select private.ops_tick_step('p07_privacy','start',null)"),/FORBIDDEN/);await assert.rejects(privacy.query('select * from private.ops_worker_health'),/permission denied/);
+   await runOpsTick(billing,'p07');assert.equal((await q("select last_status from private.ops_worker_health where lane='p07'"))[0].last_status,'idle');
    await db.query("update private.p07_privacy_jobs set next_attempt_at=clock_timestamp()-interval '1 second' where id=$1 or org_id=$2",[globalJob,org]);
-   await privacy.query("call private.ops_run('p07_privacy')");const first=(await q("select last_org,last_status from private.ops_worker_health where lane='p07_privacy'"))[0];assert.deepEqual(first,{last_org:null,last_status:'succeeded'});
-   await privacy.query("call private.ops_run('p07_privacy')");const second=(await q("select last_org,last_status,claimed,failed from private.ops_worker_health where lane='p07_privacy'"))[0];assert.equal(second.last_org,org);assert.equal(second.last_status,'succeeded');assert.equal(Number(second.claimed),2);assert.equal(Number(second.failed),0);
-   await privacy.query("call private.ops_run('p07_privacy')");assert.equal((await q("select last_org from private.ops_worker_health where lane='p07_privacy'"))[0].last_org,null);
-   await db.query("update private.ops_worker_health set enabled=false where lane='p07_privacy'");const ticks=(await q("select ticks from private.ops_worker_health where lane='p07_privacy'"))[0].ticks;await privacy.query("call private.ops_run('p07_privacy')");assert.equal((await q("select ticks from private.ops_worker_health where lane='p07_privacy'"))[0].ticks,ticks);
+   await runOpsTick(privacy,'p07_privacy');const first=(await q("select last_org,last_status from private.ops_worker_health where lane='p07_privacy'"))[0];assert.deepEqual(first,{last_org:null,last_status:'succeeded'});
+   await runOpsTick(privacy,'p07_privacy');const second=(await q("select last_org,last_status,claimed,failed from private.ops_worker_health where lane='p07_privacy'"))[0];assert.equal(second.last_org,org);assert.equal(second.last_status,'succeeded');assert.equal(Number(second.claimed),2);assert.equal(Number(second.failed),0);
+   await runOpsTick(privacy,'p07_privacy');assert.equal((await q("select last_org from private.ops_worker_health where lane='p07_privacy'"))[0].last_org,null);
+   await db.query("update private.ops_worker_health set enabled=false where lane='p07_privacy'");const ticks=(await q("select ticks from private.ops_worker_health where lane='p07_privacy'"))[0].ticks;await runOpsTick(privacy,'p07_privacy');assert.equal((await q("select ticks from private.ops_worker_health where lane='p07_privacy'"))[0].ticks,ticks);
   });
   await t.test('bound account profile erasure honors non-expiring holds, rolls back late failures and preserves tenant evidence',async()=>{
    const retired=await q("select to_regclass('private.account_google_link_intents') google,to_regclass('private.account_totp_removal_intents') totp");assert.deepEqual(retired,[{google:null,totp:null}]);

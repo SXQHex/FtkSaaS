@@ -1,6 +1,6 @@
-// Existing registry shard: real LOGIN roles, native CALL and durable recovery.
+// Existing registry shard: real LOGIN roles, native cron command and durable recovery.
 import test from 'node:test';import assert from 'node:assert/strict';import pg from 'pg';import {randomBytes} from 'node:crypto';
-import {connect} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
+import {connect,runOpsTick} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
 test('O01 p07 native scheduler applies one due Pro boundary without renewal or email and restores its fixture',async()=>{
  const db=await connect(),password=randomBytes(24).toString('hex');let worker,org,before,health,armed=false,roleTouched=false;
  const read=async()=> (await db.query('select to_jsonb(s) value from core.saas_subscriptions s where org_id=$1',[org])).rows[0].value;
@@ -25,14 +25,14 @@ test('O01 p07 native scheduler applies one due Pro boundary without renewal or e
   const url=new URL(context().env.DB_URL);assert(['127.0.0.1','localhost','[::1]'].includes(url.hostname));url.username='ftk_ops_p07';url.password=password;
   worker=new pg.Client({connectionString:url.href});await worker.connect();
   assert.equal((await worker.query('select session_user role')).rows[0].role,'ftk_ops_p07');
-  await worker.query("call private.ops_run('p07')");
+  await runOpsTick(worker,'p07');
   const ended=await read();assert.equal(ended.state,'ended');assert.equal(Number(ended.version),Number(before.version)+2);
   assert.equal((await must(owner,'subscription_get_v1',{org_id:org})).state,'ended');
   const jobs=(await db.query("select o.id,o.state,o.attempts::int from core.outbox_jobs o join private.p07_jobs j on j.job_id=o.id where j.org_id=$1 and j.operation='subscription_boundary_apply_v1'",[org])).rows;
   assert.equal(jobs.length,1);assert.equal(jobs[0].state,'succeeded');assert.equal(jobs[0].attempts,1);
   const after=(await db.query("select claimed,succeeded,failed from private.ops_worker_health where lane='p07'")).rows[0];
   assert.equal(Number(after.claimed)-Number(health.claimed),1);assert.equal(Number(after.succeeded)-Number(health.succeeded),1);assert.equal(after.failed,health.failed);
-  await worker.query("call private.ops_run('p07')");assert.deepEqual(await read(),ended);assert.deepEqual(await money(),financial);
+  await runOpsTick(worker,'p07');assert.deepEqual(await read(),ended);assert.deepEqual(await money(),financial);
   assert.equal((await db.query("select count(*)::int n from core.outbox_jobs where org_id=$1 and kind='transactional_email'",[org])).rows[0].n,0);
   assert.equal((await db.query("select count(*)::int n from core.audit_events where org_id=$1 and action='subscription_boundary_apply_v1'",[org])).rows[0].n,1);
  }finally{
@@ -59,8 +59,21 @@ test('OPS-W01 native scheduler identity, bounded heartbeat and committed lease r
   for(const lane of ['p01','p05','p06'])await db.query(`alter role ftk_ops_${lane} password '${password}'`);
   await db.query('update private.ops_worker_health set enabled=true');
   await t.test('dedicated sessions heartbeat empty scopes; other lanes and tables remain denied',async()=>{
-   for(const lane of ['p01','p05','p06']){const c=await login(lane);assert.equal((await c.query('select session_user role')).rows[0].role,'ftk_ops_'+lane);await c.query("set search_path=public");await c.query('call private.ops_run($1)',[lane]);assert.equal((await c.query('show search_path')).rows[0].search_path,'pg_catalog');const h=(await q('select * from private.ops_worker_health where lane=$1',[lane]))[0];assert.equal(h.last_status,'idle');assert.equal(Number(h.ticks),1);assert(h.last_finished_at);await assert.rejects(c.query('select * from core.people'),/permission denied/);await assert.rejects(c.query('select * from private.ops_worker_health'),/permission denied/);await assert.rejects(c.query('call private.ops_run($1)',[lane==='p01'?'p06':'p01']),/FORBIDDEN/);await c.end();}
+   for(const lane of ['p01','p05','p06']){const c=await login(lane);assert.equal((await c.query('select session_user role')).rows[0].role,'ftk_ops_'+lane);await c.query("set search_path=public");await runOpsTick(c,lane);assert.equal((await c.query('show search_path')).rows[0].search_path,'pg_catalog');const h=(await q('select * from private.ops_worker_health where lane=$1',[lane]))[0];assert.equal(h.last_status,'idle');assert.equal(Number(h.ticks),1);assert(h.last_finished_at);await assert.rejects(c.query('select * from core.people'),/permission denied/);await assert.rejects(c.query('select * from private.ops_worker_health'),/permission denied/);await assert.rejects(runOpsTick(c,lane==='p01'?'p06':'p01'),/FORBIDDEN/);await c.end();}
    await assert.rejects(db.query("select private.ops_begin('p06')"),/FORBIDDEN/);
+  });
+  await t.test('a competing worker session skips the tick while the lane lock is held',async()=>{
+   const holder=await login('p06'),other=await login('p06');
+   try{
+    const baseline=await q("select ticks from private.ops_worker_health where lane='p06'");
+    await holder.query("select pg_advisory_lock(hashtextextended('ftksaas.ops.p06',0))");
+    await runOpsTick(other,'p06');
+    assert.deepEqual(await q("select ticks from private.ops_worker_health where lane='p06'"),baseline);
+    assert.equal((await holder.query("select pg_advisory_unlock(hashtextextended('ftksaas.ops.p06',0)) unlocked")).rows[0].unlocked,true);
+    await runOpsTick(other,'p06');
+    const [after]=await q("select ticks from private.ops_worker_health where lane='p06'");
+    assert.equal(Number(after.ticks),Number(baseline[0].ticks)+1);
+   }finally{await holder.end();await other.end();}
   });
   await t.test('server UUID bank has v7 time and variant bits, uniqueness and a hard cap',async()=>{
    const r=(await q("select count(*)::int n,count(distinct u)::int unique_n,bool_and(substr(u::text,15,1)='7' and substr(u::text,20,1) in ('8','9','a','b')) valid from unnest(private.ops_uuid_bank(4096)) u"))[0];assert.deepEqual(r,{n:4096,unique_n:4096,valid:true});await assert.rejects(db.query('select private.ops_uuid_bank(116575)'),/VALIDATION_FAILED/);
@@ -129,23 +142,23 @@ test('OPS-W01 native scheduler identity, bounded heartbeat and committed lease r
   worker=await login('p06');
   await t.test('canceled execution preserves its committed claim and rolls back business effects',async()=>{
    trigger='ops_delay_'+key().replaceAll('-','');await db.query(`create function private.${trigger}() returns trigger language plpgsql as $$begin if new.org_id='${org}'::uuid and new.action='report_build_v1' then perform pg_sleep(4);end if;return new;end$$`);await db.query(`create trigger ${trigger} before insert on core.audit_events for each row execute function private.${trigger}()`);
-   await worker.query("set statement_timeout='1500ms'");await assert.rejects(worker.query("call private.ops_run('p06')"),e=>e.code==='57014');await worker.end();worker=null;
+   await worker.query("set statement_timeout='1500ms'");await assert.rejects(runOpsTick(worker,'p06'),e=>e.code==='57014');await worker.end();worker=null;
    const state=(await q('select state,lease_until>clock_timestamp() live from core.outbox_jobs where id=$1',[job]))[0];assert.deepEqual(state,{state:'running',live:true});assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=$1',[job]))[0].n,0);
    await db.query(`drop trigger ${trigger} on core.audit_events`);await db.query(`drop function private.${trigger}()`);trigger=null;
   });
   await t.test('next real session reclaims the expired lease and produces one authorized result',async()=>{
-   await db.query("update core.outbox_jobs set lease_until=clock_timestamp()-interval '1 second' where id=$1",[job]);worker=await login('p06');await worker.query("call private.ops_run('p06')");assert.equal((await q('select state from core.outbox_jobs where id=$1',[job]))[0].state,'succeeded');assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=$1',[job]))[0].n,1);const status=await must(owner,'job_status_get_v1',{org_id:org,center_id:center,job_id:job});assert.equal(status.state,'succeeded');await worker.query("call private.ops_run('p06')");assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=$1',[job]))[0].n,1);
+   await db.query("update core.outbox_jobs set lease_until=clock_timestamp()-interval '1 second' where id=$1",[job]);worker=await login('p06');await runOpsTick(worker,'p06');assert.equal((await q('select state from core.outbox_jobs where id=$1',[job]))[0].state,'succeeded');assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=$1',[job]))[0].n,1);const status=await must(owner,'job_status_get_v1',{org_id:org,center_id:center,job_id:job});assert.equal(status.state,'succeeded');await runOpsTick(worker,'p06');assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=$1',[job]))[0].n,1);
   });
   const startReport=async()=> (await must(owner,'report_export_start_v1',{org_id:org,center_id:center,report:'collections_debts',filters,format:'csv'},key())).job_id;
   await t.test('bounded real report backlog drains once across native worker sessions',async()=>{
    const jobs=[];for(let i=0;i<3;i++)jobs.push(await startReport());
    await worker.end();worker=null;
-   for(let i=0;i<jobs.length;i++){const c=await login('p06');await c.query("call private.ops_run('p06')");await c.end();}
+   for(let i=0;i<jobs.length;i++){const c=await login('p06');await runOpsTick(c,'p06');await c.end();}
    const rows=await q('select id,state,attempts from core.outbox_jobs where id=any($1::uuid[])',[jobs]);assert.equal(rows.length,3);
    for(const row of rows){assert.equal(row.state,'succeeded');assert.equal(Number(row.attempts),1);}
    const files=await q('select job_id,count(*)::int n from private.p06_export_files where job_id=any($1::uuid[]) group by job_id',[jobs]);assert.equal(files.length,3);for(const row of files)assert.equal(row.n,1);
    for(const id of jobs)assert.equal((await must(owner,'job_status_get_v1',{org_id:org,center_id:center,job_id:id})).state,'succeeded');
-   worker=await login('p06');await worker.query("call private.ops_run('p06')");
+   worker=await login('p06');await runOpsTick(worker,'p06');
    assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=any($1::uuid[])',[jobs]))[0].n,3);
   });
   await t.test('failed domain execution retries after reconnect without leaking a partial report',async()=>{
@@ -153,7 +166,7 @@ test('OPS-W01 native scheduler identity, bounded heartbeat and committed lease r
    await db.query(`create function private.${trigger}() returns trigger language plpgsql as $$begin if new.org_id='${org}'::uuid and new.action='report_build_v1' then raise exception using errcode='23514',message='synthetic retry fault';end if;return new;end$$`);
    await db.query(`create trigger ${trigger} before insert on core.audit_events for each row execute function private.${trigger}()`);
    try{
-    await worker.query("call private.ops_run('p06')");
+    await runOpsTick(worker,'p06');
     assert.deepEqual((await q('select state,attempts::int as attempts from core.outbox_jobs where id=$1',[id]))[0],{state:'retry_wait',attempts:1});
     assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=$1',[id]))[0].n,0);
     const health=(await q("select last_status,last_error_code from private.ops_worker_health where lane='p06'"))[0];assert.equal(health.last_status,'job_error');assert.equal(health.last_error_code,'INTEGRITY_VIOLATION');
@@ -161,18 +174,18 @@ test('OPS-W01 native scheduler identity, bounded heartbeat and committed lease r
     await db.query(`drop trigger if exists ${trigger} on core.audit_events`);await db.query(`drop function if exists private.${trigger}()`);trigger=null;
    }
    await worker.end();worker=null;await db.query("update core.outbox_jobs set next_attempt_at=clock_timestamp()-interval '1 second' where id=$1",[id]);worker=await login('p06');
-   await worker.query("call private.ops_run('p06')");
+   await runOpsTick(worker,'p06');
    assert.deepEqual((await q('select state,attempts::int as attempts from core.outbox_jobs where id=$1',[id]))[0],{state:'succeeded',attempts:2});
    assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=$1',[id]))[0].n,1);
-   await worker.query("call private.ops_run('p06')");assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=$1',[id]))[0].n,1);
+   await runOpsTick(worker,'p06');assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=$1',[id]))[0].n,1);
   });
   await t.test('expired export payloads leave active storage while a live CSV remains byte-identical',async()=>{
    const expired=await startReport(),live=await startReport();
-   await worker.query("call private.ops_run('p06')");await worker.query("call private.ops_run('p06')");
+   await runOpsTick(worker,'p06');await runOpsTick(worker,'p06');
    const files=await q('select job_id,octet_length(body)::int bytes from private.p06_export_files where job_id=any($1::uuid[])',[[expired,live]]);
    assert.equal(files.length,2);for(const file of files)assert(file.bytes>0);
    await db.query("update core.files set expires_at=clock_timestamp()-interval '1 second' where id=(select file_id from core.report_jobs where id=$1)",[expired]);
-   await worker.query("call private.ops_run('p06')");
+   await runOpsTick(worker,'p06');
    assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=$1',[expired]))[0].n,0);
    assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=$1',[live]))[0].n,1);
    await must(owner,'report_file_get_v1',{org_id:org,center_id:center,job_id:live},key());
@@ -182,15 +195,15 @@ test('OPS-W01 native scheduler identity, bounded heartbeat and committed lease r
    assert(downloaded.length>0);assert(downloaded.equals(stored));
    const {result}=await call(owner,'report_file_get_v1',{org_id:org,center_id:center,job_id:expired},key());
    assert.equal(result.ok,false);assert.equal(result.error.code,'OPERATION_RESULT_EXPIRED');
-   await worker.query("call private.ops_run('p06')");
+   await runOpsTick(worker,'p06');
    assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=$1',[expired]))[0].n,0);
   });
   await t.test('disable and tenant revocation stop new work without invented bindings',async()=>{
    const waiting=await startReport();
-   await db.query("update private.ops_worker_health set enabled=false where lane='p06'");const before=(await q("select ticks from private.ops_worker_health where lane='p06'"))[0].ticks;await worker.query("call private.ops_run('p06')");assert.equal((await q("select ticks from private.ops_worker_health where lane='p06'"))[0].ticks,before);await db.query("delete from private.p06_worker_scopes where db_role='ftk_ops_p06' and org_id=$1",[org]);await db.query("update private.ops_worker_health set enabled=true where lane='p06'");await worker.query("call private.ops_run('p06')");assert.equal((await q("select last_status from private.ops_worker_health where lane='p06'"))[0].last_status,'idle');
+   await db.query("update private.ops_worker_health set enabled=false where lane='p06'");const before=(await q("select ticks from private.ops_worker_health where lane='p06'"))[0].ticks;await runOpsTick(worker,'p06');assert.equal((await q("select ticks from private.ops_worker_health where lane='p06'"))[0].ticks,before);await db.query("delete from private.p06_worker_scopes where db_role='ftk_ops_p06' and org_id=$1",[org]);await db.query("update private.ops_worker_health set enabled=true where lane='p06'");await runOpsTick(worker,'p06');assert.equal((await q("select last_status from private.ops_worker_health where lane='p06'"))[0].last_status,'idle');
    assert.equal((await q('select state from core.outbox_jobs where id=$1',[waiting]))[0].state,'pending');
    await worker.end();worker=null;
-   await db.query("insert into private.p06_worker_scopes values('ftk_ops_p06',$1)",[org]);worker=await login('p06');await worker.query("call private.ops_run('p06')");
+   await db.query("insert into private.p06_worker_scopes values('ftk_ops_p06',$1)",[org]);worker=await login('p06');await runOpsTick(worker,'p06');
    assert.equal((await q('select state from core.outbox_jobs where id=$1',[waiting]))[0].state,'succeeded');
    assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=$1',[waiting]))[0].n,1);
 
@@ -381,7 +394,7 @@ test('O02 native monitor LOGIN sees only aggregate diagnostics and critical evid
    const stillOpen=evaluateMonitor(open.state,{...context,checkedAt:new Date().toISOString()});
    assert(stillOpen.state.active.some(item=>item.key==='worker:invitation'));assert(!stillOpen.events.some(item=>item.key==='worker:invitation'));
   }finally{if(cfg)await db.query('insert into private.invitation_dispatch_config select * from jsonb_populate_record(null::private.invitation_dispatch_config,$1::jsonb)',[JSON.stringify(cfg)]);}
-  for(const sql of ['select * from core.people','select * from auth.users','select * from private.ops_worker_health','select * from private.ops_integrity_events',"call private.ops_run('p01')"] )await assert.rejects(client.query(sql),/permission denied/);
+  for(const sql of ['select * from core.people','select * from auth.users','select * from private.ops_worker_health','select * from private.ops_integrity_events',"select private.ops_tick_step('p01','start',null)"] )await assert.rejects(client.query(sql),/permission denied/);
   await assert.rejects(db.query('select ops_monitor.snapshot()'),/FORBIDDEN/);
   const {platform,plan}=await fixturePlatform(),owner=await authUser('o02-monitor-owner');const account=await must(owner,'account_get_v1');
   org=(await must(platform,'organization_create_v1',{verified_account_id:account.id,name:'Synthetic monitor',initial_plan_id:plan},key())).primary_id;
