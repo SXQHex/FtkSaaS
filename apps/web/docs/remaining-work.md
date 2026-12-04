@@ -49,21 +49,24 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
 
 ### Önceki sayfa teslimlerinin açık kabulü
 
+<a id="ilk-uc-sayfa-kaynak-kabulu"></a>
+
+- [x] Genel Bakış, Ders Programı ve Seans Detayı için yeni regresyon adayının zorunlu birleşim kontrolü doğrulandı. [Kaynak kanıtı](handover.md#pr-543-kaynak-kabulu)
+- [ ] Üç sayfanın tarayıcı kanıtını adayın birleşiminden sonra `main` kabulünde doğrula.
+
 <a id="genel-bakis-cizim-uyumu"></a>
 
 - [ ] **Genel Bakış · Bugünün programı.** Sayfa başlığı ve eylemler, gün çizelgesi, saat imleci, kapasite ve durum göstergeleri, ders özeti ve katılımcı önizlemesi [hedef görünümle](../design-reference/index.html#genel-bakis) karşılaştırıldı. Takvim, seans ve katılımcı eylemleri [WF03](../../../docs/workflows.md#wf03) ve [WF06](../../../docs/workflows.md#wf06) sınırlarını korur. Yetkili bekleyen işler bölümü [WF16](../../../docs/workflows.md#wf16) kapsamında çizelgenin altında kalır. [Tarayıcı regresyonu](../e2e/auth-overview.spec.ts)
   - [x] Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. [Kaynak ve teslim kanıtı](handover.md#pr-526-gorsel-teslim)
-  - [ ] PR #526’nın zorunlu birleşim kontrolü için incelenmiş politika kurulumu kanıtı bekleniyor.
 
 - [ ] **Ders Programı.** [Hedef çizimle](../design-reference/index.html#program) karşılaştırmada FullCalendar'ın gün ve hafta görünümü, araç çubuğu, saat ızgarası, seans kartları ve taslak çubuğu incelendi. Etkin arayüz dili haftanın ilk sütununu ve `calendar_get_v1` aralığını belirler. Türkçede hafta Pazartesi, `en-US` dilinde Pazar başlar. Seans taşıma ve süre değişikliği mevcut önizleme, onay ve yeniden okuma akışını izler. Gün ve hafta kartlarında saat, yer, doluluk ve iptal durumu karşılaştırılır. Taslak çubuğu değişen seansları ve bu seansların yetkili aktif rezervasyonlarından hesaplanan üye sayısını gösterir. Kaydetme önizlemesinde salon, üye sayısı, yerel saat, varsa süre değişikliği ve seri kapsamı karşılaştırılır. Gerekçe native önizleme için zorunludur. Klavye ile düzenleme seans panelinden yapılır. [WF03](../../../docs/workflows.md#wf03) · [Tarayıcı regresyonu](../e2e/auth-schedule.spec.ts)
   - [x] Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. [Kaynak ve teslim kanıtı](handover.md#pr-526-gorsel-teslim)
-  - [ ] Bildirim tercihini açıp kapatmak için sunucu sözleşmesinde destek gerekiyor. [PR #526’nın birleşim kontrolü](#genel-bakis-cizim-uyumu) de açık.
+  - [ ] Bildirim tercihini açıp kapatmak için sunucu sözleşmesinde destek gerekiyor.
 
 <a id="seans-detayi-cizim-uyumu"></a>
 
 - [ ] **Seans Detayı.** Seans özeti, kontenjan, eğitmen kartı ve Katılımcılar, Yoklama, Bekleme Listesi sekmeleri [hedef çizimle](../design-reference/index.html#seans) açık ve koyu temada masaüstü ve mobilde karşılaştırılır. Katılımcı sayısı filtresiz ve tek sayfada tamamlanmış okumadan gösterilir. Bekleyenler için sıra ve sayaç yalnız görünür kayıtları ifade eder ve tek sayfada tamamlanmış okumada gösterilir. [XREQ-080](../../../docs/requests.md#xreq-080) kapsamında paket, kalan hak, teklif engeli ve sonuç zamanı sunucu verisinden gösterilir. Açık borç engelinde tutar belirtilmez. Gerçek zamanı bulunmayan eski sonuçlarda çizgi görünür. [Katılımcı ve yoklama regresyonu](../e2e/auth-session-detail.spec.ts) · [Bekleme listesi regresyonu](../e2e/auth-session-waitlist.spec.ts)
   - [x] 4 Aralık 2026’da kullanıcı açık ve koyu temada masaüstü ve mobil önizlemeleri onayladı. Dört yerel karşılaştırmada seans özeti, kontenjan ve eğitmen kartının boyutları ile üç sekmedeki ilk satır konumu eşleşti. Katılımcı listesi, yoklama ve bekleme listesi sırasıyla 9, 8 ve 6 satır gösterdi. Dört karşılaştırma ve açılan işlem panelleri Axe taramasından geçti. [Kaynak ve teslim kanıtı](handover.md#pr-528-gorsel-teslim)
-  - [ ] PR #528’in zorunlu birleşim kontrolü için incelenmiş politika kurulumu kanıtı bekleniyor.
   - Karşılaştırmada örnek borç ve hakediş tutarları, bekleme listesi simülasyon düğmeleri, açık teklifin kalan süre göstergesi ve seçim panellerinin içerikleri fark olarak kaydedildi. Ürün, seçili merkez ve yetkili aktör için sunucu kaynaklı hak seçimini, onayı ve yazma sonrası yeniden okumayı kullanır. Teklif süresi yetkili merkez politikasından, son yanıt saati teklif kaydından gelir. [WF06](../../../docs/workflows.md#wf06) · [WF19](../../../docs/workflows.md#wf19)
 
 <a id="etkinlikler-cizim-uyumu"></a>
