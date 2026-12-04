@@ -12,7 +12,9 @@
 
 ### Sayfa durumu
 
-[Hedef HTML](../design-reference/index.html) 48 ürün sayfası ve üç ortak durum görünümü içerir. **Sekiz sayfanın hedef çizim uygulaması main’e alındı. Genel Bakış, Ders Programı ve Seans Detayı’nın önizlemeleri onaylandı.** 40 sayfanın eşitleme işi açık. Main’deki sayfaların kalan kabul koşulları aşağıdaki maddelerde yer alır. [Kaynak ve CI kaydı](handover.md#kaynak-ve-kontrol-noktası)
+[Hedef HTML](../design-reference/index.html) 48 ürün sayfası ve üç ortak durum görünümü içerir. Genel Bakış, Ders Programı ve Seans Detayı’nın önizlemeleri onaylandı. Tablo #529 öncesinde main’e alınan sekiz sayfayı gösterir.
+
+#529 ile Belgeler, Denetim, Yardım, Hesabım, dört eğitmen sayfası, altı üye sayfası, Ayarlar’daki Ekip sekmesi ve üç ortak durum görünümündeki uygulama değişiklikleri main’e alındı. Giriş, kayıt, e-posta doğrulama, parola, iki adımlı doğrulama, davet, stüdyo kurulumu ve kapsam seçimi akışları da aynı PR’da güncellendi. Açık görsel ve işlevsel kabul koşulları sayfa maddelerinde izlenir. [#529 kaynak, CI ve dağıtım kaydı](handover.md#pr-529-kaynak-ve-dagitim)
 
 Yönetim rotaları `/o/$orgId/c/$centerId` altında gösterilir. Sayımda sekmeler, özet panelleri ve çekmeceler ana sayfalarına bağlıdır.
 
@@ -45,7 +47,7 @@ Her sayfa maddesi bu ortak kontrolleri ve kendi alt kontrollerini kapsar.
 
 Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef değer, uygulama değeri ve kanıt bulunur. Kapanış için eksik ve fazla öğe sayısı sıfır olmalı. Farklı kalan her öğe kullanıcının kabul ettiği açık bir karara ve kanıta bağlanır.
 
-### Uygulaması main’de olan sayfaların açık kabulü
+### Önceki sayfa teslimlerinin açık kabulü
 
 <a id="genel-bakis-cizim-uyumu"></a>
 
@@ -84,7 +86,7 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
 
 <a id="kalan-sayfalar"></a>
 
-### Kalan sayfalar
+### Sayfa bazında açık kabul
 
 Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-kontrolu) birlikte uygulanır. Rota eşlemesi açık olan hedeflerde mevcut ürün karşılığı ve karar ihtiyacı sayfa maddesine yazılır.
 
@@ -103,7 +105,7 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
   - [ ] Takip gruplarını merkezin saat dilimi ve yanıtın `as_of` gününe göre doğrula. Aday/aktif üye seçimini aynı çekmecede, kişi değişiminde tarih ve yapılacak bilgisinin korunmasını ve onayın düşmesini, yazma öncesinde kişi kapsamı ile güncel sürümün okunmasını test et.
   - [ ] Tamamla ve Ertele akışında sonucu, listeyi yenilemeyi, tarih değişiminde yerel saati, gecikmenin kapanma etkisini ve önizleme ile komutun aynı zaman hesabını doğrula. Aday kartında en erken açık takibi, Son tamamlananlar’da yayımlanan sonuçları ve politika kaynaklı yenileme/hareketsizlik kartlarını kontrol et. Yenilemede gerçek paket bitişini, hareketsizlikte politika vadesini karşılaştır. Takip türü, bağımsız sorumlu, tamamlama sırasında yeni takip ve eylem onayı açık karşılaştırma kalemleridir. [WF16](../../../docs/workflows.md#wf16) · [Aday regresyonu](../e2e/auth-leads.spec.ts)
 
-- [ ] **[Ayarlar](../design-reference/index.html#ayarlar)** · `settings` · Ekip için yerel çalışma var.
+- [ ] **[Ayarlar](../design-reference/index.html#ayarlar)** · `settings`.
   - [ ] Genel, Rezervasyon, Politikalar, Salonlar, Bildirimler, Şablonlar, Yayın, Ekip, Plan, Organizasyon ve Geçmiş sekmelerini karşılaştır. Stüdyo bilgileri, marka önizlemesi, kurallar, etkin politika sürümleri ve salon sınırı alanlarını doğrula.
   - [ ] Bildirim seçenekleri, hatırlatma/sessiz saatler, şablon durumları, yayın bağlantısı ve başvuru onayı ayarlarında form durumlarını, plan sınırlarını, Kaydet/Vazgeç ve yetkili yeniden okumayı test et. [WF03](../../../docs/workflows.md#wf03) · [WF09](../../../docs/workflows.md#wf09) · [WF12](../../../docs/workflows.md#wf12)
   - [ ] Plan ve kullanım göstergeleri, fatura/ödeme, organizasyon ve değişiklik geçmişinde görünen yetkili alanları ve eylemleri doğrula. Ekip alt görünümünde [Kişiler, İzinler ve çekmece kabulünü](#ekip-görsel-ve-native-kabulü) tamamla. [WF02](../../../docs/workflows.md#wf02) · [WF13](../../../docs/workflows.md#wf13)
@@ -252,7 +254,7 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
   - [ ] Eksik, yanlış ve geçerli kod, varsa kurtarma yolu ve gerekli oturum güvenlik düzeyine ulaşınca izinli hedefe geçişi doğrula. [WF01](../../../docs/workflows.md#wf01) · [WF12](../../../docs/workflows.md#wf12)
   - **Fark kaydı.** Çizimdeki kurtarma kodu eylemi ve ekranı için yayımlanmış ürün desteği yoktur. Birden fazla doğrulanmış uygulaması olan hesapta uygulama seçimi açılır. Native doğrulama AAL2 düzeyine ulaştıktan sonra hesap yeniden okunur. Hesap okuma hatasında yeniden deneme yalnız bu okumayı tekrarlar. [Native TOTP sözleşmesi](../../../docs/settings.md#hesap-oturum-ve-totp-api-devri) · [Tarayıcı regresyonu](../e2e/auth-mfa.spec.ts)
 
-- [ ] **[Stüdyo kurulumu](../design-reference/index.html#a-kurulum)** · `/account` üzerindeki stüdyo kurulum talebiyle eşleme açık.
+- [ ] **[Stüdyo kurulumu](../design-reference/index.html#a-kurulum)** · `/account` üzerindeki stüdyo talebi ve ilk merkez kurulumu.
   - [ ] Üç adımın başlığı ve ilerlemesi, stüdyo bilgileri, salon/kapasite/ders türü, son özet, Geri, Sonra yaparım ve Devam durumlarını karşılaştır.
   - [ ] İlk talep `studio_setup_open_v1` ile yalnız stüdyo adını gönderir. Aynı anahtarla kurtarma ve doğrulanmış talep sonucu korunur. Kuruluş ancak Platform onayı sonrası yetkili okumada görünür. İlk merkez adımları ad ve saat dilimini doğrular. Yazma sonrasında merkez gerçek kapsam sorgusuyla doğrulanınca ayarları açılır. Salon, kapasite ve disiplin için merkez yetkisi ayrıca gerekir. [WF02](../../../docs/workflows.md#wf02) · [WF17](../../../docs/workflows.md#wf17) · [Tarayıcı regresyonu](../e2e/auth-studio-setup.spec.ts)
 
