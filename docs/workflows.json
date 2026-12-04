@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "c5097d8ae67e5a4643379dbd0571e842b414c7184fae1465c0a79d44986227a4",
-        "reason": "Migration envanteri 350. Genel Bakış katılımcı önizlemesindeki ayraç için onaylanan tek süreli test beklentisi kaydı incelendi. Ortak istemci protokolü, işlem alanları ve API sözleşmesi değişmedi."
+        "fingerprint": "029e497169b3e0a3852a67323e98337145e5d8961eda68258f9f0b63f3373e91",
+        "reason": "Taslak ve hazır PR'ler aynı kaynak kanıtını kullanır. GitHub taslak birleşim kuralını uygular. Commit, taban, ağaç ve test sonucu kontrolleri ile Genel Bakış ayraç testi için onaylanan tek süreli kalite kaydı korunur."
       }
     },
     {
