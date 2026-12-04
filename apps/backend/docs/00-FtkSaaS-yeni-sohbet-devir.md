@@ -1,5 +1,11 @@
 # Güncel kaynak ve kabul
 
+## XREQ-082 — Seans değişikliği bildirimi
+
+[Backend adayı](../../../docs/requests.md#xreq-082) seans değişikliği tercihini onaylanan önizlemeye bağlar. [WF03](../../../docs/workflows.md#wf03) çağrı sırasını, [WF11](../../../docs/workflows.md#wf11) alıcı ve bildirim koşullarını tanımlar. [Migration](../supabase/migrations/20261204193605_session_change_notification_preference.sql) · [Native kabul testi](../tests/program-configuration-acceptance.mjs).
+
+352 migration ile kurulan yerel Supabase ortamında program ve seans grubunun 48 testi geçti. Alanın atlandığı, açık ve kapalı seçim, tekil ve seri değişiklik, iptal edilmiş rezervasyon, geçersiz uygulama ve tekrar sınandı. Veritabanı danışmanları bulgu vermedi.
+
 <a id="xreq-080-backend"></a>
 ## XREQ-080 — Bekleyen rezervasyon okuması
 

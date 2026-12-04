@@ -743,7 +743,7 @@
         {
           "line": 2,
           "path": "apps/backend/tests/program-configuration-acceptance.mjs",
-          "sha256": "3f8e8558c55201b4337f1a2624012ef0e3592129938015256f513d1190cd6bb5"
+          "sha256": "4375cd0c4520806cbdc477154e36f80e79da098e4e80d1027684c3967cea022f"
         }
       ],
       "estimated_seconds": 813.86
