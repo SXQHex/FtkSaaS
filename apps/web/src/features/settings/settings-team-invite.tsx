@@ -238,7 +238,7 @@ export function SettingsTeamInvite({
       if (mounted.current) setBusy(false);
     }
   }
-  const validationIssue = values.name || values.email ? validation.error?.issues[0] : undefined;
+  const validationIssue = validation.error?.issues[0];
   const error = failure
     ? {
         rejected: t(($) => $.people.writeRejected),

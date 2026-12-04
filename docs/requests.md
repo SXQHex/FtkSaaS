@@ -80,6 +80,9 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-080 | Frontend · Seans Detayı bekleme listesi | Backend | [Paket özeti ve teklif sonuç zamanı](#xreq-080) · [WF19](workflows.md#wf19) | Yetkili bekleme satırında gerçek paket adı ve kalan hak, sonuç satırında gerçek sonuç zamanı görülebilir. | Backend alanları yayımlandı · Frontend ekran kabulü tamamlandı | [Backend teslimi](https://github.com/SXQHex/FtkSaaS/pull/520) · [Frontend kabulü](../apps/web/docs/remaining-work.md#seans-detayi-cizim-uyumu) |
 | XREQ-081 | Frontend · Üye Profili | Backend | [Profil göstergeleri ve takvim bağlantısı durumu](#xreq-081) · [WF04](workflows.md#wf04) · [WF06](workflows.md#wf06) · [WF09](workflows.md#wf09) | Yetkili profil, seçili kişi ve merkez için gerçek özetleri ve gösterilebilir bağlantı durumunu okur. | Kaynakta uygulandı, tasarım kabulü açık | [Frontend kabulü](../apps/web/docs/remaining-work.md#uye-profili-cizim-uyumu) |
 | XREQ-082 | Frontend · Ders Programı | Backend | [Seans değişikliği bildirim tercihi](#xreq-082) · [WF03](workflows.md#wf03) · [WF11](workflows.md#wf11) | Tek seans ve seri değişikliği için onaylanan tercih, uygulama sonrası üye bildirimini belirler. | Backend adayı hazır · teslim doğrulaması bekleniyor | [Backend sözleşmesi](workflows.md#wf03) · [Frontend kabulü](../apps/web/docs/remaining-work.md#ders-programi-cizim-uyumu) |
+| XREQ-083 | Frontend · Ayarlar Ekip | Backend | [Bekleyen davetin rollerini yeniden okuma](#xreq-083) · [WF04](workflows.md#wf04) | Davet kabul edilmeden önce seçilen roller kişi ve merkez kapsamında yeniden okunabilir. | Açık · Backend değerlendirmesi bekleniyor | [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari) |
+| XREQ-084 | Frontend · Ayarlar Ekip | Backend | [Bu kişi olarak görüntüle](#xreq-084) · [WF02](workflows.md#wf02) | Yetkili yönetici, seçtiği Personelin o merkezde görebildiği ekranları önizleyebilir. | Açık · Backend değerlendirmesi bekleniyor | [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari) |
+| XREQ-085 | Frontend · Ayarlar Ekip | Backend | [Merkez yöneticisi rolünü kaldırma önizlemesi ve iş devri](#xreq-085) · [WF02](workflows.md#wf02) | Kaldırma öncesi yetki kaybı ve açık işler görülür. Gereken devir açık onayla uygulanır. | Açık · Backend değerlendirmesi bekleniyor | [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1136,7 +1139,7 @@ Ekip daveti sayfası aynı kişi ve merkez için mevcut davet ile rol atama komu
 
 **Backend teslimi.** Rol ataması isteğe bağlıdır. Önceden rol atanmadan davet kabul edilebilir. Hesabı bağlı kişiye mevcut komutlarla doğrudan rol atanabilir. [Kaynak, native CI ve development kanıtı](../apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md#xreq-075-backend-kabulu).
 
-**Frontend değerlendirmesi.** Ekip daveti oluşturur ve aynı kişiye seçilen rolleri kaydeder. Kabulden önceki rol atamaları native davet kaydına bağlıdır. Kullanılan `roles_list_v1` ekip okuyucusu bu atamaları davet kabulünden sonra gösterir. Davet kabulünü beklemeden kayıtlı rolü yeni oturumdan okuyabilmek için kişi ve merkez kapsamlı native okuma desteği gerekir. Ekip yüzeyinden davet durumu takibi yapılmaz. [Frontend kabulü](../apps/web/docs/remaining-work.md).
+**Frontend değerlendirmesi.** Ekip daveti oluşturur ve aynı kişiye seçilen rolleri kaydeder. Kabulden önceki rol atamaları native davet kaydına bağlıdır. Kullanılan `roles_list_v1` ekip okuyucusu bu atamaları davet kabulünden sonra gösterir. Ekip yüzeyinden davet durumu takibi yapılmaz. [Kabul öncesi rol okuma talebi](#xreq-083) · [Frontend kabulü](../apps/web/docs/remaining-work.md).
 
 ## XREQ-077
 
@@ -1181,3 +1184,21 @@ Web istemcisi komutu hazırlayıp `request_id` eklerken seçilen istek biçimini
 **Kabul.** Yetkili çağıran seçili merkezde «Yalnız bu seans» veya «Bu ve sonraki seanslar» kapsamında önizleme alırken tercihi seçebilir. Onaylanan tercih uygulamaya bağlanır. Açık seçim başarılı değişiklikte yalnız etkilenen seansların etkin rezervasyon sahiplerine seans referanslı bildirimi bir kez üretir. Kapalı seçim bu üye bildirimini üretmeden seans değişikliğini uygular. Tercih göndermeyen mevcut istemciler yayımlanmış otomatik bildirim davranışını kullanır. Değişen tercih güncel önizleme gerektirir. Uygulanmamış önizleme, başarısız veya geçersiz işlem ve aynı anahtarla tekrar yeni bildirim üretmez. Mevcut organizasyon, merkez ve `schedule.manage` sınırları ile işlemi yapan kişinin ACK bildirimi geçerlidir. Alanın biçimini backend sahibi belirler. [Frontend kabulü](../apps/web/docs/remaining-work.md#ders-programi-cizim-uyumu)
 
 **Backend uygulaması.** İsteğe bağlı `notify_members` seçimi önizlemeye bağlanır. Uygulama önizlemedeki seçimi kullanır. Alan gönderilmediğinde otomatik bildirim sürer. [Çağrı sırası](workflows.md#wf03) · [Bildirim davranışı](workflows.md#wf11)
+
+## XREQ-083
+
+**Frontend talebi · Bekleyen davetin rollerini yeniden okuma.** Ayarlar → Ekip, davet kabul edilmeden önce kişi ve merkez için kaydedilen bekleyen rolleri sayfa yenilemesinden veya yeni oturumdan sonra yeniden okuyabilmeli. Bu atamaları oluşturma ve kabul sonrası etkin okuma [XREQ-075](#xreq-075-ekip-davetinde-rol-atama) kapsamında mevcut.
+
+**Kabul.** Yetkili Ekip çağıranı, seçili organizasyon ve merkezdeki gerçek açık davete bağlı rol atamalarını bekleyen durumuyla okuyabilir. Görünür atamalar geçerli davetle sınırlıdır. Kabul edilen atamalar mevcut etkin rol okumasında görünür. Sonuç yalnız yönetim için gereken davet ve atama bilgilerini kapsar. [WF04](workflows.md#wf04) · [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari)
+
+## XREQ-084
+
+**Frontend talebi · Bu kişi olarak görüntüle.** Ayarlar → Ekip’te yetkili yönetici, seçtiği Personel’in görebildiği ekranları aynı merkezde önizleyebilmeli. Yayımlanan izin matrisi, kişilerin seçili merkezdeki izinlerini gösterir. Hedefte menü ve sayfa erişimi seçilen kişiye göre önizlenir. [Hedef etkileşim](../apps/web/design-reference/index.html#ayarlar) · [WF02](workflows.md#wf02)
+
+**Kabul.** Önizleme seçili kişinin güncel etkin rolünü, izinlerini, planı ve merkez kapsamını kullanır. Çağıranın ve hedef kişinin merkez kapsamı sunucuda doğrulanır. Sonuç önizleme için gereken sayfa erişimini verir. Çağıranın oturumu ve işlem yetkisi korunur. [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari)
+
+## XREQ-085
+
+**Frontend talebi · Merkez yöneticisi rolünü kaldırma önizlemesi ve iş devri.** Ayarlar → Ekip, `center_manager_revoke_v1` öncesinde seçili atamanın kaldırılma etkisini okuyabilmeli, gereken devir için uygun alıcıları gösterebilmeli. Personel rolü için önizleme ve devir [XREQ-079](#xreq-079) kapsamındadır. [WF02](workflows.md#wf02)
+
+**Kabul.** Önizleme güncel atama ve sürümden, kişinin kalan etkin rollerini hesaba katarak kaybedilecek izinleri, etkilenen açık işleri ve gerekiyorsa yetkili devir alıcılarını döndürür. Mevcut merkez yöneticisi kaldırma kuralları korunur. Devir ve kaldırma, açık onaydan sonra aynı işlemde doğrulanır ve uygulanır. Atama, etki veya alıcı değişirse güncel önizleme ve onay alınır. [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari)

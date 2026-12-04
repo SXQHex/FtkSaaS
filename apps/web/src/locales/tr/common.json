@@ -5746,6 +5746,10 @@
     "backToMemberClasses": "Derslere dön",
     "backToInstructorToday": "Bugünkü derslerime dön",
     "missingPageHint": "Bağlantı eski ya da yanlış olabilir.",
+    "placeholder": {
+      "title": "Sayfa",
+      "description": "Bu sayfa sonraki turda tasarlanacak."
+    },
     "help": "Yardım",
     "clear": "Filtreleri temizle",
     "create": "İlk kaydı oluştur",

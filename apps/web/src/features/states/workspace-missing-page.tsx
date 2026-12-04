@@ -91,13 +91,14 @@ function VerifiedWorkspaceMissingPage({
     to: "/o/$orgId/c/$centerId/overview",
     params: { orgId, centerId },
   }).href;
+  const title = t(($) => $.states.placeholder.title);
   return (
     <WorkspaceLayout
       accountId={account.id}
       name={account.display_name}
       pending={signingOut}
       onSignOut={() => void signOut()}
-      pageTitle={t(($) => $.states.content.notFound.title)}
+      pageTitle={title}
       scopeControl={{
         organizationId: orgId,
         centerId,
@@ -111,7 +112,12 @@ function VerifiedWorkspaceMissingPage({
           <AlertDescription>{t(($) => $.auth.readError)}</AlertDescription>
         </Alert>
       )}
-      <PanelMissingPage href={home} label={t(($) => $.states.backToOverview)} />
+      <PanelMissingPage
+        title={title}
+        description={t(($) => $.states.placeholder.description)}
+        href={home}
+        label={t(($) => $.states.backToOverview)}
+      />
     </WorkspaceLayout>
   );
 }

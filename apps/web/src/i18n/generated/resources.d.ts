@@ -5502,6 +5502,10 @@ export default interface Resources {
       "openConflict": "Çakışmayı aç",
       "openExample": "Ortak görünümü aç",
       "pauseMotion": "Animasyonu durdur",
+      "placeholder": {
+        "description": "Bu sayfa sonraki turda tasarlanacak.",
+        "title": "Sayfa"
+      },
       "previous": "Önceki değer",
       "previousExample": "Örnek salon · sürüm 1",
       "refreshPreview": "Önizlemeyi yenile",

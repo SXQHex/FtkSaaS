@@ -126,6 +126,7 @@ export function TeamSheet({
               autoFocus={!!onNameChange}
               autoComplete="off"
               value={identity.name}
+              required={invite && !!onNameChange}
               readOnly={!onNameChange}
               onChange={(event) => onNameChange?.(event.target.value)}
               disabled={locked}
@@ -143,6 +144,7 @@ export function TeamSheet({
               autoCapitalize="none"
               spellCheck={false}
               value={identity.email}
+              required={invite && !!onEmailChange}
               readOnly={!onEmailChange}
               onChange={(event) => onEmailChange?.(event.target.value)}
               disabled={locked}

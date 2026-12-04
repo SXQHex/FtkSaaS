@@ -23,8 +23,13 @@ test("a missing center page keeps the verified management shell and returns to i
   const scopePath = `/o/${I.org}/c/${I.center}`;
   await page.goto(`${origin}${scopePath}/eksik-sayfa`);
   const content = page.getByRole("main");
-  const title = content.getByRole("heading", { name: "Sayfa bulunamadı", exact: true });
+  const title = page.getByRole("heading", { name: "Sayfa", exact: true });
   await expect(title).toBeFocused();
+  const placeholder = content.locator("section").filter({ has: title });
+  await expect(
+    placeholder.getByText("Bu sayfa sonraki turda tasarlanacak.", { exact: true }),
+  ).toBeVisible();
+  await expect(placeholder.getByRole("link")).toHaveCount(1);
   const toolbar = await page.locator(".workspace-topbar").elementHandle();
   const back = content.getByRole("link", { name: "Genel bakışa dön", exact: true });
   await expect(back).toHaveAttribute("href", `${scopePath}/overview`);

@@ -1262,6 +1262,47 @@ for (const staffRemoval of ["handover-stale", "empty"] as const) {
   });
 }
 
+test("a blank team invitation shows the first identity error and sends no request", async ({
+  page,
+}) => {
+  const f = await mockSettingsCompletion(page, {
+    billingOwner: true,
+    startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+  });
+  await activate(page.getByRole("button", { name: "Kişi davet et", exact: true }));
+  const drawer = page.getByRole("dialog", { name: "Kişi davet et", exact: true });
+  const name = drawer.getByRole("textbox", { name: "Ad soyad", exact: true });
+  const email = drawer.getByRole("textbox", { name: "E-posta", exact: true });
+  const warning = drawer.getByRole("alert");
+  const send = drawer.getByRole("button", { name: "Davet gönder", exact: true });
+
+  await expect(warning).toHaveText("Ad soyad gerekli.");
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(name).toHaveAccessibleDescription("Ad soyad gerekli.");
+  await expect(email).not.toHaveAttribute("aria-invalid", "true");
+  await expect(send).toBeDisabled();
+
+  await name.fill("Sentetik davet");
+  await expect(warning).toHaveText("Geçerli bir e-posta gir.");
+  await expect(email).toHaveAccessibleDescription("Geçerli bir e-posta gir.");
+  await expect(name).not.toHaveAttribute("aria-invalid", "true");
+  await email.fill("eksik@");
+  await expect(warning).toHaveText("Geçerli bir e-posta gir.");
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+  await expect(send).toBeDisabled();
+
+  await email.fill("davet@example.invalid");
+  await expect(warning).toHaveCount(0);
+  await expect(email).not.toHaveAttribute("aria-invalid", "true");
+  await expect(send).toBeEnabled();
+  await name.clear();
+  await email.clear();
+  await expect(warning).toHaveText("Ad soyad gerekli.");
+  await expect(send).toBeDisabled();
+  expect(requestsFor(f.requests, "person_create_v1")).toHaveLength(0);
+  expect(requestsFor(f.requests, "account_access_send_v1")).toHaveLength(0);
+});
+
 test("the team invitation creates a person and queues one email independently of any role", async ({
   page,
 }) => {
