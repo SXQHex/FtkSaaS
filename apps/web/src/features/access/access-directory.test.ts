@@ -131,6 +131,40 @@ describe("scoped access directory", () => {
       invitationDirectoryRows(page({ ...invitation(), versions: [] }), scope.centerId),
     ).toThrow("ACCESS_DIRECTORY_UNAVAILABLE");
   });
+  it("uses authorized delivery and compares expiry with the server day in the center timezone", () => {
+    const item = invitation();
+    const detail = item.access_detail;
+    if (detail?.kind !== "invitation") throw new Error("INVITATION_FIXTURE_REQUIRED");
+    const sentAt = "2026-03-07T17:00:00Z";
+    item.access_detail = {
+      ...detail,
+      expires_at: "2026-03-09T03:30:00Z",
+      delivery: { visibility: "available", state: "succeeded", sent_at: sentAt },
+    };
+    const asOf = "2026-03-08T04:45:00Z";
+    const source = { ...page(item), as_of: asOf };
+    const timezone = "America/New_York";
+    expect(invitationDirectoryRows(source, scope.centerId, timezone)[0]).toMatchObject({
+      sentAt,
+      sentDate: "7 Mar",
+      expiresDate: "8 Mar",
+      remainingDays: 1,
+    });
+    expect(
+      invitationDirectoryRows(
+        { ...source, as_of: "2026-03-08T05:00:00Z" },
+        scope.centerId,
+        timezone,
+      )[0],
+    ).toMatchObject({ remainingDays: 0 });
+    expect(
+      invitationDirectoryRows(
+        { ...source, items: [{ ...item, state: "expired" }] },
+        scope.centerId,
+        timezone,
+      )[0],
+    ).toMatchObject({ remainingDays: null });
+  });
   it("distinguishes an unlinked person from a removable live link, with unknown native timestamps", () => {
     expect(accountDirectoryRows(page(account(false)))[0]).toMatchObject({
       id: personId,

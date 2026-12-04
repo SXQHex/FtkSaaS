@@ -6,6 +6,13 @@ import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@ftksaas/ui/components/pagination";
 import { BackendError } from "../lib/backend";
 import type { ClientScope } from "../lib/scoped-backend";
 import type { PersonSummary, PersonView } from "@ftksaas/api-contracts";
@@ -724,42 +731,44 @@ export function MergeContent({
       }
       listActions={
         (page > 0 || pageData?.next_cursor) && (
-          <div className="flex flex-wrap gap-2">
-            {page > 0 && (
-              <Button
-                variant="outline"
-                size="sm"
-                aria-label={`${t(($) => $.people.previous)}: ${t(($) => $.peopleMerge.listLabel)}`}
-                isDisabled={locked || page === 0 || directory.isFetching}
-                onPress={() => {
-                  clearSelection();
-                  setPage((value) => value - 1);
-                }}
-              >
-                {t(($) => $.people.previous)}
-              </Button>
-            )}
-            {pageData?.next_cursor && (
-              <Button
-                variant="outline"
-                size="sm"
-                aria-label={`${t(($) => $.people.next)}: ${t(($) => $.peopleMerge.listLabel)}`}
-                isDisabled={
-                  locked || directory.isFetching || directory.isError || !pageData?.next_cursor
-                }
-                onPress={() => {
-                  const next = pageData?.next_cursor;
-                  if (next) {
-                    clearSelection();
-                    setCursors((old) => [...old.slice(0, page + 1), next]);
-                    setPage((value) => value + 1);
-                  }
-                }}
-              >
-                {t(($) => $.people.next)}
-              </Button>
-            )}
-          </div>
+          <Pagination aria-label={t(($) => $.peopleMerge.listLabel)} className="m-0 w-auto">
+            <PaginationContent>
+              {page > 0 && (
+                <PaginationItem>
+                  <PaginationPrevious
+                    asButton
+                    text={false}
+                    size="icon-sm"
+                    aria-label={`${t(($) => $.people.previous)}: ${t(($) => $.peopleMerge.listLabel)}`}
+                    isDisabled={locked || directory.isFetching}
+                    onPress={() => {
+                      clearSelection();
+                      setPage((value) => value - 1);
+                    }}
+                  />
+                </PaginationItem>
+              )}
+              {pageData?.next_cursor && (
+                <PaginationItem>
+                  <PaginationNext
+                    asButton
+                    text={false}
+                    size="icon-sm"
+                    aria-label={`${t(($) => $.people.next)}: ${t(($) => $.peopleMerge.listLabel)}`}
+                    isDisabled={locked || directory.isFetching || directory.isError}
+                    onPress={() => {
+                      const next = pageData?.next_cursor;
+                      if (next) {
+                        clearSelection();
+                        setCursors((old) => [...old.slice(0, page + 1), next]);
+                        setPage((value) => value + 1);
+                      }
+                    }}
+                  />
+                </PaginationItem>
+              )}
+            </PaginationContent>
+          </Pagination>
         )
       }
       selectionControls={

@@ -16,7 +16,13 @@ import {
 import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Progress } from "@ftksaas/ui/components/progress";
-import { Pagination, PaginationContent, PaginationItem } from "@ftksaas/ui/components/pagination";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@ftksaas/ui/components/pagination";
 import { cn } from "@ftksaas/ui/lib/utils";
 import { StateView } from "../features/states/state-view";
 
@@ -157,7 +163,7 @@ export function PeopleView({
   const details = selected && (
     <>
       <div className="flex items-center gap-3">
-        <Avatar className="size-16">
+        <Avatar className="size-16 after:mix-blend-normal dark:after:mix-blend-normal">
           <AvatarFallback className="text-xl" aria-hidden="true">
             {initial(selected)}
           </AvatarFallback>
@@ -257,8 +263,8 @@ export function PeopleView({
         <p className="text-xs text-muted-foreground">{t(($) => $.people.filterUnavailable)}</p>
       )}
       <div className="grid min-w-0 items-start gap-4 min-[1181px]:grid-cols-[minmax(0,1fr)_22rem]">
-        <Card className="min-w-0 gap-0 pt-3">
-          <CardHeader className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3">
+        <Card className="min-w-0 gap-0 pt-0">
+          <CardHeader className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
             <InputGroup variant="outline-subtle" className="w-full min-[901px]:max-w-56">
               <InputGroupAddon className="ps-2.5">
                 <SearchIcon />
@@ -291,7 +297,7 @@ export function PeopleView({
               </ToggleGroupItem>
             </ToggleGroup>
           </CardHeader>
-          <CardContent className="@container min-w-0 pb-1 max-[900px]:pe-0">
+          <CardContent className="min-w-0 px-0 pb-1 [&>[data-slot=table-container]]:@container [&>[data-slot=table-container]]:px-(--card-spacing)">
             <Table
               aria-label={t(($) => $.people.title)}
               aria-busy={state === "loading"}
@@ -390,13 +396,16 @@ export function PeopleView({
                     id={row.id}
                     textValue={row.name}
                     className={cn(
-                      "cursor-pointer data-selected:bg-accent",
-                      !showMemberSummary && row.id === selectedId && "bg-accent",
+                      "cursor-pointer hover:bg-muted/60 data-selected:bg-accent data-selected:hover:bg-accent",
+                      !showMemberSummary && row.id === selectedId && "bg-accent hover:bg-accent",
                     )}
                   >
                     <TableCell>
                       <div className="flex items-center gap-2.5">
-                        <Avatar size="sm">
+                        <Avatar
+                          size="sm"
+                          className="after:mix-blend-normal dark:after:mix-blend-normal"
+                        >
                           <AvatarFallback className="text-[0.625rem]!" aria-hidden="true">
                             {initial(row)}
                           </AvatarFallback>
@@ -420,7 +429,10 @@ export function PeopleView({
                       <PeopleRightsCell row={row} />
                     </TableCell>
                     <TableCell className="wrap-anywhere whitespace-normal tabular-nums">
-                      <span title={row.nextSession ?? undefined}>
+                      <span
+                        className={row.nextLabel === "-" ? "text-muted-foreground" : undefined}
+                        title={row.nextSession ?? undefined}
+                      >
                         {row.nextLabel ?? row.nextSession ?? unknown}
                       </span>
                     </TableCell>
@@ -428,39 +440,48 @@ export function PeopleView({
                       data-outstanding={row.debtOutstanding || undefined}
                       className="wrap-anywhere whitespace-normal tabular-nums last:pr-3 last:text-left data-[outstanding=true]:font-medium data-[outstanding=true]:text-[color:color-mix(in_oklab,var(--destructive),var(--foreground)_10%)]"
                     >
-                      {row.debtLabel ?? row.debt ?? unknown}
+                      <span className={row.debtLabel === "-" ? "text-muted-foreground" : undefined}>
+                        {row.debtLabel ?? row.debt ?? unknown}
+                      </span>
                     </TableCell>
                   </TableRow>
                 )}
               </TableBody>
             </Table>
           </CardContent>
-          <CardFooter className="flex flex-wrap justify-between gap-x-3 gap-y-2 border-t py-2.5 pt-2.5! max-[900px]:pb-[0.6875rem]">
-            <p className="text-[0.8125rem] text-muted-foreground tabular-nums" role="status">
+          <CardFooter className="flex flex-wrap justify-between gap-x-3 gap-y-2 border-t py-2.5 pt-2.5!">
+            <p
+              className="text-[0.8125rem] leading-[1.5] text-muted-foreground tabular-nums max-[420px]:basis-full"
+              role="status"
+            >
               {t(($) => $.people.shown, { count: state === "ready" ? rows.length : 0 })}
               {activeSummary && `, ${activeSummary}`}
             </p>
             <Pagination aria-label={t(($) => $.people.pagination)} className="m-0 w-auto">
               <PaginationContent className="gap-2">
                 <PaginationItem>
-                  <Button
+                  <PaginationPrevious
+                    asButton
+                    text={false}
+                    aria-label={t(($) => $.people.previous)}
                     variant="outline-subtle"
-                    size="sm"
+                    size="icon-sm"
+                    className="size-8"
                     isDisabled={!hasPrevious || state === "loading"}
                     onPress={onPrevious}
-                  >
-                    {t(($) => $.people.previous)}
-                  </Button>
+                  />
                 </PaginationItem>
                 <PaginationItem>
-                  <Button
+                  <PaginationNext
+                    asButton
+                    text={false}
+                    aria-label={t(($) => $.people.next)}
                     variant="outline-subtle"
-                    size="sm"
+                    size="icon-sm"
+                    className="size-8"
                     isDisabled={!hasNext || state === "loading"}
                     onPress={onNext}
-                  >
-                    {t(($) => $.people.next)}
-                  </Button>
+                  />
                 </PaginationItem>
               </PaginationContent>
             </Pagination>

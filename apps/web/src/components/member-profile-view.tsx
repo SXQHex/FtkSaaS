@@ -505,8 +505,8 @@ export function MemberProfileView({
               </div>
             </TabsContent>
             <TabsContent id="reservations">
-              <div className="px-5 pt-3.5 pb-2">
-                <div className="flex items-center justify-between gap-3 pb-2">
+              <div className="pt-3.5 pb-2">
+                <div className="flex items-center justify-between gap-3 px-5 pb-2">
                   <h2 className="leading-[1.4] font-semibold">
                     {t(($) => $.memberProfile.reservationHistory)}
                   </h2>
@@ -542,7 +542,7 @@ export function MemberProfileView({
                   role="region"
                   aria-label={t(($) => $.memberProfile.reservationHistory)}
                   tabIndex={0}
-                  className="min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                  className="min-w-0 overflow-x-auto px-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&>[data-slot=table-container]]:w-max [&>[data-slot=table-container]]:min-w-full [&>[data-slot=table-container]]:overflow-visible"
                 >
                   <Table
                     aria-label={t(($) => $.memberProfile.reservationHistory)}
@@ -627,12 +627,12 @@ export function MemberProfileView({
                     </TableBody>
                   </Table>
                 </div>
-                {reservationFooter}
+                {reservationFooter && <div className="px-5">{reservationFooter}</div>}
               </div>
             </TabsContent>
             <TabsContent id="payments">
-              <div className="px-5 pt-3.5 pb-2">
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
+              <div className="pt-3.5 pb-2 [&>[data-slot=table-container]]:px-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-2">
                   <h2 className="leading-[1.4] font-semibold">
                     {t(($) => $.memberProfile.paymentHistory)}
                   </h2>
@@ -693,7 +693,7 @@ export function MemberProfileView({
                     </TableRow>
                   </TableFooter>
                 </Table>
-                {paymentPagination}
+                {paymentPagination && <div className="px-5">{paymentPagination}</div>}
               </div>
             </TabsContent>
           </Tabs>

@@ -3,12 +3,12 @@ export default interface Resources {
   "common": {
     "access": {
       "account": "Hesap",
-      "accountFooter": "Giriş hesabının e-postası ve telefonu hesap sahibi tarafından yönetilir. Burada kuruluşla hesap bağlantısı yönetilir.",
+      "accountFooter": "E-posta ve telefonu yalnızca üyenin kendisi değiştirir. Burada yalnızca hesap bağlantısı yönetilir.",
       "accountStates": {
         "linked": "Bağlı",
         "pending": "Davet bekliyor",
         "unknown": "Durum okunamadı",
-        "unlinked": "Bağlantı yok"
+        "unlinked": "Hesap yok"
       },
       "accountStatus": "Hesap durumu",
       "accounts": "Hesap bağlantıları",
@@ -38,8 +38,9 @@ export default interface Resources {
       "copyLink": "Davet bağlantısını kopyala",
       "copyUnavailable": "Davet bağlantısı yalnızca davet e-postasında bulunur.",
       "description": "Yeni üye davetleri ve üyelerin giriş hesapları. Hesap, üyenin kendi e-postasıyla açılır.",
-      "expiredDescription": "Geçerlilik süresi sona erdi",
+      "expiredDescription": "Yeniden gönderilebilir",
       "expiredInvitations": "Süresi dolan",
+      "expiresToday": "Bugün sona eriyor",
       "invitationFooter": "Her davetin geçerliliği kendi satırında gösterilir.",
       "invitationStates": {
         "accepted": "Kabul etti",
@@ -53,7 +54,7 @@ export default interface Resources {
       "invitedPerson": "Davet edilen",
       "lastSignin": "Son giriş",
       "linkedAt": "Bağlandı",
-      "linkedDescription": "Kuruluşla bağlantısı var",
+      "linkedDescription": "Giriş yapabilir",
       "linkedMembers": "Hesabı bağlı üye",
       "loading": "Güncel bilgiler yükleniyor…",
       "noInvitations": "Bu süzgece uygun davet yok.",
@@ -66,6 +67,7 @@ export default interface Resources {
       "readError": "Davetler ve hesap bağlantıları okunamadı. Güncel bilgileri yeniden yükle.",
       "reason": "Gerekçe",
       "reasonRequired": "Bağlantıyı kaldırmak için bir gerekçe yaz.",
+      "remainingDays": "{{count}} gün kaldı" | "{{count}} gün kaldı",
       "resend": "Yeniden gönder",
       "resendInvitation": "Daveti yeniden gönder",
       "resentCount": "{{count}} kez yeniden gönderildi" | "{{count}} kez yeniden gönderildi",
@@ -79,7 +81,7 @@ export default interface Resources {
       "unknown": "Henüz okunmadı",
       "unlink": "Bağlantıyı kaldır",
       "unlinkedDescription": "Bağlama daveti gerekir",
-      "unlinkedMembers": "Hesap bağlantısı olmayan",
+      "unlinkedMembers": "Hesabı olmayan üye",
       "validity": "Geçerlilik",
       "writing": "İşlem gönderiliyor…"
     },

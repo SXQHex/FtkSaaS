@@ -246,9 +246,17 @@ async function openAccess(page: Page) {
 
 test("Access directory: server filters/cursors, summary scope, independent permissions and mobile AA", async ({
   page,
+  isMobile,
 }) => {
   const state = await mockAccess(page);
   await openAccess(page);
+  if (!isMobile) {
+    await expect(
+      page
+        .getByRole("navigation", { name: "Ana menü", exact: true })
+        .getByRole("link", { name: "Üyeler", exact: true }),
+    ).toHaveAttribute("aria-current", "location");
+  }
   await expect(page.getByRole("tab", { name: "Davetler 20", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Hesap bağlantıları 1", exact: true })).toBeVisible();
   expect((await scanAccessibility(page, "access-invitations-desktop")).violations).toEqual([]);
@@ -317,6 +325,12 @@ test("Access actions: same-key lost-reply recovery, versioned unlink and acknowl
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await activate(page.getByRole("tab", { name: /Hesap bağlantıları/ }));
   await activate(page.getByRole("button", { name: /Bağlantıyı kaldır — Fixture Account Link/ }));
+  const reason = dialog.getByLabel("Gerekçe", { exact: false });
+  await reason.fill("  ");
+  await activate(dialog.getByRole("button", { name: "Bağlantıyı kaldır", exact: true }));
+  await expect(dialog.getByText("Bağlantıyı kaldırmak için bir gerekçe yaz.")).toBeVisible();
+  await expect(reason).toBeFocused();
+  expect(state.writes.filter((write) => write.operation === "unlink")).toHaveLength(0);
   await dialog.getByLabel("Gerekçe", { exact: false }).fill("Kontrollü test");
   await activate(dialog.getByRole("button", { name: "Bağlantıyı kaldır", exact: true }));
   await expect(
@@ -509,7 +523,9 @@ test("inviting from Members refreshes the warm access directory in the same SPA"
 }) => {
   const state = await mockAccess(page);
   await openAccess(page);
-  await activate(page.getByRole("button", { name: "Üyeler", exact: true }));
+  const back = page.getByRole("main").getByRole("link", { name: "Üyeler", exact: true });
+  await expect(back).toHaveAttribute("href", /\/people$/);
+  await activate(back);
   await expect(page.getByRole("heading", { name: "Üyeler", exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: "Üye davet et", exact: true }));
   const sheet = page.getByRole("dialog");
