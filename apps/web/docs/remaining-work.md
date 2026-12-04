@@ -61,7 +61,7 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
 
 - [ ] **Ders Programı.** [Hedef çizimle](../design-reference/index.html#program) karşılaştırmada FullCalendar'ın gün ve hafta görünümü, araç çubuğu, saat ızgarası, seans kartları ve taslak çubuğu incelendi. Etkin arayüz dili haftanın ilk sütununu ve `calendar_get_v1` aralığını belirler. Türkçede hafta Pazartesi, `en-US` dilinde Pazar başlar. Seans taşıma ve süre değişikliği mevcut önizleme, onay ve yeniden okuma akışını izler. Gün ve hafta kartlarında saat, yer, doluluk ve iptal durumu karşılaştırılır. Taslak çubuğu değişen seansları ve bu seansların yetkili aktif rezervasyonlarından hesaplanan üye sayısını gösterir. Kaydetme önizlemesinde salon, üye sayısı, yerel saat, varsa süre değişikliği ve seri kapsamı karşılaştırılır. Gerekçe native önizleme için zorunludur. Klavye ile düzenleme seans panelinden yapılır. [WF03](../../../docs/workflows.md#wf03) · [Tarayıcı regresyonu](../e2e/auth-schedule.spec.ts)
   - [x] Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. [Kaynak ve teslim kanıtı](handover.md#pr-526-gorsel-teslim)
-  - [ ] Seans değişikliği kaydedilirken «Üyelere bildirim gönder» tercihini açıp kapatmak için backend API desteği bekleniyor. [XREQ-082](../../../docs/requests.md#xreq-082)
+  - [ ] Yayımlanan XREQ-082 sözleşmesiyle «Üyelere bildirim gönder» seçimini tekil ve seri değişiklikte doğrula. Tercih değiştiğinde yeni önizleme alınır. Uygulama, onaylanan önizlemenin kimliği ve token’ıyla yapılır. Program ve seans başarıdan sonra yeniden okunur. [XREQ-082](../../../docs/requests.md#xreq-082) · [Tarayıcı regresyonu](../e2e/auth-schedule.spec.ts)
 
 <a id="seans-detayi-cizim-uyumu"></a>
 

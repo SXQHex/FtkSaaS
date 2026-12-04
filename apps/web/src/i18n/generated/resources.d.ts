@@ -4169,6 +4169,7 @@ export default interface Resources {
       "noReplacements": "Bu seansa bağlı telafi kaydı yok.",
       "note": "Not (isteğe bağlı)",
       "noteUnavailable": "Ek not için ayrı bir native kayıt alanı yoktur; işlem açıklamasını gerekçeye yaz.",
+      "notificationDescription": "Değişiklik uygulama içi bildirimle iletilir.",
       "notificationUnavailable": "Bildirim tercihi bu işlemde değiştirilemiyor.",
       "notify": "Üyelere bildirim gönder",
       "occupancy": "{{reserved}} / {{capacity}}",

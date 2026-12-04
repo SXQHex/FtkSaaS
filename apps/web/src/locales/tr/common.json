@@ -1375,6 +1375,7 @@
     },
     "reason": "Gerekçe",
     "notify": "Üyelere bildirim gönder",
+    "notificationDescription": "Değişiklik uygulama içi bildirimle iletilir.",
     "notificationUnavailable": "Bildirim tercihi bu işlemde değiştirilemiyor.",
     "panelTitles": {
       "view": "Seans ayrıntıları",

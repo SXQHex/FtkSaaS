@@ -106,12 +106,18 @@ export function ScheduleContent({
     [initialDraft, setInitialDraft] = useState<ScheduleSessionDraft>(),
     [sessionTitle, setSessionTitle] = useState("");
   const [mode, setMode] = useState<SchedulePanelMode>("view"),
-    [review, setReview] = useState<ScheduleReview>();
+    [candidateReview, setReview] = useState<ScheduleReview>();
   const [offsetRequests, setOffsetRequests] = useState<ScheduleOffsetRequest[]>([]);
   const [drafts, setDrafts] = useState<Record<string, ScheduleDraft>>({}),
     [changesOpen, setChangesOpen] = useState(false),
     [changeScope, setChangeScope] = useState<"single" | "this_and_future">("single"),
-    [reason, setReason] = useState("");
+    [reason, setReason] = useState(""),
+    [draftNotifyMembers, setDraftNotifyMembers] = useState(true);
+  const review =
+    candidateReview?.operation === "session_change_apply_v1" &&
+    candidateReview.notifyMembers !== (changesOpen ? draftNotifyMembers : sessionDraft?.notify)
+      ? undefined
+      : candidateReview;
   const [draftPreviewAttempt, setDraftPreviewAttempt] = useState(0);
   const [discard, setDiscard] = useState(false);
   const draftRows = Object.values(drafts);
@@ -561,13 +567,11 @@ export function ScheduleContent({
             patch.capacity = { total, categories: fresh.session.capacity.categories ?? null };
           }
         } else throw new Error("SCHEDULE_INVALID");
-        next = await previewScheduleChange(
-          scope,
-          fresh.session,
-          patch,
-          sessionDraft.scope,
-          sessionDraft.reason,
-        );
+        next = await previewScheduleChange(scope, fresh.session, patch, {
+          scope: sessionDraft.scope,
+          reason: sessionDraft.reason,
+          notifyMembers: sessionDraft.notify,
+        });
       }
       if (mounted.current) {
         setReview(next);
@@ -597,8 +601,7 @@ export function ScheduleContent({
             draftScope,
             session,
             { interval: { starts_at: firstDraft.start, ends_at: firstDraft.end } },
-            scopeToPreview,
-            draftReason,
+            { scope: scopeToPreview, reason: draftReason, notifyMembers: draftNotifyMembers },
             context,
           );
           if (!signal.aborted) setReview(next);
@@ -615,6 +618,7 @@ export function ScheduleContent({
     changesOpen,
     firstDraft,
     draftReason,
+    draftNotifyMembers,
     scopeToPreview,
     draftPreviewAttempt,
     accountId,
@@ -881,6 +885,7 @@ export function ScheduleContent({
           resetReview();
           setChangeScope("single");
           setReason("");
+          setDraftNotifyMembers(true);
           setChangesOpen(true);
         }}
         onRetry={() => {
@@ -1087,6 +1092,10 @@ export function ScheduleContent({
           onScope={(value) => {
             if (scopeToPreview === value) return;
             setChangeScope(value);
+            resetReview();
+          }}
+          onNotifyMembersChange={(value) => {
+            setDraftNotifyMembers(value);
             resetReview();
           }}
           onReason={(value) => {

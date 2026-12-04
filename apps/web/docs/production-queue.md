@@ -12,7 +12,7 @@ Cache doğruluğu ve oturum kapsamı [kabul edildi](remaining-work.md#final-cach
 
 #529 ile main’e alınan sayfa ve ortak durum görünümlerinde açık görsel karşılaştırmaları ve kullanıcı onayını sayfa maddelerine göre tamamla. [Sayfa kabulü](remaining-work.md#kalan-sayfalar) · [#529 kaynak ve dağıtım kaydı](handover.md#pr-529-kaynak-ve-dagitim)
 
-Ders Programı’nın kalan kabulü bildirim tercihi API desteğinin yayımlanmasına bağlı. [Ders Programı kabulü](remaining-work.md#ders-programi-cizim-uyumu)
+Ders Programı’nın bildirim tercihi kabulünü [sayfa maddesinden](remaining-work.md#ders-programi-cizim-uyumu) yürüt.
 
 Her teslim ayrı branch ve Draft PR ile başlar. Kod, test ve kabul aynı kaynak SHA'sına bağlıdır. Merge ve production değişikliği açık yetkiye bağlıdır.
 
