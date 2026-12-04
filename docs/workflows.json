@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "a2ace3e282cb66a246f2c8fec24b4043defbd89afe2c098da518e199be9a9169",
-        "reason": "Migration envanteri 350 oldu. Ortak istemci protokolü, işlem alanları ve API sözleşmesi aynı."
+        "fingerprint": "cfe62b546b9e27ebd2a01eb26a687ad5b35a04f247421811283f3dc6374bf1f1",
+        "reason": "Taslak ve hazır durumunda aynı kaynak kanıtı kullanılır. Taslak merge kuralını GitHub uygular. Güncel commit, taban, ağaç ve test sonucu denetimleri korunur."
       }
     },
     {

@@ -5,9 +5,6 @@ import {classifyChanges,ownerOf} from './scope.mjs';
 import {coverageHash,acceptanceProfile} from './shards.mjs';
 import {candidateSchedule} from './duration-reference.mjs';
 import {documentScope} from './document-scope.mjs';
-export function assertReady(pr){
- if(pr.state!=='open'||pr.draft)throw Error('Draft or closed candidate cannot merge');
-}
 export function assertParents(commit,base,head){
  if(commit.parents.length!==2||commit.parents[0].sha!==base||commit.parents[1].sha!==head)throw Error('Merge parents mismatch');
 }
@@ -78,7 +75,7 @@ export async function policyMatches(github,repo,base,head){
 }
 export async function resolveCandidate(github,context,core,kind){
  const p=(await github.rest.pulls.get({...context.repo,pull_number:context.issue.number})).data;
- if(kind==='auto'){if(p.state!=='open')throw Error('Closed PR cannot be tested');}else assertReady(p);
+ if(p.state!=='open')throw Error('Closed PR cannot be tested');
  if(p.base.ref!=='main')throw Error('Candidate must target main');
  if(p.head.sha!==context.payload.pull_request.head.sha)throw Error('Candidate changed');
  // Re-runs retain the original event SHA. Never re-resolve the mutable PR ref:

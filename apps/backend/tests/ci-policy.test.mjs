@@ -8,8 +8,8 @@ import {freezeSchedule} from '../scripts/ci/duration-reference.mjs';
 import {buildInventory} from '../scripts/ci/api-suites.mjs';
 import {ciFile,repoFile,repositoryRoot} from '../scripts/paths.mjs';
 import fs,{rmSync,writeFileSync,mkdtempSync} from 'node:fs';
-import {validateBinding,verifyMerged,validateDocumentBinding,checkPr,findCandidateProof,schemaBaselineName} from '../scripts/ci/gate.mjs';
-import {assertReady,assertParents,policyPath,policyMatches,resolveCandidate,currentAttemptBinding} from '../scripts/ci/source.mjs';
+import {validateBinding,verifyMerged,validateDocumentBinding,checkPr,findCandidateProof,schemaBaselineName,main as mergeGate} from '../scripts/ci/gate.mjs';
+import {assertParents,policyPath,policyMatches,resolveCandidate,currentAttemptBinding} from '../scripts/ci/source.mjs';
 import {measurements,collect} from '../scripts/ci/collect.mjs';
 import {classifyChanges} from '../scripts/ci/scope.mjs';
 import {join} from 'node:path';
@@ -56,12 +56,48 @@ test('main verification rejects missing proof before running expensive acceptanc
 
 test('main verification rejects direct push without a merged PR proof',async()=>{const g={rest:{repos:{listPullRequestsAssociatedWithCommit:'prs'}},paginate:async()=>[]};await assert.rejects(()=>verifyMerged(g,{repo:{},sha:'direct'},{}),/PR merge/);});
 
-test('Draft and closed PR cannot merge even with successful automatic tests',()=>{
- for(const p of [{state:'open',draft:true,labels:[]},{state:'closed',draft:false,labels:[]}])assert.throws(()=>assertReady(p));
- assertReady({state:'open',draft:false,labels:[]});
- assertReady({state:'open',draft:false,labels:[{name:'development'}]});
+test('merge proof trusts only the expected parent SHAs and protected policy files',()=>{
  assert.throws(()=>assertParents({parents:[{sha:'B'},{sha:'X'}]},'B','H'));
  assert(policyPath('apps/backend/scripts/ci/document-paths.json'));assert(policyPath('docs/history/manifest.json'));assert(policyPath('.github/workflows/ci-docs.yml'));
+});
+
+test('CI completion publishes existing full and documentation proof for open draft PRs',async()=>{
+ for(const kind of ['full','documentation']){
+  const dir=mkdtempSync(join(tmpdir(),'draft-ci-proof-'));
+  try{
+   const {github,pr,repo,v}=candidateProofFixture(dir,{kind});
+   pr.state='open';pr.draft=true;pr.base.ref='main';
+   const published=[];
+   github.rest.pulls={get:async()=>({data:pr})};
+   github.rest.git.getRef=async()=>({data:{object:{sha:v.binding.merge}}});
+   github.rest.repos.createCommitStatus=async status=>{published.push(status);};
+   v.run.html_url='https://github.com/synthetic/test/actions/runs/5';
+   const core={summary:{addRaw(){return this;},async write(){}}};
+   await mergeGate(github,{repo,eventName:'workflow_run',payload:{workflow_run:{...v.run,pull_requests:[{number:pr.number}]}}},core);
+   assert.equal(published.length,1);
+   assert.equal(published[0].context,'ftksaas/merge-clean');
+   assert.equal(published[0].sha,pr.head.sha);
+   assert.equal(published[0].state,'success');
+   assert.equal(published[0].target_url,v.run.html_url);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+ }
+});
+
+test('draft status never replaces live source and open PR checks',async()=>{
+ const {github,pr,statuses}=scopedGithub(['apps/web/page.tsx']);
+ pr.draft=true;
+ assert.equal((await checkPr(github,{repo:{}},pr.number)).state,'success');
+ for(const change of [{head:{sha:'other'}},{base:{...pr.base,sha:'other'}},{base:{...pr.base,ref:'other'}},{state:'closed'}]){
+  let lookup=0;
+  github.rest.pulls.get=async()=>({data:lookup++?{...pr,...change}:pr});
+  const result=await checkPr(github,{repo:{}},pr.number);
+  assert.equal(result.state,'failure');
+  assert.match(result.description,/moved|closed/);
+ }
+ github.rest.pulls.get=async()=>({data:{...pr,state:'closed'}});
+ const count=statuses.length;
+ assert.equal(await checkPr(github,{repo:{}},pr.number),undefined);
+ assert.equal(statuses.length,count);
 });
 
 test('documentation proof is separate, source bound and rejects stale/missing/skipped evidence',()=>{
@@ -87,7 +123,10 @@ test('reusable full clean retains all obligations while automatic admission and 
  const full=fs.readFileSync('.github/workflows/ci-full.yml','utf8'),gate=fs.readFileSync('.github/workflows/ci-gate.yml','utf8');
  assert(full.includes("needs.candidate.outputs.kind == 'full'"));assert(full.includes("needs.candidate.outputs.kind == 'documentation'"));assert(full.includes('synchronize'));assert(!full.includes('statuses: write'));assert(!full.includes('secrets:'));
  assert(!fs.existsSync('.github/workflows/ci-docs.yml'));assert(!fs.existsSync('apps/backend/scripts/ci/recovery.mjs'));
- assert(gate.includes('converted_to_draft'));assert(gate.includes('branches: [main]'));assert(gate.includes('ref: main'));assert(gate.includes('statuses: write'));
+ assert.match(gate,/workflow_run:[\s\S]*workflows: \['Backend CI'\][\s\S]*types: \[completed\]/);
+ assert.match(gate,/push:\s+branches: \[main\]/);
+ assert.doesNotMatch(gate,/pull_request_target|ready_for_review|converted_to_draft/);
+ assert(gate.includes('branches: [main]'));assert(gate.includes('ref: main'));assert(gate.includes('statuses: write'));
 
 });
 

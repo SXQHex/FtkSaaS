@@ -2,11 +2,10 @@ import {loadCandidateInventory} from './candidate-inventory.mjs';
 import {validateQuality} from './quality-proof.mjs';
 import {validateSchedule} from './duration-reference.mjs';
 import {validateJobs,coverageHash,roleName} from './shards.mjs';
-import {assertReady,assertParents,policyMatches,resolveMerged,remoteSourceScope} from './source.mjs';
+import {assertParents,policyMatches,resolveMerged,remoteSourceScope} from './source.mjs';
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';import {execFileSync} from 'node:child_process';
 export const gateContext='ftksaas/merge-clean';
 export function validateBinding({binding,pr,run,jobs,tested,currentTree,workflowMatches,candidateInventory}) {
- if(pr.state==='open')assertReady(pr);
  if(!workflowMatches)throw Error('Candidate workflow differs from trusted base; reviewed policy installation required');
  if(run.event!=='pull_request'||run.path!=='.github/workflows/ci-full.yml'||run.conclusion!=='success'||run.status!=='completed')throw Error('No successful candidate workflow');
  if(binding.run_id!==run.id||binding.attempt!==run.run_attempt||binding.pr!==pr.number||binding.head!==pr.head.sha||binding.base!==pr.base.sha||run.head_sha!==binding.head)throw Error('Stale head/base/attempt');
@@ -74,43 +73,43 @@ export async function checkPr(github,context,number){
  try{
   const current=(await github.rest.git.getRef({...repo,ref:'pull/'+number+'/merge'})).data.object.sha;
   const currentCommit=(await github.rest.git.getCommit({...repo,commit_sha:current})).data;
-  assertReady(pr);
   if(pr.base.ref!=='main')throw Error('Candidate must target main');
   assertParents(currentCommit,pr.base.sha,pr.head.sha);
   const scope=await remoteSourceScope(github,repo,pr.base.sha,pr.head.sha);
   const kind=scope.kind;
+  let run;
   if(kind==='frontend'||kind==='sandbox'||kind==='agents'){
    if(!await policyMatches(github,repo,pr.base.sha,pr.head.sha))throw Error('Workflow policy installation requires review and explicit authorization');
    if(kind!=='sandbox')await findQualityProof(github,repo,pr,currentCommit.tree.sha);
-   const live=(await github.rest.pulls.get({...repo,pull_number:number})).data;assertReady(live);
-   if(live.head.sha!==pr.head.sha||live.base.sha!==pr.base.sha)throw Error('Head/base moved during verification');
-   state='success';description=kind==='agents'?'Agent tooling only; quality and exact source verified; no application acceptance claimed':kind==='sandbox'?'Isolated web1 design change; no application acceptance claimed':'Backend scope unchanged; no backend tests accepted; frontend checks are independent';
+   description=kind==='agents'?'Agent tooling only; quality and exact source verified; no application acceptance claimed':kind==='sandbox'?'Isolated web1 design change; no application acceptance claimed':'Backend scope unchanged; no backend tests accepted; frontend checks are independent';
   }else{
-  const {binding,run}=await findCandidateProof(github,repo,pr,kind,currentCommit.tree.sha,pr.base.sha);
-  const live=(await github.rest.pulls.get({...repo,pull_number:number})).data;
-  assertReady(live);
-  if(live.head.sha!==pr.head.sha||live.base.sha!==pr.base.sha)throw Error('Head/base moved during verification');
-  state='success';description=kind==='documentation'?'Verified source-bound documentation acceptance (no full clean)':'Verified head/base/merge tree and executed full clean';target_url=run.html_url;
+   ({run}=await findCandidateProof(github,repo,pr,kind,currentCommit.tree.sha,pr.base.sha));
+   description=kind==='documentation'?'Verified source-bound documentation acceptance (no full clean)':'Verified head/base/merge tree and executed full clean';
   }
+  // GitHub enforces draft mergeability. The proof is tied to the live source.
+  const live=(await github.rest.pulls.get({...repo,pull_number:number})).data;
+  if(live.state!=='open')throw Error('Candidate closed during verification');
+  if(live.head.sha!==pr.head.sha||live.base.sha!==pr.base.sha||live.base.ref!==pr.base.ref)throw Error('Head/base moved during verification');
+  state='success';target_url=run?.html_url;
  }catch(e){description=String(e.message).slice(0,140);}
  await github.rest.repos.createCommitStatus({...repo,sha:pr.head.sha,state,context:gateContext,description,...(target_url?{target_url}:{})});
  return {pr:number,head:pr.head.sha,base:pr.base.sha,state,description};
 }
 export async function main(github,context,core){
- let numbers=[];
- if(context.eventName==='pull_request_target')numbers=[context.payload.pull_request.number];
- else if(context.eventName==='workflow_run'){
+ let numbers;
+ if(context.eventName==='workflow_run'){
   const run=context.payload.workflow_run;
   if(run.path!=='.github/workflows/ci-full.yml'||run.event!=='pull_request')return;
   numbers=(run.pull_requests??[]).map(p=>p.number);
   if(!numbers.length){const prs=await github.paginate(github.rest.pulls.list,{...context.repo,state:'open',base:'main',per_page:100});numbers=prs.filter(p=>p.head.sha===run.head_sha).map(p=>p.number);}
- }else numbers=(await github.paginate(github.rest.pulls.list,{...context.repo,state:'open',base:'main',per_page:100})).map(p=>p.number);
+ }else if(context.eventName==='push'){
+  numbers=(await github.paginate(github.rest.pulls.list,{...context.repo,state:'open',base:'main',per_page:100})).map(p=>p.number);
+ }else return;
  for(const number of numbers){const result=await checkPr(github,context,number);if(result)await core.summary.addRaw(JSON.stringify(result)+'\n').write();}
 }
 
 export function validateDocumentBinding(v){
  const {binding,pr,run,jobs,tested,currentTree,workflowMatches}=v;
- if(pr.state==='open')assertReady(pr);
  if(!workflowMatches)throw Error('Documentation policy differs from trusted base');
  if(binding.kind!=='documentation'||run.event!=='pull_request'||run.path!=='.github/workflows/ci-full.yml'||run.conclusion!=='success'||run.status!=='completed')throw Error('No successful documentation acceptance');
  if(binding.run_id!==run.id||binding.attempt!==run.run_attempt||binding.pr!==pr.number||binding.head!==pr.head.sha||binding.base!==pr.base.sha||run.head_sha!==binding.head)throw Error('Stale documentation head/base/attempt');
