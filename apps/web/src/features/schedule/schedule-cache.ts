@@ -4,6 +4,10 @@ import { reportSessionMetricsFamily } from "../reports/reports-query";
 export const scheduleCacheKeys = {
   range: (scope: ClientScope) =>
     ["schedule-range", scope.accountId, scope.orgId, scope.centerId] as const,
+  draftMembers: (scope: ClientScope) =>
+    ["schedule-draft-members", scope.accountId, scope.orgId, scope.centerId] as const,
+  draftSeries: (scope: ClientScope) =>
+    ["schedule-draft-series", scope.accountId, scope.orgId, scope.centerId] as const,
   overview: (scope: ClientScope) =>
     ["overview", scope.accountId, scope.orgId, scope.centerId] as const,
   overviewLabels: (scope: ClientScope) =>
@@ -21,6 +25,8 @@ export const scheduleCacheKeys = {
 export function sessionScheduleFamilies(scope: ClientScope) {
   return [
     scheduleCacheKeys.range(scope),
+    scheduleCacheKeys.draftMembers(scope),
+    scheduleCacheKeys.draftSeries(scope),
     scheduleCacheKeys.overview(scope),
     scheduleCacheKeys.overviewLabels(scope),
     scheduleCacheKeys.overviewParticipants(scope),

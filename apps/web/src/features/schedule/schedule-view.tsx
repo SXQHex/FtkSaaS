@@ -27,16 +27,22 @@ const Calendar = lazy(() =>
 );
 const availableViews = ["timeGridWeek", "timeGridDay"];
 const calendarLocales = [trLocale];
+const filterClass =
+  "w-38 max-w-full [&_[data-slot=native-select]]:ps-3 [&_[data-slot=native-select]:not(:focus-visible)]:border-[color:var(--control-outline-border)] [&_[data-slot=native-select-icon]]:text-[#888]";
 const viewMinWidths = { timeGridWeek: "var(--schedule-week-width)" };
 const timeGridViews: CalendarOptions["views"] = {
   timeGrid: {
     tableHeaderClass: "bg-card",
-    dayHeaderInnerClass: "m-0 flex flex-col",
+    dayHeaderInnerClass: "m-0 flex flex-col pb-px",
     slotHeaderClass: "w-(--schedule-axis-width) justify-end",
     slotHeaderInnerClass:
       "w-(--schedule-axis-width) -translate-y-1/2 pe-2 text-end text-[0.6875rem] text-muted-foreground tabular-nums",
-    columnEventClass: "mx-0.5 rounded-md border border-border",
+    columnEventClass: "mx-0.5 mb-0.5! rounded-md border border-border",
     columnEventInnerClass: "min-w-0",
+    columnEventAfterClass: ({ isEndResizable, isSelected }) =>
+      isEndResizable && !isSelected
+        ? "bottom-0! block! touch-none after:absolute after:bottom-0.5 after:left-1/2 after:h-0.5 after:w-4 after:-translate-x-1/2 after:rounded-full after:bg-muted-foreground after:opacity-0 group-hover:after:opacity-60"
+        : "",
     blockEventClass: "group relative bg-(--fc-event-color) shadow-xs print:bg-white",
     nowIndicatorHeaderClass: "hidden",
     nowIndicatorLineClass: "schedule-now-line",
@@ -78,6 +84,7 @@ export function ScheduleView({
   state,
   locked = false,
   pending = 0,
+  affectedMembers,
   notices = [],
   availability,
   onRoom,
@@ -101,6 +108,7 @@ export function ScheduleView({
   state: "loading" | "ready" | "error";
   locked?: boolean;
   pending?: number;
+  affectedMembers?: number;
   notices?: string[];
   availability?: {
     summary: string;
@@ -228,7 +236,7 @@ export function ScheduleView({
           </p>
         </div>
         <Button
-          className="rounded-lg has-data-[icon=inline-start]:pl-4"
+          className="has-data-[icon=inline-start]:pl-4"
           onPress={onAdd}
           isDisabled={locked || !onAdd}
         >
@@ -236,7 +244,7 @@ export function ScheduleView({
           {t(($) => $.schedule.add)}
         </Button>
       </header>
-      <Card className="min-w-0 gap-0 pt-0">
+      <Card className="min-w-0 gap-0 rounded-[0.75rem] pt-0">
         <CardContent className="px-0">
           {state === "error" && (
             <Empty>
@@ -255,7 +263,7 @@ export function ScheduleView({
           >
             <Calendar
               key={timezone}
-              className="min-w-0 gap-0"
+              className="min-w-0 gap-0 [&>[role=region]]:border-t"
               initialDate={initialDate}
               now={now}
               timeZone={timezone}
@@ -271,6 +279,7 @@ export function ScheduleView({
               viewMinWidths={viewMinWidths}
               scrollRegionLabel={t(($) => $.schedule.daysScroll)}
               initialScrollTargetClass="web1-calendar-initial-hour"
+              initialScrollInset={8}
               slotLaneClass={(info) =>
                 cn(
                   !info.isMinor && "border-t",
@@ -285,6 +294,7 @@ export function ScheduleView({
               slotDuration="00:30:00"
               snapDuration="00:15:00"
               slotMinHeight={28}
+              slotEventOverlap={false}
               slotHeaderInterval="01:00:00"
               slotHeaderFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
               scrollTime="09:00:00"
@@ -302,6 +312,7 @@ export function ScheduleView({
                   (info.isDisabled || info.dow === 0 || info.dow === 6) && "bg-muted/55",
                 )
               }
+              dayLaneInnerClass={(info) => (info.isStack ? "m-1" : "m-0")}
               eventClick={select}
               eventDrop={change}
               eventResize={change}
@@ -332,7 +343,7 @@ export function ScheduleView({
                     aria-label={t(($) => $.schedule.room)}
                     disabled={locked || !onRoom}
                     onChange={(event) => onRoom?.(event.target.value)}
-                    className="w-38 max-w-full"
+                    className={filterClass}
                   >
                     <NativeSelectOption value="">
                       {t(($) => $.schedule.allRooms)}
@@ -349,7 +360,7 @@ export function ScheduleView({
                     aria-label={t(($) => $.schedule.instructor)}
                     disabled={locked || !onInstructor}
                     onChange={(event) => onInstructor?.(event.target.value)}
-                    className="w-38 max-w-full"
+                    className={filterClass}
                   >
                     <NativeSelectOption value="">
                       {t(($) => $.schedule.allInstructors)}
@@ -371,10 +382,10 @@ export function ScheduleView({
           )}
         </CardContent>
         <CardFooter className="flex flex-wrap justify-between gap-4 [.border-t]:pt-2.5">
-          <span className="text-[0.8125rem] text-muted-foreground">
+          <span className="text-[0.8125rem] leading-normal text-muted-foreground">
             {t(($) => $.schedule.keyboardHint)}
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 text-[0.8125rem] leading-normal text-muted-foreground">
             <Badge
               aria-hidden
               variant="outline"
@@ -393,15 +404,20 @@ export function ScheduleView({
         <Card
           role="region"
           aria-label={t(($) => $.schedule.unsaved)}
-          className="sticky bottom-4 mx-auto w-fit max-w-full gap-0 py-2.5"
+          className="sticky bottom-4 z-20 mx-auto w-fit max-w-full gap-0 rounded-[0.75rem] bg-popover py-2.5 shadow-lg"
         >
-          <CardContent className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <p role="status" className="text-sm">
-              {t(($) => $.schedule.pending, { count: pending })}
+          <CardContent className="flex flex-wrap items-center justify-between gap-6 p-0 ps-4 pe-3">
+            <p role="status" className="text-[0.8125rem] leading-normal">
+              {affectedMembers === undefined
+                ? t(($) => $.schedule.pending, { count: pending })
+                : t(($) => $.schedule.pendingWithMembers, {
+                    sessions: pending,
+                    members: affectedMembers,
+                  })}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
-                variant="outline-surface"
+                variant="outline-subtle"
                 size="sm"
                 onPress={onUndo}
                 isDisabled={locked || !onUndo}
@@ -409,7 +425,7 @@ export function ScheduleView({
                 {t(($) => $.schedule.undo)}
               </Button>
               <Button size="sm" onPress={onSave} isDisabled={locked || !onSave}>
-                {t(($) => $.schedule.reviewChanges)}
+                {t(($) => $.schedule.saveDraft)}
               </Button>
             </div>
           </CardContent>

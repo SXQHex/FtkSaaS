@@ -28,6 +28,7 @@ async function scheduleFixture(
   series = false,
   weekStart: "monday" | "sunday" = "monday",
   withEvent = false,
+  dragCase = false,
 ) {
   const fixture = await mockStudio(page);
   fixture.native.weekStart = weekStart;
@@ -334,6 +335,28 @@ async function scheduleFixture(
           kind: "credits",
         },
       ]);
+    if (dragCase && operation === "reservation_list_v1") {
+      const { session_id, page } = request;
+      expect([session!.id, future!.id]).toContain(session_id);
+      expect(request).not.toHaveProperty("include_person_display_names");
+      expect(request).not.toHaveProperty("include_source_summary");
+      const row = (n: number, state: "active" | "cancelled") => ({
+        id: `019a7b00-0000-7000-8000-${String(n).padStart(12, "0")}`,
+        person_id: I.self,
+        session_id,
+        version: 1,
+        state,
+        mode: "flexible",
+      });
+      return send({
+        items:
+          session_id === session!.id && !page.cursor
+            ? [row(192, "cancelled")]
+            : [row(193, "active")],
+        next_cursor: session_id === session!.id && !page.cursor ? "reservations-next" : null,
+        as_of: "2026-11-16T06:00:00Z",
+      });
+    }
     if (managed && operation === "reservation_list_v1")
       return send({
         items: group.effects
@@ -453,31 +476,35 @@ async function scheduleFixture(
     ) {
       if (managed) {
         const target = request.selector.key.session_id === future?.id ? future! : session!;
+        const scope = request.selector.key.scope;
+        const asOf = dragCase ? "2026-11-16T06:00:00Z" : new Date().toISOString();
+        const occurrences =
+          scope === "this_and_future" && future && target.id !== future.id
+            ? [target, future]
+            : [target];
         return send({
-          items: [
-            {
+          items: occurrences.map((row) => ({
+            operation: "session_change_preview_v1",
+            entity: { type: "sessions", id: row.id },
+            exists: true,
+            state: row.state,
+            versions: [{ entity: { type: "sessions", id: row.id }, version: row.version }],
+            current: {
               operation: "session_change_preview_v1",
-              entity: { type: "sessions", id: target.id },
-              exists: true,
-              state: target.state,
-              versions: [{ entity: { type: "sessions", id: target.id }, version: target.version }],
-              current: {
-                operation: "session_change_preview_v1",
-                values: {
-                  session_id: target.id,
-                  scope: "single",
-                  patch: {
-                    interval: { starts_at: target.starts_at, ends_at: target.ends_at },
-                    resources: [{ kind: "room", id: I.room }],
-                    capacity: { total: target.capacity.total },
-                  },
+              values: {
+                session_id: row.id,
+                scope,
+                patch: {
+                  interval: { starts_at: row.starts_at, ends_at: row.ends_at },
+                  resources: [{ kind: "room", id: I.room }],
+                  capacity: { total: row.capacity.total },
                 },
               },
-              as_of: new Date().toISOString(),
             },
-          ],
+            as_of: asOf,
+          })),
           next_cursor: null,
-          as_of: new Date().toISOString(),
+          as_of: asOf,
         });
       }
       reads.push("editor-policy-rejection");
@@ -647,8 +674,17 @@ test("calendar distinguishes an event from a session and opens its live detail b
   await expect(page.getByText("Sentetik program seansı", { exact: true })).toBeVisible();
   await activate(page.getByRole("radio", { name: "Gün", exact: true }));
   await expect(eventCard).toHaveCount(0);
-  await activate(page.getByRole("button", { name: "Sonraki dönem", exact: true }));
-  await activate(page.getByRole("button", { name: "Sonraki dönem", exact: true }));
+  const periods = page.getByRole("navigation", { name: "Takvim dönemleri", exact: true });
+  const next = periods.getByRole("button", { name: "Sonraki dönem", exact: true });
+  await expect(next).toBeEnabled();
+  await Promise.all([
+    page.waitForResponse(
+      (response) => response.url().endsWith("/calendar_get_v1") && response.ok(),
+    ),
+    activate(next, "Enter"),
+  ]);
+  await expect(next).toBeEnabled();
+  await activate(next, "Enter");
   await expect(eventCard).toBeVisible();
   await expect(page.getByText("Sentetik program seansı", { exact: true })).toHaveCount(0);
   await activate(eventCard, "Enter");
@@ -1019,6 +1055,49 @@ test("a newer detail version does not borrow resources from a stale calendar row
   await expect(panel.getByText("Tango", { exact: true })).toBeVisible();
   await expect(panel.getByRole("button", { name: "Seansı düzenle", exact: true })).toBeDisabled();
   expect(state.writes).toEqual([]);
+});
+
+test("drag review counts paged active bookings and saves only the acknowledged preview", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-11-16T06:00:00Z"));
+  const fixture = await scheduleFixture(page, true, true, true, true, "monday", false, true);
+  const event = page.getByRole("button", { name: /Sentetik program seansı/ });
+  await event.scrollIntoViewIfNeeded();
+  const box = await event.boundingBox();
+  if (!box) throw new Error("Schedule event bounds unavailable");
+  const x = box.x + box.width / 2;
+  const y = box.y + Math.min(18, box.height / 2);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 28, { steps: 8 });
+  await page.mouse.up();
+
+  const draft = page.getByRole("region", { name: "Kaydedilmemiş değişiklikler" });
+  await expect(draft.getByRole("status")).toHaveText("1 seans değişti, 1 üye etkilenecek");
+  await activate(draft.getByRole("button", { name: "Kaydet", exact: true }));
+  const dialog = page.getByRole("dialog", { name: "Değişiklikleri kaydet" });
+  await expect(dialog).toContainText("Yalnızca bu haftanın seansları değişir.");
+  await expect(dialog).toContainText("1 üyenin rezervasyonu etkilenir");
+  await expect(dialog.getByRole("switch")).toBeChecked();
+  await expect(dialog.getByRole("switch")).toBeDisabled();
+  await activate(dialog.getByRole("radio", { name: /Bu ve sonraki haftalar/ }), "Space");
+  await expect(dialog).toContainText("Bu seanstan sonraki haftalar da değişir.");
+  await dialog.getByLabel("Gerekçe").fill("Program saati değişti");
+
+  await expect.poll(() => fixture.previews.length).toBe(1);
+  await expect(dialog).toContainText("2 üyenin rezervasyonu etkilenir");
+  expect(fixture.previews[0]).toMatchObject({
+    session_id: fixture.session!.id,
+    scope: "this_and_future",
+    reason: "Program saati değişti",
+  });
+  expect(fixture.changes).toHaveLength(0);
+  await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
+  await expect(dialog).toBeHidden();
+  await expect(draft).toBeHidden();
+  expect(fixture.changes).toHaveLength(1);
+  expect(fixture.future!.version).toBe(4);
 });
 
 test("time and instructor changes apply an explicitly reviewed future scope and reread both occurrences", async ({

@@ -1,8 +1,14 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CalendarController } from "@fullcalendar/react";
-import { EventCalendarNextIcon, EventCalendarPrevIcon } from "@/components/event-calendar-icons";
 import { Button } from "@ftksaas/ui/components/button";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@ftksaas/ui/components/pagination";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { cn } from "@ftksaas/ui/lib/utils";
 
@@ -12,6 +18,7 @@ export interface EventCalendarToolbarProps {
   availableViews: string[];
   content?: ReactNode;
   disabled?: boolean;
+  timeZone?: string;
   variant?: "card";
   addButton?: {
     isPrimary?: boolean;
@@ -28,12 +35,22 @@ export function EventCalendarToolbar({
   addButton,
   content,
   disabled = false,
+  timeZone,
   variant,
 }: EventCalendarToolbarProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const buttons = controller.getButtonState();
   const inCard = variant === "card";
-  const buttonVariant = inCard ? "outline-surface" : "outline";
+  const buttonVariant = inCard ? "outline-subtle" : "outline";
+  const view = controller.view;
+  const title = view?.title.replace(/\s*–\s*/g, " - ");
+  const weekday =
+    view?.type === "timeGridDay"
+      ? new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, {
+          weekday: "short",
+          timeZone: timeZone === "local" ? undefined : timeZone,
+        }).format(view.currentStart)
+      : undefined;
 
   return (
     <div
@@ -58,28 +75,34 @@ export function EventCalendarToolbar({
         >
           {buttons.today.text}
         </Button>
-        <div className="flex items-center gap-2">
-          <Button
-            onPress={() => controller.prev()}
-            isDisabled={disabled || buttons.prev.isDisabled}
-            aria-label={buttons.prev.hint}
-            variant={buttonVariant}
-            size={inCard ? "icon" : "icon-sm"}
-          >
-            <EventCalendarPrevIcon />
-          </Button>
-          <Button
-            onPress={() => controller.next()}
-            isDisabled={disabled || buttons.next.isDisabled}
-            aria-label={buttons.next.hint}
-            variant={buttonVariant}
-            size={inCard ? "icon" : "icon-sm"}
-          >
-            <EventCalendarNextIcon />
-          </Button>
-        </div>
-        <div className={cn("text-sm font-semibold tabular-nums", inCard && "ms-2")}>
-          {controller.view?.title}
+        <Pagination aria-label={t(($) => $.schedule.periodNavigation)} className="m-0 w-auto">
+          <PaginationContent className="gap-2">
+            <PaginationItem>
+              <PaginationPrevious
+                asButton
+                text={false}
+                onPress={() => controller.prev()}
+                isDisabled={disabled || buttons.prev.isDisabled}
+                aria-label={buttons.prev.hint}
+                variant={buttonVariant}
+                size={inCard ? "icon" : "icon-sm"}
+              />
+            </PaginationItem>
+            <PaginationItem>
+              <PaginationNext
+                asButton
+                text={false}
+                onPress={() => controller.next()}
+                isDisabled={disabled || buttons.next.isDisabled}
+                aria-label={buttons.next.hint}
+                variant={buttonVariant}
+                size={inCard ? "icon" : "icon-sm"}
+              />
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
+        <div className={cn("text-sm leading-normal font-semibold tabular-nums", inCard && "ms-2")}>
+          {weekday ? `${title}, ${weekday}` : title}
         </div>
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -87,7 +110,7 @@ export function EventCalendarToolbar({
         <ToggleGroup
           variant="segmented"
           size={inCard ? "segmented" : undefined}
-          className={inCard ? "gap-0.5" : undefined}
+          className={inCard ? "gap-0.5 rounded-[0.5rem]" : undefined}
           selectionMode="single"
           disallowEmptySelection
           aria-label={t(($) => $.schedule.viewLabel)}
@@ -100,7 +123,12 @@ export function EventCalendarToolbar({
           }}
         >
           {availableViews.map((view) => (
-            <ToggleGroupItem key={view} id={view} aria-label={buttons[view]?.hint}>
+            <ToggleGroupItem
+              key={view}
+              id={view}
+              aria-label={buttons[view]?.hint}
+              className={inCard ? "rounded-[0.375rem]" : undefined}
+            >
               {buttons[view]?.text}
             </ToggleGroupItem>
           ))}

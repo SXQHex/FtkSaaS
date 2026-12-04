@@ -49,7 +49,7 @@ function PaginationLink({ className, isActive, size = "icon", ...props }: Pagina
 }
 
 type DirectionProps = { text?: string | false } & (
-  | ({ asButton: true } & Omit<React.ComponentProps<typeof Button>, "children" | "variant">)
+  | ({ asButton: true } & Omit<React.ComponentProps<typeof Button>, "children">)
   | ({ asButton?: false } & Omit<PaginationLinkProps, "children">)
 );
 
@@ -63,9 +63,13 @@ function PaginationDirection({
   const previous = direction === "previous";
   const content = (
     <>
-      {previous && <ChevronLeftIcon aria-hidden data-icon="inline-start" />}
+      {previous && (
+        <ChevronLeftIcon aria-hidden className="rtl:rotate-180" data-icon="inline-start" />
+      )}
       {text !== false && <span className="hidden sm:block">{text}</span>}
-      {!previous && <ChevronRightIcon aria-hidden data-icon="inline-end" />}
+      {!previous && (
+        <ChevronRightIcon aria-hidden className="rtl:rotate-180" data-icon="inline-end" />
+      )}
     </>
   );
   const controlProps = {
