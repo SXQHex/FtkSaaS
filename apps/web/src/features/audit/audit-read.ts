@@ -101,7 +101,7 @@ export async function readAudit(
     if (row.result !== "recorded") throw Error("AUDIT_SOURCE_INVALID");
     if (input.module && row.module !== input.module) throw Error("AUDIT_SOURCE_INVALID");
     z.string().parse(row.actor_display);
-    z.string().parse(row.subject_title);
+    z.string().optional().parse(row.subject_title);
   }
   return data;
 }

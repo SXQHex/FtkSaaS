@@ -1,9 +1,11 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { invalidateDocumentDirectoryViews } from "./documents-query";
 import { useCallback, useEffect, useState } from "react";
+import { useForm } from "@tanstack/react-form";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { z } from "zod";
 import { BackendError } from "../../lib/backend";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
 import type { ClientScope } from "../../lib/scoped-backend";
@@ -19,6 +21,7 @@ import { Button } from "@ftksaas/ui/components/button";
 import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
+import { ProfilePagination } from "../../components/profile-pagination";
 export function DocumentsContent({
   scope,
   onLockChange,
@@ -41,7 +44,6 @@ export function DocumentsContent({
     [level, setLevel] = useState<"center" | "organization">("center"),
     [documentId, setDocument] = useState(""),
     [versionId, setVersion] = useState(""),
-    [search, setSearch] = useState(""),
     [query, setQuery] = useState(""),
     [cursors, setCursors] = useState<(string | undefined)[]>([undefined]),
     [index, setIndex] = useState(0);
@@ -58,6 +60,14 @@ export function DocumentsContent({
     setCursors([undefined]);
     setIndex(0);
   };
+  const searchForm = useForm({
+    defaultValues: { query: "" },
+    validators: { onSubmit: z.object({ query: z.string().max(200) }) },
+    onSubmit: ({ value }) => {
+      setQuery(value.query.trim());
+      reset();
+    },
+  });
   const catalog = useInfiniteQuery({
     queryKey: ["document-catalog", scope, level],
     initialPageParam: undefined as string | undefined,
@@ -197,7 +207,9 @@ export function DocumentsContent({
       ? rawRows.map((row) => ({
           id: row.key,
           name: row.name,
-          gates: row.latest_version?.requirements?.map((item) => item.gate),
+          gates: row.latest_version?.requirements
+            ? [...new Set(row.latest_version.requirements.map((item) => item.gate))]
+            : undefined,
           version: row.latest_version?.version_label,
           publishedAt: row.latest_version ? date(row.latest_version.published_at) : undefined,
           state:
@@ -350,7 +362,7 @@ export function DocumentsContent({
               onAccessLost={accessLost}
             />
           ) : (
-            <p>{t(($) => $.documents.chooseDocument)}</p>
+            <p>{t(($) => $.documents.chooseCatalogDocument)}</p>
           )
         }
         documents={documents}
@@ -359,7 +371,7 @@ export function DocumentsContent({
         onTab={(value) => {
           if (!locked) {
             setTab(value);
-            setSearch("");
+            searchForm.reset();
             setQuery("");
             reset();
           }
@@ -376,7 +388,11 @@ export function DocumentsContent({
           draft: summary ? String(summary.unpublished_files) : null,
           pending: summary ? `${summary.pending_members} / ${summary.total_members}` : null,
           lastPublished: summary?.last_publication
-            ? date(summary.last_publication)
+            ? new Intl.DateTimeFormat("tr-TR", {
+                timeZone: timezone,
+                day: "numeric",
+                month: "short",
+              }).format(new Date(summary.last_publication))
             : summary
               ? t(($) => $.documents.unknown)
               : null,
@@ -393,8 +409,8 @@ export function DocumentsContent({
         }}
         notice={
           <div className="space-y-3">
-            <div className="grid gap-3 md:grid-cols-2">
-              <Field>
+            <div className="flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2">
+              <Field className="w-full @sm:w-48">
                 <FieldLabel htmlFor="document-level">{t(($) => $.documents.scopeLabel)}</FieldLabel>
                 <NativeSelect
                   id="document-level"
@@ -421,7 +437,7 @@ export function DocumentsContent({
               </Field>
               {tab !== "documents" && (
                 <>
-                  <Field>
+                  <Field className="w-full @sm:w-56">
                     <FieldLabel htmlFor="acceptance-document">
                       {t(($) => $.documents.columns.document)}
                     </FieldLabel>
@@ -448,7 +464,7 @@ export function DocumentsContent({
                     </NativeSelect>
                   </Field>
                   {tab === "acceptance" && documentId && (
-                    <Field>
+                    <Field className="w-full @sm:w-36">
                       <FieldLabel htmlFor="acceptance-version">
                         {t(($) => $.documents.columns.version)}
                       </FieldLabel>
@@ -474,40 +490,46 @@ export function DocumentsContent({
                   )}
                 </>
               )}
-            </div>
-            {tab !== "catalog" && (
-              <search aria-label={t(($) => $.documents.search)}>
-                <form
-                  className="flex flex-wrap items-end gap-2"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    setQuery(search.trim());
-                    reset();
-                  }}
+              {tab !== "catalog" && (
+                <search
+                  aria-label={t(($) => $.documents.search)}
+                  className="w-full min-w-0 @sm:min-w-52 @sm:flex-1"
                 >
-                  <Field className="min-w-0 flex-1">
-                    <FieldLabel htmlFor="document-search">
-                      {tab === "documents"
-                        ? t(($) => $.documents.searchDocument)
-                        : t(($) => $.documents.searchPerson)}
-                    </FieldLabel>
-                    <Input
-                      id="document-search"
-                      name="query"
-                      type="search"
-                      maxLength={200}
-                      value={search}
-                      disabled={locked}
-                      onChange={(event) => setSearch(event.target.value)}
-                    />
-                  </Field>
-                  <Button type="submit" variant="outline" isDisabled={locked}>
-                    {t(($) => $.documents.search)}
-                  </Button>
-                </form>
-              </search>
-            )}
-            {catalog.hasNextPage && (
+                  <form
+                    className="flex flex-wrap items-end gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void searchForm.handleSubmit();
+                    }}
+                  >
+                    <searchForm.Field name="query">
+                      {(field) => (
+                        <Field className="min-w-0 flex-1">
+                          <FieldLabel htmlFor="document-search">
+                            {tab === "documents"
+                              ? t(($) => $.documents.searchDocument)
+                              : t(($) => $.documents.searchPerson)}
+                          </FieldLabel>
+                          <Input
+                            id="document-search"
+                            name={field.name}
+                            type="search"
+                            maxLength={200}
+                            value={field.state.value}
+                            disabled={locked}
+                            onChange={(event) => field.handleChange(event.target.value)}
+                          />
+                        </Field>
+                      )}
+                    </searchForm.Field>
+                    <Button type="submit" variant="outline" isDisabled={locked}>
+                      {t(($) => $.documents.search)}
+                    </Button>
+                  </form>
+                </search>
+              )}
+            </div>
+            {tab !== "documents" && catalog.hasNextPage && (
               <Button
                 variant="outline"
                 isDisabled={locked || catalog.isFetchingNextPage}
@@ -533,50 +555,47 @@ export function DocumentsContent({
                 </AlertDescription>
               </Alert>
             )}
-            {tab === "acceptance" && !documentId && (
-              <Alert>
-                <AlertDescription>{t(($) => $.documents.chooseDocument)}</AlertDescription>
-              </Alert>
-            )}
             {readable && !readable.history_available && tab === "acceptance" && (
               <Alert>
                 <AlertDescription>{t(($) => $.documents.currentOnly)}</AlertDescription>
               </Alert>
             )}
-            {readable && (
-              <p className="text-xs text-muted-foreground">
-                {tab === "acceptance"
-                  ? t(($) => $.documents.selectedSummary, {
-                      name: selected?.name ?? t(($) => $.documents.unknown),
-                    })
-                  : t(($) => $.documents.allSummary)}
-              </p>
-            )}
           </div>
         }
+        summaryNote={
+          readable
+            ? tab === "acceptance"
+              ? t(($) => $.documents.selectedSummary, {
+                  name: selected?.name ?? t(($) => $.documents.unknown),
+                })
+              : t(($) => $.documents.allSummary)
+            : undefined
+        }
         pagination={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              isDisabled={locked || index === 0 || visibleFetching}
-              onPress={() => setIndex((value) => value - 1)}
-            >
-              {t(($) => $.earnings.previousPage)}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              isDisabled={locked || !readable?.next_cursor || visibleFetching}
-              onPress={() => {
-                if (!readable?.next_cursor) return;
-                setCursors((values) => [...values.slice(0, index + 1), readable.next_cursor!]);
-                setIndex((value) => value + 1);
-              }}
-            >
-              {t(($) => $.earnings.nextPage)}
-            </Button>
-          </div>
+          <ProfilePagination
+            label={t(($) => $.documents.tabsLabel)}
+            busy={locked || visibleFetching}
+            previous={
+              index > 0
+                ? {
+                    label: t(($) => $.earnings.previousPage),
+                    onPress: () => setIndex((value) => value - 1),
+                  }
+                : undefined
+            }
+            next={
+              readable?.next_cursor
+                ? {
+                    label: t(($) => $.earnings.nextPage),
+                    onPress: () => {
+                      const next = readable.next_cursor!;
+                      setCursors((values) => [...values.slice(0, index + 1), next]);
+                      setIndex((value) => value + 1);
+                    },
+                  }
+                : undefined
+            }
+          />
         }
       />
       {detail && active && !readDenied && timezone && (

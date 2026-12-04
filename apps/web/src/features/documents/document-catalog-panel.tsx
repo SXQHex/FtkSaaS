@@ -1,9 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { z } from "zod";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { Badge } from "@ftksaas/ui/components/badge";
 import { Button } from "@ftksaas/ui/components/button";
-import { Field, FieldLabel } from "@ftksaas/ui/components/field";
+import { Field, FieldError, FieldLabel } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import {
@@ -30,7 +33,8 @@ import {
 } from "./document-catalog";
 import { validDigitalDocumentText } from "./document-publication";
 
-type Draft = { row?: ContentTemplateView; language: string; name: string; text: string };
+type TranslationValues = { language: string; name: string; text: string };
+type TranslationAction = "draft" | "publish";
 const languages = ["tr", "en"] as const;
 
 export function DocumentCatalogPanel({
@@ -48,12 +52,31 @@ export function DocumentCatalogPanel({
   const copy = t(($) => $.documents.contentCatalog, { returnObjects: true });
   const queries = useQueryClient();
   const id = useId();
-  const form = useRef<HTMLFormElement>(null);
-  const [draft, setDraft] = useState<Draft>();
-  const [tried, setTried] = useState(false);
+  const formElement = useRef<HTMLFormElement>(null);
+  const focusedAttempt = useRef(0);
+  const [draft, setDraft] = useState<{ row?: ContentTemplateView; initial: TranslationValues }>();
   const [review, setReview] = useState<DocumentCatalogIntent>();
   const [accepted, setAccepted] = useState(false);
   const [saved, setSaved] = useState<DocumentCatalogIntent["request"]["action"]>();
+  const form = useForm({
+    defaultValues: draft?.initial ?? { name: "", text: "", language: "" },
+    onSubmitMeta: { action: "draft" as TranslationAction },
+    onSubmit: ({ value, meta }) => prepareTranslation(meta.action, value),
+  });
+  const attempts = useStore(form.store, (state) => state.submissionAttempts);
+  const invalidField = useStore(form.store, (state) => {
+    if (state.isSubmitting) return undefined;
+    if (state.fieldMeta.name?.isValid === false) return "name";
+    if (state.fieldMeta.text?.isValid === false) return "text";
+    return undefined;
+  });
+  useEffect(() => {
+    if (invalidField && attempts > focusedAttempt.current) {
+      focusedAttempt.current = attempts;
+      const control = formElement.current?.elements.namedItem(invalidField);
+      if (control instanceof HTMLElement) control.focus();
+    }
+  }, [attempts, invalidField]);
   const organization = document.scope === "organization";
   const documentId = document.document_id!;
   // A newly published version can change the visible translation source while
@@ -105,13 +128,14 @@ export function DocumentCatalogPanel({
   const canEdit = !document.read_only && !command.locked && !command.unavailable;
   function openDraft(row?: ContentTemplateView) {
     const content = row?.content;
-    setTried(false);
-    setDraft({
-      row,
+    focusedAttempt.current = 0;
+    const initial = {
       language: row?.language ?? translationLanguages[0] ?? "",
       name: content && "name" in content ? content.name : document.name,
       text: content?.text ?? "",
-    });
+    };
+    setDraft({ row, initial });
+    form.reset(initial);
   }
   function openReview(intent: DocumentCatalogIntent) {
     command.reset();
@@ -119,17 +143,11 @@ export function DocumentCatalogPanel({
     setSaved(undefined);
     setReview(intent);
   }
-  const invalidName = !draft?.name.trim() || Array.from(draft.name.trim()).length > 200;
-  const invalidText = !draft || !validDigitalDocumentText(draft.text);
-  function prepareTranslation(action: "draft" | "publish") {
+  function prepareTranslation(
+    action: TranslationAction,
+    { language, name, text }: TranslationValues,
+  ) {
     if (!canEdit || !draft || (!draft.row && !source)) return;
-    if (invalidName || invalidText) {
-      setTried(true);
-      form.current
-        ?.querySelector<HTMLElement>(invalidName ? '[name="name"]' : '[name="text"]')
-        ?.focus();
-      return;
-    }
     const template = draft.row ?? source!;
     if (!("name" in template.content)) return;
     const sourceId = template.source_version;
@@ -138,7 +156,7 @@ export function DocumentCatalogPanel({
       1 +
         rows.reduce(
           (max, row) =>
-            row.source_version === sourceId && row.language === draft.language
+            row.source_version === sourceId && row.language === language
               ? Math.max(max, row.version)
               : max,
           0,
@@ -150,7 +168,7 @@ export function DocumentCatalogPanel({
         documentId,
         sourceId,
         {
-          language: draft.language,
+          language,
           version,
           rowId: draft.row?.id,
           revision: draft.row?.revision,
@@ -158,9 +176,9 @@ export function DocumentCatalogPanel({
         action,
         {
           ...template.content,
-          name: draft.name.trim(),
-          language: draft.language,
-          text: draft.text,
+          name: name.trim(),
+          language,
+          text,
         },
       ),
     );
@@ -190,8 +208,9 @@ export function DocumentCatalogPanel({
   return (
     <div className="space-y-4">
       {rows.length ? (
-        <Table aria-label={copy.title} scrollRegionLabel={copy.title} className="min-w-[46rem]">
+        <Table aria-label={copy.title} scrollRegionLabel={copy.title} className="min-w-[48rem]">
           <TableHeader>
+            <TableHead>{copy.content}</TableHead>
             <TableHead isRowHeader>{copy.code}</TableHead>
             <TableHead>{copy.channel}</TableHead>
             <TableHead>{copy.language}</TableHead>
@@ -203,6 +222,9 @@ export function DocumentCatalogPanel({
           <TableBody items={rows}>
             {(row) => (
               <TableRow id={row.id}>
+                <TableCell className="max-w-40 font-medium whitespace-normal">
+                  {"name" in row.content ? row.content.name : document.name}
+                </TableCell>
                 <TableCell className="whitespace-normal wrap-anywhere">{row.code}</TableCell>
                 <TableCell>{copy.channelDocument}</TableCell>
                 <TableCell>{row.language}</TableCell>
@@ -215,13 +237,23 @@ export function DocumentCatalogPanel({
                   {row.version} · {row.revision}
                 </TableCell>
                 <TableCell>
-                  {row.invalidated
-                    ? copy.invalidated
-                    : row.retired
-                      ? copy.retired
-                      : row.state === "draft"
-                        ? copy.draft
-                        : copy.published}
+                  <Badge
+                    variant={
+                      row.invalidated
+                        ? "destructive-outline"
+                        : row.state === "published" && !row.retired
+                          ? "success"
+                          : "secondary"
+                    }
+                  >
+                    {row.invalidated
+                      ? copy.invalidated
+                      : row.retired
+                        ? copy.retired
+                        : row.state === "draft"
+                          ? copy.draft
+                          : copy.published}
+                  </Badge>
                 </TableCell>
                 <TableCell focusMode="child">
                   <div className="flex flex-wrap gap-2">
@@ -271,70 +303,98 @@ export function DocumentCatalogPanel({
       )}
       {draft && (
         <form
-          ref={form}
+          ref={formElement}
           aria-labelledby={`${id}-translation`}
           className="grid max-w-xl gap-3 rounded-md border p-4"
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            prepareTranslation("draft");
+            void form.handleSubmit({ action: "draft" });
           }}
         >
-          <h3 id={`${id}-translation`} className="font-semibold">
+          <h2 id={`${id}-translation`} className="font-semibold">
             {copy.translation}
-          </h3>
-          <Field>
-            <FieldLabel htmlFor={`${id}-lang`}>{copy.language}</FieldLabel>
-            <NativeSelect
-              id={`${id}-lang`}
-              value={draft.language}
-              disabled={!canEdit || !!draft.row}
-              onChange={(event) => setDraft({ ...draft, language: event.target.value })}
-            >
-              {(draft.row ? [draft.language] : translationLanguages).map((language) => (
-                <NativeSelectOption key={language} value={language}>
-                  {language}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={`${id}-name`}>{copy.name}</FieldLabel>
-            <Input
-              id={`${id}-name`}
-              name="name"
-              value={draft.name}
-              disabled={!canEdit}
-              required
-              aria-invalid={tried && invalidName}
-              aria-describedby={tried && invalidName ? `${id}-name-error` : undefined}
-              onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-            />
-            {tried && invalidName && (
-              <p id={`${id}-name-error`} className="text-sm text-destructive">
-                {t(($) => $.documents.requiredDigitalName)}
-              </p>
+          </h2>
+          <form.Field name="language">
+            {(field) => (
+              <Field>
+                <FieldLabel htmlFor={`${id}-lang`}>{copy.language}</FieldLabel>
+                <NativeSelect
+                  id={`${id}-lang`}
+                  value={field.state.value}
+                  disabled={!canEdit || !!draft.row}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                >
+                  {(draft.row ? [field.state.value] : translationLanguages).map((language) => (
+                    <NativeSelectOption key={language} value={language}>
+                      {language}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </Field>
             )}
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={`${id}-text`}>{t(($) => $.documents.formatDigital)}</FieldLabel>
-            <Textarea
-              id={`${id}-text`}
-              name="text"
-              value={draft.text}
-              disabled={!canEdit}
-              rows={6}
-              required
-              aria-invalid={tried && invalidText}
-              aria-describedby={tried && invalidText ? `${id}-text-error` : undefined}
-              onChange={(event) => setDraft({ ...draft, text: event.target.value })}
-            />
-            {tried && invalidText && (
-              <p id={`${id}-text-error`} className="text-sm text-destructive">
-                {t(($) => $.documents.requiredDigitalText)}
-              </p>
+          </form.Field>
+          <form.Field
+            name="name"
+            validators={{
+              onSubmit: z
+                .string()
+                .trim()
+                .refine(
+                  (value) => {
+                    const length = Array.from(value).length;
+                    return length > 0 && length <= 200;
+                  },
+                  t(($) => $.documents.requiredDigitalName),
+                ),
+            }}
+          >
+            {(field) => (
+              <Field data-invalid={!field.state.meta.isValid}>
+                <FieldLabel htmlFor={`${id}-name`}>{copy.name}</FieldLabel>
+                <Input
+                  id={`${id}-name`}
+                  name={field.name}
+                  value={field.state.value}
+                  disabled={!canEdit}
+                  required
+                  aria-invalid={!field.state.meta.isValid}
+                  aria-describedby={field.state.meta.isValid ? undefined : `${id}-name-error`}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                />
+                <FieldError id={`${id}-name-error`} errors={field.state.meta.errors} />
+              </Field>
             )}
-          </Field>
+          </form.Field>
+          <form.Field
+            name="text"
+            validators={{
+              onSubmit: z.string().refine(
+                validDigitalDocumentText,
+                t(($) => $.documents.requiredDigitalText),
+              ),
+            }}
+          >
+            {(field) => (
+              <Field data-invalid={!field.state.meta.isValid}>
+                <FieldLabel htmlFor={`${id}-text`}>
+                  {t(($) => $.documents.formatDigital)}
+                </FieldLabel>
+                <Textarea
+                  id={`${id}-text`}
+                  name={field.name}
+                  value={field.state.value}
+                  disabled={!canEdit}
+                  rows={6}
+                  required
+                  aria-invalid={!field.state.meta.isValid}
+                  aria-describedby={field.state.meta.isValid ? undefined : `${id}-text-error`}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                />
+                <FieldError id={`${id}-text-error`} errors={field.state.meta.errors} />
+              </Field>
+            )}
+          </form.Field>
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
@@ -350,7 +410,7 @@ export function DocumentCatalogPanel({
             <Button
               type="button"
               isDisabled={!canEdit}
-              onPress={() => prepareTranslation("publish")}
+              onPress={() => void form.handleSubmit({ action: "publish" })}
             >
               {copy.action.publish}
             </Button>

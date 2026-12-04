@@ -139,10 +139,12 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[Belgeler](../design-reference/index.html#belgeler)** · `documents`.
   - [ ] Belgeler, Kabul durumu ve İçerik kataloğu sekmelerini, belge/sürüm/yayın bilgilerini, gereken işlem, kişi ve kabul satırlarını karşılaştır.
   - [ ] Dosya ve dijital metin girişinde doğrulamayı, yayın etki önizlemesini, eski kabullerin korunması veya yeniden kabul gerekliliğini ve güncel sürüm/kabul okumasını doğrula. [WF11](../../../docs/workflows.md#wf11)
+  - Açık karşılaştırma farkları: Kabul ve katalog dizinleri seçili belge ve canlı kapsamla okunur. Güncel gereksinim ve tarihsel kabul ayrı satırlardır. Katalogda kaynak sürümü, dil ve yerel yetkiye bağlı eylemler ek. Yayımlanmış yükleme/dijital metin sözleşmesi sürüm etiketi ve gerektiğinde metin dili ister. Engelli etkiyle yayın yapılamaz, etki yeniden okunabilir.
 
 - [ ] **[Denetim](../design-reference/index.html#denetim)** · `audit`.
   - [ ] Denetim kaydı ve İşlemler sekmelerini, arama/dönem filtrelerini, Zaman, Kişi, İşlem, Nesne, Sonuç sütunlarını ve kayıt ayrıntısını karşılaştır.
   - [ ] Yetkili dışa aktarma ve ilerleme, önizleme süresi, kısmi sonuç ve tekrar deneme durumlarını yalnız yayımlanmış işlem kapsamında doğrula. [WF00](../../../docs/workflows.md#wf00) · [WF10](../../../docs/workflows.md#wf10)
+  - Açık karşılaştırma farkları: Denetim kaynağı kesinleşmiş merkez kayıtlarını döndürür. Başarısız ve reddedilen denemeler, cihaz/IP, örnek saklama süresi ve başka hesabın ayrıntılı işlem durumuna geçiş yayımlanmış okumada yok. Yetkili CSV aynı filtrelerle doğrudan iner. İşler sekmesi doğal iş ilerlemesini, kesin kısmi sonucu ve önizleme geçerlilik zamanını gösterir. Yayımlanmış rapor tekrar yolu aynı merkezdeki Raporlar ekranından açılır. Genel uygulama, önizleme yenileme ve başarısız içe aktarımları tekrar çalıştırma eylemleri kaynak iş akışlarına aittir.
 
 - [ ] **[Yardım](../design-reference/index.html#yardim)** · `/help`.
   - [ ] Soru araması, eşleşen/boş sonuç, destek kartı, kısayollar ve Durum ekranları bağlantısının metnini, sıralamasını ve davranışını karşılaştır.

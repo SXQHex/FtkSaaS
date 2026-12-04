@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useBlocker } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
@@ -11,7 +12,7 @@ import type {
 } from "@ftksaas/api-contracts";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { EventCommandNotice } from "../events/event-command-notice";
-import { DocumentSheet, type DocumentDraft } from "./document-sheet";
+import { DocumentSheet, type DocumentDraft, type DocumentDraftErrors } from "./document-sheet";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 import {
@@ -22,6 +23,7 @@ import {
   writeComplete,
   readComplete,
   documentReceipt,
+  documentUploadFile,
   previewPublication,
   publicationIntent,
   writePublication,
@@ -30,6 +32,9 @@ import {
   type UploadIntent,
   type PublicationPreview,
 } from "./document-publication";
+
+type DocumentFormValues = { draft: DocumentDraft; file: File | undefined };
+
 export function DocumentEditor({
   scope,
   onClose,
@@ -54,29 +59,12 @@ export function DocumentEditor({
   timezone?: string;
 }) {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState<DocumentDraft>({
-    name: target?.name ?? "",
-    format: "file",
-    language: "tr",
-    digitalText: "",
-    versionLabel: "",
-    gates: [...new Set(target?.latest_version?.requirements?.map((row) => row.gate) ?? [])],
-    renewedAcceptance: target?.latest_version?.requirements?.length
-      ? new Set(target.latest_version.requirements.map((row) => row.renewed_acceptance)).size === 1
-        ? target.latest_version.requirements[0]!.renewed_acceptance
-        : undefined
-      : true,
-  });
-  const [file, setFile] = useState<File>(),
-    [preview, setPreview] = useState<PublicationPreview>(),
+  const [preview, setPreview] = useState<PublicationPreview>(),
     [reviewed, setReviewed] = useState(false);
   const [canVerify, setCanVerify] = useState(false);
   const [busy, setBusy] = useState(false),
     [unknownUpload, setUnknownUpload] = useState(false),
     [error, setError] = useState(false);
-  const [errors, setErrors] = useState<
-    Partial<Record<"name" | "versionLabel" | "file" | "digitalText" | "gates", string>>
-  >({});
   const upload = useRef<UploadIntent | undefined>(undefined),
     prepared = useRef<UploadRef | undefined>(undefined),
     ready = useRef<string | undefined>(
@@ -127,6 +115,62 @@ export function DocumentEditor({
     disabled: !unknownUpload && !busy,
   });
   const terminal = completion.unavailable || publication.unavailable;
+  const requirements = target?.latest_version?.requirements ?? [];
+  const defaults: DocumentFormValues = {
+    draft: {
+      name: target?.name ?? "",
+      format: "file",
+      language: "tr",
+      digitalText: "",
+      versionLabel: "",
+      gates: [...new Set(requirements.map((row) => row.gate))],
+      renewedAcceptance: requirements.every(
+        (row) => row.renewed_acceptance === requirements[0]?.renewed_acceptance,
+      )
+        ? (requirements[0]?.renewed_acceptance ?? true)
+        : undefined,
+    },
+    file: undefined,
+  };
+  const form = useForm({
+    defaultValues: defaults,
+    validators: {
+      onSubmit: ({ value: { draft, file } }) => {
+        const errors: DocumentDraftErrors = {};
+        const digital = draft.format === "digital";
+        if (
+          !z
+            .string()
+            .trim()
+            .min(1)
+            .max(digital ? 200 : 500)
+            .safeParse(draft.name).success
+        )
+          errors.name = t(($) =>
+            digital ? $.documents.requiredDigitalName : $.documents.requiredName,
+          );
+        if (digital && !validDigitalDocumentText(draft.digitalText))
+          errors.digitalText = t(($) => $.documents.requiredDigitalText);
+        if (!z.string().trim().min(1).max(500).safeParse(draft.versionLabel).success)
+          errors.versionLabel = t(($) => $.documents.requiredVersion);
+        if (!digital && !ready.current && !documentUploadFile.safeParse(file).success)
+          errors.file = t(($) => $.documents.requiredFile);
+        if (
+          !z
+            .array(z.enum(["sale", "reservation", "attendance", "event_registration"]))
+            .min(1)
+            .safeParse(draft.gates).success
+        )
+          errors.gates = t(($) => $.documents.requiredGates);
+        if (typeof draft.renewedAcceptance !== "boolean")
+          errors.renewedAcceptance = t(($) => $.documents.chooseRenewal);
+        return Object.keys(errors).length ? { form: errors } : undefined;
+      },
+    },
+    onSubmit: ({ value }) => review(value),
+  });
+  const { draft, file } = useStore(form.store, (state) => state.values);
+  const formError = useStore(form.store, (state) => state.errorMap.onSubmit);
   function change(next: DocumentDraft, nextFile: File | undefined) {
     if (locked || terminal) return;
     if (next.name !== draft.name || nextFile !== file || next.format !== draft.format) {
@@ -137,9 +181,9 @@ export function DocumentEditor({
       completion.reset();
     }
     publication.reset();
-    setDraft(next);
-    setFile(next.format === "file" ? nextFile : undefined);
-    setErrors({});
+    form.setFieldValue("draft", next);
+    form.setFieldValue("file", next.format === "file" ? nextFile : undefined);
+    form.setErrorMap({});
     setError(false);
     setPreview(undefined);
     setReviewed(false);
@@ -148,33 +192,10 @@ export function DocumentEditor({
     if (!upload.current || !prepared.current) return;
     await completion.start(completeIntent(upload.current, prepared.current));
   }
-  async function review(verifyOnly = false) {
+  async function review({ draft, file }: DocumentFormValues, verifyOnly = false) {
     if (executing.current || completion.locked || publication.locked || terminal) return;
-    const nextErrors: typeof errors = {};
     const digital = draft.format === "digital";
     const name = draft.name.trim();
-    if (!name || name.length > (digital ? 200 : 500))
-      nextErrors.name = t(($) =>
-        digital ? $.documents.requiredDigitalName : $.documents.requiredName,
-      );
-    if (digital && !validDigitalDocumentText(draft.digitalText))
-      nextErrors.digitalText = t(($) => $.documents.requiredDigitalText);
-    if (!draft.versionLabel.trim() || draft.versionLabel.trim().length > 500)
-      nextErrors.versionLabel = t(($) => $.documents.requiredVersion);
-    if (
-      !digital &&
-      !ready.current &&
-      (!file ||
-        !["application/pdf", "text/plain"].includes(file.type) ||
-        file.size < 1 ||
-        file.size > 2 * 1024 * 1024)
-    )
-      nextErrors.file = t(($) => $.documents.requiredFile);
-    if (!draft.gates.length) nextErrors.gates = t(($) => $.documents.requiredGates);
-    if (typeof draft.renewedAcceptance !== "boolean")
-      nextErrors.gates = t(($) => $.documents.chooseRenewal);
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length) return;
     executing.current = true;
     setBusy(true);
     setError(false);
@@ -305,7 +326,7 @@ export function DocumentEditor({
       reviewed={reviewed}
       onReviewed={setReviewed}
       onPreview={() => {
-        void review();
+        void form.handleSubmit();
       }}
       onPublish={() => {
         void publish();
@@ -314,7 +335,8 @@ export function DocumentEditor({
       locked={locked}
       fixedName={!!target}
       readOnly={terminal || publication.state === "saved"}
-      errors={errors}
+      errors={formError?.form}
+      canPublish={preview?.preview.blockers.length === 0}
       preview={
         preview ? (
           <div className="space-y-2">
@@ -348,7 +370,7 @@ export function DocumentEditor({
                     isDisabled={busy}
                     variant="outline"
                     onPress={() => {
-                      void review();
+                      void review({ draft, file });
                     }}
                   >
                     {t(($) => $.studio.retrySameRequest)}
@@ -358,7 +380,7 @@ export function DocumentEditor({
                       isDisabled={busy}
                       variant="outline"
                       onPress={() => {
-                        void review(true);
+                        void review({ draft, file }, true);
                       }}
                     >
                       {t(($) => $.documents.verifyUpload)}

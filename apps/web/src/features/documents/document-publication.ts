@@ -20,6 +20,11 @@ const common = (scope: ClientScope) => ({
   center_id: scope.centerId,
 });
 const maxBytes = 2 * 1024 * 1024;
+export const documentUploadFile = z
+  .file()
+  .mime(["application/pdf", "text/plain"])
+  .min(1)
+  .max(maxBytes);
 export interface UploadIntent {
   scope: ClientScope;
   request: Omit<RequestDocumentUploadPrepare, "request_id">;
@@ -32,8 +37,8 @@ export async function uploadIntent(
   file: File,
   level: "center" | "organization" = "center",
 ): Promise<UploadIntent> {
+  documentUploadFile.parse(file);
   const mime = z.enum(["application/pdf", "text/plain"]).parse(file.type);
-  z.number().int().min(1).max(maxBytes).parse(file.size);
   const body = new Uint8Array(await file.arrayBuffer());
   if (body.byteLength !== file.size) throw Error("DOCUMENT_FILE_CHANGED");
   const checksum = await sha256Hex(body);
