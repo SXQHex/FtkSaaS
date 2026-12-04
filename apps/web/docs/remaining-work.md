@@ -233,11 +233,11 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 - [ ] **[Süresi dolan davet](../design-reference/index.html#a-davet-bitti)** · `/invite/expired`.
   - [ ] Süre durumu, açıklama, Stüdyoya haber ver ve Girişe dön eylemini karşılaştır. Geçerlilik bilgisinin ve stüdyoya ulaşma eyleminin yayımlanan karşılığını doğrula.
-  - [ ] Süresi dolmuş, geri çekilmiş ve geçersiz bağlantının izinli sonucu ile geri dönüş rotasını test et. [WF04](../../../docs/workflows.md#wf04)
+  - [ ] Süresi dolmuş, geri çekilmiş ve geçersiz bağlantı `INVITATION_UNAVAILABLE` sonucunu paylaşır. Alıcıya kesin süre veya stüdyo için doğrulanmış bir iletişim eylemi dönmez. Yardım ekranı genel sonucu, doğru hesabı kontrol etme ve girişe dönüş eylemlerini gösterir. [WF04](../../../docs/workflows.md#wf04) · [Tarayıcı regresyonu](../e2e/auth-invitation-unavailable.spec.ts)
 
-- [ ] **[Stüdyo ve merkez seçimi](../design-reference/index.html#a-alan)** · mevcut kapsam seçicileriyle eşleme açık.
+- [ ] **[Stüdyo ve merkez seçimi](../design-reference/index.html#a-alan)** · `/account/workspace`.
   - [ ] Stüdyo seçimi, merkez seçimi ve Erişimin yok görünümlerini, seçeneklerin durumunu, Devam et/Geri/Merkezi aç eylemlerini ve girişe dönüşü karşılaştır.
-  - [ ] Tek ve birden çok kapsam, kaldırılmış erişim, eski derin bağlantı ve seçimden sonraki doğru rol/merkez geçişini yetkili kapsam okumasıyla doğrula. [WF02](../../../docs/workflows.md#wf02)
+  - [ ] Korumalı rota yetkili organizasyonları ve merkezleri mevcut kapsam sorgusundan alır. Giriş sonrası birden çok seçenek varsa seçici açılır. Doğrudan Hesabım bağlantısında kişisel ayarlar erişilebilir kalır. Merkez seçimi sonrası aynı organizasyon yeniden okunur. Seçili merkez artık erişilebilir değilse başka bir merkeze otomatik geçilmez. Tek ve birden çok kapsam, eski bağlantı ve güncel rol/merkez geçişini doğrula. [WF02](../../../docs/workflows.md#wf02) · [Tarayıcı regresyonu](../e2e/auth-workspace.spec.ts)
 
 - [ ] **[Hesap silme sonucu](../design-reference/index.html#a-silindi)** · `/account/deletion`.
   - [ ] Hesabın silindi başlığı, açıklama ve Girişe dön eylemini karşılaştır. Kişisel ve saklanan kayıtlarla ilgili metni gerçek sonuç ve kabul edilen saklama kuralıyla doğrula.

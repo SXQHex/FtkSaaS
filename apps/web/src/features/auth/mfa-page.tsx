@@ -26,6 +26,12 @@ export function MfaPage() {
     try {
       const to = await continueAfterMfa();
       if (to === "/account" && next) await navigate({ href: next, replace: true });
+      else if (to === "/account")
+        await navigate({
+          to,
+          replace: true,
+          state: (current) => ({ ...current, chooseWorkspace: true }),
+        });
       else await navigate({ to, replace: true });
     } catch {
       setFailed(true);

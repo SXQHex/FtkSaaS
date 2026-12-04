@@ -21,6 +21,7 @@ vi.mock("../workspace/workspace", async (original) => ({
 }));
 vi.mock("@tanstack/react-router", () => ({
   useRouter: () => ({ invalidate: vi.fn() }),
+  useRouterState: () => false,
   useNavigate: () => vi.fn(),
   useSearch: () => ({}),
 }));

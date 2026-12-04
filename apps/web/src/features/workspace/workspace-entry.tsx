@@ -1,96 +1,153 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
+import { z } from "zod";
 import { Button } from "@ftksaas/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@ftksaas/ui/components/card";
+import { FieldLegend, FieldSet } from "@ftksaas/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
+import "./workspace-entry.css";
 
 interface WorkspaceEntryOption {
   id: string;
   name: string;
   disabled?: boolean;
+  detail?: string;
 }
 
 export function WorkspaceEntry({
   step,
   options,
+  initialChoice,
   onChoose,
   onBack,
   onAccount,
 }: {
   step: "organization" | "center";
   options: WorkspaceEntryOption[];
-  onChoose: (id: string) => void;
+  initialChoice?: string;
+  onChoose: (id: string) => void | Promise<void>;
   onBack?: () => void;
   onAccount: () => void;
 }) {
   const { t } = useTranslation();
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
-  const [choice, setChoice] = useState("");
-  const valid = options.some((option) => option.id === choice && !option.disabled);
+  const organization = step === "organization";
+  const valid = (choice: string) =>
+    options.some((option) => option.id === choice && !option.disabled);
+  const form = useForm({
+    defaultValues: { choice: initialChoice ?? "" },
+    validators: { onSubmit: z.object({ choice: z.string().refine(valid) }) },
+    onSubmit: ({ value }) => onChoose(value.choice),
+  });
+  const submitting = useStore(form.store, (state) => state.isSubmitting);
+  const groupLabel = t(($) =>
+    organization ? $.workspace.entry.organizationLabel : $.workspace.entry.centerLabel,
+  );
   useEffect(() => {
     heading.current?.focus();
   }, []);
   return (
-    <Card className="w-full max-w-xl">
-      <CardHeader>
-        <CardTitle>
-          <h2 id={id} ref={heading} tabIndex={-1}>
-            {step === "organization"
-              ? t(($) => $.workspace.entry.organization)
-              : t(($) => $.workspace.entry.center)}
-          </h2>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form
-          aria-labelledby={id}
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (valid) onChoose(choice);
-          }}
-        >
-          <fieldset className="grid gap-2">
-            <legend className="mb-2 text-sm text-muted-foreground">
-              {t(($) => $.workspace.entry.instructions)}
-            </legend>
-            {options.map((option) => (
-              <label
-                key={option.id}
-                className="flex min-h-11 items-center gap-3 rounded-md border px-3 py-2 has-disabled:text-muted-foreground"
+    <section className="grid w-full max-w-[22rem] gap-4" aria-labelledby={id}>
+      <div>
+        <h1 id={id} ref={heading} tabIndex={-1} className="text-balance outline-none">
+          {t(($) => (organization ? $.workspace.entry.organization : $.workspace.entry.center))}
+        </h1>
+        <p className="mt-1 text-muted-foreground">
+          {t(($) =>
+            organization ? $.workspace.entry.organizationHint : $.workspace.entry.centerHint,
+          )}
+        </p>
+      </div>
+      <form
+        aria-labelledby={id}
+        aria-busy={submitting}
+        className="grid gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+      >
+        <FieldSet>
+          <FieldLegend id={`${id}-group`} variant="label" className="mb-2">
+            {groupLabel}
+          </FieldLegend>
+          <form.Field name="choice">
+            {(choice) => (
+              <RadioGroup
+                aria-labelledby={`${id}-group`}
+                name={choice.name}
+                value={choice.state.value}
+                onChange={choice.handleChange}
+                isDisabled={submitting}
+                className="gap-2"
               >
-                <input
-                  type="radio"
-                  name={id}
-                  value={option.id}
-                  checked={choice === option.id}
-                  disabled={option.disabled}
-                  onChange={() => setChoice(option.id)}
-                />
-                <span>{option.name}</span>
-                {option.disabled && (
-                  <span className="text-sm">{t(($) => $.workspace.entry.closed)}</span>
+                {options.map((option, index) => {
+                  const optionId = `${id}-option-${index}`;
+                  const detail = option.disabled
+                    ? t(($) => $.workspace.entry.closed)
+                    : option.detail;
+                  return (
+                    <RadioGroupItem
+                      key={option.id}
+                      value={option.id}
+                      isDisabled={option.disabled}
+                      aria-labelledby={`${optionId}-name`}
+                      aria-describedby={detail ? `${optionId}-detail` : undefined}
+                      className="workspace-entry-option"
+                    >
+                      <span className="grid min-w-0 wrap-anywhere">
+                        <span id={`${optionId}-name`} className="font-medium">
+                          {option.name}
+                        </span>
+                        {detail && (
+                          <span
+                            id={`${optionId}-detail`}
+                            className="text-xs/normal font-normal text-muted-foreground"
+                          >
+                            {detail}
+                          </span>
+                        )}
+                      </span>
+                    </RadioGroupItem>
+                  );
+                })}
+              </RadioGroup>
+            )}
+          </form.Field>
+        </FieldSet>
+        <div className={organization ? "grid gap-2" : "flex flex-wrap gap-2"}>
+          {onBack && (
+            <Button
+              type="button"
+              variant="outline"
+              aria-label={t(($) => $.workspace.entry.backFromCenter)}
+              isDisabled={submitting}
+              onPress={onBack}
+            >
+              {t(($) => $.workspace.entry.backAction)}
+            </Button>
+          )}
+          <form.Subscribe selector={(state) => state.values.choice}>
+            {(choice) => (
+              <Button type="submit" isDisabled={submitting || !valid(choice)}>
+                {t(($) =>
+                  organization ? $.workspace.entry.continue : $.workspace.entry.openCenter,
                 )}
-              </label>
-            ))}
-          </fieldset>
-          <div className="flex flex-wrap gap-2">
-            {onBack && (
-              <Button type="button" variant="outline" onPress={onBack}>
-                {t(($) => $.workspace.entry.back)}
               </Button>
             )}
-            <Button type="submit" isDisabled={!valid}>
-              {step === "organization"
-                ? t(($) => $.workspace.entry.continue)
-                : t(($) => $.workspace.entry.openCenter)}
-            </Button>
-            <Button type="button" variant="ghost" onPress={onAccount}>
-              {t(($) => $.workspace.entry.account)}
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+          </form.Subscribe>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          isDisabled={submitting}
+          onPress={onAccount}
+          className="justify-self-start"
+        >
+          {t(($) => $.workspace.entry.account)}
+        </Button>
+      </form>
+    </section>
   );
 }
