@@ -218,7 +218,7 @@ test("a reservation cancellation refreshes the warm rights panel on return", asy
   await expect(available.getByText("3", { exact: true })).toBeVisible();
   await expect(track).toHaveCSS("background-image", /37\.5%.*62\.5%/);
   const nav = page.getByRole("navigation");
-  await activate(nav.getByRole("link", { name: "Rezervasyonlarım", exact: true }));
+  await activate(nav.getByRole("link", { name: /^Rezervasyon(?:larım)?$/ }));
   await expect(page.getByText("Sentetik gelecek ders", { exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: /^İptal et —/ }));
   const dialog = page.getByRole("alertdialog");
@@ -329,7 +329,7 @@ test("Starter period keeps the same confirmed reservations, attendance, purchase
 }) => {
   const state = await fixture(page);
   const navigation = page.getByRole("navigation", { name: "Üye menüsü", exact: true });
-  const reservations = navigation.getByRole("link", { name: "Rezervasyonlarım", exact: true });
+  const reservations = navigation.getByRole("link", { name: /^Rezervasyon(?:larım)?$/ });
   const rights = navigation.getByRole("link", { name: "Haklarım", exact: true });
 
   async function expectHistoricalRights() {

@@ -41,6 +41,8 @@ export function MemberLayout({
     timezone: string;
     weekStart: "monday" | "sunday" | null;
     onLockChange: (locked: boolean) => void;
+    signingOut: boolean;
+    onSignOut: () => Promise<void>;
   }) => ReactNode;
 }) {
   const { t } = useTranslation(),
@@ -61,6 +63,19 @@ export function MemberLayout({
       : undefined;
   const self = org?.self_context;
   const student = self?.centers.some((row) => row.center_id === center?.id && row.student);
+  const canRenderMemberPage =
+    org &&
+    center &&
+    self?.person_id &&
+    student &&
+    initial.org === org.id &&
+    initial.center === center.id;
+  const signOutInPage = active === "account" && canRenderMemberPage;
+  const oneScope =
+    canRenderMemberPage &&
+    (active === "account" || active === "inbox") &&
+    source?.organizations.length === 1 &&
+    source.centers.length === 1;
   useEffect(() => {
     const previous = document.title;
     document.title = `${title} · Fethiye Tango`;
@@ -94,6 +109,8 @@ export function MemberLayout({
   ).map((link) => ({
     ...link,
     label: t(($) => $.memberReservations.links[link.id]),
+    mobileLabel:
+      link.id === "reservations" ? t(($) => $.memberReservations.mobileReservations) : undefined,
     current: link.id === active,
     href:
       (link.id === "classes" ||
@@ -110,15 +127,17 @@ export function MemberLayout({
     if (locked || signingOut) return;
     setSigningOut(true);
     setSignOutError(false);
-    const { error } = await getSupabaseClient().auth.signOut({ scope: "local" });
-    if (error) {
+    try {
+      const { error } = await getSupabaseClient().auth.signOut({ scope: "local" });
+      if (error) throw error;
+      queries.clear();
+      await navigate({ to: "/login", replace: true });
+      await router.invalidate();
+    } catch {
       setSignOutError(true);
+    } finally {
       setSigningOut(false);
-      return;
     }
-    queries.clear();
-    await navigate({ to: "/login", replace: true });
-    await router.invalidate();
   }
   const renderChrome = (interactive: boolean) => ({
     kind: "member" as const,
@@ -147,18 +166,14 @@ export function MemberLayout({
         >
           <MoonIcon aria-hidden="true" />
         </Button>
-        <Button
-          variant="ghost"
-          isDisabled={locked || signingOut}
-          onPress={() => {
-            void signOut();
-          }}
-        >
-          {t(($) => $.auth.signout)}
-        </Button>
+        {!signOutInPage && (
+          <Button variant="ghost" isDisabled={locked || signingOut} onPress={() => void signOut()}>
+            {t(($) => $.auth.signout)}
+          </Button>
+        )}
       </div>
     ),
-    scopeSelectors: (
+    scopeSelectors: !oneScope && (
       <div className="mx-auto flex max-w-5xl flex-wrap gap-3 px-4 pt-4" inert={!interactive}>
         <NativeSelect
           aria-label={t(($) => $.memberReservations.chooseOrg)}
@@ -205,12 +220,7 @@ export function MemberLayout({
           <AlertDescription>{t(($) => $.auth.readError)}</AlertDescription>
         </Alert>
       )}
-      {org &&
-      center &&
-      self?.person_id &&
-      student &&
-      initial.org === org.id &&
-      initial.center === center.id ? (
+      {canRenderMemberPage ? (
         children({
           scope: { accountId: account.id, orgId: org.id, centerId: center.id },
           personId: self.person_id,
@@ -219,6 +229,8 @@ export function MemberLayout({
             ? null
             : ((appearance.isError ? undefined : appearance.data?.values.week_start) ?? "monday"),
           onLockChange: setLocked,
+          signingOut,
+          onSignOut: signOut,
         })
       ) : (
         <div className="space-y-4 p-6">
