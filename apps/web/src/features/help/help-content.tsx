@@ -51,9 +51,9 @@ export function HelpContent() {
         void copy();
       }}
       feedback={feedback}
-      onStates={
+      statesHref={
         import.meta.env.DEV && import.meta.env.MODE === "development"
-          ? () => window.location.assign("/login?__states_example=1")
+          ? "/?__states_example=1"
           : undefined
       }
     />

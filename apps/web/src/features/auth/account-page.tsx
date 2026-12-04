@@ -166,10 +166,16 @@ export function AccountPage() {
           <div className="account-view flex min-w-0 w-full max-w-[76rem] flex-col gap-4 px-4 pt-5 pb-12 md:px-8">
             <header className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h1 className="text-2xl font-semibold" ref={accountHeading} tabIndex={-1}>
+                <h1
+                  className="text-2xl leading-[1.25] font-semibold tracking-tight"
+                  ref={accountHeading}
+                  tabIndex={-1}
+                >
                   {t(($) => $.auth.account)}
                 </h1>
-                <p className="text-muted-foreground">{t(($) => $.auth.accountDescription)}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {t(($) => $.auth.accountDescription)}
+                </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {needsScope && (
@@ -243,7 +249,11 @@ export function AccountPage() {
                   defaultSelectedKey="profile"
                   disabledKeys={calendarLocked ? ["security", "sessions"] : undefined}
                 >
-                  <TabsList variant="sidebar" aria-label={t(($) => $.security.sections)}>
+                  <TabsList
+                    variant="sidebar"
+                    className="p-0 group-data-vertical/tabs:p-0"
+                    aria-label={t(($) => $.security.sections)}
+                  >
                     <TabsTrigger id="profile">
                       <UserIcon />
                       {t(($) => $.security.profile)}

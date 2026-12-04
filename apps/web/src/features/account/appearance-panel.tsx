@@ -205,7 +205,6 @@ export function AppearancePanel({
                 [
                   { field: "language", label: "language" },
                   { field: "timezone_name", label: "timezone" },
-                  { field: "week_start", label: "weekStart" },
                 ] as const
               ).map(({ field, label }) => (
                 <div key={field} className="flex flex-col gap-3">
@@ -237,10 +236,7 @@ export function AppearancePanel({
                         onChange={(event) => {
                           const value = event.target.value;
                           if (field === "language") void write({ field, value });
-                          else if (field === "timezone_name")
-                            void write({ field, value: value === "auto" ? null : value });
-                          else if (value === "monday" || value === "sunday")
-                            void write({ field, value });
+                          else void write({ field, value: value === "auto" ? null : value });
                         }}
                       >
                         {field === "language" ? (
@@ -260,7 +256,7 @@ export function AppearancePanel({
                               {t(($) => $.appearance.english)}
                             </NativeSelectOption>
                           </>
-                        ) : field === "timezone_name" ? (
+                        ) : (
                           <>
                             <NativeSelectOption value="auto">
                               {t(($) => $.appearance.automatic)}
@@ -280,15 +276,6 @@ export function AppearancePanel({
                                   {zone}
                                 </NativeSelectOption>
                               ))}
-                          </>
-                        ) : (
-                          <>
-                            <NativeSelectOption value="monday">
-                              {t(($) => $.appearance.monday)}
-                            </NativeSelectOption>
-                            <NativeSelectOption value="sunday">
-                              {t(($) => $.appearance.sunday)}
-                            </NativeSelectOption>
                           </>
                         )}
                       </NativeSelect>

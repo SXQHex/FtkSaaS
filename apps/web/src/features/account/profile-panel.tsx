@@ -328,7 +328,7 @@ export function ProfileForm({
                             className={
                               variant === "member"
                                 ? "gap-1 pb-1 has-[>[data-slot=field-error]]:pb-0"
-                                : "gap-1 pb-1"
+                                : "gap-1"
                             }
                             data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
                           >
@@ -380,7 +380,7 @@ export function ProfileForm({
                       className={
                         variant === "member"
                           ? "gap-1 pb-1 min-[360px]:col-span-2"
-                          : "gap-1 pb-1 min-[901px]:col-span-2"
+                          : "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 pb-1 min-[901px]:col-span-2"
                       }
                     >
                       <FieldLabel className="w-full flex-wrap items-center" htmlFor="profile-email">
@@ -396,14 +396,18 @@ export function ProfileForm({
                         id="profile-email"
                         type="email"
                         readOnly
+                        className={variant === "account" ? "col-span-2 row-start-2" : undefined}
                         value={identity.email ?? ""}
                       />
                       <EmailChange
+                        compact={variant === "account"}
                         disabled={disabled || submitting || reading || writeKnown || preparingPhoto}
                         onRefresh={async () => (await refresh(false))?.account.identity}
                       />
                       {identity.pending_email && (
-                        <FieldDescription>
+                        <FieldDescription
+                          className={variant === "account" ? "col-span-2" : undefined}
+                        >
                           {t(($) => $.profile.pendingEmail, { value: identity.pending_email })}
                         </FieldDescription>
                       )}

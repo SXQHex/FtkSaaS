@@ -149,11 +149,13 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[Yardım](../design-reference/index.html#yardim)** · `/help`.
   - [ ] Soru araması, eşleşen/boş sonuç, destek kartı, kısayollar ve Durum ekranları bağlantısının metnini, sıralamasını ve davranışını karşılaştır.
   - [ ] Adresi kopyala ve destek/yardım bağlantılarında gösterilen hedefi, geri bildirimi ve klavye erişimini doğrula.
+  - Açık karşılaştırma farkları: Destek kartı onaylı adresi ve hafta içi/cumartesi çalışma saatlerini kullanır. Yanıt süresi henüz belirtilmedi. Kısayol kartında desteklenen Ctrl/⌘ K, Esc, Enter ve Tab gösterilir. Hedefteki Shift+ok yönetim akışı uygulamada kullanılamıyor. Durum ekranları bağlantısı geliştirme kipinde gerçek örnek galerisine gider.
 
 - [ ] **[Hesabım](../design-reference/index.html#hesap)** · `/account`.
   - [ ] Profil, Güvenlik ve Oturumlar sekmelerini, fotoğraf ve kişi alanları, takvim bağlantısı, görünüm tercihleri, doğrulama durumları, güvenlik geçmişi ve oturum satırlarıyla karşılaştır.
   - [ ] Profil kaydet/vazgeç, parola/MFA, bağlantı kaldırma, oturum kapatma ve silme akışlarını kendi hesap kapsamındaki gerçek sonuçlarla test et. [WF01](../../../docs/workflows.md#wf01) · [WF17](../../../docs/workflows.md#wf17)
   - [ ] Eğitmen Bugün, Eğitmen Programı ve Üye Dersleri hafta aralıkları etkin arayüz diline bağlanıp doğrulandıktan sonra Görünüm’deki Hafta başlangıcı tercihini kaldır.
+  - Açık karşılaştırma farkları: Doğrulanmış adresin yanında native e-posta değiştirme eylemi var. Güvenlik geçmişi yayımlanmış olay türü ve zamanını gösterir. Parolanın son değişiklik tarihi, güvenlik olayı cihazı ve IP alanları yayımlanmış okumada yok. Oturum sütunundaki zaman native son yenileme zamanıdır. Hedefteki kurgusal giriş ekranları kartı ürün akışında yer almaz. Stüdyo ve eğitmen takvimleri güncel kapsam yetkileriyle açılır. Görünüm yayımlanmış kullanıcı tercihi seçeneklerini kullanır.
 
 #### Eğitmen (4)
 

@@ -199,7 +199,6 @@ export default interface Resources {
       "language": "İçerik dili",
       "languageHint": "Desteklenen içeriklerde tercih edilir. Uygulama menüleri Türkçedir.",
       "light": "Açık",
-      "monday": "Pazartesi",
       "notLoaded": "Güncel ayar bekleniyor",
       "readError": "Görünüm tercihi okunamadı.",
       "readonly": "Bu ayar şu anda değiştirilemiyor.",
@@ -211,7 +210,6 @@ export default interface Resources {
       "scaleHint": "Yazı ve ögeleri büyütür.",
       "standardContrast": "Standart",
       "studioTimezone": "Stüdyo saati",
-      "sunday": "Pazar",
       "system": "Sistem",
       "theme": "Tema",
       "themeHint": "Sistem ayarını izle veya açık ya da koyu seç.",
@@ -219,9 +217,7 @@ export default interface Resources {
       "timezoneHint": "Otomatik seç veya bir IANA saat dilimi belirle. Stüdyonun ders saati değişmez.",
       "title": "Görünüm",
       "turkish": "Türkçe",
-      "unknown": "İşlemin sonucu doğrulanamadı. Aynı isteği yeniden deneyebilir veya güncel tercihi yükleyebilirsin.",
-      "weekStart": "Hafta başı",
-      "weekStartHint": "Takvim görünümlerinde haftanın ilk günü."
+      "unknown": "İşlemin sonucu doğrulanamadı. Aynı isteği yeniden deneyebilir veya güncel tercihi yükleyebilirsin."
     },
     "audit": {
       "action": "İşlem",
