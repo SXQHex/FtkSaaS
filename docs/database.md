@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `e84801ee76f555b79e4c6d71271c7fbf93544cd7bd6e322eb131abc3161bb916`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `f62b429834fe1500fca639684a56faf2d52ea3dedb5fe028f39e0eb07c74725f`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 350. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 351. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -358,3 +358,4 @@ Sıralı migration: 350. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261202181730_member_list_rights_display.sql](../apps/backend/supabase/migrations/20261202181730_member_list_rights_display.sql) | `85ab7a24939299c082e0063afbd872c47bb284325546c2ee43bca9ae024186bc` |
 | [20261203130945_member_profile_display.sql](../apps/backend/supabase/migrations/20261203130945_member_profile_display.sql) | `235f2281584abaf8e5c2038b7cb26f3b14c1700523d86bd9f5e9e6f0d8912edd` |
 | [20261203225502_centers_read_scope_initplan.sql](../apps/backend/supabase/migrations/20261203225502_centers_read_scope_initplan.sql) | `a25c81f8905939449fe45a0f2e15627bede5a83f3f9c041202c9c7ad4cbec658` |
+| [20261204140118_ops_cron_transaction_phases.sql](../apps/backend/supabase/migrations/20261204140118_ops_cron_transaction_phases.sql) | `f0518e517e95b1ae20cd67146f12cb975defa569d5c32d34dbe23ee8fb4e8ada` |

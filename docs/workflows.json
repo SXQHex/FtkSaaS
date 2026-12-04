@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "8c4b347b2dcac7cc5fc57abfaa197085554f8f93bc80e4599e155dac67d4df4e",
-        "reason": "Seans Detayı bekleme listesi sayacının hedef metnini doğrulayan tek bulgu için 14 günlük, dosya ve parmak izine bağlı kalite kaydı incelendi. Atanmış eğitmenin kapanış sonrası düzeltme talebi ile haftalık programdaki ders ve salon alanları için onaylanmış üç süreli kalite kaydı incelendi."
+        "fingerprint": "5ac1aef33c8cde3ab84207562540471effbbd1228bcded155be347bc2ebb0a50",
+        "reason": "Migration envanteri ve yerel test aracı güncellendi. Ortak istemci protokolü ve API verileri korunuyor. Atanmış eğitmenin kapanış sonrası düzeltme talebi ile haftalık programdaki ders ve salon alanları için onaylanmış üç süreli kalite kaydı korundu."
       }
     },
     {
@@ -1911,8 +1911,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "6407b6d19bb5a14047bc5e00923c894bb58d594c416bed9b18014351017b6b75",
-        "reason": "Personel rolü, satış ve rezervasyon girişlerindeki yürürlükteki plan önkoşulları incelendi"
+        "fingerprint": "35f8fce0a73b60a5b249520acd57fbf068ba28d6d984974c8ad62db7d9a324ce",
+        "reason": "Abonelik işi, aynı worker rolü ve lease sınırlarıyla gerçek cron komutunda sınanıyor."
       }
     },
     {
@@ -2357,8 +2357,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "56e42e2f5ae12085c6bac5be05951b8403f795e6ce78cac3427d32649babc2a2",
-        "reason": "Arşiv kapsamındaki eski belge sürümü, silme engeli, özel dosya, saklama emri ve süresi dolan işlem yanıtı incelendi."
+        "fingerprint": "cec964f6a66b7caffc80524ef5c1813e01c4534545195b260835e31b2e5c80cf",
+        "reason": "Kişisel ve organizasyon imha kapsamları aynı özel worker yetkileriyle yürütülüyor. Fazlı cron komutu mevcut kanıtı sınar."
       }
     },
     {
@@ -2519,6 +2519,7 @@
         "apps/backend/scripts/invitation-cron-install.sql",
         "apps/backend/scripts/ops-cron-health.sql",
         "apps/backend/scripts/ops-cron-install.sql",
+        "apps/backend/supabase/migrations/20261204140118_ops_cron_transaction_phases.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
         "apps/backend/scripts/p06-worker.mjs",
@@ -2630,8 +2631,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "378e3cb94d3c21abffc45d38c808923cf08e2afa9e0cda206663fb5a50dcbca1",
-        "reason": "Teklif adayının uygunluğu, seans kilidi sonrası gözlem ve devir sırasında aynı uygunluğun tekrar oluşması incelendi."
+        "fingerprint": "370f4fcfebfad1012d74f61a7066b75ceff2d9c4f6f8574f08ddcca34ca03a0a",
+        "reason": "Tek DO komutu transaction sınırlarını taşıyor. LOGIN, tek claim, lease, toplam zaman aşımı ve P06 kilit sırası korunuyor."
       }
     }
   ]
