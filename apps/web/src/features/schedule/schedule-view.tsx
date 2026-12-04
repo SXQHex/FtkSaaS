@@ -17,9 +17,9 @@ import { Card, CardContent, CardFooter } from "@ftksaas/ui/components/card";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
-import { Skeleton } from "@ftksaas/ui/components/skeleton";
 import { Badge } from "@ftksaas/ui/components/badge";
 import type { SessionFormat } from "@ftksaas/api-contracts";
+import { LoadingProgress } from "@/components/loading-progress";
 import { ScheduleDayHeading, ScheduleEventLabel } from "@/components/schedule-calendar-parts";
 
 const Calendar = lazy(() =>
@@ -256,9 +256,10 @@ export function ScheduleView({
           )}
           <Suspense
             fallback={
-              <Skeleton className="mx-5 h-[34rem]">
-                <progress className="sr-only" aria-label={t(($) => $.schedule.loading)} />
-              </Skeleton>
+              <LoadingProgress
+                className="h-[34rem] items-start px-5 py-4"
+                label={t(($) => $.schedule.loading)}
+              />
             }
           >
             <Calendar

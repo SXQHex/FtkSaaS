@@ -26,6 +26,7 @@ import {
 import { StateBanner } from "../states/state-view";
 import { settingsSubscriptionQuery } from "../settings/settings-subscription";
 import { businessWorkspaceQuery } from "../business/business-workspace";
+import { cn } from "@ftksaas/ui/lib/utils";
 export interface WorkspaceSelection {
   organizationId?: string;
   centerId?: string;
@@ -198,7 +199,7 @@ export function WorkspaceLayout({
     if (value === "management" || value === "instructor" || value === "account")
       setPreferredView(value);
   };
-  const renderChrome = (interactive: boolean) => ({
+  const renderChrome = (interactive: boolean, checkingAccess = false) => ({
     kind: "workspace" as const,
     sidebar: (
       <AppSidebar
@@ -206,6 +207,7 @@ export function WorkspaceLayout({
         name={name}
         accountHref={accountHref}
         pending={!interactive || pending}
+        checkingAccess={checkingAccess}
         scopeLocked={!interactive || scopeLocked || scopeControl?.locked}
         onSignOut={onSignOut}
         view={view}
@@ -238,7 +240,10 @@ export function WorkspaceLayout({
     toolbar: (
       <header
         inert={!interactive}
-        className="workspace-topbar @container/workspace sticky top-0 z-10 flex min-h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 py-1 backdrop-blur"
+        className={cn(
+          "workspace-topbar @container/workspace sticky top-0 z-10 flex min-h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 py-1 backdrop-blur",
+          checkingAccess && "[&>*]:invisible",
+        )}
       >
         <NavigationTrigger />
         <Separator
@@ -348,7 +353,9 @@ export function WorkspaceLayout({
         </div>
       </header>
     ),
-    banner: view?.selected?.access_mode === "closed" && <StateBanner kind="readOnly" />,
+    banner: !checkingAccess && view?.selected?.access_mode === "closed" && (
+      <StateBanner kind="readOnly" />
+    ),
   });
   const shared = usePanelChrome(
     "workspace",

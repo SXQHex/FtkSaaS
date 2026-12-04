@@ -1,4 +1,5 @@
 import { PanelOutlet } from "./panel-outlet";
+import { preloadLinkedRoute } from "./route-code-preload";
 import {
   Dialog,
   I18nProvider,
@@ -16,8 +17,8 @@ import { calendarSessionReturn } from "../features/auth/calendar-session-return"
 import { PrivateSessionRevision } from "../features/auth/private-session-revision";
 import { observeQueryAccessFailures } from "../features/auth/query-access-recovery";
 import { PanelPending, RoutePendingPage } from "../features/states/route-state-pages";
-import { StateView } from "../features/states/state-view";
 import { NetworkNotice } from "../features/states/network-notice";
+import { isUnscopedPath, usePendingDestination } from "../lib/route-navigation";
 
 const isDevelopment = import.meta.env.DEV && import.meta.env.MODE === "development";
 const Devtools = isDevelopment ? lazy(() => import("./devtools")) : () => null;
@@ -33,7 +34,20 @@ export function RootLayout() {
   const [sameActorHandoff, setSameActorHandoff] = useState(false);
   const [sessionRevision, setSessionRevision] = useState(0);
   const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { pathname, privatePagePath } = useRouterState({
+    select: ({ location, matches }) => {
+      const match = matches.at(-1);
+      return {
+        pathname: location.pathname,
+        privatePagePath:
+          match && !match.staticData.panel && !isUnscopedPath(match.pathname)
+            ? match.pathname
+            : undefined,
+      };
+    },
+    structuralSharing: true,
+  });
+  const pendingLocation = usePendingDestination();
   const anonymousProgram = pathname.startsWith("/public/");
   const onSessionHandoff = useCallback((pending: boolean) => {
     setSameActorHandoff(pending);
@@ -42,18 +56,7 @@ export function RootLayout() {
   const authReady = useAuthSession(!anonymousProgram, onSessionHandoff);
   // These screens have no domain account Query; MFA/recovery still enforce
   // native session and assurance in their own Router beforeLoad guards.
-  const unscopedRoute =
-    anonymousProgram ||
-    [
-      "/",
-      "/login",
-      "/signup",
-      "/verify-email",
-      "/forgot-password",
-      "/auth/callback",
-      "/mfa",
-      "/reset-password",
-    ].includes(pathname);
+  const unscopedRoute = isUnscopedPath(pathname);
   useEffect(() => {
     if (unscopedRoute) return;
     return observeQueryAccessFailures(queries, {
@@ -78,6 +81,10 @@ export function RootLayout() {
     isDevelopment && new URLSearchParams(window.location.search).has("__form_example");
   const showStates =
     isDevelopment && new URLSearchParams(window.location.search).has("__states_example");
+  const holdingPrivatePage = !!(pendingLocation && privatePagePath && !showExample && !showStates);
+  // Preserve local state during search changes on the same private page.
+  const keepRouteMounted = !holdingPrivatePage || pendingLocation.pathname === privatePagePath;
+  const presentationHidden = privatePresentationHidden || holdingPrivatePage;
   const routePending = unscopedRoute ? <RoutePendingPage /> : <PanelPending />;
   return (
     <I18nProvider locale={i18n.resolvedLanguage ?? i18n.language}>
@@ -90,20 +97,26 @@ export function RootLayout() {
         <NetworkNotice />
         <div
           className="contents"
-          style={{ display: privatePresentationHidden ? "none" : undefined }}
-          inert={privatePresentationHidden}
-          aria-hidden={privatePresentationHidden}
+          onPointerOver={(event) => {
+            void preloadLinkedRoute(router, event.target, event.relatedTarget);
+          }}
+          onFocusCapture={(event) => {
+            void preloadLinkedRoute(router, event.target, event.relatedTarget);
+          }}
+          style={{ display: presentationHidden ? "none" : undefined }}
+          inert={presentationHidden}
+          aria-hidden={presentationHidden}
         >
           <UNSAFE_PortalProvider getContainer={() => portalContainer}>
-            {portalContainer && (
-              <Suspense fallback={privatePresentationHidden ? null : routePending}>
+            {portalContainer && keepRouteMounted && (
+              <Suspense fallback={presentationHidden ? null : routePending}>
                 {privateAuthPending && !preserveCommandTree ? null : showStates ? (
                   <StateGallery />
                 ) : showExample ? (
                   <FormPreview />
                 ) : (
                   <PrivateSessionRevision value={sessionRevision}>
-                    <PanelOutlet>
+                    <PanelOutlet pendingLocation={pendingLocation}>
                       <Outlet />
                     </PanelOutlet>
                   </PrivateSessionRevision>
@@ -112,8 +125,13 @@ export function RootLayout() {
             )}
           </UNSAFE_PortalProvider>
           {/* Mount open overlays only once their native focus/aria hooks have a connected host. */}
-          <div ref={setPortalContainer} className="contents" />
+          <div
+            ref={setPortalContainer}
+            className={pendingLocation ? "contents invisible" : "contents"}
+            inert={!!pendingLocation}
+          />
         </div>
+        {holdingPrivatePage && !privatePresentationHidden && <RoutePendingPage />}
         <ModalOverlay
           isOpen={privatePresentationHidden}
           isDismissable={false}
@@ -125,7 +143,7 @@ export function RootLayout() {
               aria-label={t(($) => $.states.content.loading.title)}
               className="size-full outline-none"
             >
-              <StateView kind="loading" />
+              <PanelPending />
             </Dialog>
           </Modal>
         </ModalOverlay>

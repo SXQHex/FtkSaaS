@@ -1,7 +1,7 @@
 import { activate, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockStudio, openStudio } from "./studio-fixture.js";
-import { clickWorkspaceLink, mockNative, origin } from "./auth-fixture.js";
+import { clickWorkspaceLink, mockNative, openWorkspaceNavigation, origin } from "./auth-fixture.js";
 
 test("sidebar navigation preserves the document, panel and cached studio reads", async ({
   page,
@@ -116,6 +116,117 @@ test("sidebar navigation preserves the document, panel and cached studio reads",
   expect(cachedReads).toEqual(beforeManagement);
   expect(reads.subscription_get_v1).toBe(1);
   expect(reads.account_get_v1).toBe(before.account_get_v1);
+});
+
+test("cold sidebar navigation keeps the panel while code loads and limits waiting to the table", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await mockStudio(page);
+  await openStudio(page);
+  const studioURL = page.url();
+  const documentLifetime = await page.evaluate(() => performance.timeOrigin);
+  const menu = await openWorkspaceNavigation(page);
+  const members = menu.getByRole("link", { name: "Üyeler", exact: true });
+  const toolbar = await page.locator(".workspace-topbar").elementHandle();
+  const sidebar = hasTouchInput(page) ? undefined : await menu.elementHandle();
+  const expectSamePanel = async () => {
+    await expect(page.locator(".workspace-topbar")).toBeVisible();
+    expect(
+      await toolbar.evaluate(
+        (node) => node === node.ownerDocument.querySelector(".workspace-topbar"),
+      ),
+    ).toBe(true);
+    if (sidebar) {
+      await expect(menu).toBeVisible();
+      expect(
+        await sidebar.evaluate(
+          (node) => node === node.ownerDocument.querySelector('nav[aria-label="Ana menü"]'),
+        ),
+      ).toBe(true);
+    } else {
+      await expect(menu).toBeHidden();
+    }
+  };
+
+  let releaseCode!: () => void;
+  const routeCodeGate = new Promise<void>((resolve) => {
+    releaseCode = resolve;
+  });
+  let releaseTable!: () => void;
+  const tableGate = new Promise<void>((resolve) => {
+    releaseTable = resolve;
+  });
+  const isMembersSourceComponent = (url: URL) =>
+    url.pathname.endsWith("/o.$orgId.c.$centerId.people.tsx") &&
+    url.searchParams.get("tsr-split") === "component";
+  const isPackagedMembersRoute = (url: URL) =>
+    /\/assets\/o\._orgId\.c\._centerId\.people-[\w-]+\.js$/.test(url.pathname);
+  let componentRequested = false;
+  await page.route(
+    (url) => isMembersSourceComponent(url) || isPackagedMembersRoute(url),
+    async (route) => {
+      const asset = isPackagedMembersRoute(new URL(route.request().url()))
+        ? await route.fetch()
+        : undefined;
+      // A production build gives the page and its error boundary the same filename prefix.
+      if (!asset || /\bexport\s*\{[^}]*\bas\s+component\b/.test(await asset.text())) {
+        componentRequested = true;
+        await routeCodeGate;
+      }
+      if (asset) await route.fulfill({ response: asset });
+      else await route.fallback();
+    },
+  );
+  await page.route("**/functions/v1/backend-v1/people_list_v1", async (route) => {
+    await tableGate;
+    await route.fallback();
+  });
+  const speculativeReads: string[] = [];
+  let activated = false;
+  let documents = 0;
+  page.on("request", (request) => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents++;
+    const { pathname } = new URL(request.url());
+    if (!activated && (pathname.startsWith("/auth/v1/") || pathname.startsWith("/functions/v1/")))
+      speculativeReads.push(pathname);
+  });
+
+  try {
+    if (!hasTouchInput(page)) {
+      await members.hover();
+      await expect.poll(() => componentRequested).toBe(true);
+      await expect(page).toHaveURL(studioURL);
+      expect(speculativeReads).toEqual([]);
+    }
+    activated = true;
+    await activate(members);
+    await expect.poll(() => componentRequested).toBe(true);
+    // Keep the module unresolved past the router's pending threshold.
+    await page.clock.runFor(1_200);
+    const previousHeading = page.locator("main h1").filter({ hasText: /^Stüdyo$/ });
+    await expect(previousHeading).toBeVisible();
+    expect(await previousHeading.evaluate((node) => !!node.closest("[inert]"))).toBe(true);
+    await expectSamePanel();
+
+    releaseCode();
+    await expect(page.getByRole("heading", { name: "Üyeler", exact: true })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Üye ara", exact: true })).toBeVisible();
+    await expect(
+      page
+        .getByRole("grid", { name: "Üyeler", exact: true })
+        .getByRole("progressbar", { name: "Üyeler yükleniyor…", exact: true }),
+    ).toBeVisible();
+    await expectSamePanel();
+
+    releaseTable();
+    await expect(page.getByRole("row", { name: /Örnek Eğitmen/ })).toBeVisible();
+    expect(documents).toBe(0);
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentLifetime);
+  } finally {
+    releaseCode();
+    releaseTable();
+  }
 });
 
 test("auth links use SPA history while modified clicks retain native new-tab navigation", async ({

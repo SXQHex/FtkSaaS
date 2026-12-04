@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
 import { Card } from "@ftksaas/ui/components/card";
+import { LoadingProgress } from "../../components/loading-progress";
 import { StateView } from "./state-view";
 import { routeErrorState } from "./route-state";
 export function RouteNotFoundPage() {
@@ -108,8 +109,8 @@ export function RouteErrorPage({
 }
 export function RoutePendingPage() {
   return (
-    <main className="mx-auto mt-10 w-full max-w-2xl p-4">
-      <StateView kind="loading" headingLevel={1} />
+    <main>
+      <PanelPending />
     </main>
   );
 }
@@ -119,9 +120,6 @@ export function PanelError(props: ErrorComponentProps) {
 }
 
 export function PanelPending() {
-  return (
-    <div className="mx-auto mt-10 w-full max-w-2xl p-4">
-      <StateView kind="loading" headingLevel={1} />
-    </div>
-  );
+  const { t } = useTranslation();
+  return <LoadingProgress className="p-6" label={t(($) => $.states.content.loading.title)} />;
 }

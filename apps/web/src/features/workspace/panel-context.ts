@@ -23,9 +23,10 @@ export type MemberChrome = Omit<
   scopeSelectors: ReactNode;
 };
 type PanelKind = "workspace" | "member";
-export type PanelRoute = WorkspaceSelection & { kind: PanelKind; id: string };
+export type PanelScope = WorkspaceSelection & { kind: PanelKind };
+export type PanelRoute = PanelScope & { id: string };
 type Chrome = ({ kind: "workspace" } & WorkspaceChrome) | ({ kind: "member" } & MemberChrome);
-export type RenderChrome = (interactive: boolean) => Chrome;
+export type RenderChrome = (interactive: boolean, checkingAccess: boolean) => Chrome;
 export type Registration = {
   owner: string;
   route: PanelRoute;

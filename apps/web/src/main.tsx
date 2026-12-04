@@ -11,6 +11,7 @@ import { captureAuthCallback } from "./features/auth/callback";
 import { captureInvitation } from "./features/invitations/invitation";
 import { routeTree } from "./routeTree.gen";
 import { queryClient } from "./lib/query-client";
+import { createAppHistory, trackRoutePresentation } from "./lib/route-navigation";
 import { workspaceKeys } from "./features/workspace/workspace-query";
 import "./index.css";
 
@@ -50,10 +51,13 @@ window.addEventListener("hashchange", captureInvitationNavigation, { capture: tr
 
 const router = createRouter({
   routeTree,
+  history: createAppHistory(),
   context: { queryClient },
-  defaultPreload: "intent",
-  defaultPreloadStaleTime: 0,
+  defaultPreload: false,
   defaultStaleReloadMode: "blocking",
+  // Present a ready route in one commit. The panel handles access checks separately.
+  defaultPendingMs: Infinity,
+  defaultPendingMinMs: 0,
   routeMasks: [
     createRouteMask({
       routeTree,
@@ -63,6 +67,7 @@ const router = createRouter({
     }),
   ],
 });
+trackRoutePresentation(router);
 
 declare module "@tanstack/react-router" {
   interface Register {

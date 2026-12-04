@@ -9,6 +9,7 @@ export function MemberShellView({
   links,
   actions,
   linksDisabled = false,
+  checkingAccess = false,
   children,
 }: {
   contentKey?: string;
@@ -25,6 +26,7 @@ export function MemberShellView({
   }[];
   actions?: ReactNode;
   linksDisabled?: boolean;
+  checkingAccess?: boolean;
   children: ReactNode;
 }) {
   const content = useRef<HTMLElement>(null);
@@ -33,7 +35,13 @@ export function MemberShellView({
   }, [contentKey]);
   return (
     <div className="mx-auto grid h-dvh max-w-5xl grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden text-sm lg:grid-cols-[auto_1fr] lg:grid-rows-[auto_1fr]">
-      <header className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b px-4 py-3 lg:col-start-1 lg:row-start-1">
+      <header
+        inert={checkingAccess}
+        className={cn(
+          "flex min-w-0 flex-wrap items-center justify-between gap-3 border-b px-4 py-3 lg:col-start-1 lg:row-start-1",
+          checkingAccess && "[&>*]:invisible",
+        )}
+      >
         <div className="min-w-0">
           <p className="break-words font-semibold">{brand}</p>
           <p className="text-xs text-muted-foreground">{subtitle}</p>
@@ -41,10 +49,16 @@ export function MemberShellView({
         {actions}
       </header>
       <nav
+        inert={checkingAccess}
         aria-label={navigationLabel}
         className="z-30 col-start-1 row-start-3 border-t bg-background lg:static lg:col-start-2 lg:row-start-1 lg:self-stretch lg:border-t-0 lg:border-b lg:px-4 lg:py-2"
       >
-        <ul className="grid grid-cols-5 items-stretch lg:flex lg:h-full lg:flex-wrap lg:items-center lg:justify-end lg:gap-1">
+        <ul
+          className={cn(
+            "grid grid-cols-5 items-stretch lg:flex lg:h-full lg:flex-wrap lg:items-center lg:justify-end lg:gap-1",
+            checkingAccess && "invisible",
+          )}
+        >
           {links.map((link) => (
             <li key={link.id} className="min-w-0">
               <LinkButton

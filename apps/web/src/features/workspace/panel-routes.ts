@@ -1,5 +1,14 @@
-import type { StaticDataRouteOption } from "@tanstack/react-router";
-export { PanelError, PanelPending } from "../states/route-state-pages";
+import type { ParsedLocation, StaticDataRouteOption } from "@tanstack/react-router";
+import { PanelPending } from "../states/route-state-pages";
+import { isHistoryRestore } from "../../lib/route-navigation";
+export { PanelError } from "../states/route-state-pages";
+
+export const panelLoading = {
+  pendingComponent: PanelPending,
+  // A history entry may differ only in search while reusing the same Router match.
+  shouldReload: ({ location }: { location: ParsedLocation }) =>
+    isHistoryRestore(location) ? true : undefined,
+};
 
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {

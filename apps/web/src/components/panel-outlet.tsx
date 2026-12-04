@@ -1,44 +1,68 @@
 import { lazy, type ReactNode } from "react";
-import { useRouterState } from "@tanstack/react-router";
-import type { PanelRoute } from "../features/workspace/panel-context";
+import {
+  useRouter,
+  useRouterState,
+  type ParsedLocation,
+  type StaticDataRouteOption,
+} from "@tanstack/react-router";
+import type { PanelScope } from "../features/workspace/panel-context";
+import { isHistoryRestore } from "../lib/route-navigation";
 
 const ActivePanel = lazy(() =>
   import("../features/workspace/panel-frame").then((module) => ({ default: module.ActivePanel })),
 );
 
-export function PanelOutlet({ children }: { children: ReactNode }) {
-  const panel = useRouterState({
-    select: ({ matches }) => {
-      const match = matches.at(-1);
-      const panel = match?.staticData.panel;
-      if (!match || !panel) return;
-      const kind =
-        panel === "inbox"
-          ? "view" in match.search && match.search.view === "member"
-            ? "member"
-            : "workspace"
-          : panel;
-      const org =
-        "orgId" in match.params
-          ? match.params.orgId
-          : "org" in match.search
-            ? match.search.org
-            : undefined;
-      const center =
-        "centerId" in match.params
-          ? match.params.centerId
-          : "center" in match.search
-            ? match.search.center
-            : undefined;
-      return { id: match.id, kind, organizationId: org, centerId: center } satisfies PanelRoute;
+function panelScope(
+  panel: StaticDataRouteOption["panel"],
+  params: Record<string, unknown>,
+  search: Record<string, unknown>,
+): PanelScope | undefined {
+  if (!panel) return;
+  const kind = panel === "inbox" ? (search.view === "member" ? "member" : "workspace") : panel;
+  const org = params.orgId ?? search.org;
+  const center = params.centerId ?? search.center;
+  return {
+    kind,
+    organizationId: typeof org === "string" ? org : undefined,
+    centerId: typeof center === "string" ? center : undefined,
+  };
+}
+
+export function PanelOutlet({
+  children,
+  pendingLocation,
+}: {
+  children: ReactNode;
+  pendingLocation?: ParsedLocation<Record<string, unknown>>;
+}) {
+  const router = useRouter();
+  const { panel, routeReady } = useRouterState({
+    select: (state) => {
+      const match = state.matches.at(-1);
+      const scope = match && panelScope(match.staticData.panel, match.params, match.search);
+      return {
+        panel: match && scope ? { ...scope, id: match.id } : undefined,
+        routeReady: state.matches.every((route) => route.status === "success"),
+      };
     },
     structuralSharing: true,
   });
-  return panel ? (
-    <ActivePanel key={panel.kind} route={panel}>
+  if (!panel) return children;
+
+  let pending;
+  if (pendingLocation) {
+    const [, params, destination] = router.getMatchedRoutes(pendingLocation.pathname);
+    pending = {
+      restoring: isHistoryRestore(pendingLocation),
+      scope:
+        "**" in params
+          ? undefined
+          : panelScope(destination?.options.staticData?.panel, params, pendingLocation.search),
+    };
+  }
+  return (
+    <ActivePanel key={panel.kind} route={panel} pending={pending} routeReady={routeReady}>
       {children}
     </ActivePanel>
-  ) : (
-    children
   );
 }
