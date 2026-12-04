@@ -56,7 +56,7 @@ function MemberInboxPage({
       onScope={onScope}
     >
       {({ scope, timezone, personId, onLockChange }) => (
-        <div className="mx-auto max-w-5xl p-4">
+        <div className="mx-auto max-w-5xl px-4 pt-6 pb-4">
           <InboxContent
             scope={scope}
             timezone={timezone}

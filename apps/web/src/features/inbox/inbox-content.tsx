@@ -37,6 +37,7 @@ import { readInboxSource, readMemberSessionNotice } from "./inbox-source";
 import { LinkButton } from "@ftksaas/ui/components/button";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { Pagination, PaginationContent, PaginationItem } from "@ftksaas/ui/components/pagination";
 export function InboxContent({
   scope,
   timezone,
@@ -48,7 +49,7 @@ export function InboxContent({
   memberPersonId?: string;
   onLockChange: (value: boolean) => void;
 }) {
-  const { t } = useTranslation(),
+  const { t, i18n } = useTranslation(),
     queries = useQueryClient(),
     router = useRouter();
   const [filter, setFilter] = useState<InboxFilter>("all"),
@@ -303,13 +304,33 @@ export function InboxContent({
     timeStyle: "short",
     timeZone: timezone,
   });
+  const memberLocale = i18n.resolvedLanguage ?? "tr-TR";
+  const memberDate = new Intl.DateTimeFormat(memberLocale, {
+    day: "numeric",
+    month: "short",
+    timeZone: timezone,
+  });
+  const memberTime = new Intl.DateTimeFormat(memberLocale, {
+    timeStyle: "short",
+    timeZone: timezone,
+  });
   function present(row: NotificationView): InboxRow {
+    const created = new Date(row.created_at);
+    const emailDelivery = row.email_job?.email_delivery;
+    const emailState = emailDelivery
+      ? t(($) => $.inbox.deliveryStates[emailDelivery.state])
+      : undefined;
     return {
       id: row.id,
       title: row.payload.title || t(($) => $.inbox.titleMissing),
       body: row.payload.body || t(($) => $.inbox.bodyMissing),
       kind: t(($) => $.inbox.notification),
-      created: format.format(new Date(row.created_at)),
+      created: format.format(created),
+      createdAt: row.created_at,
+      memberDate: memberPersonId
+        ? `${memberDate.format(created)}\n${memberTime.format(created)}`
+        : undefined,
+      emailState,
       language: row.payload.language,
       actionState: row.work ? t(($) => $.inbox.workStates[row.work!.state]) : undefined,
       read:
@@ -326,9 +347,7 @@ export function InboxContent({
               },
               {
                 label: t(($) => $.inbox.emailDelivery),
-                value: row.email_job.email_delivery
-                  ? t(($) => $.inbox.deliveryStates[row.email_job!.email_delivery!.state])
-                  : t(($) => $.inbox.unknown),
+                value: emailState ?? t(($) => $.inbox.unknown),
               },
             ]
           : []),
@@ -436,6 +455,13 @@ export function InboxContent({
       }
       undoVisibility={undo !== undefined && typeof undo.change !== "boolean"}
       locked={locked}
+      scopeHint={
+        memberPersonId && (
+          <p className="text-xs text-muted-foreground">
+            {t(($) => $.inbox.scopeHint, { timezone })} {t(($) => $.inbox.limitHint)}
+          </p>
+        )
+      }
       sourceAction={
         canReadSource &&
         selected && (
@@ -465,11 +491,13 @@ export function InboxContent({
               </AlertDescription>
             </Alert>
           )}
-          <Alert>
-            <AlertDescription>
-              {t(($) => $.inbox.scopeHint, { timezone })} {t(($) => $.inbox.limitHint)}
-            </AlertDescription>
-          </Alert>
+          {!memberPersonId && (
+            <Alert>
+              <AlertDescription>
+                {t(($) => $.inbox.scopeHint, { timezone })} {t(($) => $.inbox.limitHint)}
+              </AlertDescription>
+            </Alert>
+          )}
           {list.isError && (
             <Alert variant="destructive">
               <AlertDescription>
@@ -541,37 +569,43 @@ export function InboxContent({
         </>
       }
       pagination={
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            isDisabled={locked || list.isFetching || index === 0}
-            onPress={() => {
-              setSelected(undefined);
-              setChecked([]);
-              command.reset();
-              setIndex((value) => value - 1);
-            }}
-          >
-            {t(($) => $.people.previous)}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            isDisabled={locked || list.isFetching || list.isError || !list.data?.next_cursor}
-            onPress={() => {
-              const next = list.data?.next_cursor;
-              if (!next || cursors.includes(next)) return;
-              setSelected(undefined);
-              setChecked([]);
-              command.reset();
-              setCursors([...cursors.slice(0, index + 1), next]);
-              setIndex((value) => value + 1);
-            }}
-          >
-            {t(($) => $.people.next)}
-          </Button>
-        </div>
+        <Pagination aria-label={t(($) => $.inbox.messages)} className="mx-0 w-auto justify-start">
+          <PaginationContent className="flex-wrap gap-2">
+            <PaginationItem>
+              <Button
+                variant="outline"
+                size="sm"
+                isDisabled={locked || list.isFetching || index === 0}
+                onPress={() => {
+                  setSelected(undefined);
+                  setChecked([]);
+                  command.reset();
+                  setIndex((value) => value - 1);
+                }}
+              >
+                {t(($) => $.people.previous)}
+              </Button>
+            </PaginationItem>
+            <PaginationItem>
+              <Button
+                variant="outline"
+                size="sm"
+                isDisabled={locked || list.isFetching || list.isError || !list.data?.next_cursor}
+                onPress={() => {
+                  const next = list.data?.next_cursor;
+                  if (!next || cursors.includes(next)) return;
+                  setSelected(undefined);
+                  setChecked([]);
+                  command.reset();
+                  setCursors([...cursors.slice(0, index + 1), next]);
+                  setIndex((value) => value + 1);
+                }}
+              >
+                {t(($) => $.people.next)}
+              </Button>
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
       }
     />
   );

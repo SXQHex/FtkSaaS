@@ -3588,6 +3588,7 @@
       "requests": "Özel ders",
       "account": "Hesabım"
     },
+    "mobileReservations": "Rezervasyon",
     "waitlistChanged": "Bekleme kaydı veya teklif değişti. Güncel listeyi yeniden oku.",
     "queuePositionUnknown": "Sıra numarası paylaşılmıyor.",
     "activeOffer": "Aktif yer teklifi",
@@ -4400,7 +4401,7 @@
   "inbox": {
     "title": "Gelen kutusu",
     "description": "Üyelerden gelen mesajlar ve işlem gerektiren uyarılar.",
-    "memberDescription": "Derslerin, rezervasyonların ve taleplerinle ilgili bildirimler.",
+    "memberDescription": "Yer teklifleri, talep yanıtları ve hatırlatmalar. Tercihlerini Hesabım’dan değiştirirsin.",
     "unreadCount_one": "{{count}} okunmamış bildirim",
     "unreadCount_other": "{{count}} okunmamış bildirim",
     "markAll": "Tümünü okundu yap",
@@ -4416,6 +4417,8 @@
     },
     "read": "Okundu",
     "unread": "Okunmamış",
+    "newMessage": "Yeni",
+    "rowEmailState": "E-posta: {{state}}",
     "loading": "İletiler okunuyor…",
     "empty": "Bu kapsamda görünür ileti yok.",
     "pageCount_one": "Bu sayfada {{count}} ileti gösteriliyor",
@@ -4472,6 +4475,8 @@
     "deleteConfirm": "Silinenler’e taşı",
     "searchSubmit": "Ara",
     "selectMessage": "Seç: {{title}}",
+    "openRow": "Aç",
+    "openMessage": "Aç · {{title}}",
     "sourceOpen": "Kaynağı aç",
     "workStates": {
       "pending": "İşlem bekliyor",

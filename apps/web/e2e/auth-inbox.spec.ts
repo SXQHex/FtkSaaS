@@ -9,7 +9,8 @@ const secondId = "019ab7b0-0000-7000-8000-000000000202";
 const sourceId = "019ab7b0-0000-7000-8000-000000000203";
 const sourceCenter = "019ab7b0-0000-7000-8000-000000000204";
 const id = "019ab7b0-0000-7000-8000-000000000201";
-const changeTitle = "Ders değişikliği";
+const changeNoticeTitle = "Ders değişikliği";
+const changeTitle = `Aç · ${changeNoticeTitle}`;
 const changeBody = "Yeni işlem bildiriminizi uygulamadan görüntüleyebilirsiniz:";
 async function fixture(
   page: Page,
@@ -41,8 +42,13 @@ async function fixture(
   if (!member) await mockStudio(page);
   const offerId = sourceId;
   const requestId = privateLessons?.requests[1]?.id;
-  const memberTitle =
-    mode === "participant" ? changeTitle : requestId ? "Özel ders yanıtı" : "Yeni yer teklifi";
+  const memberNoticeTitle =
+    mode === "participant"
+      ? changeNoticeTitle
+      : requestId
+        ? "Özel ders yanıtı"
+        : "Yeni yer teklifi";
+  const memberTitle = `Aç · ${memberNoticeTitle}`;
   const state = {
     read: false,
     version: 7,
@@ -112,7 +118,7 @@ async function fixture(
         ? {
             template_key: "session_changed_for_participant",
             subject: { type: "sessions", id: participant!.reservations[1]!.session_id },
-            title: changeTitle,
+            title: changeNoticeTitle,
             body: changeBody,
             language: "tr",
           }
@@ -124,7 +130,7 @@ async function fixture(
                 : requestId
                   ? { type: "lesson_requests", id: requestId }
                   : { type: "notifications", id },
-            title: member ? memberTitle : "Örnek bildirim",
+            title: member ? memberNoticeTitle : "Örnek bildirim",
             body: '<img src=x onerror="alert(1)"> Gönderim durumu güncellendi.',
             language: "tr",
           },
@@ -447,6 +453,14 @@ test("participant sees a native session change notice and retains its exact read
   const bell = page.getByRole("link", { name: "Bildirimler", exact: true });
   await expect(bell).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("button", { name: changeTitle, exact: true })).toBeVisible();
+  const row = page.getByRole("listitem").filter({
+    has: page.getByRole("button", { name: changeTitle, exact: true }),
+  });
+  await expect(row.getByText("Yeni", { exact: true })).toBeVisible();
+  await expect(row.getByText(changeNoticeTitle, { exact: true })).toBeVisible();
+  await expect(row.getByRole("button", { name: changeTitle, exact: true })).toHaveText("Aç");
+  await expect(row.locator("time")).toHaveAttribute("datetime", "2026-11-16T12:00:00Z");
+  await expect(page.getByRole("complementary", { name: "İleti ayrıntısı" })).toBeHidden();
   await activate(page.getByRole("radio", { name: "Okunmamış", exact: true }));
   await activate(page.getByRole("button", { name: changeTitle, exact: true }));
   await expect(page.getByRole("complementary", { name: "İleti ayrıntısı" })).toContainText(
@@ -467,6 +481,7 @@ test("participant sees a native session change notice and retains its exact read
   await activate(page.getByRole("button", { name: "Bildirimler", exact: true }));
   await expect(page.getByText("Bu kapsamda görünür ileti yok.", { exact: true })).toBeVisible();
   await page.reload();
+  await expect(row.getByText("Yeni", { exact: true })).toHaveCount(0);
   await activate(page.getByRole("button", { name: changeTitle, exact: true }));
   await expect(page.getByRole("button", { name: "Okunmadı yap", exact: true })).toBeEnabled();
   expect(state.writes).toHaveLength(1);
@@ -559,7 +574,7 @@ test("member offer notice opens only the exact offer and rejects a foreign owner
   page,
 }) => {
   const state = await fixture(page, "member-offer");
-  await activate(page.getByRole("button", { name: "Yeni yer teklifi", exact: true }));
+  await activate(page.getByRole("button", { name: "Aç · Yeni yer teklifi", exact: true }));
   await activate(page.getByRole("button", { name: "Kaynağı aç", exact: true }));
   const target = page.getByRole("link", { name: "Kaynak işlemine git", exact: true });
   const path = `/member/reservations?org=${I.org}&center=${I.center}&offer=${sourceId}`;
@@ -572,7 +587,7 @@ test("member offer notice opens only the exact offer and rejects a foreign owner
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Bildirimler", exact: true })).toBeVisible();
   state.foreignOffer = true;
-  await activate(page.getByRole("button", { name: "Yeni yer teklifi", exact: true }));
+  await activate(page.getByRole("button", { name: "Aç · Yeni yer teklifi", exact: true }));
   await activate(page.getByRole("button", { name: "Kaynağı aç", exact: true }));
   await expect(page.getByText("Kaynak şu anda erişilebilir değil.", { exact: true })).toBeVisible();
   await expect(target).toHaveCount(0);
@@ -591,7 +606,7 @@ test("member private lesson response opens only its request and rereads after re
   const state = await fixture(page, "member-request");
   const lessons = state.privateLessons!;
   const requestId = lessons.requests[1]!.id;
-  await activate(page.getByRole("button", { name: "Özel ders yanıtı", exact: true }));
+  await activate(page.getByRole("button", { name: "Aç · Özel ders yanıtı", exact: true }));
   await activate(page.getByRole("button", { name: "Kaynağı aç", exact: true }));
   const target = page.getByRole("link", { name: "Kaynak işlemine git", exact: true });
   const path = `/member/private-lessons?org=${I.org}&center=${I.center}&request=${requestId}`;

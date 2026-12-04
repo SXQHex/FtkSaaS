@@ -24,12 +24,14 @@ export function MemberAccountRoutePage() {
       active="account"
       onScope={onScope}
     >
-      {({ scope, personId, onLockChange }) => (
+      {({ scope, personId, onLockChange, signingOut, onSignOut }) => (
         <MemberAccountContent
           key={`${scope.orgId}:${scope.centerId}`}
           scope={scope}
           personId={personId}
           onLockChange={onLockChange}
+          signingOut={signingOut}
+          onSignOut={onSignOut}
         />
       )}
     </MemberLayout>

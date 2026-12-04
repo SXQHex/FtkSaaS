@@ -54,6 +54,17 @@ test("member account places five sections and saves native email reminder prefer
     "Sentetik yeni görünen ad",
   );
 });
+test("member account heading signs out the current native session", async ({ page }) => {
+  await mockMemberAccount(page);
+  await page.route("**/auth/v1/logout?scope=local", (route) => route.fulfill({ status: 204 }));
+  const signOut = page.getByRole("main").getByRole("button", { name: "Çıkış yap", exact: true });
+  await expect(page.getByRole("button", { name: "Çıkış yap", exact: true })).toHaveCount(1);
+  const request = page.waitForRequest("**/auth/v1/logout?scope=local");
+  await activate(signOut);
+  expect((await request).method()).toBe("POST");
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("heading", { name: "Hesabına giriş yap" })).toBeVisible();
+});
 test("transactional email uses its own native version and never changes the reminder preference", async ({
   page,
 }) => {
@@ -294,7 +305,7 @@ test("unknown calendar uses the same key and freezes navigation without exposing
   await expect(
     page
       .getByRole("navigation", { name: "Üye menüsü", exact: true })
-      .getByRole("link", { name: "Rezervasyonlarım", exact: true }),
+      .getByRole("link", { name: /^Rezervasyon(?:larım)?$/ }),
   ).toBeDisabled();
   await activate(dialog.getByRole("button", { name: "Yeniden dene", exact: true }));
   await expect(dialog.getByLabel("Kişisel takvim bağlantısı", { exact: true })).toHaveValue(

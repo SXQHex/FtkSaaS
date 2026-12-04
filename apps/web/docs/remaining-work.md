@@ -192,10 +192,12 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[Bildirimler](../design-reference/index.html#m-bildirim)** · `/inbox?view=member`.
   - [ ] Üye kabuğu, liste boş durumu, okundu ve okunmadı satırları, zaman/özet, Tümünü okundu yap ve ilişkili eylem bağlantısını karşılaştır.
   - [ ] Bildirimin kendi alıcı kapsamını, açılan hedefin güncel durumunu ve okundu sonrası sayaç/listenin yenilenmesini doğrula. [WF11](../../../docs/workflows.md#wf11)
+  - **Fark kaydı.** Üye listesi tarih, okunmamış işareti, özet ve varsa native e-posta teslimat durumunu gösterir. Satır sonundaki Aç eylemi önce yetkili ayrıntıyı, ilişkili eylem ise güncel native hedefi açar. Arama, süzgeç ve toplu seçim araçları listenin altında bulunur. [Tarayıcı regresyonu](../e2e/auth-inbox.spec.ts)
 
 - [ ] **[Hesabım](../design-reference/index.html#m-hesap)** · `/member/account`.
   - [ ] Kişi bilgileri, Belgeler, Takvimime ekle, Bildirim tercihlerim ve Hesabı sil kartlarını ve görünen gezinme eylemlerini karşılaştır.
   - [ ] Kendi ad, telefon ve e-posta düzenlemesini, gerektiğinde yeni e-posta doğrulamasını, belge kabulü, takvim bağlantısı ve bildirim tercihlerini gerçek hesap/kapsam sonuçlarıyla doğrula. Silme ve çıkış koşullarını test et. [WF01](../../../docs/workflows.md#wf01) · [WF11](../../../docs/workflows.md#wf11) · [WF12](../../../docs/workflows.md#wf12) · [WF17](../../../docs/workflows.md#wf17)
+  - **Fark kaydı.** Görünen ad ve doğrulanmamış telefon mevcut profil alanlarıdır. E-posta için ayrı değişiklik ve sağlayıcı onayı vardır. Takvim bağlantısı, tercih ve silme eylemleri mevcut yetki, önizleme ve yeniden okuma akışlarını kullanır. Birden çok kapsam varsa kapsam seçicileri açıktır. Çıkış mevcut native oturumu kapatır. [Tarayıcı regresyonu](../e2e/auth-member-account.spec.ts)
 
 #### Giriş ve hesap yaşam döngüsü (11)
 

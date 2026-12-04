@@ -14,7 +14,14 @@ export function MemberShellView({
   brand: string;
   subtitle: string;
   navigationLabel: string;
-  links: { id: string; label: string; href?: string; icon: ReactNode; current: boolean }[];
+  links: {
+    id: string;
+    label: string;
+    mobileLabel?: string;
+    href?: string;
+    icon: ReactNode;
+    current: boolean;
+  }[];
   actions?: ReactNode;
   linksDisabled?: boolean;
   children: ReactNode;
@@ -47,7 +54,12 @@ export function MemberShellView({
                 className={`h-full w-full min-w-0 flex-col gap-1 px-1 py-2 text-center text-xs lg:flex-row lg:px-3 lg:text-sm ${link.current ? "font-bold underline decoration-2 underline-offset-4" : ""}`}
               >
                 <span aria-hidden="true">{link.icon}</span>
-                <span className="break-words">{link.label}</span>
+                {link.mobileLabel && (
+                  <span className="wrap-anywhere lg:hidden">{link.mobileLabel}</span>
+                )}
+                <span className={link.mobileLabel ? "hidden lg:inline" : "wrap-anywhere"}>
+                  {link.label}
+                </span>
               </LinkButton>
             </li>
           ))}
