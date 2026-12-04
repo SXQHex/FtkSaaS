@@ -77,6 +77,7 @@ export function MemberEntitlementsView({
   balance,
   previous,
   notice,
+  retry,
 }: {
   packages: MemberPackageSummary[] | null;
   packagesLoading: boolean;
@@ -90,13 +91,14 @@ export function MemberEntitlementsView({
   balance: ReactNode;
   previous: { id: string; name: string; validity: string; state: string }[] | null;
   notice?: ReactNode;
+  retry: ReactNode;
 }) {
   const { t } = useTranslation();
   const source = packages?.find((row) => row.id === selected);
   const counts = source?.counts;
   const distribution = packageDistribution(counts, source?.usage?.total ?? 0);
   return (
-    <div className="@container mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 p-4">
+    <div className="@container mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 px-4 pt-6 pb-4">
       <header>
         <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-0.02em]">
           {t(($) => $.memberEntitlements.title)}
@@ -133,14 +135,16 @@ export function MemberEntitlementsView({
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle>
-              {source?.name ??
-                t(($) =>
-                  packages?.length === 0
-                    ? $.memberEntitlements.emptyPackages
-                    : packages && packages.length > 1
-                      ? $.memberEntitlements.choosePackage
-                      : $.memberEntitlements.packageUnread,
-                )}
+              <h2>
+                {source?.name ??
+                  t(($) =>
+                    packages?.length === 0
+                      ? $.memberEntitlements.emptyPackages
+                      : packages && packages.length > 1
+                        ? $.memberEntitlements.choosePackage
+                        : $.memberEntitlements.packageUnread,
+                  )}
+              </h2>
             </CardTitle>
             {source && (
               <CardDescription>
@@ -158,7 +162,13 @@ export function MemberEntitlementsView({
                         {t(($) => $.memberEntitlements.metrics[key])}
                       </CardDescription>
                       <CardTitle className="text-[1.375rem] leading-[1.3] tabular-nums">
-                        {formatCount.format(counts[key])}
+                        <span>{formatCount.format(counts[key])}</span>
+                        {key === "available" && source?.usage && (
+                          <small className="text-sm font-normal text-muted-foreground">
+                            {" / "}
+                            {formatCount.format(source.usage.total)}
+                          </small>
+                        )}
                       </CardTitle>
                       <CardDescription>
                         {t(($) => $.memberEntitlements.metricHints[key])}
@@ -194,7 +204,9 @@ export function MemberEntitlementsView({
       )}
       <Card className="min-w-0">
         <CardHeader>
-          <CardTitle>{t(($) => $.memberEntitlements.movements)}</CardTitle>
+          <CardTitle>
+            <h2>{t(($) => $.memberEntitlements.movements)}</h2>
+          </CardTitle>
           <CardDescription>{t(($) => $.memberEntitlements.balanceChange)}</CardDescription>
         </CardHeader>
         <CardContent>
@@ -232,14 +244,18 @@ export function MemberEntitlementsView({
       </Card>
       <Card className="min-w-0">
         <CardHeader>
-          <CardTitle>{t(($) => $.memberEntitlements.payments)}</CardTitle>
+          <CardTitle>
+            <h2>{t(($) => $.memberEntitlements.payments)}</h2>
+          </CardTitle>
           <CardDescription>{t(($) => $.memberEntitlements.paymentsHint)}</CardDescription>
         </CardHeader>
         <CardContent className="min-w-0 [&_[data-slot=table-container]]:max-h-[min(65dvh,36rem)]">
           {paymentControl}
-          <div className="mb-4 flex flex-wrap justify-between gap-2 text-sm">
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
             <span>{t(($) => $.memberEntitlements.balance)}</span>
-            <div className="min-w-24 font-medium tabular-nums">{balance}</div>
+            <div className="min-w-0 font-semibold wrap-anywhere tabular-nums sm:text-end">
+              {balance}
+            </div>
           </div>
           {payments === "loading" ? (
             <MemberReadSkeleton label={t(($) => $.memberEntitlements.paymentsLoading)} />
@@ -250,13 +266,24 @@ export function MemberEntitlementsView({
                 : t(($) => $.memberEntitlements.paymentsUnread)}
             </p>
           ) : (
-            <Table aria-label={t(($) => $.memberEntitlements.payments)} className="min-w-[28rem]">
+            <Table
+              aria-label={t(($) => $.memberEntitlements.payments)}
+              scrollRegionLabel={t(($) => $.memberEntitlements.paymentTableScroll)}
+              className="min-w-[18rem] sm:min-w-[28rem]"
+            >
               <TableHeader className="sticky top-0 z-20 bg-card">
-                <TableHead isRowHeader className="sticky start-0 z-30 bg-card">
+                <TableHead
+                  isRowHeader
+                  className="sticky start-0 z-30 bg-card pl-0 text-xs font-normal text-muted-foreground"
+                >
                   {t(($) => $.memberEntitlements.date)}
                 </TableHead>
-                <TableHead>{t(($) => $.memberEntitlements.operation)}</TableHead>
-                <TableHead className="text-end">{t(($) => $.memberEntitlements.amount)}</TableHead>
+                <TableHead className="text-xs font-normal text-muted-foreground">
+                  {t(($) => $.memberEntitlements.operation)}
+                </TableHead>
+                <TableHead className="text-end text-xs font-normal text-muted-foreground">
+                  {t(($) => $.memberEntitlements.amount)}
+                </TableHead>
               </TableHeader>
               <TableBody
                 renderEmptyState={() => (
@@ -269,11 +296,13 @@ export function MemberEntitlementsView({
               >
                 {payments.map((row) => (
                   <TableRow key={row.id} id={row.id}>
-                    <TableCell className="sticky start-0 z-10 bg-card tabular-nums">
+                    <TableCell className="sticky start-0 z-10 bg-card py-3 pl-0 whitespace-nowrap tabular-nums">
                       {row.date}
                     </TableCell>
                     <TableCell>{row.title}</TableCell>
-                    <TableCell className="text-end tabular-nums">{row.amount}</TableCell>
+                    <TableCell className="py-3 text-end whitespace-nowrap tabular-nums">
+                      {row.amount}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -285,7 +314,9 @@ export function MemberEntitlementsView({
       {previous !== null && previous.length > 0 && (
         <Card className="min-w-0">
           <CardHeader>
-            <CardTitle>{t(($) => $.memberEntitlements.previousPackages)}</CardTitle>
+            <CardTitle>
+              <h2>{t(($) => $.memberEntitlements.previousPackages)}</h2>
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <ItemGroup className="gap-0 divide-y">
@@ -302,6 +333,7 @@ export function MemberEntitlementsView({
           </CardContent>
         </Card>
       )}
+      {retry}
     </div>
   );
 }

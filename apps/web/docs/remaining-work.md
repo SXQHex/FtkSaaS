@@ -184,10 +184,12 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[Haklarım](../design-reference/index.html#m-haklarim)** · `/member/entitlements`.
   - [ ] Paket adı/sürümü, kullanılabilir ve toplam hak, süre, ayrılmış/kullanılmış hak ve ödeme satırlarının gösterimini karşılaştır. Süreli hak, biten hak ve boş paket durumlarını ayrı kontrol et.
   - [ ] Hak, ödeme ve varsa açık borcu kendi merkezindeki yetkili sonuçtan doğrula. Para birimini, tarih ve tutar biçimini ve sayfa geçişinde güncel toplamları test et. [WF05](../../../docs/workflows.md#wf05) · [WF08](../../../docs/workflows.md#wf08)
+  - **Fark kaydı.** Paket etiketi satın alınan sürümün yerleşik adıdır. Kullanılabilir hakkın yanında yayımlanmış başlangıç kredisi gösterilir. Süreli hakta geçerlilik ve varsa kota görünür. Hedefteki ödeme yöntemi ve satış açıklaması için doğrulanabilir üye alanı eksik. Para birimi ve paket seçimleri yetkili kaynaktaki birden çok değer için açıktır. [Tarayıcı regresyonu](../e2e/auth-own-entitlements.spec.ts)
 
 - [ ] **[Özel ders](../design-reference/index.html#m-ozel)** · `/member/private-lessons`.
   - [ ] Yeni talep, talep çekmecesindeki alanlar, istenen zaman ve yanıt satırları ile bekleyen, alternatif, onay, ret ve geri çekme durumlarını karşılaştır.
   - [ ] Talep oluşturma, alternatif yanıtlama ve geri çekmeyi kendi kayıtları, tarih/pencere ve belge sınırlarıyla test et. Kesin rezervasyon sonucunu merkez onayından sonra doğrula. [WF06](../../../docs/workflows.md#wf06)
+  - **Fark kaydı.** Yeni talep mevcut disiplin ve isteğe bağlı eğitmen kataloğunu kullanır. Öğrenci alternatif kabul edebilir veya talebini geri çekebilir. Ayrı öğrenci ret işlemi yayımlanmamış. Nihai rezervasyon ve belge kapısı yetkili merkez onayıyla değerlendirilir. [Tarayıcı regresyonu](../e2e/auth-own-private-lessons.spec.ts)
 
 - [ ] **[Bildirimler](../design-reference/index.html#m-bildirim)** · `/inbox?view=member`.
   - [ ] Üye kabuğu, liste boş durumu, okundu ve okunmadı satırları, zaman/özet, Tümünü okundu yap ve ilişkili eylem bağlantısını karşılaştır.
