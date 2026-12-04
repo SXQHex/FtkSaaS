@@ -16,6 +16,7 @@ async function setup(
     otherPerson?: boolean;
     denied?: boolean;
     unknown?: boolean;
+    pagedEntries?: boolean;
   } = {},
 ) {
   const base = await mockSessionDetail(page, { existing: true });
@@ -24,7 +25,7 @@ async function setup(
   base.session.ends_at = new Date(Date.now() + 7200000).toISOString();
   const stamp = new Date().toISOString();
   let entry: WaitlistEntryView | undefined =
-    options.offered || options.withdrawn
+    options.offered || options.withdrawn || options.pagedEntries
       ? {
           id: entryId,
           center_id: I.center,
@@ -33,23 +34,24 @@ async function setup(
           version: 2,
           created_at: stamp,
           joined_at: stamp,
-          state: options.withdrawn ? "left" : "offered",
+          state: options.withdrawn ? "left" : options.offered ? "offered" : "waiting",
           booking_category: "female",
           offers: [],
         }
       : undefined;
-  let offer: SeatOfferView | undefined = entry
-    ? {
-        id: offerId,
-        entry_id: entryId,
-        person_id: entry.person_id,
-        session_id: S.session,
-        version: 3,
-        created_at: stamp,
-        expires_at: new Date(Date.now() + 600000).toISOString(),
-        state: options.withdrawn ? "withdrawn" : "active",
-      }
-    : undefined;
+  let offer: SeatOfferView | undefined =
+    entry && (options.offered || options.withdrawn)
+      ? {
+          id: offerId,
+          entry_id: entryId,
+          person_id: entry.person_id,
+          session_id: S.session,
+          version: 3,
+          created_at: stamp,
+          expires_at: new Date(Date.now() + 600000).toISOString(),
+          state: options.withdrawn ? "withdrawn" : "active",
+        }
+      : undefined;
   const writes: { operation: string; request: Record<string, unknown> }[] = [];
   let denied = options.denied,
     dropped = false;
@@ -123,7 +125,10 @@ async function setup(
                 ...(isResult ? { waitlist_resolved_at: offer ? resolvedAt : null } : {}),
               },
             ],
-        next_cursor: null,
+        next_cursor:
+          visible && key.view === "entries" && options.pagedEntries && !req.page.cursor
+            ? "synthetic-waitlist-entry-cursor"
+            : null,
         as_of: stamp,
       });
     }
@@ -304,6 +309,19 @@ test("directory denial is not empty and unknown join recovers without rewrite", 
   );
   expect(state.writes).toHaveLength(1);
 });
+test("an incomplete entry page shows visible members without publishing a total or rank", async ({
+  page,
+}) => {
+  const state = await setup(page, { pagedEntries: true });
+  const queue = page.getByRole("grid", { name: "Bekleme listesi", exact: true });
+  const entry = queue.getByRole("row").filter({ hasText: "Örnek öğrenci" });
+  await expect(entry.getByRole("rowheader")).toContainText("Örnek öğrenci");
+  await expect(entry.getByRole("gridcell").first()).toHaveText("–");
+  await expect(page.getByText("1 kişi sırada", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sonraki sayfa", exact: true })).toBeEnabled();
+  expect(state.writes).toHaveLength(0);
+});
+
 test("another person's visible offer does not expose accept or reject controls", async ({
   page,
 }) => {

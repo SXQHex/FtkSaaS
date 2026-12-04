@@ -198,9 +198,18 @@ test("overview denied day remains unread and recovers through explicit source re
     page.getByText("Bugünün programı okunamadı.", { exact: true }).first(),
   ).toBeVisible();
   await expect(page.getByText("Bugün görünür ders yok.", { exact: true })).toHaveCount(0);
+  const deniedReadCount = state.requests.length;
   state.setDenied(false);
   await activate(page.getByRole("button", { name: "Yeniden oku", exact: true }));
   await expect(page.getByRole("button", { name: "Sentetik seans", exact: true })).toBeVisible();
+  await expect(page.getByText("Bugünün programı okunamadı.", { exact: true })).toHaveCount(0);
+  expect(state.requests.length).toBeGreaterThan(deniedReadCount);
+  expect(state.requests.at(-1)).toMatchObject({
+    org_id: I.org,
+    center_id: I.center,
+    interval: { starts_at: "2026-11-15T21:00:00Z", ends_at: "2026-11-16T21:00:00Z" },
+  });
+  expect(state.writes).toHaveLength(0);
 });
 test("overview actual empty day is distinct from unread and never fabricates a next lesson", async ({
   page,
