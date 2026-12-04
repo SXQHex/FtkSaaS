@@ -11,14 +11,15 @@ import { readSessionAttendance, readSessionHeader } from "../session-detail/sess
 
 export async function instructorPeriod(
   timezone: string,
-  weekStart: "monday" | "sunday",
+  weekStart: number | "monday" | "sunday",
   now: string,
   offset = 0,
 ) {
   const T = await getTemporal();
   const local = T.Instant.from(now).toZonedDateTimeISO(timezone);
   const today = local.toPlainDate();
-  const distance = weekStart === "sunday" ? today.dayOfWeek % 7 : today.dayOfWeek - 1;
+  const firstDay = typeof weekStart === "number" ? weekStart : weekStart === "sunday" ? 7 : 1;
+  const distance = (today.dayOfWeek - firstDay + 7) % 7;
   const start = today.subtract({ days: distance }).add({ weeks: offset });
   const month = today.with({ day: 1 });
   const instant = (date: typeof today) => date.toZonedDateTime(timezone).toInstant().toString();

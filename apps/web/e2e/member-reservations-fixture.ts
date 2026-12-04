@@ -16,6 +16,7 @@ export async function mockOwnReservations(
     unknown?: boolean;
     ackUnread?: boolean;
     cancelDenied?: boolean;
+    noUpcoming?: boolean;
     staleLesson?: boolean;
     weekStart?: "monday" | "sunday";
     secondSessionCenter?: string;
@@ -190,7 +191,9 @@ export async function mockOwnReservations(
               )
             : req.time_filter === "past"
               ? [reservations[2]!]
-              : [reservations[req.page.cursor ? 1 : 0]!];
+              : options.noUpcoming
+                ? []
+                : [reservations[req.page.cursor ? 1 : 0]!];
       return send({
         items: items.map((reservation) => {
           if (!options.projectLinkedReservation || !req.session_id || !req.include_self_summary)
@@ -221,7 +224,12 @@ export async function mockOwnReservations(
           } satisfies ReservationView;
         }),
         next_cursor:
-          !req.session_id && req.time_filter === "upcoming" && !req.page.cursor ? "own-next" : null,
+          !options.noUpcoming &&
+          !req.session_id &&
+          req.time_filter === "upcoming" &&
+          !req.page.cursor
+            ? "own-next"
+            : null,
         as_of:
           closedLesson && req.time_filter === "past"
             ? new Date().toISOString()

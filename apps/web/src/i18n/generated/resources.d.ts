@@ -2434,6 +2434,7 @@ export default interface Resources {
       "chooseDay": "Gün seç",
       "chooseMode": "Kayıt türü",
       "chooseRight": "Hak seç",
+      "closeSheet": "Çekmeceyi kapat",
       "confirm": "Kaydı onayla",
       "credits": "{{count}} ders kullanılabilir" | "{{count}} ders kullanılabilir" | "{{count}} ders kullanılabilir",
       "cutoff": "İptal sınırı: {{time}}",
@@ -2454,6 +2455,7 @@ export default interface Resources {
         "flexible": "Esnek kayıt",
         "priority": "Öncelikli kayıt"
       },
+      "nextLesson": "Sıradaki dersin:",
       "nextWeek": "Sonraki hafta",
       "noOverride": "Kesin kayıt sırasında hak, kapasite, belge ve güncel izinler yeniden denetlenir.",
       "noRights": "Bu ders ve kayıt türü için kullanılabilir hak bulunmuyor.",
@@ -3005,6 +3007,7 @@ export default interface Resources {
     "memberReservations": {
       "activeOffer": "Aktif yer teklifi",
       "allReservations": "Tüm rezervasyonlarım",
+      "browseClasses": "Derslere göz at",
       "cancel": "İptal et",
       "chooseCenter": "Merkez",
       "chooseOrg": "Organizasyon",
@@ -3018,6 +3021,7 @@ export default interface Resources {
       },
       "history": "Geçmiş",
       "historyHint": "Başlangıç saati geçmiş ve başlamış dersler bu bölümde görünür.",
+      "historyScroll": "Geçmiş rezervasyonlar tablosu kaydırma alanı",
       "lesson": "Ders",
       "links": {
         "account": "Hesabım",

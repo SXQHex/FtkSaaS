@@ -3468,6 +3468,8 @@
   },
   "memberClasses": {
     "title": "Dersler",
+    "nextLesson": "Sıradaki dersin:",
+    "closeSheet": "Çekmeceyi kapat",
     "description": "Kayıt olmak için hak seç, iptal süresini gör.",
     "thisWeek": "Bu hafta",
     "previousWeek": "Önceki hafta",
@@ -3553,6 +3555,8 @@
     "waiting": "Bekleme listesi",
     "waitingHint": "Yer açılınca sıradaki üyeye süreli teklif gider.",
     "history": "Geçmiş",
+    "historyScroll": "Geçmiş rezervasyonlar tablosu kaydırma alanı",
+    "browseClasses": "Derslere göz at",
     "date": "Tarih",
     "lesson": "Ders",
     "state": "Durum",

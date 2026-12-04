@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { LinkButton } from "@ftksaas/ui/components/button";
+import { cn } from "@ftksaas/ui/lib/utils";
 export function MemberShellView({
   contentKey,
   brand,
@@ -41,17 +42,23 @@ export function MemberShellView({
       </header>
       <nav
         aria-label={navigationLabel}
-        className="z-30 col-start-1 row-start-3 border-t bg-background px-1 py-2 lg:static lg:col-start-2 lg:row-start-1 lg:self-stretch lg:border-t-0 lg:border-b lg:px-4"
+        className="z-30 col-start-1 row-start-3 border-t bg-background lg:static lg:col-start-2 lg:row-start-1 lg:self-stretch lg:border-t-0 lg:border-b lg:px-4 lg:py-2"
       >
-        <ul className="grid grid-cols-5 items-stretch gap-1 lg:flex lg:h-full lg:flex-wrap lg:items-center lg:justify-end">
+        <ul className="grid grid-cols-5 items-stretch lg:flex lg:h-full lg:flex-wrap lg:items-center lg:justify-end lg:gap-1">
           {links.map((link) => (
             <li key={link.id} className="min-w-0">
               <LinkButton
                 href={link.href}
                 isDisabled={linksDisabled || !link.href}
-                variant={link.current ? "secondary" : "ghost"}
+                variant="ghost"
                 aria-current={link.current ? "page" : undefined}
-                className={`h-full w-full min-w-0 flex-col gap-1 px-1 py-2 text-center text-xs lg:flex-row lg:px-3 lg:text-sm ${link.current ? "font-bold underline decoration-2 underline-offset-4" : ""}`}
+                className={cn(
+                  "h-full min-h-14 w-full min-w-0 flex-col gap-1 px-0.5 py-1.5 text-center text-[0.6875rem]/3 whitespace-normal [&_svg]:size-5",
+                  "lg:min-h-0 lg:flex-row lg:px-3 lg:py-2 lg:text-sm [&_svg]:lg:size-4",
+                  link.current
+                    ? "font-semibold lg:bg-secondary lg:font-bold lg:underline lg:decoration-2 lg:underline-offset-4"
+                    : "text-muted-foreground lg:text-foreground",
+                )}
               >
                 <span aria-hidden="true">{link.icon}</span>
                 {link.mobileLabel && (

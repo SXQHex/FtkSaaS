@@ -1,3 +1,4 @@
+import { useForm, useStore } from "@tanstack/react-form";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBlocker } from "@tanstack/react-router";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
@@ -60,10 +61,14 @@ export function CancelReservation({
     queries = useQueryClient(),
     [state, setState] = useState<State>("reading"),
     [base, setBase] = useState<CancellationBase>(),
-    [reason, setReason] = useState(""),
     [reasonError, setReasonError] = useState<string>(),
     [error, setError] = useState<string>(),
     [busy, setBusy] = useState(false);
+  const form = useForm({
+    defaultValues: { reason: "" },
+    onSubmit: ({ value }) => confirm(value.reason),
+  });
+  const reason = useStore(form.store, (state) => state.values.reason);
   const intent = useRef<CancellationIntent | undefined>(undefined),
     primary = useRef<string | undefined>(undefined),
     ack = useRef(false),
@@ -226,13 +231,13 @@ export function CancelReservation({
       if (mounted.current) setBusy(false);
     }
   }
-  function confirm() {
+  async function confirm(reason: string) {
     if (!base || !sourceAvailable || state !== "ready" || executing.current || terminal.current)
       return;
     try {
       intent.current = cancellationIntent(base, reason);
       setReasonError(undefined);
-      void execute();
+      await execute();
     } catch (failure) {
       if (failure instanceof z.ZodError)
         setReasonError(t(($) => $.memberProfile.cancelReasonError));
@@ -305,14 +310,18 @@ export function CancelReservation({
       completed={state === "saved"}
       onReason={(value) => {
         if (!recoveryOnly && !locked && state !== "saved") {
-          setReason(value);
+          form.setFieldValue("reason", value);
           setReasonError(undefined);
         }
       }}
       onClose={() => {
         if (!locked) onClose(state === "saved");
       }}
-      onConfirm={!recoveryOnly && state === "ready" && sourceAvailable ? confirm : undefined}
+      onConfirm={
+        !recoveryOnly && state === "ready" && sourceAvailable
+          ? () => void form.handleSubmit()
+          : undefined
+      }
       notice={
         <>
           <p className="text-sm text-muted-foreground">

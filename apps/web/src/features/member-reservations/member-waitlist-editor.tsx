@@ -1,3 +1,4 @@
+import { useForm, useStore } from "@tanstack/react-form";
 import { memberReservationKeys } from "./member-reservations-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -17,7 +18,8 @@ import { useMemberCommand } from "../member-profile/use-member-command";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Field, FieldLabel, FieldDescription } from "@ftksaas/ui/components/field";
-import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
+import { RadioGroup } from "@ftksaas/ui/components/radio-group";
+import { MemberRightOption } from "@/components/member-right-option";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 export function MemberWaitlistEditor({
@@ -40,9 +42,12 @@ export function MemberWaitlistEditor({
   onAccessLost: (cause: unknown) => boolean;
 }) {
   const { t } = useTranslation();
-  const [reviewed, setReviewed] = useState(false),
-    [saleId, setSaleId] = useState(""),
-    [busy, setBusy] = useState(false),
+  const form = useForm({
+    defaultValues: { reviewed: false, saleId: "" },
+    onSubmit: ({ value }) => submit(value.reviewed),
+  });
+  const { reviewed, saleId } = useStore(form.store, (state) => state.values);
+  const [busy, setBusy] = useState(false),
     [documentsLocked, setDocumentsLocked] = useState(false),
     [error, setError] = useState(false);
   const executing = useRef(false),
@@ -82,12 +87,12 @@ export function MemberWaitlistEditor({
     if (rights.error) onAccessLost(rights.error);
   }, [rights.error, onAccessLost]);
   const documentLock = useCallback((value: boolean) => setDocumentsLocked(value), []),
-    accepted = useCallback(() => setReviewed(false), []);
+    accepted = useCallback(() => form.setFieldValue("reviewed", false), [form]);
   const sources = rights.isError
     ? []
     : (rights.data?.filter((r) => r.state === "active" && r.booking_mode === "flexible") ?? []);
   const productVersion = sources.find((r) => r.sale_id === saleId)?.product_version_id;
-  async function submit() {
+  async function submit(reviewed: boolean) {
     if (executing.current || readOnly || !reviewed) return;
     executing.current = true;
     setBusy(true);
@@ -97,7 +102,7 @@ export function MemberWaitlistEditor({
       if (mounted.current) await command.start(intent);
     } catch (cause) {
       if (mounted.current && !onAccessLost(cause)) {
-        setReviewed(false);
+        form.setFieldValue("reviewed", false);
         setError(true);
       }
     } finally {
@@ -119,7 +124,7 @@ export function MemberWaitlistEditor({
         label,
         disabled: readOnly || !reviewed,
         onPress: () => {
-          void submit();
+          void form.handleSubmit();
         },
       }}
     >
@@ -127,7 +132,7 @@ export function MemberWaitlistEditor({
         command={command}
         onReload={() => {
           command.reset();
-          setReviewed(false);
+          form.setFieldValue("reviewed", false);
           setError(false);
         }}
       />
@@ -159,12 +164,12 @@ export function MemberWaitlistEditor({
               value={saleId}
               isDisabled={readOnly || rights.isFetching}
               onChange={(value) => {
-                setSaleId(value);
-                setReviewed(false);
+                form.setFieldValue("saleId", value);
+                form.setFieldValue("reviewed", false);
               }}
             >
               {sources.map((row) => (
-                <RadioGroupItem key={row.sale_id} value={row.sale_id}>
+                <MemberRightOption key={row.sale_id} value={row.sale_id}>
                   {t(($) => $.memberClasses.rightLabel, {
                     start: row.start_date,
                     end: row.end_date,
@@ -175,7 +180,7 @@ export function MemberWaitlistEditor({
                             count: row.available_at_session ?? row.available,
                           }),
                   })}
-                </RadioGroupItem>
+                </MemberRightOption>
               ))}
             </RadioGroup>
           </Field>
@@ -213,7 +218,7 @@ export function MemberWaitlistEditor({
           id="own-waitlist-review"
           isSelected={reviewed}
           isDisabled={readOnly}
-          onChange={setReviewed}
+          onChange={(value) => form.setFieldValue("reviewed", value)}
         />
         <FieldLabel htmlFor="own-waitlist-review">{t(($) => $.memberClasses.review)}</FieldLabel>
       </Field>

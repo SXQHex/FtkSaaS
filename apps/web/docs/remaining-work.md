@@ -176,10 +176,12 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[Dersler](../design-reference/index.html#m-dersler)** · `/member/classes`.
   - [ ] Hafta gezinmesi ve gün grupları, sıradaki ders, rezervasyon kuralı notu ve ders satırındaki saat, eğitmen, salon, durum ve eylemleri karşılaştır.
   - [ ] Türkçe ve `en-US` hafta sınırlarını, kayıt, bekleme sırası ve yer teklifi durumlarını test et. Hak, borç, belge, zaman ve kapasite engellerini güncel yetkili sonuçla doğrula. [WF06](../../../docs/workflows.md#wf06) · [WF19](../../../docs/workflows.md#wf19)
+  - **Fark kaydı.** Hafta başlangıcı etkin arayüz dilinden, yerel sınırlar merkez saat diliminden gelir. Sıradaki ders, yetkili üye özeti ve eşleşen takvim kaydıyla gösterilir. Sayfanın altındaki kural notu her dersin güncel veya rezervasyona sabitlenmiş koşullarına yönlendirir. Genel bir saat veya gün eşiği varsayılmaz. [Tarayıcı regresyonu](../e2e/auth-member-classes.spec.ts)
 
 - [ ] **[Rezervasyonlarım](../design-reference/index.html#m-rez)** · `/member/reservations`.
   - [ ] Yaklaşan, Bekleme listesi ve Geçmiş bölümlerindeki satır sırasını, tarih ve durumları, sıra/teklif bilgisini ve boş bölüm bağlantılarını karşılaştır.
   - [ ] Kendi kayıtlarıyla sınırlı iptal, teklif kabul/ret ve sıradan ayrılma akışlarını, geç iptal etkisi, teklif süresi ve sonuç sonrası güncel hak/rezervasyon okumasıyla doğrula. [WF06](../../../docs/workflows.md#wf06) · [WF19](../../../docs/workflows.md#wf19)
+  - **Fark kaydı.** Yaklaşan, Bekleme listesi ve Geçmiş ayrı yetkili kaynaklardan okunur. Yaklaşan boşsa Derslere göz at bağlantısı görünür. Hedefteki sıra numarası mevcut üye kaydında paylaşılmıyorsa bilinmiyor durumu gösterilir. Aktif teklifin süresi native zamanla değerlendirilir. [Tarayıcı regresyonu](../e2e/auth-own-reservations.spec.ts) · [Bekleme listesi](../e2e/auth-own-waitlist.spec.ts)
 
 - [ ] **[Haklarım](../design-reference/index.html#m-haklarim)** · `/member/entitlements`.
   - [ ] Paket adı/sürümü, kullanılabilir ve toplam hak, süre, ayrılmış/kullanılmış hak ve ödeme satırlarının gösterimini karşılaştır. Süreli hak, biten hak ve boş paket durumlarını ayrı kontrol et.
