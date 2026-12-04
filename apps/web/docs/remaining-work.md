@@ -210,10 +210,12 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[E-posta doğrulama](../design-reference/index.html#a-dogrula)** · `/verify-email`.
   - [ ] Bekleyen doğrulama ve E-postan doğrulandı görünümlerini, durum metnini, yeniden gönderme ve girişe dönüşü karşılaştır. Çizimdeki önizleme bağlantısının ürün karşılığını kaydet.
   - [ ] Native dönüş, geçersiz veya süresi dolmuş bağlantı ve yeniden gönderme sonucunda doğru hesap, durum ve sonraki rotayı doğrula. [WF01](../../../docs/workflows.md#wf01)
+  - **Fark kaydı.** Native doğrulama e-postadaki bağlantıyla tamamlanır. Sağlayıcı yeniden gönderme sınırını uygular. Çizimdeki 20 saniyelik sayaç önizlemeye aittir. Callback başarıda izinli hesap rotasını açar. Doğrulama sayfası aynı native oturumun güncel hesabındaki doğrulanmış e-postayı okuyabildiğinde E-postan doğrulandı görünümünü gösterir. [Callback sözleşmesi](../../../docs/client-integration.md#statik-spa-transportu) · [Tarayıcı regresyonu](../e2e/auth-flow.spec.ts)
 
 - [ ] **[Parola kurtarma](../design-reference/index.html#a-parola)** · `/forgot-password`.
   - [ ] E-posta girişini, Bağlantı gönder, E-postanı kontrol et ve Girişe dön durumlarını karşılaştır. Çizimdeki önizleme bağlantısının ürün karşılığını kaydet.
   - [ ] Sağlayıcı isteği, güvenli geri bildirim ve bağlantının izinli dönüş rotasını test et. Kayıtlı adres bilgisi için yayımlanan gizlilik davranışını koru. [WF01](../../../docs/workflows.md#wf01)
+  - **Fark kaydı.** Ürün kayıtlı adresi açıklamayan yanıtı ve native 60 dakikalık bağlantı süresini gösterir. Yeni parola ekranı e-postadaki tek kullanımlık native bağlantıdan açılır. [Native kurtarma sözleşmesi](../../../docs/settings.md#parola-değişimi-ve-güvenlik-bildirimi) · [Tarayıcı regresyonu](../e2e/auth-recovery.spec.ts)
 
 - [ ] **[Yeni parola](../design-reference/index.html#a-yeni-parola)** · `/reset-password`.
   - [ ] Yeni parola, tekrar, parola koşulları ve kaydetme durumlarını karşılaştır. Geçerli, uyuşmayan ve eksik alanlarda hata/odak davranışını test et.
