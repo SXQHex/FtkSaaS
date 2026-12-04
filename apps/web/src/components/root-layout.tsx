@@ -34,7 +34,19 @@ export function RootLayout() {
   const [sameActorHandoff, setSameActorHandoff] = useState(false);
   const [sessionRevision, setSessionRevision] = useState(0);
   const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { pathname, privatePagePath } = useRouterState({
+    select: ({ location, matches }) => {
+      const match = matches.at(-1);
+      return {
+        pathname: location.pathname,
+        privatePagePath:
+          match && !match.staticData.panel && !isUnscopedPath(match.pathname)
+            ? match.pathname
+            : undefined,
+      };
+    },
+    structuralSharing: true,
+  });
   const pendingLocation = usePendingDestination();
   const anonymousProgram = pathname.startsWith("/public/");
   const onSessionHandoff = useCallback((pending: boolean) => {
@@ -69,6 +81,10 @@ export function RootLayout() {
     isDevelopment && new URLSearchParams(window.location.search).has("__form_example");
   const showStates =
     isDevelopment && new URLSearchParams(window.location.search).has("__states_example");
+  const holdingPrivatePage = !!(pendingLocation && privatePagePath && !showExample && !showStates);
+  // Preserve local state during search changes on the same private page.
+  const keepRouteMounted = !holdingPrivatePage || pendingLocation.pathname === privatePagePath;
+  const presentationHidden = privatePresentationHidden || holdingPrivatePage;
   const routePending = unscopedRoute ? <RoutePendingPage /> : <PanelPending />;
   return (
     <I18nProvider locale={i18n.resolvedLanguage ?? i18n.language}>
@@ -87,13 +103,13 @@ export function RootLayout() {
           onFocusCapture={(event) => {
             void preloadLinkedRoute(router, event.target, event.relatedTarget);
           }}
-          style={{ display: privatePresentationHidden ? "none" : undefined }}
-          inert={privatePresentationHidden}
-          aria-hidden={privatePresentationHidden}
+          style={{ display: presentationHidden ? "none" : undefined }}
+          inert={presentationHidden}
+          aria-hidden={presentationHidden}
         >
           <UNSAFE_PortalProvider getContainer={() => portalContainer}>
-            {portalContainer && (
-              <Suspense fallback={privatePresentationHidden ? null : routePending}>
+            {portalContainer && keepRouteMounted && (
+              <Suspense fallback={presentationHidden ? null : routePending}>
                 {privateAuthPending && !preserveCommandTree ? null : showStates ? (
                   <StateGallery />
                 ) : showExample ? (
@@ -115,6 +131,7 @@ export function RootLayout() {
             inert={!!pendingLocation}
           />
         </div>
+        {holdingPrivatePage && !privatePresentationHidden && <RoutePendingPage />}
         <ModalOverlay
           isOpen={privatePresentationHidden}
           isDismissable={false}

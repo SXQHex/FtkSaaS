@@ -6,8 +6,7 @@ import {
   type StaticDataRouteOption,
 } from "@tanstack/react-router";
 import type { PanelScope } from "../features/workspace/panel-context";
-import { RoutePendingPage } from "../features/states/route-state-pages";
-import { isHistoryRestore, isUnscopedPath } from "../lib/route-navigation";
+import { isHistoryRestore } from "../lib/route-navigation";
 
 const ActivePanel = lazy(() =>
   import("../features/workspace/panel-frame").then((module) => ({ default: module.ActivePanel })),
@@ -37,31 +36,18 @@ export function PanelOutlet({
   pendingLocation?: ParsedLocation<Record<string, unknown>>;
 }) {
   const router = useRouter();
-  const { panel, pathname, routeReady } = useRouterState({
+  const { panel, routeReady } = useRouterState({
     select: (state) => {
       const match = state.matches.at(-1);
       const scope = match && panelScope(match.staticData.panel, match.params, match.search);
       return {
         panel: match && scope ? { ...scope, id: match.id } : undefined,
-        pathname: match?.pathname,
         routeReady: state.matches.every((route) => route.status === "success"),
       };
     },
     structuralSharing: true,
   });
-  if (!panel) {
-    const holdingPrivatePage = pendingLocation && pathname && !isUnscopedPath(pathname);
-    return (
-      <>
-        {holdingPrivatePage && <RoutePendingPage />}
-        {(!holdingPrivatePage || pendingLocation.pathname === pathname) && (
-          <div className={holdingPrivatePage ? "hidden" : "contents"} inert={!!holdingPrivatePage}>
-            {children}
-          </div>
-        )}
-      </>
-    );
-  }
+  if (!panel) return children;
 
   let pending;
   if (pendingLocation) {
