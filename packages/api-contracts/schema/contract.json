@@ -20031,6 +20031,12 @@
         },
         "reason": {
           "$ref": "#/$defs/Text"
+        },
+        "impact_approval": {
+          "$ref": "#/$defs/PreviewToken"
+        },
+        "handover_person_id": {
+          "$ref": "#/$defs/FtkUuid"
         }
       },
       "required": [
@@ -28402,6 +28408,12 @@
         },
         "access_detail": {
           "$ref": "#/$defs/AccessDirectoryDetail"
+        },
+        "pending_team_roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PendingTeamInvitationRole"
+          }
         },
         "merge_review": {
           "$ref": "#/$defs/MergeReviewDetail"
@@ -40225,6 +40237,10 @@
             {
               "type": "object",
               "properties": {
+                "include_pending_team_roles": {
+                  "type": "boolean",
+                  "description": "Include pending team assignments for the authorized center's invitations."
+                },
                 "invitation_id": {
                   "$ref": "#/$defs/FtkUuid"
                 }
@@ -40237,6 +40253,10 @@
             {
               "type": "object",
               "properties": {
+                "include_pending_team_roles": {
+                  "type": "boolean",
+                  "description": "Include pending team assignments for the authorized center's invitations."
+                },
                 "person_id": {
                   "$ref": "#/$defs/FtkUuid"
                 }
@@ -40249,6 +40269,10 @@
             {
               "type": "object",
               "properties": {
+                "include_pending_team_roles": {
+                  "type": "boolean",
+                  "description": "Include pending team assignments for the authorized center's invitations."
+                },
                 "directory": {
                   "const": "center"
                 },
@@ -57019,6 +57043,10 @@
         },
         "assignment_id": {
           "$ref": "#/$defs/FtkUuid"
+        },
+        "role": {
+          "const": "center_manager",
+          "description": "Use the center-manager revocation authority to preview this assignment."
         }
       },
       "required": [
@@ -57084,6 +57112,9 @@
           }
         },
         "staff_impact": {
+          "$ref": "#/$defs/StaffRevocationImpact"
+        },
+        "center_manager_impact": {
           "$ref": "#/$defs/StaffRevocationImpact"
         }
       },
@@ -62460,6 +62491,30 @@
           "additionalProperties": false
         }
       ]
+    },
+    "PendingTeamInvitationRole": {
+      "type": "object",
+      "properties": {
+        "assignment_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "role": {
+          "enum": [
+            "center_manager",
+            "staff",
+            "instructor"
+          ]
+        },
+        "state": {
+          "const": "pending"
+        }
+      },
+      "required": [
+        "assignment_id",
+        "role",
+        "state"
+      ],
+      "additionalProperties": false
     },
     "AccessDirectoryDetail": {
       "oneOf": [
@@ -92112,7 +92167,7 @@
           "CREDIT_LIMIT_EXCEEDED"
         ],
         "transaction_class": "org_limit",
-        "transaction_guarantee": "Atomic role_assignments.center_manager_inactive; audit + in-app outbox + receipt. External delivery never determines domain commit.",
+        "transaction_guarantee": "Atomic role_assignments.center_manager_inactive and approved CRM lead handover when required; audit + in-app outbox + receipt. External delivery never determines domain commit.",
         "transition": {
           "effect": "center_manager_revoke_append_or_explicit_update",
           "from": [],
@@ -92165,7 +92220,8 @@
           "version_field": "person_id",
           "read_operation": "roles_list_v1",
           "atomic_effects": [
-            "role_assignments.center_manager_inactive"
+            "role_assignments.center_manager_inactive",
+            "leads.approved_handover"
           ],
           "business_commit": true,
           "read_path_status": "implemented",
@@ -119968,6 +120024,18 @@
         "generation": "uuidv7"
       },
       {
+        "path": "#/$defs/PendingTeamInvitationRole/properties/assignment_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_center_manager_revoke/properties/handover_person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
         "path": "#/$defs/StaffRevocationFollowup/properties/activity_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
@@ -120566,7 +120634,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 352,
+      "migration_count": 354,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
