@@ -1,0 +1,4 @@
+interface:
+  display_name: "FtkSaaS TanStack Query"
+  short_description: "FtkSaaS sorgularını ve önbellek akışını yönet"
+  default_prompt: "$ftksaas-tanstack-query ile bu veri akışındaki sorguları ve önbellek güncellemelerini incele."
