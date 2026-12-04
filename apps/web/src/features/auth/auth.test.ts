@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { AuthApiError } from "@supabase/supabase-js";
 import { queryClient } from "../../lib/query-client";
 const { native, account } = vi.hoisted(() => ({
   native: {
@@ -65,6 +66,17 @@ it("does not read an account after provider denial", async () => {
   await expect(
     loginWithPassword({ email: "test@example.invalid", password: "fixture" }),
   ).rejects.toThrow();
+  expect(account).not.toHaveBeenCalled();
+});
+it("opens verification for a native unconfirmed address before any account read", async () => {
+  native.signInWithPassword.mockResolvedValue({
+    data: { session: null },
+    error: new AuthApiError("fixture denial", 400, "email_not_confirmed"),
+  });
+  await expect(
+    loginWithPassword({ email: "test@example.invalid", password: "fixture" }),
+  ).resolves.toBe("/verify-email");
+  expect(native.mfa.getAuthenticatorAssuranceLevel).not.toHaveBeenCalled();
   expect(account).not.toHaveBeenCalled();
 });
 it("uses the explicit configured SPA callback for Google", async () => {

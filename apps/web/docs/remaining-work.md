@@ -202,10 +202,12 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[Giriş](../design-reference/index.html#a-giris)** · `/login`.
   - [ ] Marka kabuğu, e-posta/parola alanları, parola kurtarma ve kayıt bağlantıları, Giriş yap ve Google eylemini karşılaştır.
   - [ ] Başarılı ve hatalı giriş, bekleyen e-posta doğrulaması, gerçek sağlayıcı dönüşü ve gerekiyorsa MFA yönlendirmesini test et. [WF01](../../../docs/workflows.md#wf01)
+  - **Fark kaydı.** Örnek hesap ve kod notu çizimin önizlemesine aittir. Hatalı parola ve doğrulanmamış adres native sonuçla ayrılır. Bekleyen doğrulama hesap okuması, posta gönderimi veya oturum açma başlatmaz. Google ve gerekli TOTP mevcut native yollarını kullanır. [Tarayıcı regresyonu](../e2e/auth-flow.spec.ts)
 
 - [ ] **[Kayıt](../design-reference/index.html#a-kayit)** · `/signup`.
   - [ ] Ad soyad, e-posta, parola gereksinimleri, kullanım şartları ve gizlilik onayı ile Hesap oluştur ve Giriş yap kontrollerini karşılaştır.
   - [ ] Uygun ve mevcut e-posta ön denetimini, form hatalarını ve native doğrulama adımına geçişi test et. Başarı ve hata metnini gerçek sonuçla doğrula. [WF01](../../../docs/workflows.md#wf01)
+  - **Fark kaydı.** Başlık hesap açılmasını anlatır. Mevcut parola koşulu, parola tekrarı ve Google ile kayıt korunur. Çizimdeki kullanım şartları ve gizlilik onayı için hesap kaydı sırasında okunabilir sürüm ve kabul kaydı yayımlanmamıştır. Ön kontrol mevcut adres için kayıt oluşturmaz ve posta göndermez. [Kayıt sözleşmesi](../../../docs/settings.md#e-posta-parola-kayıt-tüketicisi)
 
 - [ ] **[E-posta doğrulama](../design-reference/index.html#a-dogrula)** · `/verify-email`.
   - [ ] Bekleyen doğrulama ve E-postan doğrulandı görünümlerini, durum metnini, yeniden gönderme ve girişe dönüşü karşılaştır. Çizimdeki önizleme bağlantısının ürün karşılığını kaydet.

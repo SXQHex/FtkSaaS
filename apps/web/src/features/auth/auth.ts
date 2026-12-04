@@ -13,6 +13,7 @@ export async function loginWithPassword(
 ) {
   storeGoogleCalendarReturn();
   const { data, error } = await getSupabaseClient().auth.signInWithPassword(values);
+  if (error?.code === "email_not_confirmed") return "/verify-email" as const;
   if (error) throw error;
   if (!data.session) throw new Error("AUTH_REQUIRED");
   // An explicit new sign-in always ends the previous actor's Query lifetime,
