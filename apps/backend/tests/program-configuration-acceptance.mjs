@@ -105,7 +105,7 @@ test('W1-BE-40 applied lesson change notifies only affected students once',async
  const book=async(person_id,session_id)=>{
   const sale=await api('sale_preview_v1',{person_id,product_version_id:product,start_date:f.day(0),end_date:f.day(10)});
   const {primary_id:saleId}=await api('sale_apply_v1',{preview:{id:sale.id,token:sale.token}});
-  await api('reservation_create_v1',{person_id,session_id,source_sale_id:saleId,mode:'flexible'});
+  return api('reservation_create_v1',{person_id,session_id,source_sale_id:saleId,mode:'flexible'});
  };
  const {primary_id:otherPerson}=await api('person_create_v1',{display_name:'Synthetic unrelated student',contacts:[]});
  await api('student_activate_v1',{person_id:otherPerson});
@@ -139,6 +139,67 @@ test('W1-BE-40 applied lesson change notifies only affected students once',async
  const reservations=await api(target.operation,{center_id:target.center_id,person_id:studentPerson,...target.key,page:{}},student);
  assert.equal(reservations.items.length,1);
  assert.equal(reservations.items[0].session_id,session);
+
+ const changeWithChoice=async (sessionId,scope,interval,notify_members)=>
+  api('session_change_preview_v1',{session_id:sessionId,scope,patch:{interval},reason:'Synthetic notification choice',notify_members});
+ const applyBody=p=>({preview:{id:p.id,token:p.token}});
+ const applyChange=(p,k=key())=>api('session_change_apply_v1',applyBody(p),f.owner,k);
+ const acknowledgments=async sessionId=>(await db.query(
+  "select count(*)::int as count from core.notifications where org_id=$1 and recipient_person_id=$2 and subject_id=$3 and kind='session_change_apply_v1'",
+  [org,f.person,sessionId])).rows[0].count;
+ const baseline=await notices();
+ const optedOut=await changeWithChoice(session,'single',slot('13'),false);
+ const optedIn=await changeWithChoice(session,'single',slot('13'),true);
+ assert.notEqual(optedOut.scope_hash,optedIn.scope_hash);
+ assert.deepEqual(optedOut.blockers,[]);
+ assert.deepEqual(optedIn.blockers,[]);
+ await assert.rejects(changeWithChoice(session,'single',slot('13'),'false'),/VALIDATION_FAILED/);
+ await assert.rejects(changeWithChoice(session,'single',slot('13'),null),/VALIDATION_FAILED/);
+ await assert.rejects(api('session_change_apply_v1',{...applyBody(optedOut),notify_members:true}),/VALIDATION_FAILED/);
+ await assert.rejects(api('session_change_apply_v1',applyBody(optedOut),student),/FORBIDDEN/);
+ assert.deepEqual(await notices(),baseline);
+
+ const beforeAck=await acknowledgments(session);
+ const muteKey=key();
+ await applyChange(optedOut,muteKey);
+ assert((await applyChange(optedOut,muteKey)).replayed);
+ assert.equal(Date.parse((await api('session_get_v1',{session_id:session})).starts_at),Date.parse(slot('13').starts_at));
+ assert.equal(await acknowledgments(session),beforeAck+1);
+ await assert.rejects(applyChange(optedIn),/PREVIEW_STALE/);
+ assert.deepEqual(await notices(),baseline);
+
+ const {primary_id: classId}=await api('class_save_v1',{name:'Synthetic notification series',discipline_id:discipline,external_open:true});
+ const series=await api('program_preview_v1',{class_id:classId,schedule:{
+  room_id:room,weekdays:[1,2,3,4,5,6,7],local_start:'16:00:00',duration_minutes:60,
+  starts_on:f.day(4),ends_on:f.day(6),assignments:[{person_id:f.person,duty:'instructor'}],capacity:{total:8}
+ }});
+ assert.deepEqual(series.blockers,[]);
+ assert.equal(series.sessions.length,2);
+ await api('program_apply_v1',applyBody(series));
+ const [first,second]=series.sessions.map(item=>item.session_id);
+ await book(studentPerson,first);
+ await book(otherPerson,second);
+ const cancelled=await book(otherPerson,first);
+ await api('reservation_cancel_v1',{reservation_id:cancelled.primary_id,expected_version:cancelled.version,reason:'Exclude cancelled reservation from change notices'});
+
+ const seriesSlot=hour=>({starts_at:f.day(4)+'T'+hour+':00:00Z',ends_at:f.day(4)+'T'+String(Number(hour)+1)+':00:00Z'});
+ const silentSeries=await changeWithChoice(first,'this_and_future',seriesSlot('17'),false);
+ assert.deepEqual(silentSeries.blockers,[]);
+ assert.deepEqual((await applyChange(silentSeries)).related.map(item=>item.id).sort(),[first,second].sort());
+ assert.deepEqual(await notices(),baseline);
+
+ const notifyingSeries=await changeWithChoice(first,'this_and_future',seriesSlot('18'),true);
+ assert.deepEqual(notifyingSeries.blockers,[]);
+ assert.deepEqual(await notices(),baseline);
+ const seriesKey=key();
+ await applyChange(notifyingSeries,seriesKey);
+ assert((await applyChange(notifyingSeries,seriesKey)).replayed);
+ const relevant=(await notices()).filter(notice=>notice.subject_id!==session).sort((a,b)=>a.subject_id.localeCompare(b.subject_id));
+ const expected=[
+  {recipient_person_id:studentPerson,subject_id:first,subject:{type:'sessions',id:first},kind:'in_app'},
+  {recipient_person_id:otherPerson,subject_id:second,subject:{type:'sessions',id:second},kind:'in_app'}
+ ].sort((a,b)=>a.subject_id.localeCompare(b.subject_id));
+ assert.deepEqual(relevant,expected);
 
  await db.query("update core.saas_plan_versions set name='business' where id=$1",[f.plan]);
  const alternateCenter=(await api('center_create_v1',{center_id:null,name:'Another inbox center',timezone:'UTC'})).primary_id;
