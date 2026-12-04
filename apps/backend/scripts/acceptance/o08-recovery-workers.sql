@@ -15,7 +15,7 @@ select l.lane, coalesce(r.rolcanlogin and r.rolinherit and not
  (r.rolsuper or r.rolcreatedb or r.rolcreaterole or r.rolreplication or r.rolbypassrls),false) as restricted_login,
  (select count(*)=1 and coalesce(bool_and(parent.rolname='ftk_'||l.lane||'_worker'),false)
   from pg_auth_members m join pg_roles parent on parent.oid=m.roleid where m.member=r.oid) as expected_membership,
- coalesce(has_function_privilege(r.oid,'private.ops_run(text)','EXECUTE'),false) as can_run,
+ coalesce(has_function_privilege(r.oid,'private.ops_tick_step(text,text,jsonb)','EXECUTE'),false) as can_run,
  scopes.count,scopes.global_bindings,scopes.scope_sha256,
  (select count(*) from bindings b where b.lane=l.lane and b.db_role is distinct from r.rolname) as other_role_bindings,h.enabled as lane_enabled,
  jobs.total as cron_jobs,jobs.active as active_jobs,jobs.expected as exact_definitions
@@ -30,7 +30,7 @@ cross join lateral (
 cross join lateral (
  select count(*) as total,count(*) filter(where j.active) as active,
   count(*) filter(where j.username=r.rolname and j.database=current_database() and j.schedule='5 seconds'
-   and j.command=format('call private.ops_run(%L)',l.lane)) as expected
+   and j.command=private.ops_cron_command(l.lane)) as expected
  from cron.job j where j.jobname='ftksaas-ops-'||l.lane
 ) jobs order by l.lane;
 
