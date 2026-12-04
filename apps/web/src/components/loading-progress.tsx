@@ -3,13 +3,10 @@ import { cn } from "@ftksaas/ui/lib/utils";
 
 export function LoadingProgress({ label, className }: { label: string; className?: string }) {
   return (
-    <div
-      role="progressbar"
-      aria-label={label}
-      className={cn("flex items-center gap-2 text-sm", className)}
-    >
+    <div className={cn("flex items-center gap-2 text-sm", className)}>
+      <progress className="sr-only" aria-label={label} />
       <Spinner aria-hidden="true" role="presentation" aria-label={undefined} />
-      <span>{label}</span>
+      <span aria-hidden="true">{label}</span>
     </div>
   );
 }
