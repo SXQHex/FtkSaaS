@@ -12,7 +12,7 @@
 
 ### Sayfa durumu
 
-[Hedef HTML](../design-reference/index.html) 48 ürün sayfası ve üç ortak durum görünümü içerir. Genel Bakış, Ders Programı ve Seans Detayı’nın önizlemeleri onaylandı. Tablo #529 öncesinde main’e alınan sekiz sayfayı gösterir.
+[Hedef HTML](../design-reference/index.html) 48 ürün sayfası ve üç ortak durum görünümü içerir. Genel Bakış, Ders Programı, Seans Detayı, Etkinlikler listesi ve Etkinlik Detayı’nın önizlemeleri onaylandı. Tablo #529 öncesinde main’e alınan sekiz sayfayı gösterir.
 
 #529 ile Belgeler, Denetim, Yardım, Hesabım, dört eğitmen sayfası, altı üye sayfası, Ayarlar’daki Ekip sekmesi ve üç ortak durum görünümündeki uygulama değişiklikleri main’e alındı. Giriş, kayıt, e-posta doğrulama, parola, iki adımlı doğrulama, davet, stüdyo kurulumu ve kapsam seçimi akışları da aynı PR’da güncellendi. Açık görsel ve işlevsel kabul koşulları sayfa maddelerinde izlenir. [#529 kaynak, CI ve dağıtım kaydı](handover.md#pr-529-kaynak-ve-dagitim)
 
@@ -61,7 +61,8 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
 
 - [ ] **Ders Programı.** [Hedef çizimle](../design-reference/index.html#program) karşılaştırmada FullCalendar'ın gün ve hafta görünümü, araç çubuğu, saat ızgarası, seans kartları ve taslak çubuğu incelendi. Etkin arayüz dili haftanın ilk sütununu ve `calendar_get_v1` aralığını belirler. Türkçede hafta Pazartesi, `en-US` dilinde Pazar başlar. Seans taşıma ve süre değişikliği mevcut önizleme, onay ve yeniden okuma akışını izler. Gün ve hafta kartlarında saat, yer, doluluk ve iptal durumu karşılaştırılır. Taslak çubuğu değişen seansları ve bu seansların yetkili aktif rezervasyonlarından hesaplanan üye sayısını gösterir. Kaydetme önizlemesinde salon, üye sayısı, yerel saat, varsa süre değişikliği ve seri kapsamı karşılaştırılır. Gerekçe native önizleme için zorunludur. Klavye ile düzenleme seans panelinden yapılır. [WF03](../../../docs/workflows.md#wf03) · [Tarayıcı regresyonu](../e2e/auth-schedule.spec.ts)
   - [x] Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. [Kaynak ve teslim kanıtı](handover.md#pr-526-gorsel-teslim)
-  - [ ] Yayımlanan XREQ-082 sözleşmesiyle «Üyelere bildirim gönder» seçimini tekil ve seri değişiklikte doğrula. Tercih değiştiğinde yeni önizleme alınır. Uygulama, onaylanan önizlemenin kimliği ve token’ıyla yapılır. Program ve seans başarıdan sonra yeniden okunur. [XREQ-082](../../../docs/requests.md#xreq-082) · [Tarayıcı regresyonu](../e2e/auth-schedule.spec.ts)
+  - [x] XREQ-082 bildirim tercihinin açık ve koyu temada masaüstü ve mobil önizlemeleri 5 Aralık 2026’da onaylandı.
+  - [ ] «Üyelere bildirim gönder» seçiminin tekil ve seri değişiklik akışlarını son aday CI’sı ve `main` kabulüyle doğrula. Tercih değiştiğinde yeni önizleme alınır. Uygulama, onaylanan önizlemenin kimliği ve token’ıyla yapılır. Program ve seans başarıdan sonra yeniden okunur. [XREQ-082](../../../docs/requests.md#xreq-082) · [Tarayıcı regresyonu](../e2e/auth-schedule.spec.ts)
 
 <a id="seans-detayi-cizim-uyumu"></a>
 
@@ -70,10 +71,12 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
 <a id="etkinlikler-cizim-uyumu"></a>
 
 - [ ] **Etkinlikler listesi.** [Hedef HTML](../design-reference/index.html#etkinlikler) ile dört özet kartını, aramayı, beş durum seçeneğini, altı sütunu, satır ve alt bilgi içeriğini açık ve koyu temada masaüstü ve mobilde karşılaştır. Arama, durum, cursor ve yönetici özeti `event_list_v1` üzerinden okunur. Varsayılan liste tek aya sınırlandırılmaz. Arama sayaçtaki sonuç sayısını değiştirir, merkez özetini korur. Sayfalama yalnız gezilebilen yönde, yeniden okuma yalnız kaynak hatasında görünür. [WF15](../../../docs/workflows.md#wf15) · [Tarayıcı regresyonu](../e2e/auth-events.spec.ts)
+  - [x] Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. Mobil tablonun iki yatay kaydırma ucundaki 20 CSS piksel kart boşluğu ve klavye erişimi doğrulandı. [Tablo yerleşimi regresyonu](../e2e/auth-event-table-layout.spec.ts)
 
 <a id="etkinlik-detayi-cizim-uyumu"></a>
 
 - [ ] **Etkinlik Detayı.** [Hedef HTML](../design-reference/index.html#etkinlik) ile başlık ve duruma bağlı eylemler, dört bilgi alanı, Katılımcılar ve Yoklama sekmeleri, Kontenjan, Görevliler ve Koşullar kartları aynı veriyle dört görünümde karşılaştırılır. Katılımcı tablosunun her satır yüksekliği ve başlangıç konumu ayrı ölçülür. Tahsilat ve kayıt iptali aynı satırda sunulduğunda aralarında en az 24 CSS pikseli boşluk kalır. [WF15](../../../docs/workflows.md#wf15) kapsamındaki kayıt, tahsilat, iptal, yoklama ve görev kararları yetkili sonuçtan yeniden okunur. Etkinlik tamamlandığında açık yoklama işaretlenebilir. Kapanıştan sonra tamamlanan kayıtlar ve toplamlar görünür, değişiklikler yoklama düzeltme akışından yapılır. Hak sütunu yetkili ayrıntı okumasının döndürdüğü kayıt paket adını gösterir. Paket bağı bulunmayan eski kayıtta mevcut uygunluk bilgisi korunur. Ödeme yöntemi, belge adı ve etkinlik iptal gerekçesi ayrıntı okumasında yayımlanmadığında çizimdeki örnek metinlerle doldurulmaz. [Detay regresyonu](../e2e/auth-event-detail.spec.ts) · [Tahsilat regresyonu](../e2e/auth-existing-event-payments.spec.ts)
+  - [x] Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. Katılımcı satırlarının konumu ve yüksekliği eşleşti. Masaüstünde tablonun toplam yüksekliğindeki 1 CSS piksel fark ve yayımlanmış uygunluk durumunu gösteren kısa uyarı kabul edildi. Mobilde sağa kaydırıldığında kayıt eylemlerine erişildi. [Tablo yerleşimi regresyonu](../e2e/auth-event-table-layout.spec.ts)
 
 <a id="uyeler-cizim-uyumu"></a>
 

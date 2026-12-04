@@ -355,7 +355,14 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
   await measure.finish("overview");
   await clickWorkspaceLink(page, "Ayarlar");
   const settingScope = page.getByLabel("Ayar kapsamı", { exact: true });
+  const organizationScope = settingScope.locator('option[value="organization"]');
+  const discipline = page
+    .getByRole("grid", { name: "Disiplinler", exact: true })
+    .getByText("Tango", { exact: true });
   await expect(settingScope).toBeEnabled();
+  // The center-only table can render before the organization catalog is available.
+  await expect(organizationScope).toBeEnabled();
+  await expect(discipline).toBeVisible();
   await measure.finish("settings");
 
   await page.goBack();
@@ -363,6 +370,8 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
   await measure.finish("back-to-overview");
   await page.goForward();
   await expect(settingScope).toBeEnabled();
+  await expect(organizationScope).toBeEnabled();
+  await expect(discipline).toBeVisible();
   await measure.finish("forward-to-settings");
 
   await clickWorkspaceLink(page, "Stüdyo");
