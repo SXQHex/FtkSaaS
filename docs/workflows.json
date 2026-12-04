@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "4d6a34f18926e2889a4be253f433fbf8c3c32d3f2160ca722978392d2500d870",
-        "reason": "Sözleşme üretimleri, önizleme girdi doğrulaması ve değişen program kabul dosyasının CI kaynak kaydı incelendi."
+        "fingerprint": "59f81a9656847e04c4b0ffe0878033aca42f6721bc79c229b7e59637fa0614dc",
+        "reason": "Yeni API alanları, ortak SQL yönlendiricisi ve ekip kabul testinin CI kaynak eşlemesi incelendi."
       }
     },
     {
@@ -446,6 +446,7 @@
       "guide": "docs/workflows.md#wf02",
       "detail": "docs/workflows.md",
       "tests": [
+        "apps/backend/tests/team-invitation-and-manager-revocation-acceptance.mjs",
         "apps/backend/tests/registry.test.mjs",
         "apps/backend/tests/room-role-registry.test.mjs",
         "apps/backend/tests/staff-role-revocation-acceptance.mjs",
@@ -469,6 +470,7 @@
         "apps/backend/tests/schedule-reads.test.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261204223804_center_manager_role_revocation.sql",
         "apps/backend/database/account-session-management.sql",
         "apps/backend/database/active-discipline-projection-wrappers.sql",
         "apps/backend/database/active-discipline-projection.sql",
@@ -591,8 +593,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "a8a656df8e61a5a82745fe79eb25d94cb112f5a005569eb545eb76e70bac3d63",
-        "reason": "Merkez kapsam ayarını sorgu başına bir kez okuyan eşdeğer RLS ifadesi incelendi. WF02 rol, organizasyon, merkez, oturum ve DTO davranışı aynı."
+        "fingerprint": "218c643781ea4e900141c59312da24ca26d2d4673cdcc51e4926022968fafc00",
+        "reason": "Merkez yöneticisi önizleme yetkisi, güncel etki ve aynı işlemde CRM devri incelendi. Personel ve eğitmen akışları korundu."
       }
     },
     {
@@ -741,6 +743,7 @@
       "guide": "docs/workflows.md#wf04",
       "detail": "docs/client-integration.md",
       "tests": [
+        "apps/backend/tests/team-invitation-and-manager-revocation-acceptance.mjs",
         "apps/backend/tests/invitation-delivery-acceptance.mjs",
         "apps/backend/tests/person-registry.test.mjs",
         "apps/backend/tests/p07-account-profile-merge-acceptance.mjs",
@@ -766,6 +769,7 @@
         "apps/backend/tests/api-acceptance.test.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261204223803_pending_invitation_role_reads.sql",
         "apps/backend/database/active-discipline-projection-wrappers.sql",
         "apps/backend/database/active-discipline-projection.sql",
         "apps/backend/database/availability-policies-wrappers.sql",
@@ -879,8 +883,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "26bb9f54e828191ea0a4df64bd7a8b70a73680769596e0d0b89fedaf9824b763",
-        "reason": "Profil göstergeleri seçili merkezde mevcut liste ve kişi izinlerini paylaşır. Bir hesap bağlantısına ait takvim metadatası sınırlıdır."
+        "fingerprint": "4900de5f564473348ffa6d8ec907905626983bac0651e87821956d45b2764062",
+        "reason": "Mevcut davet okuyucusunun seçili merkez, bekleyen rol ve doğrulanmış kabul sınırları incelendi."
       }
     },
     {

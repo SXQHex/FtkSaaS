@@ -1235,7 +1235,7 @@
     },
     {
       "path": "apps/backend/tests/room-role-registry.test.mjs",
-      "sha256": "1b572513190ba6f8fed5e602439faccefa68724e1d9d6c717de592179dc27da2",
+      "sha256": "4c2f708135ceaa3ae8bdeea43a0b0ebcb76ea0d8c7c7a652cd293f6ece762832",
       "shared": [
         [
           2,
@@ -1273,6 +1273,11 @@
           "line": 318,
           "path": "apps/backend/tests/staff-role-revocation-acceptance.mjs",
           "sha256": "54717b5c9355cbe3ee33901b681515f83151e9399ea9b4559efe49d93ad9c027"
+        },
+        {
+          "line": 319,
+          "path": "apps/backend/tests/team-invitation-and-manager-revocation-acceptance.mjs",
+          "sha256": "9083f2dbb3e6ad77f1baf4fc108135b4e2acebfeb3d308491d22b32673d6d538"
         }
       ],
       "estimated_seconds": 211
