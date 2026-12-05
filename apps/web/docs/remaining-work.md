@@ -279,6 +279,7 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 - [ ] **[Ders programı](../design-reference/index.html#p-takvim)** · `/public/$slug/calendar`.
   - [x] Yayın başlığı ve gezinme, tarih grupları, Ders türü filtresi, ders/doluluk satırları ve etkinlik kartı hedefle karşılaştırıldı. Açık ve koyu temada masaüstü ve mobil önizlemeler, aşağıdaki yayın farkları kayıtlı olarak 5 Aralık 2026’da onaylandı.
+  - [x] Sentetik yayın verisiyle kapsam, ders filtresi ve sayfalama, açık ve kapalı yayın, doluluk izinleri ve kart içi etkinlik başvurusu aday tarayıcı koşularında geçti. Main kabulü aynı kaynak ağacını doğruladı. [#567 kaynak ve CI kanıtı](handover.md#pr-567-public-wf09)
   - [ ] Yayın adresi ve kapsamı, açık/kapalı form veya program seçeneği, görünür doluluk biçimi ve izinli Başvur geçişini gerçek yayın verisiyle doğrula. [WF09](../../../docs/workflows.md#wf09)
   - Ders türü filtresi kendi sunucu sayfalamasını kullanır. Etkinlikler aynı yayın adresinin filtresiz okumasından gelir. Müsait ve Dolu etiketleri yayımlanan doluluktan hesaplanır. Kalan yer sayısı biçimi için yayımlanan ayrı bir gösterim tercihi bulunmuyor. [Tarayıcı regresyonu](../e2e/auth-public-calendar-details.spec.ts)
   - Çizim iptal durumunu ve iki haftalık program aralığının dışındaki etkinlikleri de gösterir. Yayımlanan satır iptal durumu taşımıyor. Program mevcut iki haftalık yayın aralığını kullanır. [WF09](../../../docs/workflows.md#wf09)
@@ -288,7 +289,8 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 - [ ] **[Başvuru](../design-reference/index.html#p-basvuru)** · `/public/$slug/apply`.
   - [x] Ad soyad, iletişim, ilgi alanı, mesaj sayacı ve izin onayı ile doğrulama, bekleme, başarı ve Yeni başvuru eylemi hedefle karşılaştırıldı. Açık ve koyu temada masaüstü ve mobil önizlemeler 5 Aralık 2026’da onaylandı.
-  - [ ] Yayımlanan form sürümü ve izin kaydı, bot doğrulaması, kapatılan yayın ve belirsiz gönderim sonrasında tek başvuru sonucu için aday CI ve gerçek sağlayıcı kabulünü tamamla. [WF09](../../../docs/workflows.md#wf09)
+  - [x] Sentetik form ve sağlayıcı yanıtlarıyla izin sürümü, bot kanıtı, kapalı yayın ve aynı işlem anahtarıyla kurtarma aday tarayıcı koşularında geçti. Main kabulü aynı kaynak ağacını doğruladı. [#567 kaynak ve CI kanıtı](handover.md#pr-567-public-wf09)
+  - [ ] Gerçek yayında form sürümü ve izin kaydını, gerçek sağlayıcıyla bot doğrulamasını, kapatılan yayını ve belirsiz gönderim sonrasında tek başvuru sonucunu doğrula. [WF09](../../../docs/workflows.md#wf09)
   - Form, aynı kapsamdaki yayımlanmış disiplinleri takvim okumasından alır. Katalog sunulmayan bağlamda ilgi alanı metinle girilebilir. Yayımlanan onay metni, şartlı zorunlu alanlar ve aynı işlem anahtarıyla kurtarma ürün akışının parçasıdır. Güvenlik doğrulaması gerektiğinde görünür. Doğrulama başarısız olursa gönderme eylemi, yeni doğrulama başlatır ve geçerli kanıt gelene kadar komutu göndermeyi engeller. [Tarayıcı regresyonu](../e2e/auth-public-application-submit.spec.ts)
   - Hedef, bekleyen mükerrer başvuru için ayrı başarı metni gösterir. Yayımlanmış komut sonucu ortak `accepted` değerini taşır. Uygulama doğrulanmış ortak başarı durumunu gösterir. [API eşlemesi](../../../docs/functions.md)
 
