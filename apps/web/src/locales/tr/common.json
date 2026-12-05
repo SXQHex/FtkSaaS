@@ -4189,6 +4189,7 @@
     "applyFor": "{{title}} için başvur",
     "free": "Ücretsiz",
     "unavailable": "Bu sayfa şu an yayında değil",
+    "unavailableContactHint": "Ders programı ve başvuru formu geçici olarak kapalı. {{email}} adresinden bize ulaşabilirsin.",
     "unavailableHint": "Ders programı ve başvuru formu şu anda kapalı. Yayın açık olduğunda programı bu adresten görebilirsin.",
     "refreshFailed": "Program yenilenemedi.",
     "refreshHint": "Son okunan program gösteriliyor; güncel durumu tekrar kontrol et.",

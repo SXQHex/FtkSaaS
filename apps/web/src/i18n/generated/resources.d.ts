@@ -3913,6 +3913,7 @@ export default interface Resources {
       "timezone": "Saat dilimi: {{timezone}}",
       "title": "Ders programı",
       "unavailable": "Bu sayfa şu an yayında değil",
+      "unavailableContactHint": "Ders programı ve başvuru formu geçici olarak kapalı. {{email}} adresinden bize ulaşabilirsin.",
       "unavailableHint": "Ders programı ve başvuru formu şu anda kapalı. Yayın açık olduğunda programı bu adresten görebilirsin.",
       "utc": "Yayın saat dilimi paylaşılmadı; saatler UTC olarak gösterilir."
     },
