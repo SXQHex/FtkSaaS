@@ -164,8 +164,9 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[Yardım](../design-reference/index.html#yardim)** · `/help`.
   - [ ] Soru araması, eşleşen/boş sonuç, destek kartı ve kısayolların metnini, sıralamasını ve davranışını karşılaştır.
   - [ ] Adresi kopyala ve destek/yardım bağlantılarında gösterilen hedefi, geri bildirimi ve klavye erişimini doğrula.
+  - Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. Altı grup ve 27 soru, eşleşen ve boş arama sonucu, üç destek bilgi satırı, kopyalama eylemi ve dört kısayol yerelde karşılaştırıldı. Son kaynak CI kabulü bekleniyor.
   - Durum ekranları bağlantısı `/help?view=states` yolunu açar. [Bağlantının kapanış kaydı](#durum-ekranlari-uretim-kabulu) · [Yardım regresyonu](../e2e/auth-help.spec.ts)
-  - Açık karşılaştırma farkları: Destek kartı onaylı adresi ve hafta içi/cumartesi çalışma saatlerini kullanır. Yanıt süresi henüz belirtilmedi. Kısayol kartında desteklenen Ctrl/⌘ K, Esc, Enter ve Tab gösterilir. Hedefteki Shift+ok yönetim akışı uygulamada kullanılamıyor.
+  - **Fark kaydı.** Destek kartı onaylı adresi, hafta içi/cumartesi çalışma saatlerini ve **1 iş günü içinde** yanıt süresini gösterir. Kısayol kartında Windows ve Mac tuşları yan yana gösterilir. Hedefteki Shift+ok seans taşıma kısayolu Ders Programı kapsamında açıktır.
 
 - [ ] **[Hesabım](../design-reference/index.html#hesap)** · `/account`.
   - [ ] Profil, Güvenlik ve Oturumlar sekmelerini, fotoğraf ve kişi alanları, takvim bağlantısı, görünüm tercihleri, doğrulama durumları, güvenlik geçmişi ve oturum satırlarıyla karşılaştır.

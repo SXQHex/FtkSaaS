@@ -44,21 +44,25 @@ export function HelpPage() {
       }}
       pageTitle={view === "states" ? t(($) => $.states.galleryTitle) : t(($) => $.help.title)}
     >
-      {failed && (
-        <Alert variant="destructive">
-          <AlertDescription>{t(($) => $.auth.readError)}</AlertDescription>
-        </Alert>
-      )}
-      {view === "states" ? (
-        <StateCatalogue
-          navigation={
-            <LinkButton href="/help" variant="outline-subtle">
-              {t(($) => $.states.backToHelp)}
-            </LinkButton>
-          }
-        />
-      ) : (
-        <HelpContent />
+      {({ navigationHrefs }) => (
+        <>
+          {failed && (
+            <Alert variant="destructive">
+              <AlertDescription>{t(($) => $.auth.readError)}</AlertDescription>
+            </Alert>
+          )}
+          {view === "states" ? (
+            <StateCatalogue
+              navigation={
+                <LinkButton href="/help" variant="outline-subtle">
+                  {t(($) => $.states.backToHelp)}
+                </LinkButton>
+              }
+            />
+          ) : (
+            <HelpContent navigationHrefs={navigationHrefs} />
+          )}
+        </>
       )}
     </WorkspaceLayout>
   );
