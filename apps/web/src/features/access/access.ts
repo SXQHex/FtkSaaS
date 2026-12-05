@@ -1,8 +1,14 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
+import type { TFunction } from "i18next";
 import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
 import { readPerson, sendPersonInvitation, type PersonInvitationIntent } from "../people/people";
-import type { PersonView, ManagementStateView, JobRef } from "@ftksaas/api-contracts";
+import type {
+  PersonView,
+  ManagementStateView,
+  JobRef,
+  JobStatusView,
+} from "@ftksaas/api-contracts";
 import type { AccessAction } from "@/components/access-view";
 
 export interface AccessActionBase {
@@ -24,6 +30,12 @@ export type AccessWriteIntent =
       key: string;
       reason: string;
     };
+
+export function formatInvitationJobStatus(t: TFunction, status: JobStatusView) {
+  const job = t(($) => $.studio.invitationJobStates[status.state]);
+  const delivery = status.email_delivery?.state;
+  return delivery ? `${job} ${t(($) => $.studio.invitationDeliveryStates[delivery])}` : job;
+}
 
 export async function readAccessAction(
   scope: ClientScope,
