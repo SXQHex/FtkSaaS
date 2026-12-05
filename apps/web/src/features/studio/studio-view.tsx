@@ -21,6 +21,7 @@ import { Progress } from "@ftksaas/ui/components/progress";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { StudioSheets, type StudioSheetSelection } from "./studio-sheets";
 import { AvailabilityPanel, type AvailabilityDraft } from "./availability-panel";
+import { studioSection, type StudioSection } from "./studio-section";
 
 export interface StudioInstructor {
   id: string;
@@ -100,6 +101,8 @@ export interface StudioViewData {
 // Writes remain unavailable until their canonical read/permission/version context is supplied.
 export function StudioView({
   data,
+  section,
+  onSectionChange,
   state,
   settingsHref,
   earningsHref,
@@ -111,6 +114,8 @@ export function StudioView({
   interactionLocked = false,
 }: {
   data: StudioViewData;
+  section: StudioSection;
+  onSectionChange: (section: StudioSection) => void;
   state: "loading" | "ready" | "error";
   settingsHref: string;
   earningsHref: string;
@@ -125,7 +130,6 @@ export function StudioView({
   renderEditor?: (selection: StudioSheetSelection, onClose: () => void) => ReactNode;
 }) {
   const { t } = useTranslation();
-  const [selectedTab, setSelectedTab] = useState("instructors");
   const [filter, setFilter] = useState("all");
   const [setupHidden, setSetupHidden] = useState(false);
   const [localSelection, setLocalSelection] = useState<StudioSheetSelection>();
@@ -251,7 +255,7 @@ export function StudioView({
                       isDisabled={interactionLocked}
                       onPress={() => {
                         const tab = item.tab!;
-                        setSelectedTab(tab);
+                        onSectionChange(tab);
                         requestAnimationFrame(() =>
                           document
                             .querySelector<HTMLElement>(`[data-studio-tab="${tab}"]`)
@@ -287,9 +291,10 @@ export function StudioView({
       )}
       <Tabs
         isDisabled={interactionLocked}
-        selectedKey={selectedTab}
+        selectedKey={section}
         onSelectionChange={(key) => {
-          if (!interactionLocked) setSelectedTab(String(key));
+          const next = studioSection.safeParse(key).data;
+          if (!interactionLocked && next) onSectionChange(next);
         }}
         keyboardActivation="manual"
         className="min-w-0 gap-4"

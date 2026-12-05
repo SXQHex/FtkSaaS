@@ -5,7 +5,9 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { XIcon } from "lucide-react";
 import { BackendError } from "../../lib/backend";
-import type { JobRef, JobStatusView } from "@ftksaas/api-contracts";
+import type { JobRef, JobStatusView, PlanLimitRejection } from "@ftksaas/api-contracts";
+import { PlanLimitMessage } from "../states/plan-limit-state";
+import { ScopedPlanLimitActions } from "../states/plan-limit-actions";
 import type { StudioScope } from "./studio";
 import {
   enrollmentIntent,
@@ -62,6 +64,7 @@ export function InstructorEnrollmentSheet({
   const [jobError, setJobError] = useState(false);
   const [changedAfterWrite, setChangedAfterWrite] = useState(false);
   const [failureCode, setFailureCode] = useState<string>();
+  const [planLimit, setPlanLimit] = useState<PlanLimitRejection>();
   const pending = useRef<EnrollmentIntent | undefined>(undefined);
   const receipt = useRef<EnrollmentReceipt | undefined>(undefined);
   const lock = useRef(false);
@@ -132,6 +135,7 @@ export function InstructorEnrollmentSheet({
     if (lock.current) return;
     lock.current = true;
     setFailureCode(undefined);
+    setPlanLimit(undefined);
     setBusy(true);
     try {
       await action();
@@ -146,7 +150,10 @@ export function InstructorEnrollmentSheet({
         (error instanceof Error && ["AUTH_REQUIRED", "ACCOUNT_CHANGED"].includes(error.message))
       ) {
         pending.current = undefined;
-        if (error instanceof BackendError) setFailureCode(error.code);
+        if (error instanceof BackendError) {
+          setFailureCode(error.code);
+          setPlanLimit(error.planLimit);
+        }
         form.reset({ accepted: false });
         setNotice("rejected");
       } else setNotice("unknown");
@@ -475,7 +482,22 @@ export function InstructorEnrollmentSheet({
             variant={notice === "loading" || notice === "saved-unread" ? "default" : "destructive"}
           >
             <AlertDescription className="flex flex-col items-start gap-3">
-              {message}
+              {notice === "rejected" && planLimit ? (
+                <>
+                  <span>
+                    <PlanLimitMessage limit={planLimit} />
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    <ScopedPlanLimitActions
+                      limitKey={planLimit.key}
+                      scope={scope}
+                      onNavigate={close}
+                    />
+                  </div>
+                </>
+              ) : (
+                message
+              )}
               {notice === "unknown" ? (
                 <Button
                   className="h-auto min-h-8 max-w-full whitespace-normal"

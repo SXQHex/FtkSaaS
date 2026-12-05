@@ -1,7 +1,7 @@
 import { invalidateAccessDirectories } from "../access/access-query";
 import { peopleKeys } from "./people-query";
 import { cacheVerifiedReadback, invalidateAndReadFirstPage } from "../../lib/cache-invalidation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -18,7 +18,7 @@ import { usePeopleSummaryLayout } from "./use-people-summary-layout";
 import { PersonEntry } from "./person-entry";
 import { readPeoplePage, type PeopleScope } from "./people";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
-import { workspaceRoles } from "../workspace/workspace";
+import { hasWorkspaceManagementScope, workspaceRoles } from "../workspace/workspace";
 import {
   profileRightsKey,
   readProfileRights,
@@ -32,6 +32,7 @@ import { invalidateMemberReservationViews } from "../member-reservations/member-
 import { reachedPlanLimit, settingsSubscriptionQuery } from "../settings/settings-subscription";
 import { routeErrorState } from "../states/route-state";
 import { PlanLimitState } from "../states/plan-limit-state";
+import { PlanLimitActions } from "../states/plan-limit-actions";
 import type { AccountView, PersonView } from "@ftksaas/api-contracts";
 
 import { peopleRow, selectedPackageLabel } from "./people-summary";
@@ -358,6 +359,16 @@ function PeopleContent({
       : undefined;
   const activeMemberLimit = reachedPlanLimit(subscriptionData, "active_students");
   const canChangePlan = !!subscriptionData?.billing?.upgrade_options?.length;
+  const planActionScope =
+    center && hasWorkspaceManagementScope(workspace.data, center.id)
+      ? { ...params, canManagePlan: canReadCapacity }
+      : undefined;
+  const listError = query.isError ? routeErrorState(query.error) : undefined;
+  const limitPage = locked ? undefined : listError?.planLimit;
+  const limitPanel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (limitPage) limitPanel.current?.querySelector("h1")?.focus();
+  }, [limitPage]);
   const recovery = roles.includes("center_manager")
     ? canChangePlan
       ? t(($) => $.states.planLimit.memberRecovery)
@@ -371,6 +382,26 @@ function PeopleContent({
     catalog.data &&
     !catalog.isError,
   );
+  if (limitPage) {
+    return (
+      <div ref={limitPanel} className="w-full max-w-[76rem] px-4 pt-5 pb-12 min-[901px]:px-8">
+        <Card className="py-0">
+          <PlanLimitState
+            capacity={limitPage}
+            headingLevel={1}
+            traceId={listError?.traceId}
+            actions={
+              <PlanLimitActions
+                limitKey={limitPage.key}
+                scope={planActionScope}
+                fallback={<LinkButton href="/account">{t(($) => $.states.home)}</LinkButton>}
+              />
+            }
+          />
+        </Card>
+      </div>
+    );
+  }
   function accessLost(error: unknown) {
     if (
       (error instanceof BackendError &&
@@ -393,7 +424,7 @@ function PeopleContent({
               ? "ready"
               : "loading"
         }
-        traceId={query.isError ? routeErrorState(query.error).traceId : undefined}
+        traceId={listError?.traceId}
         search={search}
         filter={filter}
         onFilter={(value) => {
@@ -433,20 +464,11 @@ function PeopleContent({
                 planName={t(($) => $.settings.subscriptionPlans[subscriptionData.plan])}
                 recovery={recovery}
                 actions={
-                  canChangePlan ? (
-                    <LinkButton
-                      size="sm"
-                      href={
-                        router.buildLocation({
-                          to: "/o/$orgId/c/$centerId/settings",
-                          params,
-                          search: { section: "plan" },
-                        }).href
-                      }
-                    >
-                      {t(($) => $.states.planLimit.upgrade)}
-                    </LinkButton>
-                  ) : undefined
+                  <PlanLimitActions
+                    limitKey={activeMemberLimit.key}
+                    scope={planActionScope}
+                    membersHref="#people-directory-search"
+                  />
                 }
               />
             </Card>

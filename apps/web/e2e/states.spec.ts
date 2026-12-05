@@ -33,12 +33,23 @@ test("states development gallery has twelve local examples and safe keyboard con
     planLimit.getByRole("heading", { name: "Aktif üye limiti doldu", exact: true }),
   ).toBeVisible();
   await expect(planLimit).toContainText("Stüdyo planında 250 aktif üye var, şu an 250 / 250.");
+  await expect(page.locator("[data-state-example=loading]")).toContainText(
+    "Liste ya da kart verisi gelirken. Boş görünüm yerine iskelet; 400 ms altında gösterilmez.",
+  );
+  await expect(page.locator("[data-state-example=empty]")).toContainText(
+    "İlk üyeni davet et ya da üye listeni CSV ile içe aktar.",
+  );
+  await expect(page.locator("[data-state-example=error]")).toContainText(
+    "İşlem kimliği OP-7F3A-21",
+  );
 
   await activate(page.getByRole("button", { name: "Animasyonu durdur", exact: true }));
   const open = page.getByRole("button", { name: "Çakışmayı aç", exact: true });
   await activate(open, "Enter");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("Cuma 19:00", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Cuma 20:00", { exact: true })).toBeVisible();
   await expect(dialog.getByRole("button", { name: /üzerine yaz/i })).toHaveCount(0);
   expect((await scanAccessibility(page, "states-conflict-dialog")).violations).toEqual([]);
   await closeWithDevice(dialog.getByRole("button", { name: /^(Close|Kapat|Vazgeç)$/ }).first());

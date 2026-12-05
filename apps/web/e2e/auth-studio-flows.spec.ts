@@ -38,6 +38,39 @@ function isRoomClosureRead(payload: unknown) {
   );
 }
 
+test("Studio flow: a rejected room limit returns to the scoped resource list", async ({ page }) => {
+  const state = await mockStudio(page);
+  await openStudio(page);
+  let attempts = 0;
+  await page.route("**/functions/v1/backend-v1/room_save_v1", (route) => {
+    attempts++;
+    return route.fulfill({
+      status: 409,
+      json: {
+        ok: false,
+        error: {
+          code: "PLAN_LIMIT_REACHED",
+          retryable: false,
+          trace_id: studioIds.role,
+          plan_limit: { key: "rooms", unit: "count", usage: 1, threshold: 1 },
+        },
+      },
+    });
+  });
+  const dialog = await newRoom(page);
+  await dialog.getByRole("textbox", { name: "Salon adı", exact: true }).fill("İkinci salon");
+  await dialog.getByRole("spinbutton", { name: "Kontenjan", exact: true }).fill("10");
+  await activate(dialog.getByRole("button", { name: "Salonu ekle", exact: true }));
+  await expect(
+    dialog.getByText("Salon limiti doldu. Kullanım 1 / 1.", { exact: true }),
+  ).toBeVisible();
+  await activate(dialog.getByRole("link", { name: "Ders ve salonlara git", exact: true }));
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("tabpanel", { name: "Dersler ve salonlar" })).toBeVisible();
+  expect(attempts).toBe(1);
+  expect(state.effects).toEqual([]);
+});
+
 test("Studio flow: unknown room result replays its key once and preserves zero capacity", async ({
   page,
 }) => {
