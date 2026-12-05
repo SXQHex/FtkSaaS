@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `a122d10990df60d10ab6b211c07b71b9f2edaae4334ca6af358e8ca7a2303533`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `bad89c6e8d496e9c525fd0507975138277bd330ab0d19656fccd09aced0eb0d6`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 356. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 357. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -364,3 +364,4 @@ Sıralı migration: 356. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261204223804_center_manager_role_revocation.sql](../apps/backend/supabase/migrations/20261204223804_center_manager_role_revocation.sql) | `008070bd3a08e708f098d2749c47429b683e264971abd2a02b7e565ddfc428df` |
 | [20261205010624_typed_plan_limit_rejections.sql](../apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql) | `3b7e25681e8b9da4cfef8edd5b27071c06070b85b669a059f79045afd899ec71` |
 | [20261205133407_public_calendar_page_profiles.sql](../apps/backend/supabase/migrations/20261205133407_public_calendar_page_profiles.sql) | `171bb415fe6c210a1caeadd63fedce0ccdebe578f8d4b55c78bb8dbb21fe36a0` |
+| [20261205144033_closed_public_page_profiles.sql](../apps/backend/supabase/migrations/20261205144033_closed_public_page_profiles.sql) | `a8c95b7017b057a65d8c3502d6bc0420f7be8946f7102e10a5cecef170c5f620` |
