@@ -1,5 +1,5 @@
-import { useId } from "react";
-import { useTranslation } from "react-i18next";
+import { useId, type ReactElement, type Ref } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { SearchIcon } from "lucide-react";
 import {
   Card,
@@ -19,6 +19,8 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@ftksaas/ui/compon
 import { ItemGroup, Item, ItemContent, ItemTitle, ItemActions } from "@ftksaas/ui/components/item";
 import { Kbd } from "@ftksaas/ui/components/kbd";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
+
+const shortcutKeyColumns = "grid shrink-0 grid-cols-[repeat(2,3.25rem)] items-center gap-2";
 export interface HelpGroup {
   id: string;
   title: string;
@@ -33,7 +35,10 @@ export function HelpView({
   groups,
   query,
   onQuery,
+  answerLinks,
+  searchMembers,
   support,
+  supportAddressRef,
   onCopy,
   feedback,
   statesHref,
@@ -41,7 +46,10 @@ export function HelpView({
   groups: HelpGroup[];
   query: string;
   onQuery: (value: string) => void;
+  answerLinks: Record<string, ReactElement>;
+  searchMembers: boolean;
   support: HelpSupport;
+  supportAddressRef: Ref<HTMLElement>;
   onCopy: () => void;
   feedback: string;
   statesHref?: string;
@@ -49,8 +57,8 @@ export function HelpView({
   const { t } = useTranslation(),
     id = useId();
   return (
-    <div className="@container flex min-w-0 flex-col gap-4 p-4 pt-5 md:px-8 md:pb-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex min-w-0 flex-col gap-4 p-4 pt-5 md:px-8 md:pb-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl leading-[1.25] font-semibold tracking-tight">
             {t(($) => $.help.title)}
@@ -58,12 +66,12 @@ export function HelpView({
           <p className="mt-1 text-sm text-muted-foreground">{t(($) => $.help.description)}</p>
         </div>
         {statesHref && (
-          <LinkButton variant="outline" href={statesHref}>
+          <LinkButton variant="outline-subtle" href={statesHref}>
             {t(($) => $.help.states)}
           </LinkButton>
         )}
       </header>
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 min-[1181px]:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <InputGroup variant="outline" className="w-full max-w-[26rem]">
             <InputGroupAddon>
@@ -103,12 +111,14 @@ export function HelpView({
                     defaultExpandedKeys={query.trim() ? group.questions.map((row) => row.id) : []}
                   >
                     {group.questions.map((row) => (
-                      <AccordionItem key={row.id} id={row.id}>
-                        <AccordionTrigger className="border-0 px-5 py-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+                      <AccordionItem key={row.id} id={row.id} className="data-open:bg-transparent">
+                        <AccordionTrigger className="min-h-11 items-center gap-4 border-0 px-5 py-2.5 hover:bg-muted/60 hover:no-underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
                           {row.question}
                         </AccordionTrigger>
-                        <AccordionContent className="px-1">
-                          <p className="whitespace-pre-line wrap-anywhere">{row.answer}</p>
+                        <AccordionContent className="max-w-[62ch] px-1 pb-3.5 text-muted-foreground">
+                          <p className="whitespace-pre-line wrap-anywhere">
+                            <Trans defaults={row.answer} components={answerLinks} />
+                          </p>
                         </AccordionContent>
                       </AccordionItem>
                     ))}
@@ -119,7 +129,7 @@ export function HelpView({
           )}
         </div>
         <aside
-          className="flex min-w-0 flex-col gap-4 @4xl:sticky @4xl:top-4"
+          className="flex min-w-0 flex-col gap-4 min-[1181px]:sticky min-[1181px]:top-[4.5rem]"
           aria-label={t(($) => $.help.supportAndShortcuts)}
         >
           <Card className="min-w-0">
@@ -132,7 +142,9 @@ export function HelpView({
             <CardContent>
               <dl className="grid grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
                 <dt className="text-muted-foreground">{t(($) => $.help.email)}</dt>
-                <dd className="min-w-0 select-text wrap-anywhere">{support.email}</dd>
+                <dd ref={supportAddressRef} className="min-w-0 select-text wrap-anywhere">
+                  {support.email}
+                </dd>
                 <dt className="text-muted-foreground">{t(($) => $.help.response)}</dt>
                 <dd className="min-w-0 wrap-anywhere">{support.response}</dd>
                 <dt className="text-muted-foreground">{t(($) => $.help.hours)}</dt>
@@ -141,12 +153,23 @@ export function HelpView({
                 </dd>
               </dl>
             </CardContent>
-            <CardFooter className="flex-col items-start gap-2">
-              <p className="text-[0.8125rem] text-muted-foreground">{t(($) => $.help.copyHelp)}</p>
-              <Button variant="outline" size="sm" onPress={onCopy}>
+            <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 [.border-t]:pt-2.5">
+              <p id={`${id}-copy-help`} className="text-[0.8125rem] text-muted-foreground">
+                {t(($) => $.help.copyHelp)}
+              </p>
+              <Button
+                variant="outline-subtle"
+                size="sm"
+                aria-describedby={`${id}-copy-help`}
+                onPress={onCopy}
+              >
                 {t(($) => $.help.copy)}
               </Button>
-              <p role="status" aria-atomic="true" className="text-xs wrap-anywhere empty:sr-only">
+              <p
+                role="status"
+                aria-atomic="true"
+                className="basis-full text-xs wrap-anywhere empty:sr-only"
+              >
                 {feedback}
               </p>
             </CardFooter>
@@ -158,15 +181,21 @@ export function HelpView({
               </CardTitle>
             </CardHeader>
             <CardContent>
+              <div className="flex justify-end py-1" aria-hidden="true">
+                <div className={shortcutKeyColumns}>
+                  <span className="text-center text-xs text-muted-foreground">Windows</span>
+                  <span className="text-center text-xs text-muted-foreground">Mac</span>
+                </div>
+              </div>
               <ItemGroup className="gap-0">
                 {(
                   [
-                    ["search", "Ctrl / ⌘ K"],
-                    ["close", "Esc"],
-                    ["select", "Enter"],
-                    ["next", "Tab"],
+                    [searchMembers ? "searchMembers" : "search", "Ctrl K", "⌘ K"],
+                    ["close", "Esc", "Esc"],
+                    ["select", "Enter", "Return"],
+                    ["next", "Tab", "Tab"],
                   ] as const
-                ).map(([key, keys]) => (
+                ).map(([key, windowsKeys, macKeys]) => (
                   <Item
                     role="listitem"
                     key={key}
@@ -178,7 +207,16 @@ export function HelpView({
                       </ItemTitle>
                     </ItemContent>
                     <ItemActions>
-                      <Kbd className="rounded-sm whitespace-nowrap">{keys}</Kbd>
+                      <div className={shortcutKeyColumns}>
+                        <Kbd className="justify-self-center rounded-sm whitespace-nowrap">
+                          <span className="sr-only">Windows </span>
+                          {windowsKeys}
+                        </Kbd>
+                        <Kbd className="justify-self-center rounded-sm whitespace-nowrap">
+                          <span className="sr-only">Mac </span>
+                          {macKeys}
+                        </Kbd>
+                      </div>
                     </ItemActions>
                   </Item>
                 ))}
