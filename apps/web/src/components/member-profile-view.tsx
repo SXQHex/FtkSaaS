@@ -218,7 +218,7 @@ export function MemberProfileView({
         onPress={action.onPress}
       >
         {action.kind === "allocate" && <PlusIcon data-icon="inline-start" />}
-        {action.kind === "collect" && <CreditCardIcon data-icon="inline-start" />}
+        {action.kind === "collect" && !small && <CreditCardIcon data-icon="inline-start" />}
         {action.label ?? actionLabel(action.kind)}
       </Button>
     ));
@@ -652,7 +652,7 @@ export function MemberProfileView({
                     <TableHead isRowHeader>{t(($) => $.memberProfile.columns.date)}</TableHead>
                     <TableHead>{t(($) => $.memberProfile.columns.kind)}</TableHead>
                     <TableHead>{t(($) => $.memberProfile.columns.detail)}</TableHead>
-                    <TableHead className="text-end last:pe-2">
+                    <TableHead className="text-end last:pr-3">
                       {t(($) => $.memberProfile.columns.amount)}
                     </TableHead>
                   </TableHeader>
@@ -672,7 +672,7 @@ export function MemberProfileView({
                         </TableCell>
                         <TableCell>{row.kind}</TableCell>
                         <TableCell className="text-muted-foreground">{row.detail}</TableCell>
-                        <TableCell className="text-end tabular-nums last:pe-2">
+                        <TableCell className="text-end tabular-nums last:pr-3">
                           <span className={row.incomingPayment ? "text-(--success)" : undefined}>
                             {row.amount}
                           </span>
@@ -685,7 +685,7 @@ export function MemberProfileView({
                       <TableCell colSpan={3} className="px-2">
                         {t(($) => $.memberProfile.debt)}
                       </TableCell>
-                      <TableCell className="px-2 text-end tabular-nums last:pe-2">
+                      <TableCell className="px-2 text-end tabular-nums last:pr-3">
                         <span className={cn(metrics.debt.destructive && "text-destructive")}>
                           {debt ?? t(($) => $.memberProfile.unknown)}
                         </span>
