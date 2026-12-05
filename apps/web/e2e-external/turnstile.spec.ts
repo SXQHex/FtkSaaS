@@ -35,8 +35,6 @@ test("P12.5 public application uses the real Turnstile widget and test Siteverif
     if (!fixture.mutations.length) await activate(submit);
     expect(fixture.mutations).toHaveLength(1);
   }).toPass({ timeout: 20_000 });
-  await expect(
-    page.getByRole("heading", { name: "Başvurun iletildi.", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Başvurun alındı", exact: true })).toBeVisible();
   expect(fixture.mutations).toHaveLength(1);
 });

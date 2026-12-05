@@ -70,8 +70,15 @@ test("open bound form displays actual source, follows native contact rules, send
   await expect(page.getByText("Yayımlanmış örnek koşullar.", { exact: true })).toBeVisible();
   await fillApplication(page);
   await activate(page.getByRole("button", { name: submit, exact: true }));
+  await expect(page.getByRole("heading", { name: "Başvurun alındı", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Başvurun alındı", exact: true })).toBeFocused();
   await expect(
-    page.getByRole("heading", { name: "Başvurun iletildi.", exact: true }),
+    page.getByText(
+      "Teşekkürler Örnek. Stüdyo candidate@example.test üzerinden seninle iletişime geçecek.",
+      {
+        exact: true,
+      },
+    ),
   ).toBeVisible();
   expect(f.mutations).toHaveLength(1);
   expect(f.mutations[0]).toMatchObject({
@@ -89,6 +96,7 @@ test("open bound form displays actual source, follows native contact rules, send
   expect(f.mutations[0]).not.toHaveProperty("intake");
   await activate(page.getByRole("button", { name: "Yeni başvuru", exact: true }));
   await expect(page.getByLabel("Ad soyad (zorunlu)", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Ad soyad (zorunlu)", { exact: true })).toBeFocused();
   await expect(page.getByRole("link", { name: "Program", exact: true })).toHaveAttribute(
     "href",
     `/public/test-studio/calendar?center_id=${publicForm.form_id}`,
@@ -102,13 +110,13 @@ test("invalid native fields and missing contact or proof never dispatch; errors 
   await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
   await activate(page.getByRole("button", { name: submit, exact: true }));
   await expect(page.getByLabel("Ad soyad (zorunlu)", { exact: true })).toBeFocused();
+  await expect(page.getByText("Adını ve soyadını yaz.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Devam etmek için onay gerekli.", { exact: true })).toBeVisible();
   expect(f.mutations).toHaveLength(0);
   await fillApplication(page);
   await page.getByLabel("E-posta", { exact: true }).fill("");
   await activate(page.getByRole("button", { name: submit, exact: true }));
-  await expect(
-    page.getByText("E-posta veya telefondan en az birini gir.", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("E-posta veya telefon yaz.", { exact: true })).toBeVisible();
   expect(f.mutations).toHaveLength(0);
   await page.getByLabel("E-posta", { exact: true }).fill("candidate@example.test");
   await activate(page.getByRole("button", { name: "Doğrulamayı yenile", exact: true }));
@@ -130,9 +138,7 @@ test("timeout freezes the submitted intent and retries same key, payload and con
   await expect(page.getByLabel("Ad soyad (zorunlu)", { exact: true })).toBeDisabled();
   await activate(page.getByRole("button", { name: "Test doğrulamasını tamamla", exact: true }));
   await activate(page.getByRole("button", { name: "Aynı başvuruyu yeniden dene", exact: true }));
-  await expect(
-    page.getByRole("heading", { name: "Başvurun iletildi.", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Başvurun alındı", exact: true })).toBeVisible();
   expect(f.mutations).toHaveLength(2);
   expect(f.mutations[1]!.client_request_key).toBe(f.mutations[0]!.client_request_key);
   expect(f.mutations[1]!.contact_intake).toEqual(f.mutations[0]!.contact_intake);
@@ -183,9 +189,7 @@ test("real source required extras and phone-only requirement are represented wit
   await page.getByLabel("Seviye (zorunlu)", { exact: true }).fill("Başlangıç");
   await page.getByLabel("Mesaj", { exact: true }).fill("Başlangıç grubu");
   await activate(page.getByRole("button", { name: submit, exact: true }));
-  await expect(
-    page.getByRole("heading", { name: "Başvurun iletildi.", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Başvurun alındı", exact: true })).toBeVisible();
   expect(f.mutations[0]).toMatchObject({
     contact_intake: {
       phone: "+905550000000",
@@ -276,12 +280,11 @@ test("provider rejection keeps false success hidden and reopens only a freshly r
       { exact: true },
     ),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Başvurun iletildi.", exact: true })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole("heading", { name: "Başvurun alındı", exact: true })).toHaveCount(0);
   f.packet.application = { state: "closed", form: null };
   await activate(page.getByRole("button", { name: "Yeniden yükle", exact: true }));
   await expect(page.getByText("Başvurular şu an kapalı.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: submit, exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: submit, exact: true })).toHaveCount(0);
+  await expect(page.getByRole("form")).toHaveCount(0);
   expect(f.mutations).toHaveLength(1);
 });

@@ -94,6 +94,7 @@ export async function readPublicCalendar(
     disciplineId?: string;
     interval: Interval;
     cursor?: string | null;
+    limit?: number;
   },
   signal?: AbortSignal,
 ) {
@@ -103,7 +104,11 @@ export async function readPublicCalendar(
       request_id: uuidv7(),
       slug: input.slug,
       interval: input.interval,
-      page: { limit: 50, sort: "starts_at_asc", ...(input.cursor ? { cursor: input.cursor } : {}) },
+      page: {
+        limit: input.limit ?? 50,
+        sort: "starts_at_asc",
+        ...(input.cursor ? { cursor: input.cursor } : {}),
+      },
       ...(input.centerId ? { center_id: input.centerId } : {}),
       include_disciplines: true,
       include_details: true,

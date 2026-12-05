@@ -5,17 +5,19 @@ import { LinkButton } from "@ftksaas/ui/components/button";
 import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
 
 const menuLinkClass =
-  "min-h-9 rounded-md border-0 py-0 whitespace-nowrap text-muted-foreground hover:bg-accent max-[560px]:min-h-7 max-[560px]:justify-end dark:hover:bg-accent";
+  "min-h-9 rounded-md border-0 py-0 whitespace-nowrap text-muted-foreground hover:bg-accent aria-[current=page]:bg-accent aria-[current=page]:text-foreground max-[560px]:min-h-7 max-[560px]:justify-end dark:hover:bg-accent";
 
 export function PublicShell({
   heading,
   calendarHref,
   applyHref,
+  applyCurrent,
   children,
 }: {
   heading?: { name?: string; subtitle?: string; phone?: string };
   calendarHref: string;
   applyHref?: string;
+  applyCurrent?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -63,7 +65,13 @@ export function PublicShell({
               {t(($) => $.publicProgram.program)}
             </LinkButton>
             {applyHref && (
-              <LinkButton href={applyHref} variant="ghost" size="sm" className={menuLinkClass}>
+              <LinkButton
+                href={applyHref}
+                aria-current={applyCurrent ? "page" : undefined}
+                variant="ghost"
+                size="sm"
+                className={menuLinkClass}
+              >
                 {t(($) => $.publicProgram.apply)}
               </LinkButton>
             )}

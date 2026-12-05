@@ -8,8 +8,10 @@ import { PublicUnavailableView } from "./public-unavailable-view";
 import { PublicApplicationView } from "./public-application-view";
 import { PublicEventApplicationView } from "./public-event-application-view";
 import {
+  publicCalendarInterval,
   publicProgramRows,
   publicPublicationHeading,
+  readPublicCalendar,
   readPublicContext,
 } from "./public-calendar-read";
 import { PublicTurnstile } from "./public-turnstile";
@@ -83,22 +85,42 @@ export function PublicApplicationPage({
   const form =
     discovery.data?.application.state === "open" ? discovery.data.application.form : undefined;
   const event = discovery.data?.event;
+  const disciplines = profile?.disciplines;
+  const catalog = useQuery({
+    queryKey: ["public-application-disciplines", slug, centerId, openedAt, form?.form_id],
+    enabled: !eventId && !!form && !disciplines?.length && discovery.isSuccess,
+    queryFn: async ({ signal }) => {
+      const interval = await publicCalendarInterval(openedAt);
+      const program = await readPublicCalendar({ slug, centerId, interval, limit: 1 }, signal);
+      return (program.center_profile ?? program.organization_profile)?.disciplines ?? [];
+    },
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
   const [proof, setProof] = useState("");
   const [widget, setWidget] = useState(0);
   const [state, setState] = useState<"idle" | "sending" | "uncertain" | "rejected" | "success">(
     "idle",
   );
   const [error, setError] = useState("");
+  const [focusName, setFocusName] = useState(false);
+  const [received, setReceived] = useState<{ name: string; contact: string }>();
   const errorSummary = useRef<HTMLDivElement>(null);
+  const successHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (error) errorSummary.current?.focus();
   }, [error]);
+  useEffect(() => {
+    if (state === "success") successHeading.current?.focus();
+  }, [state]);
   const attempt = useRef<Attempt | undefined>(undefined);
   const busy = useRef(false);
   const enabled =
     !!(eventId ? event : form) &&
     !discovery.isError &&
     !discovery.isFetching &&
+    !catalog.isLoading &&
     !!readTurnstileSiteKey();
   async function send(prepared: Attempt) {
     if (busy.current) return;
@@ -113,6 +135,11 @@ export function PublicApplicationPage({
     setError("");
     try {
       await submitPublicApplication(prepared, proof);
+      if ("intake" in prepared) {
+        const { display_name, email, phone } = prepared.intake;
+        const contact = email || phone;
+        if (contact) setReceived({ name: display_name.split(/\s+/)[0] ?? display_name, contact });
+      }
       setState("success");
       attempt.current = undefined;
     } catch (cause) {
@@ -143,31 +170,43 @@ export function PublicApplicationPage({
   }
   const refresh = () => {
     attempt.current = undefined;
+    setReceived(undefined);
+    setFocusName(false);
     setState("idle");
     setError("");
     setProof("");
     setWidget((value) => value + 1);
     void discovery.refetch();
   };
-  const handleSubmit: FormEventHandler<HTMLFormElement> = (submission) => {
-    if (!enabled || busy.current || state !== "idle") return;
-    const values = new FormData(submission.currentTarget);
+  const reportInvalidApplication = (cause: unknown) => {
+    const message = cause instanceof Error ? cause.message : undefined;
+    setError(
+      t(($) =>
+        message === "CONTACT_REQUIRED"
+          ? $.publicApplication.contactError
+          : message === "HONEYPOT"
+            ? $.publicApplication.honeypotError
+            : $.publicApplication.invalid,
+      ),
+    );
+  };
+  const handleEventSubmit: FormEventHandler<HTMLFormElement> = (submission) => {
+    if (!enabled || busy.current || state !== "idle" || !event) return;
     try {
-      if (event) void send(preparePublicEventApplication(event.id, slug, values, centerId));
-      else if (form) void send(preparePublicApplication(form, values, centerId));
+      const data = new FormData(submission.currentTarget);
+      void send(preparePublicEventApplication(event.id, slug, data, centerId));
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : undefined;
-      setError(
-        t(($) =>
-          message === "CONTACT_REQUIRED"
-            ? $.publicApplication.contactError
-            : message === "HONEYPOT"
-              ? $.publicApplication.honeypotError
-              : $.publicApplication.invalid,
-        ),
-      );
+      reportInvalidApplication(cause);
     }
   };
+  async function handleApplicationSubmit(values: FormData) {
+    if (!enabled || busy.current || state !== "idle" || !form) return;
+    try {
+      await send(preparePublicApplication(form, values, centerId));
+    } catch (cause) {
+      reportInvalidApplication(cause);
+    }
+  }
   const botWidget = enabled ? <PublicTurnstile key={widget} onProof={setProof} /> : undefined;
   const notice = (
     <>
@@ -197,19 +236,43 @@ export function PublicApplicationPage({
       )}
     </>
   );
+  const introduction = (
+    <div>
+      <h1 id="public-apply-title" className="text-[1.75rem]/tight font-semibold tracking-[-0.02em]">
+        {t(($) => $.publicApplication.title)}
+      </h1>
+      <p className="mt-1 text-muted-foreground">{t(($) => $.publicApplication.description)}</p>
+    </div>
+  );
+  const applyCurrent = !eventId && discovery.isSuccess && !unavailable;
+  const SuccessTitle = eventId ? "h1" : "h2";
+  const phone = heading?.phone;
+  const email = heading?.email;
+  const closedHint =
+    phone && email
+      ? t(($) => $.publicApplication.closedContact, { phone, email })
+      : phone
+        ? t(($) => $.publicApplication.closedPhone, { phone })
+        : email
+          ? t(($) => $.publicApplication.closedEmail, { email })
+          : t(($) => $.publicApplication.closedHint);
   return (
     <PublicShell
       heading={heading}
       calendarHref={calendarHref}
-      applyHref={unavailable ? `${path}/apply${suffix}` : undefined}
+      applyHref={unavailable || applyCurrent ? `${path}/apply${suffix}` : undefined}
+      applyCurrent={applyCurrent}
     >
       {incompleteEvent ? (
         <PublicUnavailableView />
-      ) : discovery.isPending ? (
-        <p role="status">{t(($) => $.publicApplication.loading)}</p>
+      ) : discovery.isPending || catalog.isLoading || (focusName && discovery.isFetching) ? (
+        <>
+          {!eventId && introduction}
+          <p role="status">{t(($) => $.publicApplication.loading)}</p>
+        </>
       ) : discovery.isError ? (
         <>
-          <h1 className="text-3xl font-semibold">{t(($) => $.publicApplication.title)}</h1>
+          {introduction}
           <Alert>
             <AlertTitle>{t(($) => $.publicApplication.readError)}</AlertTitle>
             <AlertDescription>
@@ -222,23 +285,46 @@ export function PublicApplicationPage({
       ) : discovery.data.publication_state === "unavailable" ? (
         <PublicUnavailableView email={heading?.email} />
       ) : state === "success" ? (
-        <Card>
-          <CardContent className="space-y-3" role="status">
-            <h1 className="text-2xl font-semibold">
-              {t(($) => (eventId ? $.publicApplication.eventPending : $.publicApplication.success))}
-            </h1>
-            <p>
-              {t(($) =>
-                eventId ? $.publicApplication.eventPendingHint : $.publicApplication.successHint,
+        <>
+          {!eventId && introduction}
+          <Card className="gap-0 rounded-xl border py-0 shadow-xs ring-0">
+            <CardContent className="px-5 pt-3.5 pb-4 leading-normal" role="status">
+              <SuccessTitle
+                ref={successHeading}
+                tabIndex={-1}
+                className={
+                  eventId
+                    ? "text-2xl font-semibold"
+                    : "text-base/[1.4] font-semibold tracking-[-0.01em]"
+                }
+              >
+                {t(($) =>
+                  eventId ? $.publicApplication.eventPending : $.publicApplication.success,
+                )}
+              </SuccessTitle>
+              <p className="mt-1 text-muted-foreground wrap-anywhere">
+                {eventId
+                  ? t(($) => $.publicApplication.eventPendingHint)
+                  : received
+                    ? t(($) => $.publicApplication.successContactHint, received)
+                    : t(($) => $.publicApplication.successHint)}
+              </p>
+              {!eventId && (
+                <Button
+                  type="button"
+                  variant="outline-subtle"
+                  className="mt-3"
+                  onPress={() => {
+                    refresh();
+                    setFocusName(true);
+                  }}
+                >
+                  {t(($) => $.publicApplication.again)}
+                </Button>
               )}
-            </p>
-            {!eventId && (
-              <Button type="button" variant="outline" onPress={refresh}>
-                {t(($) => $.publicApplication.again)}
-              </Button>
-            )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </>
       ) : eventId ? (
         event ? (
           <PublicEventApplicationView
@@ -246,28 +332,33 @@ export function PublicApplicationPage({
             locked={state !== "idle"}
             botWidget={botWidget}
             notice={notice}
-            onSubmit={enabled ? handleSubmit : undefined}
+            onSubmit={enabled ? handleEventSubmit : undefined}
           />
         ) : (
           <PublicUnavailableView />
         )
       ) : (
         <>
-          {discovery.data.application.state === "closed" && (
-            <Alert>
-              <AlertTitle>{t(($) => $.publicApplication.closed)}</AlertTitle>
-              <AlertDescription>{t(($) => $.publicApplication.closedHint)}</AlertDescription>
-            </Alert>
+          {introduction}
+          {discovery.data.application.state === "closed" ? (
+            <Card className="gap-0 rounded-xl border py-0 shadow-xs ring-0">
+              <CardContent className="px-5 pt-3.5 pb-4 leading-normal wrap-anywhere">
+                <p className="font-semibold">{t(($) => $.publicApplication.closed)}</p>
+                <p className="text-muted-foreground">{closedHint}</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <PublicApplicationView
+              key={form ? JSON.stringify(form) : "unavailable"}
+              form={form}
+              interests={disciplines?.length ? disciplines : (catalog.data ?? [])}
+              locked={state !== "idle"}
+              focusName={focusName}
+              botWidget={botWidget}
+              notice={notice}
+              onSubmit={enabled ? handleApplicationSubmit : undefined}
+            />
           )}
-          <PublicApplicationView
-            key={form ? JSON.stringify(form) : "unavailable"}
-            form={form}
-            interests={(profile?.disciplines ?? []).map((row) => ({ id: row.id, name: row.name }))}
-            locked={state !== "idle"}
-            botWidget={botWidget}
-            notice={notice}
-            onSubmit={enabled ? handleSubmit : undefined}
-          />
         </>
       )}
     </PublicShell>

@@ -281,9 +281,13 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
   - [ ] Yayın başlığı ve gezinme, tarih grupları, Ders türü filtresi, ders/doluluk satırı ve ayara bağlı eğitmen veya etkinlik içeriğini karşılaştır.
   - [ ] Yayın adresi ve kapsamı, açık/kapalı form veya program seçeneği, görünür doluluk biçimi ve izinli Başvur geçişini gerçek yayın verisiyle doğrula. [WF09](../../../docs/workflows.md#wf09)
 
+<a id="basvuru-cizim-uyumu"></a>
+
 - [ ] **[Başvuru](../design-reference/index.html#p-basvuru)** · `/public/$slug/apply`.
   - [ ] Ad soyad, iletişim, ilgi alanı, mesaj sayacı ve izin onayını, doğrulama/bekleme/başarı durumunu ve Yeni başvuru eylemini karşılaştır.
   - [ ] Yayımlanan form sürümü ve izin kaydı, bot doğrulaması, kapatılan yayın ve belirsiz gönderim sonrasında tek başvuru sonucunu doğrula. [WF09](../../../docs/workflows.md#wf09)
+  - Form, aynı kapsamdaki yayımlanmış disiplinleri takvim okumasından alır. Katalog sunulmayan bağlamda ilgi alanı metinle girilebilir. Yayımlanan onay metni, güvenlik doğrulaması, şartlı zorunlu alanlar ve aynı işlem anahtarıyla kurtarma ürün akışının parçasıdır. [Tarayıcı regresyonu](../e2e/auth-public-application-submit.spec.ts)
+  - Hedef, bekleyen mükerrer başvuru için ayrı başarı metni gösterir. Yayımlanmış komut sonucu ortak `accepted` değerini taşır. Uygulama doğrulanmış ortak başarı durumunu gösterir. [API eşlemesi](../../../docs/functions.md)
 
 <a id="yayinda-olmayan-sayfa-kabulu"></a>
 
