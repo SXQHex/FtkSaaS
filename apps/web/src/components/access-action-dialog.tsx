@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef } from "react";
-import { revalidateLogic, useForm } from "@tanstack/react-form";
+import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
 import { Text } from "react-aria-components";
 import { z } from "zod";
@@ -41,6 +41,7 @@ export function AccessActionDialog({
   readOnly?: boolean;
 }) {
   const { t } = useTranslation();
+  const unlink = selection.kind === "unlink";
   const reasonInput = useRef<HTMLTextAreaElement>(null);
   const form = useForm({
     formId: "access-action",
@@ -51,7 +52,7 @@ export function AccessActionDialog({
         reason: z
           .string()
           .trim()
-          .min(selection.kind === "unlink" ? 1 : 0),
+          .min(unlink ? 1 : 0),
       }),
     },
     onSubmitInvalid: () => {
@@ -59,6 +60,7 @@ export function AccessActionDialog({
     },
     onSubmit: ({ value }) => onConfirm?.(value.reason.trim()),
   });
+  const reasonMissing = useStore(form.store, (state) => !state.values.reason.trim());
   useEffect(() => {
     form.reset();
   }, [form, draftVersion]);
@@ -76,21 +78,23 @@ export function AccessActionDialog({
       }}
       isDismissable={!busy && !locked}
       isKeyboardDismissDisabled={busy || locked}
-      className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto"
+      className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] gap-0 overflow-y-auto rounded-[0.75rem] border border-border bg-card p-0 text-card-foreground shadow-[0_1rem_3rem_oklch(0_0_0/25%)] ring-0 data-[size=default]:max-w-[26rem] data-[size=default]:sm:max-w-[26rem] dark:ring-0 [[data-slot=alert-dialog-overlay]:has(&)]:bg-black/45 [[data-slot=alert-dialog-overlay]:has(&)]:backdrop-blur-none"
     >
-      <AlertDialogHeader>
-        <AlertDialogTitle>
+      <AlertDialogHeader className="block px-5 pt-4 text-left">
+        <AlertDialogTitle className="w-full text-left text-base leading-[1.4] font-semibold break-words tracking-[-0.01em]">
           {t(($) => $.access.actionTitles[selection.kind], { name })}
         </AlertDialogTitle>
-        <p className="max-w-full text-sm break-words">{name}</p>
-        <Text slot="description" elementType="div">
-          <AlertDialogDescription>
-            {t(($) => $.access.actionDescriptions[selection.kind])}
+        {!unlink && <p className="mt-0.5 text-sm break-words">{name}</p>}
+        <Text slot="description" elementType="div" className="pt-3.5">
+          <AlertDialogDescription className="text-wrap">
+            <p>{t(($) => $.access.actionDescriptions[selection.kind])}</p>
+            {unlink && <p>{t(($) => $.access.relinkNotice)}</p>}
           </AlertDialogDescription>
         </Text>
       </AlertDialogHeader>
       <form
         id="access-action"
+        className="px-5 pb-4"
         aria-label={t(($) => $.access.actionTitles[selection.kind], { name })}
         aria-busy={busy || reading}
         method="post"
@@ -100,29 +104,39 @@ export function AccessActionDialog({
           if (!busy && !locked && onConfirm) void form.handleSubmit();
         }}
       >
-        {selection.kind === "unlink" && (
-          <FieldGroup>
+        {unlink && (
+          <FieldGroup className="pt-3">
             <form.Field name="reason">
               {(field) => {
                 const invalid = field.state.meta.errors.length > 0;
                 return (
-                  <Field data-invalid={invalid || undefined}>
-                    <FieldLabel htmlFor="access-action-reason">
-                      {t(($) => $.access.reason)} <span aria-hidden="true">*</span>
-                    </FieldLabel>
+                  <Field className="gap-1" data-invalid={invalid || undefined}>
+                    <div className="flex flex-wrap items-center justify-between gap-x-2">
+                      <FieldLabel htmlFor="access-action-reason">
+                        {t(($) => $.access.reason)}
+                      </FieldLabel>
+                      <span id="access-action-hint" className="text-xs text-muted-foreground">
+                        {t(($) => $.access.reasonHint)}
+                      </span>
+                    </div>
                     <Textarea
                       ref={reasonInput}
                       id="access-action-reason"
-                      className="max-h-48 resize-y! rounded-md border-input! bg-transparent!"
+                      className="field-sizing-fixed max-h-48 resize-y rounded-[0.5rem] border-[color:var(--control-outline-border,var(--input))] bg-transparent px-3 text-sm shadow-xs focus-visible:ring-ring/40"
                       name={field.name}
+                      rows={2}
+                      placeholder={t(($) => $.access.reasonPlaceholder)}
                       value={field.state.value}
                       onChange={(event) => field.handleChange(event.currentTarget.value)}
                       onBlur={field.handleBlur}
                       readOnly={readOnly}
                       required
+                      autoFocus
                       disabled={busy || locked}
                       aria-invalid={invalid || undefined}
-                      aria-describedby={invalid ? "access-action-error" : undefined}
+                      aria-describedby={
+                        invalid ? "access-action-hint access-action-error" : "access-action-hint"
+                      }
                     />
                     {invalid && (
                       <FieldError id="access-action-error">
@@ -141,19 +155,24 @@ export function AccessActionDialog({
           </Alert>
         )}
       </form>
-      {recoveryActions}
-      <AlertDialogFooter>
-        <AlertDialogCancel autoFocus isDisabled={busy || locked} onPress={onClose}>
+      {recoveryActions && <div className="px-5 pb-4">{recoveryActions}</div>}
+      <AlertDialogFooter className="flex-row flex-wrap justify-end gap-x-3 border-t border-border bg-muted/50 px-5 py-2.5">
+        <AlertDialogCancel
+          autoFocus={!unlink}
+          variant="outline-subtle"
+          className="rounded-[0.5rem]"
+          isDisabled={busy || locked}
+          onPress={onClose}
+        >
           {t(($) => $.people.cancel)}
         </AlertDialogCancel>
         <AlertDialogAction
           slot={null}
           type="submit"
           form="access-action"
-          variant={
-            selection.kind === "cancel" || selection.kind === "unlink" ? "destructive" : "default"
-          }
-          isDisabled={busy || locked || !onConfirm}
+          className="rounded-[0.5rem]"
+          variant={selection.kind === "cancel" || unlink ? "destructive-outline-subtle" : "default"}
+          isDisabled={busy || locked || !onConfirm || (unlink && reasonMissing)}
         >
           {t(($) => $.access.actionLabels[selection.kind])}
         </AlertDialogAction>

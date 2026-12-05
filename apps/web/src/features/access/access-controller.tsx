@@ -12,6 +12,7 @@ import {
   readAccessAction,
   accessWriteIntent,
   writeAccessAction,
+  formatInvitationJobStatus,
   type AccessActionBase,
   type AccessWriteIntent,
 } from "./access";
@@ -25,11 +26,12 @@ type Notice =
   | "stale"
   | "rejected"
   | "saved-unread"
-  | "saved";
+  | "job-status";
 interface Props {
   scope: ClientScope;
   selection: AccessAction;
   onClose: () => void;
+  onComplete: (message: string) => void;
   onLockChange: (locked: boolean) => void;
   onRefresh: () => Promise<void>;
   // The page must clear its private selection/cache before leaving an unavailable
@@ -51,6 +53,7 @@ function AccessActionForm({
   scope,
   selection,
   onClose,
+  onComplete,
   onLockChange,
   onRefresh,
   onAccessLost,
@@ -166,13 +169,14 @@ function AccessActionForm({
   async function reread() {
     const currentIntent = intent.current;
     if (!acknowledged.current || !currentIntent) throw new Error("ACCESS_ACK_UNAVAILABLE");
+    let invitationStatus: JobStatusView | undefined;
     if (currentIntent.kind === "invite") {
       const currentJob = job.current;
       if (!currentJob) throw new Error("INVITATION_ACK_UNAVAILABLE");
       const current = await readPersonInvitationJob(scope, currentJob);
       if (current.id !== currentJob.job_id) throw new Error("INVITATION_READ_UNAVAILABLE");
       if (!mounted.current) return;
-      setJobStatus(current);
+      invitationStatus = current;
     } else {
       const current = await readAccessAction(scope, selection);
       if (!mounted.current) return;
@@ -186,7 +190,16 @@ function AccessActionForm({
       setBase(current);
     }
     await onRefresh();
-    if (mounted.current) setNotice("saved");
+    if (!mounted.current) return;
+    if (invitationStatus && invitationStatus.state !== "succeeded") {
+      setJobStatus(invitationStatus);
+      setNotice("job-status");
+      return;
+    }
+    terminal.current = true;
+    onComplete(
+      invitationStatus ? formatInvitationJobStatus(t, invitationStatus) : t(($) => $.access.saved),
+    );
   }
   async function execute() {
     if (lock.current || !intent.current) return;
@@ -273,62 +286,53 @@ function AccessActionForm({
                   ? t(($) => $.people.writeRejected)
                   : notice === "saved-unread"
                     ? t(($) => $.access.savedUnread)
-                    : notice === "saved"
-                      ? jobStatus
-                        ? [
-                            t(($) => $.studio.invitationJobStates[jobStatus.state]),
-                            jobStatus.email_delivery
-                              ? t(
-                                  ($) =>
-                                    $.studio.invitationDeliveryStates[
-                                      jobStatus.email_delivery!.state
-                                    ],
-                                )
-                              : "",
-                          ]
-                            .filter(Boolean)
-                            .join(" ")
-                        : t(($) => $.access.saved)
+                    : notice === "job-status" && jobStatus
+                      ? formatInvitationJobStatus(t, jobStatus)
                       : undefined;
-  const recovery =
-    ["read-error", "stale", "rejected", "unknown", "saved-unread"].includes(notice) ||
-    (notice === "saved" && Boolean(jobStatus)) ? (
-      <div className="flex flex-wrap gap-2">
-        {notice === "unknown" && (
-          <Button
-            variant="outline"
-            isDisabled={writing || reading}
-            onPress={() => {
-              void execute();
-            }}
-          >
-            {t(($) => $.studio.retrySameRequest)}
-          </Button>
-        )}
-        {["read-error", "stale", "rejected"].includes(notice) && !isTerminal && (
-          <Button
-            variant="outline"
-            isDisabled={reading || writing}
-            onPress={() => {
-              void load();
-            }}
-          >
-            {t(($) => $.people.refresh)}
-          </Button>
-        )}
-        {(notice === "saved-unread" || (notice === "saved" && Boolean(jobStatus))) && (
-          <Button
-            variant="outline"
-            isDisabled={reading || writing}
-            onPress={() => {
-              void refreshAcknowledged();
-            }}
-          >
-            {t(($) => $.people.refresh)}
-          </Button>
-        )}
-      </div>
-    ) : undefined;
+  const recovery = [
+    "read-error",
+    "stale",
+    "rejected",
+    "unknown",
+    "saved-unread",
+    "job-status",
+  ].includes(notice) ? (
+    <div className="flex flex-wrap gap-2">
+      {notice === "unknown" && (
+        <Button
+          variant="outline"
+          isDisabled={writing || reading}
+          onPress={() => {
+            void execute();
+          }}
+        >
+          {t(($) => $.studio.retrySameRequest)}
+        </Button>
+      )}
+      {["read-error", "stale", "rejected"].includes(notice) && !isTerminal && (
+        <Button
+          variant="outline"
+          isDisabled={reading || writing}
+          onPress={() => {
+            void load();
+          }}
+        >
+          {t(($) => $.people.refresh)}
+        </Button>
+      )}
+      {(notice === "saved-unread" || notice === "job-status") && (
+        <Button
+          variant="outline"
+          isDisabled={reading || writing}
+          onPress={() => {
+            void refreshAcknowledged();
+          }}
+        >
+          {t(($) => $.people.refresh)}
+        </Button>
+      )}
+    </div>
+  ) : undefined;
   return (
     <AccessActionDialog
       selection={displayedSelection}

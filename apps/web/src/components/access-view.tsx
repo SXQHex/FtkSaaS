@@ -85,6 +85,7 @@ export function AccessView({
   invitationFilter,
   accountFilter,
   search,
+  resultMessage,
   onInvitationFilter,
   onAccountFilter,
   onSearch,
@@ -105,6 +106,7 @@ export function AccessView({
   invitationFilter: InvitationFilter;
   accountFilter: AccountFilter;
   search: string;
+  resultMessage?: string;
   onInvitationFilter?: (filter: InvitationFilter) => void;
   onAccountFilter?: (filter: AccountFilter) => void;
   onSearch?: (search: string) => void;
@@ -177,6 +179,18 @@ export function AccessView({
           {t(($) => $.people.invite)}
         </Button>
       </header>
+      <div role="status" aria-atomic="true">
+        {resultMessage && (
+          <Alert
+            role="none"
+            className="pointer-events-none fixed start-1/2 bottom-[max(1.5rem,env(safe-area-inset-bottom,0px))] z-40 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-lg border-0 bg-primary px-4 py-2.5 text-primary-foreground shadow-[0_0.5rem_1.5rem_oklch(0_0_0/20%)]"
+          >
+            <AlertDescription className="font-medium text-primary-foreground">
+              {resultMessage}
+            </AlertDescription>
+          </Alert>
+        )}
+      </div>
       <div className="mb-4 grid grid-cols-2 gap-3 min-[901px]:grid-cols-4">
         {summaries.map((item) => (
           <Card key={item.key} size="sm" className="gap-0 py-3">
@@ -482,8 +496,8 @@ export function AccessView({
                     <TableRow id={item.id} className="hover:bg-transparent">
                       <TableCell>
                         <div className="flex items-center gap-2.5">
-                          <Avatar className="size-6">
-                            <AvatarFallback>
+                          <Avatar size="sm">
+                            <AvatarFallback className="group-data-[size=sm]/avatar:text-[0.625rem]">
                               {item.name
                                 .split(/\s+/u)
                                 .slice(0, 2)
@@ -543,7 +557,7 @@ export function AccessView({
                           </Button>
                         ) : (
                           <Button
-                            variant={item.binding === "pending" ? "ghost" : "outline"}
+                            variant={item.binding === "pending" ? "ghost" : "outline-subtle"}
                             size="sm"
                             isDisabled={!onAction || !item.canInvite}
                             aria-label={`${t(($) => (item.binding === "pending" ? $.access.resendInvitation : $.access.sendLinkInvitation))} — ${item.name}`}

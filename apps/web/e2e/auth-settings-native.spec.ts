@@ -1404,7 +1404,11 @@ test("a blank team invitation shows the first identity error and sends no reques
     billingOwner: true,
     startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
   });
-  await activate(page.getByRole("button", { name: "Kişi davet et", exact: true }));
+  const invite = page.getByRole("button", { name: "Kişi davet et", exact: true });
+  await expect(invite).toBeVisible();
+  const documentScan = await scanAccessibility(page, "settings-team-invitation-list");
+  expect(documentScan.violations).toEqual([]);
+  await activate(invite);
   const drawer = page.getByRole("dialog", { name: "Kişi davet et", exact: true });
   const name = drawer.getByRole("textbox", { name: "Ad soyad", exact: true });
   const email = drawer.getByRole("textbox", { name: "E-posta", exact: true });
@@ -1434,6 +1438,21 @@ test("a blank team invitation shows the first identity error and sends no reques
   await email.clear();
   await expect(warning).toHaveText("Ad soyad gerekli.");
   await expect(send).toBeDisabled();
+
+  const backgroundIsHidden = () =>
+    page
+      .locator("main")
+      .evaluate((element) => Boolean(element.closest('[inert], [aria-hidden="true"]')));
+  await expect.poll(backgroundIsHidden).toBe(true);
+  const drawerScan = await scanAccessibility(page, "settings-team-invalid-invitation", {
+    selector: '[data-slot="sheet"]',
+    documentScan,
+  });
+  expect(drawerScan.violations).toEqual([]);
+  await activate(drawer.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expect(drawer).toHaveCount(0);
+  await expect.poll(backgroundIsHidden).toBe(false);
+  await expect(page.getByRole("main")).toBeVisible();
   expect(requestsFor(f.requests, "person_create_v1")).toHaveLength(0);
   expect(requestsFor(f.requests, "account_access_send_v1")).toHaveLength(0);
 });

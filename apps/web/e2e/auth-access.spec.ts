@@ -4,7 +4,7 @@ import type { Page, Route } from "@playwright/test";
 import { mockStudio, openStudio, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
-import type { ManagementStatePage, ManagementStateView } from "@ftksaas/api-contracts";
+import type { JobState, ManagementStatePage, ManagementStateView } from "@ftksaas/api-contracts";
 
 const invitationId = "019a7b00-0000-7000-8000-000000000021";
 const linkId = "019a7b00-0000-7000-8000-000000000022";
@@ -21,6 +21,7 @@ async function mockAccess(page: Page) {
     failAccounts: false,
     failInvitations: false,
     jobReads: 0,
+    jobState: "succeeded" as JobState,
     invitationLabel: "Fixture Invite",
     studioPeople: studio.people,
     writes: [] as { operation: string; payload: Record<string, unknown> }[],
@@ -219,14 +220,15 @@ async function mockAccess(page: Page) {
   });
   await page.route("**/functions/v1/backend-v1/job_status_get_v1", (route) => {
     state.jobReads++;
+    const succeeded = state.jobState === "succeeded";
     return send(route, {
       id: jobId,
-      state: "succeeded",
-      progress_count: 1,
+      state: state.jobState,
+      progress_count: succeeded ? 1 : 0,
       total_count: 1,
       result_reference: null,
       safe_error_code: null,
-      email_delivery: { state: "accepted", occurred_at: instant },
+      email_delivery: succeeded ? { state: "accepted", occurred_at: instant } : null,
     });
   });
   return state;
@@ -274,6 +276,8 @@ test("Access directory: server filters/cursors, summary scope, independent permi
       .getByRole("radio", { name: "Bağlı", exact: true }),
   );
   await expect(page.getByText("Fixture Account Link", { exact: true })).toBeVisible();
+  const linkedMember = page.getByRole("row").filter({ hasText: "Fixture Account Link" });
+  await expect(linkedMember.locator("[data-slot=avatar-fallback]")).toHaveCSS("font-size", "10px");
   expect(state.reads.at(-1)?.key).toMatchObject({
     directory: "center",
     view: "people",
@@ -297,8 +301,11 @@ test("Access directory: server filters/cursors, summary scope, independent permi
   await activate(page.getByRole("button", { name: /İptal et — Fixture Invite/ }));
   const dialog = page.getByRole("alertdialog");
   await activate(dialog.getByRole("button", { name: "Daveti iptal et", exact: true }));
+  await expect(dialog).toHaveCount(0);
   await expect(
-    dialog.getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
+    page
+      .getByRole("status")
+      .getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
   ).toBeVisible();
   await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/access`);
   expect(state.writes.filter((write) => write.operation === "cancel")).toHaveLength(1);
@@ -319,15 +326,17 @@ test("Access actions: same-key lost-reply recovery, versioned unlink and acknowl
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Vazgeç", exact: true })).toBeDisabled();
   await activate(dialog.getByRole("button", { name: /Aynı isteği/ }));
+  await expect(dialog).toHaveCount(0);
   await expect(
-    dialog.getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
+    page
+      .getByRole("status")
+      .getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
   ).toBeVisible();
   const cancels = state.writes.filter((write) => write.operation === "cancel");
   expect(cancels).toHaveLength(2);
   expect(cancels[0]?.payload.operation_key).toBe(cancels[1]?.payload.operation_key);
   expect(state.invitationVersion).toBe(3);
   expect((await scanAccessibility(page, "access-cancel-result-dialog")).violations).toEqual([]);
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await activate(page.getByRole("tab", { name: /Hesap bağlantıları/ }));
   await activate(page.getByRole("button", { name: /Bağlantıyı kaldır — Fixture Account Link/ }));
   await expect(dialog).toContainText(
@@ -336,29 +345,48 @@ test("Access actions: same-key lost-reply recovery, versioned unlink and acknowl
   await expect(dialog).toContainText(
     "Bu hesabın kuruluşa erişimi ve hesaba bağlı yetkiler kapanır.",
   );
-  const reason = dialog.getByLabel("Gerekçe", { exact: false });
+  const reason = dialog.getByLabel("Gerekçe", { exact: true });
+  const confirmUnlink = dialog.getByRole("button", { name: "Bağlantıyı kaldır", exact: true });
+  await expect(reason).toBeFocused();
+  await expect(confirmUnlink).toBeDisabled();
+  await reason.fill("Kontrollü test");
+  await expect(confirmUnlink).toBeEnabled();
   await reason.fill("  ");
-  await activate(dialog.getByRole("button", { name: "Bağlantıyı kaldır", exact: true }));
+  await expect(confirmUnlink).toBeDisabled();
+  await page.evaluate("document.getElementById('access-action').requestSubmit()");
   await expect(dialog.getByText("Bağlantıyı kaldırmak için bir gerekçe yaz.")).toBeVisible();
   await expect(reason).toBeFocused();
   expect(state.writes.filter((write) => write.operation === "unlink")).toHaveLength(0);
-  await dialog.getByLabel("Gerekçe", { exact: false }).fill("Kontrollü test");
-  await activate(dialog.getByRole("button", { name: "Bağlantıyı kaldır", exact: true }));
+  await reason.fill("Kontrollü test");
+  await expect(confirmUnlink).toBeEnabled();
+  await activate(confirmUnlink);
+  await expect(dialog).toHaveCount(0);
   await expect(
-    dialog.getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
+    page
+      .getByRole("status")
+      .getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
   ).toBeVisible();
   expect(state.writes.filter((write) => write.operation === "unlink")).toHaveLength(1);
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(
+    page.getByRole("button", { name: /Bağlama daveti gönder — Fixture Account Link/ }),
+  ).toHaveAttribute("data-variant", "outline-subtle");
   await activate(
     page.getByRole("button", { name: /Bağlama daveti gönder — Fixture Account Link/ }),
   );
+  state.jobState = "pending";
   await activate(dialog.getByRole("button", { name: "Daveti gönder", exact: true }));
+  await expect(dialog.getByText("Davet gönderim işi bekliyor.")).toBeVisible();
   await expect(
     dialog.getByRole("button", { name: "Güncel durumu oku", exact: true }),
   ).toBeVisible();
   const before = state.jobReads;
+  state.jobState = "succeeded";
   await activate(dialog.getByRole("button", { name: "Güncel durumu oku", exact: true }));
   await expect.poll(() => state.jobReads).toBeGreaterThan(before);
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.getByRole("status").getByText(/Posta sağlayıcısı gönderimi kabul etti/),
+  ).toBeVisible();
   expect(state.writes.filter((write) => write.operation === "invite")).toHaveLength(1);
   expect(state.linked).toBe(false);
 });
@@ -390,15 +418,17 @@ test("M03: an old account cursor rereads after confirmed unlink", async ({ page 
   const dialog = page.getByRole("alertdialog");
   await dialog.getByLabel("Gerekçe", { exact: false }).fill("Kontrollü test");
   await activate(dialog.getByRole("button", { name: "Bağlantıyı kaldır", exact: true }));
+  await expect(dialog).toHaveCount(0);
   await expect(
-    dialog.getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
+    page
+      .getByRole("status")
+      .getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
   ).toBeVisible();
   expect(state.writes.filter((write) => write.operation === "unlink")).toHaveLength(1);
   expect(firstPageReads()).toBeGreaterThan(oldFirstPageReads);
   // Invalidation is not a network storm: the old cursor is reread only on return.
   expect(cursorReads()).toBe(oldCursorReads);
 
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await activate(page.getByRole("button", { name: "Sonraki", exact: true }));
   await expect(page.getByText("Fixture Other", { exact: true })).toBeVisible();
   expect(cursorReads()).toBe(oldCursorReads + 1);
@@ -422,8 +452,11 @@ test("M03: a forbidden invitation directory never blocks authorized account read
   const dialog = page.getByRole("alertdialog");
   await dialog.getByLabel("Gerekçe", { exact: false }).fill("Kontrollü test");
   await activate(dialog.getByRole("button", { name: "Bağlantıyı kaldır", exact: true }));
+  await expect(dialog).toHaveCount(0);
   await expect(
-    dialog.getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
+    page
+      .getByRole("status")
+      .getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
   ).toBeVisible();
   expect(state.writes.filter((write) => write.operation === "unlink")).toHaveLength(1);
   await expect(page.getByRole("alert")).toBeVisible();
@@ -453,8 +486,11 @@ test("M03: two forbidden post-write directories remain unread until permission r
   state.failInvitations = false;
   state.failAccounts = false;
   await activate(retry);
+  await expect(dialog).toHaveCount(0);
   await expect(
-    dialog.getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
+    page
+      .getByRole("status")
+      .getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
   ).toBeVisible();
   expect(state.writes.filter((write) => write.operation === "cancel")).toHaveLength(1);
 });
@@ -482,6 +518,10 @@ test("M03: person entry invitation rereads the access directories after job read
   await activate(sheet.getByRole("button", { name: "Daveti gönder", exact: true }));
   await expect.poll(() => state.jobReads).toBe(1);
   await expect.poll(invitationFirstPageReads).toBeGreaterThan(afterCreate);
+  await expect(sheet).toHaveCount(0);
+  await expect(
+    page.getByRole("status").getByText(/Posta sağlayıcısı gönderimi kabul etti/),
+  ).toBeVisible();
   const created = state.studioPeople.find(
     (person) => person.display_name === "Fixture Entry Invite",
   );
@@ -520,6 +560,10 @@ test("M03: entry invitation readback failure preserves one write and supports re
   state.failAccounts = false;
   await activate(retry);
   await expect.poll(() => state.jobReads).toBe(2);
+  await expect(sheet).toHaveCount(0);
+  await expect(
+    page.getByRole("status").getByText(/Posta sağlayıcısı gönderimi kabul etti/),
+  ).toBeVisible();
   const created = state.studioPeople.find(
     (person) => person.display_name === "Fixture Entry Recovery",
   );
