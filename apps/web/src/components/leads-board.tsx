@@ -191,14 +191,12 @@ export function LeadsBoard({
                 key={key}
                 value={key}
                 className={cn(
-                  "h-auto min-h-56 shrink-0 gap-0 rounded-[var(--radius)] border-transparent bg-muted/55! p-0",
-                  stage?.kind === "open" ? "w-50 grow basis-50" : "w-40 basis-40 opacity-[.92]",
+                  "h-auto min-h-56 w-auto shrink-0 gap-0 rounded-[var(--radius)] border-transparent bg-muted/55! p-0",
+                  stage?.kind === "open" ? "grow basis-50" : "basis-40 opacity-[.92]",
                 )}
               >
                 <div className="flex items-center gap-2 px-3 pt-3 pb-2">
-                  <h2 className="min-w-0 text-[0.8125rem] leading-[1.5] font-medium [overflow-wrap:anywhere]">
-                    {stageLabel(key)}
-                  </h2>
+                  <h2 className="text-[0.8125rem] leading-[1.5] font-medium">{stageLabel(key)}</h2>
                   {late > 0 && (
                     <Badge variant="destructive-outline" className="shrink-0 tabular-nums">
                       {t(($) => $.leads.columnLate, { count: late })}
