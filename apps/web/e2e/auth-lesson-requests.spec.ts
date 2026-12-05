@@ -366,7 +366,7 @@ test("request rejection requires reason then rereads native state", async ({ pag
   ).toBeVisible();
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]?.reason).toBe("Saat uygun değil");
-  await expect(sheet.getByText("Reddedilen", { exact: true })).toBeVisible();
+  await expect(sheet.getByText("Reddedildi", { exact: true })).toBeVisible();
 });
 test("unknown request outcome locks closing and recovers receipt without another writer", async ({
   page,
@@ -408,7 +408,8 @@ test("alternative submission uses center timezone and never approves automatical
   await expect(
     sheet.getByRole("heading", { name: "Sentetik Talep Üyesi özel ders talebi", exact: true }),
   ).toBeVisible();
-  await expect(sheet.getByText("Alternatif önerildi", { exact: true })).toBeVisible();
+  await expect(sheet.getByText("Üyenin yanıtı bekleniyor", { exact: true })).toBeVisible();
+  await expect(sheet.getByText(/Önerilen saat .*13:00.*14:00/)).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Onayla", exact: true })).toBeDisabled();
   expect(state.writes).toHaveLength(1);
 });
@@ -421,7 +422,7 @@ test("forbidden request directory stays unread instead of claiming empty success
       exact: true,
     }),
   ).toBeVisible();
-  await expect(page.getByText("Bu filtrede görünür talep yok.", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Bu süzgece uygun talep yok.", { exact: true })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Listeyi yeniden oku", exact: true }),
   ).toBeEnabled();
@@ -538,7 +539,7 @@ test("status change resets native cursor and keeps server counters independent o
     .poll(() => state.reads.some((r) => (r.page as { cursor?: string })?.cursor === "pending:next"))
     .toBe(true);
   await activate(page.getByRole("radio", { name: "Sonuçlanan", exact: true }));
-  await expect(page.getByRole("gridcell", { name: "Onaylanan", exact: true })).toBeVisible();
+  await expect(page.getByRole("gridcell", { name: "Onaylandı", exact: true })).toBeVisible();
   const resolved = state.reads.filter(
     (r) => (r.selector as { key: { status?: string } }).key.status === "resolved",
   );
@@ -550,9 +551,9 @@ test("status change resets native cursor and keeps server counters independent o
   await expect(page.getByText("25", { exact: true })).toBeVisible();
   await activate(page.getByRole("radio", { name: "Alternatif önerildi", exact: true }));
   await expect(
-    page.getByRole("gridcell", { name: "Alternatif önerildi", exact: true }),
+    page.getByRole("gridcell", { name: "Üyenin yanıtı bekleniyor", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Önceki", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Önceki", exact: true })).toHaveCount(0);
   await activate(page.getByRole("radio", { name: "Tümü", exact: true }));
   await expect
     .poll(() =>

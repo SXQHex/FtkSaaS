@@ -114,13 +114,19 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
   - [ ] Bildirim seçenekleri, hatırlatma/sessiz saatler, şablon durumları, yayın bağlantısı ve başvuru onayı ayarlarında form durumlarını, plan sınırlarını, Kaydet/Vazgeç ve yetkili yeniden okumayı test et. [WF03](../../../docs/workflows.md#wf03) · [WF09](../../../docs/workflows.md#wf09) · [WF12](../../../docs/workflows.md#wf12)
   - [ ] Plan ve kullanım göstergeleri, fatura/ödeme, organizasyon ve değişiklik geçmişinde görünen yetkili alanları ve eylemleri doğrula. Ekip alt görünümünde [Kişiler, İzinler ve çekmece kabulünü](#ekip-görsel-ve-native-kabulü) tamamla. [WF02](../../../docs/workflows.md#wf02) · [WF13](../../../docs/workflows.md#wf13)
 
-- [ ] **[Gelen kutusu](../design-reference/index.html#gelen-kutusu)** · `/inbox`.
+<a id="gelen-kutusu-cizim-uyumu"></a>
+
+- [ ] **[Gelen kutusu](../design-reference/index.html#gelen-kutusu)** · `/inbox`. Açık ve koyu temada masaüstü ve mobil önizlemeler 6 Aralık 2026’da onaylandı. CI, main kabulü ve dağıtım kanıtı bekleniyor.
   - [ ] Tümü, Okunmamış, İşlem bekleyen ve Arşiv filtreleri, arama, satırdaki iş durumu ve sayaçlar ile ileti ayrıntısındaki eylemleri karşılaştır.
   - [ ] Tekli ve toplu seçimde okundu/okunmadı, arşiv, sil ve geri al akışlarını desteklenen kapsamda test et. Okunma durumu ile işin tamamlanma durumunu ayrı doğrula. [WF11](../../../docs/workflows.md#wf11)
+  - Karşılaştırma 1440 ve 390 CSS pikselde liste, toplu seçim ve ileti ayrıntısını kapsar. Liste genişliği, filtre boyutu ve 69 CSS piksel satır yüksekliği hedefle eşleşir. İlk ileti masaüstünde sağ panelde gösterilir. Mobilde ayrıntı ileti seçilince açılır. Arama Enter veya arama simgesiyle uygulanır. Arşiv görünümünden Silinenler açılabilir. Tekli taşıma liste sürümünü ve önceki klasörü birlikte doğrular. Okundu durumu açık eylemle değişir. Kaynak işi, yetkili ayrıntı okumasından sonra kendi ekranında yürür. Hedefteki genel yanıt ve bağımsız iş tamamlama eylemleri için WF11 desteği gerekir. [Tarayıcı regresyonu](../e2e/auth-inbox.spec.ts)
 
-- [ ] **[Özel ders talepleri](../design-reference/index.html#talepler)** · `requests`.
+<a id="ozel-ders-talepleri-cizim-uyumu"></a>
+
+- [ ] **[Özel ders talepleri](../design-reference/index.html#talepler)** · `requests`. Açık ve koyu temada masaüstü ve mobil önizlemeler 6 Aralık 2026’da onaylandı. CI, main kabulü ve dağıtım kanıtı bekleniyor.
   - [ ] Bekleyen, Alternatif önerildi, Sonuçlanan ve Tümü filtrelerini, sayaçları, Üye, İstenen zaman, Eğitmen, Talep ve Durum alanlarını ve talep detayını karşılaştır.
   - [ ] Onay, gerekçeli ret ve alternatif öneride tarih/salon/eğitmen, gerekli belge ve izin sınırlarını doğrula. Talep ve alternatif adımında hak ve kontenjan durumunu, kesin onayda güncel rezervasyon sonucunu test et. [WF06](../../../docs/workflows.md#wf06)
+  - Karşılaştırma 1440 ve 390 CSS pikselde liste, talep ayrıntısı, ret, alternatif önerme ve onay çekmecelerini kapsar. Sayaç kartlarının ölçüleri eşleşir. Mobil filtre çubuğu 316 CSS piksel genişliğinde ve dört filtre kartın içinde kalır. Örnek tablo satırı hedefte 64, uygulamada 63,5 CSS pikseldir. Hak satırı yayımlanan kredi ve süreli paket toplamlarını kullanır. Kesin onay mevcut uygun seansı seçme veya yeni seans oluşturma adımını içerir. Uygulama, kesin rezervasyonu ve hak sonucunu yetkili yeniden okumada gösterir. Hedefin bağımsız alternatif notu için WF06 desteği gerekir. [Tarayıcı regresyonu](../e2e/auth-lesson-requests.spec.ts)
 
 - [ ] **[Otomasyon](../design-reference/index.html#otomasyon)** · `automation`.
   - [ ] Otomasyonlar, Segmentler, Son işler sekmelerini ve sayaçlarını karşılaştır. Segment koşulları, üye sayısı, kullanan otomasyon, tetikleyici, şablon ve satır eylemleri ile oluşturma/düzenleme çekmecelerini incele.

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -7,7 +8,13 @@ import type { LessonRequestView } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import { readIntoCurrentQuery } from "../../lib/cache-invalidation";
 import { getTemporal } from "../../lib/temporal";
-import { LessonRequestSheet, type RequestDraft, type RequestStage } from "./lesson-requests-view";
+import {
+  LessonRequestSheet,
+  type RequestDraft,
+  type RequestRow,
+  type RequestStage,
+} from "./lesson-requests-view";
+import { lessonRequestDateFormat } from "./lesson-request-presentation";
 import {
   readLessonRequest,
   readRequestInstructors,
@@ -44,7 +51,7 @@ const initialDraft = (): RequestDraft => ({
 export function LessonRequestEditor({
   scope,
   initial,
-  name,
+  row,
   timezone,
   onClose,
   onLockChange,
@@ -53,7 +60,7 @@ export function LessonRequestEditor({
 }: {
   scope: ClientScope;
   initial: LessonRequestView;
-  name: string;
+  row: RequestRow;
   timezone: string;
   onClose: () => void;
   onLockChange: (value: boolean) => void;
@@ -62,13 +69,17 @@ export function LessonRequestEditor({
 }) {
   const { t } = useTranslation();
   const queries = useQueryClient();
-  const [draft, setDraft] = useState(initialDraft),
-    [stage, setStage] = useState<RequestStage>("view"),
+  const [stage, setStage] = useState<RequestStage>("view"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<string>(),
     [errors, setErrors] = useState<Partial<Record<keyof RequestDraft, string>>>({}),
     [offsets, setOffsets] = useState<{ id: string; label: string }[]>([]),
     [saved, setSaved] = useState<Awaited<ReturnType<typeof readRequestResult>>>();
+  const form = useForm({
+    defaultValues: { draft: initialDraft() },
+    onSubmit: ({ value }) => submit(value.draft),
+  });
+  const draft = useStore(form.store, (state) => state.values.draft);
   const prefix = [
     "lesson-request-editor",
     scope.accountId,
@@ -158,10 +169,10 @@ export function LessonRequestEditor({
           return;
         }
     }
-    setDraft(fresh);
+    form.reset({ draft: fresh });
     setStage(next);
   }
-  async function submit() {
+  async function submit(draft: RequestDraft) {
     if (
       locked ||
       !current ||
@@ -222,7 +233,7 @@ export function LessonRequestEditor({
       const fresh = (await source.refetch({ throwOnError: true })).data;
       if (!fresh || fresh.version !== current.version) {
         setSaved(undefined);
-        setDraft((value) => ({ ...value, accepted: false }));
+        form.setFieldValue("draft.accepted", false);
         setStage("view");
         setError(t(($) => $.lessonRequests.sourceChanged));
         return;
@@ -251,11 +262,25 @@ export function LessonRequestEditor({
       timeStyle: "short",
       timeZone: timezone,
     });
+  const displayTime = lessonRequestDateFormat(timezone);
+  const start = current && new Date(current.requested_start);
+  const end = start && current && new Date(start.getTime() + current.duration_minutes * 60_000);
+  const namedInstructor =
+    current?.preferred_instructor_id === initial.preferred_instructor_id ? row.instructor : unknown;
+  const accepted =
+    current?.state === "alternative_offered" &&
+    current.alternatives.some((alternative) => alternative.state === "accepted");
+  const offers =
+    current?.state === "alternative_offered"
+      ? current.alternatives.filter(
+          (alternative) => alternative.state === (accepted ? "accepted" : "offered"),
+        )
+      : [];
   const available = current && unresolved && command.state !== "saved" && !command.unavailable;
   const eligible: { id: string; label: string; value: string }[] = [
     {
       id: "native",
-      label: t(($) => $.lessonRequests.eligibility),
+      label: t(($) => $.lessonRequests.approve),
       value: t(($) => $.lessonRequests.approveNote),
     },
   ];
@@ -289,14 +314,33 @@ export function LessonRequestEditor({
     });
   return (
     <LessonRequestSheet
-      name={current ? name : unknown}
+      name={current ? row.name : unknown}
       subtitle={
-        current
-          ? `${format.format(new Date(current.requested_start))} · ${current.duration_minutes} ${t(($) => $.lessonRequests.minutes)} · ${timezone}`
+        start && end
+          ? `${displayTime.requestedDay(start)}, ${displayTime.interval(start, end)} · ${namedInstructor}`
           : unknown
       }
       state={current?.state}
-      note={current?.student_note}
+      alternativeAccepted={accepted}
+      note={current?.student_note ?? undefined}
+      outcome={
+        offers.length ? (
+          <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+            {offers.map((offer) => {
+              const start = new Date(offer.starts_at);
+              return (
+                <li key={offer.id}>
+                  {t(($) => $.lessonRequests.offeredTime, {
+                    day: displayTime.requestedDay(start),
+                    time: displayTime.interval(start, new Date(offer.ends_at)),
+                  })}
+                </li>
+              );
+            })}
+          </ul>
+        ) : undefined
+      }
+      durationMinutes={current?.duration_minutes}
       stage={stage}
       onStage={(next) => {
         void changeStage(next);
@@ -304,7 +348,7 @@ export function LessonRequestEditor({
       draft={draft}
       onDraft={(value) => {
         if (!locked) {
-          setDraft(value);
+          form.setFieldValue("draft", value);
           setErrors({});
           setError(undefined);
           command.reset();
@@ -351,7 +395,7 @@ export function LessonRequestEditor({
       onSubmit={
         available
           ? () => {
-              void submit();
+              void form.handleSubmit();
             }
           : undefined
       }
@@ -372,44 +416,46 @@ export function LessonRequestEditor({
         </>
       }
       recovery={
-        <div className="flex flex-wrap gap-2">
-          {["unknown", "pending", "saved-unread"].includes(command.state) && (
+        (source.isError || error || command.state !== "ready") && (
+          <div className="flex flex-wrap gap-2">
+            {["unknown", "pending", "saved-unread"].includes(command.state) && (
+              <Button
+                variant="outline"
+                isDisabled={command.busy}
+                onPress={() => {
+                  void command.readReceipt();
+                }}
+              >
+                {t(($) => $.finance.readResult)}
+              </Button>
+            )}
+            {command.state === "unknown" && (
+              <Button
+                variant="outline"
+                isDisabled={command.busy}
+                onPress={() => {
+                  void command.retry();
+                }}
+              >
+                {t(($) => $.finance.retrySame)}
+              </Button>
+            )}
             <Button
               variant="outline"
-              isDisabled={command.busy}
+              isDisabled={locked}
               onPress={() => {
-                void command.readReceipt();
+                form.setFieldValue("draft.accepted", false);
+                setStage("view");
+                command.reset();
+                void source.refetch().then((result) => {
+                  if (!result.error) setSaved(undefined);
+                });
               }}
             >
-              {t(($) => $.finance.readResult)}
+              {t(($) => $.lessonRequests.readSource)}
             </Button>
-          )}
-          {command.state === "unknown" && (
-            <Button
-              variant="outline"
-              isDisabled={command.busy}
-              onPress={() => {
-                void command.retry();
-              }}
-            >
-              {t(($) => $.finance.retrySame)}
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            isDisabled={locked}
-            onPress={() => {
-              setDraft((value) => ({ ...value, accepted: false }));
-              setStage("view");
-              command.reset();
-              void source.refetch().then((result) => {
-                if (!result.error) setSaved(undefined);
-              });
-            }}
-          >
-            {t(($) => $.lessonRequests.readSource)}
-          </Button>
-        </div>
+          </div>
+        )
       }
     />
   );
