@@ -272,9 +272,9 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 <a id="hesap-silme-sonucu-cizim-uyumu"></a>
 
 - [ ] **[Hesap silme sonucu](../design-reference/index.html#a-silindi)** · `/account/deletion`.
-  - [ ] Hesabın silindi başlığı, açıklama ve Girişe dön eylemini karşılaştır. Kişisel ve saklanan kayıtlarla ilgili metni gerçek sonuç ve kabul edilen saklama kuralıyla doğrula.
-  - [ ] Kesin silme sonucunu, ara işlemin kendi durumunu ve girişe dönüşte geçerli oturum/erişim sonucunu test et. [WF17](../../../docs/workflows.md#wf17)
-  - Sonuç, aynı işe ait geçerli tamamlanma zamanı ve boş bekleyen kapsam listesiyle açılır. Girişe dön, giriş sayfasını açar. Stüdyonun mali kayıtları ve yeni hesabın eski bağlantıları devralmaması ayrı saklama ve erişim kurallarındadır. Gerçek son makbuz, eski oturumun reddi ve aynı e-postayla yeni kayıt ortam kabulünde doğrulanacak. [Hesap silme sözleşmesi](../../../docs/contracts/02-FtkSaaS-teknik-sozlesme.md#hesap-silme) · [Tarayıcı regresyonu](../e2e/auth-account-deletion-result.spec.ts)
+  - [x] Hesabın silindi başlığı, kişisel bilgiler ve saklanan kayıtlarla ilgili açıklama ile Girişe dön eylemi hedefle karşılaştırıldı. Tamamlanmış sonuç ve silme takibi önizlemeleri açık ve koyu temada, masaüstü ve mobilde 6 Aralık 2026’da onaylandı.
+  - [ ] Gerçek ortamda ara durumları, kesin silme makbuzunu ve saklanan kayıtları doğrula. Girişe dönüşte eski oturumun reddini ve aynı e-postayla açılan yeni hesabın eski bağlantıları devralmadığını test et. [WF17](../../../docs/workflows.md#wf17)
+  - Sonuç, aynı işe ait geçerli tamamlanma zamanı ve boş bekleyen kapsam listesiyle açılır. Girişe dön, giriş sayfasını açar. Stüdyonun mali kayıtları ve yeni hesabın eski bağlantıları devralmaması ayrı saklama ve erişim kurallarındadır. [Hesap silme sözleşmesi](../../../docs/contracts/02-FtkSaaS-teknik-sozlesme.md#hesap-silme) · [Tarayıcı regresyonu](../e2e/auth-account-deletion-result.spec.ts)
 
 #### Herkese açık (3)
 
