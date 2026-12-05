@@ -283,6 +283,7 @@ export interface RequestDraft {
 export function LessonRequestSheet({
   name,
   subtitle,
+  approvalTime,
   state,
   alternativeAccepted,
   stage,
@@ -309,6 +310,7 @@ export function LessonRequestSheet({
 }: {
   name: string;
   subtitle: string;
+  approvalTime?: string;
   state?: RequestState;
   alternativeAccepted?: boolean;
   stage: RequestStage;
@@ -730,11 +732,7 @@ export function LessonRequestSheet({
                             {draft.mode === "existing"
                               ? (selectedSession?.name ??
                                 t(($) => $.lessonRequests.fields.sessionId))
-                              : [
-                                  subtitle,
-                                  selectedLocation?.name,
-                                  !instructorFixed && selectedInstructor?.name,
-                                ]
+                              : [approvalTime, selectedLocation?.name, selectedInstructor?.name]
                                   .filter(Boolean)
                                   .join(" · ")}
                           </ItemDescription>

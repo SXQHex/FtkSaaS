@@ -35,6 +35,15 @@ import { ScheduleTimeError } from "../schedule/schedule-time";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+
+type RequestStep =
+  | { stage: Exclude<RequestStage, "approve"> }
+  | {
+      stage: "approve";
+      version: number;
+      schedule: Awaited<ReturnType<typeof requestInterval>>;
+    };
+
 const initialDraft = (): RequestDraft => ({
   reason: "",
   day: "",
@@ -69,12 +78,13 @@ export function LessonRequestEditor({
 }) {
   const { t } = useTranslation();
   const queries = useQueryClient();
-  const [stage, setStage] = useState<RequestStage>("view"),
+  const [step, setStep] = useState<RequestStep>({ stage: "view" }),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<string>(),
     [errors, setErrors] = useState<Partial<Record<keyof RequestDraft, string>>>({}),
     [offsets, setOffsets] = useState<{ id: string; label: string }[]>([]),
     [saved, setSaved] = useState<Awaited<ReturnType<typeof readRequestResult>>>();
+  const { stage } = step;
   const form = useForm({
     defaultValues: { draft: initialDraft() },
     onSubmit: ({ value }) => submit(value.draft),
@@ -155,22 +165,29 @@ export function LessonRequestEditor({
     setErrors({});
     setOffsets([]);
     const fresh = initialDraft();
-    if (current) {
-      const temporal = await getTemporal(),
-        local = temporal.Instant.from(current.requested_start).toZonedDateTimeISO(timezone);
-      fresh.day = local.toPlainDate().toString();
-      fresh.time = local.toPlainTime().toString({ smallestUnit: "minute" });
-      fresh.instructorId = current.preferred_instructor_id ?? "";
-      if (next === "approve")
-        try {
-          fresh.instructorId = (await requestInterval(current)).instructorId ?? "";
-        } catch {
-          setError(t(($) => $.lessonRequests.alternativeNotAccepted));
-          return;
-        }
+    let nextStep: RequestStep;
+    if (next === "approve") {
+      if (!current) return;
+      try {
+        const schedule = await requestInterval(current);
+        fresh.instructorId = schedule.instructorId ?? "";
+        nextStep = { stage: next, version: current.version, schedule };
+      } catch {
+        setError(t(($) => $.lessonRequests.alternativeNotAccepted));
+        return;
+      }
+    } else {
+      nextStep = { stage: next };
+      if (current) {
+        const temporal = await getTemporal();
+        const local = temporal.Instant.from(current.requested_start).toZonedDateTimeISO(timezone);
+        fresh.day = local.toPlainDate().toString();
+        fresh.time = local.toPlainTime().toString({ smallestUnit: "minute" });
+        fresh.instructorId = current.preferred_instructor_id ?? "";
+      }
     }
-    form.reset({ draft: fresh });
-    setStage(next);
+    form.reset({ draft: fresh }, { keepDefaultValues: true });
+    setStep(nextStep);
   }
   async function submit(draft: RequestDraft) {
     if (
@@ -231,10 +248,11 @@ export function LessonRequestEditor({
     setBusy(true);
     try {
       const fresh = (await source.refetch({ throwOnError: true })).data;
-      if (!fresh || fresh.version !== current.version) {
+      const reviewedVersion = step.stage === "approve" ? step.version : current.version;
+      if (!fresh || fresh.version !== reviewedVersion) {
         setSaved(undefined);
         form.setFieldValue("draft.accepted", false);
-        setStage("view");
+        setStep({ stage: "view" });
         setError(t(($) => $.lessonRequests.sourceChanged));
         return;
       }
@@ -265,6 +283,12 @@ export function LessonRequestEditor({
   const displayTime = lessonRequestDateFormat(timezone);
   const start = current && new Date(current.requested_start);
   const end = start && current && new Date(start.getTime() + current.duration_minutes * 60_000);
+  let approvalTime: string | undefined;
+  if (step.stage === "approve") {
+    const { starts_at, ends_at } = step.schedule.interval;
+    const approvalStart = new Date(starts_at);
+    approvalTime = `${displayTime.requestedDay(approvalStart)}, ${displayTime.interval(approvalStart, new Date(ends_at))}`;
+  }
   const namedInstructor =
     current?.preferred_instructor_id === initial.preferred_instructor_id ? row.instructor : unknown;
   const accepted =
@@ -320,6 +344,7 @@ export function LessonRequestEditor({
           ? `${displayTime.requestedDay(start)}, ${displayTime.interval(start, end)} · ${namedInstructor}`
           : unknown
       }
+      approvalTime={approvalTime}
       state={current?.state}
       alternativeAccepted={accepted}
       note={current?.student_note ?? undefined}
@@ -372,15 +397,7 @@ export function LessonRequestEditor({
             })) ?? [])
       }
       offsets={offsets}
-      instructorFixed={
-        stage === "approve" &&
-        Boolean(
-          current &&
-          (current.state === "alternative_offered"
-            ? current.alternatives.find((row) => row.state === "accepted")?.instructor_id
-            : current.preferred_instructor_id),
-        )
-      }
+      instructorFixed={step.stage === "approve" && Boolean(step.schedule.instructorId)}
       locked={locked}
       canResolve={Boolean(available)}
       canApprove={Boolean(
@@ -445,7 +462,7 @@ export function LessonRequestEditor({
               isDisabled={locked}
               onPress={() => {
                 form.setFieldValue("draft.accepted", false);
-                setStage("view");
+                setStep({ stage: "view" });
                 command.reset();
                 void source.refetch().then((result) => {
                   if (!result.error) setSaved(undefined);
