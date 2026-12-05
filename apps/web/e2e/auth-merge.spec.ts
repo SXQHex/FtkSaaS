@@ -5,7 +5,14 @@ import { mockStudio, openStudio, studioIds as I } from "./studio-fixture.js";
 import { lifecycleIds, mockMemberLifecycle } from "./member-lifecycle-fixture.js";
 import { clickWorkspaceLink } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
-import type { PersonView, FinanceView, Preview, ManagementStateView } from "@ftksaas/api-contracts";
+import { product } from "./events-fixture.js";
+import type {
+  EntitlementView,
+  PersonView,
+  FinanceView,
+  Preview,
+  ManagementStateView,
+} from "@ftksaas/api-contracts";
 const previewId = "019a7b00-0000-7000-8000-000000000081";
 async function mockMerge(page: Page, reuseStudio = false, paginated = false) {
   if (!reuseStudio) await mockStudio(page);
@@ -15,6 +22,7 @@ async function mockMerge(page: Page, reuseStudio = false, paginated = false) {
     merged: false,
     dismissed: false,
     approved: false,
+    showApprovals: true,
     receiptAvailable: true,
     directoryDenied: false,
     summaryReads: 0,
@@ -123,6 +131,14 @@ async function mockMerge(page: Page, reuseStudio = false, paginated = false) {
     const send = (data: unknown) => route.fulfill({ json: { ok: true, trace_id: I.org, data } });
     if (op === "person_get_v1") {
       if (!new URL(page.url()).pathname.endsWith("/people/merge")) return route.fallback();
+      if (r.profile_payment_page) {
+        expect(r).toMatchObject({
+          org_id: I.org,
+          center_id: I.center,
+          profile_payment_page: { limit: 20 },
+        });
+        return send({ ...person(r.person_id), profile_payments: { status: "restricted" } });
+      }
       expect(r.include_member_summary).toBe(true);
       if (state.failResult && state.merged) {
         state.failResult--;
@@ -136,6 +152,7 @@ async function mockMerge(page: Page, reuseStudio = false, paginated = false) {
       }
       return send(person(r.person_id));
     }
+    if (op === "entitlements_get_v1" && (!reuseStudio || r.person_id === I.self)) return send([]);
     if (op === "management_state_get_v1" && r.operation === "person_merge_preview_v1") {
       const key = r.selector.key;
       const summaryOnly = r.page.limit === 1;
@@ -190,29 +207,31 @@ async function mockMerge(page: Page, reuseStudio = false, paginated = false) {
     }
     if (op === "management_state_get_v1" && r.operation === "person_merge_approve_v1")
       return send({
-        items: [
-          {
-            operation: "person_merge_approve_v1",
-            exists: true,
-            entity: { type: "previews", id: previewId },
-            state: "pending",
-            versions: versions(),
-            as_of: "2026-11-15T00:00:00Z",
-            current: null,
-            merge_approval: {
-              source_id: I.self,
-              target_id: I.instructor,
-              approval_center_id: I.center,
-              preview: { id: previewId, token: "synthetic-approval" },
-              expires_at: "2099-01-01T00:00:00Z",
-              affected_center_ids: [I.center],
-              required_approvals: [{ center_id: I.center, approved: state.approved }],
-              linked_history: true,
-              effects: [],
-              reason: "Pinned approval reason",
-            },
-          },
-        ],
+        items: state.showApprovals
+          ? [
+              {
+                operation: "person_merge_approve_v1",
+                exists: true,
+                entity: { type: "previews", id: previewId },
+                state: "pending",
+                versions: versions(),
+                as_of: "2026-11-15T00:00:00Z",
+                current: null,
+                merge_approval: {
+                  source_id: I.self,
+                  target_id: I.instructor,
+                  approval_center_id: I.center,
+                  preview: { id: previewId, token: "synthetic-approval" },
+                  expires_at: "2099-01-01T00:00:00Z",
+                  affected_center_ids: [I.center],
+                  required_approvals: [{ center_id: I.center, approved: state.approved }],
+                  linked_history: true,
+                  effects: [],
+                  reason: "Pinned approval reason",
+                },
+              },
+            ]
+          : [],
         next_cursor: null,
         as_of: "2026-11-15T00:00:00Z",
       });
@@ -397,6 +416,101 @@ test("Merge: a center approval uses only its scoped approval capability", async 
   expect(state.writes.map((x) => x.op)).toEqual(["person_merge_approve_v1"]);
 });
 
+test("Merge: center approvals stay visible when the scoped directory is empty", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 930 });
+  const state = await mockMerge(page);
+  state.showApprovals = false;
+  await openMerge(page);
+  const approvals = page.getByRole("radio", { name: "Merkez onayları", exact: true });
+  await expect(approvals).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 390, height: 930 });
+  await expect(approvals).toBeInViewport({ ratio: 1 });
+  await activate(approvals);
+  await expect(page.getByText("Bu merkezde incelenecek onay yok.", { exact: true })).toBeVisible();
+  expect(state.writes).toHaveLength(0);
+});
+
+test("Merge: comparison shows exact package names, including an older purchased version", async ({
+  page,
+}) => {
+  await mockMerge(page);
+  const recorded = "2026-11-14T11:00:00Z";
+  const reply = (data: unknown) => ({ json: { ok: true, data, trace_id: I.org } });
+  const catalog = { ...product, terms: { ...product.terms, name: "8 derslik paket" } };
+  const right = (personId: string): EntitlementView => ({
+    sale_id: personId === I.self ? I.agreement : I.availability,
+    person_id: personId,
+    product_version_id: personId === I.self ? I.role : catalog.version_id,
+    kind: "credits",
+    start_date: "2026-11-01",
+    end_date: "2026-12-31",
+    timezone: "Europe/Istanbul",
+    state: "active",
+    sale_state: "active",
+    available: personId === I.self ? 1 : 5,
+    reserved: 0,
+    consumed: 0,
+    deficit: 0,
+    quotas: [],
+    deficit_scopes: [],
+  });
+  await page.route("**/functions/v1/backend-v1/entitlements_get_v1", (route) => {
+    const request = route.request().postDataJSON();
+    expect(request).toMatchObject({ org_id: I.org, center_id: I.center });
+    expect(request).not.toHaveProperty("include_purchase_summary");
+    return route.fulfill(reply([right(request.person_id)]));
+  });
+  await page.route("**/functions/v1/backend-v1/products_list_v1", (route) =>
+    route.fulfill(reply({ items: [catalog], as_of: recorded, next_cursor: null })),
+  );
+  await page.route("**/functions/v1/backend-v1/person_get_v1", (route) => {
+    const request = route.request().postDataJSON();
+    if (!request.profile_payment_page) return route.fallback();
+    expect(request).toMatchObject({ person_id: I.self, center_id: I.center });
+    return route.fulfill(
+      reply({
+        id: I.self,
+        display_name: "Örnek Yönetici",
+        version: 3,
+        relationships: [],
+        discipline_relationships: [],
+        profile_payments: {
+          status: "available",
+          currencies: ["TRY"],
+          next_cursor: null,
+          as_of: recorded,
+          items: [
+            {
+              id: I.room,
+              kind: "package_sale",
+              label: "Başka bir satış",
+              occurred_at: recorded,
+              amount_minor: "10000",
+              currency: "TRY",
+            },
+            {
+              id: I.agreement,
+              kind: "package_sale",
+              label: "Deneme dersi",
+              occurred_at: recorded,
+              amount_minor: "10000",
+              currency: "TRY",
+            },
+          ],
+        },
+      }),
+    );
+  });
+  await openMerge(page);
+  const comparison = page.getByRole("grid", { name: "Birleştirilecek kayıtların karşılaştırması" });
+  const rights = comparison.getByRole("row").filter({ hasText: "Hak" });
+  await expect(rights.locator("td").nth(1)).toHaveText("8 derslik paket, 5 hak kaldı");
+  await expect(rights.locator("td").nth(2)).toHaveText("Deneme dersi, 1 hak kaldı");
+  await expect(page.getByText("Kayıt 2 → Kayıt 1", { exact: true })).toHaveCount(3);
+});
+
 test("Merge: a succeeded receipt with no cached result never replays its writer", async ({
   page,
 }) => {
@@ -514,21 +628,106 @@ test("Merge: returning to a warm canonical profile rereads old rights and debt i
   expect(state.merged).toBe(true);
   // The backend owns aggregation/history; this fixture models its newer canonical view.
   f.rights[0]!.available = 15;
+  f.rights.push({
+    ...f.rights[0]!,
+    sale_id: I.agreement,
+    person_id: I.self,
+    account_id: I.room,
+    available: 42,
+  });
   f.debts.push(linkedDebt);
   f.person.display_name = "Birleşmiş sentetik kişi";
+  f.person.linked_person_ids = [I.instructor, I.self];
+  const linkedCredit = "350";
+  await page.route("**/functions/v1/backend-v1/*", (route) => {
+    const op = new URL(route.request().url()).pathname.split("/").at(-1);
+    const r = route.request().postDataJSON();
+    const send = (data: unknown) => route.fulfill({ json: { ok: true, data, trace_id: I.org } });
+    if (op === "finance_get_v1") {
+      expect(r).toMatchObject({
+        org_id: I.org,
+        center_id: I.center,
+        person_id: I.instructor,
+        currency: "TRY",
+      });
+      reads.finance++;
+      return send({
+        person_id: I.instructor,
+        currency: "TRY",
+        credit_available_minor: linkedCredit,
+        debts: f.debts,
+        movements: { items: [], next_cursor: null, as_of: "2026-11-18T08:00:00Z" },
+      });
+    }
+    if (op === "reservation_list_v1" && r.person_id === I.self) {
+      expect(r).toMatchObject({ org_id: I.org, center_id: I.center, time_filter: "all" });
+      return send({
+        items: [
+          {
+            id: I.availability,
+            session_id: I.lesson,
+            person_id: I.self,
+            state: "completed",
+            mode: "flexible",
+            version: 1,
+          },
+        ],
+        next_cursor: null,
+        as_of: "2026-11-18T08:00:00Z",
+      });
+    }
+    if (op === "session_get_v1" && r.session_id === I.lesson) {
+      return send({
+        id: I.lesson,
+        class_id: null,
+        discipline_id: I.discipline,
+        format: "group",
+        starts_at: "2026-11-15T14:00:00Z",
+        ends_at: "2026-11-15T15:00:00Z",
+        state: "occurred",
+        attendance_state: "closed",
+        version: 1,
+        assignments: [],
+        title: "Birleşen kaydın dersi",
+        capacity: {
+          total: 8,
+          held: 1,
+          remaining: 7,
+          category_held: null,
+          category_remaining: null,
+          room_capacity: null,
+        },
+      });
+    }
+    if (op === "attendance_get_v1" && r.session_id === I.lesson) {
+      return send({
+        session_id: I.lesson,
+        session_version: 1,
+        revision: 1,
+        closure_state: "closed",
+        entries: [{ reservation_id: I.availability, person_id: I.self, result: "attended" }],
+      });
+    }
+    return route.fallback();
+  });
   await activate(page.getByRole("link", { name: "Üye profilini aç", exact: true }));
   await expect(
     page.getByRole("heading", { name: f.person.display_name, exact: true }),
   ).toBeVisible();
   await expect.poll(() => reads.rights).toBeGreaterThan(warmRights);
   await expect(page.getByText("15", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("42", { exact: true }).first()).toBeVisible();
   const { data } = await readProfileFinance(page);
   expect(data.debts).toEqual([
     expect.objectContaining({ id: lifecycleIds.debt, remaining_minor: "100000" }),
     linkedDebt,
   ]);
+  expect(data.credit_available_minor).toBe(linkedCredit);
   expect(reads.finance).toBeGreaterThan(warmFinance);
   await expect(page.getByText("₺1.017,00", { exact: true }).first()).toBeVisible();
+  await activate(page.getByRole("tab", { name: "Rezervasyon ve yoklama", exact: true }));
+  const historical = page.getByRole("row").filter({ hasText: "Birleşen kaydın dersi" });
+  await expect(historical.getByText("Geldi", { exact: true })).toBeVisible();
   expect(state.effects).toBe(1);
   await clickWorkspaceLink(page, "Üyeler");
   await expect(merge).toHaveAccessibleDescription("0 birleştirme önerisi");

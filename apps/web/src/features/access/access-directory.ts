@@ -7,7 +7,7 @@ import type {
   AccessSummary,
   AccountFilter,
   InvitationFilter,
-} from "./access-view";
+} from "@/components/access-view";
 
 export async function readInvitationDirectory(
   scope: ClientScope,
@@ -89,11 +89,37 @@ function label(instant: string | null, timezone?: string) {
     timeZoneName: "short",
   }).format(new Date(instant));
 }
+function shortDate(instant: string | null, timezone?: string) {
+  if (!instant || !timezone) return null;
+  return new Intl.DateTimeFormat("tr-TR", {
+    timeZone: timezone,
+    day: "numeric",
+    month: "short",
+  }).format(new Date(instant));
+}
+function localDay(instant: string, dayFormat: Intl.DateTimeFormat) {
+  const parts = dayFormat.formatToParts(new Date(instant));
+  const year = Number(parts.find((part) => part.type === "year")?.value);
+  const month = Number(parts.find((part) => part.type === "month")?.value);
+  const day = Number(parts.find((part) => part.type === "day")?.value);
+  return Date.UTC(year, month - 1, day) / 86_400_000;
+}
 export function invitationDirectoryRows(
   page: ManagementStatePage,
   centerId: string,
   timezone?: string,
 ): AccessInvitationRow[] {
+  const dayFormat = timezone
+    ? new Intl.DateTimeFormat("en-CA", {
+        timeZone: timezone,
+        calendar: "iso8601",
+        numberingSystem: "latn",
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+      })
+    : null;
+  const asOfDay = dayFormat ? localDay(page.as_of, dayFormat) : null;
   return page.items.map((item) => {
     const detail = item.access_detail;
     const current = item.current;
@@ -111,17 +137,24 @@ export function invitationDirectoryRows(
     const state = item.state;
     if (state !== "pending" && state !== "expired" && state !== "accepted" && state !== "revoked")
       throw new Error("ACCESS_DIRECTORY_UNAVAILABLE");
+    const sentAt = detail.delivery.visibility === "available" ? detail.delivery.sent_at : null;
+    const daysUntilExpiry =
+      state === "pending" && asOfDay !== null && dayFormat
+        ? localDay(detail.expires_at, dayFormat) - asOfDay
+        : null;
     return {
       id,
       personId: current.values.person_id,
       personName: detail.display_name,
       email: null,
       state,
-      sentLabel: label(
-        detail.delivery.visibility === "available" ? detail.delivery.sent_at : null,
-        timezone,
-      ),
+      sentLabel: label(sentAt, timezone),
+      sentDate: shortDate(sentAt, timezone),
+      sentAt,
       expiresLabel: label(detail.expires_at, timezone),
+      expiresDate: shortDate(detail.expires_at, timezone),
+      expiresAt: detail.expires_at,
+      remainingDays: daysUntilExpiry !== null && daysUntilExpiry >= 0 ? daysUntilExpiry : null,
       canResend: detail.can_resend,
       canRevoke: current.values.actionable === true,
     };

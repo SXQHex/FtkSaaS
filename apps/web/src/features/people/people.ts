@@ -5,6 +5,9 @@ import { scopedBackend, type ClientScope, type AccountReadContext } from "../../
 import type { JobRef, PersonView } from "@ftksaas/api-contracts";
 
 export type PeopleScope = ClientScope;
+export function personHistoryIds(person: Pick<PersonView, "id" | "linked_person_ids">) {
+  return [...new Set(z.array(z.uuid()).parse([person.id, ...(person.linked_person_ids ?? [])]))];
+}
 export const personEntrySchema = (messages: { name: string; email: string }) =>
   z.object({
     name: z.string().trim().min(1, messages.name),

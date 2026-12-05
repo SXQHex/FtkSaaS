@@ -1,12 +1,6 @@
 import { useTranslation } from "react-i18next";
-import {
-  ArrowLeftIcon,
-  UserPlusIcon,
-  SearchIcon,
-  CopyIcon,
-  LockKeyholeIcon,
-  CheckIcon,
-} from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeftIcon, UserPlusIcon, SearchIcon, LockKeyholeIcon, CheckIcon } from "lucide-react";
 import { Button } from "@ftksaas/ui/components/button";
 import { Card, CardHeader, CardContent, CardFooter } from "@ftksaas/ui/components/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ftksaas/ui/components/tabs";
@@ -24,7 +18,13 @@ import { Badge } from "@ftksaas/ui/components/badge";
 import { InputGroup, InputGroupInput, InputGroupAddon } from "@ftksaas/ui/components/input-group";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import { Pagination, PaginationContent, PaginationItem } from "@ftksaas/ui/components/pagination";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@ftksaas/ui/components/pagination";
 
 export type InvitationFilter = "open" | "closed" | "all";
 export type AccountFilter = "all" | "linked" | "unlinked";
@@ -35,8 +35,12 @@ export interface AccessInvitationRow {
   email: string | null;
   state: "pending" | "expired" | "accepted" | "revoked" | "unknown";
   sentLabel: string | null;
+  sentDate: string | null;
+  sentAt: string | null;
   expiresLabel: string | null;
-  remainingLabel?: string;
+  expiresDate: string | null;
+  expiresAt: string;
+  remainingDays: number | null;
   resendCount?: number;
   canResend: boolean;
   canRevoke: boolean;
@@ -86,7 +90,7 @@ export function AccessView({
   onSearch,
   onAction,
   onInvite,
-  onBack,
+  scope,
   onRetry,
   invitationPaging,
   accountPaging,
@@ -106,7 +110,7 @@ export function AccessView({
   onSearch?: (search: string) => void;
   onAction?: (action: AccessAction) => void;
   onInvite?: () => void;
-  onBack?: () => void;
+  scope: { orgId: string; centerId: string };
   onRetry?: () => void;
   locked?: boolean;
   invitationPaging?: AccessPaging;
@@ -142,36 +146,47 @@ export function AccessView({
     },
   ];
   return (
-    <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-6" inert={locked}>
-      <Button
-        variant="link"
-        className="-mb-2 min-h-0 w-fit p-0 text-muted-foreground"
-        isDisabled={!onBack}
-        onPress={onBack}
+    <div
+      className="w-full min-w-0 max-w-[76rem] pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 text-sm leading-[1.5] min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]"
+      inert={locked}
+    >
+      <Link
+        to="/o/$orgId/c/$centerId/people"
+        params={scope}
+        disabled={locked}
+        className="mb-2 inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeftIcon />
+        <ArrowLeftIcon aria-hidden="true" className="size-4" />
         {t(($) => $.people.title)}
-      </Button>
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      </Link>
+      <header className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t(($) => $.access.title)}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t(($) => $.access.description)}</p>
+          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance">
+            {t(($) => $.access.title)}
+          </h1>
+          <p className="mt-1 text-sm leading-[1.5] text-muted-foreground">
+            {t(($) => $.access.description)}
+          </p>
         </div>
-        <Button isDisabled={!onInvite} onPress={onInvite}>
-          <UserPlusIcon />
+        <Button
+          className="has-data-[icon=inline-start]:pl-4"
+          isDisabled={!onInvite}
+          onPress={onInvite}
+        >
+          <UserPlusIcon data-icon="inline-start" />
           {t(($) => $.people.invite)}
         </Button>
-      </div>
-      <div className="grid grid-cols-2 gap-3 min-[901px]:grid-cols-4">
+      </header>
+      <div className="mb-4 grid grid-cols-2 gap-3 min-[901px]:grid-cols-4">
         {summaries.map((item) => (
-          <Card key={item.key} className="min-h-24 gap-0 py-3 [--card-spacing:--spacing(4)]">
+          <Card key={item.key} size="sm" className="gap-0 py-3">
             <CardHeader>
-              <p className="text-xs text-muted-foreground">{item.label}</p>
+              <p className="text-xs leading-[1.5] text-muted-foreground">{item.label}</p>
             </CardHeader>
             <CardContent>
               <data
                 value={summary[item.key] ?? ""}
-                className="block text-[1.375rem] leading-[1.3] font-semibold tabular-nums"
+                className="mt-0.5 block text-[1.375rem] leading-[1.3] font-semibold tabular-nums"
               >
                 {summary[item.key] ?? unknown}
                 {item.key === "linked" && summary.totalMembers && (
@@ -181,7 +196,9 @@ export function AccessView({
                   </span>
                 )}
               </data>
-              <p className="mt-0.5 text-xs text-muted-foreground">{item.description}</p>
+              <p className="mt-0.5 text-xs leading-[1.5] text-muted-foreground">
+                {item.description}
+              </p>
             </CardContent>
           </Card>
         ))}
@@ -196,28 +213,35 @@ export function AccessView({
           </AlertDescription>
         </Alert>
       )}
-      <Card className="min-w-0 gap-0 pb-0">
+      <Card className="min-w-0 gap-0 py-0">
         <Tabs defaultSelectedKey="invitations" className="min-w-0 gap-0">
-          <CardHeader className="border-b pb-3">
+          <div className="overflow-x-auto border-b px-5 pt-4 pb-3">
             <TabsList
+              variant="segmented"
               aria-label={t(($) => $.access.sections)}
-              className="max-w-full overflow-x-auto"
+              className="w-max"
             >
               <TabsTrigger id="invitations">
                 {t(($) => $.access.invitations)}
-                <Badge variant="secondary">{summary.invitationBadge ?? "?"}</Badge>
+                <Badge variant="counter" className="ms-0.5">
+                  {summary.invitationBadge ?? "?"}
+                </Badge>
               </TabsTrigger>
               <TabsTrigger id="accounts">
                 {t(($) => $.access.accounts)}
-                <Badge variant="secondary">{summary.accountBadge ?? "?"}</Badge>
+                <Badge variant="counter" className="ms-0.5">
+                  {summary.accountBadge ?? "?"}
+                </Badge>
               </TabsTrigger>
             </TabsList>
-          </CardHeader>
+          </div>
           <TabsContent id="invitations" className="min-w-0">
-            <CardContent className="flex flex-col gap-3 pt-4 pb-1">
+            <CardContent className="flex min-w-0 flex-col gap-3 px-0 pt-3 pb-1 [&>[data-slot=table-container]]:px-(--card-spacing)">
               <ToggleGroup
                 variant="segmented"
                 size="segmented"
+                spacing={0.5}
+                className="mx-5"
                 aria-label={t(($) => $.access.invitationStatus)}
                 selectionMode="single"
                 disallowEmptySelection
@@ -239,13 +263,22 @@ export function AccessView({
               <Table
                 aria-label={t(($) => $.access.invitations)}
                 aria-busy={invitationState === "loading"}
-                className="min-w-[44rem] [&_[data-slot=table-cell]]:py-3"
+                scrollRegionLabel={t(($) => $.access.invitations)}
+                className="min-w-[44rem] table-fixed leading-[1.5] [&_td:not(:last-child)]:wrap-anywhere [&_td:not(:last-child)]:whitespace-normal [&_th]:leading-[1.5]"
               >
                 <TableHeader>
-                  <TableHead isRowHeader>{t(($) => $.access.invitedPerson)}</TableHead>
-                  <TableHead>{t(($) => $.access.sent)}</TableHead>
-                  <TableHead>{t(($) => $.access.validity)}</TableHead>
-                  <TableHead>{t(($) => $.people.status)}</TableHead>
+                  <TableHead isRowHeader className="w-1/4 min-[901px]:w-[22.75%]">
+                    {t(($) => $.access.invitedPerson)}
+                  </TableHead>
+                  <TableHead className="w-[14.25%] min-[901px]:w-[19%]">
+                    {t(($) => $.access.sent)}
+                  </TableHead>
+                  <TableHead className="w-[12%] min-[901px]:w-[14.75%]">
+                    {t(($) => $.access.validity)}
+                  </TableHead>
+                  <TableHead className="w-[14.5%] min-[901px]:w-[13%]">
+                    {t(($) => $.people.status)}
+                  </TableHead>
                   <TableHead>
                     <span className="sr-only">{t(($) => $.access.actions)}</span>
                   </TableHead>
@@ -265,9 +298,9 @@ export function AccessView({
                   }
                 >
                   {(item) => (
-                    <TableRow id={item.id}>
+                    <TableRow id={item.id} className="hover:bg-transparent">
                       <TableCell>
-                        <div className="flex flex-col">
+                        <div className="grid min-w-0 leading-[1.3]">
                           <span>
                             {item.email ?? item.personName ?? t(($) => $.access.contactUnavailable)}
                           </span>
@@ -277,8 +310,19 @@ export function AccessView({
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-col gap-0.5 tabular-nums">
-                          <span>{item.sentLabel ?? unknown}</span>
+                        <div className="flex flex-col tabular-nums">
+                          {item.sentDate && item.sentAt ? (
+                            <time dateTime={item.sentAt} title={item.sentLabel ?? undefined}>
+                              {item.sentDate}
+                            </time>
+                          ) : (
+                            <>
+                              <span aria-hidden="true" className="text-muted-foreground">
+                                -
+                              </span>
+                              <span className="sr-only">{unknown}</span>
+                            </>
+                          )}
                           {item.resendCount !== undefined && item.resendCount > 0 && (
                             <span className="text-xs text-muted-foreground">
                               {t(($) => $.access.resentCount, { count: item.resendCount })}
@@ -287,13 +331,30 @@ export function AccessView({
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-col gap-0.5 tabular-nums">
-                          <span>{item.expiresLabel ?? unknown}</span>
-                          {item.remainingLabel && (
-                            <span className="text-xs text-muted-foreground">
-                              {item.remainingLabel}
-                            </span>
+                        <div className="flex flex-col tabular-nums">
+                          {item.expiresDate ? (
+                            <time dateTime={item.expiresAt} title={item.expiresLabel ?? undefined}>
+                              {item.expiresDate}
+                            </time>
+                          ) : (
+                            <>
+                              <span aria-hidden="true" className="text-muted-foreground">
+                                -
+                              </span>
+                              <span className="sr-only">{unknown}</span>
+                            </>
                           )}
+                          <span className="text-xs leading-[1.5] text-muted-foreground">
+                            {item.remainingDays === null ? (
+                              "-"
+                            ) : item.remainingDays === 0 ? (
+                              <span className="font-medium text-(--now)">
+                                {t(($) => $.access.expiresToday)}
+                              </span>
+                            ) : (
+                              t(($) => $.access.remainingDays, { count: item.remainingDays })
+                            )}
+                          </span>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -325,15 +386,6 @@ export function AccessView({
                               </Button>
                               <Button
                                 variant="ghost"
-                                size="icon-sm"
-                                isDisabled
-                                aria-label={t(($) => $.access.copyLink)}
-                                aria-describedby="access-copy-unavailable"
-                              >
-                                <CopyIcon />
-                              </Button>
-                              <Button
-                                variant="ghost"
                                 size="sm"
                                 isDisabled={!onAction || !item.canRevoke}
                                 aria-label={`${t(($) => $.access.cancelInvitation)} — ${item.personName ?? unknown}`}
@@ -350,19 +402,18 @@ export function AccessView({
                 </TableBody>
               </Table>
             </CardContent>
-            <CardFooter className="flex flex-wrap justify-between gap-3 py-2.5 pt-2.5!">
-              <p className="text-xs text-muted-foreground">
-                {t(($) => $.access.invitationFooter)}{" "}
-                <span id="access-copy-unavailable">{t(($) => $.access.copyUnavailable)}</span>
+            <CardFooter className="flex flex-wrap justify-between gap-x-3 gap-y-2 py-2.5 pt-2.5!">
+              <p className="text-[0.8125rem] leading-[1.5] text-muted-foreground">
+                {t(($) => $.access.invitationFooter)}
               </p>
               {invitationPaging && <AccessPagination {...invitationPaging} />}
             </CardFooter>
           </TabsContent>
           <TabsContent id="accounts" className="min-w-0">
-            <CardContent className="flex min-w-0 flex-col gap-3 pt-4 pb-1">
-              <div className="flex flex-wrap items-center gap-3">
-                <InputGroup className="max-w-56 rounded-md border-input bg-transparent">
-                  <InputGroupAddon>
+            <CardContent className="flex min-w-0 flex-col gap-3 px-0 pt-3 pb-1 [&>[data-slot=table-container]]:px-(--card-spacing)">
+              <div className="mx-5 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <InputGroup variant="outline-subtle" className="min-[901px]:max-w-56">
+                  <InputGroupAddon className="ps-2.5">
                     <SearchIcon />
                   </InputGroupAddon>
                   <InputGroupInput
@@ -376,6 +427,7 @@ export function AccessView({
                 <ToggleGroup
                   variant="segmented"
                   size="segmented"
+                  spacing={0.5}
                   aria-label={t(($) => $.access.accountStatus)}
                   selectionMode="single"
                   disallowEmptySelection
@@ -398,13 +450,16 @@ export function AccessView({
               <Table
                 aria-label={t(($) => $.access.accounts)}
                 aria-busy={accountState === "loading"}
-                className="min-w-[44rem] [&_[data-slot=table-cell]]:py-[11px]"
+                scrollRegionLabel={t(($) => $.access.accounts)}
+                className="min-w-[44rem] table-fixed leading-[1.5] [&_td:not(:last-child)]:wrap-anywhere [&_td:not(:last-child)]:whitespace-normal [&_th]:leading-[1.5]"
               >
                 <TableHeader>
-                  <TableHead isRowHeader>{t(($) => $.people.member)}</TableHead>
-                  <TableHead>{t(($) => $.access.account)}</TableHead>
-                  <TableHead>{t(($) => $.access.linkedAt)}</TableHead>
-                  <TableHead>{t(($) => $.access.lastSignin)}</TableHead>
+                  <TableHead isRowHeader className="w-[28.75%]">
+                    {t(($) => $.people.member)}
+                  </TableHead>
+                  <TableHead className="w-[16.75%]">{t(($) => $.access.account)}</TableHead>
+                  <TableHead className="w-[14.375%]">{t(($) => $.access.linkedAt)}</TableHead>
+                  <TableHead className="w-[13.75%]">{t(($) => $.access.lastSignin)}</TableHead>
                   <TableHead>
                     <span className="sr-only">{t(($) => $.access.actions)}</span>
                   </TableHead>
@@ -424,7 +479,7 @@ export function AccessView({
                   }
                 >
                   {(item) => (
-                    <TableRow id={item.id}>
+                    <TableRow id={item.id} className="hover:bg-transparent">
                       <TableCell>
                         <div className="flex items-center gap-2.5">
                           <Avatar className="size-6">
@@ -436,7 +491,7 @@ export function AccessView({
                                 .join("")}
                             </AvatarFallback>
                           </Avatar>
-                          <div className="flex flex-col">
+                          <div className="grid min-h-[2.1125rem] min-w-0 content-center leading-[1.3]">
                             <span>
                               {item.name}
                               {item.inactive && (
@@ -466,10 +521,14 @@ export function AccessView({
                         </Badge>
                       </TableCell>
                       <TableCell className="tabular-nums">
-                        {item.linkedLabel ?? t(($) => $.access.notShared)}
+                        {item.binding === "linked"
+                          ? (item.linkedLabel ?? t(($) => $.access.notShared))
+                          : "-"}
                       </TableCell>
                       <TableCell className="tabular-nums">
-                        {item.lastSigninLabel ?? t(($) => $.access.notShared)}
+                        {item.binding === "linked"
+                          ? (item.lastSigninLabel ?? t(($) => $.access.notShared))
+                          : "-"}
                       </TableCell>
                       <TableCell>
                         {item.binding === "linked" ? (
@@ -503,9 +562,9 @@ export function AccessView({
                 </TableBody>
               </Table>
             </CardContent>
-            <CardFooter className="flex flex-wrap justify-between gap-3 py-2.5 pt-2.5!">
-              <p className="flex items-start gap-2 text-xs text-muted-foreground">
-                <LockKeyholeIcon className="mt-0.5 size-3.5 shrink-0" />
+            <CardFooter className="flex flex-wrap justify-between gap-x-3 gap-y-2 py-2.5 pt-2.5!">
+              <p className="text-[0.8125rem] leading-[1.5] text-muted-foreground">
+                <LockKeyholeIcon className="mr-1 inline-block size-4 align-[-3px]" />
                 {t(($) => $.access.accountFooter)}
               </p>
               {accountPaging && <AccessPagination {...accountPaging} />}
@@ -525,23 +584,29 @@ export interface AccessPaging {
 }
 function AccessPagination({ hasPrevious, hasNext, busy, onPrevious, onNext }: AccessPaging) {
   const { t } = useTranslation();
+  if (!hasPrevious && !hasNext) return null;
   return (
     <Pagination aria-label={t(($) => $.access.pagination)} className="m-0 w-auto">
       <PaginationContent>
         <PaginationItem>
-          <Button
-            size="sm"
-            variant="outline"
+          <PaginationPrevious
+            asButton
+            text={false}
+            size="icon-sm"
+            aria-label={t(($) => $.people.previous)}
             isDisabled={busy || !hasPrevious}
             onPress={onPrevious}
-          >
-            {t(($) => $.people.previous)}
-          </Button>
+          />
         </PaginationItem>
         <PaginationItem>
-          <Button size="sm" variant="outline" isDisabled={busy || !hasNext} onPress={onNext}>
-            {t(($) => $.people.next)}
-          </Button>
+          <PaginationNext
+            asButton
+            text={false}
+            size="icon-sm"
+            aria-label={t(($) => $.people.next)}
+            isDisabled={busy || !hasNext}
+            onPress={onNext}
+          />
         </PaginationItem>
       </PaginationContent>
     </Pagination>

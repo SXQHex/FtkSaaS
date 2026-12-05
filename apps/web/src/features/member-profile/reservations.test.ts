@@ -1,10 +1,17 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
 import type { SessionView, AttendanceView, ReservationView } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import { i18n } from "../../i18n";
 const { call } = vi.hoisted(() => ({ call: vi.fn() }));
-vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: vi.fn(async () => ({ call })) }));
-import { readMemberReservations, memberReservationRows } from "./reservations";
+vi.mock("../../lib/scoped-backend", () => ({
+  scopedBackend: vi.fn(async () => ({ call, read: call })),
+}));
+import {
+  readMemberReservations,
+  readProfileReservations,
+  memberReservationRows,
+} from "./reservations";
 const id = (n: number) => `019a7b00-0000-7000-8000-${String(n).padStart(12, "0")}`;
 const scope = { accountId: id(2), orgId: id(3), centerId: id(4) },
   personId = id(6);
@@ -89,6 +96,45 @@ it("reads only the requested native cursor page and discards other members and s
   expect(JSON.stringify(result)).not.toContain("other@example.invalid");
   expect(result.nextCursor).toBe("native-next");
   expect(result.partial).toBe(false);
+});
+it("keeps reservation cursors bound to their original owner across linked history", async () => {
+  const formerPersonId = id(7);
+  const person = { id: personId, linked_person_ids: [personId, formerPersonId] };
+  const context = { client: new QueryClient(), signal: new AbortController().signal };
+  const stamp = "2026-11-16T13:00:00+03:00";
+  const primaryRows = Array.from({ length: 19 }, (_, index) => row(index + 100));
+  const firstLinked = { ...row(140), person_id: formerPersonId };
+  const secondLinked = { ...row(141), person_id: formerPersonId };
+  call.mockImplementation(async (operation, request) => {
+    if (operation === "session_get_v1") return nativeSession;
+    expect(operation).toBe("reservation_list_v1");
+    if (request.person_id === personId)
+      return { items: primaryRows, next_cursor: null, as_of: stamp };
+    expect(request.person_id).toBe(formerPersonId);
+    if (!request.page.cursor) {
+      expect(request.page.limit).toBe(1);
+      return { items: [firstLinked], next_cursor: "linked-cursor", as_of: stamp };
+    }
+    expect(request.page).toMatchObject({ cursor: "linked-cursor", limit: 20 });
+    return { items: [secondLinked], next_cursor: null, as_of: stamp };
+  });
+  const options = { includeAttendance: false };
+  const first = await readProfileReservations(scope, person, undefined, "past", options, context);
+  expect(first.items.map(({ reservation }) => reservation)).toEqual([...primaryRows, firstLinked]);
+  expect(first.nextCursor).toEqual({ personId: formerPersonId, cursor: "linked-cursor" });
+  const second = await readProfileReservations(
+    scope,
+    person,
+    first.nextCursor!,
+    "past",
+    options,
+    context,
+  );
+  expect(second.items.map(({ reservation }) => reservation)).toEqual([secondLinked]);
+  expect(second.nextCursor).toBeNull();
+  await expect(
+    readProfileReservations(scope, person, { personId: id(8) }, "past", options, context),
+  ).rejects.toThrow("PROFILE_RESERVATIONS_UNAVAILABLE");
 });
 it("only opts in to the native self projection when a caller requests it", async () => {
   await readMemberReservations(scope, personId, undefined, "past");

@@ -8,6 +8,7 @@
       "guide": "docs/workflows.md#wf00",
       "detail": "docs/client-integration.md",
       "tests": [
+        "apps/backend/tests/plan-limit-rejection-acceptance.mjs",
         "apps/backend/tests/contract.test.mjs",
         "apps/backend/tests/api-acceptance.test.mjs",
         "apps/backend/tests/ci-observer.test.mjs",
@@ -25,6 +26,7 @@
         "apps/backend/tests/report-finance-tracking-acceptance.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
         "apps/backend/database/canonical-settings-scope.sql",
         "apps/backend/database/cross-center-settlement-wrappers.sql",
         "apps/backend/database/event-payment-functions.sql",
@@ -338,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "59f81a9656847e04c4b0ffe0878033aca42f6721bc79c229b7e59637fa0614dc",
-        "reason": "Yeni API alanları, ortak SQL yönlendiricisi ve ekip kabul testinin CI kaynak eşlemesi incelendi."
+        "fingerprint": "b05f8d185194787e042ff22249be8938bf171de2b222874f545fd1aadccd238d",
+        "reason": "Hata şeması, yetkili SQL ayrıntısı, Edge doğrulaması ve kabul testi envanteri incelendi."
       }
     },
     {
@@ -470,6 +472,7 @@
         "apps/backend/tests/schedule-reads.test.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
         "apps/backend/supabase/migrations/20261204223804_center_manager_role_revocation.sql",
         "apps/backend/database/account-session-management.sql",
         "apps/backend/database/active-discipline-projection-wrappers.sql",
@@ -593,8 +596,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "218c643781ea4e900141c59312da24ca26d2d4673cdcc51e4926022968fafc00",
-        "reason": "Merkez yöneticisi önizleme yetkisi, güncel etki ve aynı işlemde CRM devri incelendi. Personel ve eğitmen akışları korundu."
+        "fingerprint": "bdabe97c9643e4d2230df1834be93239b1dc31b8721ac62766734117210d4bc3",
+        "reason": "Merkez, oda, disiplin ve eğitmen sınırlarının mevcut sayaç ve yetkileriyle ret ayrıntısı incelendi."
       }
     },
     {
@@ -769,6 +772,7 @@
         "apps/backend/tests/api-acceptance.test.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
         "apps/backend/supabase/migrations/20261204223803_pending_invitation_role_reads.sql",
         "apps/backend/database/active-discipline-projection-wrappers.sql",
         "apps/backend/database/active-discipline-projection.sql",
@@ -883,8 +887,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "4900de5f564473348ffa6d8ec907905626983bac0651e87821956d45b2764062",
-        "reason": "Mevcut davet okuyucusunun seçili merkez, bekleyen rol ve doğrulanmış kabul sınırları incelendi."
+        "fingerprint": "ae1b10c2c9027df8283aed86e3310c096795c100eb2c698a9e8ab7488774150e",
+        "reason": "Aktif öğrenci üst sınırı ve organizasyon geneli sayaçlarının görünürlüğü incelendi."
       }
     },
     {
@@ -920,6 +924,7 @@
         "apps/backend/tests/competing-transactions.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
         "apps/backend/database/active-discipline-projection-wrappers.sql",
         "apps/backend/database/active-discipline-projection.sql",
         "apps/backend/database/availability-policies-wrappers.sql",
@@ -1036,8 +1041,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "d70a629caa8ce85759822ad33023417af5e1c1aeecdf002b2108f43b078334cf",
-        "reason": "Hak defterindeki yoklama kaynağı işlem makbuzuna, grup ve özel ders değeri yürürlükteki native politikaya bağlıdır."
+        "fingerprint": "020810b2bbdcda62be9c432b6025f064acf5d6af3f7b32f2cde5f1dbf8b8773f",
+        "reason": "Dondurma günü eşiği ve kararın mevcut yerel gün toplamıyla ilişkisi incelendi."
       }
     },
     {
@@ -1511,6 +1516,7 @@
         "apps/backend/tests/p07-crm-import-source-fixture.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
         "apps/backend/database/studio-calendar-import-results-report-retry.sql",
         "apps/backend/database/p05-bind.sql",
         "apps/backend/database/p05-documents.sql",
@@ -1584,8 +1590,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "0d874c3fd29af91b3341d16f19ceb851deea9157c490633befd73887c9b48e6b",
-        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
+        "fingerprint": "f435b582ac39fd45defba1ec0351884f2d21e98cbb91613c826ef074a0ad8e4a",
+        "reason": "Mevcut CSV reddi ve aynı kapsamda ölçülen bayt eşiği ile yetkili rapor işi incelendi."
       }
     },
     {
@@ -1842,6 +1848,7 @@
       "guide": "docs/workflows.md#wf13",
       "detail": "docs/workflows.md",
       "tests": [
+        "apps/backend/tests/plan-limit-rejection-acceptance.mjs",
         "apps/backend/tests/p07-subscription-lifecycle-acceptance.mjs",
         "apps/backend/tests/starter-plan-gates-acceptance.mjs",
         "apps/backend/tests/fixtures/p07-subscription-lifecycle.sql",
@@ -1852,6 +1859,7 @@
         "apps/backend/tests/starter-studio-acceptance.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
         "apps/backend/database/active-discipline-projection-wrappers.sql",
         "apps/backend/database/active-discipline-projection.sql",
         "apps/backend/database/availability-policies-wrappers.sql",
@@ -1917,8 +1925,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "35f8fce0a73b60a5b249520acd57fbf068ba28d6d984974c8ad62db7d9a324ce",
-        "reason": "Abonelik işi, aynı worker rolü ve lease sınırlarıyla gerçek cron komutunda sınanıyor."
+        "fingerprint": "e3702a7b9d951a3dfdd94e34e508b8d993cf85dfb4821c50760d00030fc2b0b9",
+        "reason": "Ret ayrıntısı abonelik sınırını uygulayan aynı karardan geliyor. Yetki ve tutulacak kaynak seçimi incelendi."
       }
     },
     {
@@ -1994,8 +2002,8 @@
         "instructor_finance_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "8c23c45f328fbcafa4fcdfcc03b15db2304c84df98b37507f5a6612d64d38ce2",
-        "reason": "Ortak program fixture’ındaki bildirim testi değişikliği incelendi. Anlaşma ve hakediş senaryoları aynı."
+        "fingerprint": "341b869f27b80c1fbb0c88f6d20f1045e223e8cf0b2cd8a9d7dd70bae4fe3208",
+        "reason": "Ortak rapor testindeki ek CSV bayt sınırı kontrolü incelendi. Eğitmen finans akışı aynı."
       }
     },
     {
@@ -2117,6 +2125,7 @@
         "apps/backend/tests/intake-crm-work-acceptance.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
         "apps/backend/database/automation-results.sql",
         "apps/backend/database/crm-application-intake.sql",
         "apps/backend/database/crm-lifecycle-plan.sql",
@@ -2175,8 +2184,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "fcefeab06e6c14587408b0b42917999486c913d91fa93f6de9da9394c5d95518",
-        "reason": "Bekleme listesi kabul girdileri geçerli kontenjan ve hakla kuruldu, bu akışın mevcut yazma ve okuma sözleşmeleri incelendi."
+        "fingerprint": "5090d1818d41b573207a72c09b569ec4daa0328df86d84efb1282484418660ab",
+        "reason": "CRM dönüşümünün aktif öğrenci sayımı ve Starter kaynak seçimi ret ayrıntısı incelendi."
       }
     },
     {
@@ -2493,6 +2502,7 @@
         "apps/backend/tests/competing-transactions.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
         "apps/backend/database/automation-results.sql",
         "apps/backend/database/email-delivery-events.sql",
         "apps/backend/database/invitation-delivery.sql",
@@ -2637,8 +2647,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "370f4fcfebfad1012d74f61a7066b75ceff2d9c4f6f8574f08ddcca34ca03a0a",
-        "reason": "Tek DO komutu transaction sınırlarını taşıyor. LOGIN, tek claim, lease, toplam zaman aşımı ve P06 kilit sırası korunuyor."
+        "fingerprint": "a304d1e29c609f3ae84e75556eaff770f05380180a503dd08a989680912b3357",
+        "reason": "Rapor worker hatasının yetkili iş durumuna taşınması ve başarılı tekrarda temizlenmesi incelendi."
       }
     }
   ]

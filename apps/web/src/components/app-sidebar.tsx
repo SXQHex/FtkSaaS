@@ -120,7 +120,10 @@ export function AppSidebar({
                       !!path &&
                       ((item.key === "schedule" &&
                         pathname.startsWith(path.replace(/\/schedule$/, "/sessions/"))) ||
-                        (item.key === "events" && pathname.startsWith(`${path}/`))),
+                        (item.key === "events" && pathname.startsWith(`${path}/`)) ||
+                        (item.key === "people" &&
+                          (pathname.startsWith(`${path}/`) ||
+                            pathname === path.replace(/\/people$/, "/access")))),
                   };
                 })}
               />

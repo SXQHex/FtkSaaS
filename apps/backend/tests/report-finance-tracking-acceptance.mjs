@@ -278,6 +278,10 @@ test('W1-BE-34 center audit keeps per-subject financial gates and tracking reche
  assert.equal(outOfPeriod.row_count,0);
  await db.query('update private.p06_configuration set max_export_bytes=1 where org_id=$1',[org]);
  assert.equal((await tryExport(f.owner)).result.error.code,'PLAN_LIMIT_REACHED');
+ const limited=(await tryExport(f.owner,{query:effect})).result;
+ assert.equal(limited.error.code,'PLAN_LIMIT_REACHED');
+ assert.equal(limited.error.retryable,false);
+ assert.deepEqual(limited.error.plan_limit,{key:'max_export_bytes',unit:'bytes',usage:Buffer.byteLength(csv.csv),threshold:1});
  await db.query('update private.p06_configuration set max_export_bytes=16777216 where org_id=$1',[org]);
  assert.equal((await api('tracking_directory_get_v1',{page:{}},key(),staff)).items.length,0);await grant('finance.read',true);await grant('report.export',true);
  const interval={starts_at:new Date(Date.now()-86400000).toISOString(),ends_at:new Date(Date.now()+86400000).toISOString()},job=await api('report_export_start_v1',{report:'collections_debts',filters:{interval,center_ids:[center]},format:'csv'},key(),staff);

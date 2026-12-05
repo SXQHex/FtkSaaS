@@ -4454,6 +4454,7 @@ NegativeValuationPolicy?: NegativeValuationPolicy
 DocumentPolicy?: DocumentPolicy
 PolicyValue?: PolicyValue
 PolicyVersionInput?: PolicyVersionInput
+PlanLimitRejection?: PlanLimitRejection
 SafeError?: SafeError
 Effect?: Effect
 PreviewDependencies?: PreviewDependencies
@@ -6550,6 +6551,18 @@ effective_at: Instant
 mandatory: Bool
 }
 /**
+ * Scope-authorized values from the rule that blocked the request. Usage is the value measured by that rule. The retained resource selection has no numeric threshold.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "PlanLimitRejection".
+ */
+export interface PlanLimitRejection {
+key: ("active_students" | "centers" | "rooms" | "disciplines" | "instructors" | "max_export_bytes" | "freeze_days" | "retained_resources")
+unit?: ("count" | "bytes" | "days")
+usage?: number
+threshold?: number
+}
+/**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "SafeError".
  */
@@ -6561,6 +6574,7 @@ retryable: Bool
  */
 trace_id: string
 retry_after_ms?: Count
+plan_limit?: PlanLimitRejection
 field_paths?: Text[]
 }
 /**
@@ -9416,6 +9430,7 @@ progress_count: Count
 total_count: (Count | null)
 result_reference: (EntityRef | null)
 safe_error_code: (Text | null)
+plan_limit?: PlanLimitRejection
 privacy?: PrivacyProgress
 /**
  * Optional invitation email delivery evidence. Job succeeded means provider acceptance; delivered means recipient mail-server acceptance, not inbox placement or reading. Terminal adverse evidence wins over earlier/later delivery events. Null until the job owns a provider reference.

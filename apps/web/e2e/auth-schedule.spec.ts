@@ -128,6 +128,7 @@ async function scheduleFixture(
     if (managed && operation === "session_change_apply_v1") {
       changes.push(request);
       expect(request.preview).toEqual({ id: reviewed!.id, token: reviewed!.token });
+      expect(request).not.toHaveProperty("notify_members");
       for (const item of reviewed!.sessions) {
         const target = [session, future].find((row) => row?.id === item.session_id)!;
         target.version++;
@@ -832,6 +833,8 @@ test("managed session edits invalidate the old review and apply the newly review
   await activate(page.getByText("Sentetik program seansı", { exact: true }));
   const panel = page.getByRole("dialog");
   await activate(panel.getByRole("button", { name: "Seansı düzenle", exact: true }));
+  const notify = panel.getByRole("switch", { name: "Üyelere bildirim gönder", exact: true });
+  await expect(notify).toBeChecked();
   await panel.locator("#schedule-session-capacity").fill("13");
   await panel.locator("#schedule-session-reason").fill("Kontrollü kapasite düzenlemesi");
   await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
@@ -840,11 +843,24 @@ test("managed session edits invalidate the old review and apply the newly review
   await panel.locator("#schedule-session-capacity").fill("14");
   await expect(panel.getByRole("button", { name: "Onayla ve uygula", exact: true })).toHaveCount(0);
   await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
+  const apply = panel.getByRole("button", { name: "Onayla ve uygula", exact: true });
+  await expect(apply).toBeVisible();
+  expect(state.previews[1]).toMatchObject({ scope: "single", notify_members: true });
+  await activate(notify, "Space");
+  await expect(notify).not.toBeChecked();
+  await expect(apply).toHaveCount(0);
+  expect(state.changes).toHaveLength(0);
+  await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
   await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
   await expect(
     panel.getByText("İşlem kaydedildi ve güncel kaynak okundu.", { exact: true }),
   ).toBeVisible();
   expect(state.changes).toHaveLength(1);
+  expect(state.previews[2]).toMatchObject({
+    scope: "single",
+    notify_members: false,
+    patch: { capacity: { total: 14 } },
+  });
   expect(state.session!.version).toBe(4);
   expect(state.session!.capacity.total).toBe(14);
   await expect(panel.getByText("2 / 14", { exact: true })).toBeVisible();
@@ -1080,7 +1096,8 @@ test("drag review counts paged active bookings and saves only the acknowledged p
   await expect(dialog).toContainText("Yalnızca bu haftanın seansları değişir.");
   await expect(dialog).toContainText("1 üyenin rezervasyonu etkilenir");
   await expect(dialog.getByRole("switch")).toBeChecked();
-  await expect(dialog.getByRole("switch")).toBeDisabled();
+  const notify = dialog.getByRole("switch", { name: "Üyelere bildirim gönder", exact: true });
+  await expect(notify).toBeEnabled();
   await activate(dialog.getByRole("radio", { name: /Bu ve sonraki haftalar/ }), "Space");
   await expect(dialog).toContainText("Bu seanstan sonraki haftalar da değişir.");
   await dialog.getByLabel("Gerekçe").fill("   ");
@@ -1096,9 +1113,56 @@ test("drag review counts paged active bookings and saves only the acknowledged p
     session_id: fixture.session!.id,
     scope: "this_and_future",
     reason: "Program saati değişti",
+    notify_members: true,
   });
   expect(fixture.changes).toHaveLength(0);
-  await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
+  const save = dialog.getByRole("button", { name: "Kaydet", exact: true });
+  await expect(save).toBeEnabled();
+  let releasePreview!: () => void;
+  const previewResponse = new Promise<void>((resolve) => {
+    releasePreview = resolve;
+  });
+  await page.route(
+    "**/functions/v1/backend-v1/session_change_preview_v1",
+    async (route) => {
+      await previewResponse;
+      await route.fallback();
+    },
+    { times: 1 },
+  );
+  try {
+    await activate(notify, "Space");
+    await expect(notify).not.toBeChecked();
+    await expect(save).toBeDisabled();
+    expect(fixture.changes).toHaveLength(0);
+  } finally {
+    releasePreview();
+  }
+  await expect.poll(() => fixture.previews.length).toBe(2);
+  expect(fixture.previews[1]).toMatchObject({
+    session_id: fixture.session!.id,
+    scope: "this_and_future",
+    reason: "Program saati değişti",
+    notify_members: false,
+  });
+  let releaseApply!: () => void;
+  const applyResponse = new Promise<void>((resolve) => {
+    releaseApply = resolve;
+  });
+  await page.route(
+    "**/functions/v1/backend-v1/session_change_apply_v1",
+    async (route) => {
+      await applyResponse;
+      await route.fallback();
+    },
+    { times: 1 },
+  );
+  try {
+    await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
+    await expect(dialog.getByRole("switch")).toBeDisabled();
+  } finally {
+    releaseApply();
+  }
   await expect(dialog).toBeHidden();
   await expect(draft).toBeHidden();
   expect(fixture.changes).toHaveLength(1);
