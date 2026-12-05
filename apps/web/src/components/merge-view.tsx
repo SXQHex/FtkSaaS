@@ -28,9 +28,11 @@ export type MergeComparisonField =
   | "email"
   | "phone"
   | "account"
+  | "createdBy"
   | "status"
   | "rights"
   | "reservations"
+  | "payments"
   | "debt"
   | "documents";
 

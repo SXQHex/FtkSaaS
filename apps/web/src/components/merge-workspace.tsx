@@ -104,6 +104,11 @@ function MergePage({
                 orgId: selection.organizationId,
                 centerId: selection.centerId,
               }}
+              timezone={
+                selection.workspace?.centers.find(
+                  (center) => center.id === selection.centerId && center.accessible,
+                )?.timezone
+              }
               onLockChange={setLocked}
             />
           ) : (

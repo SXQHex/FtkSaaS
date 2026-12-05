@@ -23,15 +23,15 @@ export const auditModules = [
 ] as const;
 const instant = z.iso.datetime({ offset: true });
 const count = z.number().int().nonnegative().safe();
-export interface AuditInput {
+export type AuditInput = {
   query?: string;
   module?: string;
   result?: string;
-  period: "1" | "7" | "30" | "all";
-  anchor: string;
-  timezone: string;
   cursor?: string;
-}
+} & (
+  | { period: "all"; anchor?: string; timezone?: string }
+  | { period: "1" | "7" | "30"; anchor: string; timezone: string }
+);
 async function interval(input: AuditInput) {
   if (input.period === "all") return undefined;
   const temporal = await getTemporal();

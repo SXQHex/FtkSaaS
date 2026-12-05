@@ -47,9 +47,11 @@ type MergeCursor = string | MergeHistoryCursor | undefined;
 type Review = Awaited<ReturnType<typeof readMergeDirectory>>["items"][number];
 export function MergeContent({
   scope,
+  timezone,
   onLockChange,
 }: {
   scope: ClientScope;
+  timezone?: string;
   onLockChange: (locked: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -376,15 +378,34 @@ export function MergeContent({
     "email",
     "phone",
     "account",
+    "createdBy",
     "status",
     "rights",
     "reservations",
+    "payments",
     "debt",
     "documents",
   ];
+  const creationDate = timezone
+    ? new Intl.DateTimeFormat("tr-TR", {
+        timeZone: timezone,
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : undefined;
   function cell(person: PersonView, field: MergeComparisonField): string | null {
     const summary = peopleRow(person, scope.centerId, t);
     const recordEvidence = evidence.isError ? undefined : evidence.data?.[person.id];
+    if (field === "createdBy") {
+      const creator = recordEvidence?.creator;
+      return creator && creationDate
+        ? t(($) => $.peopleMerge.creatorWithDate, {
+            name: creator.actor_display,
+            date: creationDate.format(new Date(creator.created_at)),
+          })
+        : null;
+    }
     if (field === "rights") {
       if (!recordEvidence?.packages?.length) return summary.entitlement?.label ?? null;
       return recordEvidence.packages
@@ -399,10 +420,10 @@ export function MergeContent({
         .join("\n");
     }
     if (field === "debt") return summary.debt;
-    if (field === "reservations")
-      return recordEvidence?.reservations == null
-        ? null
-        : t(($) => $.peopleMerge.reservationCount, { count: recordEvidence.reservations });
+    if (field === "reservations" || field === "payments") {
+      const count = recordEvidence?.[field];
+      return count == null ? null : t(($) => $.peopleMerge.recordCount, { count });
+    }
     if (field === "documents") {
       const status = recordEvidence?.documents;
       return status ? t(($) => $.peopleMerge.documentStatus[status]) : null;

@@ -7,7 +7,10 @@ import { clickWorkspaceLink } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
 import { product } from "./events-fixture.js";
 import type {
+  AuditView,
   EntitlementView,
+  MemberProfilePaymentEntry,
+  MemberProfilePayments,
   PersonView,
   FinanceView,
   Preview,
@@ -129,6 +132,10 @@ async function mockMerge(page: Page, reuseStudio = false, paginated = false) {
     const op = new URL(route.request().url()).pathname.split("/").at(-1);
     const r = route.request().postDataJSON();
     const send = (data: unknown) => route.fulfill({ json: { ok: true, trace_id: I.org, data } });
+    if (op === "audit_list_v1") {
+      expect(r).toMatchObject({ org_id: I.org, center_id: I.center });
+      return send({ items: [], as_of: "2026-11-15T00:00:00Z", next_cursor: null });
+    }
     if (op === "person_get_v1") {
       if (!new URL(page.url()).pathname.endsWith("/people/merge")) return route.fallback();
       if (r.profile_payment_page) {
@@ -468,6 +475,7 @@ test("Merge: comparison shows exact package names, including an older purchased 
   await page.route("**/functions/v1/backend-v1/person_get_v1", (route) => {
     const request = route.request().postDataJSON();
     if (!request.profile_payment_page) return route.fallback();
+    if (request.person_id !== I.self) return route.fallback();
     expect(request).toMatchObject({ person_id: I.self, center_id: I.center });
     return route.fulfill(
       reply({
@@ -508,7 +516,138 @@ test("Merge: comparison shows exact package names, including an older purchased 
   const rights = comparison.getByRole("row").filter({ hasText: "Hak" });
   await expect(rights.locator("td").nth(1)).toHaveText("8 derslik paket, 5 hak kaldı");
   await expect(rights.locator("td").nth(2)).toHaveText("Deneme dersi, 1 hak kaldı");
+  const payments = comparison.getByRole("row").filter({ hasText: "Ödemeler" });
+  await expect(payments.getByRole("gridcell").nth(0)).toContainText("—");
+  await expect(payments.getByRole("gridcell").nth(1)).toHaveText("2 kayıt");
   await expect(page.getByText("Kayıt 2 → Kayıt 1", { exact: true })).toHaveCount(3);
+});
+
+test("Merge: comparison uses the matching creation audit and every authorized payment page", async ({
+  page,
+}) => {
+  await mockMerge(page);
+  const snapshot = "2026-11-15T00:00:00Z";
+  const id = (number: number) => `019a7b00-0000-7000-8000-${String(number).padStart(12, "0")}`;
+  const reply = (data: unknown) => ({ json: { ok: true, data, trace_id: I.org } });
+  const creation: AuditView = {
+    id: id(201),
+    action: "person_create_v1",
+    subject: { type: "people", id: I.instructor },
+    actor_display: "Bahar Örnek",
+    created_at: "2026-10-19T22:13:00Z",
+    module: "M03",
+    result: "recorded",
+    reason: null,
+    diff: null,
+  };
+  const auditCursors: (string | undefined)[] = [];
+  await page.route("**/functions/v1/backend-v1/audit_list_v1", (route) => {
+    const request = route.request().postDataJSON();
+    expect(request).toMatchObject({
+      org_id: I.org,
+      center_id: I.center,
+      module: "M03",
+      result: "recorded",
+    });
+    expect(request).not.toHaveProperty("interval");
+    if (request.query === I.self)
+      return route.fulfill({
+        status: 403,
+        json: { ok: false, error: { code: "FORBIDDEN", retryable: false, trace_id: I.org } },
+      });
+    expect(request.query).toBe(I.instructor);
+    auditCursors.push(request.page.cursor);
+    const items: AuditView[] = request.page.cursor
+      ? [
+          creation,
+          {
+            ...creation,
+            id: id(203),
+            action: "person_update_v1",
+            actor_display: "Kaydı değiştiren",
+            created_at: "2026-10-23T07:00:00Z",
+          },
+        ]
+      : [
+          {
+            ...creation,
+            id: id(202),
+            subject: { type: "people", id: I.room },
+            actor_display: "Başka kişi",
+            created_at: "2026-10-15T07:00:00Z",
+          },
+        ];
+    return route.fulfill(
+      reply({ items, as_of: snapshot, next_cursor: request.page.cursor ? null : "creation-page" }),
+    );
+  });
+  const paymentCursors: (string | undefined)[] = [];
+  const payment = (index: number): MemberProfilePaymentEntry => ({
+    id: id(220 + index),
+    kind: index === 0 ? "package_sale" : "collection",
+    currency: "TRY",
+    amount_minor: "10000",
+    occurred_at: "2026-11-10T00:00:00Z",
+  });
+  await page.route("**/functions/v1/backend-v1/person_get_v1", (route) => {
+    const request = route.request().postDataJSON();
+    if (!request.profile_payment_page) return route.fallback();
+    const { cursor } = request.profile_payment_page;
+    expect(request).toMatchObject({
+      org_id: I.org,
+      center_id: I.center,
+      profile_payment_page: { limit: 20 },
+    });
+    const withPayments = request.person_id === I.instructor;
+    expect([I.instructor, I.self]).toContain(request.person_id);
+    if (withPayments) paymentCursors.push(cursor);
+    const history: MemberProfilePayments = {
+      status: "available",
+      as_of: snapshot,
+      currencies: withPayments ? ["TRY"] : [],
+      items: withPayments
+        ? cursor
+          ? [payment(20)]
+          : Array.from({ length: 20 }, (_, index) => payment(index))
+        : [],
+      next_cursor: withPayments && !cursor ? "payment-page" : null,
+    };
+    return route.fulfill(
+      reply({
+        id: request.person_id,
+        display_name: "Sentetik karşılaştırma kaydı",
+        version: 3,
+        relationships: [],
+        discipline_relationships: [],
+        profile_payments: history,
+      } satisfies PersonView),
+    );
+  });
+
+  await openMerge(page);
+  await selectPair(page);
+  const comparison = page.getByRole("grid", { name: "Birleştirilecek kayıtların karşılaştırması" });
+  const creator = comparison.getByRole("row").filter({ hasText: "Kaydı açan" });
+  const payments = comparison.getByRole("row").filter({ hasText: "Ödemeler" });
+  await expect(creator.getByRole("gridcell").nth(0)).toHaveText("Bahar Örnek, 20 Eki 2026");
+  await expect(creator.getByRole("gridcell").nth(1)).toContainText("—");
+  await expect(payments.getByRole("gridcell").nth(0)).toHaveText("21 kayıt");
+  await expect(payments.getByRole("gridcell").nth(1)).toHaveText("0 kayıt");
+  await expect(comparison.locator("tbody tr > td:first-child")).toHaveText([
+    "Ad soyad",
+    "E-posta",
+    "Telefon",
+    "Hesap",
+    "Kaydı açan",
+    "Durum",
+    "Hak",
+    "Rezervasyon",
+    "Ödemeler",
+    "Açık borç",
+    "Belge kabulü",
+  ]);
+  expect(auditCursors).toEqual([undefined, "creation-page"]);
+  expect(paymentCursors).toEqual([undefined, "payment-page"]);
 });
 
 test("Merge: a succeeded receipt with no cached result never replays its writer", async ({
