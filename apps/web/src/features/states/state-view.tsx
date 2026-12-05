@@ -4,14 +4,14 @@ import { useTranslation } from "react-i18next";
 import {
   UsersIcon,
   SearchIcon,
-  CircleAlertIcon,
-  WifiOffIcon,
+  XIcon,
+  ZapIcon,
   GitMergeIcon,
   PackageIcon,
   LockIcon,
   BanIcon,
   ClockIcon,
-  CircleCheckIcon,
+  CheckIcon,
 } from "lucide-react";
 import {
   Empty,
@@ -29,8 +29,8 @@ export type { StateKind } from "./state-kinds";
 const icons = {
   empty: UsersIcon,
   noResults: SearchIcon,
-  error: CircleAlertIcon,
-  offline: WifiOffIcon,
+  error: XIcon,
+  offline: ZapIcon,
   conflict: GitMergeIcon,
   limit: PackageIcon,
   planUnavailable: LockIcon,
@@ -38,7 +38,7 @@ const icons = {
   readOnly: BanIcon,
   notFound: SearchIcon,
   expired: ClockIcon,
-  received: CircleCheckIcon,
+  received: CheckIcon,
 };
 export function StateView({
   kind,

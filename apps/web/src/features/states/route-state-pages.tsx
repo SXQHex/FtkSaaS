@@ -7,6 +7,9 @@ import { Card } from "@ftksaas/ui/components/card";
 import { LoadingProgress } from "../../components/loading-progress";
 import { StateView } from "./state-view";
 import { routeErrorState } from "./route-state";
+
+const statePageClass = "w-full max-w-[76rem] px-4 pt-5 pb-12 min-[901px]:px-8 [&_h1]:outline-none";
+
 export function RouteNotFoundPage() {
   const { t } = useTranslation(),
     main = useRef<HTMLElement>(null);
@@ -14,22 +17,21 @@ export function RouteNotFoundPage() {
     main.current?.querySelector<HTMLElement>("h1")?.focus();
   }, []);
   return (
-    <main
-      ref={main}
-      className="mx-auto flex min-h-[50dvh] w-full max-w-2xl items-center p-4 [&_h1]:outline-none [&_h1]:focus-visible:underline"
-    >
-      <StateView
-        kind="notFound"
-        headingLevel={1}
-        actions={
-          <>
-            <LinkButton href="/account">{t(($) => $.states.home)}</LinkButton>
-            <LinkButton href="/help" variant="outline-subtle">
-              {t(($) => $.states.help)}
-            </LinkButton>
-          </>
-        }
-      />
+    <main ref={main} className={`mx-auto ${statePageClass}`}>
+      <Card className="py-0">
+        <StateView
+          kind="notFound"
+          headingLevel={1}
+          actions={
+            <>
+              <LinkButton href="/account">{t(($) => $.states.home)}</LinkButton>
+              <LinkButton href="/help" variant="outline-subtle">
+                {t(($) => $.states.help)}
+              </LinkButton>
+            </>
+          }
+        />
+      </Card>
     </main>
   );
 }
@@ -97,13 +99,9 @@ export function RouteErrorPage({
       ref={(element) => {
         main.current = element;
       }}
-      className={
-        inPanel
-          ? "w-full max-w-[76rem] px-4 pt-5 pb-12 min-[901px]:px-8 [&_h1]:outline-none [&_h1]:focus-visible:underline"
-          : "mx-auto flex min-h-[50dvh] w-full max-w-2xl items-center p-4 [&_h1]:outline-none [&_h1]:focus-visible:underline"
-      }
+      className={inPanel ? statePageClass : `mx-auto ${statePageClass}`}
     >
-      {inPanel ? <Card className="rounded-[0.75rem] py-0">{content}</Card> : content}
+      <Card className="py-0">{content}</Card>
     </Container>
   );
 }

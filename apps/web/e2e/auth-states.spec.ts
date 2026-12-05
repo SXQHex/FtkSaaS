@@ -97,6 +97,55 @@ test("a missing member page retains the verified scope and returns to member cla
   await expect(page).toHaveURL(`${origin}/member/classes${scope}`);
 });
 
+test("states shows the verified active member limit in the people panel", async ({ page }) => {
+  await mockStudio(page);
+  await signIn(page);
+  let activeMembers = 17;
+  await page.route("**/functions/v1/backend-v1/subscription_get_v1", async (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ org_id: I.org });
+    return route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          state: "active",
+          plan: "pro",
+          period_start: "2026-11-18T00:00:00Z",
+          period_end: "2099-01-01T00:00:00Z",
+          grace_until: null,
+          cancel_at_period_end: false,
+          pending_change: null,
+          limits: {
+            entries: [
+              { key: "centers", value: 3 },
+              { key: "active_students", value: 18 },
+            ],
+          },
+          usage: {
+            entries: [
+              { key: "centers", value: 3 },
+              { key: "active_students", value: activeMembers },
+            ],
+          },
+        },
+        trace_id: I.role,
+      },
+    });
+  });
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/people`);
+  const content = page.getByRole("main");
+  const limit = content.getByRole("heading", { name: "Aktif üye limiti doldu", exact: true });
+  await expect(content.getByRole("status").filter({ hasText: "17 / 18 aktif" })).toBeVisible();
+  await expect(limit).toHaveCount(0);
+  activeMembers = 18;
+  await page.reload();
+  await expect(limit).toBeVisible();
+  await expect(
+    content.getByText("Pro planında 18 aktif üye var, şu an 18 / 18.", { exact: true }),
+  ).toBeVisible();
+  await expect(content.getByRole("status").filter({ hasText: "18 / 18 aktif" })).toBeVisible();
+  await expect(page.locator(".workspace-topbar")).toBeVisible();
+});
+
 test("people loading becomes the initial empty state only after the first read", async ({
   page,
 }) => {

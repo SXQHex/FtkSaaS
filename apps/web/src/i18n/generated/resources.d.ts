@@ -5429,7 +5429,7 @@ export default interface Resources {
           "title": "Yetkisiz erişim (403)"
         },
         "limit": {
-          "description": "Sayı ve fiyat varsaymadan gerçek sınıra yönlendirir.",
+          "description": "Plan sınırına ulaşınca eylem kapanır, nedeni ve çıkış yolu yazılır.",
           "title": "Plan limiti"
         },
         "loading": {
@@ -5495,7 +5495,7 @@ export default interface Resources {
           "title": "Bu filtreye uyan kayıt yok"
         },
         "notFound": {
-          "description": "Bağlantı eski ya da yanlış olabilir; kayıt kaldırılmış veya görünürlüğü değişmiş olabilir.",
+          "description": "Bağlantı eski ya da yanlış olabilir.",
           "title": "Sayfa bulunamadı"
         },
         "offline": {
@@ -5520,7 +5520,7 @@ export default interface Resources {
       "currentExample": "Örnek salon · sürüm 2",
       "exampleFeedback": "Yerel örnek eylemi çalıştı; gerçek kayıt değiştirilmedi.",
       "exampleOnly": "Yalnız yerel geliştirme örnekleri. Bu ekran gerçek veri okumaz veya işlem kaydetmez.",
-      "galleryDescription": "Yükleme, boş, hata, çakışma, limit ve erişim durumlarının ortak kalıbı.",
+      "galleryDescription": "Yükleme, boş, hata, çakışma, limit ve erişim durumlarının ortak kalıbı. Her sayfa aynı bileşenleri kullanır.",
       "galleryTitle": "Durum ekranları",
       "help": "Yardım",
       "home": "Hesabıma dön",
@@ -5532,6 +5532,35 @@ export default interface Resources {
       "placeholder": {
         "description": "Bu sayfa sonraki turda tasarlanacak.",
         "title": "Sayfa"
+      },
+      "planLimit": {
+        "deactivateMembers": "Yer açmak için bir üyeyi pasifleştir.",
+        "examplePlan": "Stüdyo",
+        "memberRecovery": "Üyeleri pasifleştir ya da planı yükselt.",
+        "resources": {
+          "active_students": {
+            "label": "aktif üye",
+            "title": "Aktif üye limiti doldu"
+          },
+          "centers": {
+            "label": "aktif merkez",
+            "title": "Aktif merkez limiti doldu"
+          },
+          "disciplines": {
+            "label": "disiplin",
+            "title": "Disiplin limiti doldu"
+          },
+          "instructors": {
+            "label": "eğitmen",
+            "title": "Eğitmen limiti doldu"
+          },
+          "rooms": {
+            "label": "salon",
+            "title": "Salon limiti doldu"
+          }
+        },
+        "upgrade": "Planı yükselt",
+        "usage": "{{plan}} planında {{limit}} {{resource}} var, şu an {{used}} / {{limit}}."
       },
       "previous": "Önceki değer",
       "previousExample": "Örnek salon · sürüm 1",

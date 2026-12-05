@@ -83,6 +83,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-083 | Frontend · Ayarlar Ekip | Backend | [Bekleyen davetin rollerini yeniden okuma](#xreq-083) · [WF04](workflows.md#wf04) | Davet kabul edilmeden önce seçilen roller kişi ve merkez kapsamında yeniden okunabilir. | Açık · Backend teslimi doğrulandı, frontend kabulü bekliyor | [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari) |
 | XREQ-084 | Frontend · Ayarlar Ekip | Backend | [Bu kişi olarak görüntüle](#xreq-084) | Kullanıcı, Ekip’teki Personel görünümü önizlemesini iptal etti. | İptal · Kullanıcı kararı | [Ekip kabulü](../apps/web/docs/remaining-work.md#ekip-görsel-ve-native-kabulü) |
 | XREQ-085 | Frontend · Ayarlar Ekip | Backend | [Merkez yöneticisi rolünü kaldırma önizlemesi ve iş devri](#xreq-085) · [WF02](workflows.md#wf02) | Kaldırma öncesi yetki kaybı ve açık işler görülür. Gereken devir açık onayla uygulanır. | Açık · Backend teslimi doğrulandı, frontend kabulü bekliyor | [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari) |
+| XREQ-086 | Frontend · Durum ekranları | Backend | [Plan sınırı hata ayrıntısı](#xreq-086) · [WF13](workflows.md#wf13) | Reddedilen istek için ulaşılan sınır yayımlanmış hata sözleşmesinden tanınabilir. | Açık · Backend değerlendirmesi bekleniyor | [Frontend kabulü](../apps/web/docs/remaining-work.md#ortak-durum-görünümleri-3) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1204,3 +1205,9 @@ Web istemcisi komutu hazırlayıp `request_id` eklerken seçilen istek biçimini
 **Kabul.** Önizleme güncel atama ve sürümden, kişinin kalan etkin rollerini hesaba katarak kaybedilecek izinleri, etkilenen açık işleri ve gerekiyorsa yetkili devir alıcılarını döndürür. Mevcut merkez yöneticisi kaldırma kuralları korunur. Devir ve kaldırma, açık onaydan sonra aynı işlemde doğrulanır ve uygulanır. Atama, etki veya alıcı değişirse güncel önizleme ve onay alınır. [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari)
 
 **Frontend değerlendirmesi.** [#550](https://github.com/SXQHex/FtkSaaS/pull/550) main’de ve [development dağıtımı](https://github.com/SXQHex/FtkSaaS/actions/runs/47442983614) başarılı. [Frontend kabulü](../apps/web/docs/remaining-work.md#ekip-api-karsiliklari) açık.
+
+## XREQ-086
+
+**Frontend talebi · Plan sınırı hata ayrıntısı.** Durum kartı, reddedilen işlemin ulaştığı sınırın adını, varsa kullanımını ve eşik değerini göstermeli. Yayımlanmış `PLAN_LIMIT_REACHED` hata kodu, aktif üye, merkez, dışa aktarma boyutu ve tutulacak kaynak seçimi gibi farklı sınır kararlarında kullanılır. `subscription_get_v1` yetkili aboneye planın kullanım ve sınır projeksiyonunu verir. Bu okuma, hata anında işlemi durduran kuralın kimliğini vermez. [Hata sözleşmesi](client-integration.md#işlem-bütünlüğü) · [Plan ve abonelik](workflows.md#wf13)
+
+**Kabul.** Hata ayrıntısı, mevcut yetki ve kapsam denetiminin izin verdiği ölçüde kararı üreten gerçek sınırın tipli kimliğini ve geçerliyse birimini, kullanımını ve eşik değerini taşır. Aynı organizasyonda birden çok sınır dolu olduğunda yanıt, o isteği durduran kuralı belirtir. Eşik ve kullanım mevcut plan politikasından ve aynı kararın kapsamından gelir. Mevcut hata kodu, yeniden deneme, rol ve veri görünürlüğü kuralları korunur. Ayrıntının biçimini backend sahibi belirler. [Frontend kabulü](../apps/web/docs/remaining-work.md#ortak-durum-görünümleri-3)

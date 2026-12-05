@@ -5653,7 +5653,7 @@
   },
   "states": {
     "galleryTitle": "Durum ekranları",
-    "galleryDescription": "Yükleme, boş, hata, çakışma, limit ve erişim durumlarının ortak kalıbı.",
+    "galleryDescription": "Yükleme, boş, hata, çakışma, limit ve erişim durumlarının ortak kalıbı. Her sayfa aynı bileşenleri kullanır.",
     "exampleOnly": "Yalnız yerel geliştirme örnekleri. Bu ekran gerçek veri okumaz veya işlem kaydetmez.",
     "content": {
       "loading": {
@@ -5698,7 +5698,7 @@
       },
       "notFound": {
         "title": "Sayfa bulunamadı",
-        "description": "Bağlantı eski ya da yanlış olabilir; kayıt kaldırılmış veya görünürlüğü değişmiş olabilir."
+        "description": "Bağlantı eski ya da yanlış olabilir."
       },
       "expired": {
         "title": "Onay süresi doldu",
@@ -5708,6 +5708,20 @@
         "title": "Bu işlem zaten alındı",
         "description": "Aynı işlem anahtarı yeni bir etki oluşturmaz. Güncel sonucu kendi işlem ekranından kontrol et."
       }
+    },
+    "planLimit": {
+      "resources": {
+        "active_students": { "title": "Aktif üye limiti doldu", "label": "aktif üye" },
+        "instructors": { "title": "Eğitmen limiti doldu", "label": "eğitmen" },
+        "centers": { "title": "Aktif merkez limiti doldu", "label": "aktif merkez" },
+        "rooms": { "title": "Salon limiti doldu", "label": "salon" },
+        "disciplines": { "title": "Disiplin limiti doldu", "label": "disiplin" }
+      },
+      "usage": "{{plan}} planında {{limit}} {{resource}} var, şu an {{used}} / {{limit}}.",
+      "memberRecovery": "Üyeleri pasifleştir ya da planı yükselt.",
+      "deactivateMembers": "Yer açmak için bir üyeyi pasifleştir.",
+      "upgrade": "Planı yükselt",
+      "examplePlan": "Stüdyo"
     },
     "catalog": {
       "loading": {
@@ -5736,7 +5750,7 @@
       },
       "limit": {
         "title": "Plan limiti",
-        "description": "Sayı ve fiyat varsaymadan gerçek sınıra yönlendirir."
+        "description": "Plan sınırına ulaşınca eylem kapanır, nedeni ve çıkış yolu yazılır."
       },
       "forbidden": {
         "title": "Yetkisiz erişim (403)",

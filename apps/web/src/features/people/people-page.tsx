@@ -11,6 +11,8 @@ import { useAccountAppearance } from "../account/use-account-appearance";
 import { getSupabaseClient } from "../../lib/supabase";
 import { BackendError } from "../../lib/backend";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { Card } from "@ftksaas/ui/components/card";
+import { LinkButton } from "@ftksaas/ui/components/button";
 import { PeopleView, type PeopleFilter } from "@/components/people-view";
 import { usePeopleSummaryLayout } from "./use-people-summary-layout";
 import { PersonEntry } from "./person-entry";
@@ -27,8 +29,9 @@ import { SaleEditor } from "../member-profile/sale-editor";
 import { invalidateFinanceViews } from "../finance/finance-query";
 import { invalidateProductSalesViews } from "../products/products-query";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
-import { settingsSubscriptionQuery } from "../settings/settings-subscription";
+import { reachedPlanLimit, settingsSubscriptionQuery } from "../settings/settings-subscription";
 import { routeErrorState } from "../states/route-state";
+import { PlanLimitState } from "../states/plan-limit-state";
 import type { AccountView, PersonView } from "@ftksaas/api-contracts";
 
 import { peopleRow, selectedPackageLabel } from "./people-summary";
@@ -206,9 +209,8 @@ function PeopleContent({
     !workspace.isError && workspace.data?.selected?.id === scope.orgId
       ? workspace.data.centers.find((row) => row.id === scope.centerId && row.accessible)
       : undefined;
-  const canReadCapacity = Boolean(
-    center && workspaceRoles(workspace.data, scope.centerId).includes("owner"),
-  );
+  const roles = center ? workspaceRoles(workspace.data, scope.centerId) : [];
+  const canReadCapacity = roles.includes("owner");
   const subscription = useQuery({
     ...settingsSubscriptionQuery(scope),
     enabled: canReadCapacity,
@@ -354,6 +356,13 @@ function PeopleContent({
           limit: activeLimit.value.toLocaleString("tr-TR"),
         })
       : undefined;
+  const activeMemberLimit = reachedPlanLimit(subscriptionData, "active_students");
+  const canChangePlan = !!subscriptionData?.billing?.upgrade_options?.length;
+  const recovery = roles.includes("center_manager")
+    ? canChangePlan
+      ? t(($) => $.states.planLimit.memberRecovery)
+      : t(($) => $.states.planLimit.deactivateMembers)
+    : undefined;
   const canAllocate = Boolean(
     selectedIsActive &&
     center &&
@@ -416,6 +425,33 @@ function PeopleContent({
             : undefined
         }
         activeSummary={capacity}
+        noticeContent={
+          subscriptionData && activeMemberLimit ? (
+            <Card className="py-0">
+              <PlanLimitState
+                capacity={activeMemberLimit}
+                planName={t(($) => $.settings.subscriptionPlans[subscriptionData.plan])}
+                recovery={recovery}
+                actions={
+                  canChangePlan ? (
+                    <LinkButton
+                      size="sm"
+                      href={
+                        router.buildLocation({
+                          to: "/o/$orgId/c/$centerId/settings",
+                          params,
+                          search: { section: "plan" },
+                        }).href
+                      }
+                    >
+                      {t(($) => $.states.planLimit.upgrade)}
+                    </LinkButton>
+                  ) : undefined
+                }
+              />
+            </Card>
+          ) : undefined
+        }
         mergeCount={!mergeCount.isError && !mergeCount.isFetching ? mergeCount.data : undefined}
         hasPrevious={index > 0}
         hasNext={Boolean(query.data?.next_cursor)}
