@@ -1603,12 +1603,13 @@ export default interface Resources {
       "contact": {
         "email": "fethiyetango@gmail.com",
         "hours": "Pazartesi–Cuma 09:00–18:00\nCumartesi 09:00–13:00",
-        "response": "Henüz belirtilmedi."
+        "response": "1 iş günü içinde"
       },
       "copied": "Destek adresi kopyalandı.",
       "copy": "Adresi kopyala",
       "copyFailed": "Adres kopyalanamadı. Yukarıdaki adresi seçerek kopyalayabilirsin.",
       "copyHelp": "Adresi kopyalayıp e-posta uygulamanda kullan.",
+      "copySelected": "Adres kopyalanamadı. Seçili adresi kopyalayabilirsin.",
       "description": "Sık sorulan sorular, kısayollar ve destek bilgisi.",
       "email": "E-posta",
       "empty": "Aramana uygun soru bulunamadı. Destek ekibine yazabilirsin.",
@@ -1616,7 +1617,7 @@ export default interface Resources {
         "account": {
           "questions": {
             "q1": {
-              "answer": "Hesabım sayfasındaki Görünüm bölümünden Sistem, Açık veya Koyu seç. Kullanılabilen üst çubuk tema düğmesiyle de görünümü değiştirebilirsin.",
+              "answer": "<appearance>Hesabım</appearance> sayfasındaki Görünüm bölümünden Sistem, Açık veya Koyu seç.",
               "question": "Koyu temaya nasıl geçerim?"
             },
             "q2": {
@@ -1629,7 +1630,7 @@ export default interface Resources {
         "documents": {
           "questions": {
             "q1": {
-              "answer": "Belgeler sayfasında Belge yükle işlemini aç. Dosyayı, sürümü ve gerekli işlem bağlamlarını seç. Yayın etkisini kontrol edip açıkça onayla; değişiklik olduysa önizlemeyi yenile.",
+              "answer": "<documents>Belgeler</documents> sayfasında Belge yükle işlemini aç. Dosyayı, sürümü ve gerekli işlem bağlamlarını seç. Yayın etkisini kontrol edip açıkça onayla; değişiklik olduysa önizlemeyi yenile.",
               "question": "Yeni bir belge ya da sürüm nasıl yayınlarım?"
             },
             "q2": {
@@ -1646,7 +1647,7 @@ export default interface Resources {
         "finance": {
           "questions": {
             "q1": {
-              "answer": "Kapanan seansın sabitlenen anlaşması ve gerçek katılım bilgileri hakedişi belirler. Hakediş satırındaki kaynak ve anlaşma sürümünü kontrol et. Sonradan alınan ödeme geçmiş hakedişi yeniden fiyatlandırmaz.",
+              "answer": "Kapanan seansın sabitlenen anlaşması ve gerçek katılım bilgileri hakedişi belirler. <earnings>Hakediş</earnings> sayfasındaki satırdan kaynak ve anlaşma sürümünü kontrol et. Sonradan alınan ödeme geçmiş hakedişi yeniden fiyatlandırmaz.",
               "question": "Eğitmen hakedişi nasıl hesaplanır?"
             },
             "q2": {
@@ -1654,11 +1655,11 @@ export default interface Resources {
               "question": "Eğitmene yaptığım ödemeyi nasıl düzeltirim?"
             },
             "q3": {
-              "answer": "Finans veya üye profilindeki Tahsilat al işlemini aç. Kişi, para birimi, tutar, yöntem ve zamanı kontrol et. Havale ve POS için gerçek işlem referansı gerekir; sonucu borç ve hareketlerden yeniden kontrol et.",
+              "answer": "<finance>Finans</finance> sayfasından veya üye profilinden Tahsilat al işlemini aç. Kişi, para birimi, tutar, yöntem ve zamanı kontrol et. Havale ve POS için gerçek işlem referansı gerekir; sonucu borç ve hareketlerden yeniden kontrol et.",
               "question": "Tahsilatı nasıl kaydederim?"
             },
             "q4": {
-              "answer": "Satışın iade işlemini açıp güncel önizlemeyi kontrol et. Borç, üye alacağı, hak ve rezervasyon etkilerini açıkça onayla. Üye alacağı oluşması tek başına nakit ödeme yapıldığı anlamına gelmez.",
+              "answer": "<finance>Finans</finance> sayfasından satışın iade işlemini açıp güncel önizlemeyi kontrol et. Borç, üye alacağı, hak ve rezervasyon etkilerini açıkça onayla. Üye alacağı oluşması tek başına nakit ödeme yapıldığı anlamına gelmez.",
               "question": "Satışı nasıl iade ederim?"
             },
             "q5": {
@@ -1675,7 +1676,7 @@ export default interface Resources {
         "members": {
           "questions": {
             "q1": {
-              "answer": "Üyeler sayfasından kişi oluşturabilir veya uygun kişiye davet gönderebilirsin. Hesap açılması ve davetin kabulü ayrı işlemlerdir; listede güncel durumunu kontrol et.",
+              "answer": "<people>Üyeler</people> sayfasından kişi oluşturabilir veya uygun kişiye davet gönderebilirsin. Hesap açılması ve davetin kabulü ayrı işlemlerdir; listede güncel durumunu kontrol et.",
               "question": "Yeni üyeyi nasıl eklerim?"
             },
             "q2": {
@@ -1683,7 +1684,7 @@ export default interface Resources {
               "question": "Üyenin adını, e-postasını ya da telefonunu değiştirebilir miyim?"
             },
             "q3": {
-              "answer": "Üye profilinde Paket / hak tahsis et işlemini aç. Ürün, başlangıç ve ödeme bilgilerini seç; gerekli belge ve etkileri inceleyip işlemi onayla. Sonucu güncel haklar ve finans kayıtlarından kontrol et.",
+              "answer": "Üye profilinde Paket / hak tahsis et işlemini aç. Ürün, başlangıç ve ödeme bilgilerini seç; gerekli belge ve etkileri inceleyip işlemi onayla. Sonucu güncel haklar ve finans kayıtlarından kontrol et. Paketleri <products>Paketler</products> sayfasından yönetebilirsin.",
               "question": "Üyeye paket ya da hak nasıl tahsis ederim?"
             },
             "q4": {
@@ -1691,7 +1692,7 @@ export default interface Resources {
               "question": "Üyenin paketini nasıl yenilerim ya da süresini uzatırım?"
             },
             "q5": {
-              "answer": "İşlem ekranındaki engelleri kontrol et. Belge kabulü, yetki, ürün veya ödeme koşulu eksik olabilir. Kabul edilmesi gereken belgeyi yalnız ilgili hesap sahibi kabul edebilir.",
+              "answer": "İşlem ekranındaki engelleri kontrol et. Belge kabulü, yetki, ürün veya ödeme koşulu eksik olabilir. Kabul edilmesi gereken belgeyi yalnız ilgili hesap sahibi kabul edebilir. Kabul durumunu <documents>Belgeler</documents> sayfasında izleyebilirsin.",
               "question": "Satış neden tamamlanmıyor?"
             },
             "q6": {
@@ -1712,7 +1713,7 @@ export default interface Resources {
         "program": {
           "questions": {
             "q1": {
-              "answer": "Ders programında seansı sürükleyebilir veya seansın düzenleme işlemini açabilirsin. Bekleyen değişiklikleri ve yeni saatleri kontrol et; önizlemenin etkilerini onayladıktan sonra kaydet.",
+              "answer": "<schedule>Ders programı</schedule> sayfasında seansı sürükleyebilir veya seansın düzenleme işlemini açabilirsin. Bekleyen değişiklikleri ve yeni saatleri kontrol et; önizlemenin etkilerini onayladıktan sonra kaydet.",
               "question": "Seansı başka bir güne ya da saate nasıl taşırım?"
             },
             "q2": {
@@ -1724,7 +1725,7 @@ export default interface Resources {
               "question": "Kaydederken üyelere bildirim gider mi?"
             },
             "q4": {
-              "answer": "Seans düzenleme işlemini açıp yeni kontenjanı seç. Kaynak sınırları, mevcut rezervasyonlar ve diğer engeller önizlemede doğrulanır; gösterilen etkiyi onayla.",
+              "answer": "Seans düzenleme işlemini açıp yeni kontenjanı seç. Kaynak sınırları, mevcut rezervasyonlar ve diğer engeller önizlemede doğrulanır; gösterilen etkiyi onayla. Salon sınırlarını <studio>Stüdyo</studio> sayfasındaki Dersler ve salonlar bölümünde görebilirsin.",
               "question": "Seansın kontenjanını nasıl değiştiririm?"
             }
           },
@@ -1741,7 +1742,7 @@ export default interface Resources {
               "question": "Üyeyi bir seansa kendim nasıl eklerim?"
             },
             "q3": {
-              "answer": "Talepler sayfasında talebi aç. Gösterilen uygunluk ve engelleri inceleyip yetkine göre onayla, reddet veya alternatif öner. Talep ile kesin rezervasyon farklı durumlardır.",
+              "answer": "<requests>Talepler</requests> sayfasında talebi aç. Gösterilen uygunluk ve engelleri inceleyip yetkine göre onayla, reddet veya alternatif öner. Talep ile kesin rezervasyon farklı durumlardır.",
               "question": "Özel ders talebini nasıl onaylarım?"
             },
             "q4": {
@@ -1759,7 +1760,8 @@ export default interface Resources {
       "shortcutLabels": {
         "close": "Açık paneli ya da diyaloğu kapat",
         "next": "Sonraki alan veya denetime geç",
-        "search": "Sayfa ya da eylem ara ve git",
+        "search": "Sayfa ara ve git",
+        "searchMembers": "Sayfa, üye ya da eylem ara ve git",
         "select": "Odaktaki satırı veya eylemi seç"
       },
       "shortcuts": "Kısayollar",
