@@ -338,8 +338,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "59f81a9656847e04c4b0ffe0878033aca42f6721bc79c229b7e59637fa0614dc",
-        "reason": "Yeni API alanları, ortak SQL yönlendiricisi ve ekip kabul testinin CI kaynak eşlemesi incelendi."
+        "fingerprint": "57e641f6d3ac7f426bbfc1445ebbf8adc9caa52343ddf48372ca685150bac224",
+        "reason": "Süresi 4 Aralık 2026’da dolan 21 kalite kaydının kaldırılması ve ortak kalite denetiminin kaynak bağımlılığı incelendi."
       }
     },
     {
