@@ -1,8 +1,15 @@
 import { activate } from "./device-input.js";
+import type { Page } from "@playwright/test";
 import { test, expect } from "./test.js";
 import { openWorkspaceNavigation, origin } from "./auth-fixture.js";
 import { mockLeads } from "./leads-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
+
+async function returnToStaleCrm(page: Page) {
+  const staleAt = await page.evaluate(() => Date.now() + 31_000);
+  await page.clock.setFixedTime(new Date(staleAt));
+  await page.evaluate("window.dispatchEvent(new Event('visibilitychange'))");
+}
 
 test("M06: warm Back keeps the CRM hidden until the native center read settles", async ({
   page,
@@ -86,13 +93,14 @@ test("M06: revoked center access clears live CRM, history and deep-link permissi
     });
   });
 
-  // The current tab still holds a successful, recent privileged Query result.
-  // After remote revocation the next native feature read must not preserve it.
+  // Returning to the current tab revalidates the stale, previously authorized projection.
+  const documentStart = await page.evaluate(() => performance.timeOrigin);
   revoked = true;
   state.setDenied(true);
-  await activate(page.getByRole("button", { name: "Güncel durumu oku", exact: true }).first());
+  await returnToStaleCrm(page);
   await expect.poll(() => verificationReads).toBeGreaterThan(0);
   await expect(privateRow).toHaveCount(0);
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart);
   const add = page.getByRole("button", { name: "Aday ekle", exact: true });
   if (await add.count()) await expect(add).toBeDisabled();
   await expect(page).not.toHaveURL(/\/login$/);
@@ -143,7 +151,15 @@ test("M06: an independent CRM FORBIDDEN is not a global logout or old-session ca
   await expect(page.getByRole("button", { name: "Aday A", exact: true })).toBeVisible();
 
   state.setDenied(true);
-  await activate(page.getByRole("button", { name: "Güncel durumu oku", exact: true }).first());
+  const [deniedRead] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/functions/v1/backend-v1/leads_list_v1") &&
+        response.status() === 403,
+    ),
+    returnToStaleCrm(page),
+  ]);
+  expect(await deniedRead.json()).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
   await expect(page.getByText("Aday kaydı okunamadı.", { exact: false })).toBeVisible();
   await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/leads`);
   await expect(page.getByRole("button", { name: "Aday ekle", exact: true })).toBeDisabled();

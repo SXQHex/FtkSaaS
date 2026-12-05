@@ -5,7 +5,12 @@ import { test, expect } from "./test.js";
 import { mockSettingsCompletion } from "./settings-native-fixture.js";
 import { at, metadata, nativeMutation, nativePage, uid } from "./pro-completion-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
-import type { SettlementProposal, SettlementRequestView } from "@ftksaas/api-contracts";
+import type {
+  CrmLeadSummary,
+  ManagementWorkSummary,
+  SettlementProposal,
+  SettlementRequestView,
+} from "@ftksaas/api-contracts";
 import common from "../src/locales/tr/common.json" with { type: "json" };
 
 const text = common.businessCenters;
@@ -66,12 +71,43 @@ async function businessFixture(
     if (op === "centers_list_v1") return send(nativePage(centers));
     if (!centers[1]!.accessible && request.center_id === I.center) {
       if (op === "finance_directory_get_v1") return send({ ...nativePage([]), view: request.view });
-      if (
-        op === "leads_list_v1" ||
-        op === "management_work_list_v1" ||
-        (op === "management_state_get_v1" && request.operation === "lead_save_v1")
-      )
-        return send(nativePage([]));
+      if (op === "leads_list_v1")
+        return send({
+          ...nativePage([]),
+          summary: {
+            total: 0,
+            open_leads: 0,
+            followups_today: 0,
+            overdue_followups: 0,
+            converted_last_30_days: 0,
+          } satisfies CrmLeadSummary,
+        });
+      if (op === "management_work_list_v1")
+        return send({
+          ...nativePage([]),
+          summary: {
+            total: 0,
+            lesson_request: 0,
+            lesson_attendance: 0,
+            event_attendance: 0,
+            crm_followup: 0,
+            application_review: 0,
+          } satisfies ManagementWorkSummary,
+        });
+      if (op === "management_state_get_v1") {
+        if (request.operation === "lead_save_v1") return send(nativePage([]));
+        if (request.operation === "crm_activity_save_v1") {
+          expect(request).toMatchObject({
+            org_id: I.org,
+            selector: {
+              operation: "crm_activity_save_v1",
+              key: { directory: "followups", state: "all" },
+            },
+            page: { limit: 20, sort: "due_at_asc" },
+          });
+          return send(nativePage([]));
+        }
+      }
     }
     if (op === "disciplines_list_v1" && request.center_id === second)
       return send(
@@ -1200,6 +1236,18 @@ for (const role of ["center_manager", "staff"] as const) {
           f.calls.some(({ op, request }) => op === operation && request.center_id === I.center),
         )
         .toBe(true);
+      if (safe === "leads") {
+        await expect
+          .poll(() =>
+            f.calls.some(
+              ({ op, request }) =>
+                op === "management_state_get_v1" &&
+                request.operation === "crm_activity_save_v1" &&
+                request.center_id === I.center,
+            ),
+          )
+          .toBe(true);
+      }
       await openWorkspaceNavigation(page);
       await expect(page.getByRole("button", { name: /Sentetik Merkez A/ })).toBeVisible();
       await closeWorkspaceNavigation(page);
