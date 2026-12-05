@@ -103,15 +103,7 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 <a id="davetler-ve-hesaplar-cizim-uyumu"></a>
 
-- [ ] **[Davetler ve hesaplar](../design-reference/index.html#uye-hesaplar)** · `access`.
-  - [x] Açık ve koyu temada 1440 ve 390 CSS piksel önizlemeleri onaylandı. Geri bağlantısı, Üye davet et, dört gösterge, sekme sayaçları, arama, alt bilgi, davet ve hesap bağlantısı filtreleri, sütunlar, sondaki eylemler ve bağlantıyı kaldırma onayı hedefle karşılaştırıldı.
-  - [ ] Dizin sayımlarını, filtreleri ve imleçleri yetkili merkez okumasıyla doğrula. E-posta, son giriş, davet token’ı ve yeniden gönderim sınırı için yayımlanmış dizin kapsamını koru. [WF04](../../../docs/workflows.md#wf04)
-  - [ ] Yeniden gönderme, iptal ve bağlantı kaldırmada izin ve güncel sürümü, belirsiz sonuçta aynı işlem anahtarını ve sonuçta güncel dizin okumasını test et. [Dizin regresyonu](../e2e/auth-access.spec.ts)
-  - [ ] Yetkili sonuç ve güncel dizin doğrulanınca iptal ve bağlantı kaldırma onayları kendiliğinden kapanır. Yeni ve yeniden gönderilen davetlerin penceresi sağlayıcı kabulü doğrulanınca kapanır. Sonuç sayfada görünür. Bekleyen davetin veya okunamayan sonucun durumu aynı iş üzerinden yeniden okunur.
-
-  - **Önizleme farkları.** Hedefte Açık filtresine süresi dolan davetler de girer. Yetkili dizinde bunlar Kapanan filtresindedir. Hedefteki e-posta, bağlantı ve son giriş tarihleri ile yeniden gönderim sayısı için yayımlanmış satır verisi yoktur. Hesap dizininin bağlı ve bağlı değil durumları kullanılır. Hedefte ayrıca bekleyen davet ve pasif üye etiketleri bulunur. Gönderim tarihi görünürlüğü ve kalan gün, dizin yanıtı ve merkezin saat diliminden gösterilir.
-  - Davet bağlantısı e-postadan açılır. Satır eylemleri Yeniden gönder ve İptal et olarak gösterilir. Tek gerekçeli hesap bağlantısı onayı, üyelik ve kayıtların korunacağını ve kuruluş erişimi ile hesaba bağlı yetkilerin kapanacağını açıklar. Onay, gerekçe boşken devre dışıdır. Hedefteki örnek yaklaşan rezervasyon sayısı dizin yanıtında yayımlanmaz.
-  - Hesap satırındaki 24 CSS piksel avatarın 10 CSS piksel yazısı ve bağlama daveti düğmesinin çerçevesi hedefle eşleşir. Sütun başlangıçları en fazla 0,5 CSS piksel ayrılır. Mobil tablolar iki kaydırma ucunda 20 CSS piksel boşluk bırakır. Bağlantıyı kaldırma onayı masaüstünde 416, mobilde 358 CSS piksel genişliğindedir. Uyarı metni ve yüksekliği yayımlanmış kapsama göre hedef örnekten farklıdır.
+- [x] **[Davetler ve Hesap Bağlantıları](../design-reference/index.html#uye-hesaplar)** · `access`. Dört önizleme ve işlemlerin kendiliğinden kapanması onaylandı. WF04 dizin, yetki ve kurtarma kontrolleri son kaynakta geçti. [Kapanış kanıtı](handover.md#pr-558-davetler-ve-hesap-baglantilari-kabulu) · [Önizleme farkları ve önceki kabul ölçütleri](https://github.com/SXQHex/FtkSaaS/blob/fb88b798855bc59179b64c643d64c7b507f81d00/apps/web/docs/remaining-work.md#davetler-ve-hesaplar-cizim-uyumu) · [Dizin regresyonu](../e2e/auth-access.spec.ts)
 
 - [ ] **[Adaylar](../design-reference/index.html#adaylar)** · `leads` · yerel çalışma var.
   - [ ] Başlık, Aday ekle, dört gösterge, aşama sayaçları ve Pano, Takipler, Başvurular, Liste sekmelerini karşılaştır. Beş liste sütununu ve aramayı, başvuru satırında iletişimi, izin kanıtını ve varsa eşleşme önerisini doğrula.
@@ -293,9 +285,14 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
   - [ ] Ad soyad, iletişim, ilgi alanı, mesaj sayacı ve izin onayını, doğrulama/bekleme/başarı durumunu ve Yeni başvuru eylemini karşılaştır.
   - [ ] Yayımlanan form sürümü ve izin kaydı, bot doğrulaması, kapatılan yayın ve belirsiz gönderim sonrasında tek başvuru sonucunu doğrula. [WF09](../../../docs/workflows.md#wf09)
 
+<a id="yayinda-olmayan-sayfa-kabulu"></a>
+
 - [ ] **[Yayında olmayan sayfa](../design-reference/index.html#p-kapali)** · `/public/$slug/unavailable`.
   - [ ] Kapalı yayın başlığını, açıklama ve görünür gezinmeyi karşılaştır.
   - [ ] Kapatılan veya erişilemeyen yayın adresinde program ve başvuru kapsamını, doğrudan URL’den gelen isteğin doğru duruma ulaşmasını ve yeniden yayında güncel içeriğin açılmasını test et. [WF09](../../../docs/workflows.md#wf09)
+  - [ ] Kapalı adresin üst bandında yayımlanmasına izin verilen organizasyon ve merkez adını, ilgili işletme telefonuyla birlikte göster. Hedef açıklamadaki e-posta için aynı yayın iznini doğrula. Bu kabul [XREQ-087](../../../docs/requests.md#xreq-087) desteğini bekler.
+  - Açık ve koyu temada masaüstü ve mobil önizlemeler 5 Aralık 2026’da onaylandı.
+  - Masaüstü ve mobil üst bant aynı monogramı, izinli profil bilgilerini ve Program ile Başvur bağlantılarını gösterir. Dar ekranda iki bağlantı profilin sağında art arda iki kompakt satırda görünür. Kapalı adres, mevcut anonim sözleşmeyle FtkSaaS markasını gösterir. [Anonim yayın regresyonu](../e2e/auth-public-publication.spec.ts)
 
 ### Ortak durum görünümleri (3)
 

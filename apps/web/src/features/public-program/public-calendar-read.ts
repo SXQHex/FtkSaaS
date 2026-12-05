@@ -13,6 +13,7 @@ const profile = z.object({
   name: z.string().optional(),
   description: z.string().optional(),
   address: z.string().optional(),
+  contact: z.object({ phone: z.string() }).optional(),
   timezone: z.string().optional(),
   disciplines: z.array(z.object({ id: z.uuid(), name: z.string() })).optional(),
 });
@@ -46,6 +47,23 @@ const calendar = z.object({
   center_profile: profile.nullish(),
 });
 export type PublicCalendarPage = z.infer<typeof calendar>;
+
+export function publicPublicationHeading({
+  publication_state: publicationState,
+  organization_profile: organization,
+  center_profile: center,
+}: Pick<PublicCalendarPage, "publication_state" | "organization_profile" | "center_profile">) {
+  if (publicationState !== "available") return undefined;
+  const organizationName = organization?.name?.trim();
+  const centerName = center?.name?.trim();
+  const profile = center ?? organization;
+  const phone = profile?.contact?.phone.trim() || undefined;
+  return {
+    name: organizationName || centerName,
+    subtitle: (organizationName && centerName) || (phone ? undefined : profile?.description),
+    phone,
+  };
+}
 
 type CalendarTemporal = Awaited<ReturnType<typeof getTemporal>>;
 type FormattedPublicRow = PublicProgramRow & { timezone: string };
@@ -217,11 +235,10 @@ export async function readPublicProgramPage(
     nextCursor: source.next_cursor,
     publicationState: source.publication_state,
     applicationState: source.application.state,
-    profile: profile && {
-      name: profile.name,
-      description: profile.description,
-      address: profile.address,
-    },
+    profile:
+      source.publication_state === "available" && profile
+        ? { ...publicPublicationHeading(source), address: profile.address }
+        : undefined,
     disciplines:
       source.center_profile?.disciplines ?? source.organization_profile?.disciplines ?? [],
   };
