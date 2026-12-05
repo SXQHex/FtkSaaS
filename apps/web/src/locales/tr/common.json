@@ -4014,6 +4014,15 @@
     "noApplications": "Gösterilecek başvuru yok.",
     "history": "Geçmiş",
     "applicationReview": "Başvuruyu değerlendir",
+    "applicationReceivedAt": "Başvuru · {{date}}",
+    "applicationMessage": "Mesaj",
+    "applicationMessageReceived": "İletildi",
+    "applicationConsent": {
+      "proof": "Onay kanıtı",
+      "accepted": "İzin verildi",
+      "declined": "İzin verilmedi",
+      "recorded": "{{date}} · form sürüm {{version}} · {{purpose}}"
+    },
     "applicationAction": "Başvuru işlemi",
     "applicationActions": {
       "match_existing": "Mevcut kişiyle eşleştir",

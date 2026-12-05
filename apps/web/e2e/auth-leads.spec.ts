@@ -49,6 +49,11 @@ test("a declined application consent is shown as no recorded permission", async 
   await activate(page.getByRole("tab", { name: "Başvurular", exact: true }));
   const row = page.getByRole("row").filter({ hasText: "Başvuran Örnek" });
   await expect(row.getByText("Kayıtlı iletişim izni yok", { exact: true })).toBeVisible();
+  await activate(row.getByRole("button", { name: "Başvuran Örnek", exact: true }));
+  const dialog = page.getByRole("dialog", { name: "Başvuran Örnek", exact: true });
+  await expect(dialog.getByText("İzin verilmedi", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("İzin verildi", { exact: true })).toHaveCount(0);
+  expect((await scanAccessibility(page, "application-declined-consent")).violations).toEqual([]);
   expect(state.writes).toHaveLength(0);
 });
 

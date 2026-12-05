@@ -2080,14 +2080,23 @@ export default interface Resources {
         "create_candidate": "Yeni aday oluştur",
         "match_existing": "Mevcut kişiyle eşleştir"
       },
+      "applicationConsent": {
+        "accepted": "İzin verildi",
+        "declined": "İzin verilmedi",
+        "proof": "Onay kanıtı",
+        "recorded": "{{date}} · form sürüm {{version}} · {{purpose}}"
+      },
       "applicationFilterLabel": "Başvuru durumu",
       "applicationFilters": {
         "completed": "Tamamlanan",
         "open": "Açık"
       },
       "applicationInterest": "İlgi",
+      "applicationMessage": "Mesaj",
+      "applicationMessageReceived": "İletildi",
       "applicationPagination": "Başvuru sayfaları",
       "applicationReadFailed": "Başvuru okunamadı.",
+      "applicationReceivedAt": "Başvuru · {{date}}",
       "applicationReview": "Başvuruyu değerlendir",
       "applicationStates": {
         "closed": "Kapalı",

@@ -939,6 +939,7 @@ export function LeadsContent({
           scope={scope}
           id={application}
           canReview={canReview}
+          timeZone={timezone}
           onClose={() => setApplication(undefined)}
           onSaved={refresh}
           onLockChange={onLocked}
