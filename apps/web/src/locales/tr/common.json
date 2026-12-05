@@ -1091,6 +1091,8 @@
     "loading": "Güncel bilgiler yükleniyor…",
     "noInvitations": "Bu süzgece uygun davet yok.",
     "reason": "Gerekçe",
+    "reasonHint": "Zorunlu, kayıt geçmişine yazılır",
+    "reasonPlaceholder": "Örn. Üye hesabını başka e-postayla açacak",
     "actionTitles": {
       "cancel": "Daveti iptal et",
       "unlink": "{{name}} hesabının bağlantısını kaldır",
@@ -1099,10 +1101,11 @@
     },
     "actionDescriptions": {
       "cancel": "Bu davet bağlantısı iptal edilecek. Devam etmek istiyor musun?",
-      "unlink": "Üyenin kaydı, üyeliği, paketleri ve rezervasyonları korunur. Bu hesabın kuruluşa erişimi ve hesaba bağlı yetkiler kapanır. Erişimi yeniden vermek için yeni bir bağlantı daveti gerekir. Gerekçeyi yazıp onayla.",
+      "unlink": "Bu hesabın kuruluşa erişimi ve hesaba bağlı yetkiler kapanır. Üyenin kaydı, üyeliği, paketleri ve rezervasyonları korunur.",
       "resend": "Seçili kişiye yeni bir davet gönderimi başlatılacak. Sonuçta gösterilen posta durumunu kontrol et.",
       "invite": "Seçili kişiye kuruluşla hesabını bağlaması için e-posta daveti gönderilecek. Öğrencilik ve roller ayrıca yönetilir."
     },
+    "relinkNotice": "Mevcut rezervasyonları yönetici yönetir. Üye yeniden bağlanmak için davet almalıdır.",
     "actionLabels": {
       "cancel": "Daveti iptal et",
       "unlink": "Bağlantıyı kaldır",

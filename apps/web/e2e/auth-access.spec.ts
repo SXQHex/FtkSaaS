@@ -274,6 +274,8 @@ test("Access directory: server filters/cursors, summary scope, independent permi
       .getByRole("radio", { name: "Bağlı", exact: true }),
   );
   await expect(page.getByText("Fixture Account Link", { exact: true })).toBeVisible();
+  const linkedMember = page.getByRole("row").filter({ hasText: "Fixture Account Link" });
+  await expect(linkedMember.locator("[data-slot=avatar-fallback]")).toHaveCSS("font-size", "10px");
   expect(state.reads.at(-1)?.key).toMatchObject({
     directory: "center",
     view: "people",
@@ -336,19 +338,29 @@ test("Access actions: same-key lost-reply recovery, versioned unlink and acknowl
   await expect(dialog).toContainText(
     "Bu hesabın kuruluşa erişimi ve hesaba bağlı yetkiler kapanır.",
   );
-  const reason = dialog.getByLabel("Gerekçe", { exact: false });
+  const reason = dialog.getByLabel("Gerekçe", { exact: true });
+  const confirmUnlink = dialog.getByRole("button", { name: "Bağlantıyı kaldır", exact: true });
+  await expect(reason).toBeFocused();
+  await expect(confirmUnlink).toBeDisabled();
+  await reason.fill("Kontrollü test");
+  await expect(confirmUnlink).toBeEnabled();
   await reason.fill("  ");
-  await activate(dialog.getByRole("button", { name: "Bağlantıyı kaldır", exact: true }));
+  await expect(confirmUnlink).toBeDisabled();
+  await page.evaluate("document.getElementById('access-action').requestSubmit()");
   await expect(dialog.getByText("Bağlantıyı kaldırmak için bir gerekçe yaz.")).toBeVisible();
   await expect(reason).toBeFocused();
   expect(state.writes.filter((write) => write.operation === "unlink")).toHaveLength(0);
-  await dialog.getByLabel("Gerekçe", { exact: false }).fill("Kontrollü test");
-  await activate(dialog.getByRole("button", { name: "Bağlantıyı kaldır", exact: true }));
+  await reason.fill("Kontrollü test");
+  await expect(confirmUnlink).toBeEnabled();
+  await activate(confirmUnlink);
   await expect(
     dialog.getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
   ).toBeVisible();
   expect(state.writes.filter((write) => write.operation === "unlink")).toHaveLength(1);
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(
+    page.getByRole("button", { name: /Bağlama daveti gönder — Fixture Account Link/ }),
+  ).toHaveAttribute("data-variant", "outline-subtle");
   await activate(
     page.getByRole("button", { name: /Bağlama daveti gönder — Fixture Account Link/ }),
   );

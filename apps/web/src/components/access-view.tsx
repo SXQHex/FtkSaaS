@@ -482,8 +482,8 @@ export function AccessView({
                     <TableRow id={item.id} className="hover:bg-transparent">
                       <TableCell>
                         <div className="flex items-center gap-2.5">
-                          <Avatar className="size-6">
-                            <AvatarFallback>
+                          <Avatar size="sm">
+                            <AvatarFallback className="group-data-[size=sm]/avatar:text-[0.625rem]">
                               {item.name
                                 .split(/\s+/u)
                                 .slice(0, 2)
@@ -543,7 +543,7 @@ export function AccessView({
                           </Button>
                         ) : (
                           <Button
-                            variant={item.binding === "pending" ? "ghost" : "outline"}
+                            variant={item.binding === "pending" ? "ghost" : "outline-subtle"}
                             size="sm"
                             isDisabled={!onAction || !item.canInvite}
                             aria-label={`${t(($) => (item.binding === "pending" ? $.access.resendInvitation : $.access.sendLinkInvitation))} — ${item.name}`}

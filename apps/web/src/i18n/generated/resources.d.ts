@@ -16,7 +16,7 @@ export default interface Resources {
         "cancel": "Bu davet bağlantısı iptal edilecek. Devam etmek istiyor musun?",
         "invite": "Seçili kişiye kuruluşla hesabını bağlaması için e-posta daveti gönderilecek. Öğrencilik ve roller ayrıca yönetilir.",
         "resend": "Seçili kişiye yeni bir davet gönderimi başlatılacak. Sonuçta gösterilen posta durumunu kontrol et.",
-        "unlink": "Üyenin kaydı, üyeliği, paketleri ve rezervasyonları korunur. Bu hesabın kuruluşa erişimi ve hesaba bağlı yetkiler kapanır. Erişimi yeniden vermek için yeni bir bağlantı daveti gerekir. Gerekçeyi yazıp onayla."
+        "unlink": "Bu hesabın kuruluşa erişimi ve hesaba bağlı yetkiler kapanır. Üyenin kaydı, üyeliği, paketleri ve rezervasyonları korunur."
       },
       "actionLabels": {
         "cancel": "Daveti iptal et",
@@ -64,7 +64,10 @@ export default interface Resources {
       "pendingInvitations": "Bekleyen davet",
       "readError": "Davetler ve hesap bağlantıları okunamadı. Güncel bilgileri yeniden yükle.",
       "reason": "Gerekçe",
+      "reasonHint": "Zorunlu, kayıt geçmişine yazılır",
+      "reasonPlaceholder": "Örn. Üye hesabını başka e-postayla açacak",
       "reasonRequired": "Bağlantıyı kaldırmak için bir gerekçe yaz.",
+      "relinkNotice": "Mevcut rezervasyonları yönetici yönetir. Üye yeniden bağlanmak için davet almalıdır.",
       "remainingDays": "{{count}} gün kaldı" | "{{count}} gün kaldı",
       "resend": "Yeniden gönder",
       "resendInvitation": "Daveti yeniden gönder",
