@@ -10,8 +10,13 @@ test("anonymous public calendar reads published fields and paginates with unchan
   const state = await prepare(page);
   await expect(page.getByRole("heading", { name: "Tango programı", exact: true })).toBeVisible();
   await expect(page.getByText("18:00", { exact: true })).toBeVisible();
-  await expect(page.getByText("Saat dilimi: Europe/Istanbul", { exact: true })).toBeVisible();
-  await expect(page.getByText("₺500,00", { exact: true })).toBeVisible();
+  await expect(page.locator('time[datetime="2026-11-18T15:00:00Z"]')).toHaveText("18:00");
+  await expect(page.getByRole("heading", { name: "Çarşamba, 18 Kas", exact: true })).toBeVisible();
+  await expect(page.getByText("60 dk", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Program", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   await expect(page.getByRole("combobox", { name: "Ders türü", exact: true })).toBeEnabled();
   await activate(page.getByRole("button", { name: "Daha fazla göster", exact: true }));
   await expect(page.getByRole("heading", { name: "İkinci program", exact: true })).toBeVisible();

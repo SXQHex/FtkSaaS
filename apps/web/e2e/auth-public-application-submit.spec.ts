@@ -14,20 +14,33 @@ test("public event application keeps the exact publication address and recovers 
     { ...f.packet.items[0]!, publication_id: event, kind: "event", title: "Örnek atölye" },
   ];
   await page.goto(`/public/test-studio/calendar?center_id=${publicCalendarId}`);
-  await activate(page.getByRole("link", { name: "Örnek atölye için başvur", exact: true }));
+  const registration = page.getByRole("button", {
+    name: "Örnek atölye için kayıt ol",
+    exact: true,
+  });
+  await activate(registration);
   const application = page.getByRole("form", { name: "Örnek atölye" });
   const email = application.getByLabel("E-posta (zorunlu)");
   await expect(application).toBeVisible();
-  await expect(page).toHaveURL(
-    new RegExp(`/apply\\?center_id=${publicCalendarId}&event=${event}$`),
-  );
-  await activate(application.getByRole("button", { name: submit, exact: true }));
+  await expect(page).toHaveURL(new RegExp(`/calendar\\?center_id=${publicCalendarId}$`));
+  expect(f.calls.at(-1)).toMatchObject({
+    mode: "event",
+    slug: "test-studio",
+    center_id: publicCalendarId,
+    publication_id: event,
+  });
+  const send = application.getByRole("button", { name: "Kaydımı gönder", exact: true });
+  await activate(send);
   await expect(email).toBeFocused();
   expect(f.mutations).toHaveLength(0);
   f.setResponse("abort");
   await email.fill("visitor@example.test");
   await activate(application.getByRole("button", { name: "Test doğrulamasını tamamla" }));
-  await activate(application.getByRole("button", { name: submit, exact: true }));
+  await activate(send);
+  await expect(email).toBeDisabled();
+  await activate(registration);
+  await expect(application).toBeHidden();
+  await activate(registration);
   await expect(email).toBeDisabled();
   f.setResponse("unavailable");
   await activate(application.getByRole("button", { name: "Test doğrulamasını tamamla" }));
@@ -68,10 +81,21 @@ test("open bound form displays actual source, follows native contact rules, send
   const f = await prepareApplication(page);
   await page.goto(`/public/test-studio/apply?center_id=${publicForm.form_id}`);
   await expect(page.getByText("Yayımlanmış örnek koşullar.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Katılım koşulları" })).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Doğrulamayı yenile", exact: true })).toHaveCount(
+    0,
+  );
   await fillApplication(page);
   await activate(page.getByRole("button", { name: submit, exact: true }));
+  await expect(page.getByRole("heading", { name: "Başvurun alındı", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Başvurun alındı", exact: true })).toBeFocused();
   await expect(
-    page.getByRole("heading", { name: "Başvurun iletildi.", exact: true }),
+    page.getByText(
+      "Teşekkürler Örnek. Stüdyo candidate@example.test üzerinden seninle iletişime geçecek.",
+      {
+        exact: true,
+      },
+    ),
   ).toBeVisible();
   expect(f.mutations).toHaveLength(1);
   expect(f.mutations[0]).toMatchObject({
@@ -89,6 +113,7 @@ test("open bound form displays actual source, follows native contact rules, send
   expect(f.mutations[0]).not.toHaveProperty("intake");
   await activate(page.getByRole("button", { name: "Yeni başvuru", exact: true }));
   await expect(page.getByLabel("Ad soyad (zorunlu)", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Ad soyad (zorunlu)", { exact: true })).toBeFocused();
   await expect(page.getByRole("link", { name: "Program", exact: true })).toHaveAttribute(
     "href",
     `/public/test-studio/calendar?center_id=${publicForm.form_id}`,
@@ -102,19 +127,33 @@ test("invalid native fields and missing contact or proof never dispatch; errors 
   await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
   await activate(page.getByRole("button", { name: submit, exact: true }));
   await expect(page.getByLabel("Ad soyad (zorunlu)", { exact: true })).toBeFocused();
+  await expect(page.getByText("Adını ve soyadını yaz.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Devam etmek için onay gerekli.", { exact: true })).toBeVisible();
   expect(f.mutations).toHaveLength(0);
   await fillApplication(page);
   await page.getByLabel("E-posta", { exact: true }).fill("");
   await activate(page.getByRole("button", { name: submit, exact: true }));
-  await expect(
-    page.getByText("E-posta veya telefondan en az birini gir.", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("E-posta veya telefon yaz.", { exact: true })).toBeVisible();
   expect(f.mutations).toHaveLength(0);
   await page.getByLabel("E-posta", { exact: true }).fill("candidate@example.test");
-  await activate(page.getByRole("button", { name: "Doğrulamayı yenile", exact: true }));
+  const renders = await page.evaluate(() => {
+    const provider = globalThis as unknown as {
+      __proofCount: number;
+      __widget: Record<string, () => void>;
+    };
+    provider.__widget["expired-callback"]!();
+    return provider.__proofCount;
+  });
   await activate(page.getByRole("button", { name: submit, exact: true }));
   await expect(page.getByText("Güvenlik doğrulamasını tamamla.", { exact: true })).toBeVisible();
   expect(f.mutations).toHaveLength(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() => (globalThis as unknown as { __proofCount: number }).__proofCount),
+    )
+    .toBe(renders + 1);
+  await activate(page.getByRole("button", { name: "Test doğrulamasını tamamla" }));
+  await expect(page.getByText("Güvenlik doğrulamasını tamamla.", { exact: true })).toHaveCount(0);
 });
 test("timeout freezes the submitted intent and retries same key, payload and consent timestamp with fresh proof", async ({
   page,
@@ -130,9 +169,7 @@ test("timeout freezes the submitted intent and retries same key, payload and con
   await expect(page.getByLabel("Ad soyad (zorunlu)", { exact: true })).toBeDisabled();
   await activate(page.getByRole("button", { name: "Test doğrulamasını tamamla", exact: true }));
   await activate(page.getByRole("button", { name: "Aynı başvuruyu yeniden dene", exact: true }));
-  await expect(
-    page.getByRole("heading", { name: "Başvurun iletildi.", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Başvurun alındı", exact: true })).toBeVisible();
   expect(f.mutations).toHaveLength(2);
   expect(f.mutations[1]!.client_request_key).toBe(f.mutations[0]!.client_request_key);
   expect(f.mutations[1]!.contact_intake).toEqual(f.mutations[0]!.contact_intake);
@@ -183,9 +220,7 @@ test("real source required extras and phone-only requirement are represented wit
   await page.getByLabel("Seviye (zorunlu)", { exact: true }).fill("Başlangıç");
   await page.getByLabel("Mesaj", { exact: true }).fill("Başlangıç grubu");
   await activate(page.getByRole("button", { name: submit, exact: true }));
-  await expect(
-    page.getByRole("heading", { name: "Başvurun iletildi.", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Başvurun alındı", exact: true })).toBeVisible();
   expect(f.mutations[0]).toMatchObject({
     contact_intake: {
       phone: "+905550000000",
@@ -211,6 +246,10 @@ test("provider error and expiry clear proof; official widget is compact and uses
     };
   });
   expect(config).toEqual({ action: "public_application", size: "compact", responseField: false });
+  const appearance = await page.evaluate(
+    () => (globalThis as unknown as { __widget: { appearance: string } }).__widget.appearance,
+  );
+  expect(appearance).toBe("interaction-only");
   await page.evaluate(() => {
     const w = globalThis as unknown as { __widget: Record<string, () => void> };
     w.__widget["expired-callback"]!();
@@ -276,12 +315,11 @@ test("provider rejection keeps false success hidden and reopens only a freshly r
       { exact: true },
     ),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Başvurun iletildi.", exact: true })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole("heading", { name: "Başvurun alındı", exact: true })).toHaveCount(0);
   f.packet.application = { state: "closed", form: null };
   await activate(page.getByRole("button", { name: "Yeniden yükle", exact: true }));
   await expect(page.getByText("Başvurular şu an kapalı.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: submit, exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: submit, exact: true })).toHaveCount(0);
+  await expect(page.getByRole("form")).toHaveCount(0);
   expect(f.mutations).toHaveLength(1);
 });

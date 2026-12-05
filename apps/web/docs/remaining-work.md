@@ -275,20 +275,29 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 #### Herkese açık (3)
 
+<a id="herkese-acik-ders-programi-cizim-uyumu"></a>
+
 - [ ] **[Ders programı](../design-reference/index.html#p-takvim)** · `/public/$slug/calendar`.
-  - [ ] Yayın başlığı ve gezinme, tarih grupları, Ders türü filtresi, ders/doluluk satırı ve ayara bağlı eğitmen veya etkinlik içeriğini karşılaştır.
+  - [x] Yayın başlığı ve gezinme, tarih grupları, Ders türü filtresi, ders/doluluk satırları ve etkinlik kartı hedefle karşılaştırıldı. Açık ve koyu temada masaüstü ve mobil önizlemeler, aşağıdaki yayın farkları kayıtlı olarak 5 Aralık 2026’da onaylandı.
   - [ ] Yayın adresi ve kapsamı, açık/kapalı form veya program seçeneği, görünür doluluk biçimi ve izinli Başvur geçişini gerçek yayın verisiyle doğrula. [WF09](../../../docs/workflows.md#wf09)
+  - Ders türü filtresi kendi sunucu sayfalamasını kullanır. Etkinlikler aynı yayın adresinin filtresiz okumasından gelir. Müsait ve Dolu etiketleri yayımlanan doluluktan hesaplanır. Kalan yer sayısı biçimi için yayımlanan ayrı bir gösterim tercihi bulunmuyor. [Tarayıcı regresyonu](../e2e/auth-public-calendar-details.spec.ts)
+  - Çizim iptal durumunu ve iki haftalık program aralığının dışındaki etkinlikleri de gösterir. Yayımlanan satır iptal durumu taşımıyor. Program mevcut iki haftalık yayın aralığını kullanır. [WF09](../../../docs/workflows.md#wf09)
+  - Etkinlik kartı seçili merkezde kayıt eylemini açar ve yayımlanan etkinliğin tam kimliğini yeniden okur. Mevcut başvuru komutu e-posta alır ve inceleme bekleyen başvuru döndürür. Çizimdeki ad soyad, telefon, sürümlü onay ve kesin kayıt sonucu bu komutun yayımlanan kapsamında yer almıyor. [WF09](../../../docs/workflows.md#wf09) · [Tarayıcı regresyonu](../e2e/auth-public-application-submit.spec.ts)
+
+<a id="basvuru-cizim-uyumu"></a>
 
 - [ ] **[Başvuru](../design-reference/index.html#p-basvuru)** · `/public/$slug/apply`.
-  - [ ] Ad soyad, iletişim, ilgi alanı, mesaj sayacı ve izin onayını, doğrulama/bekleme/başarı durumunu ve Yeni başvuru eylemini karşılaştır.
-  - [ ] Yayımlanan form sürümü ve izin kaydı, bot doğrulaması, kapatılan yayın ve belirsiz gönderim sonrasında tek başvuru sonucunu doğrula. [WF09](../../../docs/workflows.md#wf09)
+  - [x] Ad soyad, iletişim, ilgi alanı, mesaj sayacı ve izin onayı ile doğrulama, bekleme, başarı ve Yeni başvuru eylemi hedefle karşılaştırıldı. Açık ve koyu temada masaüstü ve mobil önizlemeler 5 Aralık 2026’da onaylandı.
+  - [ ] Yayımlanan form sürümü ve izin kaydı, bot doğrulaması, kapatılan yayın ve belirsiz gönderim sonrasında tek başvuru sonucu için aday CI ve gerçek sağlayıcı kabulünü tamamla. [WF09](../../../docs/workflows.md#wf09)
+  - Form, aynı kapsamdaki yayımlanmış disiplinleri takvim okumasından alır. Katalog sunulmayan bağlamda ilgi alanı metinle girilebilir. Yayımlanan onay metni, şartlı zorunlu alanlar ve aynı işlem anahtarıyla kurtarma ürün akışının parçasıdır. Güvenlik doğrulaması gerektiğinde görünür. Doğrulama başarısız olursa gönderme eylemi, yeni doğrulama başlatır ve geçerli kanıt gelene kadar komutu göndermeyi engeller. [Tarayıcı regresyonu](../e2e/auth-public-application-submit.spec.ts)
+  - Hedef, bekleyen mükerrer başvuru için ayrı başarı metni gösterir. Yayımlanmış komut sonucu ortak `accepted` değerini taşır. Uygulama doğrulanmış ortak başarı durumunu gösterir. [API eşlemesi](../../../docs/functions.md)
 
 <a id="yayinda-olmayan-sayfa-kabulu"></a>
 
-- [ ] **[Yayında olmayan sayfa](../design-reference/index.html#p-kapali)** · `/public/$slug/unavailable`.
+- [x] **[Yayında olmayan sayfa](../design-reference/index.html#p-kapali)** · `/public/$slug/unavailable`. [Kapanış kanıtı](handover.md#pr-566-kapali-yayin-kabulu)
   - [x] Kapalı yayın başlığı, açıklaması, izinli işletme bilgileri ve gezinme hedefle karşılaştırıldı. Açık ve koyu temada masaüstü ve mobil önizlemeler 5 Aralık 2026’da onaylandı.
-  - [ ] Kapatılan veya erişilemeyen yayın adresinde program ve başvuru kapsamını, doğrudan URL’den gelen isteğin doğru duruma ulaşmasını ve yeniden yayında güncel içeriğin açılmasını test et. [WF09](../../../docs/workflows.md#wf09)
-  - [ ] Güncel kapalı adresin üst bandında yayımlanan organizasyon ve merkez adını, ilgili işletme telefonuyla birlikte doğrula. Yayımlanan e-posta kapalı yayın açıklamasında görünür. Frontend aday CI ve main kabulü bekleniyor. [XREQ-087](../../../docs/requests.md#xreq-087)
+  - [x] Doğrudan URL, aynı kapsamı taşıyan Program ve Başvur bağlantıları ile yeniden yayına açılan sayfanın güncel okuması tarayıcıda doğrulandı. [WF09](../../../docs/workflows.md#wf09)
+  - [x] **XREQ-087.** Güncel kapalı adres üst bantta yayımlanan organizasyon ve merkez adını ve telefonu, açıklamada yayımlanan e-postayı gösterir. [XREQ-087](../../../docs/requests.md#xreq-087)
   - Masaüstü ve mobil üst bant aynı monogramı, izinli profil bilgilerini ve Program ile Başvur bağlantılarını gösterir. Dar ekranda iki bağlantı profilin sağında art arda iki kompakt satırda görünür. Eski, tanınmayan veya yayın izni bulunmayan adresler FtkSaaS markasını gösterir. [Anonim yayın regresyonu](../e2e/auth-public-publication.spec.ts)
 
 ### Ortak durum görünümleri (3)

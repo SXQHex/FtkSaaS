@@ -5,17 +5,21 @@ import { LinkButton } from "@ftksaas/ui/components/button";
 import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
 
 const menuLinkClass =
-  "min-h-9 rounded-md border-0 py-0 whitespace-nowrap text-muted-foreground hover:bg-accent max-[560px]:min-h-7 max-[560px]:justify-end dark:hover:bg-accent";
+  "min-h-9 rounded-md border-0 py-0 whitespace-nowrap text-muted-foreground hover:bg-accent aria-[current=page]:bg-accent aria-[current=page]:text-foreground max-[560px]:min-h-7 max-[560px]:justify-end dark:hover:bg-accent";
 
 export function PublicShell({
   heading,
   calendarHref,
+  calendarCurrent,
   applyHref,
+  applyCurrent,
   children,
 }: {
   heading?: { name?: string; subtitle?: string; phone?: string };
   calendarHref: string;
+  calendarCurrent?: boolean;
   applyHref?: string;
+  applyCurrent?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -59,11 +63,23 @@ export function PublicShell({
             aria-label={t(($) => $.publicProgram.menu)}
             className="ml-auto flex shrink-0 items-center gap-0.5 max-[560px]:flex-col max-[560px]:items-stretch max-[560px]:gap-0"
           >
-            <LinkButton href={calendarHref} variant="ghost" size="sm" className={menuLinkClass}>
+            <LinkButton
+              href={calendarHref}
+              aria-current={calendarCurrent ? "page" : undefined}
+              variant="ghost"
+              size="sm"
+              className={menuLinkClass}
+            >
               {t(($) => $.publicProgram.program)}
             </LinkButton>
             {applyHref && (
-              <LinkButton href={applyHref} variant="ghost" size="sm" className={menuLinkClass}>
+              <LinkButton
+                href={applyHref}
+                aria-current={applyCurrent ? "page" : undefined}
+                variant="ghost"
+                size="sm"
+                className={menuLinkClass}
+              >
                 {t(($) => $.publicProgram.apply)}
               </LinkButton>
             )}
