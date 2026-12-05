@@ -14,20 +14,33 @@ test("public event application keeps the exact publication address and recovers 
     { ...f.packet.items[0]!, publication_id: event, kind: "event", title: "Örnek atölye" },
   ];
   await page.goto(`/public/test-studio/calendar?center_id=${publicCalendarId}`);
-  await activate(page.getByRole("link", { name: "Örnek atölye için başvur", exact: true }));
+  const registration = page.getByRole("button", {
+    name: "Örnek atölye için kayıt ol",
+    exact: true,
+  });
+  await activate(registration);
   const application = page.getByRole("form", { name: "Örnek atölye" });
   const email = application.getByLabel("E-posta (zorunlu)");
   await expect(application).toBeVisible();
-  await expect(page).toHaveURL(
-    new RegExp(`/apply\\?center_id=${publicCalendarId}&event=${event}$`),
-  );
-  await activate(application.getByRole("button", { name: submit, exact: true }));
+  await expect(page).toHaveURL(new RegExp(`/calendar\\?center_id=${publicCalendarId}$`));
+  expect(f.calls.at(-1)).toMatchObject({
+    mode: "event",
+    slug: "test-studio",
+    center_id: publicCalendarId,
+    publication_id: event,
+  });
+  const send = application.getByRole("button", { name: "Kaydımı gönder", exact: true });
+  await activate(send);
   await expect(email).toBeFocused();
   expect(f.mutations).toHaveLength(0);
   f.setResponse("abort");
   await email.fill("visitor@example.test");
   await activate(application.getByRole("button", { name: "Test doğrulamasını tamamla" }));
-  await activate(application.getByRole("button", { name: submit, exact: true }));
+  await activate(send);
+  await expect(email).toBeDisabled();
+  await activate(registration);
+  await expect(application).toBeHidden();
+  await activate(registration);
   await expect(email).toBeDisabled();
   f.setResponse("unavailable");
   await activate(application.getByRole("button", { name: "Test doğrulamasını tamamla" }));

@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { getRouteApi } from "@tanstack/react-router";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { infiniteQueryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getTemporal } from "../../lib/temporal";
 import { PublicShell } from "./public-shell";
 import { PublicUnavailableView } from "./public-unavailable-view";
 import { PublicCalendarView } from "./public-calendar-view";
+import { PublicApplicationPage } from "./public-application-page";
 import {
   combinePublicProgramRows,
   publicCalendarIntervalAt,
@@ -31,36 +32,45 @@ export function PublicCalendarPage({ slug, centerId }: { slug: string; centerId?
     () => temporal.data && publicCalendarIntervalAt(temporal.data, openedAt),
     [openedAt, temporal.data],
   );
-  const program = useInfiniteQuery({
-    queryKey: ["public-calendar", slug, centerId, interval, disciplineId],
-    enabled: !!interval,
-    initialPageParam: null as string | null,
-    queryFn: ({ pageParam, signal }) =>
-      readPublicProgramPage(
-        temporal.data!,
-        {
-          slug,
-          centerId,
-          disciplineId: disciplineId || undefined,
-          interval: interval!,
-          cursor: pageParam,
-        },
-        signal,
-      ),
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
-    retry: false,
-    refetchOnWindowFocus: false,
+  const programOptions = (discipline: string) =>
+    infiniteQueryOptions({
+      queryKey: ["public-calendar", slug, centerId, interval, discipline],
+      enabled: !!interval,
+      initialPageParam: null as string | null,
+      queryFn: ({ pageParam, signal }) =>
+        readPublicProgramPage(
+          temporal.data!,
+          {
+            slug,
+            centerId,
+            disciplineId: discipline || undefined,
+            interval: interval!,
+            cursor: pageParam,
+          },
+          signal,
+        ),
+      getNextPageParam: (page) => page.nextCursor ?? undefined,
+      retry: false,
+      refetchOnWindowFocus: false,
+    });
+  const all = useInfiniteQuery(programOptions(""));
+  const filtered = useInfiniteQuery({
+    ...programOptions(disciplineId),
+    enabled: !!interval && !!disciplineId,
   });
-  const pages = program.data?.pages;
-  const presentation = useMemo(() => {
+  const program = disciplineId ? filtered : all;
+  const combine = (pages: NonNullable<typeof all.data>["pages"] | undefined) => {
     if (!temporal.data || !pages) return {};
     try {
       return { data: combinePublicProgramRows(temporal.data, pages) };
     } catch (error) {
       return { error };
     }
-  }, [pages, temporal.data]);
-  const latest = pages?.at(-1);
+  };
+  const allProgram = combine(all.data?.pages);
+  const presentation = disciplineId ? combine(filtered.data?.pages) : allProgram;
+  const allLatest = all.data?.pages.at(-1);
+  const latest = program.data?.pages.at(-1) ?? allLatest;
   const profile =
     program.isError && latest?.publicationState === "unavailable" ? undefined : latest?.profile;
   const publicPath = `/public/${encodeURIComponent(slug)}`;
@@ -69,29 +79,29 @@ export function PublicCalendarPage({ slug, centerId }: { slug: string; centerId?
   const applyHref =
     latest?.publicationState === "available" &&
     latest.applicationState === "open" &&
-    !program.isRefetchError
+    !program.isRefetchError &&
+    (!program.isError || !!program.data)
       ? `${publicPath}/apply${suffix}`
       : undefined;
-  const canApplyForEvent = !program.isError && latest?.publicationState === "available";
-  const rows = useMemo(() => {
-    return (presentation.data?.rows ?? []).map((row) => {
-      const href =
-        row.kind === "event"
-          ? canApplyForEvent
-            ? `${publicPath}/apply?${new URLSearchParams({
-                ...(centerId ? { center_id: centerId } : {}),
-                event: row.id,
-              })}`
-            : undefined
-          : applyHref;
-      return href ? { ...row, applyHref: href } : row;
-    });
-  }, [presentation.data, canApplyForEvent, centerId, publicPath, applyHref]);
+  // The lesson filter uses its own cursor chain. Events keep the unfiltered publication scope.
+  const events =
+    allLatest?.publicationState === "available" &&
+    latest?.publicationState === "available" &&
+    !all.isRefetchError
+      ? (allProgram.data?.rows ?? []).filter((row) => row.kind === "event")
+      : [];
+  const rows = (presentation.data?.rows ?? []).filter((row) => row.kind === "lesson");
+  const timezones = new Set([...rows, ...events].map(({ timezone }) => timezone));
+  const timezone = timezones.size === 1 ? [...timezones][0] : undefined;
+  const disciplines = [...(allLatest?.disciplines ?? [])].sort((a, b) =>
+    a.name.localeCompare(b.name, "tr"),
+  );
   const unavailable = !program.isError && latest?.publicationState === "unavailable";
   return (
     <PublicShell
       heading={profile}
       calendarHref={calendarHref}
+      calendarCurrent={!unavailable}
       applyHref={unavailable ? `${publicPath}/apply${suffix}` : applyHref}
     >
       {unavailable ? (
@@ -99,13 +109,25 @@ export function PublicCalendarPage({ slug, centerId }: { slug: string; centerId?
       ) : (
         <PublicCalendarView
           rows={rows}
+          events={events}
           address={profile?.address}
-          timezone={presentation.data?.timezone}
-          disciplines={latest?.disciplines ?? []}
+          timezone={timezone}
+          disciplines={disciplines}
           selected={disciplineId}
           onSelect={setDisciplineId}
-          filterAvailable={!!latest && !unavailable}
           applyHref={applyHref}
+          renderEventApplication={
+            centerId
+              ? (event) => (
+                  <PublicApplicationPage
+                    slug={slug}
+                    centerId={centerId}
+                    eventId={event.id}
+                    inline
+                  />
+                )
+              : undefined
+          }
           applicationUnavailable={!program.isError && latest?.applicationState === "unavailable"}
           loading={temporal.isPending || (program.isPending && !temporal.isError)}
           error={

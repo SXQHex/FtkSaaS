@@ -58,7 +58,12 @@ test("published event occupancy and instructors remain independent from private 
   await expect(
     page.getByRole("heading", { name: "Etkinlikler ve atölyeler", exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("7 kayıtlı · kapasite sınırsız", { exact: true })).toBeVisible();
+  const eventRow = page.getByRole("listitem").filter({
+    has: page.getByRole("heading", { name: "Açık atölye", exact: true }),
+  });
+  await expect(eventRow.getByText("Müsait", { exact: true })).toBeVisible();
+  await expect(eventRow.getByText("₺500", { exact: true })).toBeVisible();
+  await expect(eventRow.getByRole("button", { name: "Açık atölye için kayıt ol" })).toBeVisible();
   await expect(page.getByText(/Yayımlanan eğitmen/)).toBeVisible();
   await expect(
     page.getByText(
@@ -70,8 +75,44 @@ test("published event occupancy and instructors remain independent from private 
     .getByRole("listitem")
     .filter({ has: page.getByRole("heading", { name: "Tango programı", exact: true }) });
   await expect(hidden.getByText(/kayıtlı/)).toHaveCount(0);
+  await expect(hidden.getByText(/Müsait|Dolu/)).toHaveCount(0);
   await expect(hidden.getByText(/Yayımlanan eğitmen/)).toHaveCount(0);
   expect(state.calls).toHaveLength(1);
+  await page.getByRole("combobox", { name: "Ders türü" }).selectOption(otherDisciplineId);
+  await expect(page.getByRole("heading", { name: "Tango programı", exact: true })).toHaveCount(0);
+  await expect(eventRow.getByText("Müsait", { exact: true })).toBeVisible();
+  expect(state.calls.at(-1)).toMatchObject({ discipline_id: otherDisciplineId, center_id: id });
+});
+test("full events and publications without an exact center omit the registration action", async ({
+  page,
+}) => {
+  const state = await mockPublicCalendar(page);
+  const lesson = state.packet.items[0]!;
+  state.packet.items.push(
+    {
+      ...lesson,
+      publication_id: "019ab7b0-0000-7000-8000-000000000025",
+      kind: "event",
+      title: "Dolu atölye",
+      occupancy: { registered: 3, capacity: 3 },
+    },
+    {
+      ...lesson,
+      publication_id: "019ab7b0-0000-7000-8000-000000000026",
+      kind: "event",
+      title: "Merkez atölyesi",
+      occupancy: { registered: 1, capacity: 3 },
+    },
+  );
+  state.packet.next_cursor = null;
+  await openCalendar(page);
+  const row = page.getByRole("listitem").filter({ hasText: "Dolu atölye" });
+  await expect(row.getByText("Dolu", { exact: true })).toBeVisible();
+  await expect(row.getByRole("button")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Merkez atölyesi için kayıt ol" })).toBeVisible();
+  await page.goto("/public/test-studio/calendar");
+  await expect(page.getByRole("heading", { name: "Merkez atölyesi", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /kayıt ol/i })).toHaveCount(0);
 });
 test("an open bound form alone supplies public application links while preserving center scope", async ({
   page,
@@ -84,9 +125,15 @@ test("an open bound form alone supplies public application links while preservin
     "href",
     href,
   );
-  await expect(
-    page.getByRole("link", { name: "Tango programı için başvur", exact: true }),
-  ).toHaveAttribute("href", href);
+  await expect(page.getByRole("link", { name: "Başvur", exact: true })).toHaveCount(2);
+  await expect(page.getByRole("link", { name: "Başvur", exact: true }).last()).toHaveAttribute(
+    "href",
+    href,
+  );
+  const lesson = page.getByRole("listitem").filter({
+    has: page.getByRole("heading", { name: "Tango programı", exact: true }),
+  });
+  await expect(lesson.getByRole("link")).toHaveCount(0);
   expect(state.calls.at(-1)).toMatchObject({
     slug: "test-studio",
     center_id: id,
@@ -154,5 +201,7 @@ test("long published text and large native counts fit a dark 320px public page",
   state.packet.items[0]!.occupancy = { registered: 2147483647, capacity: 2147483647 };
   state.packet.next_cursor = null;
   await openCalendar(page);
-  await expect(page.getByText("2147483647 / 2147483647 kayıtlı", { exact: true })).toBeVisible();
+  await expect(page.getByText("Dolu", { exact: true })).toBeVisible();
+  await expect(page.getByText("Koşul".repeat(100), { exact: true })).toBeVisible();
+  expect(await page.locator("html").evaluate((root) => root.scrollWidth)).toBe(320);
 });

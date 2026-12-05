@@ -59,10 +59,12 @@ export function PublicApplicationPage({
   slug,
   centerId,
   eventId,
+  inline = false,
 }: {
   slug: string;
   centerId?: string;
   eventId?: string;
+  inline?: boolean;
 }) {
   const { t } = useTranslation();
   const [openedAt] = useState(Date.now);
@@ -137,7 +139,7 @@ export function PublicApplicationPage({
   async function send(prepared: Attempt) {
     if (busy.current) return;
     if (!proof) {
-      if (!eventId && verification?.state === "failed") resetVerification();
+      if ((!eventId || inline) && verification?.state === "failed") resetVerification();
       setNeedsVerification(true);
       return;
     }
@@ -223,7 +225,7 @@ export function PublicApplicationPage({
     <div className="flex flex-col items-start gap-2">
       <PublicTurnstile
         key={widget}
-        appearance={eventId ? "always" : "interaction-only"}
+        appearance={eventId && !inline ? "always" : "interaction-only"}
         onVerification={reportVerification}
       />
       {verification?.state === "failed" && (
@@ -231,7 +233,7 @@ export function PublicApplicationPage({
           {t(($) => $.publicApplication.botError)}
         </p>
       )}
-      {eventId && (
+      {eventId && !inline && (
         <Button type="button" variant="outline" size="sm" onPress={resetVerification}>
           {t(($) => $.publicApplication.retryBot)}
         </Button>
@@ -275,7 +277,7 @@ export function PublicApplicationPage({
     </div>
   );
   const applyCurrent = !eventId && discovery.isSuccess && !unavailable;
-  const SuccessTitle = eventId ? "h1" : "h2";
+  const SuccessTitle = inline ? "h4" : eventId ? "h1" : "h2";
   const phone = heading?.phone;
   const email = heading?.email;
   const closedHint =
@@ -286,15 +288,17 @@ export function PublicApplicationPage({
         : email
           ? t(($) => $.publicApplication.closedEmail, { email })
           : t(($) => $.publicApplication.closedHint);
-  return (
-    <PublicShell
-      heading={heading}
-      calendarHref={calendarHref}
-      applyHref={unavailable || applyCurrent ? `${path}/apply${suffix}` : undefined}
-      applyCurrent={applyCurrent}
-    >
+  const unavailableContent = inline ? (
+    <Alert>
+      <AlertTitle>{t(($) => $.publicApplication.eventUnavailable)}</AlertTitle>
+    </Alert>
+  ) : (
+    <PublicUnavailableView email={heading?.email} />
+  );
+  const content = (
+    <>
       {incompleteEvent ? (
-        <PublicUnavailableView />
+        unavailableContent
       ) : discovery.isPending || catalog.isLoading || (focusName && discovery.isFetching) ? (
         <>
           {!eventId && introduction}
@@ -302,7 +306,7 @@ export function PublicApplicationPage({
         </>
       ) : discovery.isError ? (
         <>
-          {introduction}
+          {!inline && introduction}
           <Alert>
             <AlertTitle>{t(($) => $.publicApplication.readError)}</AlertTitle>
             <AlertDescription>
@@ -313,17 +317,19 @@ export function PublicApplicationPage({
           </Alert>
         </>
       ) : discovery.data.publication_state === "unavailable" ? (
-        <PublicUnavailableView email={heading?.email} />
+        unavailableContent
       ) : state === "success" ? (
         <>
           {!eventId && introduction}
-          <Card className="gap-0 rounded-xl border py-0 shadow-xs ring-0">
+          <Card
+            className={inline ? "bg-accent py-0" : "gap-0 rounded-xl border py-0 shadow-xs ring-0"}
+          >
             <CardContent className="px-5 pt-3.5 pb-4 leading-normal" role="status">
               <SuccessTitle
                 ref={successHeading}
                 tabIndex={-1}
                 className={
-                  eventId
+                  eventId && !inline
                     ? "text-2xl font-semibold"
                     : "text-base/[1.4] font-semibold tracking-[-0.01em]"
                 }
@@ -359,13 +365,14 @@ export function PublicApplicationPage({
         event ? (
           <PublicEventApplicationView
             event={event}
+            inline={inline}
             locked={state !== "idle"}
             botWidget={botWidget}
             notice={notice}
             onSubmit={enabled ? handleEventSubmit : undefined}
           />
         ) : (
-          <PublicUnavailableView />
+          unavailableContent
         )
       ) : (
         <>
@@ -391,6 +398,17 @@ export function PublicApplicationPage({
           )}
         </>
       )}
+    </>
+  );
+  if (inline) return content;
+  return (
+    <PublicShell
+      heading={heading}
+      calendarHref={calendarHref}
+      applyHref={unavailable || applyCurrent ? `${path}/apply${suffix}` : undefined}
+      applyCurrent={applyCurrent}
+    >
+      {content}
     </PublicShell>
   );
 }

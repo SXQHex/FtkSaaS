@@ -282,9 +282,14 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 #### Herkese açık (3)
 
+<a id="herkese-acik-ders-programi-cizim-uyumu"></a>
+
 - [ ] **[Ders programı](../design-reference/index.html#p-takvim)** · `/public/$slug/calendar`.
-  - [ ] Yayın başlığı ve gezinme, tarih grupları, Ders türü filtresi, ders/doluluk satırı ve ayara bağlı eğitmen veya etkinlik içeriğini karşılaştır.
+  - [x] Yayın başlığı ve gezinme, tarih grupları, Ders türü filtresi, ders/doluluk satırları ve etkinlik kartı hedefle karşılaştırıldı. Açık ve koyu temada masaüstü ve mobil önizlemeler, aşağıdaki yayın farkları kayıtlı olarak 5 Aralık 2026’da onaylandı.
   - [ ] Yayın adresi ve kapsamı, açık/kapalı form veya program seçeneği, görünür doluluk biçimi ve izinli Başvur geçişini gerçek yayın verisiyle doğrula. [WF09](../../../docs/workflows.md#wf09)
+  - Ders türü filtresi kendi sunucu sayfalamasını kullanır. Etkinlikler aynı yayın adresinin filtresiz okumasından gelir. Müsait ve Dolu etiketleri yayımlanan doluluktan hesaplanır. Kalan yer sayısı biçimi için yayımlanan ayrı bir gösterim tercihi bulunmuyor. [Tarayıcı regresyonu](../e2e/auth-public-calendar-details.spec.ts)
+  - Çizim iptal durumunu ve iki haftalık program aralığının dışındaki etkinlikleri de gösterir. Yayımlanan satır iptal durumu taşımıyor. Program mevcut iki haftalık yayın aralığını kullanır. [WF09](../../../docs/workflows.md#wf09)
+  - Etkinlik kartı seçili merkezde kayıt eylemini açar ve yayımlanan etkinliğin tam kimliğini yeniden okur. Mevcut başvuru komutu e-posta alır ve inceleme bekleyen başvuru döndürür. Çizimdeki ad soyad, telefon, sürümlü onay ve kesin kayıt sonucu bu komutun yayımlanan kapsamında yer almıyor. [WF09](../../../docs/workflows.md#wf09) · [Tarayıcı regresyonu](../e2e/auth-public-application-submit.spec.ts)
 
 <a id="basvuru-cizim-uyumu"></a>
 

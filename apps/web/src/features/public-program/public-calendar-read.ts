@@ -199,8 +199,9 @@ export async function readPublicContext(
 
 function formatProgramRows(
   T: CalendarTemporal,
-  items: PublicCalendarPage["items"],
+  { items, as_of }: Pick<PublicCalendarPage, "items" | "as_of">,
 ): FormattedPublicRow[] {
+  const asOf = T.Instant.from(as_of);
   return items.map((item) => {
     const start = T.Instant.from(item.interval.starts_at).toZonedDateTimeISO(item.timezone);
     const end = T.Instant.from(item.interval.ends_at).toZonedDateTimeISO(item.timezone);
@@ -221,6 +222,10 @@ function formatProgramRows(
         month: "long",
         year: "numeric",
       }),
+      weekday: start.toLocaleString("tr-TR", { weekday: "long" }),
+      shortDate: start.toLocaleString("tr-TR", { day: "numeric", month: "short" }),
+      today: day.equals(asOf.toZonedDateTimeISO(item.timezone).toPlainDate()),
+      durationMinutes: Math.round((end.epochMilliseconds - start.epochMilliseconds) / 60_000),
       start: start.toLocaleString("tr-TR", time),
       end: end.toLocaleString(
         "tr-TR",
@@ -232,7 +237,10 @@ function formatProgramRows(
       endsAt: item.interval.ends_at,
       venue: item.venue_public_label,
       conditions: item.public_conditions,
-      fee: formatMinorAmount(item.fee_minor, item.currency),
+      fee: formatMinorAmount(item.fee_minor, item.currency, {
+        trimZeroFraction: item.kind === "event",
+      }),
+      free: /^0+$/.test(item.fee_minor),
       kind: item.kind,
       timezone: item.timezone,
       instructor: item.instructors?.join(" · ") || undefined,
@@ -249,7 +257,7 @@ export async function readPublicProgramPage(
   const source = await readPublicCalendar(input, signal);
   const profile = source.center_profile ?? source.organization_profile;
   return {
-    rows: formatProgramRows(T, source.items),
+    rows: formatProgramRows(T, source),
     timezone: source.center_profile?.timezone ?? source.organization_profile?.timezone,
     nextCursor: source.next_cursor,
     publicationState: source.publication_state,
@@ -289,7 +297,7 @@ export async function publicProgramRows(pages: PublicCalendarPage[]) {
   return combinePublicProgramRows(
     T,
     pages.map((page) => ({
-      rows: formatProgramRows(T, page.items),
+      rows: formatProgramRows(T, page),
       timezone: page.center_profile?.timezone ?? page.organization_profile?.timezone,
     })),
   );

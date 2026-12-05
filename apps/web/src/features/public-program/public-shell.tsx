@@ -10,12 +10,14 @@ const menuLinkClass =
 export function PublicShell({
   heading,
   calendarHref,
+  calendarCurrent,
   applyHref,
   applyCurrent,
   children,
 }: {
   heading?: { name?: string; subtitle?: string; phone?: string };
   calendarHref: string;
+  calendarCurrent?: boolean;
   applyHref?: string;
   applyCurrent?: boolean;
   children: ReactNode;
@@ -61,7 +63,13 @@ export function PublicShell({
             aria-label={t(($) => $.publicProgram.menu)}
             className="ml-auto flex shrink-0 items-center gap-0.5 max-[560px]:flex-col max-[560px]:items-stretch max-[560px]:gap-0"
           >
-            <LinkButton href={calendarHref} variant="ghost" size="sm" className={menuLinkClass}>
+            <LinkButton
+              href={calendarHref}
+              aria-current={calendarCurrent ? "page" : undefined}
+              variant="ghost"
+              size="sm"
+              className={menuLinkClass}
+            >
               {t(($) => $.publicProgram.program)}
             </LinkButton>
             {applyHref && (
