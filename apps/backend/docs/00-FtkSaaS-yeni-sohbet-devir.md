@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## XREQ-087 — Herkese açık üst bant
+
+Açık yayın adresindeki bağlam ve ayrıntılı program okumaları, geçerli adres ve varsa erişilebilir kesin merkez için aynı yayımlanmış işletme profillerini verir. Ad ve iletişim alanları mevcut yayın seçimine tabidir. Kapalı adreste işletme kimliğini açmak ürün kararı ve işletmenin açık yayın tercihini gerektirir. [Frontend talebi](https://github.com/SXQHex/FtkSaaS/blob/fe5b34d343ba889e8e9aff42e927b08b28ded5d9/docs/requests.md#xreq-087) · [WF09](../../../docs/workflows.md#wf09) · [Migration](../supabase/migrations/20261205133407_public_calendar_page_profiles.sql) · [Anonim gateway kabulü](../tests/public-program-discovery-acceptance.mjs).
+
 ## XREQ-086 — Plan sınırı hata ayrıntısı
 
 Sınırı uygulayan backend kuralı, yetkili hata yanıtına tipli `plan_limit` alanını gönderir. Kullanım ve eşik değerleri aynı kararın verileridir. [Frontend talebi](https://github.com/SXQHex/FtkSaaS/blob/67d8d34d0433dd663710b8095ad268f6646ee0d3/docs/requests.md#xreq-086) · [WF13](../../../docs/workflows.md#wf13) · [WF10](../../../docs/workflows.md#wf10) · [Native kota testi](../tests/plan-limit-rejection-acceptance.mjs).
