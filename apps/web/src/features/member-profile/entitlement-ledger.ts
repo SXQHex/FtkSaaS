@@ -1,6 +1,7 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
+import { entitlementOwners } from "./profile-read";
 export async function readEntitlementLedger(
   scope: ClientScope,
   personId: string,
@@ -25,12 +26,13 @@ export async function readEntitlementLedger(
     page = matches[0]?.movements;
   if (
     matches.length !== 1 ||
-    matches[0].person_id !== personId ||
     !page ||
     page.items.length > 20 ||
     (cursor && page.next_cursor === cursor)
   )
     throw new Error("PROFILE_LEDGER_UNAVAILABLE");
+  const owners = await entitlementOwners(backend, scope, personId, matches);
+  if (!owners.has(matches[0]!.person_id)) throw new Error("PROFILE_LEDGER_UNAVAILABLE");
   z.iso.datetime({ offset: true }).parse(page.as_of);
   const ids = new Set<string>();
   for (const row of page.items) {

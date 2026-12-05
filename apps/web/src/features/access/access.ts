@@ -3,7 +3,7 @@ import { z } from "zod";
 import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
 import { readPerson, sendPersonInvitation, type PersonInvitationIntent } from "../people/people";
 import type { PersonView, ManagementStateView, JobRef } from "@ftksaas/api-contracts";
-import type { AccessAction } from "./access-view";
+import type { AccessAction } from "@/components/access-view";
 
 export interface AccessActionBase {
   scope: ClientScope;

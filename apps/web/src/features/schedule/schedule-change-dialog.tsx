@@ -41,6 +41,7 @@ export function ScheduleChangeDialog({
   blocked,
   onScope,
   onReason,
+  onNotifyMembersChange,
   onClose,
   onSave,
   recoveryActions,
@@ -55,15 +56,17 @@ export function ScheduleChangeDialog({
   blocked: boolean;
   onScope: (scope: ChangeScope) => void;
   onReason: (reason: string) => void;
+  onNotifyMembersChange: (notifyMembers: boolean) => void;
   onClose: () => void;
   onSave: () => Promise<void>;
   recoveryActions?: ReactNode;
 }) {
   const { t } = useTranslation();
   const form = useForm({
-    defaultValues: { reason: "" },
+    defaultValues: { reason: "", notifyMembers: true },
     validators: {
       onSubmit: z.object({
+        notifyMembers: z.boolean(),
         reason: z
           .string()
           .trim()
@@ -109,7 +112,7 @@ export function ScheduleChangeDialog({
       >
         <ul role="list" className="divide-y divide-border">
           {rows.map((row) => (
-            <li key={row.id} className="flex justify-between gap-3 py-3">
+            <li key={row.id} className="flex items-start justify-between gap-3 py-3">
               <div>
                 <span className="font-medium">{row.title}</span>
                 <p className="text-[0.8125rem] text-muted-foreground">
@@ -120,7 +123,7 @@ export function ScheduleChangeDialog({
                     : t(($) => $.schedule.draftMemberCount, { members: row.members })}
                 </p>
               </div>
-              <div className="shrink-0 text-end tabular-nums">
+              <div className="text-end tabular-nums">
                 {row.from}
                 <span className="text-muted-foreground"> → </span>
                 {row.to}
@@ -186,13 +189,21 @@ export function ScheduleChangeDialog({
                 : t(($) => $.schedule.draftAffected, { members: affectedMembers })}
             </p>
           </div>
-          <Switch
-            aria-labelledby="schedule-save-notify"
-            aria-describedby="schedule-save-affected"
-            isSelected
-            isDisabled
-            className="mx-[3px] data-[size=default]:w-9 data-disabled:opacity-100 [&_[data-slot=switch-thumb]]:translate-x-4! [&_[data-slot=switch-thumb]]:bg-background!"
-          />
+          <form.Field name="notifyMembers">
+            {(field) => (
+              <Switch
+                aria-labelledby="schedule-save-notify"
+                aria-describedby="schedule-save-affected"
+                isSelected={field.state.value}
+                isDisabled={locked}
+                onChange={(value) => {
+                  field.handleChange(value);
+                  onNotifyMembersChange(value);
+                }}
+                className="mx-[3px] not-data-selected:bg-(--control-outline-border) data-[size=default]:w-9 data-disabled:opacity-100 data-selected:[&_[data-slot=switch-thumb]]:translate-x-4! [&_[data-slot=switch-thumb]]:bg-background!"
+              />
+            )}
+          </form.Field>
         </div>
         <form.Field name="reason">
           {(field) => (

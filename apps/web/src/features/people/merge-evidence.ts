@@ -1,15 +1,21 @@
-import type { DocumentDirectoryPage, PersonView } from "@ftksaas/api-contracts";
+import type { DocumentDirectoryPage, EntitlementView, PersonView } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import type { AccountReadContext, ClientScope } from "../../lib/scoped-backend";
 import { directoryDocuments, readDocumentDirectory } from "../documents/document-directory";
+import {
+  readProfileCatalog,
+  readProfilePaymentPage,
+  readProfileRights,
+} from "../member-profile/profile-read";
 import { readMemberReservationPage } from "../member-profile/reservations";
+import { personHistoryIds } from "./people";
 
-type Person = Pick<PersonView, "id" | "display_name">;
+type Person = Pick<PersonView, "id" | "display_name" | "linked_person_ids">;
 type Acceptance = "accepted" | "pending" | "recorded" | "none";
 
 async function readPages<T>(
   read: (cursor?: string) => Promise<{ items: T[]; next_cursor?: string | null }>,
-  collect: (items: T[]) => void,
+  collect: (items: T[]) => boolean | void,
   signal: AbortSignal,
 ) {
   const seen = new Set<string>();
@@ -17,7 +23,7 @@ async function readPages<T>(
   do {
     signal.throwIfAborted();
     const page = await read(cursor);
-    collect(page.items);
+    if (collect(page.items) === false) return;
     cursor = page.next_cursor ?? undefined;
     if (cursor) {
       if (seen.has(cursor)) throw new Error("MERGE_EVIDENCE_CURSOR_REPEATED");
@@ -28,18 +34,64 @@ async function readPages<T>(
 
 async function reservationCount(scope: ClientScope, person: Person, context: AccountReadContext) {
   const ids = new Set<string>();
-  await readPages(
-    async (cursor) =>
-      (await readMemberReservationPage(scope, person.id, cursor, "all", {}, context)).page,
-    (items) => {
-      for (const item of items) {
-        if (ids.has(item.id)) throw new Error("MERGE_RESERVATION_REPEATED");
-        ids.add(item.id);
-      }
-    },
-    context.signal,
-  );
+  for (const id of personHistoryIds(person)) {
+    await readPages(
+      async (cursor) =>
+        (await readMemberReservationPage(scope, id, cursor, "all", {}, context)).page,
+      (items) => {
+        for (const item of items) {
+          if (ids.has(item.id)) throw new Error("MERGE_RESERVATION_REPEATED");
+          ids.add(item.id);
+        }
+      },
+      context.signal,
+    );
+  }
   return ids.size;
+}
+
+async function packageLabels(
+  scope: ClientScope,
+  personId: string,
+  rights: EntitlementView[],
+  catalog: ReadonlyMap<string, string>,
+  context: AccountReadContext,
+) {
+  const labels = new Map<string, string>();
+  for (const right of rights) {
+    const label = right.product_version_id && catalog.get(right.product_version_id);
+    if (label) labels.set(right.sale_id, label);
+  }
+  const missing = new Set(
+    rights.filter((right) => !labels.has(right.sale_id)).map((right) => right.sale_id),
+  );
+  if (missing.size) {
+    // Older sales can outlive their catalog version. The scoped payment reader
+    // identifies each package sale by its original ID and published name.
+    const [history] = await Promise.allSettled([
+      readPages(
+        async (cursor) => {
+          const page = await readProfilePaymentPage(scope, personId, cursor, context);
+          return page?.status === "available" ? page : { items: [] };
+        },
+        (items) => {
+          for (const entry of items) {
+            if (entry.kind === "package_sale" && entry.label && missing.delete(entry.id))
+              labels.set(entry.id, entry.label);
+          }
+          return missing.size > 0;
+        },
+        context.signal,
+      ),
+    ]);
+    optional(history, context.signal);
+  }
+  return rights.map((right) => ({
+    name: labels.get(right.sale_id) ?? null,
+    kind: right.kind,
+    state: right.state,
+    available: right.available,
+  }));
 }
 
 type AcceptanceFacts = { required: boolean; missing: boolean; recorded: boolean };
@@ -120,17 +172,37 @@ export async function readMergeEvidence(
   pair: readonly [Person, Person],
   context: AccountReadContext,
 ) {
-  const [first, second, documents] = await Promise.allSettled([
+  const [first, second, documents, firstRights, secondRights] = await Promise.allSettled([
     reservationCount(scope, pair[0], context),
     reservationCount(scope, pair[1], context),
     documentAcceptance(scope, pair, context),
+    readProfileRights(scope, pair[0].id, undefined, context),
+    readProfileRights(scope, pair[1].id, undefined, context),
   ]);
+  const rights = [optional(firstRights, context.signal), optional(secondRights, context.signal)];
+  const [catalogResult] = await Promise.allSettled([
+    rights.some((rows) => rows?.length) ? readProfileCatalog(scope, context) : Promise.resolve([]),
+  ]);
+  const catalog = new Map(
+    optional(catalogResult, context.signal)?.map((row) => [row.version_id, row.terms.name]),
+  );
+  const [firstPackages, secondPackages] = await Promise.all(
+    pair.map((person, index) => {
+      const rows = rights[index];
+      return rows ? packageLabels(scope, person.id, rows, catalog, context) : Promise.resolve(null);
+    }),
+  );
   const states = optional(documents, context.signal);
   return {
-    [pair[0].id]: { reservations: optional(first, context.signal), documents: states?.[0] ?? null },
+    [pair[0].id]: {
+      reservations: optional(first, context.signal),
+      documents: states?.[0] ?? null,
+      packages: firstPackages,
+    },
     [pair[1].id]: {
       reservations: optional(second, context.signal),
       documents: states?.[1] ?? null,
+      packages: secondPackages,
     },
   };
 }

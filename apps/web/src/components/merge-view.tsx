@@ -55,7 +55,6 @@ interface MergeViewProps extends MergeReviewActions {
   detail?: MergeDetail;
   keptRecord: "0" | "1";
   state: "loading" | "ready" | "error";
-  approvalsAvailable: boolean;
   selectionControls?: ReactNode;
   listActions?: ReactNode;
   scope: { orgId: string; centerId: string };
@@ -74,7 +73,6 @@ export function MergeView({
   detail,
   keptRecord,
   state,
-  approvalsAvailable,
   selectionControls,
   listActions,
   scope,
@@ -112,6 +110,7 @@ export function MergeView({
         <Card className="min-w-0 gap-0 overflow-hidden py-0">
           <CardHeader className="flex flex-wrap items-center gap-2 px-5 py-3">
             <ToggleGroup
+              className="max-w-full flex-wrap"
               variant="segmented"
               size="segmented"
               spacing={0.5}
@@ -125,16 +124,11 @@ export function MergeView({
               isDisabled={locked}
               aria-label={t(($) => $.peopleMerge.filterLabel)}
             >
-              {(["pending", "completed"] as const).map((key) => (
-                <ToggleGroupItem key={key} id={key}>
+              {(["pending", "completed", "approvals"] as const).map((key) => (
+                <ToggleGroupItem key={key} id={key} className="px-2">
                   {t(($) => $.peopleMerge.filters[key])}
                 </ToggleGroupItem>
               ))}
-              {(approvalsAvailable || filter === "approvals") && (
-                <ToggleGroupItem id="approvals">
-                  {t(($) => $.peopleMerge.filters.approvals)}
-                </ToggleGroupItem>
-              )}
             </ToggleGroup>
           </CardHeader>
           <CardContent className="px-0">
@@ -179,7 +173,7 @@ export function MergeView({
                   <ToggleGroupItem
                     key={item.id}
                     id={item.id}
-                    className="h-auto w-full justify-start rounded-none! border-t px-4 py-3 text-left leading-[1.5] whitespace-normal data-selected:bg-accent data-selected:text-accent-foreground"
+                    className="h-auto w-full justify-start rounded-none! border-t px-4! py-3 text-left leading-[1.5] whitespace-normal data-selected:bg-accent data-selected:text-accent-foreground"
                   >
                     <span className="grid min-w-0 flex-1 gap-1">
                       <span className="flex items-center gap-2">
@@ -209,7 +203,7 @@ export function MergeView({
             )}
           </CardContent>
           {pendingLabel && (
-            <CardFooter className="flex-wrap justify-between gap-2 border-t px-5 py-2.5 text-xs leading-[1.5] text-muted-foreground [.border-t]:pt-2.5">
+            <CardFooter className="flex-wrap justify-between gap-2 border-t px-5 py-2.5 text-[0.8125rem] leading-[1.5] text-muted-foreground [.border-t]:pt-2.5">
               {pendingLabel}
               {listActions}
             </CardFooter>

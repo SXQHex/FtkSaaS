@@ -56,7 +56,7 @@ export async function scheduleSessionDraft(
     scope: "single",
     reason: "",
     note: "",
-    notify: false,
+    notify: true,
     replacement: false,
     replacementDate: "",
     replacementTime: "",

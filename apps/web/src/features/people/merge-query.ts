@@ -33,7 +33,6 @@ export async function invalidateMergeViews(
       accountId === scope.accountId &&
       orgId === scope.orgId &&
       (family === "merge-directory" ||
-        family === "merge-approvals" ||
         (aliasesChanged && typeof family === "string" && aliasFamilies.has(family)))
     );
   };

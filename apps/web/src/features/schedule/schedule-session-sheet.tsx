@@ -86,7 +86,6 @@ export function ScheduleSessionSheet({
   onApply,
   recoveryActions,
   onDetail,
-  onNotify,
   cancelled = false,
   onReplacement,
   rosterContent,
@@ -114,7 +113,6 @@ export function ScheduleSessionSheet({
   onApply?: () => void;
   recoveryActions?: ReactNode;
   onDetail?: () => void;
-  onNotify?: (notify: boolean) => void;
   cancelled?: boolean;
   onReplacement?: () => void;
   rosterContent?: ReactNode;
@@ -124,6 +122,7 @@ export function ScheduleSessionSheet({
   const { t } = useTranslation();
   const set = <K extends keyof ScheduleSessionDraft>(key: K, value: ScheduleSessionDraft[K]) =>
     onDraft?.({ ...draft, [key]: value });
+  const canChooseNotification = mode === "edit" || mode === "instructor";
   const inputFields =
     mode === "edit"
       ? ([
@@ -541,18 +540,23 @@ export function ScheduleSessionSheet({
               )}
               <Field orientation="horizontal">
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <FieldLabel htmlFor="schedule-session-notify">
+                  <FieldLabel id="schedule-session-notify-label" htmlFor="schedule-session-notify">
                     {t(($) => $.schedule.notify)}
                   </FieldLabel>
-                  <FieldDescription>
-                    {t(($) => $.schedule.notificationUnavailable)}
+                  <FieldDescription id="schedule-session-notify-description">
+                    {canChooseNotification
+                      ? t(($) => $.schedule.notificationDescription)
+                      : t(($) => $.schedule.notificationUnavailable)}
                   </FieldDescription>
                 </div>
                 <Switch
                   id="schedule-session-notify"
-                  isSelected={draft.notify}
-                  isDisabled={locked || !onNotify}
-                  onChange={onNotify}
+                  aria-labelledby="schedule-session-notify-label"
+                  aria-describedby="schedule-session-notify-description"
+                  isSelected={canChooseNotification && draft.notify}
+                  isDisabled={locked || !canChooseNotification || !onDraft}
+                  onChange={(value) => set("notify", value)}
+                  className="not-data-selected:bg-(--control-outline-border) data-[size=default]:w-9 data-selected:[&_[data-slot=switch-thumb]]:translate-x-4! [&_[data-slot=switch-thumb]]:bg-background!"
                 />
               </Field>
             </FieldGroup>

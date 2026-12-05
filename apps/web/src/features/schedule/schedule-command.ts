@@ -57,6 +57,7 @@ export interface ScheduleReview {
   preview: Preview;
   sessionId?: string;
   sourceVersion?: number;
+  notifyMembers?: boolean;
 }
 function createValues(sources: Sources, draft: ScheduleCreateDraft) {
   const lesson = sources.resources.classes.find((item) => item.id === draft.classId && item.active);
@@ -162,11 +163,11 @@ export async function previewScheduleChange(
   scope: ClientScope,
   session: SessionView,
   patch: SessionPatch,
-  changeScope: "single" | "this_and_future",
-  reason: string,
+  change: { scope: "single" | "this_and_future"; reason: string; notifyMembers: boolean },
   readContext?: AccountReadContext,
 ): Promise<ScheduleReview> {
-  if (!reason.trim() || !Object.keys(patch).length) throw new Error("SCHEDULE_INVALID");
+  const reason = change.reason.trim();
+  if (!reason || !Object.keys(patch).length) throw new Error("SCHEDULE_INVALID");
   const backend = await scopedBackend(scope, undefined, readContext);
   const preview = await queryBackendRead(
     backend,
@@ -175,8 +176,9 @@ export async function previewScheduleChange(
       ...common(scope),
       session_id: session.id,
       patch: structuredClone(patch),
-      scope: changeScope,
-      reason: reason.trim(),
+      scope: change.scope,
+      reason,
+      notify_members: change.notifyMembers,
     },
     readContext?.signal,
   );
@@ -189,6 +191,7 @@ export async function previewScheduleChange(
     preview,
     sessionId: session.id,
     sourceVersion: session.version,
+    notifyMembers: change.notifyMembers,
   };
 }
 export async function previewScheduleCancel(
