@@ -107,7 +107,7 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 <a id="adaylar-cizim-uyumu"></a>
 
-- [ ] **[Adaylar](../design-reference/index.html#adaylar)** · `leads` · yerel önizlemeler incelemede.
+- [ ] **[Adaylar](../design-reference/index.html#adaylar)** · `leads` · dört tema ve cihaz önizlemesi, karşılaştırma farklarıyla birlikte onaylandı. Son kaynak, CI ve dağıtım kanıtı bekleniyor.
   - [ ] Başlık, Aday ekle, dört gösterge, aşama sayaçları ve Pano, Takipler, Başvurular, Liste sekmelerini karşılaştır. Beş liste sütununu ve aramayı, başvuru satırında iletişimi, izin kanıtını ve varsa eşleşme önerisini doğrula.
   - [ ] Kartın tıklama ve sürükleme alanı, Alt ve ok tuşlarıyla aşama değişimi ve dokunmatik eylemi aynı güncel sürümlü onaya bağla. Göstergeleri ve sayaçları yetkili merkez kaynağından al. Dizin e-posta, telefon ve deneme seansı başlığını yayımlamadığında bunları açık fark olarak kaydet.
   - [ ] Takip gruplarını merkezin saat dilimi ve yanıtın `as_of` gününe göre doğrula. Aday/aktif üye seçimini aynı çekmecede, kişi değişiminde tarih ve yapılacak bilgisinin korunmasını ve onayın düşmesini, yazma öncesinde kişi kapsamı ile güncel sürümün okunmasını test et.
