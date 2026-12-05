@@ -12,7 +12,7 @@ import { cacheVerifiedReadback, invalidateCachedFamilies } from "../../lib/cache
 import { invalidateLeadPages } from "../leads/leads-query";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { TeamSheet } from "../../components/team-sheet";
-import { SettingsStaffRoleRemoval } from "./settings-staff-role-removal";
+import { SettingsTeamRoleRemoval } from "./settings-team-role-removal";
 import {
   readTeamPersonRoles,
   prepareTeamRole,
@@ -29,7 +29,7 @@ const roleChanges = z.object({
   staff: z.boolean().optional(),
 });
 type RemovalPreview =
-  | { kind: "staff"; assignmentId: string }
+  | { kind: "role"; role: EditableTeamRole; assignmentId: string }
   | { kind: "blocked"; roles: EditableTeamRole[]; hasSeparateAddition: boolean };
 
 export function SettingsTeamEditor({
@@ -49,9 +49,9 @@ export function SettingsTeamEditor({
   canManageManagers: boolean;
   canReadCenter: boolean;
   owner: boolean;
-  onSaved: () => Promise<void>;
+  onSaved: (centerAuthorityChanged?: boolean) => Promise<void>;
   onClose: () => void;
-  onCompleted: () => void;
+  onCompleted: (centerAuthorityChanged: boolean) => void;
   onLockChange: (value: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
 }) {
@@ -90,6 +90,15 @@ export function SettingsTeamEditor({
     write: writeTeam,
     readReceipt: teamReceipt,
     readResult: async (intent: TeamIntent, id) => {
+      if (intent.operation === "center_manager_revoke_v1") {
+        return {
+          verifiedRoles: await teamResult(intent, id),
+          removal: {
+            handedOver: !!intent.request.handover_person_id,
+            centerAuthorityChanged: owner,
+          },
+        };
+      }
       if (intent.operation !== "role_revoke_v1")
         return { verifiedRoles: await teamResult(intent, id) };
       if (id !== intent.request.assignment_id) throw Error("TEAM_RESULT_UNAVAILABLE");
@@ -140,7 +149,7 @@ export function SettingsTeamEditor({
         await cacheVerifiedReadback(queryClient, rolesKey, verifiedRoles);
       else await roles.refetch({ throwOnError: true });
       assertCurrent();
-      await onSaved();
+      await onSaved(removal?.centerAuthorityChanged);
     },
   });
   const locked = preparing || command.locked;
@@ -197,7 +206,7 @@ export function SettingsTeamEditor({
   }
   const finishSavedEdit = useEffectEvent(() => {
     if (!preview && writableAddition) void saveRole(writableAddition);
-    else onCompleted();
+    else onCompleted(preview?.kind === "role" && preview.role === "center_manager" && owner);
   });
   useEffect(() => {
     if (locked || command.state !== "saved") return;
@@ -209,17 +218,16 @@ export function SettingsTeamEditor({
     if (command.state === "unknown") void command.retry();
     else if (recovery) void command.readReceipt();
     else if (removals.length) {
-      const staff = activeAssignment("staff");
-      const staffOnly =
-        canReadCenter && removals.length === 1 && removals[0] === "staff" && additions.length === 0;
+      const role = removals[0]!;
+      const assignment = activeAssignment(role);
       command.reset();
       setPreview(
-        staffOnly && staff
-          ? { kind: "staff", assignmentId: staff.id }
+        canWrite(role) && removals.length === 1 && !additions.length && assignment
+          ? { kind: "role", role, assignmentId: assignment.id }
           : {
               kind: "blocked",
               roles: removals,
-              hasSeparateAddition: removals.includes("staff") && additions.length > 0,
+              hasSeparateAddition: additions.length > 0,
             },
       );
     } else if (writableAddition) void saveRole(writableAddition);
@@ -291,12 +299,13 @@ export function SettingsTeamEditor({
                   : undefined
         }
       />
-      {preview?.kind === "staff" && (
-        <SettingsStaffRoleRemoval
+      {preview?.kind === "role" && (
+        <SettingsTeamRoleRemoval
           scope={scope}
           person={initial}
           assignmentId={preview.assignmentId}
-          canWrite={canReadCenter}
+          role={preview.role}
+          canWrite={canWrite(preview.role)}
           command={command}
           onClose={() => {
             command.reset();
@@ -327,13 +336,13 @@ export function SettingsTeamEditor({
             <p className="text-muted-foreground" role="status">
               {t(($) =>
                 preview.hasSeparateAddition
-                  ? $.settings.teamEditor.staffRemovalSeparate
+                  ? $.settings.teamEditor.roleRemovalSeparate
                   : $.settings.teamEditor.removalUnavailable,
               )}
             </p>
           </div>
           <div className="team-card-footer justify-end">
-            <Button variant="outline" onPress={() => setPreview(undefined)}>
+            <Button autoFocus variant="outline" onPress={() => setPreview(undefined)}>
               {t(($) => $.settings.discard)}
             </Button>
             <Button variant="destructive" isDisabled>

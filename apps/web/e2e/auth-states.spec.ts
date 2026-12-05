@@ -23,8 +23,13 @@ test("a missing center page keeps the verified management shell and returns to i
   const scopePath = `/o/${I.org}/c/${I.center}`;
   await page.goto(`${origin}${scopePath}/eksik-sayfa`);
   const content = page.getByRole("main");
-  const title = content.getByRole("heading", { name: "Sayfa bulunamadı", exact: true });
+  const title = page.getByRole("heading", { name: "Sayfa", exact: true });
   await expect(title).toBeFocused();
+  const placeholder = content.locator("section").filter({ has: title });
+  await expect(
+    placeholder.getByText("Bu sayfa sonraki turda tasarlanacak.", { exact: true }),
+  ).toBeVisible();
+  await expect(placeholder.getByRole("link")).toHaveCount(1);
   const toolbar = await page.locator(".workspace-topbar").elementHandle();
   const back = content.getByRole("link", { name: "Genel bakışa dön", exact: true });
   await expect(back).toHaveAttribute("href", `${scopePath}/overview`);
@@ -90,6 +95,55 @@ test("a missing member page retains the verified scope and returns to member cla
   await expect(back).toHaveAttribute("href", `/member/classes${scope}`);
   await activate(back);
   await expect(page).toHaveURL(`${origin}/member/classes${scope}`);
+});
+
+test("states shows the verified active member limit in the people panel", async ({ page }) => {
+  await mockStudio(page);
+  await signIn(page);
+  let activeMembers = 17;
+  await page.route("**/functions/v1/backend-v1/subscription_get_v1", async (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ org_id: I.org });
+    return route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          state: "active",
+          plan: "pro",
+          period_start: "2026-11-18T00:00:00Z",
+          period_end: "2099-01-01T00:00:00Z",
+          grace_until: null,
+          cancel_at_period_end: false,
+          pending_change: null,
+          limits: {
+            entries: [
+              { key: "centers", value: 3 },
+              { key: "active_students", value: 18 },
+            ],
+          },
+          usage: {
+            entries: [
+              { key: "centers", value: 3 },
+              { key: "active_students", value: activeMembers },
+            ],
+          },
+        },
+        trace_id: I.role,
+      },
+    });
+  });
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/people`);
+  const content = page.getByRole("main");
+  const limit = content.getByRole("heading", { name: "Aktif üye limiti doldu", exact: true });
+  await expect(content.getByRole("status").filter({ hasText: "17 / 18 aktif" })).toBeVisible();
+  await expect(limit).toHaveCount(0);
+  activeMembers = 18;
+  await page.reload();
+  await expect(limit).toBeVisible();
+  await expect(
+    content.getByText("Pro planında 18 aktif üye var, şu an 18 / 18.", { exact: true }),
+  ).toBeVisible();
+  await expect(content.getByRole("status").filter({ hasText: "18 / 18 aktif" })).toBeVisible();
+  await expect(page.locator(".workspace-topbar")).toBeVisible();
 });
 
 test("people loading becomes the initial empty state only after the first read", async ({
@@ -252,6 +306,48 @@ for (const [code, title] of [
     await expect(page.getByText("Henüz kayıt yok", { exact: true })).toHaveCount(0);
     await expect(page.locator("main")).toContainText(I.role);
   });
+
+for (const [plan_limit, title, description] of [
+  [
+    { key: "rooms", unit: "count", usage: 2, threshold: 2 },
+    "Salon limiti doldu",
+    "Kullanım 2 / 2.",
+  ],
+  [
+    { key: "freeze_days", unit: "days", usage: 8, threshold: 7 },
+    "Dondurma süresi sınırı aşıldı",
+    "Kullanım 8 gün / 7 gün.",
+  ],
+  [{ key: "retained_resources" }, "Tutulacak kaynaklar seçilmeli", undefined],
+] as const)
+  test(`states XREQ-086 names the rejecting ${plan_limit.key} rule`, async ({ page }) => {
+    await mockNative(page);
+    await signIn(page);
+    const unexpectedReads: string[] = [];
+    await page.route("**/functions/v1/backend-v1/subscription_get_v1", (route) => {
+      unexpectedReads.push(route.request().url());
+      return route.abort();
+    });
+    await page.route("**/functions/v1/backend-v1/account_get_v1", (route) =>
+      route.fulfill({
+        status: 409,
+        json: {
+          ok: false,
+          error: { code: "PLAN_LIMIT_REACHED", retryable: false, trace_id: I.role, plan_limit },
+        },
+      }),
+    );
+    await page.goto(`${origin}/help`);
+    const main = page.getByRole("main");
+    const heading = main.getByRole("heading", { name: title, exact: true });
+    await expect(heading).toBeVisible();
+    await expect(heading).toBeFocused();
+    if (description) await expect(main.getByText(description, { exact: true })).toBeVisible();
+    else await expect(main.getByText(/^Kullanım|^Sınır/)).toHaveCount(0);
+    await expect(main.getByRole("button", { name: "Tekrar dene", exact: true })).toHaveCount(0);
+    expect(unexpectedReads).toEqual([]);
+  });
+
 test("states route transport retry only rereads the failed loader and recovers the actual page", async ({
   page,
 }) => {

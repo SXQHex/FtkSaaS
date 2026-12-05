@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { v7 as uuidv7 } from "uuid";
 import { queryOptions } from "@tanstack/react-query";
+import type { PlanLimitKey, PlanLimitRejection, SubscriptionView } from "@ftksaas/api-contracts";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 
@@ -75,6 +76,16 @@ export function settingsSubscriptionQuery(scope: ClientScope) {
     refetchOnReconnect: true,
   });
 }
+export function reachedPlanLimit(
+  subscription: SubscriptionView | undefined,
+  key: PlanLimitKey,
+): PlanLimitRejection | undefined {
+  const limit = subscription?.limits.entries.find((entry) => entry.key === key);
+  const used = subscription?.usage.entries.find((entry) => entry.key === key)?.value;
+  if (!limit || !("value" in limit) || used === undefined || used < limit.value) return;
+  return { key, unit: "count", usage: used, threshold: limit.value };
+}
+
 export async function subscriptionRenewalIntent(before: SettingsSubscriptionSource) {
   const scope = before.scope,
     operation = "subscription_renewal_set_v1" as const;

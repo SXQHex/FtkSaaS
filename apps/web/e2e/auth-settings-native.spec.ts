@@ -1089,16 +1089,20 @@ test("team role save retries the same command when transport fails before assign
   expect(requestsFor(f.requests, "operation_status_get_v1")).toHaveLength(0);
 });
 
-test("the team directory shows reference roles and keeps removal staged without an impact read", async ({
+test("the team directory shows reference roles and keeps multiple removals staged without an impact read", async ({
   page,
 }) => {
   const f = await mockSettingsCompletion(page, {
     billingOwner: true,
+    managerWithStaff: true,
     startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
   });
   const owner = page.getByRole("row").filter({ hasText: "Sentetik hesap" });
   await expect(owner.getByText("Sahip", { exact: true })).toBeVisible();
   await expect(owner.getByText("Merkez yöneticisi", { exact: true })).toBeVisible();
+  const staff = page.getByRole("row").filter({ hasText: "Sentetik personel" });
+  await expect(staff.getByRole("button")).toHaveCount(1);
+  await expect(staff.getByRole("button", { name: "Düzenle", exact: true })).toBeVisible();
   const row = page.getByRole("row").filter({ hasText: "Sentetik yönetici" });
   await expect(row.getByText("Sahip", { exact: true })).toHaveCount(0);
   await expect(row).toContainText("Merkez yöneticisi");
@@ -1114,15 +1118,146 @@ test("the team directory shows reference roles and keeps removal staged without 
   await activate(row.getByRole("button", { name: "Düzenle", exact: true }));
   const editor = page.getByRole("dialog", { name: "Rolleri düzenle", exact: true });
   await activate(editor.getByRole("checkbox", { name: "Merkez yöneticisi", exact: true }), "Space");
+  await activate(editor.getByRole("checkbox", { name: "Personel", exact: true }), "Space");
   await activate(editor.getByRole("button", { name: "Önizlemeye geç", exact: true }));
   const preview = page.getByRole("dialog", { name: "Rol kaldırma önizlemesi", exact: true });
   await expect(preview.getByRole("button", { name: "Rolü kaldır", exact: true })).toBeDisabled();
   await expect(preview).toContainText(common.settings.teamEditor.removalUnavailable);
+  expect(requestsFor(f.requests, "role_revoke_preview_v1")).toHaveLength(0);
   expect(f.writes).toEqual([]);
   await activate(preview.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(
     editor.getByRole("checkbox", { name: "Merkez yöneticisi", exact: true }),
   ).not.toBeChecked();
+});
+
+for (const managerRemoval of ["handover-stale", "empty"] as const) {
+  test(`owner confirms a scoped center manager removal with ${managerRemoval}`, async ({
+    page,
+  }) => {
+    const f = await mockSettingsCompletion(page, {
+      billingOwner: true,
+      ownerWithoutCenterManagement: managerRemoval === "empty",
+      managerRemoval,
+      startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+    });
+    const row = page.getByRole("row").filter({ hasText: "Sentetik yönetici" });
+    await activate(row.getByRole("button", { name: "Düzenle", exact: true }));
+    const editor = page.getByRole("dialog", { name: "Rolleri düzenle", exact: true });
+    await activate(
+      editor.getByRole("checkbox", { name: "Merkez yöneticisi", exact: true }),
+      "Space",
+    );
+    await activate(editor.getByRole("button", { name: "Önizlemeye geç", exact: true }));
+    const preview = page.getByRole("dialog", { name: "Rol kaldırma önizlemesi", exact: true });
+    const remove = preview.getByRole("button", { name: "Rolü kaldır", exact: true });
+    const receiver = preview.getByRole("combobox", { name: "Açık işleri devret", exact: true });
+    const roleWrites = () => requestsFor(f.writes, "center_manager_revoke_v1");
+    await expect(preview).toContainText("Sentetik yönetici: Merkez yöneticisi rolü kaldırılacak.");
+    await expect(preview.getByText("Kaybedilecek yetkiler (1)", { exact: true })).toBeVisible();
+    await expect(preview.getByText("Ders programını düzenleme", { exact: true })).toBeVisible();
+    if (!hasTouchInput(page))
+      await expect(preview.getByRole("button", { name: "Vazgeç", exact: true })).toBeFocused();
+    expect(roleWrites()).toHaveLength(0);
+    const handover = managerRemoval === "handover-stale";
+    if (handover) {
+      await expect(preview.getByText("Açık işler (2)", { exact: true })).toBeVisible();
+      await expect(receiver).toHaveValue("");
+      await expect(remove).toBeDisabled();
+      await receiver.selectOption(I.self);
+      await activate(remove);
+      await activate(preview.getByRole("button", { name: "Önizlemeyi yenile", exact: true }));
+      await expect(remove).toBeDisabled();
+      await expect(receiver).toHaveValue("");
+      expect(roleWrites()).toHaveLength(1);
+      await receiver.selectOption(I.self);
+    } else {
+      await expect(preview.getByText("Açık iş yok.", { exact: true })).toBeVisible();
+      await expect(receiver).toHaveCount(0);
+    }
+    await expect(remove).toBeEnabled();
+    await activate(remove);
+    await expect(preview).toHaveCount(0);
+    await expect(editor).toHaveCount(0);
+    await expect(row).toHaveCount(0);
+    await expect(page.getByText("Roller kaydedildi", { exact: true })).toBeVisible();
+
+    const previews = requestsFor(f.requests, "role_revoke_preview_v1");
+    expect(previews.map(({ r }) => r)).toEqual(
+      Array.from({ length: handover ? 2 : 1 }, () =>
+        expect.objectContaining({
+          org_id: I.org,
+          center_id: I.center,
+          role: "center_manager",
+          assignment_id: uid(121),
+          expected_version: 2,
+        }),
+      ),
+    );
+    expect(roleWrites().map(({ r }) => r)).toEqual(
+      previews.map((_, index) =>
+        expect.objectContaining({
+          org_id: I.org,
+          center_id: I.center,
+          person_id: uid(130),
+          expected_version: 2,
+          impact_approval: { id: uid(811 + index), token: `manager-removal-${index + 1}` },
+          ...(handover ? { handover_person_id: I.self } : {}),
+        }),
+      ),
+    );
+    if (handover)
+      expect(roleWrites()[0]?.r.operation_key).not.toBe(roleWrites()[1]?.r.operation_key);
+    else expect(roleWrites()[0]?.r).not.toHaveProperty("handover_person_id");
+    expect(requestsFor(f.writes, "role_revoke_v1")).toHaveLength(0);
+    const lastWrite = f.requests.findLastIndex(({ op }) => op === "center_manager_revoke_v1");
+    expect(requestsFor(f.requests.slice(lastWrite + 1), "roles_list_v1")).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          r: expect.objectContaining({ person_id: uid(130), center_id: I.center }),
+        }),
+      ]),
+    );
+  });
+}
+
+test("owner who gives up center management rereads the owner directory under the remaining authority", async ({
+  page,
+}) => {
+  const f = await mockSettingsCompletion(page, {
+    billingOwner: true,
+    managerRemoval: "empty",
+    startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+  });
+  const owner = page.getByRole("row").filter({ hasText: "Sentetik hesap" });
+  await expect(owner.getByText("Merkez yöneticisi", { exact: true })).toBeVisible();
+  await activate(owner.getByRole("button", { name: "Düzenle", exact: true }));
+  const editor = page.getByRole("dialog", { name: "Rolleri düzenle", exact: true });
+  await activate(editor.getByRole("checkbox", { name: "Merkez yöneticisi", exact: true }), "Space");
+  await activate(editor.getByRole("button", { name: "Önizlemeye geç", exact: true }));
+  const preview = page.getByRole("dialog", { name: "Rol kaldırma önizlemesi", exact: true });
+  await activate(preview.getByRole("button", { name: "Rolü kaldır", exact: true }));
+  await expect(preview).toHaveCount(0);
+  await expect(editor).toHaveCount(0);
+  await expect(owner.getByText("Sahip", { exact: true })).toBeVisible();
+  await expect(owner.getByText("Merkez yöneticisi", { exact: true })).toHaveCount(0);
+  await expect(
+    owner.getByRole("button", { name: "Merkez yöneticisi rolünü üstlen", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Kişi davet et", exact: true })).toBeDisabled();
+  expect(requestsFor(f.writes, "center_manager_revoke_v1")).toHaveLength(1);
+  const lastWrite = f.requests.findLastIndex(({ op }) => op === "center_manager_revoke_v1");
+  const remainingReads = f.requests.slice(lastWrite + 1);
+  expect(
+    requestsFor(remainingReads, "management_state_get_v1").filter(
+      ({ r }) => r.operation === "account_access_revoke_v1",
+    ),
+  ).toHaveLength(0);
+  expect(
+    requestsFor(remainingReads, "roles_list_v1").find(
+      ({ r }) => r.role === "center_manager" && r.center_id === I.center,
+    ),
+  ).toBeDefined();
 });
 
 for (const staffRemoval of ["handover-unavailable", "forbidden"] as const) {
@@ -1210,7 +1345,7 @@ for (const staffRemoval of ["handover-stale", "empty"] as const) {
         ).toHaveCount(1);
         // A cache refresh during the confirmed write must not reread the now-inactive preview.
         await page.evaluate(
-          "import('/src/lib/query-client.ts').then(({ queryClient }) => queryClient.invalidateQueries({ queryKey: ['settings-staff-role-removal'] }))",
+          "import('/src/lib/query-client.ts').then(({ queryClient }) => queryClient.invalidateQueries({ queryKey: ['settings-team-role-removal'] }))",
         );
         await expect(
           preview.getByText("Sentetik personel: Personel rolü kaldırılacak.", { exact: true }),
@@ -1261,6 +1396,47 @@ for (const staffRemoval of ["handover-stale", "empty"] as const) {
     expect(resultReads).toHaveLength(1);
   });
 }
+
+test("a blank team invitation shows the first identity error and sends no request", async ({
+  page,
+}) => {
+  const f = await mockSettingsCompletion(page, {
+    billingOwner: true,
+    startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+  });
+  await activate(page.getByRole("button", { name: "Kişi davet et", exact: true }));
+  const drawer = page.getByRole("dialog", { name: "Kişi davet et", exact: true });
+  const name = drawer.getByRole("textbox", { name: "Ad soyad", exact: true });
+  const email = drawer.getByRole("textbox", { name: "E-posta", exact: true });
+  const warning = drawer.getByRole("alert");
+  const send = drawer.getByRole("button", { name: "Davet gönder", exact: true });
+
+  await expect(warning).toHaveText("Ad soyad gerekli.");
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(name).toHaveAccessibleDescription("Ad soyad gerekli.");
+  await expect(email).not.toHaveAttribute("aria-invalid", "true");
+  await expect(send).toBeDisabled();
+
+  await name.fill("Sentetik davet");
+  await expect(warning).toHaveText("Geçerli bir e-posta gir.");
+  await expect(email).toHaveAccessibleDescription("Geçerli bir e-posta gir.");
+  await expect(name).not.toHaveAttribute("aria-invalid", "true");
+  await email.fill("eksik@");
+  await expect(warning).toHaveText("Geçerli bir e-posta gir.");
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+  await expect(send).toBeDisabled();
+
+  await email.fill("davet@example.invalid");
+  await expect(warning).toHaveCount(0);
+  await expect(email).not.toHaveAttribute("aria-invalid", "true");
+  await expect(send).toBeEnabled();
+  await name.clear();
+  await email.clear();
+  await expect(warning).toHaveText("Ad soyad gerekli.");
+  await expect(send).toBeDisabled();
+  expect(requestsFor(f.requests, "person_create_v1")).toHaveLength(0);
+  expect(requestsFor(f.requests, "account_access_send_v1")).toHaveLength(0);
+});
 
 test("the team invitation creates a person and queues one email independently of any role", async ({
   page,
@@ -1437,6 +1613,8 @@ test("team invitation saves both roles after the invite and reuses the uncertain
     startUrl: url,
   });
   const team = page.getByRole("tabpanel", { name: "Ekip", exact: true });
+  const row = team.getByRole("row").filter({ hasText: "Sentetik ekip daveti" });
+  await expect(row).toHaveCount(0);
   await activate(team.getByRole("button", { name: "Kişi davet et", exact: true }));
   const drawer = page.getByRole("dialog", { name: "Kişi davet et", exact: true });
   const send = drawer.getByRole("button", { name: "Davet gönder", exact: true });
@@ -1454,13 +1632,32 @@ test("team invitation saves both roles after the invite and reuses the uncertain
   expect(requestsFor(f.requests, "job_status_get_v1")).toHaveLength(0);
   await activate(send);
   await expect(drawer).toHaveCount(0);
-  const row = team.getByRole("row").filter({ hasText: "Sentetik ekip daveti" });
-  await expect(row).toHaveCount(0);
+  await expect(row.getByText("Davet bekliyor", { exact: true })).toBeVisible();
+  await expect(row.getByText("Merkez yöneticisi", { exact: true })).toBeVisible();
+  await expect(row.getByText("Personel", { exact: true })).toBeVisible();
+  await expect(row.getByText("Aktif", { exact: true })).toHaveCount(0);
+  await expect(row.getByRole("button", { name: "Düzenle", exact: true })).toBeDisabled();
+  await expect(team.getByRole("row").filter({ hasText: "Sentetik personel" })).toHaveCount(1);
+  await expect(team.getByRole("row").filter({ hasText: "Sentetik bekleyen eğitmen" })).toHaveCount(
+    0,
+  );
   expect(
-    requestsFor(f.requests, "management_state_get_v1").filter(
-      ({ r }) => r.operation === "account_access_revoke_v1",
-    ),
-  ).toHaveLength(0);
+    requestsFor(f.requests, "management_state_get_v1")
+      .filter(({ r }) => r.operation === "account_access_revoke_v1")
+      .map(({ r }) => r),
+  ).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        org_id: I.org,
+        center_id: I.center,
+        selector: {
+          operation: "account_access_revoke_v1",
+          key: { directory: "center", status: "pending", include_pending_team_roles: true },
+        },
+        page: expect.objectContaining({ cursor: "pending-team-next" }),
+      }),
+    ]),
+  );
   const person = f.studio.people.find(
     ({ display_name }) => display_name === "Sentetik ekip daveti",
   );
@@ -1507,37 +1704,26 @@ test("team invitation saves both roles after the invite and reuses the uncertain
   const staffKeys = requestsFor(flow, "role_assign_v1").map(({ r }) => r.operation_key);
   expect(staffKeys[0]).toBe(staffKeys[1]);
   expect(new Set(f.pendingTeamRoles.keys()).size).toBe(2);
-  const activeRoleIds = ["center_manager", "staff"].map(async (role) => {
-    const matches = await page.waitForResponse(async (response) => {
-      if (
-        !response.ok() ||
-        !response.url().endsWith("/roles_list_v1") ||
-        (response.request().postDataJSON() as { role?: string; state?: string } | null)?.role !==
-          role
-      )
-        return false;
-      const body = (await response.json()) as {
-        data: { items: { id: string; person_id: string; state: string }[] };
-      };
-      return body.data.items.some(
-        (item) => item.person_id === person!.id && item.state === "active",
-      );
-    });
-    const body = (await matches.json()) as {
-      data: { items: { id: string; person_id: string; state: string }[] };
-    };
-    return body.data.items
-      .filter((item) => item.person_id === person!.id && item.state === "active")
-      .map(({ id }) => id);
-  });
+  await page.reload();
+  await expect(row.getByText("Davet bekliyor", { exact: true })).toBeVisible();
+  await expect(row.getByText("Merkez yöneticisi", { exact: true })).toBeVisible();
+  await expect(row.getByText("Personel", { exact: true })).toBeVisible();
   const pendingIds = [...f.pendingTeamRoles.values()].map(({ id }) => id).sort();
   f.acceptTeamInvitation(person!.id);
   await page.reload();
-  const activeIds = (await Promise.all(activeRoleIds)).flat().sort();
-  expect(activeIds).toEqual(pendingIds);
   await expect(row.getByText("Aktif", { exact: true })).toBeVisible();
   await expect(row.getByText("Merkez yöneticisi", { exact: true })).toBeVisible();
   await expect(row.getByText("Personel", { exact: true })).toBeVisible();
+  const activeIds = ["center_manager", "staff"]
+    .flatMap(
+      (role) =>
+        f.teamDirectoryReads
+          .findLast((read) => read.role === role)
+          ?.assignments.filter((item) => item.person_id === person!.id && item.state === "active")
+          .map(({ id }) => id) ?? [],
+    )
+    .sort();
+  expect(activeIds).toEqual(pendingIds);
   await expect(row.getByText("Davet bekliyor", { exact: true })).toHaveCount(0);
   await expect(row.getByRole("button", { name: "Düzenle", exact: true })).toBeEnabled();
 });
@@ -1625,6 +1811,11 @@ test("an owner without center management can select staff while editing without 
   await expect(editor.getByRole("alert")).toContainText(
     common.settings.teamNative.staffSaveAuthority,
   );
+  expect(
+    requestsFor(f.requests, "management_state_get_v1").filter(
+      ({ r }) => r.operation === "account_access_revoke_v1",
+    ),
+  ).toHaveLength(0);
   expect(f.writes).toEqual([]);
 });
 

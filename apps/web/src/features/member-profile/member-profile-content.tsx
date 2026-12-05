@@ -45,7 +45,8 @@ import { financeKeys, invalidateFinanceViews } from "../finance/finance-query";
 import { invalidatePeoplePages, invalidatePersonIdentityViews } from "../people/people-query";
 import { invalidateProductPages, invalidateProductSalesViews } from "../products/products-query";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
-import { cacheVerifiedReadback } from "../../lib/cache-invalidation";
+import { cacheVerifiedReadback, invalidateCachedFamilies } from "../../lib/cache-invalidation";
+import { settingsSubscriptionQuery } from "../settings/settings-subscription";
 import { CollectionEditor } from "../finance/finance-content";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
@@ -1122,7 +1123,10 @@ export function MemberProfileContent({
           onRefresh={async (current, assertCurrent) => {
             assertCurrent();
             await cacheVerifiedReadback(queries, personKey, current);
-            await invalidatePeoplePages(queries, scope);
+            await Promise.all([
+              invalidatePeoplePages(queries, scope),
+              invalidateCachedFamilies(queries, [settingsSubscriptionQuery(scope).queryKey]),
+            ]);
             void rights.refetch();
           }}
         />

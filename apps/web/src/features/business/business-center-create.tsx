@@ -14,6 +14,7 @@ import { settingsSubscriptionQuery } from "../settings/settings-subscription";
 import { cacheVerifiedReadback, invalidateCachedFamilies } from "../../lib/cache-invalidation";
 import { refreshWorkspace, workspaceKeys } from "../workspace/workspace-query";
 import { workspaceAccessLost } from "../auth/query-access-recovery";
+import { PlanLimitMessage } from "../states/plan-limit-state";
 import {
   centerCreateIntent,
   centerCreateReceipt,
@@ -201,7 +202,7 @@ export function BusinessCenterCreate({
           recoveryActions={
             quotaRejected ? (
               <p role="status" className="text-sm text-destructive">
-                {quotaMessage}
+                <PlanLimitMessage limit={command.planLimit} fallback={quotaMessage} />
               </p>
             ) : (
               <EventCommandNotice command={command} onReload={close} />

@@ -1,10 +1,18 @@
 import { useEffect, useRef } from "react";
-import { useTranslation } from "react-i18next";
 import { Card, CardContent } from "@ftksaas/ui/components/card";
 import { LinkButton } from "@ftksaas/ui/components/button";
 
-export function PanelMissingPage({ href, label }: { href: string; label: string }) {
-  const { t } = useTranslation();
+export function PanelMissingPage({
+  title,
+  description,
+  href,
+  label,
+}: {
+  title: string;
+  description: string;
+  href: string;
+  label: string;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
@@ -15,17 +23,15 @@ export function PanelMissingPage({ href, label }: { href: string; label: string 
         <h1
           ref={heading}
           tabIndex={-1}
-          className="text-2xl leading-tight font-semibold tracking-tight outline-none focus-visible:underline"
+          className="text-2xl leading-tight font-semibold tracking-tight outline-none"
         >
-          {t(($) => $.states.content.notFound.title)}
+          {title}
         </h1>
-        <p className="mt-1 text-sm leading-normal text-muted-foreground">
-          {t(($) => $.states.missingPageHint)}
-        </p>
+        <p className="mt-1 text-sm leading-normal text-muted-foreground">{description}</p>
       </header>
-      <Card className="rounded-[0.75rem] pt-3.5">
+      <Card className="rounded-[0.75rem] pt-3.5 leading-normal">
         <CardContent>
-          <LinkButton href={href} variant="outline-surface" className="rounded-[0.5rem]">
+          <LinkButton href={href} variant="outline-subtle" className="rounded-[0.5rem] py-0">
             {label}
           </LinkButton>
         </CardContent>

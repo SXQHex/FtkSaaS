@@ -1,15 +1,30 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@ftksaas/ui/components/button";
+import { Card } from "@ftksaas/ui/components/card";
 import { StateGalleryView } from "../features/states/state-gallery-view";
 import { StateView, StateBanner, type StateKind } from "../features/states/state-view";
 export default function StateGallery() {
   const { t } = useTranslation();
+  const main = useRef<HTMLElement>(null);
+  const previousExample = useRef<StateKind>(undefined);
   const [motionPaused, setMotionPaused] = useState(false);
   const [conflict, setConflict] = useState(false),
     [banner, setBanner] = useState<"offline" | "readOnly">(),
     [selected, setSelected] = useState<StateKind>(),
     [feedback, setFeedback] = useState<Partial<Record<StateKind, string>>>({});
+  useEffect(() => {
+    if (selected) {
+      main.current?.querySelector<HTMLElement>("h1")?.focus();
+      return;
+    }
+    if (previousExample.current) {
+      main.current
+        ?.querySelector<HTMLElement>(`[data-state-example="${previousExample.current}"] button`)
+        ?.focus();
+      previousExample.current = undefined;
+    }
+  }, [selected]);
   const labels = {
     loading: "reload",
     empty: "create",
@@ -36,8 +51,10 @@ export default function StateGallery() {
         onPress={() => {
           if (kind === "conflict") setConflict(true);
           else if (kind === "offline" || kind === "readOnly") setBanner(kind);
-          else if (kind === "forbidden" || kind === "notFound") setSelected(kind);
-          else confirm(kind);
+          else if (kind === "forbidden" || kind === "notFound") {
+            previousExample.current = kind;
+            setSelected(kind);
+          } else confirm(kind);
         }}
       >
         {t(($) => $.states[labels[kind]])}
@@ -45,22 +62,22 @@ export default function StateGallery() {
     ]),
   );
   return (
-    <main>
+    <main ref={main}>
       {banner && <StateBanner kind={banner} />}{" "}
       {selected ? (
-        <div className="p-4">
-          <p className="text-center text-sm text-muted-foreground">
-            {t(($) => $.states.exampleOnly)}
-          </p>
-          <StateView
-            kind={selected}
-            headingLevel={1}
-            actions={
-              <Button onPress={() => setSelected(undefined)}>
-                {t(($) => $.states.closeExample)}
-              </Button>
-            }
-          />
+        <div className="w-full max-w-[74rem] px-4 pt-5 pb-12 min-[901px]:px-8 [&_h1]:outline-none">
+          <p className="mb-4 text-sm text-muted-foreground">{t(($) => $.states.exampleOnly)}</p>
+          <Card className="py-0">
+            <StateView
+              kind={selected}
+              headingLevel={1}
+              actions={
+                <Button onPress={() => setSelected(undefined)}>
+                  {t(($) => $.states.closeExample)}
+                </Button>
+              }
+            />
+          </Card>
         </div>
       ) : (
         <StateGalleryView

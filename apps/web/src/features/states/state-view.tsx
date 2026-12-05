@@ -4,14 +4,14 @@ import { useTranslation } from "react-i18next";
 import {
   UsersIcon,
   SearchIcon,
-  CircleAlertIcon,
-  WifiOffIcon,
+  XIcon,
+  ZapIcon,
   GitMergeIcon,
   PackageIcon,
   LockIcon,
   BanIcon,
   ClockIcon,
-  CircleCheckIcon,
+  CheckIcon,
 } from "lucide-react";
 import {
   Empty,
@@ -29,8 +29,8 @@ export type { StateKind } from "./state-kinds";
 const icons = {
   empty: UsersIcon,
   noResults: SearchIcon,
-  error: CircleAlertIcon,
-  offline: WifiOffIcon,
+  error: XIcon,
+  offline: ZapIcon,
   conflict: GitMergeIcon,
   limit: PackageIcon,
   planUnavailable: LockIcon,
@@ -38,7 +38,7 @@ const icons = {
   readOnly: BanIcon,
   notFound: SearchIcon,
   expired: ClockIcon,
-  received: CircleCheckIcon,
+  received: CheckIcon,
 };
 export function StateView({
   kind,
@@ -58,7 +58,7 @@ export function StateView({
   motionPaused?: boolean;
   compact?: boolean;
   title?: string;
-  description?: string;
+  description?: string | null;
   showLoadingHeading?: boolean;
 }) {
   const { t } = useTranslation();
@@ -94,6 +94,8 @@ export function StateView({
       </div>
     );
   const Icon = icons[kind];
+  const summary =
+    description === undefined ? t(($) => $.states.content[kind].description) : description;
   return (
     <Empty
       role={kind === "error" ? "alert" : undefined}
@@ -117,9 +119,9 @@ export function StateView({
         <EmptyTitle className="mt-1 leading-normal font-semibold tracking-normal">
           <Heading tabIndex={headingLevel === 1 ? -1 : undefined}>{label}</Heading>
         </EmptyTitle>
-        <EmptyDescription className="max-w-[30rem] leading-normal">
-          {description ?? t(($) => $.states.content[kind].description)}
-        </EmptyDescription>
+        {summary && (
+          <EmptyDescription className="max-w-[30rem] leading-normal">{summary}</EmptyDescription>
+        )}
       </EmptyHeader>
       {traceId && (
         <p className="max-w-full text-xs text-muted-foreground wrap-anywhere">

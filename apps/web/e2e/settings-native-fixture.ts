@@ -22,6 +22,8 @@ export async function mockSettingsCompletion(
     invitationReadbackFailure?: boolean;
     teamRoleResponseFailure?: boolean;
     staffRemoval?: "handover-stale" | "handover-unavailable" | "empty" | "forbidden";
+    managerRemoval?: "handover-stale" | "empty";
+    managerWithStaff?: boolean;
     onStaffRemovalDirectoryRead?: () => Promise<void>;
     billingOwner?: boolean;
     ownerWithoutCenterManagement?: boolean;
@@ -152,16 +154,28 @@ export async function mockSettingsCompletion(
     version: 2,
     account_access_granted: true,
   };
+  const manager = { ...staff, id: uid(121), person_id: uid(130), role: "center_manager" };
+  const selfManager = {
+    ...staff,
+    id: uid(103),
+    person_id: I.self,
+    role: "center_manager",
+    version: 1,
+  };
   const roles = [
     staff,
+    ...(!options.ownerWithoutCenterManagement ? [selfManager] : []),
     { ...staff, id: uid(120), role: "instructor" },
-    { ...staff, id: uid(121), person_id: uid(130), role: "center_manager" },
+    manager,
+    ...(options.managerWithStaff ? [{ ...staff, id: uid(124), person_id: manager.person_id }] : []),
     { ...staff, id: uid(122), person_id: uid(130), role: "org_manager", scope_center_id: null },
   ];
   const invitedPeople = new Set<string>();
   const pendingTeamRoles = new Map<string, (typeof roles)[number]>();
+  const teamDirectoryReads: { role: string; assignments: (typeof roles)[number][] }[] = [];
   let teamRoleResponseFailed = false;
   let staffPreviewReads = 0;
+  let managerPreviewReads = 0;
   const policy = {
     key: "reservation_window",
     scope: { kind: "organization" },
@@ -332,32 +346,29 @@ export async function mockSettingsCompletion(
         assignedRoleReads++;
         if (assignedRoleReads === 1) return abort();
       }
-      const self = {
-        id: uid(103),
-        person_id: I.self,
-        role: "center_manager",
-        scope_center_id: I.center,
-        state: "active",
-        version: 1,
-        account_access_granted: true,
-      };
-      await send(
-        nativePage(
-          [
-            ...roles,
-            ...(options.ownerWithoutCenterManagement ? [] : [self]),
-            ...(options.billingOwner
-              ? [{ ...self, id: uid(104), role: "owner", scope_center_id: null }]
-              : []),
-          ].filter(
-            (row) =>
-              (!r.person_id || row.person_id === r.person_id) &&
-              (!r.center_id || row.scope_center_id === r.center_id) &&
-              (!r.role || row.role === r.role) &&
-              (!r.state || row.state === r.state),
-          ),
-        ),
+      const assignments = [
+        ...roles,
+        ...(options.billingOwner
+          ? [
+              {
+                ...selfManager,
+                id: uid(104),
+                role: "owner",
+                scope_center_id: null,
+                state: "active",
+              },
+            ]
+          : []),
+      ].filter(
+        (row) =>
+          (!r.person_id || row.person_id === r.person_id) &&
+          (!r.center_id || row.scope_center_id === r.center_id) &&
+          (!r.role || row.role === r.role) &&
+          (!r.state || row.state === r.state),
       );
+      if (r.center_id === I.center && r.state === "active" && r.role)
+        teamDirectoryReads.push({ role: r.role, assignments: structuredClone(assignments) });
+      await send(nativePage(assignments));
     }
     if (op === "settings_catalog_get_v1" && (r.scope === "organization" || r.scope === "center"))
       await send({
@@ -538,9 +549,20 @@ export async function mockSettingsCompletion(
       if (op.includes("revoke")) {
         if (!("expected_version" in r) || !existing || existing.version !== r.expected_version)
           throw Error("FIXTURE_STALE_ROLE");
+        if (op === "center_manager_revoke_v1" && options.managerRemoval) {
+          if (!options.billingOwner) return fail("FORBIDDEN");
+          const handover = options.managerRemoval === "handover-stale";
+          if (
+            r.impact_approval?.id !== uid(810 + managerPreviewReads) ||
+            r.impact_approval?.token !== `manager-removal-${managerPreviewReads}` ||
+            (handover && managerPreviewReads === 1)
+          )
+            return fail("PREVIEW_STALE");
+          if (handover && r.handover_person_id !== I.self) return fail("FORBIDDEN");
+        }
         existing.state = "inactive";
         existing.version++;
-        await send(nativeMutation(existing.id));
+        await send({ ...nativeMutation(existing.id), version: existing.version });
       } else {
         const row = {
           ...staff,
@@ -570,6 +592,40 @@ export async function mockSettingsCompletion(
         account_access_granted: true,
       });
       await send(nativeMutation(uid(111)));
+    }
+    if (op === "role_revoke_preview_v1" && r.role === "center_manager") {
+      if (!options.managerRemoval || !options.billingOwner) return fail("FORBIDDEN");
+      const assignment = roles.find(
+        ({ id, role }) => id === r.assignment_id && role === "center_manager",
+      );
+      if (r.center_id !== I.center || !assignment) return fail("NOT_FOUND");
+      if (r.expected_version !== assignment.version || assignment.state !== "active")
+        return fail("VERSION_CONFLICT");
+      managerPreviewReads++;
+      const handover = options.managerRemoval === "handover-stale";
+      return send({
+        id: uid(810 + managerPreviewReads),
+        token: `manager-removal-${managerPreviewReads}`,
+        expires_at: "2099-01-01T00:00:00Z",
+        assignment_id: assignment.id,
+        assignment_version: assignment.version,
+        sessions: [],
+        center_manager_impact: {
+          lost_permissions: ["schedule.manage"],
+          open_leads: handover
+            ? [
+                {
+                  lead_id: uid(816),
+                  person_id: uid(817),
+                  version: managerPreviewReads,
+                  followups: [{ activity_id: uid(818), version: 1, due_at: null }],
+                },
+              ]
+            : [],
+          handover_required: handover,
+          recipients: handover ? [{ person_id: I.self, display_name: "Sentetik hesap" }] : [],
+        },
+      });
     }
     if (op === "role_revoke_preview_v1" && options.staffRemoval) {
       if (options.staffRemoval === "forbidden") return fail("FORBIDDEN");
@@ -671,6 +727,71 @@ export async function mockSettingsCompletion(
           directory?: string;
         };
       const resources = "resources" in r.selector ? r.selector.resources : undefined;
+      if (r.selector.operation === "account_access_revoke_v1") {
+        const selector = r.selector.key;
+        if (
+          !selector ||
+          !("directory" in selector && selector.directory === "center") ||
+          selector.status !== "pending" ||
+          !selector.include_pending_team_roles ||
+          r.center_id !== I.center ||
+          options.ownerWithoutCenterManagement ||
+          selfManager.state !== "active"
+        )
+          return fail("FORBIDDEN");
+        // Keep an instructor-only pending record on the first page. Its role must
+        // stay in Stüdyo, and the relevant Ekip invitations are on the next page.
+        const pendingItem = (
+          id: string,
+          personId: string,
+          assignments: Pick<typeof staff, "id" | "role">[],
+        ) => ({
+          ...metadata(
+            operation,
+            "invitations",
+            id,
+            { invitation_id: id, person_id: personId, center_id: I.center, actionable: true },
+            1,
+            "pending",
+          ),
+          access_detail: {
+            kind: "invitation",
+            display_name:
+              studio.people.find((person) => person.id === personId)?.display_name ?? null,
+            created_at: at,
+            expires_at: "2099-01-01T00:00:00Z",
+            can_resend: true,
+            delivery: { visibility: "restricted" },
+          },
+          pending_team_roles: assignments.map(({ id, role }) => ({
+            assignment_id: id,
+            role,
+            state: "pending",
+          })),
+        });
+        if (invitedPeople.size && !r.page?.cursor)
+          return send(
+            nativePage(
+              [
+                pendingItem(uid(766), I.instructor, [
+                  { ...staff, id: uid(767), role: "instructor" },
+                ]),
+              ],
+              "pending-team-next",
+            ),
+          );
+        return send(
+          nativePage(
+            [...invitedPeople].map((personId, index) =>
+              pendingItem(
+                uid(750 + index),
+                personId,
+                [...pendingTeamRoles.values()].filter((row) => row.person_id === personId),
+              ),
+            ),
+          ),
+        );
+      }
       if (operation === "policy_publish_v1")
         await send(
           nativePage([
@@ -895,6 +1016,12 @@ export async function mockSettingsCompletion(
   f.studio.people[0]!.display_name = "Sentetik personel";
   f.studio.people.push({ ...f.studio.people[0]!, id: I.self, display_name: "Sentetik hesap" });
   f.studio.people.push({ ...f.studio.people[0]!, id: uid(130), display_name: "Sentetik yönetici" });
+  const studio = f.studio;
+  studio.people.push({
+    ...studio.people[0]!,
+    id: uid(768),
+    display_name: "Sentetik bekleyen eğitmen",
+  });
   const startUrl = options.startUrl === undefined ? completionUrl("settings") : options.startUrl;
   if (startUrl !== null && !directMemberEntry) await page.goto(startUrl);
   return {
@@ -902,6 +1029,7 @@ export async function mockSettingsCompletion(
     writes,
     state,
     pendingTeamRoles,
+    teamDirectoryReads,
     acceptTeamInvitation(personId: string) {
       if (!invitedPeople.delete(personId)) throw Error("FIXTURE_INVITATION_UNAVAILABLE");
       for (const row of pendingTeamRoles.values()) if (row.person_id === personId) roles.push(row);

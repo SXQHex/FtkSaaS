@@ -11,9 +11,10 @@ import type {
 
 export async function readInvitationDirectory(
   scope: ClientScope,
-  status: InvitationFilter,
+  status: InvitationFilter | "pending",
   cursor?: string,
   context?: AccountReadContext,
+  { includePendingTeamRoles = false } = {},
 ) {
   const backend = await scopedBackend(scope, undefined, context);
   return backend.call("management_state_get_v1", {
@@ -22,7 +23,14 @@ export async function readInvitationDirectory(
     org_id: scope.orgId,
     center_id: scope.centerId,
     operation: "account_access_revoke_v1",
-    selector: { operation: "account_access_revoke_v1", key: { directory: "center", status } },
+    selector: {
+      operation: "account_access_revoke_v1",
+      key: {
+        directory: "center",
+        status,
+        ...(includePendingTeamRoles ? { include_pending_team_roles: true } : {}),
+      },
+    },
     page: { limit: 20, sort: "created_at_asc", ...(cursor ? { cursor } : {}) },
   });
 }

@@ -17,7 +17,13 @@ const settlement = uid(264);
 const centerUrl = (center = I.center) => `/o/${I.org}/c/${center}/centers`;
 type Role = "owner" | "org_manager" | "center_manager" | "staff";
 type Calls = { op: string; request: Record<string, unknown> }[];
-async function businessFixture(page: Page, role: Role, plan = "business", activeCenters = 2) {
+async function businessFixture(
+  page: Page,
+  role: Role,
+  plan = "business",
+  activeCenters = 2,
+  typedLimit = false,
+) {
   await mockSettingsCompletion(page, { billingOwner: role === "owner", startUrl: null });
   const calls: Calls = [];
   const centers = [
@@ -160,7 +166,7 @@ async function businessFixture(page: Page, role: Role, plan = "business", active
         usage: {
           entries: [
             { key: "centers", value: centers.length },
-            { key: "active_students", value: 1 },
+            { key: "active_students", value: typedLimit ? 1250 : 1 },
           ],
         },
         cancel_at_period_end: false,
@@ -176,7 +182,18 @@ async function businessFixture(page: Page, role: Role, plan = "business", active
           status: 409,
           json: {
             ok: false,
-            error: { code: "PLAN_LIMIT_REACHED", retryable: false, trace_id: I.role },
+            error: {
+              code: "PLAN_LIMIT_REACHED",
+              retryable: false,
+              trace_id: I.role,
+              ...(typedLimit && {
+                plan_limit: {
+                  key: "centers",
+                  unit: "count",
+                  ...(role === "owner" && { usage: centers.length, threshold: centerLimit }),
+                },
+              }),
+            },
           },
         });
       centers.push({ ...centers[0]!, id: third, name: request.name, timezone: request.timezone });
@@ -1089,6 +1106,31 @@ test("a Business organization manager sees the native sixth-center rejection", a
   expect(f.calls.filter(({ op }) => op === "center_create_v1")).toHaveLength(1);
   expect(f.calls.filter(({ op }) => op === "subscription_get_v1")).toEqual([]);
 });
+
+for (const [role, message] of [
+  ["org_manager", "Aktif merkez limiti doldu"],
+  ["owner", "Aktif merkez limiti doldu. Kullanım 5 / 5."],
+] as const)
+  test(`XREQ-086 center creation displays only the rejecting limit for ${role}`, async ({
+    page,
+  }) => {
+    const f = await businessFixture(page, role, "business", 4, true);
+    await page.goto(centerUrl());
+    await activate(page.getByRole("button", { name: text.add, exact: true }));
+    const form = page.getByRole("form", { name: text.add, exact: true });
+    await form.getByLabel(text.center, { exact: true }).fill("Yeni merkez");
+    await form.getByLabel(text.timezone, { exact: true }).selectOption("Europe/Istanbul");
+    await activate(form.getByRole("button", { name: text.review, exact: true }));
+    const dialog = page.getByRole("dialog", { name: text.add, exact: true });
+    await activate(dialog.getByRole("checkbox"), "Space");
+    f.addConcurrentCenter();
+    await activate(dialog.getByRole("button", { name: common.settings.applyReview, exact: true }));
+    await expect(dialog.getByRole("status")).toHaveText(message);
+    await expect(dialog.getByText(/aktif üye|1\.250/)).toHaveCount(0);
+    expect(f.calls.filter(({ op }) => op === "center_create_v1")).toHaveLength(1);
+    if (role === "org_manager")
+      expect(f.calls.filter(({ op }) => op === "subscription_get_v1")).toEqual([]);
+  });
 
 test("a center manager sees scoped duplicate suggestions and opens the native merge queue", async ({
   page,

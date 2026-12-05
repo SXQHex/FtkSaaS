@@ -231,6 +231,36 @@ test("file list rereads the same CSV job while its server retry is pending", asy
   });
   expect(f.writes.filter((row) => row.op === "report_export_start_v1")).toHaveLength(1);
 });
+test("XREQ-086 shows the CSV size threshold for the authorized job and clears it on success", async ({
+  page,
+}) => {
+  const f = await mockReports(page, {
+    exportLimit: { key: "max_export_bytes", unit: "bytes", threshold: 10_000 },
+  });
+  f.setExportState("retry_wait");
+  const dialog = await exportForm(page);
+  await activate(dialog.getByRole("button", { name: "Dışa aktarmayı başlat", exact: true }));
+  await expect(dialog.getByText("İşlem kaydedildi; güncel kayıt okundu.")).toBeVisible();
+  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+  await activate(page.getByRole("tab", { name: "Dosyalar", exact: true }));
+  const files = page.getByRole("tabpanel", { name: "Dosyalar", exact: true });
+  const read = files.getByRole("button", { name: "İş durumunu oku", exact: true });
+  await activate(read);
+  const limit = page.getByRole("status").filter({ hasText: "Dışa aktarma boyutu sınırı aşıldı" });
+  await expect(limit).toContainText("Sınır 10.000 bayt.");
+  await expect(limit).not.toContainText("Kullanım");
+  f.setExportState("succeeded");
+  await activate(read);
+  await expect(files.getByRole("button", { name: "İndir", exact: true })).toBeEnabled();
+  await expect(limit).toHaveCount(0);
+  expect(f.requests.filter((row) => row.op === "job_status_get_v1").at(-1)?.r).toMatchObject({
+    job_id: f.exportId,
+    org_id: I.org,
+    center_id: I.center,
+  });
+  expect(f.writes.filter((row) => row.op === "report_export_start_v1")).toHaveLength(1);
+});
+
 test("failed CSV requires confirmation and starts one new job with the original scope", async ({
   page,
 }) => {

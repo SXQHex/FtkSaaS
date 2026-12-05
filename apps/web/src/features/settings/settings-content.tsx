@@ -169,7 +169,10 @@ function SettingsManagement({
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
-  const [level, setLevel] = useState<DisciplineLevel>(canCenter ? "center" : "organization");
+  const [selectedLevel, setLevel] = useState<DisciplineLevel>(
+    canCenter ? "center" : "organization",
+  );
+  const level = canCenter ? selectedLevel : "organization";
   const navigate = useNavigate({ from: "/o/$orgId/c/$centerId/settings" });
   const { section = "genel" } = useSearch({ from: "/o/$orgId/c/$centerId/settings" });
   const [selection, setSelection] = useState<{ id?: string }>(),

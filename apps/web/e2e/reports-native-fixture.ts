@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { JobState } from "@ftksaas/api-contracts";
+import type { JobState, PlanLimitRejection } from "@ftksaas/api-contracts";
 import {
   mockCompletion,
   nativePage,
@@ -19,6 +19,7 @@ export async function mockReports(
     ackUnread?: boolean;
     noLimits?: boolean;
     expiredPreview?: boolean;
+    exportLimit?: PlanLimitRejection;
   } = {},
 ) {
   const writes: RecordedRequest[] = [];
@@ -45,14 +46,23 @@ export async function mockReports(
     safe_error_code: null,
     result_reference: null,
   };
-  const exportJob = () => ({
-    id: exportId,
-    state: exportState,
-    progress_count: exportState === "succeeded" ? 3 : 1,
-    total_count: 3,
-    safe_error_code: exportState === "failed" ? "TEMPORARY_FAILURE" : null,
-    result_reference: exportState === "succeeded" ? { type: "files", id: uid(55) } : null,
-  });
+  const exportJob = () => {
+    const limit =
+      exportState === "retry_wait" || exportState === "failed" ? options.exportLimit : undefined;
+    return {
+      id: exportId,
+      state: exportState,
+      progress_count: exportState === "succeeded" ? 3 : 1,
+      total_count: 3,
+      safe_error_code: limit
+        ? "PLAN_LIMIT_REACHED"
+        : exportState === "failed"
+          ? "TEMPORARY_FAILURE"
+          : null,
+      ...(limit && { plan_limit: limit }),
+      result_reference: exportState === "succeeded" ? { type: "files", id: uid(55) } : null,
+    };
+  };
   const rows = [
     {
       row_number: 1,

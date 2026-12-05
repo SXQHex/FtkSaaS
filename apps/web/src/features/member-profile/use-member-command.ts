@@ -3,7 +3,7 @@ import { useBlocker } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { BackendError } from "../../lib/backend";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
-import type { Mutation, OperationStatusView } from "@ftksaas/api-contracts";
+import type { Mutation, OperationStatusView, PlanLimitRejection } from "@ftksaas/api-contracts";
 
 type CommandAcknowledgment = Pick<Mutation, "primary_id"> & Partial<Pick<Mutation, "related">>;
 
@@ -27,6 +27,7 @@ export function useMemberCommand<Intent, Result>({
   >("ready");
   const [busy, setBusy] = useState(false),
     [unavailable, setUnavailable] = useState(false);
+  const [planLimit, setPlanLimit] = useState<PlanLimitRejection>();
   const intent = useRef<Intent | undefined>(undefined),
     acknowledged = useRef(false),
     acknowledgment = useRef<Partial<CommandAcknowledgment>>({}),
@@ -54,6 +55,7 @@ export function useMemberCommand<Intent, Result>({
     acknowledgment.current = {};
     acknowledged.current = false;
     setUnavailable(true);
+    setPlanLimit(undefined);
     setState("rejected");
   }
   async function reread() {
@@ -100,6 +102,7 @@ export function useMemberCommand<Intent, Result>({
       !error.retryable
     ) {
       intent.current = undefined;
+      setPlanLimit(error.planLimit);
       setState("rejected");
     } else setState("unknown");
   }
@@ -107,6 +110,7 @@ export function useMemberCommand<Intent, Result>({
     if (terminal.current || executing.current || !intent.current) return;
     executing.current = true;
     setBusy(true);
+    setPlanLimit(undefined);
     setState("writing");
     try {
       if (!acknowledged.current) {
@@ -183,10 +187,12 @@ export function useMemberCommand<Intent, Result>({
     intent.current = undefined;
     acknowledgment.current = {};
     acknowledged.current = false;
+    setPlanLimit(undefined);
     setState("ready");
   }
   return {
     state,
+    planLimit,
     busy,
     locked,
     start,

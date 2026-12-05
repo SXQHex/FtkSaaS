@@ -18,12 +18,13 @@ export function InstructorMissingPage() {
   const params = instructorRoute.useParams();
   const navigate = instructorRoute.useNavigate();
   const workspace = useWorkspaceQuery(account.id, initial.org);
+  const title = t(($) => $.states.content.notFound.title);
   return (
     <InstructorLayout
       key={`${account.id}:${initial.org ?? ""}:${initial.center ?? ""}`}
       account={account}
       initial={initial}
-      title={t(($) => $.states.content.notFound.title)}
+      title={title}
       onScope={({ organizationId, centerId }) => {
         if (
           organizationId &&
@@ -48,6 +49,8 @@ export function InstructorMissingPage() {
             ));
         return (
           <PanelMissingPage
+            title={title}
+            description={t(($) => $.states.missingPageHint)}
             href={
               assigned
                 ? router.buildLocation({
@@ -71,15 +74,18 @@ export function MemberMissingPage() {
   const initial = memberRoute.useSearch();
   const params = memberRoute.useParams();
   const navigate = memberRoute.useNavigate();
+  const title = t(($) => $.states.content.notFound.title);
   return (
     <MemberLayout
       account={account}
       initial={initial}
-      title={t(($) => $.states.content.notFound.title)}
+      title={title}
       onScope={(search) => void navigate({ to: "/member/$", params, search, replace: true })}
     >
       {({ scope }) => (
         <PanelMissingPage
+          title={title}
+          description={t(($) => $.states.missingPageHint)}
           href={
             router.buildLocation({
               to: "/member/classes",

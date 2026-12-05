@@ -5213,6 +5213,7 @@ export default interface Resources {
         "yayin": "Yayın"
       },
       "teamEditor": {
+        "chooseHandoverRecipient": "Bir kişi seç",
         "close": "Kapat",
         "duplicateEmail": "Bu e-posta zaten ekipte.",
         "effects": "Etki",
@@ -5225,6 +5226,31 @@ export default interface Resources {
         "inviteRolesRejected": "Davet oluşturuldu, ancak seçilen rollerin tamamı atanamadı.",
         "inviteUnread": "Davetin sonucu doğrulanamadı. Davet gönder ile aynı isteği yeniden dene.",
         "lostPermissions": "Kaybedilecek yetkiler ({{count}})" | "Kaybedilecek yetkiler ({{count}})",
+        "managerPermissions": {
+          "attendance.block": "Yoklamaya engel işleme",
+          "attendance.close": "Yoklamayı kapatma",
+          "attendance.correct": "Yoklamayı düzeltme",
+          "center.manage": "Merkez ayarları",
+          "crm.manage": "CRM ayarları",
+          "document.manage": "Belgeleri yönetme",
+          "earnings.manage": "Hakedişleri yönetme",
+          "earnings.read": "Hakedişleri görüntüleme",
+          "entitlement.correct": "Üye haklarını düzeltme",
+          "event.attendance": "Etkinlik yoklaması",
+          "event.close": "Etkinliği kapatma",
+          "event.manage": "Etkinlikleri yönetme",
+          "event.register": "Etkinlik kaydı oluşturma",
+          "finance.read": "Finansı görüntüleme",
+          "finance.refund": "İade yapma",
+          "import.execute": "Veri içe aktarma",
+          "person.merge": "Kişileri birleştirme",
+          "policy.manage": "Merkez politikaları",
+          "product.manage": "Ürün ve paketleri yönetme",
+          "report.export": "Raporları dışa aktarma",
+          "report.read": "Raporları görüntüleme",
+          "schedule.manage": "Ders programını düzenleme"
+        },
+        "managerPreviewError": "Merkez yöneticisi rolü kaldırma önizlemesi okunamadı.",
         "managerShort": "M. yöneticisi",
         "name": "Ad soyad",
         "noHandoverRecipient": "Bu merkezde işleri devralabilecek uygun bir kişi bulunamadı.",
@@ -5243,13 +5269,13 @@ export default interface Resources {
         "removeRole": "Rolü kaldır",
         "requiredName": "Ad soyad gerekli.",
         "review": "Önizlemeye geç",
+        "roleRemovalSeparate": "Rol eklemeyi ayrı kaydet. Ardından rolü kaldır.",
         "roles": "Roller",
         "rolesSaved": "Roller kaydedildi",
         "save": "Kaydet",
         "sendInvite": "Davet gönder",
         "staffInviteEffect": "Personel izinleri İzinler sekmesinden ayarlanır, yeni personelde yalnız görüntüleme ve rezervasyon açıktır.",
         "staffPreviewError": "Personel rolü kaldırma önizlemesi okunamadı.",
-        "staffRemovalSeparate": "Rol eklemeyi ayrı kaydet. Ardından Personel rolünü kaldır.",
         "verifiedAccountRequired": "Rolü atamak için kişinin doğrulanmış hesabını organizasyona bağlaması gerekir."
       },
       "teamHint": "Eğitmenler Stüdyo sayfasında yönetilir. Roller ve izinler ayrı işlemlerdir.",
@@ -5341,7 +5367,8 @@ export default interface Resources {
         "staffSaveAuthority": "Personel rolünü kaydetmek için seçili merkezde Merkez yöneticisi yetkisi gerekir.",
         "states": {
           "active": "Aktif",
-          "inactive": "Pasif"
+          "inactive": "Pasif",
+          "pending": "Davet bekliyor"
         },
         "targetCenter": "Hedef merkez",
         "title": "Rolleri düzenle",
@@ -5404,7 +5431,7 @@ export default interface Resources {
           "title": "Yetkisiz erişim (403)"
         },
         "limit": {
-          "description": "Sayı ve fiyat varsaymadan gerçek sınıra yönlendirir.",
+          "description": "Plan sınırına ulaşınca eylem kapanır, nedeni ve çıkış yolu yazılır.",
           "title": "Plan limiti"
         },
         "loading": {
@@ -5470,7 +5497,7 @@ export default interface Resources {
           "title": "Bu filtreye uyan kayıt yok"
         },
         "notFound": {
-          "description": "Bağlantı eski ya da yanlış olabilir; kayıt kaldırılmış veya görünürlüğü değişmiş olabilir.",
+          "description": "Bağlantı eski ya da yanlış olabilir.",
           "title": "Sayfa bulunamadı"
         },
         "offline": {
@@ -5495,7 +5522,7 @@ export default interface Resources {
       "currentExample": "Örnek salon · sürüm 2",
       "exampleFeedback": "Yerel örnek eylemi çalıştı; gerçek kayıt değiştirilmedi.",
       "exampleOnly": "Yalnız yerel geliştirme örnekleri. Bu ekran gerçek veri okumaz veya işlem kaydetmez.",
-      "galleryDescription": "Yükleme, boş, hata, çakışma, limit ve erişim durumlarının ortak kalıbı.",
+      "galleryDescription": "Yükleme, boş, hata, çakışma, limit ve erişim durumlarının ortak kalıbı. Her sayfa aynı bileşenleri kullanır.",
       "galleryTitle": "Durum ekranları",
       "help": "Yardım",
       "home": "Hesabıma dön",
@@ -5504,6 +5531,54 @@ export default interface Resources {
       "openConflict": "Çakışmayı aç",
       "openExample": "Ortak görünümü aç",
       "pauseMotion": "Animasyonu durdur",
+      "placeholder": {
+        "description": "Bu sayfa sonraki turda tasarlanacak.",
+        "title": "Sayfa"
+      },
+      "planLimit": {
+        "deactivateMembers": "Yer açmak için bir üyeyi pasifleştir.",
+        "examplePlan": "Stüdyo",
+        "measuredUsage": "Kullanım {{used}} / {{limit}}.",
+        "memberRecovery": "Üyeleri pasifleştir ya da planı yükselt.",
+        "resources": {
+          "active_students": {
+            "label": "aktif üye",
+            "title": "Aktif üye limiti doldu"
+          },
+          "centers": {
+            "label": "aktif merkez",
+            "title": "Aktif merkez limiti doldu"
+          },
+          "disciplines": {
+            "label": "disiplin",
+            "title": "Disiplin limiti doldu"
+          },
+          "freeze_days": {
+            "label": "dondurma süresi",
+            "title": "Dondurma süresi sınırı aşıldı"
+          },
+          "instructors": {
+            "label": "eğitmen",
+            "title": "Eğitmen limiti doldu"
+          },
+          "max_export_bytes": {
+            "label": "dışa aktarma boyutu",
+            "title": "Dışa aktarma boyutu sınırı aşıldı"
+          },
+          "retained_resources": {
+            "label": "tutulacak kaynaklar",
+            "title": "Tutulacak kaynaklar seçilmeli"
+          },
+          "rooms": {
+            "label": "salon",
+            "title": "Salon limiti doldu"
+          }
+        },
+        "thresholdOnly": "Sınır {{limit}}.",
+        "upgrade": "Planı yükselt",
+        "usage": "{{plan}} planında {{limit}} {{resource}} var, şu an {{used}} / {{limit}}.",
+        "usageOnly": "Kullanım {{used}}."
+      },
       "previous": "Önceki değer",
       "previousExample": "Örnek salon · sürüm 1",
       "refreshPreview": "Önizlemeyi yenile",

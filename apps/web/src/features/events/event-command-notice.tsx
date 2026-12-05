@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@ftksaas/ui/components/dialog";
 import type { ReactNode } from "react";
+import { PlanLimitMessage } from "../states/plan-limit-state";
 
 export function EventCommandRecovery({
   locked,
@@ -45,7 +46,10 @@ export function EventCommandNotice({
   receiptAvailable = true,
   retryAvailable = true,
 }: {
-  command: Pick<ReturnType<typeof useMemberCommand>, "state" | "busy" | "retry" | "readReceipt">;
+  command: Pick<
+    ReturnType<typeof useMemberCommand>,
+    "state" | "planLimit" | "busy" | "retry" | "readReceipt"
+  >;
   onReload: () => void;
   receiptAvailable?: boolean;
   retryAvailable?: boolean;
@@ -59,7 +63,12 @@ export function EventCommandNotice({
       }
     >
       <AlertDescription>
-        <p role="status">{t(($) => $.events.commandStates[command.state])}</p>
+        <p role="status">
+          <PlanLimitMessage
+            limit={command.planLimit}
+            fallback={t(($) => $.events.commandStates[command.state])}
+          />
+        </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {(command.state === "saved-unread" ||
             (receiptAvailable && ["unknown", "pending"].includes(command.state))) && (
