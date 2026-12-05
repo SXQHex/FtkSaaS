@@ -352,5 +352,6 @@
   "20261204140118_ops_cron_transaction_phases.sql": "f0518e517e95b1ae20cd67146f12cb975defa569d5c32d34dbe23ee8fb4e8ada",
   "20261204223803_pending_invitation_role_reads.sql": "41d34f6a17b81d4065633f2aacd56c0a7db48d50315b7f363ef93ed0b9b269e3",
   "20261204223804_center_manager_role_revocation.sql": "008070bd3a08e708f098d2749c47429b683e264971abd2a02b7e565ddfc428df",
+  "20261205010624_typed_plan_limit_rejections.sql": "3b7e25681e8b9da4cfef8edd5b27071c06070b85b669a059f79045afd899ec71",
   "20261204193605_session_change_notification_preference.sql": "b9e2ebc2d5b54ce7eeec4e74ab54a739626561e104babf4a8eac58903557fb22"
 }

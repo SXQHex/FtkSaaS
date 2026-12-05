@@ -166,3 +166,4 @@ import './sharing-consent-acceptance.mjs';
 import './content-catalog-acceptance.mjs';
 import './content-documents-acceptance.mjs';
 import './spa-public-acceptance.mjs';
+import './plan-limit-rejection-acceptance.mjs';

@@ -1,5 +1,11 @@
 # Güncel kaynak ve kabul
 
+## XREQ-086 — Plan sınırı hata ayrıntısı
+
+Sınırı uygulayan backend kuralı, yetkili hata yanıtına tipli `plan_limit` alanını gönderir. Kullanım ve eşik değerleri aynı kararın verileridir. [Frontend talebi](https://github.com/SXQHex/FtkSaaS/blob/67d8d34d0433dd663710b8095ad268f6646ee0d3/docs/requests.md#xreq-086) · [WF13](../../../docs/workflows.md#wf13) · [WF10](../../../docs/workflows.md#wf10) · [Native kota testi](../tests/plan-limit-rejection-acceptance.mjs).
+
+355 migration ile temiz yerel Supabase ortamında 37 kota, Starter ve rapor testi geçti. Aynı anda dolu limitlerde doğru karar, kapsam dışı sayısal değerlerin gizlenmesi, dondurma eşiği, CSV bayt sınırı ve iş tekrarında ayrıntının temizlenmesi doğrulandı. Veritabanı danışmanları bulgu vermedi.
+
 ## XREQ-083 ve XREQ-085 — Ekip daveti ve yönetici rolü
 
 XREQ-083, seçili merkezdeki davetlerin gerçek bekleyen rol atamalarını [WF04](../../../docs/workflows.md#wf04) üzerinden okur. XREQ-085, merkez yöneticisi kaldırma önizlemesini ve onaylı CRM iş devrini [WF02](../../../docs/workflows.md#wf02) üzerinden yayımlar. [Frontend talebi](https://github.com/SXQHex/FtkSaaS/pull/549) · [Native kabul testi](../tests/team-invitation-and-manager-revocation-acceptance.mjs).
