@@ -162,9 +162,9 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
   - Açık karşılaştırma farkları: Denetim kaynağı kesinleşmiş merkez kayıtlarını döndürür. Başarısız ve reddedilen denemeler, cihaz/IP, örnek saklama süresi ve başka hesabın ayrıntılı işlem durumuna geçiş yayımlanmış okumada yok. Yetkili CSV aynı filtrelerle doğrudan iner. İşler sekmesi doğal iş ilerlemesini, kesin kısmi sonucu ve önizleme geçerlilik zamanını gösterir. Yayımlanmış rapor tekrar yolu aynı merkezdeki Raporlar ekranından açılır. Genel uygulama, önizleme yenileme ve başarısız içe aktarımları tekrar çalıştırma eylemleri kaynak iş akışlarına aittir.
 
 - [ ] **[Yardım](../design-reference/index.html#yardim)** · `/help`.
-  - [ ] Soru araması, eşleşen/boş sonuç, destek kartı, kısayollar ve Durum ekranları bağlantısının metnini, sıralamasını ve davranışını karşılaştır.
+  - [ ] Soru araması, eşleşen/boş sonuç, destek kartı ve kısayolların metnini, sıralamasını ve davranışını karşılaştır.
   - [ ] Adresi kopyala ve destek/yardım bağlantılarında gösterilen hedefi, geri bildirimi ve klavye erişimini doğrula.
-  - [Durum ekranları](#ortak-durum-görünümleri-3) bağlantısı üretim Yardım sayfasından açılır. Yerel tarayıcı regresyonu bağlantının adresini doğrular. [Yardım regresyonu](../e2e/auth-help.spec.ts)
+  - Durum ekranları bağlantısı `/help?view=states` yolunu açar. [Bağlantının kapanış kaydı](#durum-ekranlari-uretim-kabulu) · [Yardım regresyonu](../e2e/auth-help.spec.ts)
   - Açık karşılaştırma farkları: Destek kartı onaylı adresi ve hafta içi/cumartesi çalışma saatlerini kullanır. Yanıt süresi henüz belirtilmedi. Kısayol kartında desteklenen Ctrl/⌘ K, Esc, Enter ve Tab gösterilir. Hedefteki Shift+ok yönetim akışı uygulamada kullanılamıyor.
 
 - [ ] **[Hesabım](../design-reference/index.html#hesap)** · `/account`.
@@ -295,17 +295,14 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 ### Ortak durum görünümleri (3)
 
-- [ ] **[Durum](../design-reference/index.html#durum)**. Yönetim ve rol kabuğunda bulunamadı, kapsam reddi, planda bulunmayan özellik ve dolan kullanım limiti ayrı sonuçlardır. Yol yükleyicisi yayımlanmış hata koduna göre görünümü seçer. Erişim doğrulanamadığında dönüş bağlantısı Hesabım'a gider. Destek kimliği yalnız doğrulanmış biçimde gösterilir. [Tarayıcı regresyonu](../e2e/auth-states.spec.ts)
-  - [x] Yerel kart çerçevesi ve bulunamadı, erişim reddi, planda bulunmayan özellik ve dolan kullanım limiti önizlemeleri açık ve koyu temada, masaüstü ve mobilde 5 Aralık 2026’da onaylandı.
-  - [x] Durum kartı ve işlem uyarıları, `PLAN_LIMIT_REACHED` için [XREQ-086](../../../docs/requests.md#xreq-086) yanıtındaki sınırın adını ve yayımlanmışsa kullanımını, eşiğini ve birimini gösterir. Tarayıcı regresyonları aynı anda dolan limitlerde hatayı üreten sınırı, organizasyon toplamları gelmediğinde yalnız sınır adını ve ayrıntısız eski yanıtı kapsar. CSV iş durumunda yetkili eşik görünür ve başarılı tekrar eski bilgiyi temizler. Açık ve koyu tema önizlemeleri masaüstü ve mobilde 5 Aralık 2026’da onaylandı. [Durum regresyonu](../e2e/auth-states.spec.ts) · [Merkez regresyonu](../e2e/auth-business-centers.spec.ts) · [Rapor regresyonu](../e2e/auth-reports-native.spec.ts)
-- [ ] **[Durum ekranları](../design-reference/index.html#durumlar)**. Yükleme, ilk boş durum, filtre sonucu yok ve sunucu hatası Üyeler listesindeki sorgu durumlarına bağlanır. İskelet, bekleme 400 ms sürdüğünde görünür. Filtre temizliği aramaya odaklanır ve filtresiz listeye döner. Yeniden dene mevcut filtreyi okur. Çevrimdışı, sürüm çakışması, plan limiti, yetkisiz erişim, kapalı erişim, bulunamadı, önizleme süresi ve tek işlem sonucu için gerçek uygulama akışındaki görünüm ve kurtarma eylemi doğrulanır. [Durum regresyonu](../e2e/auth-states.spec.ts) · [Önizleme ve aynı işlem anahtarı regresyonu](../e2e/auth-finance.spec.ts)
-  - [x] Yardım’dan açılan 12 durum kartının, sekiz plan sınırı varyantının ve «Planı yükselt» penceresinin üretim derlemesi önizlemeleri açık ve koyu temada, masaüstü ve mobilde 5 Aralık 2026’da onaylandı. Prototip kısayolları ürün kabulü dışında.
-  - [ ] Yardım’dan açılan üretim görünümünde 12 durum kartı hedef sırasıyla görünür. Mobilde tek, masaüstünde iki sütun görünür. Gezinme, doğrudan bağlantı ve yeniden yükleme doğrulanır. [Üretim regresyonu](../e2e/auth-states.spec.ts)
-  - [ ] [WF13](../../../docs/workflows.md#wf13) plan sınırı kartı gerçek `plan_limit.key` değerine göre, doğrulanmış organizasyon ve merkez içinde ilgili yönetim görünümüne yönlendirir. Abonelik yetkisi olan kullanıcı için «Planı yükselt» bilgilendirme penceresi açar. Tutulacak kaynak seçimi Plan ayarlarına döner. [Tarayıcı regresyonu](../e2e/auth-states.spec.ts)
-  - Yardım ve plan sınırı davranışının kapanışı için son adayın CI, main ve dağıtım kanıtı bekleniyor.
-  - [x] Üyeler’de Sahip kapsamındaki `subscription_get_v1` okuması, aktif üye kullanımı eşiğe ulaştığında sınırın adını, planı ve güncel kullanım oranını gösterir. Geliştirme kataloğu Stüdyo 250 / 250 örneğini gösterir. Yerel önizlemeler 5 Aralık 2026’da onaylandı. [Tarayıcı regresyonu](../e2e/auth-states.spec.ts)
-- [ ] **[Genel yer tutucu](../design-reference/index.html#taslak)**. Doğrulanmış yönetim merkezindeki bilinmeyen adreslerde hedefteki «Sayfa» başlığı, «Bu sayfa sonraki turda tasarlanacak.» açıklaması ve tek «Genel bakışa dön» bağlantısı görünür. Dönüş bağlantısı aynı organizasyon ve merkezi korur. Eğitmen ve üye panelinde bulunamadı görünümünün dönüşü rol kapsamındadır. Doğrulanamayan yönetim merkezinde özel menü ve merkezin Genel Bakış bağlantısı gizlenir. [Tarayıcı regresyonu](../e2e/auth-states.spec.ts)
-  - [x] Açık ve koyu temada masaüstü ve mobil önizlemeler 5 Aralık 2026’da onaylandı. Başlık, açıklama, kart ve tek dönüş bağlantısı dört görünümde hedefle eşleşti. Üst çubuktaki konum etiketi «Sayfa».
+Üç görünümün açık ve koyu tema önizlemeleri masaüstü ve mobilde 5 Aralık 2026’da onaylandı. Aday CI, main kabulü ve Cloudflare yayını doğrulandı. [Kapanış kanıtı](handover.md#pr-557-durum-ekranlari)
+
+- [x] **[Durum](../design-reference/index.html#durum)**. Bulunamadı, kapsam reddi, planda bulunmayan özellik ve dolan kullanım limiti ayrı görünür. Ulaşılan sınır ve varsa ölçüleri yayımlanmış hata yanıtından gelir. Destek kimliği doğrulanmış biçimde gösterilir. Erişim doğrulanamadığında çıkış Hesabım’a gider. [XREQ-086](../../../docs/requests.md#xreq-086) · [Durum regresyonu](../e2e/auth-states.spec.ts) · [CSV sınırı regresyonu](../e2e/auth-reports-native.spec.ts)
+
+<a id="durum-ekranlari-uretim-kabulu"></a>
+
+- [x] **[Durum ekranları](../design-reference/index.html#durumlar)**. Yardım’dan açılan üretim rotası 12 durum kartını hedef sırasıyla gösterir. Üyeler listesinin 400 ms yükleme eşiği, boş ve hata durumları ve filtreyi koruyan yeniden deneme doğrulandı. Sekiz plan sınırı, doğrulanmış kapsamda ilgili yönetim ekranına yönlendirir. «Planı yükselt» bilgilendirme penceresi açar. Prototip kısayolları ürün kabulü dışında. [WF13](../../../docs/workflows.md#wf13) · [Durum regresyonu](../e2e/auth-states.spec.ts) · [Önizleme ve aynı işlem anahtarı regresyonu](../e2e/auth-finance.spec.ts)
+- [x] **[Genel yer tutucu](../design-reference/index.html#taslak)**. Doğrulanmış yönetim merkezinde hedefteki «Sayfa» görünümü, aynı kapsamı koruyan tek «Genel bakışa dön» bağlantısını gösterir. Eğitmen ve üye dönüşleri rol kapsamındadır. Doğrulanamayan merkezde Hesabım çıkışı kullanılır. [Tarayıcı regresyonu](../e2e/auth-states.spec.ts)
 
 ## Ekip görsel ve native kabulü
 
