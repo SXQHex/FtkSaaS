@@ -59,10 +59,7 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
 
 <a id="ders-programi-cizim-uyumu"></a>
 
-- [ ] **Ders Programı.** [Hedef çizimle](../design-reference/index.html#program) karşılaştırmada FullCalendar'ın gün ve hafta görünümü, araç çubuğu, saat ızgarası, seans kartları ve taslak çubuğu incelendi. Etkin arayüz dili haftanın ilk sütununu ve `calendar_get_v1` aralığını belirler. Türkçede hafta Pazartesi, `en-US` dilinde Pazar başlar. Seans taşıma ve süre değişikliği mevcut önizleme, onay ve yeniden okuma akışını izler. Gün ve hafta kartlarında saat, yer, doluluk ve iptal durumu karşılaştırılır. Taslak çubuğu değişen seansları ve bu seansların yetkili aktif rezervasyonlarından hesaplanan üye sayısını gösterir. Kaydetme önizlemesinde salon, üye sayısı, yerel saat, varsa süre değişikliği ve seri kapsamı karşılaştırılır. Gerekçe native önizleme için zorunludur. Klavye ile düzenleme seans panelinden yapılır. [WF03](../../../docs/workflows.md#wf03) · [Tarayıcı regresyonu](../e2e/auth-schedule.spec.ts)
-  - [x] Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. [Kaynak ve teslim kanıtı](handover.md#pr-526-gorsel-teslim)
-  - [x] XREQ-082 bildirim tercihinin açık ve koyu temada masaüstü ve mobil önizlemeleri 5 Aralık 2026’da onaylandı.
-  - [ ] «Üyelere bildirim gönder» seçiminin tekil ve seri değişiklik akışlarını son aday CI’sı ve `main` kabulüyle doğrula. Tercih değiştiğinde yeni önizleme alınır. Uygulama, onaylanan önizlemenin kimliği ve token’ıyla yapılır. Program ve seans başarıdan sonra yeniden okunur. [XREQ-082](../../../docs/requests.md#xreq-082) · [Tarayıcı regresyonu](../e2e/auth-schedule.spec.ts)
+- [x] **Ders Programı.** Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. XREQ-082 için tekil ve seri seans değişikliklerinde bildirim tercihi, önizleme, onay ve yeniden okuma akışları doğrulandı. [Kapanış kanıtı](handover.md#pr-547-ders-programi-kabulu) · [XREQ-082](../../../docs/requests.md#xreq-082) · [Tarayıcı regresyonu](../e2e/auth-schedule.spec.ts)
 
 <a id="seans-detayi-cizim-uyumu"></a>
 
@@ -88,11 +85,9 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
 
   - Rezervasyon ve ödeme tablolarının mobil kaydırma alanı kart içindeki 20 CSS piksel boşluğu her iki uçta korur. Profilde hedefe ek olarak izinli kişi düzenleme ve öğrenci disiplinleri eylemleri görünür.
 
-- [ ] **Kişileri birleştir.** [Hedef HTML](../design-reference/index.html#uye-birlestir) ile karşılaştır. Bekleyen öneriler ve tamamlanan kararlar [WF04](../../../docs/workflows.md#wf04) yetkisiyle okunur. İki kayıt on bir alanla karşılaştırılır. Rezervasyon adedi yerel merkezdeki yetkili rezervasyon sayfalarından, belge kabulü aynı merkezin kişi kimliğiyle eşlenen güncel gereksinim ve kabul kayıtlarından okunur. Her iki okuma kendi yetkisini korur. Yetkili okumanın vermediği değerler boş gösterilir. Gerekçe değiştiğinde önceki etki onayı düşer. Uygulama yalnız güncel önizleme ve açık onayla yazılır. Kopya-değil ve merkez onayı ayrı native kararlar olarak korunur. Başarıdan sonra liste ve ilgili kişi yeniden okunur. [Birleştirme regresyonu](../e2e/auth-merge.spec.ts)
+<a id="kisileri-birlestir-cizim-uyumu"></a>
 
-  - Hak satırında paket adı tam katalog sürümünden veya aynı satışın yetkili ödeme kaydından gelir. Etki kartında paketler, haklar, borç ve alacaklar ile rezervasyon ve yoklama için birleştirme yönü gösterilir. Kalan profil, bağlı kişi kimliklerinin geçmiş rezervasyon ve yoklama kayıtlarını aynı merkez yetkisiyle okuyabilir. Merkez onayları boşken de sekmeden açılır.
-  - **Kaydı açan** satırı aynı kişi kimliğine ait oluşturma işleminin yetkili denetim kaydındaki adı ve merkez saat dilimindeki tarihi gösterir. **Ödemeler** satırı profilin yetkili ödeme sayfalarındaki kayıtları sayar. Doğrulanamayan kaynak boş gösterilir. [Denetim okuması](../../../docs/workflows.md#wf00)
-  - [x] Bu iki satırın açık ve koyu temada masaüstü ve mobil önizlemeleri 5 Aralık 2026’da onaylandı.
+- [x] **Kişileri birleştir.** Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. On bir karşılaştırma alanı, paket ve aktarım bilgileri, merkez onayı ve güncel etki önizlemesiyle birleştirme doğrulandı. [Kapanış kanıtı](handover.md#pr-553-uye-birlestirme-kabulu) · [Tarayıcı regresyonu](../e2e/auth-merge.spec.ts)
 
 <a id="kalan-sayfalar"></a>
 
