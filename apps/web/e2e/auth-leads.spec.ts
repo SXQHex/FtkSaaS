@@ -529,6 +529,41 @@ test("a new future followup rereads its native activity and due instant", async 
   });
   await closeLead(page);
 });
+
+for (const tab of ["Pano", "Liste"] as const) {
+  test(`${tab} refreshes the next action after editing a followup note`, async ({ page }) => {
+    const state = await mockLeads(page);
+    const originalNote = "İlk görüşmeyi yap";
+    const updatedNote = "Görüşme saatini paylaş";
+    const originalDue = state.activities[0]!.due_at;
+    await activate(page.getByRole("tab", { name: tab, exact: true }));
+    const panel = page.getByRole("tabpanel", { name: tab, exact: true });
+    await expect(panel.getByText(originalNote)).toBeVisible();
+
+    const dialog = await openLead(page);
+    await activate(dialog.getByRole("button", { name: originalNote, exact: true }));
+    await dialog.getByLabel("Not", { exact: true }).fill(updatedNote);
+    await activate(
+      dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
+      "Space",
+    );
+    await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
+    await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+    await closeLead(page);
+
+    await expect(panel.getByText(updatedNote)).toBeVisible();
+    await expect(panel.getByText(originalNote)).toHaveCount(0);
+    expect(state.effects).toEqual(["crm_activity_save_v1"]);
+    expect(state.writes[0]?.request).toMatchObject({
+      activity_id: leadIds.activity,
+      expected_version: 2,
+      kind: "followup",
+      due_at: originalDue,
+      note: updatedNote,
+    });
+  });
+}
+
 test("stale activity reloads its own version before the reviewed update", async ({ page }) => {
   const state = await mockLeads(page);
   const dialog = await openLead(page);

@@ -320,10 +320,11 @@ export function LeadsContent({
       retry: false,
     });
     assertCurrent();
-    if (tab === "tasks") {
+    // The board and list can use generic labels if the initial followup read fails.
+    if (tab !== "apps" && (tab === "tasks" || !followups.isLoadingError)) {
       await queries.fetchQuery({
         queryKey: [...leadsKeys.followups(scope), owner, undefined],
-        queryFn: () => readLeadFollowups(scope, undefined, filters.assignedTo),
+        queryFn: (context) => readLeadFollowups(scope, undefined, filters.assignedTo, context),
         staleTime: 0,
         retry: false,
       });
