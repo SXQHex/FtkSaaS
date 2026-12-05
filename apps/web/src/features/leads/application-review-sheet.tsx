@@ -14,6 +14,7 @@ import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Button } from "@ftksaas/ui/components/button";
 export function ApplicationReviewSheet({
   name,
+  received,
   content,
   action,
   onAction,
@@ -30,6 +31,7 @@ export function ApplicationReviewSheet({
   onSubmit,
 }: {
   name: string;
+  received?: string | null;
   content: ReactNode;
   action: ApplicationAction;
   onAction: (action: ApplicationAction) => void;
@@ -56,8 +58,8 @@ export function ApplicationReviewSheet({
       isKeyboardDismissDisabled={disabled}
     >
       <SheetHeader>
-        <SheetTitle>{t(($) => $.leads.applicationReview)}</SheetTitle>
-        <SheetDescription>{name}</SheetDescription>
+        <SheetTitle>{name}</SheetTitle>
+        <SheetDescription>{received ?? t(($) => $.leads.applicationReview)}</SheetDescription>
       </SheetHeader>
       <form
         id="application-review-form"
@@ -127,9 +129,18 @@ export function ApplicationReviewSheet({
             </NativeSelect>
           </Field>
         )}
-        <Checkbox isSelected={reviewed} isDisabled={disabled || readOnly} onChange={onReviewed}>
-          {t(($) => $.leads.review)}
-        </Checkbox>
+        <Field orientation="horizontal" className="rounded-[0.625rem] border px-3 py-2.5">
+          <Checkbox
+            id="application-reviewed"
+            aria-labelledby="application-reviewed-label"
+            isSelected={reviewed}
+            isDisabled={disabled || readOnly}
+            onChange={onReviewed}
+          />
+          <FieldLabel id="application-reviewed-label" htmlFor="application-reviewed">
+            {t(($) => $.leads.review)}
+          </FieldLabel>
+        </Field>
         {recovery}
       </form>
       <SheetFooter>

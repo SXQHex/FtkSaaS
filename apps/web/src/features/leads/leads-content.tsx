@@ -1,8 +1,14 @@
-import { invalidateLeadPages } from "./leads-query";
+import { invalidateLeadPages, leadsKeys } from "./leads-query";
+import { useLeadFollowupOutcomes } from "./use-lead-followup-outcomes";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { hasWorkspaceManagementScope } from "../workspace/workspace";
 import { useCallback, useEffect, useState } from "react";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
@@ -10,17 +16,15 @@ import type { ManagementSelectorPublicApplicationReviewV1 } from "@ftksaas/api-c
 import { BackendError } from "../../lib/backend";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
 
+import { readPeoplePage } from "../people/people";
+import { MemberFollowupCards, type MemberFollowupCohort } from "@/components/member-followup-cards";
+import { FollowupEditor, type MemberFollowupTarget } from "@/components/followup-editor";
 import { readOverviewWork } from "../overview/overview-work";
-import { LeadsView, type LeadTab } from "./leads-view";
+import { LeadsPagination, LeadsView, type LeadTab } from "@/components/leads-view";
+import { LeadFollowups, type LeadFollowupRow } from "@/components/lead-followups";
 import { LeadEditor, type LeadTarget } from "./lead-editor";
 import { ApplicationEditor } from "./application-editor";
-import { PersonFollowupDialog } from "./person-followup-dialog";
-import {
-  LeadFollowupPicker,
-  type LeadFollowupKind,
-  LeadActivitiesView,
-  LeadApplicationsView,
-} from "./lead-lists";
+import { LeadApplicationsView } from "@/components/lead-lists";
 import {
   readLeadsPage,
   readApplicationsPage,
@@ -63,14 +67,10 @@ export function LeadsContent({
     [appFilter, setAppFilter] = useState<keyof typeof applicationStates>("open"),
     [followupCursors, setFollowupCursors] = useState<(string | undefined)[]>([undefined]),
     [followupIndex, setFollowupIndex] = useState(0),
-    [followupKind, setFollowupKind] = useState<LeadFollowupKind>("manual"),
+    [pickingFollowup, setPickingFollowup] = useState(false),
     [target, setTarget] = useState<LeadTarget | null | undefined>(),
     [application, setApplication] = useState<string>(),
-    [personFollowup, setPersonFollowup] = useState<{
-      id: string;
-      personId: string;
-      name: string;
-    }>(),
+    [memberFollowup, setMemberFollowup] = useState<MemberFollowupTarget>(),
     [locked, setLocked] = useState(false),
     [owner, setOwner] = useState(""),
     [stageFilter, setStageFilter] = useState("all");
@@ -135,37 +135,91 @@ export function LeadsContent({
     enabled: Boolean(current),
     retry: false,
   });
-  const followups = useQuery({
-    queryKey: [
-      "lead-followups",
-      scope.accountId,
-      scope.orgId,
-      scope.centerId,
-      owner,
-      followupCursors[followupIndex],
-    ],
+  const followupCandidates = useInfiniteQuery({
+    queryKey: ["leads", scope.accountId, scope.orgId, scope.centerId, "followup-candidates"],
+    initialPageParam: undefined as { cursor: string; pipeline: boolean } | undefined,
     queryFn: (context) =>
-      readLeadFollowups(scope, followupCursors[followupIndex], filters.assignedTo, context),
-    enabled: Boolean(current) && tab === "tasks" && followupKind === "manual",
+      readLeadsPage(scope, "", context.pageParam?.cursor, {}, context.pageParam?.pipeline, context),
+    getNextPageParam: (page) =>
+      page.next_cursor ? { cursor: page.next_cursor, pipeline: page.pipelineAvailable } : undefined,
+    enabled: Boolean(current) && pickingFollowup,
+    refetchOnMount: "always",
     retry: false,
   });
-  const sourceFollowups = useQuery({
-    queryKey: [
-      "lead-source-followups",
-      scope.accountId,
-      scope.orgId,
-      scope.centerId,
-      followupKind,
-      followupCursors[followupIndex],
-    ],
-    queryFn: (context) => {
-      if (followupKind === "manual") throw Error("FOLLOWUP_KIND_UNAVAILABLE");
-      return readSourceFollowups(scope, followupKind, followupCursors[followupIndex], context);
-    },
-    enabled: Boolean(current) && tab === "tasks" && followupKind !== "manual",
+  const selectableFollowupCandidates =
+    !current || followupCandidates.isError
+      ? []
+      : [
+          ...new Map(
+            followupCandidates.data?.pages.flatMap((page) =>
+              page.items.filter((row) => row.state === "open").map((row) => [row.id, row] as const),
+            ),
+          ).values(),
+        ];
+  const followupCursor = tab === "tasks" ? followupCursors[followupIndex] : undefined;
+  const followups = useQuery({
+    queryKey: [...leadsKeys.followups(scope), owner, followupCursor],
+    queryFn: (context) => readLeadFollowups(scope, followupCursor, filters.assignedTo, context),
+    enabled: Boolean(current),
     retry: false,
   });
-  const tasks = followupKind === "manual" ? followups : sourceFollowups;
+  const followupOutcomes = useLeadFollowupOutcomes(
+    scope,
+    current && !followups.isError ? followups.data?.items : undefined,
+    Boolean(current) && tab === "tasks",
+  );
+  const data = leads.isError && !preservePending ? undefined : leads.data;
+  const advanced = (data?.pipelineAvailable ?? cursors[index]?.pipeline) !== false;
+  const memberCardsEnabled = Boolean(current && data?.pipelineAvailable);
+  const showMemberCards = memberCardsEnabled && tab === "tasks";
+  const personWork = useInfiniteQuery({
+    queryKey: leadsKeys.personFollowups(scope),
+    initialPageParam: undefined as string | undefined,
+    queryFn: (context) =>
+      readOverviewWork(scope, context.pageParam, 200, context, context.signal, "crm_followup"),
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
+    enabled: showMemberCards && canReview,
+    retry: false,
+  });
+  const cohortOptions = (kind: MemberFollowupCohort) =>
+    infiniteQueryOptions({
+      queryKey: [...leadsKeys.sourceFollowups(scope), kind],
+      initialPageParam: undefined as string | undefined,
+      queryFn: (context) => readSourceFollowups(scope, kind, context.pageParam, context),
+      getNextPageParam: (page) => page.next_cursor ?? undefined,
+      enabled: showMemberCards,
+      retry: false,
+    });
+  const renewal = useInfiniteQuery(cohortOptions("renewal_due"));
+  const inactive = useInfiniteQuery(cohortOptions("inactive_student"));
+  const followupMembers = useInfiniteQuery({
+    queryKey: [...leadsKeys.personFollowups(scope), "member-picker"],
+    initialPageParam: undefined as string | undefined,
+    queryFn: (context) =>
+      readPeoplePage(scope, "", context.pageParam, "active", false, context.signal, context),
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
+    enabled: memberCardsEnabled && canReview && pickingFollowup,
+    retry: false,
+  });
+  const selectableMembers =
+    !memberCardsEnabled || followupMembers.isError
+      ? []
+      : [
+          ...new Map(
+            followupMembers.data?.pages.flatMap((page) =>
+              page.items
+                .filter((row) =>
+                  row.relationships.some(
+                    (relationship) =>
+                      relationship.center_id === scope.centerId &&
+                      relationship.kind === "student" &&
+                      relationship.state === "active",
+                  ),
+                )
+                .map((row) => [row.id, row] as const),
+            ),
+          ).values(),
+        ];
   const applications = useQuery({
     queryKey: [
       "lead-applications",
@@ -195,26 +249,58 @@ export function LeadsContent({
   });
   useEffect(() => {
     const error =
-      leads.error ?? assignees.error ?? tasks.error ?? applications.error ?? workSummary.error;
+      leads.error ??
+      assignees.error ??
+      followups.error ??
+      personWork.error ??
+      renewal.error ??
+      inactive.error ??
+      applications.error ??
+      workSummary.error;
     if (
       (error instanceof BackendError &&
         ["AUTH_REQUIRED", "SESSION_REVOKED"].includes(error.code)) ||
       (error instanceof Error && ["AUTH_REQUIRED", "ACCOUNT_CHANGED"].includes(error.message))
     )
       void router.invalidate();
-  }, [leads.error, assignees.error, tasks.error, applications.error, workSummary.error, router]);
+  }, [
+    leads.error,
+    assignees.error,
+    followups.error,
+    personWork.error,
+    renewal.error,
+    inactive.error,
+    applications.error,
+    workSummary.error,
+    router,
+  ]);
   const work =
     current && !workSummary.isError && !workSummary.isFetching ? workSummary.data : undefined;
-  const data = leads.isError && !preservePending ? undefined : leads.data;
-  const advanced = (data?.pipelineAvailable ?? cursors[index]?.pipeline) !== false;
   const activeTab = !advanced && tab === "board" ? "list" : tab;
 
-  const date = (instant: string) =>
-    new Intl.DateTimeFormat("tr-TR", {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: timezone,
-    }).format(new Date(instant));
+  const receivedDate = new Intl.DateTimeFormat("tr-TR", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: timezone,
+  });
+  const leadDay =
+    timezone && data
+      ? new Intl.DateTimeFormat("sv-SE", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          timeZone: timezone,
+        })
+      : undefined;
+  const currentDay = leadDay && data ? leadDay.format(new Date(data.as_of)) : undefined;
+  const dueDay = new Intl.DateTimeFormat("tr-TR", {
+    day: "numeric",
+    month: "short",
+    timeZone: timezone,
+  });
+  const dueWeekday = new Intl.DateTimeFormat("tr-TR", { weekday: "short", timeZone: timezone });
   const sourceName = (source: string) =>
     source === "manual"
       ? t(($) => $.leads.sources.manual)
@@ -234,36 +320,15 @@ export function LeadsContent({
       retry: false,
     });
     assertCurrent();
-    if (tab === "tasks") {
-      if (followupKind === "manual") {
-        await queries.fetchQuery({
-          queryKey: [
-            "lead-followups",
-            scope.accountId,
-            scope.orgId,
-            scope.centerId,
-            owner,
-            undefined,
-          ],
-          queryFn: () => readLeadFollowups(scope, undefined, filters.assignedTo),
-          staleTime: 0,
-          retry: false,
-        });
-      } else {
-        await queries.fetchQuery({
-          queryKey: [
-            "lead-source-followups",
-            scope.accountId,
-            scope.orgId,
-            scope.centerId,
-            followupKind,
-            undefined,
-          ],
-          queryFn: () => readSourceFollowups(scope, followupKind, undefined),
-          staleTime: 0,
-          retry: false,
-        });
-      }
+    // The board and list can use generic labels if the initial followup read fails.
+    if (tab !== "apps" && (tab === "tasks" || !followups.isLoadingError)) {
+      await queries.fetchQuery({
+        queryKey: [...leadsKeys.followups(scope), owner, undefined],
+        queryFn: (context) => readLeadFollowups(scope, undefined, filters.assignedTo, context),
+        staleTime: 0,
+        retry: false,
+      });
+      if (showMemberCards && canReview) await personWork.refetch({ throwOnError: true });
     }
     if (tab === "apps" && !applications.isError) {
       await queries.fetchQuery({
@@ -299,19 +364,187 @@ export function LeadsContent({
     setAppCursors([undefined]);
     setAppIndex(0);
   }
-  const rows = (data?.items ?? []).map((row) => ({
-    id: row.id,
-    name: row.display_name ?? t(($) => $.leads.unknownPerson),
-    source: sourceName(row.source),
-    interest: row.interest,
-    stageKey: row.pipeline?.stage.key ?? null,
-    stageName: row.pipeline?.stage.name ?? null,
-    assignedName: row.assigned_to ? (row.assigned_name ?? t(($) => $.leads.unknownPerson)) : null,
-    nextAction: row.due_followup ? t(($) => $.leads.activityKinds.followup) : null,
-    due: row.due_followup ? date(row.due_followup) : null,
-    tags: row.pipeline?.tags.map((tag) => tag.name) ?? [],
-    movable: row.state === "open",
-  }));
+  const openFollowupLabels = new Map(
+    current && followups.isSuccess
+      ? followups.data.items
+          .filter((activity) => !activity.completed_at && activity.note)
+          .map((activity) => [`${activity.lead_id}:${Date.parse(activity.due_at)}`, activity.note])
+      : [],
+  );
+  const rows = (data?.items ?? []).map((row) => {
+    const dueAt = row.due_followup ? new Date(row.due_followup) : null;
+    const day = dueAt && leadDay && row.state === "open" ? leadDay.format(dueAt) : null;
+    const overdue = Boolean(day && currentDay && day < currentDay);
+    const shortDate = dueAt ? `${dueWeekday.format(dueAt)} ${dueDay.format(dueAt)}` : null;
+    const due =
+      shortDate && overdue
+        ? t(($) => $.leads.overdueDate, { date: shortDate })
+        : shortDate && day && day === currentDay
+          ? t(($) => $.leads.todayDate, { date: shortDate })
+          : shortDate;
+    return {
+      id: row.id,
+      name: row.display_name ?? t(($) => $.leads.unknownPerson),
+      source: sourceName(row.source),
+      interest: row.interest,
+      stageKey: row.pipeline?.stage.key ?? null,
+      stageName: row.pipeline?.stage.name ?? null,
+      stageKind: row.pipeline?.stage.kind ?? null,
+      lossReason: row.pipeline?.loss_reason ?? null,
+      assignedName: row.assigned_to ? (row.assigned_name ?? t(($) => $.leads.unknownPerson)) : null,
+      nextAction: dueAt
+        ? (openFollowupLabels.get(`${row.id}:${dueAt.getTime()}`) ??
+          t(($) => $.leads.activityKinds.followup))
+        : null,
+      due,
+      overdue,
+      tags: row.pipeline?.tags.map((tag) => tag.name) ?? [],
+      movable: row.state === "open",
+    };
+  });
+  const followupDays = new Intl.DateTimeFormat("sv-SE", { timeZone: timezone });
+  const followupToday = followups.data?.as_of
+    ? Date.parse(followupDays.format(new Date(followups.data.as_of)))
+    : 0;
+  const shortFollowupDate = (instant: string) => {
+    const value = new Date(instant);
+    return `${dueWeekday.format(value)} ${dueDay.format(value)}`;
+  };
+  function duePresentation(dueAt: string) {
+    const difference =
+      (Date.parse(followupDays.format(new Date(dueAt))) - followupToday) / 86_400_000;
+    const group =
+      difference < 0 ? "late" : difference === 0 ? "today" : difference <= 6 ? "week" : "later";
+    const label = shortFollowupDate(dueAt);
+    return {
+      dueAt,
+      group: group as LeadFollowupRow["group"],
+      due:
+        group === "late"
+          ? t(($) => $.leads.overdueDate, { date: label })
+          : group === "today"
+            ? t(($) => $.leads.todayDate, { date: label })
+            : label,
+    };
+  }
+  const personTasks = new Map(
+    showMemberCards && !personWork.isError
+      ? personWork.data?.pages.flatMap((page) =>
+          page.items.flatMap((task) => {
+            if (
+              task.kind !== "crm_followup" ||
+              !task.due_at ||
+              task.target.operation !== "management_state_get_v1" ||
+              task.target.selector.operation !== "crm_activity_save_v1"
+            )
+              return [];
+            const personId = task.target.selector.key.person_id;
+            // The exact selector identifies the subject to be read by the editor.
+            return personId ? [[task.id, { task, personId, dueAt: task.due_at }] as const] : [];
+          }),
+        )
+      : [],
+  );
+  const plannedByPerson = new Map<string, string>();
+  for (const row of personTasks.values()) {
+    const previous = plannedByPerson.get(row.personId);
+    if (!previous || Date.parse(row.dueAt) < Date.parse(previous))
+      plannedByPerson.set(row.personId, row.dueAt);
+  }
+  const followupRows: LeadFollowupRow[] =
+    timezone && followups.data
+      ? [
+          ...followups.data.items.map((row) => {
+            const candidate = t(($) => $.leads.candidate);
+            const stage = rows.find((lead) => lead.id === row.lead_id)?.stageName;
+            return {
+              id: row.activity_id,
+              name: row.display_name,
+              kind: t(($) => $.leads.activityKinds.followup),
+              subject: stage ? `${candidate} · ${stage}` : candidate,
+              note: row.note,
+              owner: row.assigned_name,
+              completedAt: row.completed_at,
+              outcome: followupOutcomes[row.activity_id],
+              completedLabel: row.completed_at ? shortFollowupDate(row.completed_at) : null,
+              ...duePresentation(row.due_at),
+            };
+          }),
+          ...(!owner || owner === "unassigned"
+            ? [...personTasks.values()].map(({ task, dueAt }) => ({
+                id: task.id,
+                name: task.person_name ?? t(($) => $.leads.unknownPerson),
+                kind: t(($) => $.leads.activityKinds.followup),
+                subject: t(($) => $.leads.member),
+                note: task.title,
+                owner: null,
+                completedAt: null,
+                completedLabel: null,
+                ...duePresentation(dueAt),
+              }))
+            : []),
+        ]
+      : [];
+  const openPerson = (personId: string) => {
+    if (!locked)
+      void navigate({
+        to: "/o/$orgId/c/$centerId/people/$personId",
+        params: { orgId: scope.orgId, centerId: scope.centerId, personId },
+      });
+  };
+  function memberCohort(kind: MemberFollowupCohort, query: typeof renewal) {
+    return {
+      rows: Array.from(
+        new Map(
+          query.data?.pages.flatMap((page) =>
+            page.items.map((item) => {
+              const planned = plannedByPerson.get(item.person_id);
+              const day = dueDay.format(new Date(item.due_at));
+              return [
+                item.person_id,
+                {
+                  id: item.person_id,
+                  name: item.name ?? t(($) => $.leads.unknownPerson),
+                  detail: t(
+                    ($) =>
+                      kind === "renewal_due"
+                        ? $.leads.memberPackageEnds
+                        : $.leads.memberInactivityDue,
+                    { date: day },
+                  ),
+                  planned: planned
+                    ? t(($) => $.leads.followupPlanned, { date: shortFollowupDate(planned) })
+                    : undefined,
+                },
+              ] as const;
+            }),
+          ),
+        ).values(),
+      ),
+      pending: query.isFetching || query.isPending,
+      error: query.isError,
+      onRetry: () => void query.refetch(),
+      onMore: query.hasNextPage ? () => void query.fetchNextPage() : undefined,
+    };
+  }
+  function openFollowup(id: string, action?: LeadTarget["activityAction"]) {
+    if (locked || followups.isFetching || followups.isError) return;
+    const member = personTasks.get(id);
+    if (member) {
+      const name = member.task.person_name ?? t(($) => $.leads.unknownPerson);
+      if (action) setMemberFollowup({ activityId: id, personId: member.personId, name, action });
+      else openPerson(member.personId);
+      return;
+    }
+    const row = followups.data?.items.find((row) => row.activity_id === id);
+    if (!row) return;
+    setTarget({
+      id: row.lead_id,
+      personId: row.person_id,
+      name: row.display_name,
+      ...(action ? { activityId: row.activity_id, mode: "activity", activityAction: action } : {}),
+    });
+  }
   function select(id: string, mode?: "stage", stage?: string) {
     if (locked || leads.isError) return;
     const row = data?.items.find((row) => row.id === id);
@@ -330,12 +563,8 @@ export function LeadsContent({
         rows={rows}
         stages={data?.pipeline_catalog?.stages ?? []}
         pipelineSummary={data?.pipeline_summary}
-        summary={{
-          open: data?.summary ? String(data.summary.open_leads) : null,
-          today: data?.summary ? String(data.summary.followups_today) : null,
-          late: data?.summary ? String(data.summary.overdue_followups) : null,
-          converted: data?.summary ? String(data.summary.converted_last_30_days) : null,
-        }}
+        showLateCounts={index === 0 && data?.next_cursor === null}
+        summary={data?.summary}
         tab={activeTab}
         pendingCounts={{
           tasks: work?.crm_followup,
@@ -343,14 +572,21 @@ export function LeadsContent({
         }}
         advanced={advanced}
         onTab={(value) => {
-          if (!locked) setTab(value);
+          if (locked || value === tab) return;
+          if (value === "tasks") {
+            void queries.invalidateQueries({
+              queryKey: [...leadsKeys.followups(scope), owner, followupCursors[followupIndex]],
+              exact: true,
+            });
+          }
+          setTab(value);
         }}
         search={search}
         onSearch={activeTab === "board" || activeTab === "list" ? setSearch : undefined}
-        owner={tab === "tasks" && followupKind !== "manual" ? "" : owner}
+        owner={owner}
         owners={owners}
         onOwner={
-          assignees.isError || tab === "apps" || (tab === "tasks" && followupKind !== "manual")
+          assignees.isError || tab === "apps"
             ? undefined
             : (value) => {
                 if (!locked) {
@@ -363,17 +599,13 @@ export function LeadsContent({
               }
         }
         stageFilter={stageFilter}
-        onStageFilter={
-          tab === "board" || tab === "list"
-            ? (value) => {
-                if (!locked) {
-                  setStageFilter(value);
-                  setCursors([undefined]);
-                  setIndex(0);
-                }
-              }
-            : undefined
-        }
+        onStageFilter={(value) => {
+          if (!locked) {
+            setStageFilter(value);
+            setCursors([undefined]);
+            setIndex(0);
+          }
+        }}
         filtersAvailable={!!data?.pipeline_catalog}
         ownerActions={
           assignees.isError ? (
@@ -385,13 +617,11 @@ export function LeadsContent({
               {t(($) => $.auth.retry)}
             </Button>
           ) : assignees.hasNextPage ? (
-            <Button
-              variant="outline"
-              isDisabled={locked || assignees.isFetching}
-              onPress={() => void assignees.fetchNextPage()}
-            >
-              {t(($) => $.people.next)}
-            </Button>
+            <LeadsPagination
+              label={t(($) => $.leads.recordPagination)}
+              busy={locked || assignees.isFetching}
+              onNext={() => void assignees.fetchNextPage()}
+            />
           ) : undefined
         }
         disabled={locked || !current}
@@ -418,20 +648,15 @@ export function LeadsContent({
           </>
         }
         pagination={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              isDisabled={locked || leads.isFetching || index === 0}
-              onPress={() => setIndex((value) => value - 1)}
-            >
-              {t(($) => $.people.previous)}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              isDisabled={locked || leads.isFetching || leads.isError || !data?.next_cursor}
-              onPress={() => {
+          index > 0 || data?.next_cursor ? (
+            <LeadsPagination
+              label={t(($) => $.leads.pagination)}
+              hasPrevious={index > 0}
+              hasNext={Boolean(data?.next_cursor)}
+              busy={locked || leads.isFetching}
+              nextBlocked={leads.isError}
+              onPrevious={() => setIndex((value) => value - 1)}
+              onNext={() => {
                 const next = data?.next_cursor;
                 if (next && data) {
                   setCursors([
@@ -441,172 +666,144 @@ export function LeadsContent({
                   setIndex(index + 1);
                 }
               }}
-            >
-              {t(($) => $.people.next)}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              isDisabled={locked || leads.isFetching}
-              onPress={() => void leads.refetch()}
-            >
-              {t(($) => $.people.refresh)}
-            </Button>
-          </div>
+            />
+          ) : undefined
+        }
+        onAddFollowup={
+          current && timezone && !leads.isError ? () => setPickingFollowup(true) : undefined
         }
         tasks={
-          <div className="flex flex-col gap-3">
-            <LeadFollowupPicker
-              advanced={advanced}
-              value={followupKind}
-              disabled={locked}
-              onChange={(value) => {
-                if (!locked) {
-                  setFollowupKind(value);
-                  setFollowupCursors([undefined]);
-                  setFollowupIndex(0);
-                }
-              }}
-            />
-            {(followupKind === "renewal_due" || followupKind === "inactive_student") && (
-              <p className="text-sm text-muted-foreground">
-                {t(($) => $.leads.followupSourceHint)}
-              </p>
-            )}
-            {tasks.isError || !current ? (
+          <div className="flex flex-col gap-3 pt-3">
+            {followups.isError || !current ? (
               <Alert variant="destructive" role="alert">
-                <AlertDescription>{t(($) => $.leads.readFailed)}</AlertDescription>
+                <AlertDescription>
+                  {t(($) => $.leads.readFailed)}
+                  {current && (
+                    <Button
+                      variant="outline-subtle"
+                      isDisabled={locked}
+                      onPress={() => void followups.refetch()}
+                    >
+                      {t(($) => $.people.refresh)}
+                    </Button>
+                  )}
+                </AlertDescription>
               </Alert>
-            ) : tasks.data ? (
-              <LeadActivitiesView
-                outcomeLabel={t(($) => $.leads.completedAt)}
-                showOutcome={followupKind === "manual"}
-                disabled={locked || tasks.isFetching}
-                rows={
-                  followupKind === "manual"
-                    ? (followups.data?.items ?? []).map((row) => ({
-                        id: row.activity_id,
-                        name: row.display_name,
-                        kind: t(($) =>
-                          row.completed_at
-                            ? $.leads.activityKinds.outcome
-                            : $.leads.activityKinds.followup,
-                        ),
-                        note: row.note,
-                        due: date(row.due_at),
-                        outcome: row.completed_at ? date(row.completed_at) : null,
-                        owner: row.assigned_name,
-                      }))
-                    : (sourceFollowups.data?.items ?? []).map((row) => ({
-                        id: row.id,
-                        name: row.name ?? t(($) => $.leads.unknownPerson),
-                        kind: t(($) => $.leads.followupKinds[followupKind]),
-                        note: null,
-                        due: date(row.due_at),
-                        outcome: null,
-                        owner: row.assigned_to
-                          ? (row.assignedName ?? t(($) => $.leads.unknownPerson))
-                          : null,
-                      }))
-                }
-                onOpen={(id) => {
-                  if (locked || tasks.isFetching) return;
-                  if (followupKind === "manual") {
-                    const row = followups.data?.items.find((row) => row.activity_id === id);
-                    if (row)
-                      setTarget({
-                        id: row.lead_id,
-                        personId: row.person_id,
-                        name: row.display_name,
-                        activityId: row.activity_id,
-                        mode: "activity",
-                      });
-                  } else {
-                    const row = sourceFollowups.data?.items.find((row) => row.id === id);
-                    if (!row) return;
-                    if (followupKind === "automation_followup") {
-                      const name = row.name ?? t(($) => $.leads.unknownPerson);
-                      if (row.lead_id)
-                        setTarget({
-                          id: row.lead_id,
-                          personId: row.person_id,
-                          name,
-                          activityId: row.id,
-                          mode: "activity",
-                        });
-                      else setPersonFollowup({ id: row.id, personId: row.person_id, name });
-                    } else
-                      void navigate({
-                        to: "/o/$orgId/c/$centerId/people/$personId",
-                        params: {
-                          orgId: scope.orgId,
-                          centerId: scope.centerId,
-                          personId: row.person_id,
-                        },
-                      });
-                  }
-                }}
-              />
+            ) : followups.data && timezone ? (
+              <LeadFollowups
+                rows={followupRows}
+                disabled={locked || followups.isFetching}
+                onPerson={openFollowup}
+                onActivity={openFollowup}
+              >
+                {showMemberCards && (
+                  <>
+                    {personWork.isError && (
+                      <Alert variant="destructive" role="alert">
+                        <AlertDescription>
+                          {t(($) => $.leads.followupReadFailed)}
+                          <Button
+                            variant="outline-subtle"
+                            isDisabled={locked}
+                            onPress={() => void personWork.refetch()}
+                          >
+                            {t(($) => $.people.refresh)}
+                          </Button>
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                    {personWork.hasNextPage && (
+                      <LeadsPagination
+                        label={t(($) => $.leads.followupPagination)}
+                        busy={locked || personWork.isFetching}
+                        onNext={() => void personWork.fetchNextPage()}
+                      />
+                    )}
+                    <MemberFollowupCards
+                      cohorts={{
+                        renewal_due: memberCohort("renewal_due", renewal),
+                        inactive_student: memberCohort("inactive_student", inactive),
+                      }}
+                      canAdd={
+                        !locked &&
+                        canReview &&
+                        personWork.isSuccess &&
+                        !personWork.isFetching &&
+                        !personWork.hasNextPage
+                      }
+                      onPerson={openPerson}
+                      onAdd={(row, kind) => {
+                        if (!locked)
+                          setMemberFollowup({
+                            personId: row.id,
+                            name: row.name,
+                            action: "add",
+                            note: t(($) => $.leads.memberFollowupNote[kind]),
+                          });
+                      }}
+                    />
+                  </>
+                )}
+              </LeadFollowups>
             ) : (
               <p>{t(($) => $.leads.loading)}</p>
             )}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                isDisabled={locked || tasks.isFetching || followupIndex === 0}
-                onPress={() => setFollowupIndex((value) => value - 1)}
-              >
-                {t(($) => $.people.previous)}
-              </Button>
-              <Button
-                variant="outline"
-                isDisabled={locked || tasks.isFetching || tasks.isError || !tasks.data?.next_cursor}
-                onPress={() => {
-                  const next = tasks.data?.next_cursor;
+            {(followupIndex > 0 || followups.data?.next_cursor) && (
+              <LeadsPagination
+                label={t(($) => $.leads.followupPagination)}
+                hasPrevious={followupIndex > 0}
+                hasNext={Boolean(followups.data?.next_cursor)}
+                busy={locked || followups.isFetching}
+                nextBlocked={followups.isError}
+                onPrevious={() => setFollowupIndex((value) => value - 1)}
+                onNext={() => {
+                  const next = followups.data?.next_cursor;
                   if (next) {
                     setFollowupCursors([...followupCursors.slice(0, followupIndex + 1), next]);
                     setFollowupIndex(followupIndex + 1);
                   }
                 }}
-              >
-                {t(($) => $.people.next)}
-              </Button>
-              <Button
-                variant="outline"
-                isDisabled={locked || tasks.isFetching}
-                onPress={() => void tasks.refetch()}
-              >
-                {t(($) => $.people.refresh)}
-              </Button>
-            </div>
+              />
+            )}
           </div>
         }
         applications={
           <div className="flex flex-col gap-3">
-            <ToggleGroup
-              aria-label={t(($) => $.leads.applicationFilterLabel)}
-              selectionMode="single"
-              disallowEmptySelection
-              selectedKeys={new Set([appFilter])}
-              isDisabled={locked}
-              onSelectionChange={(keys) => {
-                const filter = [...keys][0];
-                if (filter === "open" || filter === "completed") {
-                  setAppFilter(filter);
-                  setAppCursors([undefined]);
-                  setAppIndex(0);
-                }
-              }}
-              variant="outline"
-              className="flex-wrap"
-            >
-              <ToggleGroupItem id="open">
-                {t(($) => $.leads.applicationFilters.open)}
-              </ToggleGroupItem>
-              <ToggleGroupItem id="completed">
-                {t(($) => $.leads.applicationFilters.completed)}
-              </ToggleGroupItem>
-            </ToggleGroup>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-3">
+              <p className="text-[0.8125rem] tabular-nums text-muted-foreground">
+                {appFilter === "open" && work
+                  ? t(($) => $.leads.openApplications, {
+                      value: work.application_review.toLocaleString("tr-TR"),
+                    })
+                  : t(($) => $.leads.applicationFilters[appFilter])}
+              </p>
+              <ToggleGroup
+                aria-label={t(($) => $.leads.applicationFilterLabel)}
+                selectionMode="single"
+                disallowEmptySelection
+                selectedKeys={new Set([appFilter])}
+                isDisabled={locked}
+                onSelectionChange={(keys) => {
+                  const filter = [...keys][0];
+                  if (filter === "open" || filter === "completed") {
+                    setAppFilter(filter);
+                    setAppCursors([undefined]);
+                    setAppIndex(0);
+                  }
+                }}
+                variant="segmented"
+                size="segmented"
+                spacing={0.5}
+                className="ml-auto"
+              >
+                <ToggleGroupItem id="open">
+                  {t(($) => $.leads.applicationFilters.open)}
+                </ToggleGroupItem>
+                <ToggleGroupItem id="completed">
+                  {t(($) => $.leads.applicationFilters.completed)}
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </div>
             {applications.isPending ? (
               <p role="status">{t(($) => $.leads.loading)}</p>
             ) : applications.isError ? (
@@ -629,22 +826,14 @@ export function LeadsContent({
                   return {
                     id: row.id,
                     name: intake?.display_name ?? row.values.contact ?? t(($) => $.leads.applicant),
+                    contact: intake?.email || intake?.phone || null,
                     interest: intake?.interest ?? "—",
-                    submitted: row.values.received_at ? date(row.values.received_at) : "—",
-                    consent: !intake
-                      ? "—"
-                      : intake.consents.length
-                        ? t(($) => $.leads.consentCount, { value: intake.consents.length })
-                        : t(($) => $.leads.noConsent),
-                    suggestions: row.values.phone_matches
-                      ? String(row.values.phone_matches.length)
+                    submitted: row.values.received_at
+                      ? receivedDate.format(new Date(row.values.received_at))
                       : "—",
-                    state:
-                      row.state === "pending"
-                        ? t(($) => $.leads.applicationStates.pending)
-                        : row.state === "reviewed"
-                          ? t(($) => $.leads.applicationStates.reviewed)
-                          : t(($) => $.leads.applicationStates.closed),
+                    consent: intake?.consents.filter(({ accepted }) => accepted).length ?? null,
+                    suggestions: row.values.phone_matches?.length ?? null,
+                    state: row.state,
                   };
                 })}
                 onOpen={(id) => {
@@ -653,45 +842,79 @@ export function LeadsContent({
                 disabled={locked}
               />
             )}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                isDisabled={locked || applications.isFetching || appIndex === 0}
-                onPress={() => setAppIndex((value) => value - 1)}
-              >
-                {t(($) => $.people.previous)}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                isDisabled={
-                  locked ||
-                  applications.isFetching ||
-                  applications.isError ||
-                  !applications.data?.next_cursor
-                }
-                onPress={() => {
+            {(appIndex > 0 || applications.data?.next_cursor) && (
+              <LeadsPagination
+                label={t(($) => $.leads.applicationPagination)}
+                hasPrevious={appIndex > 0}
+                hasNext={Boolean(applications.data?.next_cursor)}
+                busy={locked || applications.isFetching}
+                nextBlocked={applications.isError}
+                onPrevious={() => setAppIndex((value) => value - 1)}
+                onNext={() => {
                   const cursor = applications.data?.next_cursor;
                   if (cursor) {
                     setAppCursors([...appCursors.slice(0, appIndex + 1), cursor]);
                     setAppIndex(appIndex + 1);
                   }
                 }}
-              >
-                {t(($) => $.people.next)}
-              </Button>
-            </div>
+              />
+            )}
           </div>
         }
       />
-      {personFollowup && current && timezone && (
-        <PersonFollowupDialog
-          key={personFollowup.id}
+      {pickingFollowup && current && timezone && (
+        <FollowupEditor
           scope={scope}
-          followup={personFollowup}
-          formatDate={date}
-          onClose={() => setPersonFollowup(undefined)}
+          timezone={timezone}
+          target={{
+            action: "add",
+            directory: {
+              candidates: {
+                rows: selectableFollowupCandidates.map((row) => ({
+                  id: row.id,
+                  personId: row.person_id,
+                  name: row.display_name ?? t(($) => $.leads.unknownPerson),
+                  due: row.due_followup,
+                  owner: row.assigned_name ?? null,
+                })),
+                pending: followupCandidates.isFetching || !followupCandidates.isFetchedAfterMount,
+                failed: followupCandidates.isError,
+                onRetry: () => void followupCandidates.refetch(),
+                onMore: followupCandidates.hasNextPage
+                  ? () => void followupCandidates.fetchNextPage()
+                  : undefined,
+              },
+              members:
+                memberCardsEnabled && canReview
+                  ? {
+                      rows: selectableMembers.map((row) => ({
+                        id: row.id,
+                        name: row.display_name,
+                      })),
+                      pending: followupMembers.isFetching,
+                      failed: followupMembers.isError,
+                      onRetry: () => void followupMembers.refetch(),
+                      onMore: followupMembers.hasNextPage
+                        ? () => void followupMembers.fetchNextPage()
+                        : undefined,
+                    }
+                  : undefined,
+            },
+          }}
+          onClose={() => setPickingFollowup(false)}
+          onSaved={refresh}
+          onLockChange={onLocked}
+        />
+      )}
+      {memberFollowup && timezone && ((memberCardsEnabled && canReview) || locked) && (
+        <FollowupEditor
+          key={memberFollowup.activityId ?? memberFollowup.personId}
+          scope={scope}
+          target={memberFollowup}
+          timezone={timezone}
+          onClose={() => setMemberFollowup(undefined)}
+          onSaved={refresh}
+          onLockChange={onLocked}
         />
       )}
       {target !== undefined && timezone && (
@@ -717,6 +940,7 @@ export function LeadsContent({
           scope={scope}
           id={application}
           canReview={canReview}
+          timeZone={timezone}
           onClose={() => setApplication(undefined)}
           onSaved={refresh}
           onLockChange={onLocked}

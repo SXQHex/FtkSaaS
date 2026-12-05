@@ -206,13 +206,21 @@ export function readLeadActivities(
 ) {
   return readActivities(scope, { lead_id: leadId }, cursor, activityId, context);
 }
+export function readPersonActivities(
+  scope: ClientScope,
+  personId: string,
+  activityId?: string,
+  context?: AccountReadContext,
+) {
+  return readActivities(scope, { person_id: personId }, undefined, activityId, context);
+}
 export async function readPersonFollowup(
   scope: ClientScope,
   personId: string,
   activityId: string,
   context?: AccountReadContext,
 ) {
-  const page = await readActivities(scope, { person_id: personId }, undefined, activityId, context);
+  const page = await readPersonActivities(scope, personId, activityId, context);
   const activity = page.items[0];
   if (page.items.length !== 1 || activity?.id !== activityId || activity.values.kind !== "followup")
     throw Error("LEAD_ACTIVITY_UNAVAILABLE");

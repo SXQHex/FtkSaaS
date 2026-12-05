@@ -1,6 +1,12 @@
 import { activate } from "./device-input.js";
 import { expect, type Page } from "@playwright/test";
-import type { LeadView, PersonView, CrmPipelineConfiguration } from "@ftksaas/api-contracts";
+import type {
+  LeadView,
+  PersonView,
+  CrmIntakeConsentEvidence,
+  CrmPipelineConfiguration,
+  CrmLeadSummary,
+} from "@ftksaas/api-contracts";
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 const id = (n: number) => `019a7b00-0000-7000-8000-${String(n).padStart(12, "0")}`;
@@ -15,6 +21,8 @@ export async function mockLeads(
     personDenied?: boolean;
     unboundManager?: boolean;
     starter?: boolean;
+    paged?: boolean;
+    summary?: Partial<CrmLeadSummary>;
   } = {},
 ) {
   const studio = await mockStudio(page);
@@ -55,6 +63,11 @@ export async function mockLeads(
       pipeline: { stage: catalog.stages[0], tags: [], loss_reason: null },
     },
   ];
+  if (options.paged) {
+    const secondPerson = person(id(915), "İkinci aday");
+    people.set(secondPerson.id, secondPerson);
+    leads.push({ ...leads[0]!, id: id(916), person_id: secondPerson.id });
+  }
   const activities = [
     {
       id: leadIds.activity,
@@ -67,6 +80,8 @@ export async function mockLeads(
       state: "open",
     },
   ];
+  const memberActivities: (Omit<(typeof activities)[number], "lead_id"> & { person_id: string })[] =
+    [];
   const app = {
     id: leadIds.application,
     version: 2,
@@ -78,7 +93,7 @@ export async function mockLeads(
       email: "application@example.invalid",
       interest: "Tango",
       message: "Akşam grubu",
-      consents: [],
+      consents: [] as CrmIntakeConsentEvidence[],
     },
     phone_matches: [{ person_id: leadIds.person, display_name: "Aday A" }],
   };
@@ -150,9 +165,11 @@ export async function mockLeads(
           (!req.stage_key || lead.pipeline?.stage.key === req.stage_key) &&
           (!Object.hasOwn(req, "assigned_to") || lead.assigned_to === req.assigned_to),
       );
+      const cursorOffset = req.page.cursor === "fixture-leads-page-2" ? 1 : 0;
+      const items = options.paged ? visible.slice(cursorOffset, cursorOffset + 1) : visible;
       return send({
         ...list(
-          visible.map((lead) => ({
+          items.map((lead) => ({
             ...lead,
             ...(options.starter ? { pipeline: undefined } : {}),
             created_at: "2026-11-16T10:00:00Z",
@@ -162,6 +179,8 @@ export async function mockLeads(
               : null,
           })),
         ),
+        next_cursor:
+          options.paged && visible.length > cursorOffset + 1 ? "fixture-leads-page-2" : null,
         ...(options.starter ? {} : { pipeline_catalog: catalog }),
         ...(req.include_pipeline_summary
           ? {
@@ -180,15 +199,45 @@ export async function mockLeads(
           followups_today: 0,
           overdue_followups: 0,
           converted_last_30_days: visible.filter((row) => row.state === "converted").length,
+          ...options.summary,
         },
       });
     }
+    if (operation === "crm_followup_list_v1") {
+      expect(req).toMatchObject({
+        org_id: I.org,
+        center_id: I.center,
+        include_person_display_names: true,
+      });
+      return send(list([]));
+    }
     if (operation === "management_work_list_v1") {
-      expect(req).toMatchObject({ org_id: I.org, center_id: I.center, page: { limit: 1 } });
+      expect(req).toMatchObject({ org_id: I.org, center_id: I.center });
+      expect(req.page.limit).toBe(req.kind === "all" ? 1 : 200);
+      const memberOpen = memberActivities.filter(
+        (row) => row.kind === "followup" && row.state === "open",
+      );
       const open = activities.filter((row) => row.kind === "followup" && row.state === "open");
       const pending =
         app.state === "pending" && !options.staff && !options.unboundManager && !options.starter;
       const items = [
+        ...memberOpen.map((row) => ({
+          id: row.id,
+          version: row.version,
+          kind: "crm_followup",
+          created_at: "2026-11-16T12:00:00Z",
+          title: row.note ?? "Takip",
+          person_id: row.person_id,
+          person_name: people.get(row.person_id)?.display_name ?? null,
+          due_at: row.due_at,
+          target: {
+            operation: "management_state_get_v1",
+            selector: {
+              operation: "crm_activity_save_v1",
+              key: { person_id: row.person_id, activity_id: row.id },
+            },
+          },
+        })),
         ...open.map((row) => ({
           id: row.id,
           version: row.version,
@@ -227,11 +276,15 @@ export async function mockLeads(
           : []),
       ];
       return send({
-        ...list(items.slice(0, 1)),
-        next_cursor: items.length > 1 ? "work-next" : null,
+        ...list(
+          items
+            .filter((item) => req.kind === "all" || item.kind === req.kind)
+            .slice(0, req.page.limit),
+        ),
+        next_cursor: items.length > req.page.limit ? "work-next" : null,
         summary: {
           total: items.length,
-          crm_followup: open.length,
+          crm_followup: open.length + memberOpen.length,
           application_review: Number(pending),
           lesson_request: 0,
           lesson_attendance: 0,
@@ -302,6 +355,28 @@ export async function mockLeads(
           ),
         );
       }
+      if (req.operation === "crm_activity_save_v1" && key.person_id)
+        return send(
+          list(
+            memberActivities
+              .filter(
+                (row) =>
+                  row.person_id === key.person_id &&
+                  (!key.activity_id || row.id === key.activity_id),
+              )
+              .map((row) =>
+                entity("crm_activities", row.id, row.version, row.state, {
+                  activity_id: row.id,
+                  person_id: row.person_id,
+                  lead_id: null,
+                  kind: row.kind,
+                  due_at: row.due_at,
+                  note: row.note,
+                  outcome: row.outcome,
+                }),
+              ),
+          ),
+        );
       if (req.operation === "crm_activity_save_v1" && key.directory === "followups")
         return send(
           list(
@@ -455,6 +530,29 @@ export async function mockLeads(
             loss_reason: req.pipeline.loss_reason,
           };
         if (options.ackUnread) unread = true;
+      } else if (operation === "crm_activity_save_v1" && req.person_id) {
+        type = "crm_activities";
+        primary = req.activity_id ?? id(++serial);
+        expect(req.lead_id).toBeNull();
+        const row = memberActivities.find((activity) => activity.id === primary);
+        if (req.activity_id) {
+          expect(row?.person_id).toBe(req.person_id);
+          expect(row?.version).toBe(req.expected_version);
+        } else {
+          expect(req).not.toHaveProperty("expected_version");
+        }
+        const updated = {
+          id: primary,
+          person_id: req.person_id,
+          due_at: req.due_at,
+          kind: req.kind,
+          note: req.note,
+          outcome: req.outcome,
+          version: (row?.version ?? 0) + 1,
+          state: req.kind === "followup" ? "open" : "completed",
+        };
+        if (row) Object.assign(row, updated);
+        else memberActivities.push(updated);
       } else if (operation === "crm_activity_save_v1") {
         type = "crm_activities";
         primary = req.activity_id ?? id(++serial);
@@ -556,6 +654,7 @@ export async function mockLeads(
     leads,
     people,
     activities,
+    memberActivities,
     app,
     writes,
     effects,
@@ -574,6 +673,6 @@ export async function openLead(page: Page) {
 }
 export async function closeLead(page: Page) {
   await activate(
-    page.locator('[data-slot="sheet-footer"]').getByRole("button", { name: "Kapat", exact: true }),
+    page.locator('[data-slot="sheet-footer"]').getByRole("button", { name: /^(Kapat|Vazgeç)$/ }),
   );
 }

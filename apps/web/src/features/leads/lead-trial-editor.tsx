@@ -9,7 +9,8 @@ import { formatMinorAmount } from "../../lib/money";
 import type { LeadDetail } from "./leads-read";
 import { leadDraft } from "./leads-command";
 import type { LeadDraft } from "./lead-draft";
-import { LeadSheet } from "./lead-sheet";
+import { LeadSheet } from "@/components/lead-sheet";
+import { LeadsPagination } from "@/components/leads-view";
 import { TrialSessionFields, TrialProductTerms, TrialHistory } from "./lead-trial-view";
 import {
   readTrialProducts,
@@ -283,14 +284,11 @@ export function LeadTrialEditor({
           <>
             <TrialProductTerms product={product} />
             {products.hasNextPage && (
-              <Button
-                type="button"
-                variant="outline"
-                isDisabled={locked || products.isFetching}
-                onPress={() => void products.fetchNextPage()}
-              >
-                {t(($) => $.people.next)}
-              </Button>
+              <LeadsPagination
+                label={t(($) => $.leads.recordPagination)}
+                busy={locked || products.isFetching}
+                onNext={() => void products.fetchNextPage()}
+              />
             )}
           </>
         ) : offer ? (
@@ -312,14 +310,11 @@ export function LeadTrialEditor({
             !history.isError &&
             history.isFetchedAfterMount && <TrialHistory rows={historyRows} timezone={timezone} />}
           {history.hasNextPage && (
-            <Button
-              type="button"
-              variant="outline"
-              isDisabled={locked || history.isFetching}
-              onPress={() => void history.fetchNextPage()}
-            >
-              {t(($) => $.people.next)}
-            </Button>
+            <LeadsPagination
+              label={t(($) => $.leads.trialHistory)}
+              busy={locked || history.isFetching}
+              onNext={() => void history.fetchNextPage()}
+            />
           )}
         </>
       }
