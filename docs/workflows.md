@@ -378,7 +378,9 @@ Her yanıttaki totals, liste filtrelerinden bağımsız yetkili merkez içindir:
 
 ## WF09
 
-`public_calendar_get_v1(mode:context,slug,center_id?,page:{})` anonim yayın durumu ve form bağını satır getirmeden döndürür. Açık adres için bağlam ve ayrıntılı program okuması aynı `organization_profile` ve `center_profile` verisini kullanır. Ad, telefon ve e-posta kendi [yayın izinlerine](settings.md#public-işletme-alanları-tüketicisi) tabidir. Merkez profili yalnız istekteki kesin ve erişilebilir merkez içindir. `publication_state:unavailable` olan bağlam ve ayrıntılı program yanıtlarından üst bant bilgisi çıkmaz. Programdaki isteğe bağlı disiplin listesi kendi seçicisiyle gelir.
+`public_calendar_get_v1(mode:context,slug,center_id?,page:{})` anonim yayın durumu ve form bağını satır getirmeden döndürür. Açık adres için bağlam ve ayrıntılı program okuması aynı `organization_profile` ve `center_profile` verisini kullanır. Merkez profili yalnız istekteki kesin ve erişilebilir merkez içindir. Programdaki isteğe bağlı disiplin listesi kendi seçicisiyle gelir.
+
+**Kapalı yayın üst bandı (XREQ-087).** İşletme program yayınını kapattığında güncel `public_page.slug` adresi, mevcut [işletme profili izinleri](settings.md#public-işletme-alanları-tüketicisi) açıksa `organization_profile` ve `center_profile` içinde yalnız yayımlanan `name` ve `contact` alanlarını döndürür. `contact` telefon ve varsa e-postayı kendi işletme kapsamından alır. Merkez seçilmişse aynı organizasyonda erişilebilir olmalıdır. Bağlam ve ayrıntılı program yanıtında durum `unavailable`, liste boş ve başvuru kapalıdır. Kapalı etkinlik okuması ile eski, tanınmayan veya yayın izni bulunmayan adresler genel anonim yanıtı kullanır.
 
 `mode:event` aynı public adres ve kesin merkez/yayın kimliğiyle yalnız ilgili görünür gelecek etkinliği verir. Yayın seçilemezse `items:[]` ile form kapalı gelir. Bağlam ve etkinlik modları interval ve devam cursor’ı almaz. Form doğrulaması ve başvuru komutu kendi güncel native kontrollerini uygular.
 

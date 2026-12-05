@@ -2,7 +2,9 @@
 
 ## XREQ-087 — Herkese açık üst bant
 
-Açık yayın adresindeki bağlam ve ayrıntılı program okumaları, geçerli adres ve varsa erişilebilir kesin merkez için aynı yayımlanmış işletme profillerini verir. Ad ve iletişim alanları mevcut yayın seçimine tabidir. Kapalı adreste işletme kimliğini açmak ürün kararı ve işletmenin açık yayın tercihini gerektirir. [Frontend talebi](https://github.com/SXQHex/FtkSaaS/blob/fe5b34d343ba889e8e9aff42e927b08b28ded5d9/docs/requests.md#xreq-087) · [WF09](../../../docs/workflows.md#wf09) · [Migration](../supabase/migrations/20261205133407_public_calendar_page_profiles.sql) · [Anonim gateway kabulü](../tests/public-program-discovery-acceptance.mjs).
+Açık yayın desteği [#563](https://github.com/SXQHex/FtkSaaS/pull/563) ile main ve development’ta yayımlandı. Kullanıcının kapalı yayın kararı [WF09](../../../docs/workflows.md#wf09) kapsamındaki güncel adrese uygulanır. [Ortak talep](../../../docs/requests.md#xreq-087) · [Kapalı yayın migration’ı](../supabase/migrations/20261205144033_closed_public_page_profiles.sql) · [Anonim gateway kabulü](../tests/public-program-discovery-acceptance.mjs).
+
+357 migration ile temiz yerel Supabase kurulumunda 35 ilgili test geçti. Anonim okuyucu ile izin kaldırma, eski/yabancı adres, kesin merkez, kapalı program ve form alımı sınandı. Web üst bant koşulu `available` durumunu arıyor ve mevcut web okuyucusu telefon alanını işliyor. Kapalı sayfada profil ve e-posta gösterimi frontend kabulündedir. [Web okuyucusu](../../web/src/features/public-program/public-calendar-read.ts)
 
 ## XREQ-086 — Plan sınırı hata ayrıntısı
 

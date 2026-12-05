@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "1d035e6e6c0498e8ba2f43515c572eae1607cef513700b99a73e2b5bce935114",
-        "reason": "Migration envanteri ve anonim program kabulünün kaynak özeti güncellendi."
+        "fingerprint": "be0cfe4d4bde2c121d849a5501360b2ecfa77cd1782df5d25d4893036fd081d4",
+        "reason": "Migration ve anonim kabul envanteri güncellendi."
       }
     },
     {
@@ -1474,7 +1474,8 @@
         "apps/backend/supabase/migrations/20261130165454_unify_public_address_lookups.sql",
         "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql",
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
-        "apps/backend/supabase/migrations/20261205133407_public_calendar_page_profiles.sql"
+        "apps/backend/supabase/migrations/20261205133407_public_calendar_page_profiles.sql",
+        "apps/backend/supabase/migrations/20261205144033_closed_public_page_profiles.sql"
       ],
       "operations": [
         "publication_set_v1",
@@ -1488,8 +1489,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "49ae3801b5ca4b21a4c4bd49c852c4a7da995effdda279a317ef99a3178fd525",
-        "reason": "Açık adreste bağlam ve ayrıntılı program aynı okuma anındaki izinli işletme profillerini kullanır. Starter yayın kapısı iki okumada eşleşir."
+        "fingerprint": "ba3c47761b34881e184e65570bc077137eb592fff53ae9f63498e885fab20b02",
+        "reason": "Güncel kapalı adres, mevcut izinlerle işletme adı ve iletişim profilini döndürür. Program ve başvuru kapalı kalır."
       }
     },
     {
@@ -1838,8 +1839,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "00c3da0de72d86c7f594ffd588d96cedcd13fece1d4e5a5bcd88ef54ac9aaa2e",
-        "reason": "Anonim kabul testi açık ad ve iletişim alanı izinlerinin iki public okuyucuda uygulandığını doğrular."
+        "fingerprint": "c6ea172b3f17338fdddf641ae7274c579a611518614c8e6d73f141d705c983fb",
+        "reason": "Kapalı üst bandın profil ve alan izinleri anonim gateway üzerinden doğrulanır."
       }
     },
     {
@@ -2373,8 +2374,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "b68b8b73885dc000dd90767783482fef3820eaecf082255a1d6c44804165fab4",
-        "reason": "Güncellenen public program kabulü organizasyon askıya alma ve yeniden açma denetimlerini korur."
+        "fingerprint": "f5784cf068223b743204d1d089de636be2939b94034352593150b675af80166c",
+        "reason": "Anonim kabul, mevcut organizasyon askıya alma ve yeniden açma denetimlerini korur."
       }
     },
     {

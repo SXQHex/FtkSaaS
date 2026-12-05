@@ -88,8 +88,8 @@ test('W1-BE-25 anonymous discovery keeps old publications private and uses an ex
   }finally{await a.end();await b.end();}
  });
 
- await t.test('XREQ-087 public context and calendar project the same authorized business profiles',async t=>{
-  const slug='profile-'+key().slice(-10);
+ await t.test('XREQ-087 public context and calendar keep closed addresses branded only by explicit profile fields',async t=>{
+  const slug='profile-'+key().slice(-10),replacement='profile-'+key().slice(-10);
   const organizationContact={phone:'+12025550111',email:'organization@public.invalid'};
   const centerContact={phone:'+12025550112',email:'center@public.invalid'};
   const {rows:[names]}=await db.query(
@@ -106,22 +106,30 @@ test('W1-BE-25 anonymous discovery keeps old publications private and uses an ex
    assert.deepEqual(page.organization_profile??null,expectedOrganization);
    assert.deepEqual(page.center_profile??null,expectedCenter);
   };
-  const assertUnavailable=async selector=>{
+  const readUnavailable=async selector=>{
    const [program,ctx]=await both(selector);
    for(const page of [program,ctx]){
     assert.equal(page.publication_state,'unavailable');
     assert.deepEqual(page.items,[]);
+    assert.equal(page.next_cursor,null);
     assert.deepEqual(page.application,{state:'closed',form:null});
-    assertProfiles(page,null,null);
    }
+   return [program,ctx];
+  };
+  const assertUnavailable=async selector=>{
+   const [program,ctx]=await readUnavailable(selector);
+   for(const page of [program,ctx])assertProfiles(page,null,null);
    assert(!Object.hasOwn(ctx,'organization_profile'));
    assert(!Object.hasOwn(ctx,'center_profile'));
+  };
+  const assertClosedProfiles=async (selector,expectedOrganization,expectedCenter=null)=>{
+   for(const page of await readUnavailable(selector))assertProfiles(page,expectedOrganization,expectedCenter);
   };
   t.after(async()=>{
    await f.change('center',{public_profile_enabled:false});
    await f.change('organization',{public_profile_enabled:false});
    await db.query("update private.frontend_settings set values=values-'public_page' where scope_key=$1",['organization:'+org]);
-   await db.query('delete from private.public_page_addresses where org_id=$1 and slug=$2',[org,slug]);
+   await db.query('delete from private.public_page_addresses where org_id=$1 and slug in ($2,$3)',[org,slug,replacement]);
   });
   await f.change('organization',{public_page:{slug,enabled:true},public_profile_enabled:true,public_fields:['name','contact'],
    contact_phone:organizationContact.phone,contact_email:organizationContact.email});
@@ -160,11 +168,47 @@ test('W1-BE-25 anonymous discovery keeps old publications private and uses an ex
    assertProfiles(page,null,null);
    assert.deepEqual(page.application,opened);
   }
-  await f.change('organization',{public_page:{slug,enabled:false},public_profile_enabled:true,public_fields:['name','contact']});
-  await f.change('center',{public_profile_enabled:true,public_fields:['name','contact']});
+  await f.change('organization',{public_page:{slug,enabled:false},public_profile_enabled:true,
+   public_fields:['name','contact','description'],description:'Open organization description'});
+  await f.change('center',{public_profile_enabled:true,public_fields:['name','contact','description'],description:'Open center description'});
+  await assertClosedProfiles({},organizationProfile,centerProfile);
+  await assertClosedProfiles({center_id:undefined},organizationProfile);
+  await assertUnavailable({center_id:foreignFixture.center});
+  await assertUnavailable({center_id:key()});
+  await assertUnavailable({slug:org});
+  await assertUnavailable({slug:key()});
+  const plainCalendar=await read({slug});
+  assertProfiles(plainCalendar,organizationProfile,centerProfile);
+  assert.deepEqual(plainCalendar.items,[]);
+  assertProfiles(await calendar({include_disciplines:true}),organizationProfile,centerProfile);
+  const closedEvent=await read({...eventOnly,slug});
+  assert.deepEqual(closedEvent.items,[]);
+  assert.deepEqual(closedEvent.application,{state:'closed',form:null});
+  assertProfiles(closedEvent,null,null);
+  assert.equal((await submit({...submission,client_request_key:key()})).error.code,'SERVICE_UNAVAILABLE');
+
+  await f.change('center',{public_fields:['name'],contact_email:null});
+  await assertClosedProfiles({},organizationProfile,{name:names.center_name});
+  await f.change('organization',{public_fields:['name']});
+  await assertClosedProfiles({},{name:names.organization_name},{name:names.center_name});
+  await f.change('center',{public_profile_enabled:false});
+  await assertClosedProfiles({},{name:names.organization_name});
+  await f.change('center',{public_profile_enabled:true,public_fields:['contact']});
+  await assertClosedProfiles({},{name:names.organization_name},{contact:{phone:centerContact.phone,email:null}});
+  await f.change('organization',{public_profile_enabled:false});
   await assertUnavailable();
-  await f.change('organization',{public_page:{slug,enabled:true}});
-  for(const page of await both())assertProfiles(page,organizationProfile,centerProfile);
+  await f.change('organization',{public_profile_enabled:true,public_fields:['name','contact'],
+   public_page:{slug:replacement,enabled:false}});
+  await f.change('center',{public_fields:['name','contact'],contact_email:centerContact.email});
+  await assertUnavailable();
+  await assertClosedProfiles({slug:replacement},organizationProfile,centerProfile);
+  await f.change('organization',{public_page:{slug:replacement,enabled:true}});
+  for(const page of await both({slug:replacement})){
+   assert.equal(page.publication_state,'available');
+   assertProfiles(page,organizationProfile,centerProfile);
+   assert.deepEqual(page.application,opened);
+  }
+  await assertUnavailable();
  });
 
  await t.test('W1-BE-55/56 event application follows the current address and page visibility',async()=>{
