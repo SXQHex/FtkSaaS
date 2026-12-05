@@ -85,13 +85,21 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
 
 - [x] **Kişileri birleştir.** Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. On bir karşılaştırma alanı, paket ve aktarım bilgileri, merkez onayı ve güncel etki önizlemesiyle birleştirme doğrulandı. [Kapanış kanıtı](handover.md#pr-553-uye-birlestirme-kabulu) · [Tarayıcı regresyonu](../e2e/auth-merge.spec.ts)
 
+<a id="yardim-cizim-uyumu"></a>
+
+- [x] **[Yardım](../design-reference/index.html#yardim)** · `/help`. Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. [Kapanış kanıtı](handover.md#pr-559-yardim-kabulu)
+  - [x] Altı grup ve 27 soruda arama, eşleşen ve boş sonuç, destek kartı ve dört kısayol hedefle karşılaştırıldı. Kart, onaylı destek adresini, çalışma saatlerini ve **1 iş günü içinde** yanıt süresini gösterir. Kısayollar Windows ve Mac sütunlarındadır.
+  - [x] Destek adresinin kopyalanması, panoya yazılamadığında adresin seçilmesi ve geri bildirim doğrulandı. Yanıt bağlantıları doğrulanmış merkezin rotalarını açar. Bağlantılar klavye ve dokunmayla çalışır. [Yardım regresyonu](../e2e/auth-help.spec.ts)
+  - Durum ekranları bağlantısı `/help?view=states` yolunu açar. [Bağlantının kapanış kaydı](#durum-ekranlari-uretim-kabulu)
+  - Hedefteki Shift+ok seans taşıma kısayolu [Ders Programı kapsamında](#ders-programi-cizim-uyumu) açık kalır.
+
 <a id="kalan-sayfalar"></a>
 
 ### Sayfa bazında açık kabul
 
 Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-kontrolu) birlikte uygulanır. Rota eşlemesi açık olan hedeflerde mevcut ürün karşılığı ve karar ihtiyacı sayfa maddesine yazılır.
 
-#### Yönetim ve stüdyo (16)
+#### Yönetim ve stüdyo (15)
 
 <a id="davetler-ve-hesaplar-cizim-uyumu"></a>
 
@@ -160,13 +168,6 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
   - [ ] Denetim kaydı ve İşlemler sekmelerini, arama/dönem filtrelerini, Zaman, Kişi, İşlem, Nesne, Sonuç sütunlarını ve kayıt ayrıntısını karşılaştır.
   - [ ] Yetkili dışa aktarma ve ilerleme, önizleme süresi, kısmi sonuç ve tekrar deneme durumlarını yalnız yayımlanmış işlem kapsamında doğrula. [WF00](../../../docs/workflows.md#wf00) · [WF10](../../../docs/workflows.md#wf10)
   - Açık karşılaştırma farkları: Denetim kaynağı kesinleşmiş merkez kayıtlarını döndürür. Başarısız ve reddedilen denemeler, cihaz/IP, örnek saklama süresi ve başka hesabın ayrıntılı işlem durumuna geçiş yayımlanmış okumada yok. Yetkili CSV aynı filtrelerle doğrudan iner. İşler sekmesi doğal iş ilerlemesini, kesin kısmi sonucu ve önizleme geçerlilik zamanını gösterir. Yayımlanmış rapor tekrar yolu aynı merkezdeki Raporlar ekranından açılır. Genel uygulama, önizleme yenileme ve başarısız içe aktarımları tekrar çalıştırma eylemleri kaynak iş akışlarına aittir.
-
-- [ ] **[Yardım](../design-reference/index.html#yardim)** · `/help`.
-  - [ ] Soru araması, eşleşen/boş sonuç, destek kartı ve kısayolların metnini, sıralamasını ve davranışını karşılaştır.
-  - [ ] Adresi kopyala ve destek/yardım bağlantılarında gösterilen hedefi, geri bildirimi ve klavye erişimini doğrula.
-  - Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. Altı grup ve 27 soru, eşleşen ve boş arama sonucu, üç destek bilgi satırı, kopyalama eylemi ve dört kısayol yerelde karşılaştırıldı. Son kaynak CI kabulü bekleniyor.
-  - Durum ekranları bağlantısı `/help?view=states` yolunu açar. [Bağlantının kapanış kaydı](#durum-ekranlari-uretim-kabulu) · [Yardım regresyonu](../e2e/auth-help.spec.ts)
-  - **Fark kaydı.** Destek kartı onaylı adresi, hafta içi/cumartesi çalışma saatlerini ve **1 iş günü içinde** yanıt süresini gösterir. Kısayol kartında Windows ve Mac tuşları yan yana gösterilir. Hedefteki Shift+ok seans taşıma kısayolu Ders Programı kapsamında açıktır.
 
 - [ ] **[Hesabım](../design-reference/index.html#hesap)** · `/account`.
   - [ ] Profil, Güvenlik ve Oturumlar sekmelerini, fotoğraf ve kişi alanları, takvim bağlantısı, görünüm tercihleri, doğrulama durumları, güvenlik geçmişi ve oturum satırlarıyla karşılaştır.
