@@ -80,9 +80,7 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
 
 <a id="uyeler-cizim-uyumu"></a>
 
-- [ ] **Üyeler listesi ve özet paneli.** [Hedef HTML](../design-reference/index.html#uyeler) ile iki temada masaüstü ve mobilde karşılaştır. [Davetler ve hesapların açık kabulü](#davetler-ve-hesaplar-cizim-uyumu) kendi sayfa maddesinde yer alır. Listede başlık eylemleri, arama/durum, beş sütun, satır içeriği, alt bilgi ve masaüstü özeti ayrı ölçülür. Dar ekranda satır profili açar. Hak, borç ve ders bilgisi [WF04](../../../docs/workflows.md#wf04) kapsamındaki yetkili sayfa özetinden gelir. Hak oranı ve ilerleme çubuğu liste yanıtındaki kalan ve toplam krediyi, süreli paket etiketi satışın kayıtlı yerel bitiş tarihini kullanır. Hak ayrıntısı mevcut yerel merkez ve plan yetkilerine tabidir. Seçili kişinin tek aktif satışının ürün sürümü yetkili katalogda görünüyorsa masaüstü özetinde gerçek paket adı kullanılır. Aktif üye kotası yetkili abonelik okumasından gelir. [Liste regresyonu](../e2e/auth-people-summary.spec.ts)
-
-  - İki temadaki yerel karşılaştırmada beş sütunun başlangıcı, satır ölçüleri ve masaüstü özet kartı hedefle eşleşti. Mobil tablo kaydırma uçlarında 20 CSS piksel boşluk var. Alt bilgi React Aria Pagination oklarını kullanır.
+- [x] **Üyeler listesi ve özet paneli.** Açık ve koyu temada masaüstü ve mobil kabul tamamlandı. [Teslim](https://github.com/SXQHex/FtkSaaS/pull/547) · [Liste regresyonu](../e2e/auth-people-summary.spec.ts)
 
 <a id="uye-profili-cizim-uyumu"></a>
 
@@ -90,9 +88,11 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
 
   - Rezervasyon ve ödeme tablolarının mobil kaydırma alanı kart içindeki 20 CSS piksel boşluğu her iki uçta korur. Profilde hedefe ek olarak izinli kişi düzenleme ve öğrenci disiplinleri eylemleri görünür.
 
-- [ ] **Kişileri birleştir.** [Hedef HTML](../design-reference/index.html#uye-birlestir) ile karşılaştır. Bekleyen öneriler ve tamamlanan kararlar [WF04](../../../docs/workflows.md#wf04) yetkisiyle okunur. İki kayıt dokuz alanla karşılaştırılır. Rezervasyon adedi yerel merkezdeki yetkili rezervasyon sayfalarından, belge kabulü aynı merkezin kişi kimliğiyle eşlenen güncel gereksinim ve kabul kayıtlarından okunur. Her iki okuma kendi yetkisini korur. Yetkili okumanın vermediği değerler boş gösterilir. Gerekçe değiştiğinde önceki etki onayı düşer. Uygulama yalnız güncel önizleme ve açık onayla yazılır. Kopya-değil ve merkez onayı ayrı native kararlar olarak korunur. Başarıdan sonra liste ve ilgili kişi yeniden okunur. [Birleştirme regresyonu](../e2e/auth-merge.spec.ts)
+- [ ] **Kişileri birleştir.** [Hedef HTML](../design-reference/index.html#uye-birlestir) ile karşılaştır. Bekleyen öneriler ve tamamlanan kararlar [WF04](../../../docs/workflows.md#wf04) yetkisiyle okunur. İki kayıt on bir alanla karşılaştırılır. Rezervasyon adedi yerel merkezdeki yetkili rezervasyon sayfalarından, belge kabulü aynı merkezin kişi kimliğiyle eşlenen güncel gereksinim ve kabul kayıtlarından okunur. Her iki okuma kendi yetkisini korur. Yetkili okumanın vermediği değerler boş gösterilir. Gerekçe değiştiğinde önceki etki onayı düşer. Uygulama yalnız güncel önizleme ve açık onayla yazılır. Kopya-değil ve merkez onayı ayrı native kararlar olarak korunur. Başarıdan sonra liste ve ilgili kişi yeniden okunur. [Birleştirme regresyonu](../e2e/auth-merge.spec.ts)
 
-  - Hak satırında paket adı tam katalog sürümünden veya aynı satışın yetkili ödeme kaydından gelir. Etki kartında paketler, haklar, borç ve alacaklar ile rezervasyon ve yoklama için birleştirme yönü gösterilir. Kalan profil, bağlı kişi kimliklerinin geçmiş rezervasyon ve yoklama kayıtlarını aynı merkez yetkisiyle okuyabilir. Merkez onayları boşken de sekmeden açılır. Hedefteki Kaydı açan ve Ödemeler karşılaştırma satırları açık farktır.
+  - Hak satırında paket adı tam katalog sürümünden veya aynı satışın yetkili ödeme kaydından gelir. Etki kartında paketler, haklar, borç ve alacaklar ile rezervasyon ve yoklama için birleştirme yönü gösterilir. Kalan profil, bağlı kişi kimliklerinin geçmiş rezervasyon ve yoklama kayıtlarını aynı merkez yetkisiyle okuyabilir. Merkez onayları boşken de sekmeden açılır.
+  - **Kaydı açan** satırı aynı kişi kimliğine ait oluşturma işleminin yetkili denetim kaydındaki adı ve merkez saat dilimindeki tarihi gösterir. **Ödemeler** satırı profilin yetkili ödeme sayfalarındaki kayıtları sayar. Doğrulanamayan kaynak boş gösterilir. [Denetim okuması](../../../docs/workflows.md#wf00)
+  - [x] Bu iki satırın açık ve koyu temada masaüstü ve mobil önizlemeleri 5 Aralık 2026’da onaylandı.
 
 <a id="kalan-sayfalar"></a>
 
