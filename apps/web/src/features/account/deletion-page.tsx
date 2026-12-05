@@ -27,6 +27,11 @@ function DeletionDetails({ context }: { context: Context }) {
   const [uncertain, setUncertain] = useState(context.uncertain);
   const busy = useRef(false);
   const mounted = useRef(true);
+  const completedHeading = useRef<HTMLHeadingElement>(null);
+  const title = t(($) =>
+    view?.complete ? $.accountDeletion.completeTitle : $.accountDeletion.resultTitle,
+  );
+  const brand = t(($) => $.auth.brand);
   async function load(recover = false) {
     if (busy.current) return;
     busy.current = true;
@@ -57,21 +62,37 @@ function DeletionDetails({ context }: { context: Context }) {
   }, [context.owned, context.uncertain]);
   useEffect(() => {
     const previous = document.title;
-    document.title = `${t(($) => $.accountDeletion.resultTitle)} · Fethiye Tango`;
+    document.title = `${title} · ${brand}`;
+    completedHeading.current?.focus();
     return () => {
       document.title = previous;
     };
-  }, [t]);
+  }, [brand, title]);
+  if (view?.complete) {
+    return (
+      <AuthLayout className="[--auth-logo-size:2rem]">
+        <div className="grid gap-4">
+          <div>
+            <h1 ref={completedHeading} tabIndex={-1}>
+              {title}
+            </h1>
+            <p className="mt-1 text-muted-foreground">
+              {t(($) => $.accountDeletion.completeDescription)}
+            </p>
+          </div>
+          <LinkButton href="/login" className="w-full">
+            {t(($) => $.auth.backLogin)}
+          </LinkButton>
+        </div>
+      </AuthLayout>
+    );
+  }
   return (
-    <AuthLayout>
+    <AuthLayout className="[--auth-logo-size:2rem]">
       <Empty className="items-start p-0 text-left">
         <EmptyHeader className="items-start gap-1">
           <EmptyTitle>
-            <h1>
-              {view?.complete
-                ? t(($) => $.accountDeletion.completeTitle)
-                : t(($) => $.accountDeletion.resultTitle)}
-            </h1>
+            <h1>{title}</h1>
           </EmptyTitle>
           <EmptyDescription>{t(($) => $.accountDeletion.resultDescription)}</EmptyDescription>
         </EmptyHeader>
@@ -114,7 +135,7 @@ function DeletionDetails({ context }: { context: Context }) {
             ) : (
               <p>{t(($) => $.accountDeletion.noPrivacyProof)}</p>
             )}
-            {!view.complete && <p>{t(($) => $.accountDeletion.physicalErasure)}</p>}
+            <p>{t(($) => $.accountDeletion.physicalErasure)}</p>
           </div>
         )}
         <EmptyContent className="flex-row flex-wrap justify-start gap-2">

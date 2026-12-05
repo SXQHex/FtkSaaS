@@ -16,6 +16,10 @@ const receiptSchema = z
   })
   .strict();
 type Receipt = z.infer<typeof receiptSchema>;
+const completionProof = z.object({
+  completed_at: z.iso.datetime({ offset: true }),
+  pending_scopes: z.tuple([]),
+});
 function receipt(): Receipt | undefined {
   try {
     const value: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
@@ -115,12 +119,12 @@ export async function readDeletionStatus() {
     org_id: null,
     job_id: intent.jobId,
   });
+  const complete = job.privacy?.request_state === "completed";
+  if (job.id !== intent.jobId || (complete && !completionProof.safeParse(job.privacy).success))
+    throw new Error("DELETION_STATUS_MISMATCH");
   return {
     state: job.state,
     privacy: job.privacy,
-    complete:
-      job.privacy?.request_state === "completed" &&
-      job.privacy.pending_scopes.length === 0 &&
-      job.privacy.completed_at !== null,
+    complete,
   };
 }

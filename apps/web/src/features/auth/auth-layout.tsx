@@ -3,12 +3,13 @@ import { Link as AriaLink } from "react-aria-components";
 import type { ReactNode } from "react";
 import { CalendarIcon, WalletIcon, UsersIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { cn } from "@ftksaas/ui/lib/utils";
 import { revealFocusedAuthControl } from "./auth-focus";
 
-export function AuthLayout({ children }: { children: ReactNode }) {
+export function AuthLayout({ children, className }: { children: ReactNode; className?: string }) {
   const { t } = useTranslation();
   return (
-    <main className="auth-layout">
+    <main className={cn("auth-layout", className)}>
       <div className="auth-left" onFocus={revealFocusedAuthControl}>
         <AriaLink href="/login" className="auth-brand">
           <span className="auth-logo">{t(($) => $.auth.brandInitials)}</span>

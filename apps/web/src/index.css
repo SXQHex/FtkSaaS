@@ -247,8 +247,8 @@
 .auth-logo {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: var(--auth-logo-size, 28px);
+  height: var(--auth-logo-size, 28px);
   background: var(--primary);
   color: var(--primary-foreground);
   border-radius: 8px;
