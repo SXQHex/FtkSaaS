@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "ca8687db851911e8721199b343a995ea7e23cb9860624c7dc9006532fe889a17",
-        "reason": "Onaylanan Yardım bağlantısı için eski görünmezlik beklentisinin yerini tam üretim rota denetimi aldı. Tek parmak izinin 30 günlük istisnası, protokol ve değişen tarayıcı testi incelendi."
+        "fingerprint": "1d035e6e6c0498e8ba2f43515c572eae1607cef513700b99a73e2b5bce935114",
+        "reason": "Migration envanteri ve anonim program kabulünün kaynak özeti güncellendi."
       }
     },
     {
@@ -1473,7 +1473,8 @@
         "apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql",
         "apps/backend/supabase/migrations/20261130165454_unify_public_address_lookups.sql",
         "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql",
-        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql"
+        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
+        "apps/backend/supabase/migrations/20261205133407_public_calendar_page_profiles.sql"
       ],
       "operations": [
         "publication_set_v1",
@@ -1487,8 +1488,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "0dc8a011a20b9f186ff9507e1504ad38d3936c3879f4b6bfdb7fd237a507c521",
-        "reason": "Yönetim profiline yalnız seçili organizasyondaki doğrulanmış aktif ders aboneliğinin durumu ve tarihi yansıtılıyor."
+        "fingerprint": "49ae3801b5ca4b21a4c4bd49c852c4a7da995effdda279a317ef99a3178fd525",
+        "reason": "Açık adreste bağlam ve ayrıntılı program aynı okuma anındaki izinli işletme profillerini kullanır. Starter yayın kapısı iki okumada eşleşir."
       }
     },
     {
@@ -1837,8 +1838,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "19855cb04e7d4d8e07c6f7dcb5dce259f5c2f6fe2613653ad2e110058fa008b5",
-        "reason": "Teklif süresi politikası ve engel kalkınca yeniden keşif eden worker senaryosu incelendi."
+        "fingerprint": "00c3da0de72d86c7f594ffd588d96cedcd13fece1d4e5a5bcd88ef54ac9aaa2e",
+        "reason": "Anonim kabul testi açık ad ve iletişim alanı izinlerinin iki public okuyucuda uygulandığını doğrular."
       }
     },
     {
@@ -2372,8 +2373,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "cec964f6a66b7caffc80524ef5c1813e01c4534545195b260835e31b2e5c80cf",
-        "reason": "Kişisel ve organizasyon imha kapsamları aynı özel worker yetkileriyle yürütülüyor. Fazlı cron komutu mevcut kanıtı sınar."
+        "fingerprint": "b68b8b73885dc000dd90767783482fef3820eaecf082255a1d6c44804165fab4",
+        "reason": "Güncellenen public program kabulü organizasyon askıya alma ve yeniden açma denetimlerini korur."
       }
     },
     {

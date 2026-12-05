@@ -10,6 +10,17 @@ test('W1-BE-25 anonymous discovery keeps old publications private and uses an ex
  publication=await api('publication_set_v1',{session_id:session,published:true,expected_version:publication.version,public_details:{...details,show_occupancy:true,show_instructors:false}});let shown=(await read({include_details:true})).items[0];assert.deepEqual(shown.occupancy,{registered:0,capacity:10});assert.equal(shown.instructors,null);
  publication=await api('publication_set_v1',{session_id:session,published:true,expected_version:publication.version,public_details:{...details,show_occupancy:false,show_instructors:true}});shown=(await read({include_details:true})).items[0];assert.equal(shown.occupancy,null);assert.equal(shown.instructors.length,1);assert.equal(shown.timezone,'UTC');assert.equal((await read({include_details:true,discipline_id:key()})).items.length,0);
  assert.equal((await read({include_details:true,interval:{starts_at:'2100-01-01T00:00:00Z',ends_at:'2100-01-02T00:00:00Z'}})).publication_state,'available');assert.equal((await read({include_details:true,slug:key()})).publication_state,'unavailable');
+ await t.test('Starter context uses the public program publication gate',async()=>{
+  const {rows:[starterPlan]}=await db.query('select name,features from core.saas_plan_versions where id=$1',[f.plan]);
+  assert.equal(starterPlan.name,'starter');
+  await db.query("update core.saas_plan_versions set features=array_remove(features,'F25') where id=$1",[f.plan]);
+  try{
+   const page=await read({include_details:true});
+   assert(page.items.some(item=>item.publication_id===publication.primary_id));
+   assert.equal(page.publication_state,'available');
+   assert.equal((await read({mode:'context',interval:undefined})).publication_state,'available');
+  }finally{await db.query('update core.saas_plan_versions set features=$2 where id=$1',[f.plan,starterPlan.features]);}
+ });
  await db.query("update core.saas_plan_versions set name='pro' where id=$1",[f.plan]);
  const event=key(),eventTerms={fee_minor:'0',currency:'TRY',full_payment_required:false,allowed_product_version_ids:[],cancellation:{before_cutoff:'release',after_cutoff:'consume',no_show:'consume'},refund:{method:'none'}};await db.query("insert into core.events(id,org_id,center_id,name,starts_at,ends_at,timezone,venue,nominal,maximum,state,terms,published,attendance_state,attendance_revision) values($1,$2,$3,'Explicit public event',$4,$5,'UTC',$6,6,6,'published',$7,true,'open',0)",[event,org,center,interval.starts_at,interval.ends_at,{kind:'external',timezone:'UTC',name:'Synthetic event venue',address:'Synthetic event address'},eventTerms]);await db.query('insert into core.event_disciplines(id,org_id,center_id,event_id,discipline_id) values($1,$2,$3,$4,$5)',[key(),org,center,event,discipline]);await db.query("insert into core.event_assignments(id,org_id,center_id,event_id,person_id,duty,fee_minor,currency) values($1,$2,$3,$4,$5,'instructor',0,'TRY')",[key(),org,center,event,person]);
  let eventPublication=await api('publication_set_v1',{event_id:event,published:true,public_details:{...details,title:'Explicit event'}});let publicEvent=(await read({include_details:true})).items.find(x=>x.kind==='event');assert.equal(publicEvent.occupancy,null);assert.equal(publicEvent.instructors,null);eventPublication=await api('publication_set_v1',{event_id:event,published:true,expected_version:eventPublication.version,public_details:{...details,title:'Explicit event',show_occupancy:true,show_instructors:true}});publicEvent=(await read({include_details:true})).items.find(x=>x.kind==='event');assert.deepEqual(publicEvent.occupancy,{registered:0,capacity:6});assert.equal(publicEvent.instructors.length,1);assert.equal((await read({})).items.find(x=>x.publication_id===eventPublication.primary_id).occupancy,undefined);
@@ -75,6 +86,85 @@ test('W1-BE-25 anonymous discovery keeps old publications private and uses an ex
    try{await claim(db,foreignFixture.org,race);assert.equal(await route(race),foreignFixture.org);}
    finally{await db.query('rollback');}
   }finally{await a.end();await b.end();}
+ });
+
+ await t.test('XREQ-087 public context and calendar project the same authorized business profiles',async t=>{
+  const slug='profile-'+key().slice(-10);
+  const organizationContact={phone:'+12025550111',email:'organization@public.invalid'};
+  const centerContact={phone:'+12025550112',email:'center@public.invalid'};
+  const {rows:[names]}=await db.query(
+   'select o.name organization_name,c.name center_name from core.organizations o join core.centers c on c.org_id=o.id where o.id=$1 and c.id=$2',
+   [org,center]);
+  const organizationProfile={name:names.organization_name,contact:organizationContact};
+  const centerProfile={name:names.center_name,contact:centerContact};
+  const [calendar,contextPage]=[
+   (selector={})=>read({slug,include_details:true,...selector}),
+   (selector={})=>read({slug,...contextOnly,...selector})
+  ];
+  const both=selector=>Promise.all([calendar(selector),contextPage(selector)]);
+  const assertProfiles=(page,expectedOrganization,expectedCenter)=>{
+   assert.deepEqual(page.organization_profile??null,expectedOrganization);
+   assert.deepEqual(page.center_profile??null,expectedCenter);
+  };
+  const assertUnavailable=async selector=>{
+   const [program,ctx]=await both(selector);
+   for(const page of [program,ctx]){
+    assert.equal(page.publication_state,'unavailable');
+    assert.deepEqual(page.items,[]);
+    assert.deepEqual(page.application,{state:'closed',form:null});
+    assertProfiles(page,null,null);
+   }
+   assert(!Object.hasOwn(ctx,'organization_profile'));
+   assert(!Object.hasOwn(ctx,'center_profile'));
+  };
+  t.after(async()=>{
+   await f.change('center',{public_profile_enabled:false});
+   await f.change('organization',{public_profile_enabled:false});
+   await db.query("update private.frontend_settings set values=values-'public_page' where scope_key=$1",['organization:'+org]);
+   await db.query('delete from private.public_page_addresses where org_id=$1 and slug=$2',[org,slug]);
+  });
+  await f.change('organization',{public_page:{slug,enabled:true},public_profile_enabled:true,public_fields:['name','contact'],
+   contact_phone:organizationContact.phone,contact_email:organizationContact.email});
+  await f.change('center',{public_profile_enabled:true,public_fields:['name','contact'],
+   contact_phone:centerContact.phone,contact_email:centerContact.email});
+
+  for(const page of await both()){
+   assert.equal(page.publication_state,'available');
+   assertProfiles(page,organizationProfile,centerProfile);
+   assert.deepEqual(page.application,opened);
+  }
+  assert.deepEqual((await contextPage()).items,[]);
+  assert((await calendar()).items.some(item=>item.publication_id===publication.primary_id));
+  for(const page of await both({center_id:undefined})){
+   assert.equal(page.publication_state,'available');
+   assertProfiles(page,organizationProfile,null);
+   assert.equal(page.application.state,'closed');
+  }
+  await assertUnavailable({slug:org});
+  await assertUnavailable({slug:key()});
+  await assertUnavailable({center_id:key()});
+  await assertUnavailable({center_id:foreignFixture.center});
+
+  await f.change('center',{public_fields:['name']});
+  for(const page of await both())assertProfiles(page,organizationProfile,{name:names.center_name});
+  await f.change('organization',{public_fields:['name']});
+  for(const page of await both())assertProfiles(page,{name:names.organization_name},{name:names.center_name});
+  await f.change('center',{public_profile_enabled:false});
+  for(const page of await both()){
+   assertProfiles(page,{name:names.organization_name},null);
+   assert.deepEqual(page.application,opened);
+  }
+  await f.change('organization',{public_profile_enabled:false});
+  for(const page of await both()){
+   assert.equal(page.publication_state,'available');
+   assertProfiles(page,null,null);
+   assert.deepEqual(page.application,opened);
+  }
+  await f.change('organization',{public_page:{slug,enabled:false},public_profile_enabled:true,public_fields:['name','contact']});
+  await f.change('center',{public_profile_enabled:true,public_fields:['name','contact']});
+  await assertUnavailable();
+  await f.change('organization',{public_page:{slug,enabled:true}});
+  for(const page of await both())assertProfiles(page,organizationProfile,centerProfile);
  });
 
  await t.test('W1-BE-55/56 event application follows the current address and page visibility',async()=>{
