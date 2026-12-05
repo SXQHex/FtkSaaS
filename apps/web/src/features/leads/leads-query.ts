@@ -9,6 +9,8 @@ export const leadsKeys = {
     ["leads", scope.accountId, scope.orgId, scope.centerId] as const,
   followups: (scope: ClientScope) =>
     ["lead-followups", scope.accountId, scope.orgId, scope.centerId] as const,
+  personFollowups: (scope: ClientScope) =>
+    ["lead-person-work", scope.accountId, scope.orgId, scope.centerId] as const,
   sourceFollowups: (scope: ClientScope) =>
     ["lead-source-followups", scope.accountId, scope.orgId, scope.centerId] as const,
   applications: (scope: ClientScope) =>
@@ -18,15 +20,20 @@ export const leadsKeys = {
 };
 
 export function invalidateLeadPages(queries: QueryClient, scope: ClientScope) {
-  return invalidateCachedFamilies(queries, [
-    leadsKeys.directory(scope),
-    leadsKeys.followups(scope),
-    leadsKeys.sourceFollowups(scope),
-    leadsKeys.applications(scope),
-    leadsKeys.summary(scope),
-    overviewWorkKey(scope),
-    [...reportKeys.views(scope), "crm", "crm_conversion"],
-  ]);
+  return invalidateCachedFamilies(
+    queries,
+    [
+      leadsKeys.directory(scope),
+      leadsKeys.followups(scope),
+      leadsKeys.sourceFollowups(scope),
+      leadsKeys.personFollowups(scope),
+      leadsKeys.applications(scope),
+      leadsKeys.summary(scope),
+      overviewWorkKey(scope),
+      [...reportKeys.views(scope), "crm", "crm_conversion"],
+    ],
+    [leadsKeys.personFollowups(scope)],
+  );
 }
 
 export function applicationDetailFamilies(

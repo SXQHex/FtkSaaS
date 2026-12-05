@@ -7,19 +7,87 @@ import { studioIds as I } from "./studio-fixture.js";
 const saved = "İşlem kaydedildi; güncel kayıt okundu.";
 const footer = (page: import("@playwright/test").Page) =>
   page.locator('[data-slot="sheet-footer"]');
-test("CRM stage and trial totals use the native summary instead of the visible cards", async ({
+async function chooseStageInSheet(page: import("@playwright/test").Page, stage: string) {
+  const dialog = await openLead(page);
+  await activate(dialog.getByRole("button", { name: "Aşamayı değiştir", exact: true }));
+  await dialog.getByLabel("Aşama", { exact: true }).selectOption(stage);
+}
+test("candidate pagination uses icon controls and the native cursor", async ({ page }) => {
+  const state = await mockLeads(page, { paged: true });
+  await activate(page.getByRole("tab", { name: "Liste", exact: true }));
+  const list = page.getByRole("tabpanel", { name: "Liste", exact: true });
+  const pagination = list.getByRole("navigation", { name: "Aday sayfaları", exact: true });
+  const next = pagination.getByRole("button", { name: "Sonraki", exact: true });
+  await expect(next).toHaveText("");
+  await activate(next);
+  await expect(list.getByRole("button", { name: "İkinci aday", exact: true })).toBeVisible();
+  expect(
+    state.reads.filter(({ operation }) => operation === "leads_list_v1").at(-1)?.request,
+  ).toMatchObject({ page: { cursor: "fixture-leads-page-2" } });
+  const previous = pagination.getByRole("button", { name: "Önceki", exact: true });
+  await expect(previous).toHaveText("");
+  await activate(previous);
+  await expect(list.getByRole("button", { name: "Aday A", exact: true })).toBeVisible();
+});
+
+test("a declined application consent is shown as no recorded permission", async ({ page }) => {
+  const state = await mockLeads(page);
+  const receivedAt = "2026-11-16T11:00:00Z";
+  state.app.intake.consents.push({
+    purpose: "contact",
+    accepted: false,
+    version: "2",
+    occurred_at: receivedAt,
+    received_at: receivedAt,
+    source: {
+      channel: "web_form",
+      form_key: "fixture",
+      form_id: leadIds.application,
+      source_url: "https://fixture.example.invalid/application",
+    },
+  });
+  await activate(page.getByRole("tab", { name: "Başvurular", exact: true }));
+  const row = page.getByRole("row").filter({ hasText: "Başvuran Örnek" });
+  await expect(row.getByText("Kayıtlı iletişim izni yok", { exact: true })).toBeVisible();
+  await activate(row.getByRole("button", { name: "Başvuran Örnek", exact: true }));
+  const dialog = page.getByRole("dialog", { name: "Başvuran Örnek", exact: true });
+  await expect(dialog.getByText("İzin verilmedi", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("İzin verildi", { exact: true })).toHaveCount(0);
+  expect((await scanAccessibility(page, "application-declined-consent")).violations).toEqual([]);
+  expect(state.writes).toHaveLength(0);
+});
+
+test("CRM stage filters and board counters use the native summary across a stage change", async ({
   page,
 }) => {
-  const state = await mockLeads(page);
-  await expect(page.getByText("24", { exact: true })).toBeVisible();
-  const totals = page.getByLabel("Deneme dersi sayaçları", { exact: true });
-  await expect(totals.locator("dd")).toHaveText(["8", "5", "3"]);
+  const state = await mockLeads(page, {
+    summary: { total: 40, converted_last_30_days: 4, overdue_followups: 2 },
+  });
+  const all = page.getByRole("radio", { name: "Tümü", exact: true });
+  const board = page.getByRole("region", { name: "Aday panosu", exact: true });
+  await expect(all.getByText("24", { exact: true })).toBeVisible();
+  await expect(board.getByText("24", { exact: true })).toBeVisible();
+  await expect(page.getByText("4 / 40", { exact: true })).toBeVisible();
+  await expect(page.getByText("%10 dönüşüm", { exact: true })).toBeVisible();
   await activate(page.getByRole("radio", { name: "Görüşülüyor", exact: true }));
   await expect
     .poll(() => state.reads.filter((read) => read.operation === "leads_list_v1").at(-1)?.request)
     .toMatchObject({ stage_key: "talk", include_pipeline_summary: true });
-  await expect(page.getByText("24", { exact: true })).toBeVisible();
-  await expect(totals.locator("dd")).toHaveText(["8", "5", "3"]);
+  await expect(all.getByText("24", { exact: true })).toBeVisible();
+  await expect(board.getByText("24", { exact: true })).toBeVisible();
+  await expect(board.getByRole("button", { name: "Aday A", exact: true })).toHaveCount(0);
+});
+test("an Alt and arrow shortcut opens the native stage review without writing", async ({
+  page,
+}) => {
+  const state = await mockLeads(page);
+  await page.getByRole("button", { name: "Aday A", exact: true }).press("Alt+ArrowRight");
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "Aşamayı değiştir", exact: true }),
+  ).toBeVisible();
+  expect(state.leads[0]!.pipeline?.stage.key).toBe("new");
+  expect(state.writes).toHaveLength(0);
 });
 test("Starter plan allows the basic candidate list after pipeline denial", async ({ page }) => {
   const state = await mockLeads(page, { starter: true });
@@ -109,7 +177,7 @@ test("phone lead creation keeps person and candidate writes separate without an 
 });
 test("stage selection requires a loss reason and never converts a candidate", async ({ page }) => {
   const state = await mockLeads(page);
-  await page.getByRole("combobox", { name: "Aday A için aşama", exact: true }).selectOption("lost");
+  await chooseStageInSheet(page, "lost");
   const dialog = page.getByRole("dialog");
   const lossReason = dialog.getByLabel("Kayıp nedeni", { exact: true });
   await expect(lossReason).not.toHaveAttribute("aria-describedby", /lead-loss-error/);
@@ -315,12 +383,9 @@ test("denied lead listing has read recovery and no invented totals", async ({ pa
 });
 test("keyboard kanban movement opens review before any native writer", async ({ page }) => {
   const state = await mockLeads(page);
-  const handle = page.getByRole("button", {
-    name: "Aday A için aşamayı sürükleyerek seç",
-    exact: true,
-  });
+  const handle = page.getByRole("button", { name: "Aday A", exact: true });
   if (hasTouchInput(page)) {
-    await page.getByRole("combobox", { name: /Aday A/ }).selectOption("talk");
+    await chooseStageInSheet(page, "talk");
   } else {
     await handle.focus();
     await activate(handle, "Space");
@@ -352,14 +417,11 @@ test("native kanban stage selection opens review without committing a writer", a
   const state = await mockLeads(page);
   const touch = hasTouchInput(page);
   if (touch && browserName === "webkit") {
-    // Playwright WebKit cannot send a trusted drag. Use the board's native
-    // stage selector, which is available to iPhone users on the same card.
-    await page.getByRole("combobox", { name: /Aday A/ }).selectOption("talk");
+    // Playwright WebKit cannot send a trusted drag. Exercise the equivalent
+    // tap path through the candidate sheet.
+    await chooseStageInSheet(page, "talk");
   } else {
-    const handle = page.getByRole("button", {
-      name: "Aday A için aşamayı sürükleyerek seç",
-      exact: true,
-    });
+    const handle = page.getByRole("button", { name: "Aday A", exact: true });
     await handle.scrollIntoViewIfNeeded();
     const from = await handle.boundingBox();
     const to = await page.locator('[data-slot="kanban-column"]').nth(1).boundingBox();
@@ -467,6 +529,41 @@ test("a new future followup rereads its native activity and due instant", async 
   });
   await closeLead(page);
 });
+
+for (const tab of ["Pano", "Liste"] as const) {
+  test(`${tab} refreshes the next action after editing a followup note`, async ({ page }) => {
+    const state = await mockLeads(page);
+    const originalNote = "İlk görüşmeyi yap";
+    const updatedNote = "Görüşme saatini paylaş";
+    const originalDue = state.activities[0]!.due_at;
+    await activate(page.getByRole("tab", { name: tab, exact: true }));
+    const panel = page.getByRole("tabpanel", { name: tab, exact: true });
+    await expect(panel.getByText(originalNote)).toBeVisible();
+
+    const dialog = await openLead(page);
+    await activate(dialog.getByRole("button", { name: originalNote, exact: true }));
+    await dialog.getByLabel("Not", { exact: true }).fill(updatedNote);
+    await activate(
+      dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
+      "Space",
+    );
+    await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
+    await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+    await closeLead(page);
+
+    await expect(panel.getByText(updatedNote)).toBeVisible();
+    await expect(panel.getByText(originalNote)).toHaveCount(0);
+    expect(state.effects).toEqual(["crm_activity_save_v1"]);
+    expect(state.writes[0]?.request).toMatchObject({
+      activity_id: leadIds.activity,
+      expected_version: 2,
+      kind: "followup",
+      due_at: originalDue,
+      note: updatedNote,
+    });
+  });
+}
+
 test("stale activity reloads its own version before the reviewed update", async ({ page }) => {
   const state = await mockLeads(page);
   const dialog = await openLead(page);
@@ -535,4 +632,196 @@ test("an explicitly unbound manager role does not enable application review", as
   await expect(footer(page).getByRole("button", { name: "Kaydet", exact: true })).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
   await closeLead(page);
+});
+
+test("followup date groups open direct completion and postponement without mutating before review", async ({
+  page,
+}) => {
+  const native = await mockLeads(page);
+  const activity = native.activities[0]!;
+  activity.due_at = "2026-11-15T21:00:00Z";
+  for (const [index, due, note] of [
+    [1, "2026-11-15T20:55:00Z", "Gecikmiş arama"],
+    [2, "2026-11-20T13:00:00Z", "Bu haftaki arama"],
+    [3, "2026-11-25T13:00:00Z", "Sonraki arama"],
+  ] as const) {
+    native.activities.push({
+      ...activity,
+      id: `019a7b00-0000-7000-8000-${String(831 + index).padStart(12, "0")}`,
+      due_at: due,
+      note,
+    });
+  }
+  await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
+  const panel = page.getByRole("tabpanel", { name: "Takipler", exact: true });
+  await expect(panel.getByRole("heading", { level: 2 })).toHaveText([
+    "Gecikmiş1",
+    "Bugün1",
+    "Bu hafta1",
+    "Daha sonra1",
+    "Yenileme yaklaşan üyeler",
+    "Hareketsiz üyeler",
+  ]);
+  const today = panel.getByRole("grid", { name: "Bugün", exact: true });
+  await expect(today.getByText("İlk görüşmeyi yap", { exact: true })).toBeVisible();
+  expect((await scanAccessibility(page, "lead-followup-date-groups")).violations).toEqual([]);
+  const overdue = panel.getByRole("grid", { name: "Gecikmiş", exact: true });
+  await activate(overdue.getByRole("button", { name: "Ertele", exact: true }));
+  const overdueSheet = page.getByRole("dialog", { name: "Takibi ertele", exact: true });
+  await expect(overdueSheet.getByText("Gecikme kapanır.", { exact: true })).toBeVisible();
+  expect(native.writes).toHaveLength(0);
+  await closeLead(page);
+  await activate(today.getByRole("button", { name: "Ertele", exact: true }));
+  const postpone = page.getByRole("dialog", { name: "Takibi ertele", exact: true });
+  const newDate = postpone.getByLabel("Yeni tarih", { exact: true });
+  await expect(newDate).toHaveValue("2026-11-17");
+  expect(native.writes).toHaveLength(0);
+  await newDate.fill("2026-11-16");
+  await activate(postpone.getByRole("checkbox"), "Space");
+  await activate(footer(page).getByRole("button", { name: "Ertele", exact: true }));
+  await expect(newDate).toHaveAccessibleDescription(/Farklı bir tarih seç/);
+  expect(native.writes).toHaveLength(0);
+  await newDate.fill("2026-11-25");
+  await expect(postpone.getByText("Pzt 16 Kas → Çar 25 Kas", { exact: true })).toBeVisible();
+  await activate(postpone.getByRole("checkbox"), "Space");
+  await activate(footer(page).getByRole("button", { name: "Ertele", exact: true }));
+  await expect(postpone.getByText(saved, { exact: true })).toBeVisible();
+  expect(native.writes[0]?.request).toMatchObject({
+    activity_id: leadIds.activity,
+    expected_version: 2,
+    kind: "followup",
+    due_at: "2026-11-24T21:00:00Z",
+  });
+  await closeLead(page);
+  const later = panel.getByRole("grid", { name: "Daha sonra", exact: true });
+  const task = later.getByRole("row").filter({ hasText: "İlk görüşmeyi yap" });
+  await activate(task.getByRole("button", { name: "Tamamla", exact: true }));
+  const complete = page.getByRole("dialog", { name: "Takibi tamamla", exact: true });
+  await expect(complete.getByText("Sonraki takip", { exact: true })).toBeVisible();
+  await expect(complete.getByText("Planlanmadı", { exact: true })).toBeVisible();
+  const outcome = complete.getByLabel("Sonuç", { exact: true });
+  const reviewed = complete.getByRole("checkbox", {
+    name: "İşlemi ve etkilerini inceledim.",
+    exact: true,
+  });
+  await outcome.fill("Sonuç taslağı");
+  await activate(reviewed, "Space");
+  await outcome.fill("Görüşüldü");
+  await expect(reviewed).not.toBeChecked();
+  expect(native.writes).toHaveLength(1);
+  await activate(reviewed, "Space");
+  await activate(footer(page).getByRole("button", { name: "Tamamla", exact: true }));
+  await expect(complete.getByText(saved, { exact: true })).toBeVisible();
+  expect(native.writes[1]?.request).toMatchObject({
+    activity_id: leadIds.activity,
+    expected_version: 3,
+    kind: "outcome",
+    due_at: "2026-11-24T21:00:00Z",
+    outcome: "Görüşüldü",
+  });
+  await closeLead(page);
+  await expect(
+    panel.getByRole("heading", { name: "Son tamamlananlar", exact: true }),
+  ).toBeVisible();
+  await expect(panel.getByText("Görüşüldü", { exact: true })).toBeVisible();
+});
+
+test("recent completion shows the stored activity outcome on first read without writing", async ({
+  page,
+}) => {
+  const native = await mockLeads(page);
+  Object.assign(native.activities[0]!, {
+    kind: "outcome",
+    state: "completed",
+    outcome: "Paket seçenekleri konuşuldu",
+  });
+  await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
+  const panel = page.getByRole("tabpanel", { name: "Takipler", exact: true });
+  await expect(
+    panel.getByRole("heading", { name: "Son tamamlananlar", exact: true }),
+  ).toBeVisible();
+  await expect(panel.getByText("Paket seçenekleri konuşuldu", { exact: true })).toBeVisible();
+  expect(native.reads).toContainEqual({
+    operation: "management_state_get_v1",
+    request: expect.objectContaining({
+      operation: "crm_activity_save_v1",
+      selector: expect.objectContaining({
+        key: { lead_id: leadIds.first, activity_id: leadIds.activity },
+      }),
+    }),
+  });
+  expect(native.writes).toHaveLength(0);
+});
+
+test("Takip ekle selects an authorized candidate and writes one future followup", async ({
+  page,
+}) => {
+  const native = await mockLeads(page);
+  native.people.get(I.self)!.relationships = [
+    { center_id: I.center, kind: "student", state: "active" },
+  ];
+  const tab = page.getByRole("tab", { name: "Takipler", exact: true });
+  await activate(tab);
+  await activate(
+    page
+      .getByRole("tabpanel", { name: "Takipler", exact: true })
+      .getByRole("button", { name: "Takip ekle", exact: true })
+      .first(),
+  );
+  const add = page.getByRole("dialog", { name: "Takip ekle", exact: true });
+  const original = await add.elementHandle();
+  const person = add.getByLabel("Kişi", { exact: true });
+  const draftDate = add.getByLabel("Ne zaman", { exact: true });
+  const draftNote = add.getByLabel("Yapılacak", { exact: true });
+  const review = add.getByRole("checkbox");
+  const submit = footer(page).getByRole("button", { name: "Takibi kaydet", exact: true });
+  await expect(submit).toBeDisabled();
+  await expect(person).toHaveValue(leadIds.first);
+  await draftDate.fill("2026-11-25T15:00");
+  await draftNote.fill("Haftalık dersleri konuş");
+  await person.selectOption(`member:${I.self}`);
+  await activate(review, "Space");
+  await expect(submit).toBeEnabled();
+  await person.selectOption(leadIds.first);
+  expect(await add.evaluate((sheet, initial) => sheet === initial, original)).toBe(true);
+  await expect(person).toHaveValue(leadIds.first);
+  await expect(draftDate).toHaveValue("2026-11-25T15:00");
+  await expect(draftNote).toHaveValue("Haftalık dersleri konuş");
+  await expect(add.getByText("Aday kartı", { exact: true })).toBeVisible();
+  await expect(add.getByText("Sonraki adım değişmez", { exact: true })).toBeVisible();
+  await expect(
+    add.getByText("Önce Cum 20 Kas tarihli takip yapılır.", { exact: true }),
+  ).toBeVisible();
+  await draftDate.fill("2026-11-20T15:00");
+  await expect(add.getByText("Sonraki adım olur", { exact: true })).toBeVisible();
+  await expect(add.getByText("Karttaki tarih Cum 20 Kas olur.", { exact: true })).toBeVisible();
+  await draftDate.fill("2026-11-20T17:00");
+  await expect(add.getByText("Sonraki adım değişmez", { exact: true })).toBeVisible();
+  await draftDate.fill("2026-11-25T15:00");
+  await expect(review).not.toBeChecked();
+  await expect(submit).toBeDisabled();
+  expect((await scanAccessibility(page, "lead-followup-add-in-place")).violations).toEqual([]);
+  expect(native.writes).toHaveLength(0);
+  await activate(review, "Space");
+  await expect(submit).toBeEnabled();
+  native.leads[0]!.version += 1;
+  await activate(submit);
+  await expect(
+    add.getByText("Kayıt değişti. Güncel bilgileri yükleyip yeniden incele."),
+  ).toBeVisible();
+  await expect(review).not.toBeChecked();
+  expect(native.writes).toHaveLength(0);
+  await activate(review, "Space");
+  await activate(submit);
+  await expect(add.getByText(saved, { exact: true })).toBeVisible();
+  expect(native.writes).toHaveLength(1);
+  expect(native.writes[0]?.request).toMatchObject({
+    lead_id: leadIds.first,
+    kind: "followup",
+    note: "Haftalık dersleri konuş",
+    due_at: "2026-11-25T12:00:00Z",
+  });
+  expect(native.writes[0]?.request).not.toHaveProperty("expected_version");
+  await closeLead(page);
+  await expect(page.getByText("Haftalık dersleri konuş", { exact: true })).toBeVisible();
 });

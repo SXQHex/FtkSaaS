@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useForm, useStore } from "@tanstack/react-form";
 import { invalidatePeoplePages } from "../people/people-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useRouter } from "@tanstack/react-router";
@@ -9,14 +10,14 @@ import type { CrmPipelineConfiguration, PersonSummary } from "@ftksaas/api-contr
 import { BackendError } from "../../lib/backend";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { readPerson } from "../people/people";
-import { getTemporal } from "../../lib/temporal";
 import { ScheduleTimeError } from "../schedule/schedule-time";
 import { PreparationPicker } from "../settings/preparation-picker";
 import { LeadTrialEditor } from "./lead-trial-editor";
-import { LeadSheet } from "./lead-sheet";
+import { LeadSheet } from "@/components/lead-sheet";
 import { LeadPersonPicker } from "./lead-person-picker";
 import { LeadCommandNotice } from "./lead-command-notice";
-import { LeadActivitiesView } from "./lead-lists";
+import { LeadActivitiesView } from "@/components/lead-lists";
+import { LeadsPagination } from "@/components/leads-view";
 import { readLeadDetail, readLeadActivities, type LeadDetail } from "./leads-read";
 import {
   leadDraft,
@@ -28,7 +29,13 @@ import {
   readLeadReceipt,
   readLeadResult,
 } from "./leads-command";
-import type { LeadMode, LeadDraft } from "./lead-draft";
+import {
+  leadDraftSchema,
+  followupDateDraft,
+  type LeadActivityAction,
+  type LeadMode,
+  type LeadDraft,
+} from "./lead-draft";
 import { Field, FieldGroup, FieldLabel, FieldError } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { Button } from "@ftksaas/ui/components/button";
@@ -42,6 +49,7 @@ export interface LeadTarget {
   mode?: LeadMode;
   stage?: string;
   activityId?: string;
+  activityAction?: Exclude<LeadActivityAction, "add">;
 }
 export function LeadEditor({
   scope,
@@ -75,6 +83,8 @@ export function LeadEditor({
       scope.centerId,
       target?.id,
       target?.activityId,
+      target?.activityAction,
+      timezone,
     ],
     queryFn: async (context) => {
       const lead = await readLeadDetail(scope, target!.personId, target!.id, context);
@@ -87,7 +97,9 @@ export function LeadEditor({
       return {
         lead,
         activity,
-        draft: activity ? await activityDraft(lead, activity, timezone) : undefined,
+        draft: activity
+          ? await activityDraft(lead, activity, timezone, target?.activityAction)
+          : undefined,
       };
     },
     enabled: Boolean(target),
@@ -100,6 +112,7 @@ export function LeadEditor({
     return (
       <LeadSheet
         mode={target.mode ?? "edit"}
+        activityAction={target.activityAction}
         advanced={advanced}
         name={target.name}
         draft={leadDraft()}
@@ -191,15 +204,29 @@ function LeadEditorForm({
   const { t } = useTranslation(),
     router = useRouter();
   const [before, setBefore] = useState(initial),
-    [mode, setMode] = useState<LeadMode>(target?.mode ?? "edit"),
-    [draft, setDraft] = useState<LeadDraft>(() => ({
+    [mode, setMode] = useState<LeadMode>(target?.mode ?? "edit");
+  const [defaults] = useState(() => ({
+    draft: {
       ...(initialDraft ?? leadDraft(initial)),
       ...(target?.stage ? { stageKey: target.stage, lossReason: "" } : {}),
-    }));
+      ...(target?.activityAction === "complete" ? { kind: "outcome" as const, outcome: "" } : {}),
+    },
+    person: { name: "", email: "", phone: "" },
+  }));
+  const form = useForm({
+    defaultValues: defaults,
+    validators: {
+      onSubmit: z.object({
+        draft: leadDraftSchema,
+        person: z.object({ name: z.string(), email: z.string(), phone: z.string() }),
+      }),
+    },
+    onSubmit: ({ value }) => submit(value.draft, value.person),
+  });
+  const { draft, person: personDraft } = useStore(form.store, (state) => state.values);
   const [selected, setSelected] = useState<PersonSummary | null>(null),
     [personKind, setPersonKind] = useState("new"),
-    [personCreated, setPersonCreated] = useState(false),
-    [personDraft, setPersonDraft] = useState({ name: "", email: "", phone: "" });
+    [personCreated, setPersonCreated] = useState(false);
   const [preparing, setPreparing] = useState(false),
     [error, setError] = useState(""),
     [errors, setErrors] = useState<Partial<Record<string, string>>>({}),
@@ -210,6 +237,8 @@ function LeadEditorForm({
   >(initialActivity);
   const actionRef = useRef(false),
     errorRef = useRef<HTMLDivElement>(null);
+  const activityAction = target?.activityAction;
+  const unavailableFollowup = Boolean(activityAction && activity?.values.kind !== "followup");
   const history = useQuery({
     queryKey: [
       "lead-activities",
@@ -237,7 +266,7 @@ function LeadEditorForm({
       if (result.kind === "lead") {
         if (result.converted) await invalidatePeoplePages(queries, scope);
         setBefore(result.detail);
-        setDraft(leadDraft(result.detail));
+        form.setFieldValue("draft", leadDraft(result.detail));
       }
       if (result.kind === "activity" && before) {
         const current = await readLeadDetail(scope, before.personId, before.id);
@@ -274,7 +303,9 @@ function LeadEditorForm({
           const page = await readLeadActivities(scope, current.id, undefined, activity.id);
           if (page.items.length !== 1) throw new Error("ACTIVITY_SOURCE_UNAVAILABLE");
           await applyActivity(page.items[0], current);
-        } else setDraft(leadDraft(current));
+        } else {
+          form.setFieldValue("draft", leadDraft(current));
+        }
         await onSaved();
       } else if (selected) setSelected(await readPerson(scope, selected.id));
       command.reset();
@@ -295,6 +326,7 @@ function LeadEditorForm({
     (assignmentWritable || draft.assignedTo === (before?.values.assigned_to ?? "")) &&
     !readError &&
     !command.unavailable &&
+    !unavailableFollowup &&
     !(mode === "offer" || mode === "confirm") &&
     (!before || before.state === "open");
   function invalid(message: string) {
@@ -304,7 +336,7 @@ function LeadEditorForm({
       (input ?? errorRef.current)?.focus();
     });
   }
-  async function submit() {
+  async function submit(draft: LeadDraft, personDraft: typeof defaults.person) {
     if (actionRef.current || !canSubmit) return;
     actionRef.current = true;
     setPreparing(true);
@@ -331,19 +363,41 @@ function LeadEditorForm({
         await command.start(
           await leadSaveIntent(scope, personId, draft, catalog, before, assignmentWritable),
         );
-      } else if (mode === "activity" && before)
-        await command.start(await leadActivityIntent(scope, before, draft, timezone, activity));
-      else if (mode === "convert" && before)
+      } else if (mode === "activity" && before) {
+        if (
+          activityAction === "complete" &&
+          !z.string().trim().min(1).safeParse(draft.outcome).success
+        ) {
+          setErrors({ outcome: t(($) => $.leads.required) });
+          invalid(t(($) => $.leads.validationFailed));
+          return;
+        }
+        await command.start(
+          await leadActivityIntent(scope, before, draft, timezone, activity, activityAction),
+        );
+      } else if (mode === "convert" && before)
         await command.start(await leadConvertIntent(scope, before, draft.reviewed));
     } catch (error) {
       if (error instanceof ScheduleTimeError) {
         setOffsets(error.requests[0]?.choices ?? []);
-        setDraft((value) => ({ ...value, dueOffset: "", reviewed: false }));
+        form.setFieldValue("draft", (value) => ({ ...value, dueOffset: "", reviewed: false }));
         setErrors({
           due: t(($) =>
             error.message === "SCHEDULE_TIME_GAP" ? $.leads.timeGap : $.leads.timeAmbiguous,
           ),
         });
+      } else if (error instanceof Error && error.message === "LEAD_RESCHEDULE_UNCHANGED") {
+        setErrors({ due: t(($) => $.leads.followupDateChanged) });
+        invalid(t(($) => $.leads.validationFailed));
+        return;
+      } else if (
+        error instanceof Error &&
+        error.message === "LEAD_FUTURE_REQUIRED" &&
+        activityAction
+      ) {
+        setErrors({ due: t(($) => $.leads.followupRequiresFuture) });
+        invalid(t(($) => $.leads.validationFailed));
+        return;
       } else if (error instanceof z.ZodError) {
         const fields: Record<string, string> = {};
         for (const issue of error.issues) {
@@ -360,7 +414,7 @@ function LeadEditorForm({
         }
         setErrors(fields);
       } else if (error instanceof BackendError && error.code === "VERSION_CONFLICT") {
-        setDraft((value) => ({ ...value, reviewed: false }));
+        form.setFieldValue("draft", (value) => ({ ...value, reviewed: false }));
         invalid(t(($) => $.leads.sourceChanged));
         return;
       }
@@ -379,7 +433,11 @@ function LeadEditorForm({
     setMode("activity");
     setError("");
     setErrors({});
-    setDraft(await activityDraft(source, row, timezone));
+    const draft = await activityDraft(source, row, timezone, activityAction);
+    form.setFieldValue(
+      "draft",
+      activityAction === "complete" ? { ...draft, kind: "outcome", outcome: "" } : draft,
+    );
   }
   async function editActivity(id: string) {
     if (locked || command.state !== "ready") return;
@@ -431,9 +489,13 @@ function LeadEditorForm({
           disabled={locked || command.state !== "ready"}
         />
       ) : (
-        <FieldGroup>
+        <FieldGroup className="grid grid-cols-2 gap-x-4 gap-y-3">
           {(["name", "email", "phone"] as const).map((key) => (
-            <Field key={key} data-invalid={Boolean(errors[key])}>
+            <Field
+              key={key}
+              className={key === "name" ? "col-span-full gap-1" : "min-w-0 gap-1"}
+              data-invalid={Boolean(errors[key])}
+            >
               <FieldLabel htmlFor={`lead-person-${key}`}>
                 {t(($) =>
                   key === "name"
@@ -445,6 +507,7 @@ function LeadEditorForm({
               </FieldLabel>
               <Input
                 id={`lead-person-${key}`}
+                className="rounded-lg border-(--control-outline-border)"
                 name={key}
                 autoComplete={key === "name" ? "name" : key === "email" ? "email" : "tel"}
                 type={key === "email" ? "email" : key === "phone" ? "tel" : "text"}
@@ -454,7 +517,8 @@ function LeadEditorForm({
                 aria-invalid={Boolean(errors[key])}
                 aria-describedby={`lead-person-${key}-error`}
                 onChange={(event) => {
-                  setPersonDraft({ ...personDraft, [key]: event.target.value });
+                  const value = event.currentTarget.value;
+                  form.setFieldValue("person", (previous) => ({ ...previous, [key]: value }));
                   setErrors({ ...errors, [key]: undefined });
                 }}
               />
@@ -497,13 +561,17 @@ function LeadEditorForm({
   return (
     <LeadSheet
       mode={mode}
+      activityAction={activityAction}
+      followupDue={activity?.values.due_at}
+      followupOwner={owners.find((owner) => owner.id === before?.values.assigned_to)?.name}
+      timeZone={timezone}
       advanced={advanced}
       name={before ? (target?.name ?? selected?.display_name) : undefined}
       draft={draft}
       onDraft={(value) => {
         if (!locked && command.state === "ready") {
           if (value.due !== draft.due) setOffsets([]);
-          setDraft(value);
+          form.setFieldValue("draft", value);
           setErrors({});
           setError("");
         }
@@ -534,7 +602,12 @@ function LeadEditorForm({
               onApply={(preparation) => {
                 if (preparation.kind !== "crm") return;
                 const { source, interest } = preparation.defaults;
-                setDraft((current) => ({ ...current, source, interest, reviewed: false }));
+                form.setFieldValue("draft", (current) => ({
+                  ...current,
+                  source,
+                  interest,
+                  reviewed: false,
+                }));
                 setErrors({});
                 setError("");
               }}
@@ -547,14 +620,21 @@ function LeadEditorForm({
       readOnly={
         readError ||
         command.state !== "ready" ||
+        unavailableFollowup ||
         Boolean(before && before.state !== "open") ||
         mode === "offer" ||
         mode === "confirm"
       }
       errors={errors}
-      onSubmit={canSubmit ? () => void submit() : undefined}
+      onSubmit={canSubmit ? () => void form.handleSubmit() : undefined}
       submitLabel={
-        !before && !selected ? t(($) => $.leads.createPersonContinue) : t(($) => $.leads.save)
+        !before && !selected
+          ? t(($) => $.leads.createPersonContinue)
+          : activityAction === "complete"
+            ? t(($) => $.leads.completeFollowup)
+            : activityAction === "reschedule"
+              ? t(($) => $.leads.postponeFollowup)
+              : t(($) => $.leads.save)
       }
       onClose={() => {
         if (!locked) onClose();
@@ -564,7 +644,7 @@ function LeadEditorForm({
         command.reset();
         setActivity(undefined);
         setMode(mode);
-        setDraft({ ...leadDraft(before), kind: "contact" });
+        form.setFieldValue("draft", { ...leadDraft(before), kind: "contact" });
         setErrors({});
         setError("");
       }}
@@ -583,17 +663,21 @@ function LeadEditorForm({
             </Button>
           )}
           {history.data?.next_cursor && (
-            <Button
-              variant="outline"
-              onPress={() => setActivityCursor(history.data?.next_cursor ?? undefined)}
-            >
-              {t(($) => $.people.next)}
-            </Button>
+            <LeadsPagination
+              label={t(($) => $.leads.recordPagination)}
+              busy={locked || history.isFetching}
+              onNext={() => setActivityCursor(history.data?.next_cursor ?? undefined)}
+            />
           )}
         </>
       }
       recovery={
         <>
+          {unavailableFollowup && (
+            <Alert>
+              <AlertDescription>{t(($) => $.leads.followupAlreadyClosed)}</AlertDescription>
+            </Alert>
+          )}
           {readError && (
             <Alert variant="destructive">
               <AlertDescription>
@@ -650,18 +734,14 @@ async function activityDraft(
   source: LeadDetail,
   row: Awaited<ReturnType<typeof readLeadActivities>>["items"][number],
   timezone: string,
+  action?: LeadTarget["activityAction"],
 ): Promise<LeadDraft> {
   if (!row.values.kind) throw new Error("ACTIVITY_SOURCE_UNAVAILABLE");
-  const T = await getTemporal();
-  const due = row.values.due_at
-    ? T.Instant.from(row.values.due_at).toZonedDateTimeISO(timezone)
-    : undefined;
   return {
     ...leadDraft(source),
     kind: row.values.kind,
     note: row.values.note ?? "",
     outcome: row.values.outcome ?? "",
-    due: due?.toPlainDateTime().toString({ smallestUnit: "minute" }) ?? "",
-    dueOffset: due?.offset ?? "",
+    ...(await followupDateDraft(row.values.due_at ?? null, timezone, action === "reschedule")),
   };
 }

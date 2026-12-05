@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "00c111e1cb992ad0ae7625a6853cbe2027cc62031964e97b71e7e98af81750bc",
-        "reason": "Başvuru görünümüyle değişen dört test beklentisi için onaylı 30 günlük kalite kayıtları ve kaynak kapsamı incelendi."
+        "fingerprint": "d89c52213dbb347e385bf9e0c310c8edd7553bb76c36f56c85378dcfba379bdb",
+        "reason": "Main’deki Adaylar kalite kayıtları ile Başvuru için onaylanan dört 30 günlük kalite kaydı birlikte doğrulandı."
       }
     },
     {

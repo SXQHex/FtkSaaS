@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { z } from "zod";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { PersonSummary } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
@@ -20,20 +22,22 @@ import {
 import { ApplicationReviewSheet } from "./application-review-sheet";
 import { LeadPersonPicker } from "./lead-person-picker";
 import { LeadCommandNotice } from "./lead-command-notice";
+import { FollowupSummaryList } from "@/components/followup-summary-list";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
-import {
-  ItemGroup,
-  Item,
-  ItemContent,
-  ItemTitle,
-  ItemDescription,
-  ItemActions,
-} from "@ftksaas/ui/components/item";
+import { ItemGroup, Item, ItemContent, ItemTitle, ItemActions } from "@ftksaas/ui/components/item";
+
+const applicationReviewSchema = z.object({
+  action: z.enum(["match_existing", "create_candidate", "close"]),
+  reviewed: z.boolean().refine(Boolean),
+});
+type ApplicationReviewDraft = z.infer<typeof applicationReviewSchema>;
+
 export function ApplicationEditor({
   scope,
   id,
   canReview,
+  timeZone,
   onClose,
   onSaved,
   onLockChange,
@@ -41,6 +45,7 @@ export function ApplicationEditor({
   scope: ClientScope;
   id: string;
   canReview: boolean;
+  timeZone?: string;
   onClose: () => void;
   onSaved: () => Promise<void>;
   onLockChange: (locked: boolean) => void;
@@ -48,15 +53,17 @@ export function ApplicationEditor({
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient(),
-    [action, setAction] = useState<"match_existing" | "create_candidate" | "close">(
-      "match_existing",
-    ),
-    [reviewed, setReviewed] = useState(false),
     [person, setPerson] = useState<PersonSummary | null>(null),
     [preparing, setPreparing] = useState(false),
     [error, setError] = useState("");
   const executing = useRef(false),
     errorRef = useRef<HTMLDivElement>(null);
+  const form = useForm({
+    defaultValues: { action: "match_existing", reviewed: false } as ApplicationReviewDraft,
+    validators: { onSubmit: applicationReviewSchema },
+    onSubmit: ({ value }) => submit(value),
+  });
+  const { action, reviewed } = useStore(form.store, (state) => state.values);
   const key = ["lead-application", scope.accountId, scope.orgId, scope.centerId, id];
   const query = useQuery({
     queryKey: key,
@@ -116,7 +123,7 @@ export function ApplicationEditor({
     setError(message);
     requestAnimationFrame(() => errorRef.current?.focus());
   }
-  async function submit() {
+  async function submit({ action, reviewed }: ApplicationReviewDraft) {
     if (executing.current || !before || !canReview || !reviewed || command.state !== "ready")
       return;
     executing.current = true;
@@ -131,7 +138,7 @@ export function ApplicationEditor({
         await applicationReviewIntent(scope, before, action, person?.id, reviewed),
       );
     } catch (error) {
-      setReviewed(false);
+      form.setFieldValue("reviewed", false);
       fail(
         t(($) =>
           error instanceof BackendError && error.code === "VERSION_CONFLICT"
@@ -145,27 +152,47 @@ export function ApplicationEditor({
     }
   }
   const intake = before?.values.contact_intake ?? before?.values.intake;
+  const date = new Intl.DateTimeFormat("tr-TR", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  });
+  const receivedAt = before?.values.received_at;
+  const selectPerson = (value: PersonSummary | null) => {
+    setPerson(value);
+    form.setFieldValue("reviewed", false);
+  };
   return (
     <ApplicationReviewSheet
       name={intake?.display_name ?? before?.values.contact ?? t(($) => $.leads.applicant)}
+      received={
+        receivedAt &&
+        t(($) => $.leads.applicationReceivedAt, { date: date.format(new Date(receivedAt)) })
+      }
       action={action}
       onAction={(value) => {
         if (value !== "assign_center") {
-          setAction(value);
-          setReviewed(false);
+          form.setFieldValue("action", value);
+          form.setFieldValue("reviewed", false);
         }
       }}
       centers={[]}
       center=""
-      onCenter={() => setReviewed(false)}
+      onCenter={() => form.setFieldValue("reviewed", false)}
       reviewed={reviewed}
-      onReviewed={setReviewed}
+      onReviewed={(value) => form.setFieldValue("reviewed", value)}
       disabled={locked}
       readOnly={!canReview || command.state !== "ready" || before?.state !== "pending"}
       onClose={() => {
         if (!locked) onClose();
       }}
-      onSubmit={before && canReview && command.state === "ready" ? () => void submit() : undefined}
+      onSubmit={
+        before && canReview && command.state === "ready"
+          ? () => void form.handleSubmit()
+          : undefined
+      }
       content={
         <div className="flex flex-col gap-3">
           {(query.isPending || query.isFetching) && (
@@ -183,26 +210,50 @@ export function ApplicationEditor({
           )}
           {!canReview && <p>{t(($) => $.leads.notAllowed)}</p>}
           {intake && (
-            <ItemGroup>
-              <Item role="listitem" size="xs">
-                <ItemContent>
-                  <ItemTitle>{intake.display_name}</ItemTitle>
-                  <ItemDescription>
-                    {[intake.phone, intake.email, intake.interest, intake.message]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </ItemDescription>
-                </ItemContent>
-              </Item>
-              <Item role="listitem" size="xs">
-                <ItemContent>
-                  <ItemTitle>{t(($) => $.leads.consent)}</ItemTitle>
-                  <ItemDescription>
-                    {t(($) => $.leads.consentCount, { value: intake.consents.length })}
-                  </ItemDescription>
-                </ItemContent>
-              </Item>
-            </ItemGroup>
+            <FollowupSummaryList
+              emphasizeValue
+              entries={[
+                { id: "email", label: t(($) => $.auth.email), value: intake.email ?? "—" },
+                {
+                  id: "phone",
+                  label: t(($) => $.profile.contactPhone),
+                  value: intake.phone ?? "—",
+                },
+                {
+                  id: "interest",
+                  label: t(($) => $.leads.applicationInterest),
+                  value: intake.interest ?? "—",
+                },
+                {
+                  id: "message",
+                  label: t(($) => $.leads.applicationMessage),
+                  value: intake.message ? t(($) => $.leads.applicationMessageReceived) : "—",
+                  detail: intake.message,
+                },
+                ...(intake.consents.length
+                  ? intake.consents.map((evidence, index) => ({
+                      id: `consent-${index}`,
+                      label: t(($) => $.leads.applicationConsent.proof),
+                      value: t(($) =>
+                        evidence.accepted
+                          ? $.leads.applicationConsent.accepted
+                          : $.leads.applicationConsent.declined,
+                      ),
+                      detail: t(($) => $.leads.applicationConsent.recorded, {
+                        date: date.format(new Date(evidence.occurred_at)),
+                        version: evidence.version,
+                        purpose: evidence.purpose,
+                      }),
+                    }))
+                  : [
+                      {
+                        id: "consent",
+                        label: t(($) => $.leads.applicationConsent.proof),
+                        value: t(($) => $.leads.noConsent),
+                      },
+                    ]),
+              ]}
+            />
           )}
           <h3 className="font-medium">{t(($) => $.leads.matches)}</h3>
           {before?.values.phone_matches_truncated && <p>{t(($) => $.leads.matchesTruncated)}</p>}
@@ -220,7 +271,7 @@ export function ApplicationEditor({
                     onPress={() => {
                       setPreparing(true);
                       void readPerson(scope, match.person_id)
-                        .then(setPerson)
+                        .then(selectPerson)
                         .catch(() => fail(t(($) => $.leads.peopleReadFailed)))
                         .finally(() => setPreparing(false));
                     }}
@@ -240,10 +291,7 @@ export function ApplicationEditor({
         <LeadPersonPicker
           scope={scope}
           selected={person}
-          onSelect={(value) => {
-            setPerson(value);
-            setReviewed(false);
-          }}
+          onSelect={selectPerson}
           disabled={locked || !canReview || command.state !== "ready"}
         />
       }
@@ -264,7 +312,7 @@ export function ApplicationEditor({
                       .then((result) => {
                         if (!result.isError) {
                           command.reset();
-                          setReviewed(false);
+                          form.setFieldValue("reviewed", false);
                           setError("");
                         }
                       })
@@ -285,7 +333,7 @@ export function ApplicationEditor({
                 .then((result) => {
                   if (!result.isError) {
                     command.reset();
-                    setReviewed(false);
+                    form.setFieldValue("reviewed", false);
                     setError("");
                   }
                 })

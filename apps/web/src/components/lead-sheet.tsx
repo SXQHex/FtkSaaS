@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { XIcon } from "lucide-react";
+import { cn } from "@ftksaas/ui/lib/utils";
+import { FollowupFields } from "./followup-fields";
 import type { CrmPipelineStage, CrmTag } from "@ftksaas/api-contracts";
 import {
   Sheet,
@@ -7,6 +10,7 @@ import {
   SheetTitle,
   SheetDescription,
   SheetFooter,
+  SheetClose,
 } from "@ftksaas/ui/components/sheet";
 import {
   Field,
@@ -21,9 +25,14 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 import { Button } from "@ftksaas/ui/components/button";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import type { LeadMode, LeadDraft } from "./lead-draft";
+import type { LeadActivityAction, LeadMode, LeadDraft } from "@/features/leads/lead-draft";
 export function LeadSheet({
   mode,
+  activityAction,
+  followupDue,
+  candidateFollowupDue,
+  followupOwner,
+  timeZone,
   advanced = true,
   name,
   draft,
@@ -51,6 +60,11 @@ export function LeadSheet({
   trialContent,
 }: {
   mode: LeadMode;
+  activityAction?: LeadActivityAction;
+  followupDue?: string | null;
+  candidateFollowupDue?: string | null;
+  followupOwner?: string | null;
+  timeZone?: string;
   advanced?: boolean;
   offsets?: { id: string; label: string }[];
   submitLabel?: string;
@@ -81,6 +95,16 @@ export function LeadSheet({
     locked = disabled || readOnly;
   const set = <K extends keyof LeadDraft>(key: K, value: LeadDraft[K]) =>
     onDraft?.({ ...draft, [key]: value });
+  const title =
+    activityAction === "add"
+      ? t(($) => $.leads.addFollowup)
+      : activityAction === "complete"
+        ? t(($) => $.leads.completeFollowupTitle)
+        : activityAction === "reschedule"
+          ? t(($) => $.leads.postponeFollowupTitle)
+          : mode === "edit"
+            ? (name ?? t(($) => $.leads.add))
+            : t(($) => $.leads.modes[mode]);
   const stage = stages.find((stage) => stage.key === draft.stageKey);
   return (
     <Sheet
@@ -90,19 +114,40 @@ export function LeadSheet({
       }}
       isDismissable={!disabled}
       isKeyboardDismissDisabled={disabled}
-      showCloseButton={!disabled}
+      showCloseButton={!activityAction && !disabled}
     >
-      <SheetHeader>
-        <SheetTitle>
-          {mode === "edit" ? (name ?? t(($) => $.leads.add)) : t(($) => $.leads.modes[mode])}
+      <SheetHeader className={cn(activityAction && "pr-16")}>
+        <SheetTitle className={cn(activityAction && "leading-[1.4] tracking-[-0.01em]")}>
+          {title}
         </SheetTitle>
-        <SheetDescription>{t(($) => $.leads.sheetDescription)}</SheetDescription>
+        <SheetDescription className={cn(activityAction && "text-[0.8125rem] leading-normal")}>
+          {activityAction === "add"
+            ? t(($) => $.leads.addFollowupHint)
+            : activityAction && name
+              ? name
+              : t(($) => $.leads.sheetDescription)}
+        </SheetDescription>
       </SheetHeader>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
+      {activityAction && !disabled && (
+        <SheetClose
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t(($) => $.leads.close)}
+          className="absolute right-5 top-4 rounded-lg"
+        >
+          <XIcon />
+        </SheetClose>
+      )}
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5",
+          activityAction ? "py-4" : "py-5",
+        )}
+      >
         <form
           id="lead-form"
           method="post"
-          aria-label={t(($) => $.leads.modes[mode])}
+          aria-label={activityAction ? title : t(($) => $.leads.modes[mode])}
           noValidate
           className="flex flex-col gap-4"
           onSubmit={(event) => {
@@ -112,12 +157,13 @@ export function LeadSheet({
         >
           {mode === "edit" && (
             <>
-              <FieldGroup className="grid gap-3 sm:grid-cols-2">
-                <div className="sm:col-span-2">{personPicker ?? details}</div>
-                <Field>
+              <FieldGroup className="grid grid-cols-2 gap-x-4 gap-y-3">
+                <div className="col-span-full min-w-0">{personPicker ?? details}</div>
+                <Field className="min-w-0 gap-1">
                   <FieldLabel htmlFor="lead-source">{t(($) => $.leads.source)}</FieldLabel>
                   <NativeSelect
                     id="lead-source"
+                    className="[&_select]:rounded-lg [&_select]:border-(--control-outline-border)"
                     name="lead-source"
                     value={draft.source}
                     disabled={locked}
@@ -133,10 +179,11 @@ export function LeadSheet({
                     ))}
                   </NativeSelect>
                 </Field>
-                <Field data-invalid={Boolean(errors?.interest)}>
+                <Field className="min-w-0 gap-1" data-invalid={Boolean(errors?.interest)}>
                   <FieldLabel htmlFor="lead-interest">{t(($) => $.leads.interest)}</FieldLabel>
                   <Input
                     id="lead-interest"
+                    className="rounded-lg border-(--control-outline-border)"
                     name="interest"
                     required
                     value={draft.interest}
@@ -147,10 +194,11 @@ export function LeadSheet({
                   />
                   <FieldError id="lead-interest-error">{errors?.interest}</FieldError>
                 </Field>
-                <Field className="sm:col-span-2">
+                <Field className="col-span-full gap-1">
                   <FieldLabel htmlFor="lead-owner">{t(($) => $.leads.owner)}</FieldLabel>
                   <NativeSelect
                     id="lead-owner"
+                    className="[&_select]:rounded-lg [&_select]:border-(--control-outline-border)"
                     name="lead-owner"
                     value={draft.assignedTo}
                     disabled={locked || !assignmentWritable}
@@ -200,21 +248,25 @@ export function LeadSheet({
                 <Field>
                   <FieldLabel>{t(($) => $.leads.tags)}</FieldLabel>
                   {tags.map((tag) => (
-                    <Checkbox
-                      key={tag.key}
-                      isDisabled={locked}
-                      isSelected={draft.tagKeys.includes(tag.key)}
-                      onChange={(selected) =>
-                        set(
-                          "tagKeys",
-                          selected
-                            ? [...draft.tagKeys, tag.key]
-                            : draft.tagKeys.filter((key) => key !== tag.key),
-                        )
-                      }
-                    >
-                      {tag.name}
-                    </Checkbox>
+                    <Field key={tag.key} orientation="horizontal" className="gap-2">
+                      <Checkbox
+                        id={`lead-tag-${tag.key}`}
+                        aria-labelledby={`lead-tag-${tag.key}-label`}
+                        isDisabled={locked}
+                        isSelected={draft.tagKeys.includes(tag.key)}
+                        onChange={(selected) =>
+                          set(
+                            "tagKeys",
+                            selected
+                              ? [...draft.tagKeys, tag.key]
+                              : draft.tagKeys.filter((key) => key !== tag.key),
+                          )
+                        }
+                      />
+                      <FieldLabel id={`lead-tag-${tag.key}-label`} htmlFor={`lead-tag-${tag.key}`}>
+                        {tag.name}
+                      </FieldLabel>
+                    </Field>
                   ))}
                 </Field>
               )}
@@ -246,7 +298,22 @@ export function LeadSheet({
               <FieldDescription>{t(($) => $.leads.stageOnly)}</FieldDescription>
             </FieldGroup>
           )}
-          {mode === "activity" && (
+          {mode === "activity" && activityAction && (
+            <FollowupFields
+              action={activityAction}
+              personPicker={personPicker}
+              draft={draft}
+              disabled={locked}
+              previousDue={followupDue}
+              candidateDue={candidateFollowupDue}
+              timeZone={timeZone}
+              owner={followupOwner}
+              offsets={offsets}
+              errors={errors}
+              onDraft={onDraft}
+            />
+          )}
+          {mode === "activity" && !activityAction && (
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="lead-kind">{t(($) => $.leads.activityKind)}</FieldLabel>
@@ -277,7 +344,12 @@ export function LeadSheet({
                   value={draft.due}
                   disabled={locked}
                   onChange={(event) =>
-                    onDraft?.({ ...draft, due: event.target.value, dueOffset: "", reviewed: false })
+                    onDraft?.({
+                      ...draft,
+                      due: event.currentTarget.value,
+                      dueOffset: "",
+                      reviewed: false,
+                    })
                   }
                   aria-invalid={Boolean(errors?.due)}
                   aria-describedby={errors?.due ? "lead-due-hint lead-due-error" : "lead-due-hint"}
@@ -306,25 +378,31 @@ export function LeadSheet({
                   </NativeSelect>
                 </Field>
               )}
-              <Field>
+              <Field data-invalid={Boolean(errors?.note)}>
                 <FieldLabel htmlFor="lead-note">{t(($) => $.leads.note)}</FieldLabel>
                 <Textarea
                   id="lead-note"
                   name="lead-note"
                   value={draft.note}
                   disabled={locked}
-                  onChange={(event) => set("note", event.target.value)}
+                  aria-invalid={Boolean(errors?.note)}
+                  aria-describedby={errors?.note ? "lead-note-error" : undefined}
+                  onChange={(event) => set("note", event.currentTarget.value)}
                 />
+                <FieldError id="lead-note-error">{errors?.note}</FieldError>
               </Field>
-              <Field>
+              <Field data-invalid={Boolean(errors?.outcome)}>
                 <FieldLabel htmlFor="lead-outcome">{t(($) => $.leads.outcome)}</FieldLabel>
                 <Input
                   id="lead-outcome"
                   name="lead-outcome"
                   value={draft.outcome}
                   disabled={locked}
-                  onChange={(event) => set("outcome", event.target.value)}
+                  aria-invalid={Boolean(errors?.outcome)}
+                  aria-describedby={errors?.outcome ? "lead-outcome-error" : undefined}
+                  onChange={(event) => set("outcome", event.currentTarget.value)}
                 />
+                <FieldError id="lead-outcome-error">{errors?.outcome}</FieldError>
               </Field>
             </FieldGroup>
           )}
@@ -401,20 +479,27 @@ export function LeadSheet({
             </Alert>
           )}
           {mode !== "edit" && (
-            <Checkbox
-              isDisabled={locked}
-              isSelected={draft.reviewed}
-              onChange={(value) => set("reviewed", value)}
+            <Field
+              orientation="horizontal"
+              className="items-start gap-2.5 rounded-lg border px-3 py-2.5"
             >
-              {t(($) => $.leads.review)}
-            </Checkbox>
+              <Checkbox
+                id="lead-reviewed"
+                isRequired
+                isDisabled={locked}
+                isSelected={draft.reviewed}
+                className="mt-0.5 border-muted-foreground/75 bg-transparent"
+                onChange={(value) => set("reviewed", value)}
+              />
+              <FieldLabel htmlFor="lead-reviewed">{t(($) => $.leads.review)}</FieldLabel>
+            </Field>
           )}
         </form>
         {(mode === "offer" || mode === "confirm") && history}
         {mode === "edit" && name && (
           <>
             <div className="flex flex-wrap gap-2">
-              {(["activity", "offer", "confirm", "convert"] as const)
+              {(["stage", "activity", "offer", "confirm", "convert"] as const)
                 .filter((action) => advanced || action === "activity")
                 .map((action) => (
                   <Button
@@ -435,18 +520,27 @@ export function LeadSheet({
       </div>
       <SheetFooter className="flex-wrap">
         <Button
-          variant="outline"
+          variant={activityAction ? "outline-subtle" : "outline"}
+          className={cn(activityAction && "rounded-lg")}
           autoFocus={mode === "convert"}
           isDisabled={disabled}
           onPress={onClose}
         >
-          {t(($) => $.leads.close)}
+          {t(($) => (activityAction ? $.leads.cancelFollowup : $.leads.close))}
         </Button>
         {!readOnly && (
           <Button
             type="submit"
             form="lead-form"
-            isDisabled={disabled || !onSubmit || (mode !== "edit" && !draft.reviewed)}
+            className={cn(activityAction && "rounded-lg")}
+            isDisabled={
+              disabled ||
+              !onSubmit ||
+              (mode !== "edit" && !draft.reviewed) ||
+              (activityAction === "add" && (!draft.note.trim() || !draft.due)) ||
+              (activityAction === "complete" && !draft.outcome.trim()) ||
+              (activityAction === "reschedule" && !draft.due.split("T")[0])
+            }
           >
             {submitLabel ?? t(($) => $.leads.save)}
           </Button>

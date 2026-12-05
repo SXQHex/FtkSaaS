@@ -12,14 +12,20 @@ import type {
   LeadPipelineInput,
 } from "@ftksaas/api-contracts";
 import { readPerson } from "../people/people";
-import { scheduleTimeChoices, ScheduleTimeError } from "../schedule/schedule-time";
 import {
   readLeadDetail,
   readLeadActivities,
+  readPersonActivities,
+  readPersonFollowup,
   readApplicationsPage,
   type LeadDetail,
 } from "./leads-read";
-import { emptyLeadDraft, type LeadDraft } from "./lead-draft";
+import {
+  emptyLeadDraft,
+  resolveLeadActivityDue,
+  type LeadActivityAction,
+  type LeadDraft,
+} from "./lead-draft";
 type Request<T> = T extends unknown ? Omit<T, "request_id"> : never;
 type Application = Awaited<ReturnType<typeof readApplicationsPage>>["items"][number];
 type Activity = Awaited<ReturnType<typeof readLeadActivities>>["items"][number];
@@ -29,7 +35,6 @@ export type LeadIntent = { scope: ClientScope } & (
   | {
       operation: "crm_activity_save_v1";
       request: Request<RequestCrmActivitySave>;
-      lead: LeadDetail;
       before?: Activity;
     }
   | { operation: "lead_convert_v1"; request: Request<RequestLeadConvert>; before: LeadDetail }
@@ -160,6 +165,7 @@ export async function leadActivityIntent(
   draft: LeadDraft,
   timezone: string,
   before?: Activity,
+  action?: LeadActivityAction,
 ): Promise<LeadIntent> {
   if (!draft.reviewed) throw new Error("LEAD_REVIEW_REQUIRED");
   await freshLead(scope, lead);
@@ -167,26 +173,60 @@ export async function leadActivityIntent(
     const current = await readLeadActivities(scope, lead.id, undefined, before.id);
     if (current.items.length !== 1 || current.items[0].version !== before.version) throw stale();
   }
-  let due: string | null = null;
-  if (draft.due) {
-    const [day, time] = z
-        .string()
-        .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
-        .parse(draft.due)
-        .split("T"),
-      choices = await scheduleTimeChoices(timezone, day, time);
-    const selected = choices.offsets.length
-      ? [choices.earlier, choices.later].find((value) => value.offset === draft.dueOffset)
-      : choices.earlier;
-    if (!selected)
-      throw new ScheduleTimeError("SCHEDULE_TIME_AMBIGUOUS", [
-        {
-          date: day,
-          choices: choices.offsets.map((offset) => ({ id: offset, label: `UTC${offset}` })),
-        },
-      ]);
-    due = selected.toInstant().toString();
+  return activityIntent(scope, { lead_id: lead.id }, draft, timezone, before, action);
+}
+
+export async function memberActivityIntent(
+  scope: ClientScope,
+  personId: string,
+  draft: LeadDraft,
+  timezone: string,
+  before: Activity | undefined,
+  action: LeadActivityAction,
+): Promise<LeadIntent> {
+  if (!draft.reviewed) throw new Error("LEAD_REVIEW_REQUIRED");
+  if (action === "add") {
+    const person = await readPerson(scope, personId);
+    if (
+      !person.relationships.some(
+        (row) =>
+          row.center_id === scope.centerId && row.kind === "student" && row.state === "active",
+      )
+    )
+      throw new Error("MEMBER_FOLLOWUP_UNAVAILABLE");
+  } else {
+    if (!before) throw stale();
+    const activity = await readPersonFollowup(scope, personId, before.id);
+    if (activity.version !== before.version || activity.state === "completed") throw stale();
   }
+  return activityIntent(
+    scope,
+    { lead_id: null, person_id: personId },
+    draft,
+    timezone,
+    before,
+    action,
+  );
+}
+
+async function activityIntent(
+  scope: ClientScope,
+  target: { lead_id: string } | { lead_id: null; person_id: string },
+  draft: LeadDraft,
+  timezone: string,
+  before?: Activity,
+  action?: LeadActivityAction,
+): Promise<LeadIntent> {
+  let due = action === "complete" ? (before?.values.due_at ?? null) : null;
+  if (draft.due && action !== "complete")
+    due = await resolveLeadActivityDue(timezone, draft.due, draft.dueOffset);
+  if (
+    action === "reschedule" &&
+    before?.values.due_at &&
+    due &&
+    Math.floor(Date.parse(due) / 60_000) === Math.floor(Date.parse(before.values.due_at) / 60_000)
+  )
+    throw new Error("LEAD_RESCHEDULE_UNCHANGED");
   if (draft.kind === "followup" && (!due || Date.parse(due) <= Date.now()))
     throw new Error("LEAD_FUTURE_REQUIRED");
   if (!draft.note.trim() && !draft.outcome.trim() && draft.kind !== "followup")
@@ -194,11 +234,10 @@ export async function leadActivityIntent(
   return {
     scope: { ...scope },
     operation: "crm_activity_save_v1",
-    lead,
     before,
     request: {
       ...base(scope),
-      lead_id: lead.id,
+      ...target,
       kind: draft.kind,
       due_at: due,
       note: draft.note.trim() || null,
@@ -337,8 +376,10 @@ export async function readLeadResult(intent: LeadIntent, id?: string) {
     };
   }
   if (intent.operation === "crm_activity_save_v1") {
-    const page = await readLeadActivities(intent.scope, intent.lead.id, undefined, id),
-      activity = page.items[0];
+    const page = intent.request.lead_id
+      ? await readLeadActivities(intent.scope, intent.request.lead_id, undefined, primary)
+      : await readPersonActivities(intent.scope, z.uuid().parse(intent.request.person_id), primary);
+    const activity = page.items[0];
     if (
       page.items.length !== 1 ||
       activity.id !== id ||

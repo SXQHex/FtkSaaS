@@ -231,25 +231,36 @@ test("native filters and summaries use server scope and explicitly distinguish u
   page,
 }) => {
   const native = await mockLeads(page);
-  await activate(page.getByRole("tab", { name: "Liste", exact: true }));
-  await page.getByRole("combobox", { name: "Sorumlu", exact: true }).selectOption("unassigned");
-  await expect(page.getByText("Bu kapsamda aday bulunamadı.", { exact: true })).toBeVisible();
-  const grid = page.getByRole("tabpanel", { name: "Liste", exact: true }).getByRole("grid");
-  await expect(grid.getByRole("columnheader")).toHaveCount(6);
-  await expect(
-    grid.getByRole("rowheader", { name: "Bu kapsamda aday bulunamadı.", exact: true }),
-  ).toHaveAttribute("colspan", "6");
-  await expect(grid.getByRole("gridcell")).toHaveCount(0);
+  const board = page.getByRole("tabpanel", { name: "Pano", exact: true });
+  const owner = board.getByRole("combobox", { name: "Sorumlu", exact: true });
+  const lead = page.getByRole("button", { name: "Aday A", exact: true });
+  await owner.selectOption("unassigned");
+  await expect(lead).toHaveCount(0);
   expect(
     native.reads.filter((row) => row.operation === "leads_list_v1").at(-1)?.request,
   ).toMatchObject({ assigned_to: null, include_details: true, include_summary: true });
-  await page.getByRole("combobox", { name: "Sorumlu", exact: true }).selectOption(I.self);
+  await owner.selectOption(I.self);
   await expect(page.getByRole("button", { name: "Aday A", exact: true })).toBeVisible();
   await activate(page.getByRole("radio", { name: "Görüşülüyor", exact: true }));
   await expect(page.getByRole("button", { name: "Aday A", exact: true })).toHaveCount(0);
   expect(
     native.reads.filter((row) => row.operation === "leads_list_v1").at(-1)?.request,
   ).toMatchObject({ stage_key: "talk", assigned_to: I.self });
+
+  await activate(page.getByRole("tab", { name: "Liste", exact: true }));
+  const grid = page.getByRole("tabpanel", { name: "Liste", exact: true }).getByRole("grid");
+  await expect(grid.getByRole("columnheader")).toHaveText([
+    "Aday",
+    "Kaynak",
+    "İlgilendiği ders",
+    "Aşama",
+    "Sonraki adım",
+  ]);
+  await expect(
+    grid.getByRole("rowheader", { name: "Bu kapsamda aday bulunamadı.", exact: true }),
+  ).toHaveAttribute("colspan", "5");
+  await expect(grid.getByRole("gridcell")).toHaveCount(0);
+  await expect(page.getByText("Bu kapsamda aday bulunamadı.", { exact: true })).toBeVisible();
   expect(native.writes).toHaveLength(0);
 });
 test("center followup opens its exact activity and saves a real outcome rather than creating a task", async ({
@@ -257,13 +268,13 @@ test("center followup opens its exact activity and saves a real outcome rather t
 }) => {
   const native = await mockLeads(page);
   await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
-  await activate(page.getByRole("button", { name: "İlk görüşmeyi yap", exact: true }));
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Not", { exact: true })).toHaveValue("İlk görüşmeyi yap");
-  await dialog.getByLabel("Faaliyet türü", { exact: true }).selectOption("outcome");
+  const row = page.getByRole("row").filter({ hasText: "İlk görüşmeyi yap" });
+  await activate(row.getByRole("button", { name: "Tamamla", exact: true }));
+  const dialog = page.getByRole("dialog", { name: "Takibi tamamla", exact: true });
+  await expect(dialog.getByText("İlk görüşmeyi yap", { exact: true })).toBeVisible();
   await dialog.getByLabel("Sonuç", { exact: true }).fill("Görüşüldü");
   await activate(dialog.getByRole("checkbox"), "Space");
-  await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
+  await activate(dialog.getByRole("button", { name: "Tamamla", exact: true }));
   await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
   expect(native.writes.at(-1)?.request).toMatchObject({
     activity_id: leadIds.activity,
@@ -376,7 +387,7 @@ for (const kind of ["renewal_due", "inactive_student"] as const)
     ];
     await page.route("**/functions/v1/backend-v1/crm_followup_list_v1", (route) => {
       const r = route.request().postDataJSON();
-      requests.push(r);
+      if (r.kind === kind) requests.push(r);
       return route.fulfill({
         json: {
           ok: true,
@@ -400,16 +411,20 @@ for (const kind of ["renewal_due", "inactive_student"] as const)
       });
     });
     await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
-    await page.getByRole("combobox", { name: "Takip kaynağı", exact: true }).selectOption(kind);
-    const action = page.getByRole("button", {
-      name: kind === "renewal_due" ? "Yenileme zamanı gelenler" : "Hareketsiz öğrenciler",
+    const card = page.getByRole("region", {
+      name: kind === "renewal_due" ? "Yenileme yaklaşan üyeler" : "Hareketsiz üyeler",
       exact: true,
     });
+    const action = card.getByRole("button", { name: "Aday A", exact: true });
     await expect(action).toBeVisible();
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({ kind, org_id: I.org, center_id: I.center });
     expect(requests[0]).not.toHaveProperty("assigned_to");
-    await expect(page.getByRole("combobox", { name: "Sorumlu", exact: true })).toBeDisabled();
+    const owner = page.getByRole("combobox", { name: "Sorumlu", exact: true });
+    await expect(owner).toBeEnabled();
+    await owner.selectOption("unassigned");
+    await expect(action).toBeVisible();
+    expect(requests).toHaveLength(1);
     expect((await scanAccessibility(page, `native-${kind}-list`)).violations).toEqual([]);
     await activate(action);
     await expect(page).toHaveURL(new RegExp(`/o/${I.org}/c/${I.center}/people/${leadIds.person}$`));
@@ -422,31 +437,27 @@ test("automation followups open the exact generated activities for members and c
 }) => {
   const native = await mockLeads(page);
   const memberActivity = id(981);
-  const kinds: string[] = [];
+  const workRequests: string[] = [];
   const selectors: Record<string, unknown>[] = [];
   const due = "2026-11-18T10:00:00Z";
   let permitted = false;
+  native.memberActivities.push({
+    id: memberActivity,
+    person_id: I.self,
+    kind: "followup",
+    due_at: due,
+    note: "Sunucunun oluşturduğu takip notu",
+    outcome: null,
+    version: 1,
+    state: "open",
+  });
   await page.route("**/functions/v1/backend-v1/*", (route) => {
     const op = new URL(route.request().url()).pathname.split("/").at(-1);
     const request = route.request().postDataJSON();
     const send = (data: unknown) => route.fulfill({ json: { ok: true, data, trace_id: I.role } });
-    if (op === "crm_followup_list_v1") {
-      kinds.push(request.kind);
+    if (op === "management_work_list_v1" && request.kind === "crm_followup") {
+      workRequests.push(request.kind);
       expect(request).toMatchObject({ org_id: I.org, center_id: I.center });
-      const source = {
-        kind: "automation_followup",
-        center_id: I.center,
-        assigned_to: null,
-        due_at: due,
-      };
-      return send({
-        items: [
-          { ...source, id: memberActivity, lead_id: null, person_id: I.self },
-          { ...source, id: leadIds.activity, lead_id: leadIds.first, person_id: leadIds.person },
-        ],
-        as_of: due,
-        next_cursor: null,
-      });
     }
     if (op === "management_state_get_v1" && request.operation === "crm_activity_save_v1") {
       const key = request.selector.key;
@@ -489,13 +500,13 @@ test("automation followups open the exact generated activities for members and c
     return route.fallback();
   });
   await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
-  await page
-    .getByRole("combobox", { name: "Takip kaynağı", exact: true })
-    .selectOption("automation_followup");
-  const member = page.getByRole("row").filter({ hasText: "Örnek sorumlu" }).getByRole("button");
+  const member = page
+    .getByRole("row")
+    .filter({ hasText: "Sunucunun oluşturduğu takip notu" })
+    .getByRole("button", { name: "Tamamla", exact: true });
   await activate(member);
-  const dialog = page.getByRole("dialog", { name: "Otomasyon takipleri", exact: true });
-  await expect(dialog.getByText("Otomasyon takibinin güncel kaydı okunamadı.")).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "Takibi tamamla", exact: true });
+  await expect(dialog.getByText("Takibin güncel kaydı okunamadı.")).toBeVisible();
   permitted = true;
   await activate(dialog.getByRole("button", { name: "Yeniden dene", exact: true }));
   await expect(dialog.getByText("Sunucunun oluşturduğu takip notu", { exact: true })).toBeVisible();
@@ -506,12 +517,17 @@ test("automation followups open the exact generated activities for members and c
   await closeWithDevice(close);
   await expect(dialog).toHaveCount(0);
   await expect(member).toBeFocused();
-  await activate(page.getByRole("row").filter({ hasText: "Aday A" }).getByRole("button"));
-  await expect(page.getByRole("dialog").getByLabel("Not", { exact: true })).toHaveValue(
-    "İlk görüşmeyi yap",
+  await activate(
+    page
+      .getByRole("row")
+      .filter({ hasText: "Aday A" })
+      .getByRole("button", { name: "Tamamla", exact: true }),
   );
+  await expect(
+    page.getByRole("dialog").getByText("İlk görüşmeyi yap", { exact: true }),
+  ).toBeVisible();
   await closeLead(page);
-  expect(kinds).toEqual(["automation_followup"]);
+  expect(workRequests).toEqual(["crm_followup"]);
   expect(selectors).toEqual([
     { person_id: I.self, activity_id: memberActivity },
     { person_id: I.self, activity_id: memberActivity },
@@ -526,41 +542,137 @@ test("student followup policy failure remains unread and recovers through an exp
   const native = await mockLeads(page);
   let denied = true;
   await page.route("**/functions/v1/backend-v1/crm_followup_list_v1", (route) =>
-    route.fulfill(
-      denied
-        ? {
-            status: 403,
-            json: {
-              ok: false,
-              error: { code: "POLICY_NOT_CONFIGURED", retryable: false, trace_id: I.role },
-            },
-          }
-        : {
-            json: {
-              ok: true,
-              data: { items: [], next_cursor: null, as_of: "2026-11-16T12:00:00Z" },
-              trace_id: I.role,
-            },
-          },
-    ),
+    route.request().postDataJSON().kind !== "renewal_due"
+      ? route.fallback()
+      : route.fulfill(
+          denied
+            ? {
+                status: 403,
+                json: {
+                  ok: false,
+                  error: { code: "POLICY_NOT_CONFIGURED", retryable: false, trace_id: I.role },
+                },
+              }
+            : {
+                json: {
+                  ok: true,
+                  data: { items: [], next_cursor: null, as_of: "2026-11-16T12:00:00Z" },
+                  trace_id: I.role,
+                },
+              },
+        ),
   );
   await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
-  await page
-    .getByRole("combobox", { name: "Takip kaynağı", exact: true })
-    .selectOption("renewal_due");
+  const card = page.getByRole("region", { name: "Yenileme yaklaşan üyeler", exact: true });
   await expect(page.getByRole("alert")).toBeVisible();
-  await expect(
-    page.getByText("Gösterilecek takip veya faaliyet yok.", { exact: true }),
-  ).toHaveCount(0);
+  await expect(card.getByRole("alert")).toBeVisible();
+  await expect(card.getByText("Yok", { exact: true })).toHaveCount(0);
   denied = false;
-  await activate(
-    page
-      .getByRole("tabpanel", { name: "Takipler", exact: true })
-      .getByRole("button", { name: "Güncel durumu oku", exact: true }),
-  );
+  await activate(card.getByRole("button", { name: "Güncel durumu oku", exact: true }));
+  await expect(card.getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(
-    page.getByText("Gösterilecek takip veya faaliyet yok.", { exact: true }),
-  ).toBeVisible();
+  await expect(card.getByText("Yok", { exact: true })).toBeVisible();
   expect(native.writes).toHaveLength(0);
+});
+
+test("a renewal card creates a member followup that can be postponed and completed from the shared list", async ({
+  page,
+}) => {
+  const native = await mockLeads(page);
+  const person = native.people.get(I.self)!;
+  person.relationships = [{ center_id: I.center, kind: "student", state: "active" }];
+  await page.route("**/functions/v1/backend-v1/crm_followup_list_v1", (route) => {
+    const request = route.request().postDataJSON();
+    if (request.kind !== "renewal_due") return route.fallback();
+    return route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: {
+          items: [
+            {
+              id: id(985),
+              person_id: I.self,
+              person_display_name: person.display_name,
+              center_id: I.center,
+              lead_id: null,
+              assigned_to: null,
+              kind: "renewal_due",
+              due_at: "2026-11-23T15:00:00Z",
+            },
+          ],
+          as_of: "2026-11-16T12:00:00Z",
+          next_cursor: null,
+        },
+      },
+    });
+  });
+  await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
+  const card = page.getByRole("region", { name: "Yenileme yaklaşan üyeler", exact: true });
+  await activate(card.getByRole("button", { name: "Takip ekle", exact: true }));
+  const add = page.getByRole("dialog", { name: "Takip ekle", exact: true });
+  await expect(add.getByLabel("Yapılacak", { exact: true })).toHaveValue(
+    "Paket yenileme teklifini ilet",
+  );
+  await add.getByLabel("Ne zaman", { exact: true }).fill("2026-11-25T15:00");
+  expect(native.writes).toHaveLength(0);
+  await activate(add.getByRole("checkbox"), "Space");
+  await activate(add.getByRole("button", { name: "Takibi kaydet", exact: true }));
+  await expect(add.getByText(saved, { exact: true })).toBeVisible();
+  expect(native.writes[0]?.request).toMatchObject({
+    person_id: I.self,
+    lead_id: null,
+    kind: "followup",
+    due_at: "2026-11-25T12:00:00Z",
+  });
+  expect(native.writes[0]?.request).not.toHaveProperty("expected_version");
+  await closeLead(page);
+  await expect(card.getByText("Takip Çar 25 Kas", { exact: true })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Takip ekle", exact: true })).toHaveCount(0);
+  const task = page
+    .getByRole("grid", { name: "Daha sonra", exact: true })
+    .getByRole("row")
+    .filter({ hasText: "Örnek sorumlu" });
+  await activate(task.getByRole("button", { name: "Ertele", exact: true }));
+  const postpone = page.getByRole("dialog", { name: "Takibi ertele", exact: true });
+  const newDate = postpone.getByLabel("Yeni tarih", { exact: true });
+  await expect(newDate).toHaveAttribute("type", "date");
+  await expect(newDate).toHaveValue("2026-11-26");
+  expect(native.writes).toHaveLength(1);
+  await activate(postpone.getByRole("checkbox"), "Space");
+  await activate(postpone.getByRole("button", { name: "Ertele", exact: true }));
+  await expect(postpone.getByText(saved, { exact: true })).toBeVisible();
+  expect(native.writes[1]?.request).toMatchObject({
+    activity_id: native.memberActivities[0]!.id,
+    person_id: I.self,
+    lead_id: null,
+    expected_version: 1,
+    due_at: "2026-11-26T12:00:00Z",
+  });
+  await closeLead(page);
+  await activate(task.getByRole("button", { name: "Tamamla", exact: true }));
+  const complete = page.getByRole("dialog", { name: "Takibi tamamla", exact: true });
+  await complete.getByLabel("Sonuç", { exact: true }).fill("Üyeye ulaşıldı");
+  await activate(complete.getByRole("checkbox"), "Space");
+  await activate(complete.getByRole("button", { name: "Tamamla", exact: true }));
+  await expect(complete.getByText(saved, { exact: true })).toBeVisible();
+  expect(native.writes[2]?.request).toMatchObject({
+    activity_id: native.memberActivities[0]!.id,
+    person_id: I.self,
+    lead_id: null,
+    expected_version: 2,
+    kind: "outcome",
+    due_at: "2026-11-26T12:00:00Z",
+    outcome: "Üyeye ulaşıldı",
+  });
+  await closeLead(page);
+  await expect(task).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "Takip ekle", exact: true })).toBeVisible();
+  await activate(page.getByRole("button", { name: "Takip ekle", exact: true }).first());
+  const picker = page.getByRole("dialog", { name: "Takip ekle", exact: true });
+  await picker.getByLabel("Kişi", { exact: true }).selectOption(`member:${I.self}`);
+  await expect(picker.getByLabel("Yapılacak", { exact: true })).toBeVisible();
+  await closeLead(page);
+  expect(native.writes).toHaveLength(3);
+  expect(native.leads).toHaveLength(1);
 });

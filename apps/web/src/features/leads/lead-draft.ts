@@ -1,21 +1,27 @@
+import { z } from "zod";
+import { getTemporal } from "@/lib/temporal";
+import { scheduleTimeChoices, ScheduleTimeError } from "../schedule/schedule-time";
+
+export type LeadActivityAction = "add" | "complete" | "reschedule";
 export type LeadMode = "edit" | "stage" | "activity" | "offer" | "confirm" | "convert";
-export interface LeadDraft {
-  source: string;
-  interest: string;
-  assignedTo: string;
-  stageKey: string;
-  tagKeys: string[];
-  lossReason: string;
-  kind: "contact" | "followup" | "outcome";
-  note: string;
-  due: string;
-  dueOffset: string;
-  outcome: string;
-  productVersionId: string;
-  sessionId: string;
-  offerId: string;
-  reviewed: boolean;
-}
+export const leadDraftSchema = z.object({
+  source: z.string(),
+  interest: z.string(),
+  assignedTo: z.string(),
+  stageKey: z.string(),
+  tagKeys: z.array(z.string()),
+  lossReason: z.string(),
+  kind: z.enum(["contact", "followup", "outcome"]),
+  note: z.string(),
+  due: z.string(),
+  dueOffset: z.string(),
+  outcome: z.string(),
+  productVersionId: z.string(),
+  sessionId: z.string(),
+  offerId: z.string(),
+  reviewed: z.boolean(),
+});
+export type LeadDraft = z.infer<typeof leadDraftSchema>;
 export const emptyLeadDraft: LeadDraft = {
   source: "manual",
   interest: "",
@@ -33,3 +39,48 @@ export const emptyLeadDraft: LeadDraft = {
   offerId: "",
   reviewed: false,
 };
+
+export async function resolveLeadActivityDue(timezone: string, due: string, dueOffset: string) {
+  const [day, time] = z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+    .parse(due)
+    .split("T");
+  const choices = await scheduleTimeChoices(timezone, day, time);
+  const selected = choices.offsets.length
+    ? [choices.earlier, choices.later].find((value) => value.offset === dueOffset)
+    : choices.earlier;
+  if (!selected)
+    throw new ScheduleTimeError("SCHEDULE_TIME_AMBIGUOUS", [
+      {
+        date: day,
+        choices: choices.offsets.map((offset) => ({ id: offset, label: `UTC${offset}` })),
+      },
+    ]);
+  return selected.toInstant().toString();
+}
+
+export async function followupDateDraft(
+  instant: string | null,
+  timezone: string,
+  reschedule: boolean,
+): Promise<Pick<LeadDraft, "due" | "dueOffset">> {
+  if (!instant) return { due: "", dueOffset: "" };
+  const T = await getTemporal();
+  const existing = T.Instant.from(instant).toZonedDateTimeISO(timezone);
+  if (!reschedule)
+    return {
+      due: existing.toPlainDateTime().toString({ smallestUnit: "minute" }),
+      dueOffset: existing.offset,
+    };
+  const afterExisting = existing.toPlainDate().add({ days: 1 });
+  const tomorrow = T.Instant.fromEpochMilliseconds(Date.now())
+    .toZonedDateTimeISO(timezone)
+    .toPlainDate()
+    .add({ days: 1 });
+  const day = T.PlainDate.compare(afterExisting, tomorrow) < 0 ? tomorrow : afterExisting;
+  return {
+    due: day.toPlainDateTime(existing.toPlainTime()).toString({ smallestUnit: "minute" }),
+    dueOffset: "",
+  };
+}
