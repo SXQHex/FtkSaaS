@@ -10,7 +10,7 @@ Cache doğruluğu ve oturum kapsamı [kabul edildi](remaining-work.md#final-cach
 2. [Üyeler ve alt sayfalarının](remaining-work.md#uyeler-cizim-uyumu) hedef çizim kabulünü liste ve masaüstü özetinden başlat. Üye Profili, Kişileri birleştir, Davetler ve hesaplar sırasıyla ilerler.
 3. [Ayarlar → Ekip](remaining-work.md#ekip-görsel-ve-native-kabulü) ve [panel geçişi](remaining-work.md#panel-geçişi-kabulü) için açık kabul maddelerini doğrula.
 
-#529 ile main’e alınan sayfa ve ortak durum görünümlerinde açık görsel karşılaştırmaları ve kullanıcı onayını sayfa maddelerine göre tamamla. [Sayfa kabulü](remaining-work.md#kalan-sayfalar) · [#529 kaynak ve dağıtım kaydı](handover.md#pr-529-kaynak-ve-dagitim)
+#529 ile main’e alınan sayfalarda kalan görsel karşılaştırmaları ve kullanıcı onayını sayfa maddelerine göre tamamla. [Sayfa kabulü](remaining-work.md#kalan-sayfalar) · [#529 kaynak ve dağıtım kaydı](handover.md#pr-529-kaynak-ve-dagitim)
 
 Ders Programı’nın bildirim tercihi kabulünü [sayfa maddesinden](remaining-work.md#ders-programi-cizim-uyumu) yürüt.
 

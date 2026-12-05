@@ -6,7 +6,12 @@ import { useTranslation } from "react-i18next";
 import { BellIcon, MoonIcon, UsersRoundIcon } from "lucide-react";
 import { hasWorkspaceManagementScope, readWorkspace, workspaceRoles } from "./workspace";
 import { useWorkspaceQuery } from "./workspace-query";
-import { workspaceNavigation, workspacePersonalHref, type NavigationView } from "./navigation";
+import {
+  workspaceNavigation,
+  workspacePersonalHref,
+  type NavigationKey,
+  type NavigationView,
+} from "./navigation";
 import { NavigationSearch } from "./navigation-search";
 import { BackendError } from "../../lib/backend";
 import { AppSidebar } from "../../components/app-sidebar";
@@ -69,6 +74,7 @@ export function WorkspaceLayout({
         selection: WorkspaceSelection & {
           workspace?: Awaited<ReturnType<typeof readWorkspace>>;
           loading: boolean;
+          navigationHrefs: ReadonlyMap<NavigationKey, string | undefined>;
         },
       ) => ReactNode);
   scopeControl?: WorkspaceScopeControl;
@@ -369,6 +375,10 @@ export function WorkspaceLayout({
           centerId,
           workspace: view,
           loading: scope.isPending,
+          navigationHrefs: new Map<NavigationKey, string | undefined>([
+            ...groups.flatMap(({ items }) => items.map(({ key, url }) => [key, url] as const)),
+            ["account", accountHref],
+          ]),
         })
       : children;
   return shared ? content : <WorkspaceFrame chrome={renderChrome(true)}>{content}</WorkspaceFrame>;
