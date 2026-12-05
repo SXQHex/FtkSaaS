@@ -287,10 +287,10 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 <a id="yayinda-olmayan-sayfa-kabulu"></a>
 
-- [ ] **[Yayında olmayan sayfa](../design-reference/index.html#p-kapali)** · `/public/$slug/unavailable`.
+- [x] **[Yayında olmayan sayfa](../design-reference/index.html#p-kapali)** · `/public/$slug/unavailable`. [Kapanış kanıtı](handover.md#pr-566-kapali-yayin-kabulu)
   - [x] Kapalı yayın başlığı, açıklaması, izinli işletme bilgileri ve gezinme hedefle karşılaştırıldı. Açık ve koyu temada masaüstü ve mobil önizlemeler 5 Aralık 2026’da onaylandı.
-  - [ ] Kapatılan veya erişilemeyen yayın adresinde program ve başvuru kapsamını, doğrudan URL’den gelen isteğin doğru duruma ulaşmasını ve yeniden yayında güncel içeriğin açılmasını test et. [WF09](../../../docs/workflows.md#wf09)
-  - [ ] Güncel kapalı adresin üst bandında yayımlanan organizasyon ve merkez adını, ilgili işletme telefonuyla birlikte doğrula. Yayımlanan e-posta kapalı yayın açıklamasında görünür. Frontend aday CI ve main kabulü bekleniyor. [XREQ-087](../../../docs/requests.md#xreq-087)
+  - [x] Doğrudan URL, aynı kapsamı taşıyan Program ve Başvur bağlantıları ile yeniden yayına açılan sayfanın güncel okuması tarayıcıda doğrulandı. [WF09](../../../docs/workflows.md#wf09)
+  - [x] **XREQ-087.** Güncel kapalı adres üst bantta yayımlanan organizasyon ve merkez adını ve telefonu, açıklamada yayımlanan e-postayı gösterir. [XREQ-087](../../../docs/requests.md#xreq-087)
   - Masaüstü ve mobil üst bant aynı monogramı, izinli profil bilgilerini ve Program ile Başvur bağlantılarını gösterir. Dar ekranda iki bağlantı profilin sağında art arda iki kompakt satırda görünür. Eski, tanınmayan veya yayın izni bulunmayan adresler FtkSaaS markasını gösterir. [Anonim yayın regresyonu](../e2e/auth-public-publication.spec.ts)
 
 ### Ortak durum görünümleri (3)
