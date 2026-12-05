@@ -220,7 +220,7 @@ export function PublicApplicationPage({
           </Alert>
         </>
       ) : discovery.data.publication_state === "unavailable" ? (
-        <PublicUnavailableView />
+        <PublicUnavailableView email={heading?.email} />
       ) : state === "success" ? (
         <Card>
           <CardContent className="space-y-3" role="status">

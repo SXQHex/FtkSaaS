@@ -13,7 +13,7 @@ const profile = z.object({
   name: z.string().optional(),
   description: z.string().optional(),
   address: z.string().optional(),
-  contact: z.object({ phone: z.string() }).optional(),
+  contact: z.object({ phone: z.string(), email: z.string().nullish() }).optional(),
   timezone: z.string().optional(),
   disciplines: z.array(z.object({ id: z.uuid(), name: z.string() })).optional(),
 });
@@ -48,20 +48,30 @@ const calendar = z.object({
 });
 export type PublicCalendarPage = z.infer<typeof calendar>;
 
+const closedProfile = profile.pick({ name: true, contact: true }).strict().nullish().catch(null);
+const calendarResponse = z.discriminatedUnion("publication_state", [
+  calendar.extend({ publication_state: z.literal("available") }),
+  calendar.extend({
+    publication_state: z.literal("unavailable"),
+    organization_profile: closedProfile,
+    center_profile: closedProfile,
+  }),
+]);
+
 export function publicPublicationHeading({
-  publication_state: publicationState,
   organization_profile: organization,
   center_profile: center,
-}: Pick<PublicCalendarPage, "publication_state" | "organization_profile" | "center_profile">) {
-  if (publicationState !== "available") return undefined;
+}: Pick<PublicCalendarPage, "organization_profile" | "center_profile">) {
   const organizationName = organization?.name?.trim();
   const centerName = center?.name?.trim();
   const profile = center ?? organization;
-  const phone = profile?.contact?.phone.trim() || undefined;
+  if (!profile) return undefined;
+  const phone = profile.contact?.phone.trim() || undefined;
   return {
     name: organizationName || centerName,
-    subtitle: (organizationName && centerName) || (phone ? undefined : profile?.description),
+    subtitle: (organizationName && centerName) || (phone ? undefined : profile.description),
     phone,
+    email: profile.contact?.email?.trim() || undefined,
   };
 }
 
@@ -122,7 +132,10 @@ export async function readPublicCalendar(
   return data;
 }
 
-async function fetchPublicCalendar(request: RequestPublicCalendarGet, signal?: AbortSignal) {
+async function fetchPublicCalendar(
+  request: RequestPublicCalendarGet,
+  signal?: AbortSignal,
+): Promise<PublicCalendarPage> {
   // Let a removed Query observer cancel before the request reaches the Worker.
   await Promise.resolve();
   signal?.throwIfAborted();
@@ -136,12 +149,13 @@ async function fetchPublicCalendar(request: RequestPublicCalendarGet, signal?: A
     headers: { "content-type": "application/json" },
     body: JSON.stringify(request),
   });
-  const data = calendar.parse(await readEnvelope(response, signal));
-  if (
-    data.publication_state === "unavailable" &&
-    (data.items.length || data.next_cursor || data.application.state === "open")
-  )
-    throw new Error("Geçersiz public yayın durumu.");
+  const data = calendarResponse.parse(await readEnvelope(response, signal));
+  if (data.publication_state === "unavailable") {
+    if (data.items.length || data.next_cursor || data.application.state === "open")
+      throw new Error("Geçersiz public yayın durumu.");
+    if (request.mode === "event")
+      return { ...data, organization_profile: null, center_profile: null };
+  }
   return data;
 }
 
@@ -235,10 +249,9 @@ export async function readPublicProgramPage(
     nextCursor: source.next_cursor,
     publicationState: source.publication_state,
     applicationState: source.application.state,
-    profile:
-      source.publication_state === "available" && profile
-        ? { ...publicPublicationHeading(source), address: profile.address }
-        : undefined,
+    profile: profile
+      ? { ...publicPublicationHeading(source), address: profile.address }
+      : undefined,
     disciplines:
       source.center_profile?.disciplines ?? source.organization_profile?.disciplines ?? [],
   };

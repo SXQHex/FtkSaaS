@@ -73,6 +73,77 @@ test("unavailable route reads only anonymous source and retains center scope acr
     mode: "context",
   });
 });
+test("a current closed address shows its published profile and contact across the visitor routes", async ({
+  page,
+}) => {
+  const f = await mockPublicCalendar(page);
+  const centerEmail = "merhaba@ornek.test";
+  const organizationEmail = "organizasyon@ornek.test";
+  const base = "/public/test-studio";
+  const scope = `?center_id=${publicCalendarId}`;
+  f.packet.items = [];
+  f.packet.next_cursor = null;
+  f.packet.publication_state = "unavailable";
+  f.packet.organization_profile = {
+    name: "Örnek Dans Stüdyosu",
+    contact: { phone: "+90 212 000 00 01", email: organizationEmail },
+  };
+  f.packet.center_profile = {
+    name: "Merkez şube",
+    contact: { phone: "+90 212 000 00 00", email: centerEmail },
+  };
+
+  const banner = page.getByRole("banner");
+  const menu = banner.getByRole("navigation", { name: "Sayfa menüsü" });
+  const program = menu.getByRole("link", { name: "Program", exact: true });
+  const apply = menu.getByRole("link", { name: "Başvur", exact: true });
+  const closedHeading = page.getByRole("heading", { name: closed, exact: true });
+  const publishedDescription = page.getByText(
+    `Ders programı ve başvuru formu geçici olarak kapalı. ${centerEmail} adresinden bize ulaşabilirsin.`,
+    { exact: true },
+  );
+  const assertPublishedProfile = async () => {
+    await expect(closedHeading).toBeVisible();
+    await expect(banner.getByText("Örnek Dans Stüdyosu", { exact: true })).toBeVisible();
+    await expect(
+      banner.getByText("Merkez şube · +90 212 000 00 00", { exact: true }),
+    ).toBeVisible();
+    await expect(publishedDescription).toBeVisible();
+    await expect(banner.getByText("+90 212 000 00 01")).toHaveCount(0);
+    await expect(page.getByText(organizationEmail)).toHaveCount(0);
+    await expect(page.getByRole("form")).toHaveCount(0);
+  };
+
+  await page.goto(`${base}/unavailable${scope}`);
+  await assertPublishedProfile();
+  await expect(program).toHaveAttribute("href", `${base}/calendar${scope}`);
+  await page.goto(`${base}/calendar${scope}`);
+  await assertPublishedProfile();
+  expect(f.calls.at(-1)).toMatchObject({
+    slug: "test-studio",
+    center_id: publicCalendarId,
+    include_details: true,
+  });
+
+  await expect(apply).toHaveAttribute("href", `${base}/apply${scope}`);
+  await page.goto(`${base}/apply${scope}`);
+  await assertPublishedProfile();
+  expect(f.calls.at(-1)).toMatchObject({ mode: "context", center_id: publicCalendarId });
+
+  await page.goto(`${base}/apply${scope}&event=${publicCalendarId}`);
+  await expect(closedHeading).toBeVisible();
+  await expect(banner.getByRole("link", { name: "FtkSaaS", exact: true })).toBeVisible();
+  await expect(publishedDescription).toHaveCount(0);
+  expect(f.calls.at(-1)).toMatchObject({ mode: "event", center_id: publicCalendarId });
+
+  f.packet.organization_profile = null;
+  f.packet.center_profile = null;
+  await page.goto(`${base}/unavailable${scope}`);
+  await expect(closedHeading).toBeVisible();
+  await expect(banner.getByRole("link", { name: "FtkSaaS", exact: true })).toBeVisible();
+  await expect(banner.getByText("Örnek Dans Stüdyosu")).toHaveCount(0);
+  await expect(page.getByText(centerEmail)).toHaveCount(0);
+});
 test("source refresh distinguishes an available empty program from a closed publication and exposes the actual calendar target", async ({
   page,
 }) => {
@@ -84,9 +155,6 @@ test("source refresh distinguishes an available empty program from a closed publ
   await page.goto(`/public/test-studio/unavailable?center_id=${publicCalendarId}`);
   await expect(page.getByRole("heading", { name: closed, exact: true })).toBeVisible();
   f.packet.publication_state = "available";
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "Program yayında.", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: closed, exact: true })).toHaveCount(0);
   f.packet.organization_profile = {
     name: "Örnek Stüdyo",
     contact: { phone: "+90 212 000 00 01", email: null },
@@ -96,9 +164,22 @@ test("source refresh distinguishes an available empty program from a closed publ
     contact: { phone: "+90 212 000 00 02", email: null },
   };
   f.packet.application = { state: "open", form: publicForm };
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Program yayında.", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: closed, exact: true })).toHaveCount(0);
+  const header = page.getByRole("banner");
+  const centerContact = header.getByText("Örnek Merkez · +90 212 000 00 02", { exact: true });
+  await expect(header.getByText("Örnek Stüdyo", { exact: true })).toBeVisible();
+  await expect(centerContact).toBeVisible();
+  await expect(header.getByText("+90 212 000 00 01", { exact: false })).toHaveCount(0);
+  expect(f.calls.at(-1)).toMatchObject({
+    slug: "test-studio",
+    center_id: publicCalendarId,
+    mode: "context",
+    page: {},
+  });
   await activate(page.getByRole("main").getByRole("link", { name: "Program", exact: true }));
   await expect(page.getByRole("heading", { name: "Ders programı", exact: true })).toBeVisible();
-  const header = page.getByRole("banner");
   await expect(header.getByText("Örnek Stüdyo", { exact: true })).toBeVisible();
   await expect(header.getByText("Örnek Merkez · +90 212 000 00 02", { exact: true })).toBeVisible();
   await expect(header.getByText("+90 212 000 00 01", { exact: false })).toHaveCount(0);
