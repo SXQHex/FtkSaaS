@@ -47,7 +47,7 @@ export function PersonEntry({
   onClose: () => void;
   onLockChange: (locked: boolean) => void;
   onCreated: (person: PersonView) => Promise<void>;
-  onInvitationReadback?: () => Promise<void>;
+  onInvitationReadback?: (status: JobStatusView) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -170,7 +170,7 @@ export function PersonEntry({
     if (!mounted.current) return;
     // The host refreshes or invalidates its scoped access directories only
     // after the job identity has been verified.
-    await onInvitationReadback?.();
+    await onInvitationReadback?.(result);
     if (mounted.current) {
       setJobStatus(result);
       setNotice("job");
