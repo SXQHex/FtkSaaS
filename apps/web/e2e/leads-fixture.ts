@@ -3,6 +3,7 @@ import { expect, type Page } from "@playwright/test";
 import type {
   LeadView,
   PersonView,
+  CrmIntakeConsentEvidence,
   CrmPipelineConfiguration,
   CrmLeadSummary,
 } from "@ftksaas/api-contracts";
@@ -20,6 +21,7 @@ export async function mockLeads(
     personDenied?: boolean;
     unboundManager?: boolean;
     starter?: boolean;
+    paged?: boolean;
     summary?: Partial<CrmLeadSummary>;
   } = {},
 ) {
@@ -61,6 +63,11 @@ export async function mockLeads(
       pipeline: { stage: catalog.stages[0], tags: [], loss_reason: null },
     },
   ];
+  if (options.paged) {
+    const secondPerson = person(id(915), "İkinci aday");
+    people.set(secondPerson.id, secondPerson);
+    leads.push({ ...leads[0]!, id: id(916), person_id: secondPerson.id });
+  }
   const activities = [
     {
       id: leadIds.activity,
@@ -86,7 +93,7 @@ export async function mockLeads(
       email: "application@example.invalid",
       interest: "Tango",
       message: "Akşam grubu",
-      consents: [],
+      consents: [] as CrmIntakeConsentEvidence[],
     },
     phone_matches: [{ person_id: leadIds.person, display_name: "Aday A" }],
   };
@@ -158,9 +165,11 @@ export async function mockLeads(
           (!req.stage_key || lead.pipeline?.stage.key === req.stage_key) &&
           (!Object.hasOwn(req, "assigned_to") || lead.assigned_to === req.assigned_to),
       );
+      const cursorOffset = req.page.cursor === "fixture-leads-page-2" ? 1 : 0;
+      const items = options.paged ? visible.slice(cursorOffset, cursorOffset + 1) : visible;
       return send({
         ...list(
-          visible.map((lead) => ({
+          items.map((lead) => ({
             ...lead,
             ...(options.starter ? { pipeline: undefined } : {}),
             created_at: "2026-11-16T10:00:00Z",
@@ -170,6 +179,8 @@ export async function mockLeads(
               : null,
           })),
         ),
+        next_cursor:
+          options.paged && visible.length > cursorOffset + 1 ? "fixture-leads-page-2" : null,
         ...(options.starter ? {} : { pipeline_catalog: catalog }),
         ...(req.include_pipeline_summary
           ? {

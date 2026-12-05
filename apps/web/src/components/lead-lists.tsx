@@ -134,7 +134,7 @@ export function LeadApplicationsView({
       <Table
         aria-label={t(($) => $.leads.tabs.apps)}
         scrollRegionLabel={t(($) => $.leads.tabs.apps)}
-        className="min-w-[44rem] leading-[1.5] [&_th]:leading-[1.5] [&_th:last-child]:text-left [&_td:last-child]:text-left"
+        className="min-w-[44rem] leading-[1.5] [&_th]:leading-[1.5] [&_th:last-child]:pr-3 [&_th:last-child]:text-left [&_td:last-child]:pr-3 [&_td:last-child]:text-left"
       >
         <TableHeader>
           {[
@@ -165,13 +165,15 @@ export function LeadApplicationsView({
             >
               <TableCell>
                 <span className="flex items-center gap-2.5">
-                  <Avatar className="size-6" aria-hidden="true">
-                    <AvatarFallback>{personInitials(row.name)}</AvatarFallback>
+                  <Avatar size="sm" aria-hidden="true">
+                    <AvatarFallback className="group-data-[size=sm]/avatar:text-[0.625rem]">
+                      {personInitials(row.name)}
+                    </AvatarFallback>
                   </Avatar>
                   <span className="grid leading-[1.3]">
                     <Button
                       variant="ghost"
-                      className="min-h-6 justify-start p-0 text-left font-normal hover:bg-transparent"
+                      className="min-h-0 justify-start p-0 text-left leading-[1.3] font-normal hover:bg-transparent"
                       aria-describedby={
                         row.contact ? `lead-application-contact-${row.id}` : undefined
                       }

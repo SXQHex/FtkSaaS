@@ -157,12 +157,13 @@ export function LeadSheet({
         >
           {mode === "edit" && (
             <>
-              <FieldGroup className="grid gap-3 sm:grid-cols-2">
-                <div className="sm:col-span-2">{personPicker ?? details}</div>
-                <Field>
+              <FieldGroup className="grid grid-cols-2 gap-x-4 gap-y-3">
+                <div className="col-span-full min-w-0">{personPicker ?? details}</div>
+                <Field className="min-w-0 gap-1">
                   <FieldLabel htmlFor="lead-source">{t(($) => $.leads.source)}</FieldLabel>
                   <NativeSelect
                     id="lead-source"
+                    className="[&_select]:rounded-lg [&_select]:border-(--control-outline-border)"
                     name="lead-source"
                     value={draft.source}
                     disabled={locked}
@@ -178,10 +179,11 @@ export function LeadSheet({
                     ))}
                   </NativeSelect>
                 </Field>
-                <Field data-invalid={Boolean(errors?.interest)}>
+                <Field className="min-w-0 gap-1" data-invalid={Boolean(errors?.interest)}>
                   <FieldLabel htmlFor="lead-interest">{t(($) => $.leads.interest)}</FieldLabel>
                   <Input
                     id="lead-interest"
+                    className="rounded-lg border-(--control-outline-border)"
                     name="interest"
                     required
                     value={draft.interest}
@@ -192,10 +194,11 @@ export function LeadSheet({
                   />
                   <FieldError id="lead-interest-error">{errors?.interest}</FieldError>
                 </Field>
-                <Field className="sm:col-span-2">
+                <Field className="col-span-full gap-1">
                   <FieldLabel htmlFor="lead-owner">{t(($) => $.leads.owner)}</FieldLabel>
                   <NativeSelect
                     id="lead-owner"
+                    className="[&_select]:rounded-lg [&_select]:border-(--control-outline-border)"
                     name="lead-owner"
                     value={draft.assignedTo}
                     disabled={locked || !assignmentWritable}
@@ -245,21 +248,25 @@ export function LeadSheet({
                 <Field>
                   <FieldLabel>{t(($) => $.leads.tags)}</FieldLabel>
                   {tags.map((tag) => (
-                    <Checkbox
-                      key={tag.key}
-                      isDisabled={locked}
-                      isSelected={draft.tagKeys.includes(tag.key)}
-                      onChange={(selected) =>
-                        set(
-                          "tagKeys",
-                          selected
-                            ? [...draft.tagKeys, tag.key]
-                            : draft.tagKeys.filter((key) => key !== tag.key),
-                        )
-                      }
-                    >
-                      {tag.name}
-                    </Checkbox>
+                    <Field key={tag.key} orientation="horizontal" className="gap-2">
+                      <Checkbox
+                        id={`lead-tag-${tag.key}`}
+                        aria-labelledby={`lead-tag-${tag.key}-label`}
+                        isDisabled={locked}
+                        isSelected={draft.tagKeys.includes(tag.key)}
+                        onChange={(selected) =>
+                          set(
+                            "tagKeys",
+                            selected
+                              ? [...draft.tagKeys, tag.key]
+                              : draft.tagKeys.filter((key) => key !== tag.key),
+                          )
+                        }
+                      />
+                      <FieldLabel id={`lead-tag-${tag.key}-label`} htmlFor={`lead-tag-${tag.key}`}>
+                        {tag.name}
+                      </FieldLabel>
+                    </Field>
                   ))}
                 </Field>
               )}

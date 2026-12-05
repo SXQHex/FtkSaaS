@@ -20,7 +20,7 @@ import { readPeoplePage } from "../people/people";
 import { MemberFollowupCards, type MemberFollowupCohort } from "@/components/member-followup-cards";
 import { FollowupEditor, type MemberFollowupTarget } from "@/components/followup-editor";
 import { readOverviewWork } from "../overview/overview-work";
-import { LeadsView, type LeadTab } from "@/components/leads-view";
+import { LeadsPagination, LeadsView, type LeadTab } from "@/components/leads-view";
 import { LeadFollowups, type LeadFollowupRow } from "@/components/lead-followups";
 import { LeadEditor, type LeadTarget } from "./lead-editor";
 import { ApplicationEditor } from "./application-editor";
@@ -156,18 +156,11 @@ export function LeadsContent({
             ),
           ).values(),
         ];
+  const followupCursor = tab === "tasks" ? followupCursors[followupIndex] : undefined;
   const followups = useQuery({
-    queryKey: [
-      "lead-followups",
-      scope.accountId,
-      scope.orgId,
-      scope.centerId,
-      owner,
-      followupCursors[followupIndex],
-    ],
-    queryFn: (context) =>
-      readLeadFollowups(scope, followupCursors[followupIndex], filters.assignedTo, context),
-    enabled: Boolean(current) && tab === "tasks",
+    queryKey: [...leadsKeys.followups(scope), owner, followupCursor],
+    queryFn: (context) => readLeadFollowups(scope, followupCursor, filters.assignedTo, context),
+    enabled: Boolean(current),
     retry: false,
   });
   const followupOutcomes = useLeadFollowupOutcomes(
@@ -285,12 +278,13 @@ export function LeadsContent({
     current && !workSummary.isError && !workSummary.isFetching ? workSummary.data : undefined;
   const activeTab = !advanced && tab === "board" ? "list" : tab;
 
-  const date = (instant: string) =>
-    new Intl.DateTimeFormat("tr-TR", {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: timezone,
-    }).format(new Date(instant));
+  const receivedDate = new Intl.DateTimeFormat("tr-TR", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: timezone,
+  });
   const leadDay =
     timezone && data
       ? new Intl.DateTimeFormat("sv-SE", {
@@ -369,6 +363,13 @@ export function LeadsContent({
     setAppCursors([undefined]);
     setAppIndex(0);
   }
+  const openFollowupLabels = new Map(
+    current && followups.isSuccess
+      ? followups.data.items
+          .filter((activity) => !activity.completed_at && activity.note)
+          .map((activity) => [`${activity.lead_id}:${Date.parse(activity.due_at)}`, activity.note])
+      : [],
+  );
   const rows = (data?.items ?? []).map((row) => {
     const dueAt = row.due_followup ? new Date(row.due_followup) : null;
     const day = dueAt && leadDay && row.state === "open" ? leadDay.format(dueAt) : null;
@@ -390,7 +391,10 @@ export function LeadsContent({
       stageKind: row.pipeline?.stage.kind ?? null,
       lossReason: row.pipeline?.loss_reason ?? null,
       assignedName: row.assigned_to ? (row.assigned_name ?? t(($) => $.leads.unknownPerson)) : null,
-      nextAction: row.due_followup ? t(($) => $.leads.activityKinds.followup) : null,
+      nextAction: dueAt
+        ? (openFollowupLabels.get(`${row.id}:${dueAt.getTime()}`) ??
+          t(($) => $.leads.activityKinds.followup))
+        : null,
       due,
       overdue,
       tags: row.pipeline?.tags.map((tag) => tag.name) ?? [],
@@ -567,7 +571,14 @@ export function LeadsContent({
         }}
         advanced={advanced}
         onTab={(value) => {
-          if (!locked) setTab(value);
+          if (locked || value === tab) return;
+          if (value === "tasks") {
+            void queries.invalidateQueries({
+              queryKey: [...leadsKeys.followups(scope), owner, followupCursors[followupIndex]],
+              exact: true,
+            });
+          }
+          setTab(value);
         }}
         search={search}
         onSearch={activeTab === "board" || activeTab === "list" ? setSearch : undefined}
@@ -605,13 +616,11 @@ export function LeadsContent({
               {t(($) => $.auth.retry)}
             </Button>
           ) : assignees.hasNextPage ? (
-            <Button
-              variant="outline"
-              isDisabled={locked || assignees.isFetching}
-              onPress={() => void assignees.fetchNextPage()}
-            >
-              {t(($) => $.people.next)}
-            </Button>
+            <LeadsPagination
+              label={t(($) => $.leads.recordPagination)}
+              busy={locked || assignees.isFetching}
+              onNext={() => void assignees.fetchNextPage()}
+            />
           ) : undefined
         }
         disabled={locked || !current}
@@ -639,37 +648,24 @@ export function LeadsContent({
         }
         pagination={
           index > 0 || data?.next_cursor ? (
-            <div className="flex flex-wrap gap-2">
-              {index > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  isDisabled={locked || leads.isFetching}
-                  onPress={() => setIndex((value) => value - 1)}
-                >
-                  {t(($) => $.people.previous)}
-                </Button>
-              )}
-              {data?.next_cursor && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  isDisabled={locked || leads.isFetching || leads.isError}
-                  onPress={() => {
-                    const next = data?.next_cursor;
-                    if (next && data) {
-                      setCursors([
-                        ...cursors.slice(0, index + 1),
-                        { token: next, pipeline: data.pipelineAvailable },
-                      ]);
-                      setIndex(index + 1);
-                    }
-                  }}
-                >
-                  {t(($) => $.people.next)}
-                </Button>
-              )}
-            </div>
+            <LeadsPagination
+              label={t(($) => $.leads.pagination)}
+              hasPrevious={index > 0}
+              hasNext={Boolean(data?.next_cursor)}
+              busy={locked || leads.isFetching}
+              nextBlocked={leads.isError}
+              onPrevious={() => setIndex((value) => value - 1)}
+              onNext={() => {
+                const next = data?.next_cursor;
+                if (next && data) {
+                  setCursors([
+                    ...cursors.slice(0, index + 1),
+                    { token: next, pipeline: data.pipelineAvailable },
+                  ]);
+                  setIndex(index + 1);
+                }
+              }}
+            />
           ) : undefined
         }
         onAddFollowup={
@@ -716,15 +712,11 @@ export function LeadsContent({
                       </Alert>
                     )}
                     {personWork.hasNextPage && (
-                      <Button
-                        variant="outline-subtle"
-                        size="sm"
-                        className="self-start"
-                        isDisabled={locked || personWork.isFetching}
-                        onPress={() => void personWork.fetchNextPage()}
-                      >
-                        {t(($) => $.people.next)}
-                      </Button>
+                      <LeadsPagination
+                        label={t(($) => $.leads.followupPagination)}
+                        busy={locked || personWork.isFetching}
+                        onNext={() => void personWork.fetchNextPage()}
+                      />
                     )}
                     <MemberFollowupCards
                       cohorts={{
@@ -756,32 +748,21 @@ export function LeadsContent({
               <p>{t(($) => $.leads.loading)}</p>
             )}
             {(followupIndex > 0 || followups.data?.next_cursor) && (
-              <div className="flex flex-wrap gap-2">
-                {followupIndex > 0 && (
-                  <Button
-                    variant="outline-subtle"
-                    isDisabled={locked || followups.isFetching}
-                    onPress={() => setFollowupIndex((value) => value - 1)}
-                  >
-                    {t(($) => $.people.previous)}
-                  </Button>
-                )}
-                {followups.data?.next_cursor && (
-                  <Button
-                    variant="outline-subtle"
-                    isDisabled={locked || followups.isFetching || followups.isError}
-                    onPress={() => {
-                      const next = followups.data?.next_cursor;
-                      if (next) {
-                        setFollowupCursors([...followupCursors.slice(0, followupIndex + 1), next]);
-                        setFollowupIndex(followupIndex + 1);
-                      }
-                    }}
-                  >
-                    {t(($) => $.people.next)}
-                  </Button>
-                )}
-              </div>
+              <LeadsPagination
+                label={t(($) => $.leads.followupPagination)}
+                hasPrevious={followupIndex > 0}
+                hasNext={Boolean(followups.data?.next_cursor)}
+                busy={locked || followups.isFetching}
+                nextBlocked={followups.isError}
+                onPrevious={() => setFollowupIndex((value) => value - 1)}
+                onNext={() => {
+                  const next = followups.data?.next_cursor;
+                  if (next) {
+                    setFollowupCursors([...followupCursors.slice(0, followupIndex + 1), next]);
+                    setFollowupIndex(followupIndex + 1);
+                  }
+                }}
+              />
             )}
           </div>
         }
@@ -846,8 +827,10 @@ export function LeadsContent({
                     name: intake?.display_name ?? row.values.contact ?? t(($) => $.leads.applicant),
                     contact: intake?.email || intake?.phone || null,
                     interest: intake?.interest ?? "—",
-                    submitted: row.values.received_at ? date(row.values.received_at) : "—",
-                    consent: intake?.consents.length ?? null,
+                    submitted: row.values.received_at
+                      ? receivedDate.format(new Date(row.values.received_at))
+                      : "—",
+                    consent: intake?.consents.filter(({ accepted }) => accepted).length ?? null,
                     suggestions: row.values.phone_matches?.length ?? null,
                     state: row.state,
                   };
@@ -859,34 +842,21 @@ export function LeadsContent({
               />
             )}
             {(appIndex > 0 || applications.data?.next_cursor) && (
-              <div className="flex flex-wrap gap-2">
-                {appIndex > 0 && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    isDisabled={locked || applications.isFetching}
-                    onPress={() => setAppIndex((value) => value - 1)}
-                  >
-                    {t(($) => $.people.previous)}
-                  </Button>
-                )}
-                {applications.data?.next_cursor && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    isDisabled={locked || applications.isFetching || applications.isError}
-                    onPress={() => {
-                      const cursor = applications.data?.next_cursor;
-                      if (cursor) {
-                        setAppCursors([...appCursors.slice(0, appIndex + 1), cursor]);
-                        setAppIndex(appIndex + 1);
-                      }
-                    }}
-                  >
-                    {t(($) => $.people.next)}
-                  </Button>
-                )}
-              </div>
+              <LeadsPagination
+                label={t(($) => $.leads.applicationPagination)}
+                hasPrevious={appIndex > 0}
+                hasNext={Boolean(applications.data?.next_cursor)}
+                busy={locked || applications.isFetching}
+                nextBlocked={applications.isError}
+                onPrevious={() => setAppIndex((value) => value - 1)}
+                onNext={() => {
+                  const cursor = applications.data?.next_cursor;
+                  if (cursor) {
+                    setAppCursors([...appCursors.slice(0, appIndex + 1), cursor]);
+                    setAppIndex(appIndex + 1);
+                  }
+                }}
+              />
             )}
           </div>
         }

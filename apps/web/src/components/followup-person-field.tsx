@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
+import { LeadsPagination } from "./leads-view";
 import { Field, FieldGroup, FieldLabel } from "@ftksaas/ui/components/field";
 import {
   NativeSelect,
@@ -101,7 +102,7 @@ export function FollowupPersonField({
               </Button>
             </AlertDescription>
           </Alert>
-        ) : group.onMore ? (
+        ) : group.onMore && group.prefix ? (
           <Button
             key={group.prefix}
             className="self-start"
@@ -110,8 +111,15 @@ export function FollowupPersonField({
             onPress={group.onMore}
             isDisabled={disabled || group.pending}
           >
-            {group.prefix ? t(($) => $.leads.memberFollowupMore) : t(($) => $.people.next)}
+            {t(($) => $.leads.memberFollowupMore)}
           </Button>
+        ) : group.onMore ? (
+          <LeadsPagination
+            key={group.prefix}
+            label={t(($) => $.leads.pagination)}
+            busy={disabled || group.pending}
+            onNext={group.onMore}
+          />
         ) : null,
       )}
     </FieldGroup>

@@ -17,6 +17,7 @@ import { LeadSheet } from "@/components/lead-sheet";
 import { LeadPersonPicker } from "./lead-person-picker";
 import { LeadCommandNotice } from "./lead-command-notice";
 import { LeadActivitiesView } from "@/components/lead-lists";
+import { LeadsPagination } from "@/components/leads-view";
 import { readLeadDetail, readLeadActivities, type LeadDetail } from "./leads-read";
 import {
   leadDraft,
@@ -488,9 +489,13 @@ function LeadEditorForm({
           disabled={locked || command.state !== "ready"}
         />
       ) : (
-        <FieldGroup>
+        <FieldGroup className="grid grid-cols-2 gap-x-4 gap-y-3">
           {(["name", "email", "phone"] as const).map((key) => (
-            <Field key={key} data-invalid={Boolean(errors[key])}>
+            <Field
+              key={key}
+              className={key === "name" ? "col-span-full gap-1" : "min-w-0 gap-1"}
+              data-invalid={Boolean(errors[key])}
+            >
               <FieldLabel htmlFor={`lead-person-${key}`}>
                 {t(($) =>
                   key === "name"
@@ -502,6 +507,7 @@ function LeadEditorForm({
               </FieldLabel>
               <Input
                 id={`lead-person-${key}`}
+                className="rounded-lg border-(--control-outline-border)"
                 name={key}
                 autoComplete={key === "name" ? "name" : key === "email" ? "email" : "tel"}
                 type={key === "email" ? "email" : key === "phone" ? "tel" : "text"}
@@ -657,12 +663,11 @@ function LeadEditorForm({
             </Button>
           )}
           {history.data?.next_cursor && (
-            <Button
-              variant="outline"
-              onPress={() => setActivityCursor(history.data?.next_cursor ?? undefined)}
-            >
-              {t(($) => $.people.next)}
-            </Button>
+            <LeadsPagination
+              label={t(($) => $.leads.recordPagination)}
+              busy={locked || history.isFetching}
+              onNext={() => setActivityCursor(history.data?.next_cursor ?? undefined)}
+            />
           )}
         </>
       }

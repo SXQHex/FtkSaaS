@@ -10,6 +10,13 @@ import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 import { InputGroup, InputGroupInput, InputGroupAddon } from "@ftksaas/ui/components/input-group";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@ftksaas/ui/components/pagination";
+import {
   Table,
   TableHeader,
   TableHead,
@@ -26,6 +33,56 @@ import { LeadsBoard, type LeadRow } from "./leads-board";
 const leadTabs = ["board", "tasks", "apps", "list"] as const;
 export type LeadTab = (typeof leadTabs)[number];
 const formatNumber = (value: number) => value.toLocaleString("tr-TR");
+
+export function LeadsPagination({
+  label,
+  hasPrevious = false,
+  hasNext = true,
+  busy,
+  nextBlocked = false,
+  onPrevious,
+  onNext,
+}: {
+  label: string;
+  hasPrevious?: boolean;
+  hasNext?: boolean;
+  busy: boolean;
+  nextBlocked?: boolean;
+  onPrevious?: () => void;
+  onNext: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Pagination aria-label={label} className="m-0 w-auto">
+      <PaginationContent>
+        {hasPrevious && (
+          <PaginationItem>
+            <PaginationPrevious
+              asButton
+              text={false}
+              size="icon-sm"
+              aria-label={t(($) => $.people.previous)}
+              isDisabled={busy}
+              onPress={onPrevious}
+            />
+          </PaginationItem>
+        )}
+        {hasNext && (
+          <PaginationItem>
+            <PaginationNext
+              asButton
+              text={false}
+              size="icon-sm"
+              aria-label={t(($) => $.people.next)}
+              isDisabled={busy || nextBlocked}
+              onPress={onNext}
+            />
+          </PaginationItem>
+        )}
+      </PaginationContent>
+    </Pagination>
+  );
+}
 
 export function LeadsView({
   rows,
@@ -154,18 +211,18 @@ export function LeadsView({
           <Card
             key={key}
             size="sm"
-            className={cn("gap-0 py-3", key === "late" && !!value && "font-medium")}
+            className={cn("grid gap-0.5 px-4 py-3", key === "late" && !!value && "font-medium")}
           >
-            <CardHeader>
+            <CardHeader className="px-0">
               <p className="text-xs leading-[1.5] text-muted-foreground">
                 {t(($) => $.leads.stats[key])}
               </p>
             </CardHeader>
-            <CardContent>
+            <CardContent className="contents">
               <data
                 value={value ?? ""}
                 className={cn(
-                  "mt-0.5 block text-[1.375rem] leading-[1.3] font-semibold tabular-nums",
+                  "block text-[1.375rem] leading-[1.3] font-semibold tabular-nums",
                   key === "late" && !!value && "text-(--now)",
                 )}
               >
@@ -177,7 +234,7 @@ export function LeadsView({
                   </span>
                 )}
               </data>
-              <p className="mt-0.5 text-xs leading-[1.5] text-muted-foreground">
+              <p className="text-xs leading-[1.5] text-muted-foreground">
                 {key === "converted"
                   ? conversion === null
                     ? t(($) => $.leads.statsHints.converted)
@@ -342,7 +399,7 @@ export function LeadsView({
               <Table
                 aria-label={t(($) => $.leads.sections)}
                 scrollRegionLabel={t(($) => $.leads.tabs.list)}
-                className="min-w-[46rem] leading-[1.5] [&_th]:leading-[1.5] [&_th:last-child]:text-left [&_td:last-child]:text-left"
+                className="min-w-[46rem] leading-[1.5] [&_th]:leading-[1.5] [&_th:last-child]:pr-3 [&_th:last-child]:text-left [&_td:last-child]:pr-3 [&_td:last-child]:text-left"
               >
                 <TableHeader>
                   {(["candidate", "source", "interest", "stage", "next"] as const).map((key) => (
@@ -372,8 +429,10 @@ export function LeadsView({
                           isDisabled={disabled}
                           onPress={() => onSelect(row.id)}
                         >
-                          <Avatar className="size-6" aria-hidden="true">
-                            <AvatarFallback>{personInitials(row.name)}</AvatarFallback>
+                          <Avatar size="sm" aria-hidden="true">
+                            <AvatarFallback className="group-data-[size=sm]/avatar:text-[0.625rem]">
+                              {personInitials(row.name)}
+                            </AvatarFallback>
                           </Avatar>
                           {row.name}
                         </Button>
@@ -401,12 +460,12 @@ export function LeadsView({
                           </p>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="leading-[1.3]">
                         {row.nextAction ?? <span className="text-muted-foreground">-</span>}
                         {row.due && (
                           <p
                             className={cn(
-                              "text-xs leading-[1.5] text-muted-foreground",
+                              "text-xs leading-[1.3] text-muted-foreground",
                               row.overdue && "text-(--now)",
                             )}
                           >

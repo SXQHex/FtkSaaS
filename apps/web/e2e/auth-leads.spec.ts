@@ -12,6 +12,46 @@ async function chooseStageInSheet(page: import("@playwright/test").Page, stage: 
   await activate(dialog.getByRole("button", { name: "Aşamayı değiştir", exact: true }));
   await dialog.getByLabel("Aşama", { exact: true }).selectOption(stage);
 }
+test("candidate pagination uses icon controls and the native cursor", async ({ page }) => {
+  const state = await mockLeads(page, { paged: true });
+  await activate(page.getByRole("tab", { name: "Liste", exact: true }));
+  const list = page.getByRole("tabpanel", { name: "Liste", exact: true });
+  const pagination = list.getByRole("navigation", { name: "Aday sayfaları", exact: true });
+  const next = pagination.getByRole("button", { name: "Sonraki", exact: true });
+  await expect(next).toHaveText("");
+  await activate(next);
+  await expect(list.getByRole("button", { name: "İkinci aday", exact: true })).toBeVisible();
+  expect(
+    state.reads.filter(({ operation }) => operation === "leads_list_v1").at(-1)?.request,
+  ).toMatchObject({ page: { cursor: "fixture-leads-page-2" } });
+  const previous = pagination.getByRole("button", { name: "Önceki", exact: true });
+  await expect(previous).toHaveText("");
+  await activate(previous);
+  await expect(list.getByRole("button", { name: "Aday A", exact: true })).toBeVisible();
+});
+
+test("a declined application consent is shown as no recorded permission", async ({ page }) => {
+  const state = await mockLeads(page);
+  const receivedAt = "2026-11-16T11:00:00Z";
+  state.app.intake.consents.push({
+    purpose: "contact",
+    accepted: false,
+    version: "2",
+    occurred_at: receivedAt,
+    received_at: receivedAt,
+    source: {
+      channel: "web_form",
+      form_key: "fixture",
+      form_id: leadIds.application,
+      source_url: "https://fixture.example.invalid/application",
+    },
+  });
+  await activate(page.getByRole("tab", { name: "Başvurular", exact: true }));
+  const row = page.getByRole("row").filter({ hasText: "Başvuran Örnek" });
+  await expect(row.getByText("Kayıtlı iletişim izni yok", { exact: true })).toBeVisible();
+  expect(state.writes).toHaveLength(0);
+});
+
 test("CRM stage filters and board counters use the native summary across a stage change", async ({
   page,
 }) => {

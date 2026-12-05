@@ -178,7 +178,7 @@ export function LeadsBoard({
       >
         <KanbanBoard
           aria-orientation={undefined}
-          className="flex w-max min-w-full items-stretch gap-3"
+          className="flex h-auto w-full items-stretch gap-3"
         >
           {Object.entries(value).map(([key, items]) => {
             const stage = stages.find((stage) => stage.key === key);
@@ -191,12 +191,12 @@ export function LeadsBoard({
                 key={key}
                 value={key}
                 className={cn(
-                  "min-h-56 shrink-0 gap-0 rounded-[var(--radius)] border-transparent bg-muted/55! p-0",
+                  "h-auto min-h-56 shrink-0 gap-0 rounded-[var(--radius)] border-transparent bg-muted/55! p-0",
                   stage?.kind === "open" ? "w-50 grow basis-50" : "w-40 basis-40 opacity-[.92]",
                 )}
               >
                 <div className="flex items-center gap-2 px-3 pt-3 pb-2">
-                  <h2 className="min-w-0 break-words text-[0.8125rem] leading-[1.5] font-medium">
+                  <h2 className="min-w-0 text-[0.8125rem] leading-[1.5] font-medium [overflow-wrap:anywhere]">
                     {stageLabel(key)}
                   </h2>
                   {late > 0 && (
@@ -218,8 +218,10 @@ export function LeadsBoard({
                       className="relative min-w-0 gap-1.5 rounded-[var(--radius)] px-3 py-2.5 has-focus-visible:ring-2 has-focus-visible:ring-ring motion-reduce:transition-none data-dragging:opacity-45 data-disabled:opacity-100 data-disabled:pointer-events-auto"
                     >
                       <CardHeader className="flex flex-row items-center gap-2 p-0">
-                        <Avatar className="size-6" aria-hidden="true">
-                          <AvatarFallback>{personInitials(row.name)}</AvatarFallback>
+                        <Avatar size="sm" aria-hidden="true">
+                          <AvatarFallback className="group-data-[size=sm]/avatar:text-[0.625rem]">
+                            {personInitials(row.name)}
+                          </AvatarFallback>
                         </Avatar>
                         <CardTitle className="min-w-0 flex-1 truncate text-sm leading-[1.5] font-medium">
                           {row.name}

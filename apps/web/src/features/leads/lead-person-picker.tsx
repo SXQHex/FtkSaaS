@@ -10,6 +10,7 @@ import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { LeadsPagination } from "@/components/leads-view";
 export function LeadPersonPicker({
   scope,
   selected,
@@ -91,30 +92,23 @@ export function LeadPersonPicker({
           </AlertDescription>
         </Alert>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          isDisabled={disabled || people.isFetching || index === 0}
-          onPress={() => setIndex((value) => value - 1)}
-        >
-          {t(($) => $.people.previous)}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          isDisabled={disabled || people.isError || people.isFetching || !people.data?.next_cursor}
-          onPress={() => {
+      {(index > 0 || people.data?.next_cursor) && (
+        <LeadsPagination
+          label={t(($) => $.leads.recordPagination)}
+          hasPrevious={index > 0}
+          hasNext={Boolean(people.data?.next_cursor)}
+          busy={disabled || people.isFetching}
+          nextBlocked={people.isError}
+          onPrevious={() => setIndex((value) => value - 1)}
+          onNext={() => {
             const cursor = people.data?.next_cursor;
             if (cursor) {
               setCursors([...cursors.slice(0, index + 1), cursor]);
               setIndex(index + 1);
             }
           }}
-        >
-          {t(($) => $.people.next)}
-        </Button>
-      </div>
+        />
+      )}
     </div>
   );
 }

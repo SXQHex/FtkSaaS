@@ -2086,6 +2086,7 @@ export default interface Resources {
         "open": "Açık"
       },
       "applicationInterest": "İlgi",
+      "applicationPagination": "Başvuru sayfaları",
       "applicationReadFailed": "Başvuru okunamadı.",
       "applicationReview": "Başvuruyu değerlendir",
       "applicationStates": {
@@ -2157,6 +2158,7 @@ export default interface Resources {
       },
       "followupOutcomeHint": "Zorunlu, geçmişe yazılır",
       "followupOutcomePlaceholder": "Örn. Ulaşıldı, Per 19:00 denemeye gelecek",
+      "followupPagination": "Takip sayfaları",
       "followupPerson": "Kişi",
       "followupPlanned": "Takip {{date}}",
       "followupReadFailed": "Takibin güncel kaydı okunamadı.",
@@ -2233,6 +2235,7 @@ export default interface Resources {
       "overdueDate": "Gecikti, {{date}}",
       "owner": "Sorumlu",
       "pageHint": "{{loaded}} aday gösteriliyor",
+      "pagination": "Aday sayfaları",
       "pendingTabCount": "Bekleyen iş sayısı {{value}}",
       "peopleReadFailed": "Kişiler okunamadı.",
       "person": "Kişi",
@@ -2244,6 +2247,7 @@ export default interface Resources {
       "postponeFollowupTitle": "Takibi ertele",
       "readFailed": "Aday kaydı okunamadı.",
       "recentFollowups": "Son tamamlananlar",
+      "recordPagination": "Kayıt sayfaları",
       "reload": "Güncel kaydı yükle",
       "required": "Bu alanı tamamla.",
       "review": "İşlemi ve etkilerini inceledim.",

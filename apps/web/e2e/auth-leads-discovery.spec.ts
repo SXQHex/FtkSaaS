@@ -240,9 +240,9 @@ test("native filters and summaries use server scope and explicitly distinguish u
     native.reads.filter((row) => row.operation === "leads_list_v1").at(-1)?.request,
   ).toMatchObject({ assigned_to: null, include_details: true, include_summary: true });
   await owner.selectOption(I.self);
-  await expect(lead).toBeVisible();
+  await expect(page.getByRole("button", { name: "Aday A", exact: true })).toBeVisible();
   await activate(page.getByRole("radio", { name: "Görüşülüyor", exact: true }));
-  await expect(lead).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Aday A", exact: true })).toHaveCount(0);
   expect(
     native.reads.filter((row) => row.operation === "leads_list_v1").at(-1)?.request,
   ).toMatchObject({ stage_key: "talk", assigned_to: I.self });
@@ -260,6 +260,7 @@ test("native filters and summaries use server scope and explicitly distinguish u
     grid.getByRole("rowheader", { name: "Bu kapsamda aday bulunamadı.", exact: true }),
   ).toHaveAttribute("colspan", "5");
   await expect(grid.getByRole("gridcell")).toHaveCount(0);
+  await expect(page.getByText("Bu kapsamda aday bulunamadı.", { exact: true })).toBeVisible();
   expect(native.writes).toHaveLength(0);
 });
 test("center followup opens its exact activity and saves a real outcome rather than creating a task", async ({
@@ -386,7 +387,7 @@ for (const kind of ["renewal_due", "inactive_student"] as const)
     ];
     await page.route("**/functions/v1/backend-v1/crm_followup_list_v1", (route) => {
       const r = route.request().postDataJSON();
-      requests.push(r);
+      if (r.kind === kind) requests.push(r);
       return route.fulfill({
         json: {
           ok: true,
@@ -416,13 +417,14 @@ for (const kind of ["renewal_due", "inactive_student"] as const)
     });
     const action = card.getByRole("button", { name: "Aday A", exact: true });
     await expect(action).toBeVisible();
-    const matching = requests.filter((request) => request.kind === kind);
-    expect(matching).toHaveLength(1);
-    expect(matching[0]).toMatchObject({ kind, org_id: I.org, center_id: I.center });
-    expect(matching[0]).not.toHaveProperty("assigned_to");
-    await page.getByRole("combobox", { name: "Sorumlu", exact: true }).selectOption("unassigned");
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({ kind, org_id: I.org, center_id: I.center });
+    expect(requests[0]).not.toHaveProperty("assigned_to");
+    const owner = page.getByRole("combobox", { name: "Sorumlu", exact: true });
+    await expect(owner).toBeEnabled();
+    await owner.selectOption("unassigned");
     await expect(action).toBeVisible();
-    expect(requests.filter((request) => request.kind === kind)).toHaveLength(1);
+    expect(requests).toHaveLength(1);
     expect((await scanAccessibility(page, `native-${kind}-list`)).violations).toEqual([]);
     await activate(action);
     await expect(page).toHaveURL(new RegExp(`/o/${I.org}/c/${I.center}/people/${leadIds.person}$`));
@@ -562,11 +564,13 @@ test("student followup policy failure remains unread and recovers through an exp
   );
   await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
   const card = page.getByRole("region", { name: "Yenileme yaklaşan üyeler", exact: true });
+  await expect(page.getByRole("alert")).toBeVisible();
   await expect(card.getByRole("alert")).toBeVisible();
   await expect(card.getByText("Yok", { exact: true })).toHaveCount(0);
   denied = false;
   await activate(card.getByRole("button", { name: "Güncel durumu oku", exact: true }));
   await expect(card.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(card.getByText("Yok", { exact: true })).toBeVisible();
   expect(native.writes).toHaveLength(0);
 });
