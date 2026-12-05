@@ -270,6 +270,7 @@ export function PeopleView({
                 <SearchIcon />
               </InputGroupAddon>
               <InputGroupInput
+                id="people-directory-search"
                 ref={searchInput}
                 aria-label={t(($) => $.people.search)}
                 placeholder={t(($) => $.people.search)}
@@ -338,6 +339,7 @@ export function PeopleView({
                       kind={listState}
                       compact
                       showLoadingHeading={false}
+                      loadingDelayMs={400}
                       traceId={traceId}
                       title={
                         listState === "empty"

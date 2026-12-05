@@ -146,6 +146,85 @@ test("states shows the verified active member limit in the people panel", async 
   await expect(page.locator(".workspace-topbar")).toBeVisible();
 });
 
+test("states Help opens all twelve shared views in the application", async ({ page }) => {
+  await mockStudio(page);
+  await signIn(page);
+  await page.goto(`${origin}/help`);
+  const main = page.getByRole("main");
+  await activate(main.getByRole("link", { name: "Durum ekranları", exact: true }));
+  await expect(page).toHaveURL(`${origin}/help?view=states`);
+  await expect(main.getByRole("heading", { name: "Durum ekranları", exact: true })).toBeFocused();
+  await expect(main.locator("[data-state-example]")).toHaveCount(12);
+  await expect(main.getByRole("button", { name: /demo|çift gönderim|üzerine yaz/i })).toHaveCount(
+    0,
+  );
+  await expect(main).not.toContainText("OP-7F3A-21");
+  expect((await scanAccessibility(page, "production-state-guide")).violations).toEqual([]);
+  await page.reload();
+  await expect(main.locator("[data-state-example]")).toHaveCount(12);
+  await activate(main.getByRole("link", { name: "Yardım’a dön", exact: true }));
+  await expect(main.getByRole("heading", { name: "Yardım", exact: true })).toBeVisible();
+});
+
+test("states a typed limit offers scoped recovery and an informational upgrade dialog", async ({
+  page,
+}) => {
+  const studio = await mockStudio(page);
+  await signIn(page);
+  const scope = `/o/${I.org}/c/${I.center}`;
+  let key: "active_students" | "instructors" | "rooms" = "active_students";
+  await page.route("**/functions/v1/backend-v1/people_list_v1", (route) => {
+    if (!route.request().postDataJSON().include_member_rights_display) return route.fallback();
+    return route.fulfill({
+      status: 409,
+      json: {
+        ok: false,
+        error: {
+          code: "PLAN_LIMIT_REACHED",
+          retryable: false,
+          trace_id: I.role,
+          plan_limit: { key, unit: "count", usage: 2, threshold: 2 },
+        },
+      },
+    });
+  });
+  await page.goto(`${origin}${scope}/people`);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: "Aktif üye limiti doldu" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Üyelere git", exact: true })).toHaveAttribute(
+    "href",
+    `${scope}/people`,
+  );
+  const upgrade = main.getByRole("button", { name: "Planı yükselt", exact: true });
+  await activate(upgrade);
+  const dialog = page.getByRole("dialog", { name: "Planı yükselt" });
+  await expect(dialog).toBeVisible();
+  expect((await scanAccessibility(page, "plan-upgrade-placeholder")).violations).toEqual([]);
+  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
+  await expect(dialog).toHaveCount(0);
+  expect(studio.writes).toEqual([]);
+
+  key = "instructors";
+  await page.reload();
+  const instructors = main.getByRole("link", { name: "Eğitmenlere git", exact: true });
+  await expect(instructors).toHaveAttribute("href", `${scope}/studio?section=instructors`);
+  await activate(instructors);
+  await expect(main.getByRole("tab", { name: "Eğitmenler", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+
+  key = "rooms";
+  await page.goto(`${origin}${scope}/people`);
+  const resources = main.getByRole("link", { name: "Ders ve salonlara git", exact: true });
+  await expect(resources).toHaveAttribute("href", `${scope}/studio?section=resources`);
+  await activate(resources);
+  await expect(main.getByRole("tab", { name: "Dersler ve salonlar", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});
+
 test("people loading becomes the initial empty state only after the first read", async ({
   page,
 }) => {

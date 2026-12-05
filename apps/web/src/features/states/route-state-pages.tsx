@@ -8,6 +8,7 @@ import { LoadingProgress } from "../../components/loading-progress";
 import { StateView } from "./state-view";
 import { routeErrorState } from "./route-state";
 import { PlanLimitState } from "./plan-limit-state";
+import { RoutePlanLimitActions } from "./plan-limit-actions";
 
 const statePageClass = "w-full max-w-[76rem] px-4 pt-5 pb-12 min-[901px]:px-8 [&_h1]:outline-none";
 
@@ -101,7 +102,7 @@ export function RouteErrorPage({
             capacity={state.planLimit}
             headingLevel={1}
             traceId={state.traceId}
-            actions={actions}
+            actions={<RoutePlanLimitActions limitKey={state.planLimit.key} fallback={actions} />}
           />
         ) : (
           <StateView kind={state.kind} headingLevel={1} traceId={state.traceId} actions={actions} />

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useAccountProjection } from "../auth/use-account-projection";
@@ -8,12 +8,15 @@ import { useAccountAppearance } from "../account/use-account-appearance";
 import { getSupabaseClient } from "../../lib/supabase";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { HelpContent } from "./help-content";
+import { LinkButton } from "@ftksaas/ui/components/button";
+import { StateCatalogue } from "../states/state-catalogue";
 export function HelpPage() {
   const account = useAccountProjection();
   const navigate = useNavigate(),
     router = useRouter(),
     queries = useQueryClient();
   const { t } = useTranslation();
+  const { view } = useSearch({ from: "/help" });
   useAccountAppearance(account.id);
   const [pending, setPending] = useState(false),
     [failed, setFailed] = useState(false);
@@ -39,14 +42,24 @@ export function HelpPage() {
       onSignOut={() => {
         void signOut();
       }}
-      pageTitle={t(($) => $.help.title)}
+      pageTitle={view === "states" ? t(($) => $.states.galleryTitle) : t(($) => $.help.title)}
     >
       {failed && (
         <Alert variant="destructive">
           <AlertDescription>{t(($) => $.auth.readError)}</AlertDescription>
         </Alert>
       )}
-      <HelpContent />
+      {view === "states" ? (
+        <StateCatalogue
+          navigation={
+            <LinkButton href="/help" variant="outline-subtle">
+              {t(($) => $.states.backToHelp)}
+            </LinkButton>
+          }
+        />
+      ) : (
+        <HelpContent />
+      )}
     </WorkspaceLayout>
   );
 }

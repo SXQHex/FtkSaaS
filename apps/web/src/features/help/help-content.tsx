@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useRouter } from "@tanstack/react-router";
 import { filterHelpGroups } from "./help";
 import { HelpView, type HelpGroup } from "./help-view";
 export function HelpContent() {
   const { t } = useTranslation();
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [feedback, setFeedback] = useState("");
   const clearFeedback = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -51,11 +53,7 @@ export function HelpContent() {
         void copy();
       }}
       feedback={feedback}
-      statesHref={
-        import.meta.env.DEV && import.meta.env.MODE === "development"
-          ? "/?__states_example=1"
-          : undefined
-      }
+      statesHref={router.buildLocation({ to: "/help", search: { view: "states" } }).href}
     />
   );
 }

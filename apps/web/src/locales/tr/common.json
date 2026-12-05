@@ -999,7 +999,7 @@
     "loading": "Üyeler yükleniyor…",
     "empty": "Aramana uygun üye yok.",
     "emptyDirectoryTitle": "Henüz üye yok",
-    "emptyDirectoryDescription": "İlk üyeni davet et ya da üye listeni içe aktar.",
+    "emptyDirectoryDescription": "İlk üyeni davet et ya da üye listeni CSV ile içe aktar.",
     "entitlementFor": "{{name}} kullanılabilir hak",
     "low": "Az kaldı",
     "entryDescription": "Önce kişi bilgilerini kaydet. Hesap daveti ayrı bir onayla gönderilir.",
@@ -5659,6 +5659,8 @@
   },
   "states": {
     "galleryTitle": "Durum ekranları",
+    "guideScope": "Bu örnekler, uygulamada karşılaşabileceğin durumları ve izlenebilecek adımları gösterir.",
+    "backToHelp": "Yardım’a dön",
     "galleryDescription": "Yükleme, boş, hata, çakışma, limit ve erişim durumlarının ortak kalıbı. Her sayfa aynı bileşenleri kullanır.",
     "exampleOnly": "Yalnız yerel geliştirme örnekleri. Bu ekran gerçek veri okumaz veya işlem kaydetmez.",
     "content": {
@@ -5739,32 +5741,47 @@
       "memberRecovery": "Üyeleri pasifleştir ya da planı yükselt.",
       "deactivateMembers": "Yer açmak için bir üyeyi pasifleştir.",
       "upgrade": "Planı yükselt",
+      "upgradePlaceholder": "Bu ekrandaki yükseltme işlemi hazırlık aşamasında. Mevcut aboneliğini Plan ayarlarından yönetebilirsin.",
+      "close": "Kapat",
+      "links": {
+        "members": "Üyelere git",
+        "instructors": "Eğitmenlere git",
+        "centers": "Merkez seçimine git",
+        "resources": "Ders ve salonlara git",
+        "audit": "Denetime dön",
+        "reports": "Raporlara git",
+        "plan": "Plan ayarlarına git"
+      },
       "examplePlan": "Stüdyo"
     },
     "catalog": {
       "loading": {
         "title": "Yükleniyor",
-        "description": "Liste ya da kart verisi gelirken iskelet görünümü."
+        "description": "Liste ya da kart verisi gelirken. Boş görünüm yerine iskelet; 400 ms altında gösterilmez."
       },
       "empty": {
         "title": "Boş: henüz kayıt yok",
-        "description": "İlk kullanım; uygun ilk eyleme yönlendirir."
+        "description": "İlk kullanım. Ne olduğunu söyler, tek birincil eylem sunar."
       },
       "noResults": {
         "title": "Boş: filtre sonucu yok",
-        "description": "Sonuçsuz filtre, kayıt yokluğundan ayrıdır."
+        "description": "Filtre ya da arama hiçbir şey bulmadığında. Kayıt olmadığını değil, filtrenin dar olduğunu söyler."
       },
       "error": {
         "title": "Hata: sunucu",
-        "description": "Okuma hatası ve izin verilen yeniden deneme yolu."
+        "description": "İşlem başarısız ya da veri yüklenemedi. Ne olduğunu, tekrar denenebilir mi ve işlem kimliğini söyler.",
+        "exampleDescription": "Sunucuya ulaşılamadı. Girdiğin hiçbir şey kaybolmadı.",
+        "exampleTrace": "İşlem kimliği"
       },
       "offline": {
         "title": "Çevrimdışı",
-        "description": "Bağlantı durumu değişir; işlem sonucu kendiliğinden belirlenmez."
+        "description": "Bağlantı kesilince üst çubukta çıkar. Kaydet düğmeleri kapanmaz, hata verirse yukarıdaki durum anlatır.",
+        "exampleDescription": "Bağlantı gelince değişiklikler tekrar denenebilir. Gerçek kesintide bu çubuk kendiliğinden açılır."
       },
       "conflict": {
         "title": "Sürüm çakışması (409)",
-        "description": "Güncel kaydı yeniden okuyup açıkça onaylama gerekir."
+        "description": "Başkası aynı kaydı kaydetmişse. Sessizce üzerine yazılmaz; iki değer yan yana gösterilir.",
+        "exampleDescription": "Kaydederken sürüm uyuşmadı. Seçimini sen yaparsın."
       },
       "limit": {
         "title": "Plan limiti",
@@ -5772,31 +5789,37 @@
       },
       "forbidden": {
         "title": "Yetkisiz erişim (403)",
-        "description": "Kaynak kapsam ve yetki kararı korunur."
+        "description": "Rolün sayfayı görmeye yetmiyorsa. Eğitmen rolünde bir yönetim sayfasına gidilince bu çıkar.",
+        "exampleDescription": "Eğitmen rolünde Finans sayfası yok."
       },
       "readOnly": {
         "title": "Kapalı erişim",
-        "description": "İşlem bazlı kapılar korunur; istemci yetki üretmez."
+        "description": "Abonelik sona erince ya da hesap askıdayken. Panel salt okunur, veriler saklanır.",
+        "exampleDescription": "Aboneliğin sona erdi. Görüntüleyebilir ve dışa aktarabilirsin, değişiklik yapamazsın."
       },
       "notFound": {
         "title": "Sayfa bulunamadı (404)",
-        "description": "Bilinmeyen adres ya da görünmeyen kayıt."
+        "description": "Adres yanlış ya da kayıt silinmişse."
       },
       "expired": {
         "title": "Onay süresi doldu",
-        "description": "Önizleme geçerliliği bittiğinde yeniden okuma gerekir."
+        "description": "Önizleme geçerlilik süresini aşınca. Onay verilemez, önizleme yenilenir.",
+        "exampleDescription": "Önizleme 15 dk geçerliydi. Kayıtlar değişmiş olabilir, önizlemeyi yenileyip tekrar onayla."
       },
       "received": {
         "title": "Tekrar gönderim: tek sonuç",
-        "description": "Kayıtlar yeniden okunur; yeni işlem anahtarı üretilmez."
+        "description": "Aynı işlem iki kez gönderilince ikinci kez yapılmaz, ilk sonuç gösterilir.",
+        "exampleDescription": "Tahsilat 14:21 saatinde kaydedildi. İkinci bir kayıt oluşturulmadı."
       }
     },
     "trace": "Destek kimliği:",
-    "conflictHelp": "Bu yerel örnekte iki sürümü karşılaştır. Güncel kaydı yeniden yüklemek önceki kaydı değiştirmez.",
-    "previous": "Önceki değer",
-    "current": "Güncel değer",
-    "previousExample": "Örnek salon · sürüm 1",
-    "currentExample": "Örnek salon · sürüm 2",
+    "conflictHelp": "Sen düzenlerken Mehmet K. aynı kaydı kaydetti (14:18).",
+    "previous": "Senin değişikliğin",
+    "current": "Mehmet K.'nin değişikliği",
+    "previousExample": "Cuma 19:00",
+    "currentExample": "Cuma 20:00",
+    "conflictField": "Başlangıç saati",
+    "currentConflictField": "Başlangıç saati, 14:18",
     "cancel": "Vazgeç",
     "reload": "Güncel kaydı yükle",
     "retry": "Tekrar dene",
@@ -5811,12 +5834,12 @@
     },
     "help": "Yardım",
     "clear": "Filtreleri temizle",
-    "create": "İlk kaydı oluştur",
+    "reloadExample": "Yeniden yükle",
     "openExample": "Ortak görünümü aç",
     "showBanner": "Üst çubuğu göster",
+    "showOfflineBanner": "Çubuğu göster",
     "closeExample": "Örneklere dön",
     "openConflict": "Çakışmayı aç",
-    "inspectLimit": "Sınırı incele",
     "refreshPreview": "Önizlemeyi yenile",
     "checkResult": "Sonucu kontrol et",
     "exampleFeedback": "Yerel örnek eylemi çalıştı; gerçek kayıt değiştirilmedi.",
