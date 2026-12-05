@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `34d3bb9a88ab11a9de77605b73c425b433193a29440c87f7b32208efdeb79503`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `c21f06ffe470c6c90b110569c897d084b97066a362a96d33f7864753b9e2489c`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 354. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 355. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -362,3 +362,4 @@ Sıralı migration: 354. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261204193605_session_change_notification_preference.sql](../apps/backend/supabase/migrations/20261204193605_session_change_notification_preference.sql) | `b9e2ebc2d5b54ce7eeec4e74ab54a739626561e104babf4a8eac58903557fb22` |
 | [20261204223803_pending_invitation_role_reads.sql](../apps/backend/supabase/migrations/20261204223803_pending_invitation_role_reads.sql) | `41d34f6a17b81d4065633f2aacd56c0a7db48d50315b7f363ef93ed0b9b269e3` |
 | [20261204223804_center_manager_role_revocation.sql](../apps/backend/supabase/migrations/20261204223804_center_manager_role_revocation.sql) | `008070bd3a08e708f098d2749c47429b683e264971abd2a02b7e565ddfc428df` |
+| [20261205010624_typed_plan_limit_rejections.sql](../apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql) | `3b7e25681e8b9da4cfef8edd5b27071c06070b85b669a059f79045afd899ec71` |

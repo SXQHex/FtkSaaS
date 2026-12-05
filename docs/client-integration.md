@@ -22,6 +22,8 @@ Anonim kayıt ön kontrolü `account_signup_check_v1` için [kayıt transport s�
 - Timeout sonucu bilinmiyor demektir. Aynı key/status/replay kullanılır; yeni anahtarla kör tekrar yapılmaz. Stale preview/sürüm, yetki/plan, kapasite/hak/borç/politika reddi otomatik retry ile çözülmez. Retryable geçici hatada en çok üç otomatik deneme.
 - null/optional/false/sıfır farklıdır; bilinmeyen alan reddedilir. Yetkisiz alanı istemcide türetmek veya sadece sütun gizlemek güvenlik sağlamaz.
 
+`PLAN_LIMIT_REACHED` için isteğe bağlı `error.plan_limit` tipli alanını kullan. `key`, işlemi durduran kuralı gösterir. `unit`, `usage` ve `threshold` yetkili ve ölçülebilir durumlarda gelir. Alan yoksa mevcut hata kodu ile güvenli durum ekranına dön. İş kimliğine bağlı rapor ayrıntısı [WF10](workflows.md#wf10), abonelik kapsamı [WF13](workflows.md#wf13) altındadır.
+
 ## Kimlik, kapsam ve sonuç
 
 Owner olmak CM operasyon yetkisi vermez. Canlı native session/MFA, hesap/kişi bağı, org/merkez/disiplin, rol/izin/plan kapılarını backend uygular. Frontend menüsü yetki kanıtı değildir. Doğrulanmamış iletişim, pending_email/phone ve canonical doğrulanmış iletişim ayrı gösterilir. Native provider sonuçları ve dönen güncel oturum kullanılır; özel sahte completion yoktur.

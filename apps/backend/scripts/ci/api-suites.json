@@ -390,7 +390,7 @@
         {
           "line": 528,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
-          "sha256": "ce51ccb3dc682a81c605dc47b960418d3f268c8e488080102933ce833c67e168"
+          "sha256": "fc69be5b3f7156b996c7d960f1a3c03d4afc1ccda1bc1c23a28ecc05d37d46b6"
         },
         {
           "line": 529,
@@ -750,7 +750,7 @@
     },
     {
       "path": "apps/backend/tests/registry.test.mjs",
-      "sha256": "c1e6695d98eef21796b82160f644641b4f1c2123ca61eca43a35b9fb55e58e65",
+      "sha256": "966f2ae8de585dab7550f928cf1f472bc58097ad2ad20f6ddc09075cc10d7294",
       "shared": [
         [
           12,
@@ -920,7 +920,7 @@
         {
           "line": 14,
           "path": "apps/backend/tests/p06-acceptance.mjs",
-          "sha256": "04b16a155e856384f84612d9738619e284b5a33ad28b4c687ebdf5fd434c2dae"
+          "sha256": "89902ed61807c743fb9538475940f19396446a9397b8845f064ced20b663edff"
         },
         {
           "line": 15,
@@ -1229,6 +1229,11 @@
           "line": 168,
           "path": "apps/backend/tests/spa-public-acceptance.mjs",
           "sha256": "d8a977949582899122d2bb7b5973d45e04975b9e954ca337df98245be990e519"
+        },
+        {
+          "line": 169,
+          "path": "apps/backend/tests/plan-limit-rejection-acceptance.mjs",
+          "sha256": "afe9f18baf89ae5172da56c837f7e2e107853ab1eda646a5e6f87c0dee277088"
         }
       ],
       "estimated_seconds": 1356.24

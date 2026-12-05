@@ -419,6 +419,8 @@ Public deneme açık ürün/teklif/limit konfigürasyonu ister, ücretsiz fallba
 
 ## WF10
 
+**CSV boyut sınırı.** Yetkili eşzamanlı dışa aktarımda `error.plan_limit`, `max_export_bytes` eşiğini ve ölçülen CSV bayt sayısını içerir. Arka plan dosyası eşikte kesildiğinde özgün yetkili iş sahibi `job_status_get_v1` üzerinde `plan_limit` alanından eşiği okuyabilir. Tam dosya boyutu hesaplanmadığında `usage` alanı gelmez. Başarılı tekrar önceki ayrıntıyı temizler.
+
 İçe aktarım dizini eski ve yeni sayfa belirteçlerini kabul eder. Tekrar okumada hesabın ve merkezin güncel yetkileri uygulanır. CRM erişimini kaybeden kullanıcıya, yetkisi süren öğrenci içe aktarımları gösterilir.
 
 **Kesin içe aktarma sonucu.** Uygulama işi kesin sonuca ulaştıktan sonra `import_rows_list_v1(include_apply_summary:true)` sayfa ve filtrelerden bağımsız `apply_summary` sunar. Satırlar dört ayrı sonuçta sayılır. Applied bu işte yazılan, replayed önceki işten yeniden kullanılan, skipped geçersiz, seçilmemiş veya iş kesin hata verene dek uygulanamamış, failed uygulamada hata alan satırdır. Bu ölçüler kişi ya da worker ilerleme sayısı değildir. Aynı yetkili istek `POST /functions/v1/backend-v1/import_rows_list_v1?download=skipped_csv` ile iş sahibine diğer üç sonucun satır numarası, sonuç ve güvenli hata kodunu CSV olarak verir. CSV için kaynak dosya hazır, geçerli ve halen aynı merkezin iş sahibine ait olmalıdır.
@@ -547,6 +549,8 @@ Organizasyonda tek bekleyen değişiklik tutulur. Yeni sürümlü dönem talebi 
 
 Talep ödemeyi veya mevcut ödenmiş dönemi değiştirmez. Erken doğrulanan fon mevcut dönem sonuna kadar bekler. Sınırda worker veya ödeme doğrulaması aynı abonelik kilidi ve fon tahsis yolunu kullanır; yeterli doğrulanmış fonla hedef dönem bir kez açılır. Fon yetersizse eski plan/dönem ve bekleyen talep korunur, normal grace/askı kuralları işler; sırf dönem isteği bekliyor diye günlük işlemlere ek engel konmaz. Dönem başlangıcı kabul edilen eski dönem sonudur; gecikmiş işleme borçlu dönemleri atlamaz. Kabul edilmiş kaynak/hedef plan sürümlerinin fiyat/para birimi/dönem/özellik/limitleri sonradan değiştirilemez; yeni şart yeni plan sürümüdür. Starter'ın seçili kaynak kapsamı korunur.
 
+
+**Plan sınırı reddi.** `PLAN_LIMIT_REACHED` hata yanıtındaki isteğe bağlı `plan_limit` alanı, reddeden kuralın tipli `key` değerini taşır. `unit`, `usage` ve `threshold` mevcutsa aynı karar ve yetki kapsamından gelir. Organizasyon geneli sayaç ve eşik değerlerini abonelik Owner’ı görebilir. Merkez yöneticisinin yetkili komutunda sınır kimliği kullanılabilir. `retained_resources` tutulacak kaynakların seçilmesini gerektirir. Önce ilgili yetkili okuma veya ayar adımına dönülür.
 
 **Hata/kurtarma:** Yeni işlem, düzeltme, okuma ve worker için billing sınıfı aynı değildir; bütün API'ler tek abonelik boolean'ıyla açılmaz. **Sonuç/yan etki:** Ödeme bildirimi doğrulanmış abonelik değildir. Plan/quota değişimi yeni işlemde canlı denetlenir; mevcut kesin rezervasyon koruması dikkate alınır. Sadece Starter özelliği olan akışlarla üst-plan menüleri karıştırılmaz.
 

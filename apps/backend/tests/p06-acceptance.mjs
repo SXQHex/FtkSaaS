@@ -189,6 +189,31 @@ test('P06 actual Auth/private CSV/preview/ledger/report/recovery/scoped worker a
   assert.equal((await rows("select private.p06_csv_cell('=1+1') cell"))[0].cell,"\"'=1+1\"");
   const audit=await must(owner,'audit_list_v1',scope({subject:{type:'import_jobs',id:job},interval,page:{}}));assert(audit.items.length);assert(audit.items.every(x=>!JSON.stringify(x).includes('worker_role')));
  });
+ await t.test('XREQ-086 report byte limit follows the authorized job and clears on retry',async()=>{
+  const expected={key:'max_export_bytes',unit:'bytes',threshold:1};
+  const {job_id:limitedJob}=await mut('report_export_start_v1',{report:'collections_debts',filters,format:'csv',columns:['group_key']});
+  await db.query('update private.p06_configuration set max_export_bytes=1 where org_id=$1',[org]);
+  try{
+   const claimed=(await claim())[0];
+   assert.equal(claimed.request.job_id,limitedJob);
+   const rejected=await invoke(claimed);
+   assert(validators.failure_envelope(rejected),JSON.stringify(rejected));
+   assert.equal(rejected.error.retryable,true);
+   assert.deepEqual(rejected.error.plan_limit,expected);
+   const status=await mut('job_status_get_v1',{job_id:limitedJob});
+   assert.equal(status.safe_error_code,'PLAN_LIMIT_REACHED');
+   assert.deepEqual(status.plan_limit,expected);
+   await fail('job_status_get_v1',{job_id:limitedJob},'NOT_FOUND',stranger);
+  }finally{
+   await db.query('update private.p06_configuration set max_export_bytes=16777216 where org_id=$1',[org]);
+  }
+  await db.query('update core.outbox_jobs set next_attempt_at=clock_timestamp() where id=$1',[limitedJob]);
+  await drain();
+  const recovered=await mut('job_status_get_v1',{job_id:limitedJob});
+  assert.equal(recovered.state,'succeeded');
+  assert.equal(recovered.safe_error_code,null);
+  assert.equal(recovered.plan_limit,undefined);
+ });
  await t.test('terminal report retry reuses original scope and creates one fresh job',async()=>{
   const original={center_id:null,report:'collections_debts',filters:{...filters,center_ids:[]},format:'csv',columns:['group_key','amount_minor']};
   const old=(await mut('report_export_start_v1',original)).job_id,retry={center_id:null,retry_job_id:old};
