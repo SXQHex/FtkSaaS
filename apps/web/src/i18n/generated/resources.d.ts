@@ -3,12 +3,12 @@ export default interface Resources {
   "common": {
     "access": {
       "account": "Hesap",
-      "accountFooter": "Giriş hesabının e-postası ve telefonu hesap sahibi tarafından yönetilir. Burada kuruluşla hesap bağlantısı yönetilir.",
+      "accountFooter": "E-posta ve telefonu yalnızca üyenin kendisi değiştirir. Burada yalnızca hesap bağlantısı yönetilir.",
       "accountStates": {
         "linked": "Bağlı",
         "pending": "Davet bekliyor",
         "unknown": "Durum okunamadı",
-        "unlinked": "Bağlantı yok"
+        "unlinked": "Hesap yok"
       },
       "accountStatus": "Hesap durumu",
       "accounts": "Hesap bağlantıları",
@@ -16,7 +16,7 @@ export default interface Resources {
         "cancel": "Bu davet bağlantısı iptal edilecek. Devam etmek istiyor musun?",
         "invite": "Seçili kişiye kuruluşla hesabını bağlaması için e-posta daveti gönderilecek. Öğrencilik ve roller ayrıca yönetilir.",
         "resend": "Seçili kişiye yeni bir davet gönderimi başlatılacak. Sonuçta gösterilen posta durumunu kontrol et.",
-        "unlink": "Seçili kişinin bu kuruluşla hesap bağlantısı kaldırılacak. Bu işlem giriş hesabını silmez. Gerekçeyi yazıp onayla."
+        "unlink": "Üyenin kaydı, üyeliği, paketleri ve rezervasyonları korunur. Bu hesabın kuruluşa erişimi ve hesaba bağlı yetkiler kapanır. Erişimi yeniden vermek için yeni bir bağlantı daveti gerekir. Gerekçeyi yazıp onayla."
       },
       "actionLabels": {
         "cancel": "Daveti iptal et",
@@ -35,11 +35,10 @@ export default interface Resources {
       "cancelInvitation": "İptal et",
       "closed": "Kapanan",
       "contactUnavailable": "İletişim bilgisi görünmüyor",
-      "copyLink": "Davet bağlantısını kopyala",
-      "copyUnavailable": "Davet bağlantısı yalnızca davet e-postasında bulunur.",
       "description": "Yeni üye davetleri ve üyelerin giriş hesapları. Hesap, üyenin kendi e-postasıyla açılır.",
-      "expiredDescription": "Geçerlilik süresi sona erdi",
+      "expiredDescription": "Yeniden gönderilebilir",
       "expiredInvitations": "Süresi dolan",
+      "expiresToday": "Bugün sona eriyor",
       "invitationFooter": "Her davetin geçerliliği kendi satırında gösterilir.",
       "invitationStates": {
         "accepted": "Kabul etti",
@@ -53,7 +52,7 @@ export default interface Resources {
       "invitedPerson": "Davet edilen",
       "lastSignin": "Son giriş",
       "linkedAt": "Bağlandı",
-      "linkedDescription": "Kuruluşla bağlantısı var",
+      "linkedDescription": "Giriş yapabilir",
       "linkedMembers": "Hesabı bağlı üye",
       "loading": "Güncel bilgiler yükleniyor…",
       "noInvitations": "Bu süzgece uygun davet yok.",
@@ -66,6 +65,7 @@ export default interface Resources {
       "readError": "Davetler ve hesap bağlantıları okunamadı. Güncel bilgileri yeniden yükle.",
       "reason": "Gerekçe",
       "reasonRequired": "Bağlantıyı kaldırmak için bir gerekçe yaz.",
+      "remainingDays": "{{count}} gün kaldı" | "{{count}} gün kaldı",
       "resend": "Yeniden gönder",
       "resendInvitation": "Daveti yeniden gönder",
       "resentCount": "{{count}} kez yeniden gönderildi" | "{{count}} kez yeniden gönderildi",
@@ -79,7 +79,7 @@ export default interface Resources {
       "unknown": "Henüz okunmadı",
       "unlink": "Bağlantıyı kaldır",
       "unlinkedDescription": "Bağlama daveti gerekir",
-      "unlinkedMembers": "Hesap bağlantısı olmayan",
+      "unlinkedMembers": "Hesabı olmayan üye",
       "validity": "Geçerlilik",
       "writing": "İşlem gönderiliyor…"
     },
@@ -3290,18 +3290,18 @@ export default interface Resources {
         "account": "Sunucu hesap çakışmalarını denetler.",
         "documents": "Mevcut kabul geçmişi korunur.",
         "linked": "Bağlantılı korunur",
-        "linkedRights": "Hak geçmişi Kayıt {{keep}} üzerinden görünür",
-        "payments": "Ödeme ve açık borç geçmişi korunur.",
+        "payments": "Ödemeler, açık borç ve alacaklar kalan üye üzerinden görüntülenir. Tarihsel işlem kayıtları korunur.",
         "person": "Kalacak kaydın kişi bilgileri kullanılır. Bağlanan kaydın kimliği geçmişte korunur.",
-        "reservations": "Rezervasyon ve yoklama geçmişi kaynağında korunur. Çakışan etkin rezervasyonlar önce çözülmelidir.",
-        "rights": "Her hak kendi kaydı ve merkez sahipliğiyle geçmişte görünmeye devam eder.",
+        "reservations": "Etkin rezervasyonlar kalan kayda geçer. Geçmiş rezervasyon ve yoklama bu üyenin profilinden okunur. Çakışan etkin rezervasyonlar önce çözülmelidir.",
+        "rights": "Paketler ve haklar kalan üye üzerinden kullanılabilir. Geçerlilik ve merkez kapsamı korunur.",
         "rows": {
           "documents": "Belge kabulleri",
-          "payments": "Ödemeler",
+          "payments": "Ödemeler, borç ve alacaklar",
           "person": "Kişi bilgileri",
           "reservations": "Rezervasyon ve yoklama",
-          "rights": "Haklar"
+          "rights": "Paketler ve haklar"
         },
+        "transferDirection": "Kayıt {{from}} → Kayıt {{to}}",
         "unchanged": "Kalacak kayda göre",
         "verified": "Önizlemede doğrulanır"
       },
@@ -3330,6 +3330,7 @@ export default interface Resources {
       "notDuplicatePreview": "Kopya-değil kararı önizlendi. Bu karar hesap, hak, borç veya rezervasyon aktarmadan yalnız bu merkezde öneriyi kapatır.",
       "notDuplicateTitle": "Bu iki kayıt farklı kişiler mi?",
       "openProfile": "Üye profilini aç",
+      "packageNameUnavailable": "Paket adı okunamadı",
       "pairAccountsUnknown": "Kayıt 1 —, Kayıt 2 —",
       "pairDescription": "Aynı kişiye ait olduğunu doğruladığın iki kaydı seç. İletişim bilgileri otomatik birleştirme kararı vermez.",
       "pairDetail": "İki kişi kaydını karşılaştır",
@@ -4169,6 +4170,7 @@ export default interface Resources {
       "noReplacements": "Bu seansa bağlı telafi kaydı yok.",
       "note": "Not (isteğe bağlı)",
       "noteUnavailable": "Ek not için ayrı bir native kayıt alanı yoktur; işlem açıklamasını gerekçeye yaz.",
+      "notificationDescription": "Değişiklik uygulama içi bildirimle iletilir.",
       "notificationUnavailable": "Bildirim tercihi bu işlemde değiştirilemiyor.",
       "notify": "Üyelere bildirim gönder",
       "occupancy": "{{reserved}} / {{capacity}}",

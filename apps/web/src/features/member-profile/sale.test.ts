@@ -170,6 +170,23 @@ it("reads the canonical entitlement array, rejects scope/duplicate IDs and keeps
     "PROFILE_RIGHTS_SOURCE_UNAVAILABLE",
   );
 });
+it("keeps historical entitlements of a person linked by the authorized profile read", async () => {
+  const formerOwner = "019a7b00-0000-7000-8000-000000000094";
+  const historical = { ...entitlement(), person_id: formerOwner };
+  call.mockResolvedValueOnce([historical]).mockResolvedValueOnce({
+    id: personId,
+    linked_person_ids: [personId, formerOwner],
+  });
+  expect(await readProfileRights(scope, personId)).toEqual([historical]);
+  expect(call.mock.calls.at(-1)).toEqual([
+    "person_get_v1",
+    expect.objectContaining({
+      person_id: personId,
+      org_id: scope.orgId,
+      center_id: scope.centerId,
+    }),
+  ]);
+});
 it("rereads the actual new sale and native finance without rewriting live consumption to preview counts", async () => {
   call.mockResolvedValue(preview());
   const intent = saleIntent(

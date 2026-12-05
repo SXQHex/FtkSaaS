@@ -4,7 +4,7 @@ import { scopedBackend, type ClientScope, type AccountReadContext } from "../../
 import type { EntitlementView, ProductView, DisciplineView } from "@ftksaas/api-contracts";
 import { getTemporal } from "../../lib/temporal";
 import { readProductsPage } from "../products/products";
-import { readPerson } from "../people/people";
+import { personHistoryIds, readPerson } from "../people/people";
 
 export const profilePersonOptions = { membershipDate: true, profileDetails: true } as const;
 
@@ -46,6 +46,23 @@ export async function readProfilePaymentPage(
 export const profileRightsKey = (scope: ClientScope, personId: string) =>
   ["profile-rights", scope.accountId, scope.orgId, scope.centerId, personId] as const;
 
+export async function entitlementOwners(
+  backend: Awaited<ReturnType<typeof scopedBackend>>,
+  scope: ClientScope,
+  personId: string,
+  rows: EntitlementView[],
+) {
+  if (rows.every((row) => row.person_id === personId)) return new Set([personId]);
+  const person = await backend.call("person_get_v1", {
+    client_api_version: 1,
+    request_id: uuidv7(),
+    org_id: scope.orgId,
+    center_id: scope.centerId,
+    person_id: personId,
+  });
+  return new Set(person.id === personId ? personHistoryIds(person) : []);
+}
+
 export async function readProfileRights(
   scope: ClientScope,
   personId: string,
@@ -64,10 +81,11 @@ export async function readProfileRights(
     ...(options.includePurchaseSummary ? { include_purchase_summary: true } : {}),
   });
   const ids = new Set<string>(),
-    T = await getTemporal();
+    T = await getTemporal(),
+    owners = await entitlementOwners(backend, scope, personId, rows);
   for (const row of rows) {
     z.uuid().parse(row.sale_id);
-    if (row.person_id !== personId || ids.has(row.sale_id))
+    if (!owners.has(row.person_id) || ids.has(row.sale_id))
       throw new Error("PROFILE_RIGHTS_SOURCE_UNAVAILABLE");
     ids.add(row.sale_id);
     T.PlainDate.from(row.start_date);

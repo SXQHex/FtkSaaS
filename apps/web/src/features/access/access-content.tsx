@@ -12,7 +12,7 @@ import {
   type AccessAction,
   type InvitationFilter,
   type AccountFilter,
-} from "./access-view";
+} from "@/components/access-view";
 import {
   readInvitationDirectory,
   readAccountDirectory,
@@ -198,12 +198,7 @@ export function AccessContent({
         onSearch={(value) => {
           if (!locked) setSearch(value);
         }}
-        onBack={() => {
-          void navigate({
-            to: "/o/$orgId/c/$centerId/people",
-            params: { orgId: scope.orgId, centerId: scope.centerId },
-          });
-        }}
+        scope={scope}
         onRetry={() => {
           // Query errors remain visible if this manual retry fails. Do not
           // refetch a stale cursor or let one FORBIDDEN block the other reader.

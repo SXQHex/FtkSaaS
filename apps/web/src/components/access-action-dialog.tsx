@@ -1,6 +1,8 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
+import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
 import { Text } from "react-aria-components";
+import { z } from "zod";
 import {
   AlertDialog,
   AlertDialogHeader,
@@ -19,11 +21,9 @@ export function AccessActionDialog({
   selection,
   onClose,
   onConfirm,
-  reason,
-  onReason,
+  draftVersion,
   busy = false,
   locked = false,
-  error,
   notice,
   recoveryActions,
   reading = false,
@@ -32,17 +32,36 @@ export function AccessActionDialog({
   selection: AccessAction;
   onClose: () => void;
   onConfirm?: (reason: string) => void;
-  reason: string;
-  onReason: (reason: string) => void;
+  draftVersion: number;
   busy?: boolean;
   locked?: boolean;
-  error?: string;
   notice?: string;
   recoveryActions?: ReactNode;
   reading?: boolean;
   readOnly?: boolean;
 }) {
   const { t } = useTranslation();
+  const reasonInput = useRef<HTMLTextAreaElement>(null);
+  const form = useForm({
+    formId: "access-action",
+    defaultValues: { reason: "" },
+    validationLogic: revalidateLogic({ mode: "submit", modeAfterSubmission: "change" }),
+    validators: {
+      onDynamic: z.object({
+        reason: z
+          .string()
+          .trim()
+          .min(selection.kind === "unlink" ? 1 : 0),
+      }),
+    },
+    onSubmitInvalid: () => {
+      requestAnimationFrame(() => reasonInput.current?.focus());
+    },
+    onSubmit: ({ value }) => onConfirm?.(value.reason.trim()),
+  });
+  useEffect(() => {
+    form.reset();
+  }, [form, draftVersion]);
   const name =
     "account" in selection
       ? selection.account.name
@@ -75,31 +94,45 @@ export function AccessActionDialog({
         aria-label={t(($) => $.access.actionTitles[selection.kind], { name })}
         aria-busy={busy || reading}
         method="post"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (!busy && !locked) onConfirm?.(reason.trim());
+          if (!busy && !locked && onConfirm) void form.handleSubmit();
         }}
       >
         {selection.kind === "unlink" && (
           <FieldGroup>
-            <Field data-invalid={Boolean(error)}>
-              <FieldLabel htmlFor="access-action-reason">
-                {t(($) => $.access.reason)} <span aria-hidden="true">*</span>
-              </FieldLabel>
-              <Textarea
-                id="access-action-reason"
-                className="max-h-48 resize-y! rounded-md border-input! bg-transparent!"
-                name="reason"
-                value={reason}
-                onChange={(event) => onReason(event.target.value)}
-                readOnly={readOnly}
-                required
-                disabled={busy || locked}
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? "access-action-error" : undefined}
-              />
-              {error && <FieldError id="access-action-error">{error}</FieldError>}
-            </Field>
+            <form.Field name="reason">
+              {(field) => {
+                const invalid = field.state.meta.errors.length > 0;
+                return (
+                  <Field data-invalid={invalid || undefined}>
+                    <FieldLabel htmlFor="access-action-reason">
+                      {t(($) => $.access.reason)} <span aria-hidden="true">*</span>
+                    </FieldLabel>
+                    <Textarea
+                      ref={reasonInput}
+                      id="access-action-reason"
+                      className="max-h-48 resize-y! rounded-md border-input! bg-transparent!"
+                      name={field.name}
+                      value={field.state.value}
+                      onChange={(event) => field.handleChange(event.currentTarget.value)}
+                      onBlur={field.handleBlur}
+                      readOnly={readOnly}
+                      required
+                      disabled={busy || locked}
+                      aria-invalid={invalid || undefined}
+                      aria-describedby={invalid ? "access-action-error" : undefined}
+                    />
+                    {invalid && (
+                      <FieldError id="access-action-error">
+                        {t(($) => $.access.reasonRequired)}
+                      </FieldError>
+                    )}
+                  </Field>
+                );
+              }}
+            </form.Field>
           </FieldGroup>
         )}
         {notice && (

@@ -6,8 +6,8 @@ import type { ClientScope } from "../../lib/scoped-backend";
 import type { JobRef, JobStatusView } from "@ftksaas/api-contracts";
 import { readPersonInvitationJob } from "../people/people";
 import { Button } from "@ftksaas/ui/components/button";
-import { AccessActionDialog } from "./access-action";
-import type { AccessAction } from "./access-view";
+import { AccessActionDialog } from "@/components/access-action-dialog";
+import type { AccessAction } from "@/components/access-view";
 import {
   readAccessAction,
   accessWriteIntent,
@@ -60,8 +60,7 @@ function AccessActionForm({
   const [initialSource] = useState(() => ({ scope, selection }));
   const [base, setBase] = useState<AccessActionBase>();
   const [notice, setNotice] = useState<Notice>("reading");
-  const [reason, setReason] = useState("");
-  const [reasonError, setReasonError] = useState<string>();
+  const [draftVersion, setDraftVersion] = useState(0);
   const [reading, setReading] = useState(true);
   const [writing, setWriting] = useState(false);
   const [hasAcknowledgement, setHasAcknowledgement] = useState(false);
@@ -87,9 +86,8 @@ function AccessActionForm({
   });
   useEffect(() => {
     if (reading || writing) return;
-    if (reasonError) document.getElementById("access-action-reason")?.focus();
-    else if (notice !== "ready") document.getElementById("access-action-notice")?.focus();
-  }, [reading, writing, reasonError, notice]);
+    if (notice !== "ready") document.getElementById("access-action-notice")?.focus();
+  }, [reading, writing, notice]);
   const accessLost = useCallback(
     (error: unknown, afterAcknowledgement = false) => {
       const code =
@@ -121,8 +119,7 @@ function AccessActionForm({
     setReading(true);
     setNotice("reading");
     setBase(undefined);
-    setReason("");
-    setReasonError(undefined);
+    setDraftVersion((version) => version + 1);
     intent.current = undefined;
     try {
       const current = await readAccessAction(scope, selection);
@@ -226,10 +223,6 @@ function AccessActionForm({
   }
   async function confirm(value: string) {
     if (lock.current || notice !== "ready" || !base || acknowledged.current) return;
-    if (selection.kind === "unlink" && !value.trim()) {
-      setReasonError(t(($) => $.access.reasonRequired));
-      return;
-    }
     try {
       intent.current = accessWriteIntent(base, value);
     } catch {
@@ -347,16 +340,11 @@ function AccessActionForm({
             }
           : undefined
       }
-      reason={reason}
-      onReason={(value) => {
-        setReason(value);
-        setReasonError(undefined);
-      }}
+      draftVersion={draftVersion}
       reading={reading}
       busy={writing}
       locked={preventClose}
       readOnly={hasAcknowledgement}
-      error={reasonError}
       notice={message}
       recoveryActions={recovery}
     />

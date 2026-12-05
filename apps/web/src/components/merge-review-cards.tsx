@@ -146,7 +146,7 @@ export function MergeComparisonCard({ detail, keptRecord, locked, onKeep }: Comp
                   <TableCell
                     key={index}
                     className={cn(
-                      "py-[9px] pr-4 pl-0 align-top wrap-anywhere whitespace-normal last:text-left",
+                      "py-[9px] pr-4 pl-0 align-top wrap-anywhere whitespace-pre-line last:text-left",
                       row.values[0] !== row.values[1] && "font-medium",
                     )}
                   >
