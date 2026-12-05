@@ -3,6 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
+import type { PlanLimitRejection } from "@ftksaas/api-contracts";
+import { PlanLimitMessage } from "../states/plan-limit-state";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
 import { StudioResourceForm, type ResourceSelection } from "./resource-form";
 import {
@@ -55,6 +57,7 @@ export function StudioResourceEditor({
   const [notice, setNotice] = useState<Notice>(selection.id ? "loading" : "ready");
   const [busy, setBusy] = useState(false);
   const [failureCode, setFailureCode] = useState<string>();
+  const [planLimit, setPlanLimit] = useState<PlanLimitRejection>();
   const pending = useRef<ResourceIntent | undefined>(undefined);
   const acceptedId = useRef<string | undefined>(undefined);
   const locked = useRef(false);
@@ -161,6 +164,7 @@ export function StudioResourceEditor({
     locked.current = true;
     setBusy(true);
     setFailureCode(undefined);
+    setPlanLimit(undefined);
     try {
       const assertCurrent = capturePrivateReadback(queries);
       const result = await saveStudioResource(intent).catch((error: unknown) => {
@@ -182,6 +186,7 @@ export function StudioResourceEditor({
       ) {
         pending.current = undefined;
         setFailureCode(error.code);
+        setPlanLimit(error.planLimit);
         setNotice(error.code === "VERSION_CONFLICT" ? "conflict" : "rejected");
       } else if (
         error instanceof Error &&
@@ -256,7 +261,9 @@ export function StudioResourceEditor({
       busy={busy}
       locked={notice !== "ready"}
       preventClose={preventLeave}
-      message={message}
+      message={
+        notice === "rejected" && planLimit ? <PlanLimitMessage limit={planLimit} /> : message
+      }
       messageTone={notice === "loading" || notice === "saved-unread" ? "info" : "error"}
       recovery={recovery}
       effects={base?.effects?.count}

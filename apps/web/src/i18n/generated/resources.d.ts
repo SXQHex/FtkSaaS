@@ -5538,6 +5538,7 @@ export default interface Resources {
       "planLimit": {
         "deactivateMembers": "Yer açmak için bir üyeyi pasifleştir.",
         "examplePlan": "Stüdyo",
+        "measuredUsage": "Kullanım {{used}} / {{limit}}.",
         "memberRecovery": "Üyeleri pasifleştir ya da planı yükselt.",
         "resources": {
           "active_students": {
@@ -5552,17 +5553,31 @@ export default interface Resources {
             "label": "disiplin",
             "title": "Disiplin limiti doldu"
           },
+          "freeze_days": {
+            "label": "dondurma süresi",
+            "title": "Dondurma süresi sınırı aşıldı"
+          },
           "instructors": {
             "label": "eğitmen",
             "title": "Eğitmen limiti doldu"
+          },
+          "max_export_bytes": {
+            "label": "dışa aktarma boyutu",
+            "title": "Dışa aktarma boyutu sınırı aşıldı"
+          },
+          "retained_resources": {
+            "label": "tutulacak kaynaklar",
+            "title": "Tutulacak kaynaklar seçilmeli"
           },
           "rooms": {
             "label": "salon",
             "title": "Salon limiti doldu"
           }
         },
+        "thresholdOnly": "Sınır {{limit}}.",
         "upgrade": "Planı yükselt",
-        "usage": "{{plan}} planında {{limit}} {{resource}} var, şu an {{used}} / {{limit}}."
+        "usage": "{{plan}} planında {{limit}} {{resource}} var, şu an {{used}} / {{limit}}.",
+        "usageOnly": "Kullanım {{used}}."
       },
       "previous": "Önceki değer",
       "previousExample": "Örnek salon · sürüm 1",

@@ -2,9 +2,10 @@ import { useTranslation } from "react-i18next";
 import type { useMemberCommand } from "../member-profile/use-member-command";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
+import { PlanLimitMessage } from "../states/plan-limit-state";
 type Command = Pick<
   ReturnType<typeof useMemberCommand>,
-  "state" | "busy" | "retry" | "readReceipt"
+  "state" | "planLimit" | "busy" | "retry" | "readReceipt"
 >;
 export function LeadCommandNotice({
   command,
@@ -32,7 +33,9 @@ export function LeadCommandNotice({
       }
     >
       <AlertDescription>
-        <p role="status">{message}</p>
+        <p role="status">
+          <PlanLimitMessage limit={command.planLimit} fallback={message} />
+        </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {["unknown", "pending", "saved-unread"].includes(command.state) && (
             <Button

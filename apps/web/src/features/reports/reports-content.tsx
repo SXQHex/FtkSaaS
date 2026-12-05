@@ -14,6 +14,7 @@ import type {
   ReportView,
   ImportDirectoryItem,
   JobState,
+  JobStatusView,
 } from "@ftksaas/api-contracts";
 
 import { readTracking } from "../audit/audit-read";
@@ -40,6 +41,7 @@ import { ReportImportEditor } from "./report-import-editor";
 import { ReportExportEditor } from "./report-export-editor";
 import type { ReportAction } from "./report-search";
 import { downloadReport, readJob } from "./reports-command";
+import { PlanLimitMessage } from "../states/plan-limit-state";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 // Called only from a user-triggered refresh, never during a React render.
@@ -71,7 +73,7 @@ export function ReportsContent({
     [locked, setLocked] = useState(false),
     [lost, setLost] = useState(false),
     [fileError, setFileError] = useState(false),
-    [checkedExport, setCheckedExport] = useState<JobState>();
+    [checkedExport, setCheckedExport] = useState<Pick<JobStatusView, "state" | "plan_limit">>();
   const [exporting, setExporting] = useState<ReportFilters>();
   const [retryExport, setRetryExport] = useState<{ id: string; date: string }>();
   const [importing, setImporting] = useState<{ initial?: ImportDirectoryItem }>();
@@ -388,9 +390,11 @@ export function ReportsContent({
         if (!row) throw Error("IMPORT_JOB_UNKNOWN");
         setImporting({ initial: row });
       } else {
+        const assertCurrent = capturePrivateReadback(queries);
         const job = await readJob(scope, id);
         const refreshed = await exports.refetch({ throwOnError: true });
-        setCheckedExport(job.state);
+        assertCurrent();
+        setCheckedExport({ state: job.state, plan_limit: job.plan_limit });
         if (action === "retry" && job.state === "failed") {
           const row = refreshed.data?.items.find((row) => row.id === id && row.state === "failed");
           if (row) setRetryExport({ id, date: date(row.created_at) });
@@ -595,10 +599,17 @@ export function ReportsContent({
             {tab === "files" && (
               <>
                 <p role="status" className="text-sm text-muted-foreground">
-                  {checkedExport &&
+                  {active &&
+                    checkedExport &&
                     t(($) => $.reports.exportChecked, {
-                      state: t(($) => $.reports.jobStates[checkedExport]),
+                      state: t(($) => $.reports.jobStates[checkedExport.state]),
                     })}
+                  {active && checkedExport?.plan_limit && (
+                    <>
+                      {" · "}
+                      <PlanLimitMessage limit={checkedExport.plan_limit} />
+                    </>
+                  )}
                 </p>
                 <Button
                   variant="outline"

@@ -1,9 +1,11 @@
 import { BackendError } from "../../lib/backend";
+import type { PlanLimitRejection } from "@ftksaas/api-contracts";
 import type { StateKind } from "./state-view";
 export function routeErrorState(error: unknown): {
   kind: StateKind;
   retryable: boolean;
   traceId?: string;
+  planLimit?: PlanLimitRejection;
 } {
   if (!(error instanceof BackendError)) return { kind: "error", retryable: true };
   const kind: StateKind =
@@ -25,5 +27,10 @@ export function routeErrorState(error: unknown): {
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(error.traceId)
       ? error.traceId
       : undefined;
-  return { kind, retryable: kind === "error" && error.retryable, ...(traceId ? { traceId } : {}) };
+  return {
+    kind,
+    retryable: kind === "error" && error.retryable,
+    ...(traceId ? { traceId } : {}),
+    ...(error.planLimit ? { planLimit: error.planLimit } : {}),
+  };
 }

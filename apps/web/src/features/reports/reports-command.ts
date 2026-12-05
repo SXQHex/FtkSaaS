@@ -2,7 +2,12 @@ import { requireSupabasePublishableKey, requireSupabaseUrl } from "../../lib/pub
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { scopedBackend, type AccountReadContext, type ClientScope } from "../../lib/scoped-backend";
-import { getBackend, queryBackendRead, readEnvelope } from "../../lib/backend";
+import {
+  getBackend,
+  parsePlanLimitRejection,
+  queryBackendRead,
+  readEnvelope,
+} from "../../lib/backend";
 import { getSupabaseClient } from "../../lib/supabase";
 import type {
   RequestReportExportStart,
@@ -92,7 +97,12 @@ export async function readJob(scope: ClientScope, id: string, readContext?: Acco
   );
   z.number().int().nonnegative().safe().parse(data.progress_count);
   if (data.total_count !== null) z.number().int().nonnegative().safe().parse(data.total_count);
-  return data;
+  const { plan_limit, ...status } = data;
+  const limit =
+    status.safe_error_code === "PLAN_LIMIT_REACHED" && status.state !== "succeeded"
+      ? parsePlanLimitRejection(plan_limit)
+      : undefined;
+  return { ...status, ...(limit && { plan_limit: limit }) };
 }
 async function reportFileSession(scope: ClientScope) {
   // Pin the verified native session through the binary POST.

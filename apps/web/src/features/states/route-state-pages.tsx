@@ -7,6 +7,7 @@ import { Card } from "@ftksaas/ui/components/card";
 import { LoadingProgress } from "../../components/loading-progress";
 import { StateView } from "./state-view";
 import { routeErrorState } from "./route-state";
+import { PlanLimitState } from "./plan-limit-state";
 
 const statePageClass = "w-full max-w-[76rem] px-4 pt-5 pb-12 min-[901px]:px-8 [&_h1]:outline-none";
 
@@ -67,32 +68,25 @@ export function RouteErrorPage({
     heading.tabIndex = -1;
     heading.focus();
   }
-  const content = (
-    <StateView
-      kind={state.kind}
-      headingLevel={1}
-      traceId={state.traceId}
-      actions={
-        <>
-          {canRefresh && (
-            <Button
-              isDisabled={loading}
-              onPress={() => {
-                void reload();
-              }}
-            >
-              {state.retryable ? t(($) => $.states.retry) : t(($) => $.states.reload)}
-            </Button>
-          )}
-          <LinkButton href="/account" variant={canRefresh ? "outline-subtle" : "default"}>
-            {t(($) => $.states.home)}
-          </LinkButton>
-          <LinkButton href="/help" variant="outline-subtle">
-            {t(($) => $.states.help)}
-          </LinkButton>
-        </>
-      }
-    />
+  const actions = (
+    <>
+      {canRefresh && (
+        <Button
+          isDisabled={loading}
+          onPress={() => {
+            void reload();
+          }}
+        >
+          {state.retryable ? t(($) => $.states.retry) : t(($) => $.states.reload)}
+        </Button>
+      )}
+      <LinkButton href="/account" variant={canRefresh ? "outline-subtle" : "default"}>
+        {t(($) => $.states.home)}
+      </LinkButton>
+      <LinkButton href="/help" variant="outline-subtle">
+        {t(($) => $.states.help)}
+      </LinkButton>
+    </>
   );
   return (
     <Container
@@ -101,7 +95,18 @@ export function RouteErrorPage({
       }}
       className={inPanel ? statePageClass : `mx-auto ${statePageClass}`}
     >
-      <Card className="py-0">{content}</Card>
+      <Card className="py-0">
+        {state.planLimit ? (
+          <PlanLimitState
+            capacity={state.planLimit}
+            headingLevel={1}
+            traceId={state.traceId}
+            actions={actions}
+          />
+        ) : (
+          <StateView kind={state.kind} headingLevel={1} traceId={state.traceId} actions={actions} />
+        )}
+      </Card>
     </Container>
   );
 }

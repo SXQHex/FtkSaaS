@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { BackendError } from "../../lib/backend";
+import type { PlanLimitRejection } from "@ftksaas/api-contracts";
 import { MemberActionSheet, type MemberEffect } from "@/components/member-action-sheet";
 import { emptyMemberDraft, type MemberDraft } from "./member-draft";
 import { previewFreeze, freezeIntent, type FreezeReview, type FreezeResult } from "./freeze";
@@ -10,6 +11,7 @@ import { writeFreeze, readFreezeReceipt, readFreezeResult } from "./freeze";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { PlanLimitMessage } from "../states/plan-limit-state";
 export function FreezeEditor({
   scope,
   personId,
@@ -49,7 +51,7 @@ export function FreezeEditor({
     [review, setReview] = useState<FreezeReview>(),
     [preparing, setPreparing] = useState(false),
     [accepted, setAccepted] = useState(false),
-    [error, setError] = useState<string>(),
+    [error, setError] = useState<string | PlanLimitRejection>(),
     [errors, setErrors] = useState<Partial<Record<keyof MemberDraft, string>>>({});
   const mounted = useRef(true),
     command = useMemberCommand({
@@ -97,11 +99,12 @@ export function FreezeEditor({
         !onAccessLost(failure)
       )
         setError(
-          t(($) =>
-            failure instanceof Error && failure.message === "FREEZE_CANCEL_UNAVAILABLE"
-              ? $.memberProfile.freezeCancelUnavailable
-              : $.memberProfile.freezeReadError,
-          ),
+          (failure instanceof BackendError ? failure.planLimit : undefined) ??
+            t(($) =>
+              failure instanceof Error && failure.message === "FREEZE_CANCEL_UNAVAILABLE"
+                ? $.memberProfile.freezeCancelUnavailable
+                : $.memberProfile.freezeReadError,
+            ),
         );
     } finally {
       if (mounted.current) setPreparing(false);
@@ -121,6 +124,12 @@ export function FreezeEditor({
               : command.state === "rejected"
                 ? t(($) => $.memberProfile.freezeRejected)
                 : undefined;
+  const planLimit = sourceAvailable
+    ? typeof error === "object"
+      ? error
+      : command.planLimit
+    : undefined;
+  const message = typeof error === "string" ? error : stateMessage;
   const formatInstant = (value: string) =>
     new Intl.DateTimeFormat("tr-TR", {
       timeZone: timezone,
@@ -222,9 +231,11 @@ export function FreezeEditor({
       }
       notice={
         <>
-          {(error || stateMessage) && (
-            <Alert variant={error ? "destructive" : "default"}>
-              <AlertDescription>{error ?? stateMessage}</AlertDescription>
+          {(message || planLimit) && (
+            <Alert variant={error || planLimit ? "destructive" : "default"}>
+              <AlertDescription role={planLimit ? "status" : undefined}>
+                <PlanLimitMessage limit={planLimit} fallback={message} />
+              </AlertDescription>
             </Alert>
           )}
           {review?.preview.blockers.map((item, i) => (

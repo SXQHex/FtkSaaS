@@ -306,6 +306,48 @@ for (const [code, title] of [
     await expect(page.getByText("Henüz kayıt yok", { exact: true })).toHaveCount(0);
     await expect(page.locator("main")).toContainText(I.role);
   });
+
+for (const [plan_limit, title, description] of [
+  [
+    { key: "rooms", unit: "count", usage: 2, threshold: 2 },
+    "Salon limiti doldu",
+    "Kullanım 2 / 2.",
+  ],
+  [
+    { key: "freeze_days", unit: "days", usage: 8, threshold: 7 },
+    "Dondurma süresi sınırı aşıldı",
+    "Kullanım 8 gün / 7 gün.",
+  ],
+  [{ key: "retained_resources" }, "Tutulacak kaynaklar seçilmeli", undefined],
+] as const)
+  test(`states XREQ-086 names the rejecting ${plan_limit.key} rule`, async ({ page }) => {
+    await mockNative(page);
+    await signIn(page);
+    const unexpectedReads: string[] = [];
+    await page.route("**/functions/v1/backend-v1/subscription_get_v1", (route) => {
+      unexpectedReads.push(route.request().url());
+      return route.abort();
+    });
+    await page.route("**/functions/v1/backend-v1/account_get_v1", (route) =>
+      route.fulfill({
+        status: 409,
+        json: {
+          ok: false,
+          error: { code: "PLAN_LIMIT_REACHED", retryable: false, trace_id: I.role, plan_limit },
+        },
+      }),
+    );
+    await page.goto(`${origin}/help`);
+    const main = page.getByRole("main");
+    const heading = main.getByRole("heading", { name: title, exact: true });
+    await expect(heading).toBeVisible();
+    await expect(heading).toBeFocused();
+    if (description) await expect(main.getByText(description, { exact: true })).toBeVisible();
+    else await expect(main.getByText(/^Kullanım|^Sınır/)).toHaveCount(0);
+    await expect(main.getByRole("button", { name: "Tekrar dene", exact: true })).toHaveCount(0);
+    expect(unexpectedReads).toEqual([]);
+  });
+
 test("states route transport retry only rereads the failed loader and recovers the actual page", async ({
   page,
 }) => {

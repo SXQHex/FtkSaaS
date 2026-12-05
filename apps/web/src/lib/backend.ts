@@ -1,6 +1,6 @@
-import type { Operations } from "@ftksaas/api-contracts";
+import type { Operations, PlanLimitRejection, SafeError } from "@ftksaas/api-contracts";
 import type { RuntimeOperationName } from "@ftksaas/api-contracts/runtime";
-import type { SafeError } from "@ftksaas/api-contracts";
+import { z } from "zod";
 import { getSupabaseClient } from "./supabase";
 import { fetchBackendOperation } from "./backend-read-transport";
 import { requireSupabasePublishableKey, requireSupabaseUrl } from "./public-config";
@@ -8,16 +8,40 @@ import { requireSupabasePublishableKey, requireSupabaseUrl } from "./public-conf
 // Keep each published request variant intact when preparing a command.
 export type WithoutRequestId<T> = T extends unknown ? Omit<T, "request_id"> : never;
 
+const planLimitValue = z.number().int().nonnegative().safe().optional();
+const planLimitRejection = z.strictObject({
+  key: z.enum([
+    "active_students",
+    "centers",
+    "rooms",
+    "disciplines",
+    "instructors",
+    "max_export_bytes",
+    "freeze_days",
+    "retained_resources",
+  ]),
+  unit: z.enum(["count", "bytes", "days"]).optional(),
+  usage: planLimitValue,
+  threshold: planLimitValue,
+}) satisfies z.ZodType<PlanLimitRejection>;
+
+export function parsePlanLimitRejection(value: unknown): PlanLimitRejection | undefined {
+  return value === undefined ? undefined : planLimitRejection.safeParse(value).data;
+}
+
 export class BackendError extends Error {
   readonly code: SafeError["code"] | "TRANSPORT_ERROR";
   readonly retryable: boolean;
   readonly traceId?: string;
+  readonly planLimit?: PlanLimitRejection;
 
   constructor(error?: SafeError) {
     super(error?.code ?? "TRANSPORT_ERROR");
     this.code = error?.code ?? "TRANSPORT_ERROR";
     this.retryable = error?.retryable ?? true;
     this.traceId = error?.trace_id;
+    if (error?.code === "PLAN_LIMIT_REACHED")
+      this.planLimit = parsePlanLimitRejection(error.plan_limit);
   }
 }
 

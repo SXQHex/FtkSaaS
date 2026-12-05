@@ -214,6 +214,56 @@ describe("backend transport", () => {
     );
     await expect(backend.call("account_get_v1", request)).rejects.toBeInstanceOf(BackendError);
   });
+  it.each([
+    ["PLAN_LIMIT_REACHED", { key: "centers", unit: "count", usage: 5, threshold: 5 }],
+    ["PLAN_LIMIT_REACHED", { key: "instructors", unit: "count" }],
+    ["PLAN_LIMIT_REACHED", { key: "retained_resources" }],
+    ["PLAN_LIMIT_REACHED", { key: "max_export_bytes", unit: "bytes", threshold: 10_000 }],
+  ])("preserves the scope-authorized limit on %s", async (code, plan_limit) => {
+    server.use(
+      http.post(`${url}/account_get_v1`, () =>
+        HttpResponse.json(
+          {
+            ok: false,
+            error: { code, retryable: false, trace_id: request.request_id, plan_limit },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    await expect(backend.call("account_get_v1", request)).rejects.toMatchObject({
+      code,
+      traceId: request.request_id,
+      planLimit: plan_limit,
+    });
+  });
+  it.each([
+    ["PLAN_LIMIT_REACHED", { key: "provider_diagnostic", usage: 1 }],
+    ["PLAN_LIMIT_REACHED", { key: "centers", threshold: -1 }],
+    ["PLAN_LIMIT_REACHED", { key: "centers", usage: Number.MAX_SAFE_INTEGER + 1 }],
+    ["PLAN_LIMIT_REACHED", { key: "centers", threshold: "5" }],
+    ["FORBIDDEN", { key: "centers", unit: "count", usage: 5, threshold: 5 }],
+  ])(
+    "discards unsupported limit detail on %s without losing the error",
+    async (code, plan_limit) => {
+      server.use(
+        http.post(`${url}/account_get_v1`, () =>
+          HttpResponse.json(
+            {
+              ok: false,
+              error: { code, retryable: false, trace_id: request.request_id, plan_limit },
+            },
+            { status: 409 },
+          ),
+        ),
+      );
+      await expect(backend.call("account_get_v1", request)).rejects.toMatchObject({
+        code,
+        traceId: request.request_id,
+        planLimit: undefined,
+      });
+    },
+  );
   it("does not send an unauthenticated request", async () => {
     const anonymous = createBackend({
       functionsUrl: url,

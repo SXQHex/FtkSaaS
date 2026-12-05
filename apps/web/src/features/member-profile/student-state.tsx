@@ -9,6 +9,7 @@ import { useMemberCommand } from "./use-member-command";
 import { MemberStateDialog } from "@/components/member-action-sheet";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { PlanLimitMessage } from "../states/plan-limit-state";
 interface StudentStateIntent {
   scope: ClientScope;
   personId: string;
@@ -165,7 +166,12 @@ export function StudentStateEditor({
             </Alert>
           )}
           {command.state !== "ready" && (
-            <p role="status">{t(($) => $.memberProfile.studentStates[command.state])}</p>
+            <p role="status">
+              <PlanLimitMessage
+                limit={command.planLimit}
+                fallback={t(($) => $.memberProfile.studentStates[command.state])}
+              />
+            </p>
           )}
           {["unknown", "pending", "saved-unread"].includes(command.state) && (
             <Button

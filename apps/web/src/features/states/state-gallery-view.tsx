@@ -68,7 +68,7 @@ export function StateGalleryView({
             <CardContent className="min-w-0 px-0">
               {kind === "limit" ? (
                 <PlanLimitState
-                  capacity={{ key: "active_students", used: 250, limit: 250 }}
+                  capacity={{ key: "active_students", unit: "count", usage: 250, threshold: 250 }}
                   planName={t(($) => $.states.planLimit.examplePlan)}
                   recovery={t(($) => $.states.planLimit.memberRecovery)}
                   headingLevel={3}

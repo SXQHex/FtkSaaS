@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
 import { XIcon } from "lucide-react";
@@ -51,7 +51,7 @@ export function StudioResourceForm({
   busy?: boolean;
   locked?: boolean;
   preventClose?: boolean;
-  message?: string;
+  message?: ReactNode;
   messageTone?: "info" | "error";
   recovery?: { label: string; onPress: () => void };
   effects?: number;

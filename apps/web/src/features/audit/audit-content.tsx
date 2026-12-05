@@ -1,6 +1,7 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { saveDownload } from "../../lib/save-download";
 import { BackendError } from "../../lib/backend";
+import type { PlanLimitRejection } from "@ftksaas/api-contracts";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -11,6 +12,7 @@ import type { ClientScope } from "../../lib/scoped-backend";
 import { AuditView, type AuditFilter } from "./audit-view";
 import { AuditDetailSheet } from "./audit-detail-sheet";
 import { auditModules, readAudit, readAuditCsv, readTracking } from "./audit-read";
+import { PlanLimitMessage } from "../states/plan-limit-state";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button, buttonVariants } from "@ftksaas/ui/components/button";
 import { Field, FieldLabel } from "@ftksaas/ui/components/field";
@@ -40,7 +42,7 @@ export function AuditContent({
   const [index, setIndex] = useState(0);
   const [detailId, setDetail] = useState<string>();
   const [exporting, setExporting] = useState(false);
-  const [exportFailed, setExportFailed] = useState(false);
+  const [exportFailed, setExportFailed] = useState<true | PlanLimitRejection>();
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
   const center =
     !workspace.isError && workspace.data?.selected?.id === scope.orgId
@@ -51,7 +53,7 @@ export function AuditContent({
     setCursors([undefined]);
     setIndex(0);
     setDetail(undefined);
-    setExportFailed(false);
+    setExportFailed(undefined);
   };
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(filter.query.trim()), 300);
@@ -130,12 +132,12 @@ export function AuditContent({
   async function exportCsv() {
     if (!timezone || exporting || records.isError || query !== filter.query.trim()) return;
     setExporting(true);
-    setExportFailed(false);
+    setExportFailed(undefined);
     try {
       const data = await readAuditCsv(scope, input);
       saveDownload(new Blob([data.csv], { type: data.mime }), data.filename);
-    } catch {
-      setExportFailed(true);
+    } catch (error) {
+      setExportFailed(error instanceof BackendError ? (error.planLimit ?? true) : true);
     } finally {
       setExporting(false);
     }
@@ -366,7 +368,12 @@ export function AuditContent({
               )}
               {tab === "records" && exportFailed && (
                 <Alert variant="destructive">
-                  <AlertDescription>{t(($) => $.audit.exportFailed)}</AlertDescription>
+                  <AlertDescription role={exportFailed === true ? undefined : "status"}>
+                    <PlanLimitMessage
+                      limit={timezone && exportFailed !== true ? exportFailed : undefined}
+                      fallback={t(($) => $.audit.exportFailed)}
+                    />
+                  </AlertDescription>
                 </Alert>
               )}
             </div>

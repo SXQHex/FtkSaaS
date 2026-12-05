@@ -5718,9 +5718,21 @@
         "instructors": { "title": "Eğitmen limiti doldu", "label": "eğitmen" },
         "centers": { "title": "Aktif merkez limiti doldu", "label": "aktif merkez" },
         "rooms": { "title": "Salon limiti doldu", "label": "salon" },
-        "disciplines": { "title": "Disiplin limiti doldu", "label": "disiplin" }
+        "disciplines": { "title": "Disiplin limiti doldu", "label": "disiplin" },
+        "max_export_bytes": {
+          "title": "Dışa aktarma boyutu sınırı aşıldı",
+          "label": "dışa aktarma boyutu"
+        },
+        "freeze_days": { "title": "Dondurma süresi sınırı aşıldı", "label": "dondurma süresi" },
+        "retained_resources": {
+          "title": "Tutulacak kaynaklar seçilmeli",
+          "label": "tutulacak kaynaklar"
+        }
       },
       "usage": "{{plan}} planında {{limit}} {{resource}} var, şu an {{used}} / {{limit}}.",
+      "measuredUsage": "Kullanım {{used}} / {{limit}}.",
+      "thresholdOnly": "Sınır {{limit}}.",
+      "usageOnly": "Kullanım {{used}}.",
       "memberRecovery": "Üyeleri pasifleştir ya da planı yükselt.",
       "deactivateMembers": "Yer açmak için bir üyeyi pasifleştir.",
       "upgrade": "Planı yükselt",
