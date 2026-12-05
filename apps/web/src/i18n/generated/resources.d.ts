@@ -3800,7 +3800,6 @@ export default interface Resources {
       "applyFor": "{{title}} için başvur",
       "available": "Program yayında.",
       "availableHint": "Güncel programı ve yayımlanan başvuru seçeneklerini görebilirsin.",
-      "checkAgain": "Yayın durumunu yeniden kontrol et",
       "cta": "Denemek ister misin?",
       "ctaHint": "Formu doldur, stüdyo seninle iletişime geçsin.",
       "discipline": "Ders türü",
@@ -3826,12 +3825,12 @@ export default interface Resources {
       "retry": "Tekrar dene",
       "skip": "İçeriğe geç",
       "stateError": "Yayın durumu okunamadı.",
-      "stateErrorHint": "Bağlantıyı kontrol edip yeniden dene. Bu hata yayının kapalı olduğu anlamına gelmez.",
+      "stateErrorHint": "Bağlantıyı kontrol edip sayfayı yeniden yükle.",
       "stateTitle": "Yayın durumu",
       "timezone": "Saat dilimi: {{timezone}}",
       "title": "Ders programı",
       "unavailable": "Bu sayfa şu an yayında değil",
-      "unavailableHint": "Yayın açık olduğunda programı bu adresten görebilirsin.",
+      "unavailableHint": "Ders programı ve başvuru formu şu anda kapalı. Yayın açık olduğunda programı bu adresten görebilirsin.",
       "utc": "Yayın saat dilimi paylaşılmadı; saatler UTC olarak gösterilir."
     },
     "reports": {

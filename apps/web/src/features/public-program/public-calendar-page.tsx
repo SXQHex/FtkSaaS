@@ -89,10 +89,9 @@ export function PublicCalendarPage({ slug, centerId }: { slug: string; centerId?
   const unavailable = !program.isError && latest?.publicationState === "unavailable";
   return (
     <PublicShell
-      name={profile?.name}
-      description={profile?.description}
+      heading={profile}
       calendarHref={calendarHref}
-      applyHref={applyHref}
+      applyHref={unavailable ? `${publicPath}/apply${suffix}` : applyHref}
     >
       {unavailable ? (
         <PublicUnavailableView />

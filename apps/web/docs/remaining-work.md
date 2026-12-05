@@ -293,9 +293,14 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
   - [ ] Ad soyad, iletişim, ilgi alanı, mesaj sayacı ve izin onayını, doğrulama/bekleme/başarı durumunu ve Yeni başvuru eylemini karşılaştır.
   - [ ] Yayımlanan form sürümü ve izin kaydı, bot doğrulaması, kapatılan yayın ve belirsiz gönderim sonrasında tek başvuru sonucunu doğrula. [WF09](../../../docs/workflows.md#wf09)
 
+<a id="yayinda-olmayan-sayfa-kabulu"></a>
+
 - [ ] **[Yayında olmayan sayfa](../design-reference/index.html#p-kapali)** · `/public/$slug/unavailable`.
   - [ ] Kapalı yayın başlığını, açıklama ve görünür gezinmeyi karşılaştır.
   - [ ] Kapatılan veya erişilemeyen yayın adresinde program ve başvuru kapsamını, doğrudan URL’den gelen isteğin doğru duruma ulaşmasını ve yeniden yayında güncel içeriğin açılmasını test et. [WF09](../../../docs/workflows.md#wf09)
+  - [ ] Kapalı adresin üst bandında yayımlanmasına izin verilen organizasyon ve merkez adını, ilgili işletme telefonuyla birlikte göster. Hedef açıklamadaki e-posta için aynı yayın iznini doğrula. Bu kabul [XREQ-087](../../../docs/requests.md#xreq-087) desteğini bekler.
+  - Açık ve koyu temada masaüstü ve mobil önizlemeler 5 Aralık 2026’da onaylandı.
+  - Masaüstü ve mobil üst bant aynı monogramı, izinli profil bilgilerini ve Program ile Başvur bağlantılarını gösterir. Dar ekranda iki bağlantı profilin sağında art arda iki kompakt satırda görünür. Kapalı adres, mevcut anonim sözleşmeyle FtkSaaS markasını gösterir. [Anonim yayın regresyonu](../e2e/auth-public-publication.spec.ts)
 
 ### Ortak durum görünümleri (3)
 

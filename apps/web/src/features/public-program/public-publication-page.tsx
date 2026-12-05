@@ -4,9 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { PublicShell } from "./public-shell";
 import { PublicUnavailableView } from "./public-unavailable-view";
-import { readPublicContext } from "./public-calendar-read";
+import { publicPublicationHeading, readPublicContext } from "./public-calendar-read";
 import { Alert, AlertTitle, AlertDescription } from "@ftksaas/ui/components/alert";
-import { Button, LinkButton } from "@ftksaas/ui/components/button";
+import { LinkButton } from "@ftksaas/ui/components/button";
 import {
   Empty,
   EmptyHeader,
@@ -32,14 +32,16 @@ function PublicPublicationPage({ slug, centerId }: { slug: string; centerId?: st
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const params = new URLSearchParams(centerId ? { center_id: centerId } : {});
-  const calendarHref = `/public/${encodeURIComponent(slug)}/calendar${params.size ? `?${params}` : ""}`;
-  const profile = publication.data?.center_profile ?? publication.data?.organization_profile;
+  const path = `/public/${encodeURIComponent(slug)}`;
+  const suffix = centerId ? `?${new URLSearchParams({ center_id: centerId })}` : "";
+  const calendarHref = `${path}/calendar${suffix}`;
+  const unavailable = publication.isSuccess && publication.data.publication_state === "unavailable";
+  const profile = publication.isSuccess ? publicPublicationHeading(publication.data) : undefined;
   return (
     <PublicShell
-      name={profile?.name}
-      description={profile?.description}
+      heading={profile}
       calendarHref={calendarHref}
+      applyHref={unavailable ? `${path}/apply${suffix}` : undefined}
     >
       {publication.isPending ? (
         <>
@@ -69,18 +71,6 @@ function PublicPublicationPage({ slug, centerId }: { slug: string; centerId?: st
           </EmptyContent>
         </Empty>
       )}
-      <div className="flex justify-center">
-        <Button
-          type="button"
-          variant="outline"
-          isDisabled={publication.isFetching}
-          onPress={() => {
-            void publication.refetch();
-          }}
-        >
-          {t(($) => $.publicProgram.checkAgain)}
-        </Button>
-      </div>
     </PublicShell>
   );
 }
