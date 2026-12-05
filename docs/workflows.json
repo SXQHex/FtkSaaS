@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "67007feaf70ba075de882e7162783ac9ac921095c0c8142b749e9b7772919bea",
-        "reason": "Kişileri Birleştir testinde onaylanan Kaydı açan ve Ödemeler satırları için iki 14 günlük kalite kaydı incelendi. Test, veri doğrulanamadığında iki hücredeki çizgiyi ve erişilebilir bilgi durumunu, ayrıca rezervasyon ve belge okumalarını doğruluyor."
+        "fingerprint": "ca8687db851911e8721199b343a995ea7e23cb9860624c7dc9006532fe889a17",
+        "reason": "Onaylanan Yardım bağlantısı için eski görünmezlik beklentisinin yerini tam üretim rota denetimi aldı. Tek parmak izinin 30 günlük istisnası, protokol ve değişen tarayıcı testi incelendi."
       }
     },
     {

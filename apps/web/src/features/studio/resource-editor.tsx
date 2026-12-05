@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
 import type { PlanLimitRejection } from "@ftksaas/api-contracts";
 import { PlanLimitMessage } from "../states/plan-limit-state";
+import { ScopedPlanLimitActions } from "../states/plan-limit-actions";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
 import { StudioResourceForm, type ResourceSelection } from "./resource-form";
 import {
@@ -262,7 +263,18 @@ export function StudioResourceEditor({
       locked={notice !== "ready"}
       preventClose={preventLeave}
       message={
-        notice === "rejected" && planLimit ? <PlanLimitMessage limit={planLimit} /> : message
+        notice === "rejected" && planLimit ? (
+          <>
+            <span>
+              <PlanLimitMessage limit={planLimit} />
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <ScopedPlanLimitActions limitKey={planLimit.key} scope={scope} onNavigate={onClose} />
+            </div>
+          </>
+        ) : (
+          message
+        )
       }
       messageTone={notice === "loading" || notice === "saved-unread" ? "info" : "error"}
       recovery={recovery}

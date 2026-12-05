@@ -1,6 +1,6 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { useCallback, useEffect, useState } from "react";
-import { useParams, useNavigate, useRouter } from "@tanstack/react-router";
+import { useParams, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { invalidateEarningsViews } from "../earnings/earnings-query";
 import {
@@ -169,6 +169,8 @@ function StudioContent({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const navigate = useNavigate();
+  const { section } = useSearch({ from: "/o/$orgId/c/$centerId/studio" });
   const queries = useQueryClient();
   const [editor, setEditor] = useState<{
     selection: StudioSheetSelection;
@@ -287,6 +289,15 @@ function StudioContent({
   return (
     <StudioView
       data={data}
+      section={section ?? "instructors"}
+      onSectionChange={(next) => {
+        void navigate({
+          to: "/o/$orgId/c/$centerId/studio",
+          params: { orgId: scope.orgId, centerId: scope.centerId },
+          search: { section: next },
+          replace: true,
+        });
+      }}
       interactionLocked={interactionLocked}
       state={query.isError ? "error" : query.isPending ? "loading" : "ready"}
       settingsHref={`${base}/settings`}

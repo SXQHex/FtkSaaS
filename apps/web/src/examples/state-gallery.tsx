@@ -4,6 +4,8 @@ import { Button } from "@ftksaas/ui/components/button";
 import { Card } from "@ftksaas/ui/components/card";
 import { StateGalleryView } from "../features/states/state-gallery-view";
 import { StateView, StateBanner, type StateKind } from "../features/states/state-view";
+import { stateKinds } from "../features/states/state-kinds";
+
 export default function StateGallery() {
   const { t } = useTranslation();
   const main = useRef<HTMLElement>(null);
@@ -26,13 +28,11 @@ export default function StateGallery() {
     }
   }, [selected]);
   const labels = {
-    loading: "reload",
-    empty: "create",
+    loading: "reloadExample",
     noResults: "clear",
     error: "retry",
-    offline: "showBanner",
+    offline: "showOfflineBanner",
     conflict: "openConflict",
-    limit: "inspectLimit",
     forbidden: "openExample",
     readOnly: "showBanner",
     notFound: "openExample",
@@ -42,24 +42,26 @@ export default function StateGallery() {
   const confirm = (kind: StateKind) =>
     setFeedback((value) => ({ ...value, [kind]: t(($) => $.states.exampleFeedback) }));
   const actions = Object.fromEntries(
-    stateKinds.map((kind) => [
-      kind,
-      <Button
-        key={kind}
-        variant="outline-subtle"
-        size="sm"
-        onPress={() => {
-          if (kind === "conflict") setConflict(true);
-          else if (kind === "offline" || kind === "readOnly") setBanner(kind);
-          else if (kind === "forbidden" || kind === "notFound") {
-            previousExample.current = kind;
-            setSelected(kind);
-          } else confirm(kind);
-        }}
-      >
-        {t(($) => $.states[labels[kind]])}
-      </Button>,
-    ]),
+    stateKinds
+      .filter((kind) => kind !== "limit")
+      .map((kind) => [
+        kind,
+        <Button
+          key={kind}
+          variant={kind === "empty" ? "default" : "outline-subtle"}
+          size="sm"
+          onPress={() => {
+            if (kind === "conflict") setConflict(true);
+            else if (kind === "offline" || kind === "readOnly") setBanner(kind);
+            else if (kind === "forbidden" || kind === "notFound") {
+              previousExample.current = kind;
+              setSelected(kind);
+            } else confirm(kind);
+          }}
+        >
+          {kind === "empty" ? t(($) => $.people.invite) : t(($) => $.states[labels[kind]])}
+        </Button>,
+      ]),
   );
   return (
     <main ref={main}>
@@ -96,5 +98,3 @@ export default function StateGallery() {
     </main>
   );
 }
-
-import { stateKinds } from "../features/states/state-kinds";
