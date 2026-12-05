@@ -284,9 +284,9 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 <a id="basvuru-cizim-uyumu"></a>
 
 - [ ] **[Başvuru](../design-reference/index.html#p-basvuru)** · `/public/$slug/apply`.
-  - [ ] Ad soyad, iletişim, ilgi alanı, mesaj sayacı ve izin onayını, doğrulama/bekleme/başarı durumunu ve Yeni başvuru eylemini karşılaştır.
-  - [ ] Yayımlanan form sürümü ve izin kaydı, bot doğrulaması, kapatılan yayın ve belirsiz gönderim sonrasında tek başvuru sonucunu doğrula. [WF09](../../../docs/workflows.md#wf09)
-  - Form, aynı kapsamdaki yayımlanmış disiplinleri takvim okumasından alır. Katalog sunulmayan bağlamda ilgi alanı metinle girilebilir. Yayımlanan onay metni, güvenlik doğrulaması, şartlı zorunlu alanlar ve aynı işlem anahtarıyla kurtarma ürün akışının parçasıdır. [Tarayıcı regresyonu](../e2e/auth-public-application-submit.spec.ts)
+  - [x] Ad soyad, iletişim, ilgi alanı, mesaj sayacı ve izin onayı ile doğrulama, bekleme, başarı ve Yeni başvuru eylemi hedefle karşılaştırıldı. Açık ve koyu temada masaüstü ve mobil önizlemeler 5 Aralık 2026’da onaylandı.
+  - [ ] Yayımlanan form sürümü ve izin kaydı, bot doğrulaması, kapatılan yayın ve belirsiz gönderim sonrasında tek başvuru sonucu için aday CI ve gerçek sağlayıcı kabulünü tamamla. [WF09](../../../docs/workflows.md#wf09)
+  - Form, aynı kapsamdaki yayımlanmış disiplinleri takvim okumasından alır. Katalog sunulmayan bağlamda ilgi alanı metinle girilebilir. Yayımlanan onay metni, şartlı zorunlu alanlar ve aynı işlem anahtarıyla kurtarma ürün akışının parçasıdır. Güvenlik doğrulaması gerektiğinde görünür. Doğrulama başarısız olursa gönderme eylemi, yeni doğrulama başlatır ve geçerli kanıt gelene kadar komutu göndermeyi engeller. [Tarayıcı regresyonu](../e2e/auth-public-application-submit.spec.ts)
   - Hedef, bekleyen mükerrer başvuru için ayrı başarı metni gösterir. Yayımlanmış komut sonucu ortak `accepted` değerini taşır. Uygulama doğrulanmış ortak başarı durumunu gösterir. [API eşlemesi](../../../docs/functions.md)
 
 <a id="yayinda-olmayan-sayfa-kabulu"></a>

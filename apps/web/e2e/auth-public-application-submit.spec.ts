@@ -68,6 +68,10 @@ test("open bound form displays actual source, follows native contact rules, send
   const f = await prepareApplication(page);
   await page.goto(`/public/test-studio/apply?center_id=${publicForm.form_id}`);
   await expect(page.getByText("Yayımlanmış örnek koşullar.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Katılım koşulları" })).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Doğrulamayı yenile", exact: true })).toHaveCount(
+    0,
+  );
   await fillApplication(page);
   await activate(page.getByRole("button", { name: submit, exact: true }));
   await expect(page.getByRole("heading", { name: "Başvurun alındı", exact: true })).toBeVisible();
@@ -119,10 +123,24 @@ test("invalid native fields and missing contact or proof never dispatch; errors 
   await expect(page.getByText("E-posta veya telefon yaz.", { exact: true })).toBeVisible();
   expect(f.mutations).toHaveLength(0);
   await page.getByLabel("E-posta", { exact: true }).fill("candidate@example.test");
-  await activate(page.getByRole("button", { name: "Doğrulamayı yenile", exact: true }));
+  const renders = await page.evaluate(() => {
+    const provider = globalThis as unknown as {
+      __proofCount: number;
+      __widget: Record<string, () => void>;
+    };
+    provider.__widget["expired-callback"]!();
+    return provider.__proofCount;
+  });
   await activate(page.getByRole("button", { name: submit, exact: true }));
   await expect(page.getByText("Güvenlik doğrulamasını tamamla.", { exact: true })).toBeVisible();
   expect(f.mutations).toHaveLength(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() => (globalThis as unknown as { __proofCount: number }).__proofCount),
+    )
+    .toBe(renders + 1);
+  await activate(page.getByRole("button", { name: "Test doğrulamasını tamamla" }));
+  await expect(page.getByText("Güvenlik doğrulamasını tamamla.", { exact: true })).toHaveCount(0);
 });
 test("timeout freezes the submitted intent and retries same key, payload and consent timestamp with fresh proof", async ({
   page,
@@ -215,6 +233,10 @@ test("provider error and expiry clear proof; official widget is compact and uses
     };
   });
   expect(config).toEqual({ action: "public_application", size: "compact", responseField: false });
+  const appearance = await page.evaluate(
+    () => (globalThis as unknown as { __widget: { appearance: string } }).__widget.appearance,
+  );
+  expect(appearance).toBe("interaction-only");
   await page.evaluate(() => {
     const w = globalThis as unknown as { __widget: Record<string, () => void> };
     w.__widget["expired-callback"]!();

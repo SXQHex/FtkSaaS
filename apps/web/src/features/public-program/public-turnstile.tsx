@@ -1,7 +1,8 @@
 import { readTurnstileSiteKey } from "../../lib/public-config";
-import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Button } from "@ftksaas/ui/components/button";
+import { useEffect, useRef } from "react";
+
+export type PublicVerification = { state: "failed" } | { state: "verified"; proof: string };
+type WidgetAppearance = "always" | "interaction-only";
 
 type Turnstile = {
   render: (
@@ -9,6 +10,7 @@ type Turnstile = {
     options: {
       sitekey: string;
       action: string;
+      appearance: WidgetAppearance;
       size: "compact";
       theme: "auto";
       language: string;
@@ -58,11 +60,14 @@ function loadTurnstile() {
 }
 
 /** Mounts the provider's real widget; it never generates or validates a proof locally. */
-export function PublicTurnstile({ onProof }: { onProof: (proof: string) => void }) {
+export function PublicTurnstile({
+  appearance,
+  onVerification,
+}: {
+  appearance: WidgetAppearance;
+  onVerification: (verification: PublicVerification) => void;
+}) {
   const container = useRef<HTMLDivElement>(null);
-  const [retry, setRetry] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const { t } = useTranslation();
   useEffect(() => {
     const element = container.current;
     const key = readTurnstileSiteKey();
@@ -71,10 +76,7 @@ export function PublicTurnstile({ onProof }: { onProof: (proof: string) => void 
     let widget: string | undefined;
     let provider: Turnstile | undefined;
     const fail = () => {
-      if (active) {
-        onProof("");
-        setFailed(true);
-      }
+      if (active) onVerification({ state: "failed" });
     };
     void loadTurnstile()
       .then((api) => {
@@ -83,15 +85,13 @@ export function PublicTurnstile({ onProof }: { onProof: (proof: string) => void 
         widget = api.render(element, {
           sitekey: key,
           action: "public_application",
+          appearance,
           size: "compact",
           theme: "auto",
           language: "tr",
           "response-field": false,
           callback: (token) => {
-            if (active) {
-              onProof(token);
-              setFailed(false);
-            }
+            if (active) onVerification({ state: "verified", proof: token });
           },
           "expired-callback": fail,
           "error-callback": fail,
@@ -104,27 +104,6 @@ export function PublicTurnstile({ onProof }: { onProof: (proof: string) => void 
       active = false;
       if (widget !== undefined) provider?.remove(widget);
     };
-  }, [onProof, retry]);
-  return (
-    <div className="space-y-2">
-      <div ref={container} />
-      {failed && (
-        <p role="status" className="text-sm">
-          {t(($) => $.publicApplication.botError)}
-        </p>
-      )}
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onPress={() => {
-          onProof("");
-          setFailed(false);
-          setRetry((value) => value + 1);
-        }}
-      >
-        {t(($) => $.publicApplication.retryBot)}
-      </Button>
-    </div>
-  );
+  }, [appearance, onVerification]);
+  return <div ref={container} />;
 }

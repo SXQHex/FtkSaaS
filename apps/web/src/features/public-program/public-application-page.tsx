@@ -1,5 +1,5 @@
 import { readTurnstileSiteKey } from "../../lib/public-config";
-import { useEffect, useRef, useState, type FormEventHandler } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEventHandler } from "react";
 import { getRouteApi } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -14,7 +14,7 @@ import {
   readPublicCalendar,
   readPublicContext,
 } from "./public-calendar-read";
-import { PublicTurnstile } from "./public-turnstile";
+import { PublicTurnstile, type PublicVerification } from "./public-turnstile";
 import {
   preparePublicApplication,
   preparePublicEventApplication,
@@ -98,7 +98,8 @@ export function PublicApplicationPage({
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const [proof, setProof] = useState("");
+  const [verification, setVerification] = useState<PublicVerification>();
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [widget, setWidget] = useState(0);
   const [state, setState] = useState<"idle" | "sending" | "uncertain" | "rejected" | "success">(
     "idle",
@@ -106,11 +107,14 @@ export function PublicApplicationPage({
   const [error, setError] = useState("");
   const [focusName, setFocusName] = useState(false);
   const [received, setReceived] = useState<{ name: string; contact: string }>();
+  const proof = verification?.state === "verified" ? verification.proof : undefined;
+  const alertMessage =
+    needsVerification && !proof ? t(($) => $.publicApplication.botPending) : error;
   const errorSummary = useRef<HTMLDivElement>(null);
   const successHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (error) errorSummary.current?.focus();
-  }, [error]);
+    if (alertMessage) errorSummary.current?.focus();
+  }, [alertMessage]);
   useEffect(() => {
     if (state === "success") successHeading.current?.focus();
   }, [state]);
@@ -122,10 +126,19 @@ export function PublicApplicationPage({
     !discovery.isFetching &&
     !catalog.isLoading &&
     !!readTurnstileSiteKey();
+  const resetVerification = () => {
+    setVerification(undefined);
+    setWidget((value) => value + 1);
+  };
+  const reportVerification = useCallback((next: PublicVerification) => {
+    setVerification(next);
+    if (next.state === "verified") setNeedsVerification(false);
+  }, []);
   async function send(prepared: Attempt) {
     if (busy.current) return;
     if (!proof) {
-      setError(t(($) => $.publicApplication.botPending));
+      if (!eventId && verification?.state === "failed") resetVerification();
+      setNeedsVerification(true);
       return;
     }
     const recovering = state === "uncertain";
@@ -164,8 +177,7 @@ export function PublicApplicationPage({
       );
     } finally {
       busy.current = false;
-      setProof("");
-      setWidget((value) => value + 1);
+      resetVerification();
     }
   }
   const refresh = () => {
@@ -174,8 +186,8 @@ export function PublicApplicationPage({
     setFocusName(false);
     setState("idle");
     setError("");
-    setProof("");
-    setWidget((value) => value + 1);
+    setNeedsVerification(false);
+    resetVerification();
     void discovery.refetch();
   };
   const reportInvalidApplication = (cause: unknown) => {
@@ -207,13 +219,31 @@ export function PublicApplicationPage({
       reportInvalidApplication(cause);
     }
   }
-  const botWidget = enabled ? <PublicTurnstile key={widget} onProof={setProof} /> : undefined;
+  const botWidget = enabled ? (
+    <div className="flex flex-col items-start gap-2">
+      <PublicTurnstile
+        key={widget}
+        appearance={eventId ? "always" : "interaction-only"}
+        onVerification={reportVerification}
+      />
+      {verification?.state === "failed" && (
+        <p role="status" className="text-sm">
+          {t(($) => $.publicApplication.botError)}
+        </p>
+      )}
+      {eventId && (
+        <Button type="button" variant="outline" size="sm" onPress={resetVerification}>
+          {t(($) => $.publicApplication.retryBot)}
+        </Button>
+      )}
+    </div>
+  ) : undefined;
   const notice = (
     <>
       {state === "sending" && <p role="status">{t(($) => $.publicApplication.submitting)}</p>}
-      {error && (
+      {alertMessage && (
         <Alert role="alert" ref={errorSummary} tabIndex={-1}>
-          <AlertTitle>{error}</AlertTitle>
+          <AlertTitle>{alertMessage}</AlertTitle>
           <AlertDescription>
             {state === "uncertain" && (
               <Button

@@ -176,6 +176,7 @@ export function PublicApplicationView({
       {notice}
       <form
         ref={formElement}
+        className="[--input:var(--control-outline-border)]"
         method="post"
         noValidate
         aria-labelledby="public-apply-title"
@@ -424,7 +425,7 @@ export function PublicApplicationView({
                           aria-label={consent.content.name}
                           id={textId}
                           lang={consent.content.language}
-                          className="max-h-48 overflow-y-auto rounded-md border p-3 text-sm whitespace-pre-wrap wrap-anywhere"
+                          className="max-h-48 overflow-y-auto text-xs leading-normal whitespace-pre-wrap text-muted-foreground wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                           tabIndex={0}
                         >
                           {consent.content.text}
@@ -433,7 +434,7 @@ export function PublicApplicationView({
                           <Checkbox
                             id={id}
                             name={`consent-${index}`}
-                            className="mt-0.5"
+                            className="mt-[3px] size-[13px] rounded-xs border-muted-foreground bg-transparent"
                             isDisabled={disabled}
                             isRequired={consent.required}
                             isInvalid={invalid}
@@ -464,8 +465,8 @@ export function PublicApplicationView({
                   }}
                 </draft.Field>
               ))}
-              {botWidget && <div className="col-span-2 min-w-0">{botWidget}</div>}
             </FieldGroup>
+            {botWidget}
           </CardContent>
           <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 rounded-b-xl bg-muted/50 px-5 py-2.5">
             <draft.Subscribe selector={(state) => state.submissionAttempts > 0 && !state.isValid}>
