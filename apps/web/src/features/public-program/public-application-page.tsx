@@ -7,7 +7,11 @@ import { PublicShell } from "./public-shell";
 import { PublicUnavailableView } from "./public-unavailable-view";
 import { PublicApplicationView } from "./public-application-view";
 import { PublicEventApplicationView } from "./public-event-application-view";
-import { publicProgramRows, readPublicContext } from "./public-calendar-read";
+import {
+  publicProgramRows,
+  publicPublicationHeading,
+  readPublicContext,
+} from "./public-calendar-read";
 import { PublicTurnstile } from "./public-turnstile";
 import {
   preparePublicApplication,
@@ -70,8 +74,12 @@ export function PublicApplicationPage({
     refetchOnReconnect: false,
   });
   const profile = discovery.data?.center_profile ?? discovery.data?.organization_profile;
-  const params = new URLSearchParams(centerId ? { center_id: centerId } : {});
-  const calendarHref = `/public/${encodeURIComponent(slug)}/calendar${params.size ? `?${params}` : ""}`;
+  const heading = discovery.isSuccess ? publicPublicationHeading(discovery.data) : undefined;
+  const path = `/public/${encodeURIComponent(slug)}`;
+  const suffix = centerId ? `?${new URLSearchParams({ center_id: centerId })}` : "";
+  const calendarHref = `${path}/calendar${suffix}`;
+  const unavailable =
+    incompleteEvent || (discovery.isSuccess && discovery.data.publication_state === "unavailable");
   const form =
     discovery.data?.application.state === "open" ? discovery.data.application.form : undefined;
   const event = discovery.data?.event;
@@ -191,9 +199,9 @@ export function PublicApplicationPage({
   );
   return (
     <PublicShell
-      name={profile?.name}
-      description={profile?.description}
+      heading={heading}
       calendarHref={calendarHref}
+      applyHref={unavailable ? `${path}/apply${suffix}` : undefined}
     >
       {incompleteEvent ? (
         <PublicUnavailableView />

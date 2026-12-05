@@ -4,12 +4,14 @@ import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "@ftksaas/ui/co
 export function PublicUnavailableView() {
   const { t } = useTranslation();
   return (
-    <Empty className="py-12">
-      <EmptyHeader>
-        <EmptyTitle>
+    <Empty className="px-0 pt-12 pb-16">
+      <EmptyHeader className="max-w-none">
+        <EmptyTitle className="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em]">
           <h1>{t(($) => $.publicProgram.unavailable)}</h1>
         </EmptyTitle>
-        <EmptyDescription>{t(($) => $.publicProgram.unavailableHint)}</EmptyDescription>
+        <EmptyDescription className="text-sm/normal">
+          {t(($) => $.publicProgram.unavailableHint)}
+        </EmptyDescription>
       </EmptyHeader>
     </Empty>
   );
