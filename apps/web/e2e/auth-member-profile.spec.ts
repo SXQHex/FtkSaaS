@@ -316,12 +316,13 @@ test("mobile native sale reviews exact debt/rights even with empty effects then 
     "Sentetik 8 ders",
     "₺1.000",
   ]);
+  await expect(saleRow.locator("td").last()).toHaveCSS("padding-right", "12px");
+  const paymentAction = page
+    .getByRole("tabpanel", { name: "Ödemeler" })
+    .getByRole("button", { name: "Tahsilat al", exact: true });
+  await expect(paymentAction.locator("[data-icon]")).toHaveCount(0);
   await expect(page.getByLabel("Para birimi", { exact: true })).toHaveCount(0);
-  await activate(
-    page
-      .getByRole("tabpanel", { name: "Ödemeler" })
-      .getByRole("button", { name: "Tahsilat al", exact: true }),
-  );
+  await activate(paymentAction);
   await expect(page.getByRole("dialog").getByLabel("Tutar (₺)", { exact: true })).toBeVisible();
   await expect(page.getByRole("dialog").getByLabel("Para birimi", { exact: true })).toHaveCount(0);
   await activate(page.getByRole("dialog").getByRole("button", { name: "Vazgeç", exact: true }));
