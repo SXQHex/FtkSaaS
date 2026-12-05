@@ -57,7 +57,7 @@ function PublicPublicationPage({ slug, centerId }: { slug: string; centerId?: st
           </Alert>
         </>
       ) : publication.data.publication_state === "unavailable" ? (
-        <PublicUnavailableView />
+        <PublicUnavailableView email={profile?.email} />
       ) : (
         <Empty className="py-12">
           <EmptyHeader>

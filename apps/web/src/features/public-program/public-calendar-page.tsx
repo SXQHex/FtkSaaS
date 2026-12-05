@@ -61,7 +61,8 @@ export function PublicCalendarPage({ slug, centerId }: { slug: string; centerId?
     }
   }, [pages, temporal.data]);
   const latest = pages?.at(-1);
-  const profile = latest?.profile;
+  const profile =
+    program.isError && latest?.publicationState === "unavailable" ? undefined : latest?.profile;
   const publicPath = `/public/${encodeURIComponent(slug)}`;
   const suffix = centerId ? `?${new URLSearchParams({ center_id: centerId })}` : "";
   const calendarHref = `${publicPath}/calendar${suffix}`;
@@ -94,7 +95,7 @@ export function PublicCalendarPage({ slug, centerId }: { slug: string; centerId?
       applyHref={unavailable ? `${publicPath}/apply${suffix}` : applyHref}
     >
       {unavailable ? (
-        <PublicUnavailableView />
+        <PublicUnavailableView email={profile?.email} />
       ) : (
         <PublicCalendarView
           rows={rows}
