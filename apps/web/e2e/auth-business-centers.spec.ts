@@ -1103,6 +1103,9 @@ test("a center manager sees scoped duplicate suggestions and opens the native me
   await expect(page.getByText(text.mergeSuggestions.matches.email, { exact: true })).toBeVisible();
   await activate(page.getByRole("link", { name: text.mergeSuggestions.open }));
   await expect(page).toHaveURL(new RegExp(`/c/${I.center}/people/merge$`));
+  await activate(
+    page.getByRole("radio", { name: common.peopleMerge.filters.approvals, exact: true }),
+  );
   await expect
     .poll(
       () =>
@@ -1112,6 +1115,7 @@ test("a center manager sees scoped duplicate suggestions and opens the native me
         ).length,
     )
     .toBe(1);
+  await expect(page.getByText(common.peopleMerge.empty.approvals, { exact: true })).toBeVisible();
   expect(
     fixture.calls.find(
       ({ request }) =>
