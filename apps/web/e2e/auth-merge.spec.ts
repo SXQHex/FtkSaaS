@@ -1062,13 +1062,18 @@ test("Merge: reads all scoped reservation pages and matches document acceptance 
   });
   await openMerge(page);
   const comparison = page.getByRole("grid", { name: "Birleştirilecek kayıtların karşılaştırması" });
-  await expect(comparison.getByText("Kaydı açan", { exact: true })).toHaveCount(0);
-  await expect(comparison.getByText("Ödemeler", { exact: true })).toHaveCount(0);
   const booking = comparison.getByRole("row").filter({ hasText: "Rezervasyon" });
   await expect(booking.locator("td").nth(1)).toHaveText("2 kayıt");
   await expect(booking.locator("td").nth(2)).toContainText("Bilgi okunamadı");
   const documents = comparison.getByRole("row").filter({ hasText: "Belge kabulü" });
   await expect(documents.locator("td").nth(1)).toHaveText("Tümü kabul");
   await expect(documents.locator("td").nth(2)).toHaveText("Kabul bekliyor");
+  for (const label of ["Kaydı açan", "Ödemeler"]) {
+    const row = comparison.getByRole("row").filter({ has: page.getByText(label, { exact: true }) });
+    await expect(row.getByRole("gridcell", { name: "Bilgi okunamadı", exact: true })).toHaveCount(
+      2,
+    );
+    await expect(row.getByText("—", { exact: true })).toHaveCount(2);
+  }
   expect(reservationCursors).toEqual([undefined, "native-next"]);
 });
