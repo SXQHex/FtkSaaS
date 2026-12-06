@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "dc525c28816bc14f5b235f538276520bf94aaa73ffcde319fb27a56333829f48",
-        "reason": "Onaylanan Başvuru ve herkese açık Ders Programı görünümleri için on test beklentisinin 30 günlük, dosya ve parmak iziyle sınırlı kalite kayıtları incelendi."
+        "fingerprint": "b6c4208324916df71d7ed92013a15245f954ac44e3d22791dd35da90858601c1",
+        "reason": "WF11 Gelen Kutusu ve WF06 Özel Ders Talepleri için altı test beklentisi, açık kullanıcı onayıyla 14 günlük parmak izine bağlı kalite kaydına alındı. Bağımsız inceleme her kaydın karşılık geldiği beklentiyi ve test kapsamını doğruladı."
       }
     },
     {

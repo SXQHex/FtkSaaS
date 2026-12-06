@@ -1,5 +1,5 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -37,7 +37,26 @@ import { readInboxSource, readMemberSessionNotice } from "./inbox-source";
 import { LinkButton } from "@ftksaas/ui/components/button";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import { Pagination, PaginationContent, PaginationItem } from "@ftksaas/ui/components/pagination";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@ftksaas/ui/components/pagination";
+
+const inboxSidePreviewQuery = "(min-width: 1181px)";
+
+function subscribeToInboxViewport(onChange: () => void) {
+  const viewport = window.matchMedia(inboxSidePreviewQuery);
+  viewport.addEventListener("change", onChange);
+  return () => viewport.removeEventListener("change", onChange);
+}
+
+function hasInboxSidePreview() {
+  return window.matchMedia(inboxSidePreviewQuery).matches;
+}
+
 export function InboxContent({
   scope,
   timezone,
@@ -56,13 +75,12 @@ export function InboxContent({
     [cursors, setCursors] = useState<(string | undefined)[]>([undefined]),
     [index, setIndex] = useState(0),
     [query, setQuery] = useState(""),
-    [draftQuery, setDraftQuery] = useState(""),
     [checked, setChecked] = useState<string[]>([]),
     [undo, setUndo] = useState<{
       change: NotificationChange;
       notifications: NotificationReadSelection[];
     }>(),
-    [selected, setSelected] = useState<NotificationView>(),
+    [openedSelection, setOpenedSelection] = useState<NotificationView>(),
     [preparing, setPreparing] = useState(false),
     [error, setError] = useState<string>();
   const pending = useRef(false),
@@ -75,6 +93,18 @@ export function InboxContent({
   }, []);
   const prefix = inboxKey(scope);
   const list = useQuery(inboxListQuery(scope, query, filter, cursors[index], cursors));
+  const sidePreview = useSyncExternalStore(
+    subscribeToInboxViewport,
+    hasInboxSidePreview,
+    () => false,
+  );
+  const selected =
+    openedSelection ??
+    (!memberPersonId && sidePreview && !list.isError ? list.data?.items[0] : undefined);
+  const listedSelection =
+    selected && !list.isError
+      ? list.data?.items.find((item) => item.id === selected.id)
+      : undefined;
   const [openedSource, setOpenedSource] = useState<string>();
   const memberSessionTarget =
     memberPersonId && selected?.kind === "session_changed_for_participant"
@@ -99,22 +129,38 @@ export function InboxContent({
             context,
           )
         : readInboxSource(scope, selected!.work!, memberPersonId, context),
-    enabled: canReadSource && openedSource === selected?.id,
+    enabled: !!openedSelection && canReadSource && openedSource === selected?.id,
     staleTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
+  const actorPersonId =
+    memberPersonId ??
+    (!workspace.isError && workspace.data?.selected?.id === scope.orgId
+      ? workspace.data.selected.self_context?.person_id
+      : undefined);
   const stateKey = [...prefix, "state", selected?.id];
   const source = useQuery({
     queryKey: stateKey,
     queryFn: (context) => readNotificationState(scope, selected!.id, context),
-    enabled: !!selected,
+    enabled: !!openedSelection,
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  const selectedState = openedSelection
+    ? source.isError
+      ? undefined
+      : source.data
+    : listedSelection?.version
+      ? {
+          id: listedSelection.id,
+          version: listedSelection.version,
+          state: listedSelection.read_at === null ? "unread" : "read",
+        }
+      : undefined;
   const accessLost = useCallback(
     (cause: unknown) => {
       if (
@@ -131,9 +177,13 @@ export function InboxContent({
     [queries, router, scope.accountId],
   );
   useEffect(() => {
-    for (const cause of [list.error, source.error, nativeSource.error])
+    for (const cause of [
+      list.error,
+      openedSelection && source.error,
+      openedSelection && nativeSource.error,
+    ])
       if (cause) accessLost(cause);
-  }, [list.error, source.error, nativeSource.error, accessLost]);
+  }, [list.error, openedSelection, source.error, nativeSource.error, accessLost]);
   async function refreshFirstPage(assertCurrent: () => void, allUnread = false) {
     const families = organizationInboxReadKeys(queries, scope, allUnread ? undefined : []);
     await invalidateAndReadFirstPage({
@@ -183,7 +233,7 @@ export function InboxContent({
         await refreshFirstPage(assertCurrent, true);
         assertCurrent();
         setChecked([]);
-        setSelected(undefined);
+        setOpenedSelection(undefined);
         setUndo(undefined);
         setCursors([undefined]);
         setIndex(0);
@@ -207,7 +257,7 @@ export function InboxContent({
       await refreshFirstPage(assertCurrent);
       assertCurrent();
       setChecked([]);
-      if (typeof intent.change !== "boolean") setSelected(undefined);
+      if (typeof intent.change !== "boolean") setOpenedSelection(undefined);
       const changed = new Set(intent.changedIds);
       const exact = rows.every(
         (row, index) =>
@@ -237,13 +287,13 @@ export function InboxContent({
     if (!locked) {
       command.reset();
       setError(undefined);
-      void source.refetch();
+      if (openedSelection) void source.refetch();
       void list.refetch();
     }
   }
   function markInboxRead() {
     if (
-      !memberPersonId ||
+      !actorPersonId ||
       pending.current ||
       locked ||
       command.unavailable ||
@@ -255,7 +305,7 @@ export function InboxContent({
     command.reset();
     setError(undefined);
     setUndo(undefined);
-    void command.start({ ...markAllNotificationsIntent(scope, memberPersonId), undoing: false });
+    void command.start({ ...markAllNotificationsIntent(scope, actorPersonId), undoing: false });
   }
   async function changeSelected(
     change: NotificationChange = true,
@@ -266,10 +316,13 @@ export function InboxContent({
       if (!undo || !["ready", "saved"].includes(command.state)) return;
       command.reset();
     } else if (command.state !== "ready") return;
+    if (target === "detail" && !openedSelection && selected) setOpenedSelection(selected);
     pending.current = true;
     setPreparing(true);
     setError(undefined);
     try {
+      // The undo destination and expected version come from the same visible page.
+      const detail = typeof change === "boolean" ? selectedState : listedSelection;
       const notifications =
         target === "undo"
           ? undo!.notifications
@@ -281,8 +334,8 @@ export function InboxContent({
                 if (!row?.version) throw new Error("INBOX_SELECTION_UNAVAILABLE");
                 return { id, expected_version: row.version };
               })
-            : !source.isError && source.data
-              ? [{ id: source.data.id, expected_version: source.data.version }]
+            : detail?.version
+              ? [{ id: detail.id, expected_version: detail.version }]
               : [];
       setUndo(undefined);
       const intent = await notificationSetIntent(scope, notifications, change);
@@ -314,6 +367,9 @@ export function InboxContent({
     timeStyle: "short",
     timeZone: timezone,
   });
+  const day = new Intl.DateTimeFormat(memberLocale, { dateStyle: "short", timeZone: timezone });
+  const visibleDay = list.data && day.format(new Date(list.data.as_of));
+  const visibility = filter === "archived" || filter === "deleted" ? filter : "inbox";
   function present(row: NotificationView): InboxRow {
     const created = new Date(row.created_at);
     const emailDelivery = row.email_job?.email_delivery;
@@ -327,15 +383,20 @@ export function InboxContent({
       kind: t(($) => $.inbox.notification),
       created: format.format(created),
       createdAt: row.created_at,
+      listDate:
+        day.format(created) === visibleDay
+          ? memberTime.format(created)
+          : memberDate.format(created),
       memberDate: memberPersonId
         ? `${memberDate.format(created)}\n${memberTime.format(created)}`
         : undefined,
       emailState,
       language: row.payload.language,
       actionState: row.work ? t(($) => $.inbox.workStates[row.work!.state]) : undefined,
+      pendingWork: row.work?.state === "pending",
       read:
-        row.id === selected?.id && !source.isError && source.data
-          ? source.data.state === "read"
+        row.id === selected?.id && selectedState
+          ? selectedState.state === "read"
           : row.read_at !== null,
       context: [
         { label: t(($) => $.inbox.scope), value: t(($) => $.inbox.ownScope) },
@@ -360,28 +421,25 @@ export function InboxContent({
       loading={list.isPending}
       rows={list.isError ? null : (list.data?.items.map(present) ?? null)}
       selected={!list.isError && selected ? present(selected) : null}
+      opened={!!openedSelection}
       filter={filter}
       onFilter={(value) => {
         if (locked) return;
         setChecked([]);
         command.reset();
-        setSelected(undefined);
+        setOpenedSelection(undefined);
         setFilter(value);
         setCursors([undefined]);
         setIndex(0);
         setError(undefined);
       }}
-      query={draftQuery}
-      onQuery={(value) => {
-        if (!locked) setDraftQuery(value);
-      }}
-      onSearch={() => {
+      onSearch={(value) => {
         if (locked) return;
         command.reset();
-        setQuery(draftQuery.trim());
+        setQuery(value);
         setCursors([undefined]);
         setIndex(0);
-        setSelected(undefined);
+        setOpenedSelection(undefined);
         setChecked([]);
         setError(undefined);
       }}
@@ -402,13 +460,13 @@ export function InboxContent({
           if (row) {
             command.reset();
             setError(undefined);
-            setSelected(row);
+            setOpenedSelection(row);
           }
         }
       }}
       onBack={() => {
         if (!locked) {
-          setSelected(undefined);
+          setOpenedSelection(undefined);
           command.reset();
           setError(undefined);
         }
@@ -416,16 +474,16 @@ export function InboxContent({
       onMarkRead={() => {
         void changeSelected();
       }}
-      canMarkRead={!source.isError && source.data?.state === "unread" && command.state === "ready"}
+      canMarkRead={selectedState?.state === "unread" && command.state === "ready"}
       onUnread={() => {
         void changeSelected(false);
       }}
-      canUnread={!source.isError && source.data?.state === "read" && command.state === "ready"}
+      canUnread={selectedState?.state === "read" && command.state === "ready"}
       canMarkSelection={
         !list.isFetching && !list.isError && checked.length > 0 && command.state === "ready"
       }
       onMarkInboxRead={
-        memberPersonId &&
+        actorPersonId &&
         !list.isError &&
         list.data &&
         !list.isFetching &&
@@ -443,6 +501,15 @@ export function InboxContent({
           "selection",
         )
       }
+      onMoveDetail={
+        !memberPersonId &&
+        !list.isFetching &&
+        listedSelection?.version &&
+        selectedState &&
+        command.state === "ready"
+          ? (next) => void changeSelected({ visibility: next, from: visibility })
+          : undefined
+      }
       onSelectVisible={(value) => {
         if (locked || list.isError || list.isFetching) return;
         command.reset();
@@ -456,11 +523,9 @@ export function InboxContent({
       undoVisibility={undo !== undefined && typeof undo.change !== "boolean"}
       locked={locked}
       scopeHint={
-        memberPersonId && (
-          <p className="text-xs text-muted-foreground">
-            {t(($) => $.inbox.scopeHint, { timezone })} {t(($) => $.inbox.limitHint)}
-          </p>
-        )
+        <p className={memberPersonId ? "text-xs text-muted-foreground" : "sr-only"}>
+          {t(($) => $.inbox.scopeHint, { timezone })} {t(($) => $.inbox.limitHint)}
+        </p>
       }
       sourceAction={
         canReadSource &&
@@ -470,7 +535,8 @@ export function InboxContent({
             size="sm"
             isDisabled={locked || nativeSource.isFetching}
             onPress={() => {
-              if (openedSource === selected.id) void nativeSource.refetch();
+              if (!openedSelection) setOpenedSelection(selected);
+              if (openedSelection && openedSource === selected.id) void nativeSource.refetch();
               else setOpenedSource(selected.id);
             }}
           >
@@ -488,13 +554,6 @@ export function InboxContent({
                 <Button variant="outline" size="sm" isDisabled={locked} onPress={reset}>
                   {t(($) => $.auth.retry)}
                 </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-          {!memberPersonId && (
-            <Alert>
-              <AlertDescription>
-                {t(($) => $.inbox.scopeHint, { timezone })} {t(($) => $.inbox.limitHint)}
               </AlertDescription>
             </Alert>
           )}
@@ -519,7 +578,7 @@ export function InboxContent({
       }
       detailNotice={
         <>
-          {source.isError && (
+          {openedSelection && source.isError && (
             <Alert variant="destructive">
               <AlertDescription>
                 {t(($) => $.inbox.readError)}{" "}
@@ -529,11 +588,14 @@ export function InboxContent({
               </AlertDescription>
             </Alert>
           )}
-          {(!canReadSource || nativeSource.isError) && (
+          {((memberPersonId && !canReadSource) ||
+            selected?.work?.state === "unavailable" ||
+            (openedSelection && nativeSource.isError)) && (
             <p className="text-sm text-muted-foreground">{t(($) => $.inbox.sourceUnavailable)}</p>
           )}
           {nativeSource.isFetching && <p role="status">{t(($) => $.inbox.loading)}</p>}
-          {!nativeSource.isFetching &&
+          {openedSelection &&
+            !nativeSource.isFetching &&
             !nativeSource.isError &&
             openedSource === selected?.id &&
             nativeSource.data && (
@@ -569,43 +631,45 @@ export function InboxContent({
         </>
       }
       pagination={
-        <Pagination aria-label={t(($) => $.inbox.messages)} className="mx-0 w-auto justify-start">
-          <PaginationContent className="flex-wrap gap-2">
-            <PaginationItem>
-              <Button
-                variant="outline"
-                size="sm"
-                isDisabled={locked || list.isFetching || index === 0}
-                onPress={() => {
-                  setSelected(undefined);
-                  setChecked([]);
-                  command.reset();
-                  setIndex((value) => value - 1);
-                }}
-              >
-                {t(($) => $.people.previous)}
-              </Button>
-            </PaginationItem>
-            <PaginationItem>
-              <Button
-                variant="outline"
-                size="sm"
-                isDisabled={locked || list.isFetching || list.isError || !list.data?.next_cursor}
-                onPress={() => {
-                  const next = list.data?.next_cursor;
-                  if (!next || cursors.includes(next)) return;
-                  setSelected(undefined);
-                  setChecked([]);
-                  command.reset();
-                  setCursors([...cursors.slice(0, index + 1), next]);
-                  setIndex((value) => value + 1);
-                }}
-              >
-                {t(($) => $.people.next)}
-              </Button>
-            </PaginationItem>
-          </PaginationContent>
-        </Pagination>
+        (memberPersonId || index > 0 || list.data?.next_cursor) && (
+          <Pagination aria-label={t(($) => $.inbox.messages)} className="mx-0 w-auto justify-start">
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  asButton
+                  text={false}
+                  size="icon-sm"
+                  aria-label={t(($) => $.people.previous)}
+                  isDisabled={locked || list.isFetching || index === 0}
+                  onPress={() => {
+                    setOpenedSelection(undefined);
+                    setChecked([]);
+                    command.reset();
+                    setIndex((value) => value - 1);
+                  }}
+                />
+              </PaginationItem>
+              <PaginationItem>
+                <PaginationNext
+                  asButton
+                  text={false}
+                  size="icon-sm"
+                  aria-label={t(($) => $.people.next)}
+                  isDisabled={locked || list.isFetching || list.isError || !list.data?.next_cursor}
+                  onPress={() => {
+                    const next = list.data?.next_cursor;
+                    if (!next || cursors.includes(next)) return;
+                    setOpenedSelection(undefined);
+                    setChecked([]);
+                    command.reset();
+                    setCursors([...cursors.slice(0, index + 1), next]);
+                    setIndex((value) => value + 1);
+                  }}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        )
       }
     />
   );
