@@ -275,9 +275,12 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
   - [ ] Stüdyo seçimi, merkez seçimi ve Erişimin yok görünümlerini, seçeneklerin durumunu, Devam et/Geri/Merkezi aç eylemlerini ve girişe dönüşü karşılaştır.
   - [ ] Korumalı rota yetkili organizasyonları ve merkezleri mevcut kapsam sorgusundan alır. Giriş sonrası birden çok seçenek varsa seçici açılır. Doğrudan Hesabım bağlantısında kişisel ayarlar erişilebilir kalır. Merkez seçimi sonrası aynı organizasyon yeniden okunur. Seçili merkez artık erişilebilir değilse başka bir merkeze otomatik geçilmez. Tek ve birden çok kapsam, eski bağlantı ve güncel rol/merkez geçişini doğrula. [WF02](../../../docs/workflows.md#wf02) · [Tarayıcı regresyonu](../e2e/auth-workspace.spec.ts)
 
+<a id="hesap-silme-sonucu-cizim-uyumu"></a>
+
 - [ ] **[Hesap silme sonucu](../design-reference/index.html#a-silindi)** · `/account/deletion`.
-  - [ ] Hesabın silindi başlığı, açıklama ve Girişe dön eylemini karşılaştır. Kişisel ve saklanan kayıtlarla ilgili metni gerçek sonuç ve kabul edilen saklama kuralıyla doğrula.
-  - [ ] Kesin silme sonucunu, ara işlemin kendi durumunu ve girişe dönüşte geçerli oturum/erişim sonucunu test et. [WF17](../../../docs/workflows.md#wf17)
+  - [x] Hesabın silindi başlığı, kişisel bilgiler ve saklanan kayıtlarla ilgili açıklama ile Girişe dön eylemi hedefle karşılaştırıldı. Tamamlanmış sonuç ve silme takibi önizlemeleri açık ve koyu temada, masaüstü ve mobilde 6 Aralık 2026’da onaylandı.
+  - [ ] Gerçek ortamda ara durumları, kesin silme makbuzunu ve saklanan kayıtları doğrula. Girişe dönüşte eski oturumun reddini ve aynı e-postayla açılan yeni hesabın eski bağlantıları devralmadığını test et. [WF17](../../../docs/workflows.md#wf17)
+  - Sonuç, aynı işe ait geçerli tamamlanma zamanı ve boş bekleyen kapsam listesiyle açılır. Girişe dön, giriş sayfasını açar. Stüdyonun mali kayıtları ve yeni hesabın eski bağlantıları devralmaması ayrı saklama ve erişim kurallarındadır. [Hesap silme sözleşmesi](../../../docs/contracts/02-FtkSaaS-teknik-sozlesme.md#hesap-silme) · [Tarayıcı regresyonu](../e2e/auth-account-deletion-result.spec.ts)
 
 #### Herkese açık (3)
 
@@ -285,6 +288,7 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 - [ ] **[Ders programı](../design-reference/index.html#p-takvim)** · `/public/$slug/calendar`.
   - [x] Yayın başlığı ve gezinme, tarih grupları, Ders türü filtresi, ders/doluluk satırları ve etkinlik kartı hedefle karşılaştırıldı. Açık ve koyu temada masaüstü ve mobil önizlemeler, aşağıdaki yayın farkları kayıtlı olarak 5 Aralık 2026’da onaylandı.
+  - [x] Sentetik yayın verisiyle kapsam, ders filtresi ve sayfalama, açık ve kapalı yayın, doluluk izinleri ve kart içi etkinlik başvurusu aday tarayıcı koşularında geçti. Main kabulü aynı kaynak ağacını doğruladı. [#567 kaynak ve CI kanıtı](handover.md#pr-567-public-wf09)
   - [ ] Yayın adresi ve kapsamı, açık/kapalı form veya program seçeneği, görünür doluluk biçimi ve izinli Başvur geçişini gerçek yayın verisiyle doğrula. [WF09](../../../docs/workflows.md#wf09)
   - Ders türü filtresi kendi sunucu sayfalamasını kullanır. Etkinlikler aynı yayın adresinin filtresiz okumasından gelir. Müsait ve Dolu etiketleri yayımlanan doluluktan hesaplanır. Kalan yer sayısı biçimi için yayımlanan ayrı bir gösterim tercihi bulunmuyor. [Tarayıcı regresyonu](../e2e/auth-public-calendar-details.spec.ts)
   - Çizim iptal durumunu ve iki haftalık program aralığının dışındaki etkinlikleri de gösterir. Yayımlanan satır iptal durumu taşımıyor. Program mevcut iki haftalık yayın aralığını kullanır. [WF09](../../../docs/workflows.md#wf09)
@@ -294,7 +298,8 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 - [ ] **[Başvuru](../design-reference/index.html#p-basvuru)** · `/public/$slug/apply`.
   - [x] Ad soyad, iletişim, ilgi alanı, mesaj sayacı ve izin onayı ile doğrulama, bekleme, başarı ve Yeni başvuru eylemi hedefle karşılaştırıldı. Açık ve koyu temada masaüstü ve mobil önizlemeler 5 Aralık 2026’da onaylandı.
-  - [ ] Yayımlanan form sürümü ve izin kaydı, bot doğrulaması, kapatılan yayın ve belirsiz gönderim sonrasında tek başvuru sonucu için aday CI ve gerçek sağlayıcı kabulünü tamamla. [WF09](../../../docs/workflows.md#wf09)
+  - [x] Sentetik form ve sağlayıcı yanıtlarıyla izin sürümü, bot kanıtı, kapalı yayın ve aynı işlem anahtarıyla kurtarma aday tarayıcı koşularında geçti. Main kabulü aynı kaynak ağacını doğruladı. [#567 kaynak ve CI kanıtı](handover.md#pr-567-public-wf09)
+  - [ ] Gerçek yayında form sürümü ve izin kaydını, gerçek sağlayıcıyla bot doğrulamasını, kapatılan yayını ve belirsiz gönderim sonrasında tek başvuru sonucunu doğrula. [WF09](../../../docs/workflows.md#wf09)
   - Form, aynı kapsamdaki yayımlanmış disiplinleri takvim okumasından alır. Katalog sunulmayan bağlamda ilgi alanı metinle girilebilir. Yayımlanan onay metni, şartlı zorunlu alanlar ve aynı işlem anahtarıyla kurtarma ürün akışının parçasıdır. Güvenlik doğrulaması gerektiğinde görünür. Doğrulama başarısız olursa gönderme eylemi, yeni doğrulama başlatır ve geçerli kanıt gelene kadar komutu göndermeyi engeller. [Tarayıcı regresyonu](../e2e/auth-public-application-submit.spec.ts)
   - Hedef, bekleyen mükerrer başvuru için ayrı başarı metni gösterir. Yayımlanmış komut sonucu ortak `accepted` değerini taşır. Uygulama doğrulanmış ortak başarı durumunu gösterir. [API eşlemesi](../../../docs/functions.md)
 

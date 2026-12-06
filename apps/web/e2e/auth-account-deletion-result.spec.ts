@@ -221,3 +221,84 @@ test("foreign receipt cannot read or recover another account's deletion", async 
   expect(applies).toBe(0);
   expect((await scanAccessibility(page, "account-delete-foreign-receipt")).violations).toEqual([]);
 });
+
+test("the exact completed deletion shows the result and returns to sign-in", async ({ page }) => {
+  await mockNative(page);
+  let reportedJob = account;
+  let completedAt = "2026-12-05T12:00:00Z";
+  let reads = 0;
+  let writes = 0;
+  await page.route("**/functions/v1/backend-v1/account_delete_apply_v1", (route) => {
+    writes++;
+    return route.abort();
+  });
+  await page.route("**/functions/v1/backend-v1/job_status_get_v1", (route) => {
+    reads++;
+    expect(route.request().postDataJSON()).toMatchObject({ org_id: null, job_id: job });
+    return route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          id: reportedJob,
+          state: "succeeded",
+          progress_count: 5,
+          total_count: 5,
+          result_reference: null,
+          safe_error_code: null,
+          privacy: { request_state: "completed", completed_at: completedAt, pending_scopes: [] },
+        },
+        trace_id: actor,
+      } satisfies SuccessJobStatusGet,
+    });
+  });
+  await login(page);
+  await expect(page).toHaveURL(`${origin}/account`);
+  await page.evaluate(
+    ({ actor, account, job }) => {
+      sessionStorage.setItem(
+        "ftk-account-deletion",
+        JSON.stringify({
+          actor,
+          operationKey: account,
+          preview: { id: account, token: "private-preview-token" },
+          jobId: job,
+        }),
+      );
+    },
+    { actor, account, job },
+  );
+  await page.goto(`${origin}/account/deletion`);
+  const result = page.getByRole("heading", { name: "Hesabın silindi", exact: true });
+  const refresh = page.getByRole("button", { name: "Durumu yenile", exact: true });
+  await expect(page.getByRole("alert")).toContainText("Durum okunamadı");
+  await expect(result).toHaveCount(0);
+
+  reportedJob = job;
+  completedAt = "geçersiz";
+  await activate(refresh, "Enter");
+  await expect.poll(() => reads).toBe(2);
+  await expect(page.getByRole("alert")).toContainText("Durum okunamadı");
+  await expect(result).toHaveCount(0);
+
+  completedAt = "2026-12-05T12:00:00Z";
+  await activate(refresh, "Enter");
+  await expect(result).toBeVisible();
+  await expect(result).toBeFocused();
+  await expect(page).toHaveTitle("Hesabın silindi · FtkSaaS");
+  await expect(
+    page.getByText(
+      "Kişisel bilgilerin kaldırıldı. Mali kayıtlar stüdyoda yasal süre boyunca kalır. Aynı e-postayla yeniden kayıt olabilirsin.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(refresh).toHaveCount(0);
+  const back = page.getByRole("link", { name: "Girişe dön", exact: true });
+  await expect(back).toHaveAttribute("href", "/login");
+  expect((await scanAccessibility(page, "account-delete-complete")).violations).toEqual([]);
+  await activate(back, "Enter");
+  await expect(page).toHaveURL(`${origin}/login`);
+  await expect(
+    page.getByRole("heading", { name: "Hesabına giriş yap", exact: true }),
+  ).toBeVisible();
+  expect(writes).toBe(0);
+});
