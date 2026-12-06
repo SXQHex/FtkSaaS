@@ -11,8 +11,16 @@ import type { LessonRequestView } from "@ftksaas/api-contracts";
 import { LessonRequestsView, type RequestRow, type RequestFilter } from "./lesson-requests-view";
 import { LessonRequestEditor } from "./lesson-request-editor";
 import { readLessonRequests } from "./lesson-requests-read";
+import { lessonRequestDateFormat } from "./lesson-request-presentation";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@ftksaas/ui/components/pagination";
 
 export function LessonRequestsContent({
   scope,
@@ -34,7 +42,7 @@ export function LessonRequestsContent({
   const [focusedRequest, setFocusedRequest] = useState(requestId);
   const [locked, setLocked] = useState(false);
   // The selected snapshot outlives list refreshes, including unknown writer outcomes.
-  const [selected, setSelected] = useState<{ detail: LessonRequestView; name: string }>();
+  const [selected, setSelected] = useState<{ detail: LessonRequestView; row: RequestRow }>();
   const prefix = ["lesson-requests", scope.accountId, scope.orgId, scope.centerId];
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
   const center =
@@ -85,18 +93,14 @@ export function LessonRequestsContent({
     [onLockChange],
   );
   const unknown = t(($) => $.lessonRequests.unknown);
-  const format = center
-    ? new Intl.DateTimeFormat("tr-TR", {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: center.timezone,
-      })
-    : undefined;
+  const format = center ? lessonRequestDateFormat(center.timezone) : undefined;
   const rows: RequestRow[] | null =
     !query.isError && query.data && format
       ? query.data.items.map(({ detail, person, instructor }) => {
           const rights = person?.member_summary?.rights;
           const name = person?.display_name ?? unknown;
+          const start = new Date(detail.requested_start);
+          const end = new Date(start.getTime() + detail.duration_minutes * 60_000);
           return {
             id: detail.id,
             name,
@@ -116,13 +120,16 @@ export function LessonRequestsContent({
                 : rights
                   ? t(($) => $.lessonRequests.visibility[rights.status])
                   : unknown,
-            requested: format.format(new Date(detail.requested_start)),
-            duration: `${detail.duration_minutes} ${t(($) => $.lessonRequests.minutes)}`,
+            requested: format.requestedDay(start),
+            interval: format.interval(start, end),
             instructor:
               instructor?.display_name ??
               (detail.preferred_instructor_id ? unknown : t(($) => $.lessonRequests.noPreference)),
-            created: format.format(new Date(detail.created_at)),
+            created: format.createdDay(new Date(detail.created_at)),
             state: detail.state,
+            alternativeAccepted:
+              detail.state === "alternative_offered" &&
+              detail.alternatives.some((alternative) => alternative.state === "accepted"),
           };
         })
       : null;
@@ -150,53 +157,64 @@ export function LessonRequestsContent({
           rejected: summaryCount("rejected"),
         }}
         rows={rows}
+        loading={!!center && query.isPending}
         locked={locked}
         onOpen={(id) => {
           if (locked) return;
           const item = query.data?.items.find((row) => row.detail.id === id);
-          if (item)
-            setSelected({ detail: item.detail, name: item.person?.display_name ?? unknown });
+          const row = rows?.find((row) => row.id === id);
+          if (item && row) setSelected({ detail: item.detail, row });
         }}
         notice={
-          <>
-            {(query.isError || !center) && (
-              <Alert variant="destructive">
-                <AlertDescription>{t(($) => $.lessonRequests.sourceError)}</AlertDescription>
-              </Alert>
-            )}
-            <Button
-              variant="outline"
-              isDisabled={locked || query.isFetching}
-              onPress={() => {
-                void query.refetch();
-              }}
-            >
-              {t(($) => $.lessonRequests.reload)}
-            </Button>
-          </>
+          (query.isError || !center) && (
+            <Alert variant="destructive">
+              <AlertDescription>{t(($) => $.lessonRequests.sourceError)}</AlertDescription>
+              <Button
+                variant="outline"
+                isDisabled={locked || query.isFetching}
+                onPress={() => {
+                  void query.refetch();
+                }}
+              >
+                {t(($) => $.lessonRequests.reload)}
+              </Button>
+            </Alert>
+          )
         }
         pagination={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              isDisabled={locked || query.isFetching || pageIndex === 0}
-              onPress={() => setPageIndex((value) => value - 1)}
-            >
-              {t(($) => $.lessonRequests.previous)}
-            </Button>
-            <Button
-              variant="outline"
-              isDisabled={locked || query.isFetching || query.isError || !query.data?.next_cursor}
-              onPress={() => {
-                const next = query.data?.next_cursor;
-                if (!next || cursors.includes(next)) return;
-                setCursors((values) => [...values.slice(0, pageIndex + 1), next]);
-                setPageIndex((value) => value + 1);
-              }}
-            >
-              {t(($) => $.lessonRequests.next)}
-            </Button>
-          </div>
+          (pageIndex > 0 || query.data?.next_cursor) && (
+            <Pagination aria-label={t(($) => $.lessonRequests.title)} className="mx-0 w-auto">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    asButton
+                    text={false}
+                    size="icon-sm"
+                    aria-label={t(($) => $.lessonRequests.previous)}
+                    isDisabled={locked || query.isFetching || pageIndex === 0}
+                    onPress={() => setPageIndex((value) => value - 1)}
+                  />
+                </PaginationItem>
+                <PaginationItem>
+                  <PaginationNext
+                    asButton
+                    text={false}
+                    size="icon-sm"
+                    aria-label={t(($) => $.lessonRequests.next)}
+                    isDisabled={
+                      locked || query.isFetching || query.isError || !query.data?.next_cursor
+                    }
+                    onPress={() => {
+                      const next = query.data?.next_cursor;
+                      if (!next || cursors.includes(next)) return;
+                      setCursors((values) => [...values.slice(0, pageIndex + 1), next]);
+                      setPageIndex((value) => value + 1);
+                    }}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          )
         }
       />
       {selected && center && (
@@ -204,7 +222,7 @@ export function LessonRequestsContent({
           key={selected.detail.id}
           scope={scope}
           initial={selected.detail}
-          name={selected.name}
+          row={selected.row}
           timezone={center.timezone}
           onClose={() => {
             if (!locked) setSelected(undefined);

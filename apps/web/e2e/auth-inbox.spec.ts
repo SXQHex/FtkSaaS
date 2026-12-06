@@ -425,6 +425,25 @@ async function fixture(
   ).toBeVisible();
   return state;
 }
+test("inbox shows the first desktop preview and waits for a mobile selection", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const state = await fixture(page, "batch");
+  const detail = page.getByRole("complementary", { name: "İleti ayrıntısı", exact: true });
+  const firstHeading = detail.getByRole("heading", { name: "Örnek bildirim", exact: true });
+  const second = page.getByRole("button", { name: "İkinci bildirim", exact: true });
+  await expect(firstHeading).toBeVisible();
+  await expect(firstHeading).not.toBeFocused();
+  await expect(detail).toContainText("Gönderim durumu güncellendi.");
+  expect(state.writes).toHaveLength(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(detail).toBeHidden();
+  await expect(second).toBeVisible();
+  await activate(second);
+  await expect(detail.getByRole("heading", { name: "İkinci bildirim", exact: true })).toBeFocused();
+  expect(state.writes).toHaveLength(0);
+});
+
 test("inbox shows native copy safely, enables native discovery, and restores mobile list focus", async ({
   page,
 }) => {
@@ -433,7 +452,7 @@ test("inbox shows native copy safely, enables native discovery, and restores mob
   await expect(page.getByRole("searchbox", { name: "İletilerde ara", exact: true })).toBeEnabled();
   await expect(
     page.getByRole("button", { name: "Seçilenleri okundu yap", exact: true }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
   await activate(page.getByRole("button", { name: "Örnek bildirim", exact: true }));
   await expect(page.getByRole("heading", { name: "Örnek bildirim", exact: true })).toBeFocused();
   await expect(page.locator("aside img")).toHaveCount(0);
@@ -837,6 +856,68 @@ test("inbox bulk selection undoes only changed read states using confirmed versi
   expect(state.writes).toHaveLength(3);
   expect(state.secondRead).toBe(false);
 });
+test("inbox detail moves only its message and all-read leaves the source work pending", async ({
+  page,
+}) => {
+  const state = await fixture(page, "source");
+  const message = page.getByRole("button", { name: "Örnek bildirim", exact: true });
+  const detail = page.getByRole("complementary", { name: "İleti ayrıntısı", exact: true });
+  const saved = page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true });
+  await activate(message);
+  await expect(detail.getByText("İşlem bekliyor", { exact: true })).toBeVisible();
+  expect(state.writes).toHaveLength(0);
+  await activate(detail.getByRole("button", { name: "Arşivle", exact: true }));
+  await expect(saved).toBeVisible();
+  await expect(message).toHaveCount(0);
+  expect(state.writes[0]).toMatchObject({
+    visibility: "archived",
+    notifications: [{ id, expected_version: 7 }],
+  });
+  await activate(page.getByRole("button", { name: "Taşımayı geri al", exact: true }));
+  await expect(message).toBeVisible();
+  await activate(message);
+  await activate(detail.getByRole("button", { name: "Sil", exact: true }));
+  const confirm = page.getByRole("alertdialog");
+  await activate(confirm.getByRole("button", { name: "Silinenler’e taşı", exact: true }));
+  await expect(saved).toBeVisible();
+  await expect(message).toHaveCount(0);
+  expect(state.writes[2]).toMatchObject({
+    visibility: "deleted",
+    notifications: [{ id, expected_version: 9 }],
+  });
+  await activate(page.getByRole("button", { name: "Taşımayı geri al", exact: true }));
+  await expect(message).toBeVisible();
+  await activate(page.getByRole("button", { name: "Tümünü okundu yap", exact: true }));
+  await expect.poll(() => state.writes.length).toBe(5);
+  expect(state.writes[4]).toMatchObject({ org_id: I.org, all_unread: true, read: true });
+  expect(state.writes[4]).not.toHaveProperty("center_id");
+  expect(state.writes[4]).not.toHaveProperty("notifications");
+  await activate(message);
+  await expect(detail.getByText("İşlem bekliyor", { exact: true })).toBeVisible();
+  await expect(detail.getByRole("button", { name: "Okunmadı yap", exact: true })).toBeEnabled();
+  expect(state.writes).toHaveLength(5);
+});
+
+test("inbox detail rejects a visibility write after the message moved in another session", async ({
+  page,
+}) => {
+  const state = await fixture(page, "source");
+  const message = page.getByRole("button", { name: "Örnek bildirim", exact: true });
+  await expect(message).toBeVisible();
+  state.visibility = "archived";
+  state.version++;
+  await activate(message);
+  const detail = page.getByRole("complementary", { name: "İleti ayrıntısı", exact: true });
+  await activate(detail.getByRole("button", { name: "Sil", exact: true }));
+  await activate(
+    page.getByRole("alertdialog").getByRole("button", { name: "Silinenler’e taşı", exact: true }),
+  );
+  await expect(page.getByRole("alert").filter({ hasText: /değişti/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Taşımayı geri al", exact: true })).toHaveCount(0);
+  expect(state.visibility).toBe("archived");
+  expect(state.writes).toHaveLength(0);
+});
+
 test("inbox native search and pending filter reset explicit selection and preserve authoritative summary", async ({
   page,
 }) => {
@@ -846,7 +927,7 @@ test("inbox native search and pending filter reset explicit selection and preser
   expect(state.lists.some((r) => r.query === "İkinci")).toBe(false);
   await activate(page.getByRole("button", { name: "Ara", exact: true }));
   await expect(page.getByRole("button", { name: "İkinci bildirim", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Seçilenleri okundu yap/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Seçilenleri okundu yap/ })).toHaveCount(0);
   await expect(page.getByRole("radio", { name: "Tümü", exact: true })).toContainText("90");
   await activate(page.getByRole("radio", { name: "İşlem bekleyen", exact: true }));
   await expect.poll(() => state.lists.at(-1)?.work_state).toBe("pending");

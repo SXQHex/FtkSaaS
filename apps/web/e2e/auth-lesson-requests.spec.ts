@@ -10,6 +10,7 @@ const neighboringInstructorId = "019a7b00-0000-7000-8000-000000000072";
 async function fixture(
   page: Page,
   mode: "normal" | "unknown" | "denied" | "directory" | "mismatched-approval-ack" = "normal",
+  requestOverrides: Partial<LessonRequestView> = {},
 ) {
   await mockStudio(page);
   const detail: LessonRequestView = {
@@ -27,7 +28,12 @@ async function fixture(
     version: 1,
     alternatives: [],
     reservation_id: null,
+    ...requestOverrides,
   };
+  const acceptedAlternative = detail.alternatives.find(
+    (alternative) => alternative.state === "accepted",
+  );
+  const instructorId = acceptedAlternative?.instructor_id ?? I.instructor;
   const writes: Record<string, unknown>[] = [],
     reads: Record<string, unknown>[] = [];
   const resultReads: { operation: string; rows: number }[] = [];
@@ -41,9 +47,9 @@ async function fixture(
     state: "planned",
     attendance_state: "open",
     version: 1,
-    starts_at: detail.requested_start,
-    ends_at: "2026-12-01T10:00:00Z",
-    assignments: [{ person_id: I.instructor, duty: "instructor" }],
+    starts_at: acceptedAlternative?.starts_at ?? detail.requested_start,
+    ends_at: acceptedAlternative?.ends_at ?? "2026-12-01T10:00:00Z",
+    assignments: [{ person_id: instructorId, duty: "instructor" }],
     capacity: {
       total: 1,
       held: 0,
@@ -80,12 +86,12 @@ async function fixture(
             {
               operation: req.operation,
               exists: true,
-              entity: { type: "people", id: I.instructor },
+              entity: { type: "people", id: instructorId },
               state: "active",
               versions: [],
               current: {
                 operation: req.operation,
-                values: { preferred_instructor_id: I.instructor, display_name: "Sentetik Eğitmen" },
+                values: { preferred_instructor_id: instructorId, display_name: "Sentetik Eğitmen" },
               },
               as_of: detail.created_at,
             },
@@ -366,7 +372,7 @@ test("request rejection requires reason then rereads native state", async ({ pag
   ).toBeVisible();
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]?.reason).toBe("Saat uygun değil");
-  await expect(sheet.getByText("Reddedilen", { exact: true })).toBeVisible();
+  await expect(sheet.getByText("Reddedildi", { exact: true })).toBeVisible();
 });
 test("unknown request outcome locks closing and recovers receipt without another writer", async ({
   page,
@@ -408,9 +414,67 @@ test("alternative submission uses center timezone and never approves automatical
   await expect(
     sheet.getByRole("heading", { name: "Sentetik Talep Üyesi özel ders talebi", exact: true }),
   ).toBeVisible();
-  await expect(sheet.getByText("Alternatif önerildi", { exact: true })).toBeVisible();
+  await expect(sheet.getByText("Üyenin yanıtı bekleniyor", { exact: true })).toBeVisible();
+  await expect(sheet.getByText(/Önerilen saat .*13:00.*14:00/)).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Onayla", exact: true })).toBeDisabled();
   expect(state.writes).toHaveLength(1);
+});
+test("new session approval shows the accepted alternative time and assigned instructor", async ({
+  page,
+}) => {
+  const interval = { starts_at: "2026-12-02T12:30:00Z", ends_at: "2026-12-02T13:30:00Z" };
+  const state = await fixture(page, "normal", {
+    preferred_instructor_id: I.instructor,
+    state: "alternative_offered",
+    version: 2,
+    alternatives: [
+      {
+        id: I.role,
+        request_id: requestId,
+        ...interval,
+        instructor_id: neighboringInstructorId,
+        state: "accepted",
+        created_at: "2026-11-30T10:00:00Z",
+        version: 2,
+      },
+    ],
+  });
+  await activate(page.getByRole("radio", { name: "Alternatif önerildi", exact: true }));
+  const sheet = await open(page);
+  await expect(sheet.getByText(/1 Ara.*12:00.*13:00 · Örnek Eğitmen/)).toBeVisible();
+  await activate(sheet.getByRole("button", { name: "Onayla", exact: true }));
+  await sheet.getByLabel("Onay yolu", { exact: true }).selectOption("create");
+  await sheet.getByLabel("Salon", { exact: true }).selectOption(I.room);
+  await sheet.getByLabel("Kontenjan", { exact: true }).fill("1");
+  const reservation = sheet.getByRole("listitem").filter({
+    has: page.getByText("Kesin rezervasyon", { exact: true }),
+  });
+  await expect(reservation).toContainText(/2 Ara.*15:30.*16:30 · Ana salon · Sentetik Eğitmen/);
+  await expect(reservation).not.toContainText("Örnek Eğitmen");
+  const instructor = sheet.getByLabel("Eğitmen", { exact: true });
+  await expect(instructor).toHaveValue(neighboringInstructorId);
+  await expect(instructor).toBeDisabled();
+  expect(state.writes).toHaveLength(0);
+  await activate(
+    sheet.getByRole("checkbox", {
+      name: "Seansı ve onay yolunu kontrol ettim. Kesin rezervasyon oluşturulmasını onaylıyorum.",
+      exact: true,
+    }),
+    "Space",
+  );
+  await activate(sheet.getByRole("button", { name: "Onayla ve rezervasyon oluştur", exact: true }));
+  await expect(
+    sheet.getByText("İşlem kaydedildi ve güncel talep okundu.", { exact: true }),
+  ).toBeVisible();
+  expect(state.writes).toHaveLength(1);
+  expect(state.writes[0]).toMatchObject({
+    expected_version: 2,
+    session: {
+      interval,
+      resources: [{ kind: "room", id: I.room }],
+      assignments: [{ person_id: neighboringInstructorId, duty: "instructor" }],
+    },
+  });
 });
 test("forbidden request directory stays unread instead of claiming empty success", async ({
   page,
@@ -421,7 +485,7 @@ test("forbidden request directory stays unread instead of claiming empty success
       exact: true,
     }),
   ).toBeVisible();
-  await expect(page.getByText("Bu filtrede görünür talep yok.", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Bu süzgece uygun talep yok.", { exact: true })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Listeyi yeniden oku", exact: true }),
   ).toBeEnabled();
@@ -538,7 +602,7 @@ test("status change resets native cursor and keeps server counters independent o
     .poll(() => state.reads.some((r) => (r.page as { cursor?: string })?.cursor === "pending:next"))
     .toBe(true);
   await activate(page.getByRole("radio", { name: "Sonuçlanan", exact: true }));
-  await expect(page.getByRole("gridcell", { name: "Onaylanan", exact: true })).toBeVisible();
+  await expect(page.getByRole("gridcell", { name: "Onaylandı", exact: true })).toBeVisible();
   const resolved = state.reads.filter(
     (r) => (r.selector as { key: { status?: string } }).key.status === "resolved",
   );
@@ -550,9 +614,9 @@ test("status change resets native cursor and keeps server counters independent o
   await expect(page.getByText("25", { exact: true })).toBeVisible();
   await activate(page.getByRole("radio", { name: "Alternatif önerildi", exact: true }));
   await expect(
-    page.getByRole("gridcell", { name: "Alternatif önerildi", exact: true }),
+    page.getByRole("gridcell", { name: "Üyenin yanıtı bekleniyor", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Önceki", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Önceki", exact: true })).toHaveCount(0);
   await activate(page.getByRole("radio", { name: "Tümü", exact: true }));
   await expect
     .poll(() =>
