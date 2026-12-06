@@ -862,10 +862,12 @@ test("inbox detail moves only its message and all-read leaves the source work pe
   const state = await fixture(page, "source");
   const message = page.getByRole("button", { name: "Örnek bildirim", exact: true });
   const detail = page.getByRole("complementary", { name: "İleti ayrıntısı", exact: true });
+  const saved = page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true });
   await activate(message);
   await expect(detail.getByText("İşlem bekliyor", { exact: true })).toBeVisible();
   expect(state.writes).toHaveLength(0);
   await activate(detail.getByRole("button", { name: "Arşivle", exact: true }));
+  await expect(saved).toBeVisible();
   await expect(message).toHaveCount(0);
   expect(state.writes[0]).toMatchObject({
     visibility: "archived",
@@ -877,6 +879,7 @@ test("inbox detail moves only its message and all-read leaves the source work pe
   await activate(detail.getByRole("button", { name: "Sil", exact: true }));
   const confirm = page.getByRole("alertdialog");
   await activate(confirm.getByRole("button", { name: "Silinenler’e taşı", exact: true }));
+  await expect(saved).toBeVisible();
   await expect(message).toHaveCount(0);
   expect(state.writes[2]).toMatchObject({
     visibility: "deleted",
