@@ -13,6 +13,7 @@ import { routeTree } from "./routeTree.gen";
 import { queryClient } from "./lib/query-client";
 import { createAppHistory, trackRoutePresentation } from "./lib/route-navigation";
 import { workspaceKeys } from "./features/workspace/workspace-query";
+import "@fontsource-variable/geist";
 import "./index.css";
 
 captureAuthCallback();

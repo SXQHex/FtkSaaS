@@ -47,9 +47,16 @@ Her sayfa maddesi bu ortak kontrolleri ve kendi alt kontrollerini kapsar.
 
 Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef değer, uygulama değeri ve kanıt bulunur. Kapanış için eksik ve fazla öğe sayısı sıfır olmalı. Farklı kalan her öğe kullanıcının kabul ettiği açık bir karara ve kanıta bağlanır.
 
+<a id="urun-yazi-tipi"></a>
+
+- [ ] **Ürün yazı tipi: Geist.** Hedef çizim ve uygulama `--font-sans` yığınında Geist'i ilk sıraya koyar, ama ikisi de fontu yüklemez. Görünüm işletim sisteminin yedek fontuna düşer: macOS'ta SF Pro, CI'daki Ubuntu'da başka bir sistem fontu kullanılır. Metin genişliği ve satır sarımı platforma göre değişir. Kilit testi #575 bu yüzden CI'da yalnız konum ve boyut kontrolünde kırıldı. Kullanıcı kararı (7 Aralık 2026): Geist ürünle birlikte paketlenir. `@fontsource-variable/geist` aynı kaynaktan sunulur. Türkçe için yalnız latin ve latin-ext dosyaları iner. Hedef çizim dosyalarının byte'ları değişmez; görsel karşılaştırmada hedef sayfaya aynı font paketi enjekte edilir. Kapanış koşulları:
+  - Font dört tarayıcı profilinde yüklenir.
+  - Mevcut tarayıcı testleri CI'da geçer.
+  - Kabul edilmiş 15 görünümün font sonrası görünümü kullanıcı tarafından onaylandı (7 Aralık 2026; yeni önizleme istenmedi).
+
 <a id="kabul-kilit-testleri"></a>
 
-- [ ] **Kabul edilmiş ekranların kilit testleri.** Kabulü kapanmış 15 görünüm için ölçüm tabanlı `e2e/lock-<ekran>.spec.ts` yazılır: Genel Bakış, Ders Programı, Seans Detayı, Etkinlikler listesi, Etkinlik Detayı, Üyeler listesi ve özet paneli, Üye Profili, Kişileri birleştir, Yardım, Davetler ve Hesap Bağlantıları, Adaylar, Yayında olmayan sayfa, Durum, Durum ekranları ve Genel yer tutucu. Her test 1440 ve 390 CSS piksel genişlikte açık ve koyu temada bölüm ve öğe sayılarını, başlık ve etiket metinlerini, kritik öğelerin konum ve boyutunu (±1 CSS piksel) ve semantik renk tokenlarını doğrular. Beklenen değerler, mevcut `main` kaynağındaki onaylı görünümden ölçülür; ölçüm hedefle farklıysa test mevcut kabul edilmiş durumu kilitler ve fark ayrı bulgu olarak kaydedilir. Uygulama kodu değişmez. Kapanış: 15 test dört tarayıcı profilinde geçer, `pnpm check:frontend` geçer ve kaynak SHA'sı [devir kaydına](handover.md) bağlanır. Sonraki işlerde `packages/ui` değişikliği bu testlerden birini kırarsa iş, kullanıcı kararı olmadan ilerlemez.
+- [ ] **Kabul edilmiş ekranların kilit testleri.** Kabulü kapanmış 15 görünüm için ölçüm tabanlı `e2e/lock-<ekran>.spec.ts` yazılır: Genel Bakış, Ders Programı, Seans Detayı, Etkinlikler listesi, Etkinlik Detayı, Üyeler listesi ve özet paneli, Üye Profili, Kişileri birleştir, Yardım, Davetler ve Hesap Bağlantıları, Adaylar, Yayında olmayan sayfa, Durum, Durum ekranları ve Genel yer tutucu. Her test 1440 ve 390 CSS piksel genişlikte açık ve koyu temada bölüm ve öğe sayılarını, başlık ve etiket metinlerini, kritik öğelerin konum ve boyutunu (±1 CSS piksel) ve semantik renk tokenlarını doğrular. Beklenen değerler, [ürün yazı tipi](#urun-yazi-tipi) main'e girdikten sonra mevcut `main` kaynağındaki onaylı görünümden ölçülür; ölçüm hedefle farklıysa test mevcut kabul edilmiş durumu kilitler ve fark ayrı bulgu olarak kaydedilir. Uygulama kodu değişmez. Kapanış: 15 test dört tarayıcı profilinde geçer, `pnpm check:frontend` geçer ve kaynak SHA'sı [devir kaydına](handover.md) bağlanır. Sonraki işlerde `packages/ui` değişikliği bu testlerden birini kırarsa iş, kullanıcı kararı olmadan ilerlemez.
 
 ### Önceki sayfa teslimlerinin kabulü
 

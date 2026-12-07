@@ -16,10 +16,10 @@ Kaynak sürümleri **0**, inceleme tarihi **13 Kasım 2026**. Son aktarımda dö
 
 | Dosya | Kaynak Library dosya kimliği | SHA-256 |
 |---|---|---|
-| `index.html` | `libfile_fde3_f-6ed1a32dbe988191874b229ec6e060d9_e475c5c228c881918d2be9d25556f30c` | `098fb6fd31a61f88f4aef4746d8fed55cf80ab87cee87cd28be50003e5ab2418` |
-| `app.css` | `libfile_fde3_f-4961dae1f5fc8191bf18cd429e7bedb8_e475c5c228c881918d2be9d25556f30c` | `a8748d5c9923af76dfb65fc4fa37996df91f0bf26a8ae7ae3baf819985a3349c` |
-| `tokens.css` | `libfile_fde3_f-ffe081c254c48191ad517104c9216222_e475c5c228c881918d2be9d25556f30c` | `2b13c0dbf69332f668e1393c6e00e880908912e413a612b441485f8b507a12c1` |
-| `app.js` | `libfile_fde3_f-64f0a15b72a881918840d1ae5b0d3c24_e475c5c228c881918d2be9d25556f30c` | `35a291f01ca1f1a484618399a7ae3a636e49c5778084c420a1cdd946dd008892` |
+| `index.html` | `libfile_fde3_f-6ed1a32dbe988191874b229ec6e060d9_e475c5c228c881918d2be9d25556f30c` | `f5aa3e1670b0d49eb7ba38730db09e71feb3d9a19f6a031e949337d1b127e7d4` |
+| `app.css` | `libfile_fde3_f-4961dae1f5fc8191bf18cd429e7bedb8_e475c5c228c881918d2be9d25556f30c` | `eb7581bec396d62d9cd182fb28e28edbbae4098039c4ede273ff7628bcb2199a` |
+| `tokens.css` | `libfile_fde3_f-ffe081c254c48191ad517104c9216222_e475c5c228c881918d2be9d25556f30c` | `197742a8736bd7cb9ea3d7a3b99fa402e03cd321dd8593a76e259eef06c2d1b0` |
+| `app.js` | `libfile_fde3_f-64f0a15b72a881918840d1ae5b0d3c24_e475c5c228c881918d2be9d25556f30c` | `8092a6f2effd3b15c77b86cacb9cb41d6bd94cf718a062993636554f2511b3f1` |
 
 Özgün arşivin SHA-256 değeri `91acf2e0363eba5cadc956207ad7a0e556c3c6528b66f9e77b23f502e50fe0e5`.
 
