@@ -47,6 +47,10 @@ Her sayfa maddesi bu ortak kontrolleri ve kendi alt kontrollerini kapsar.
 
 Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef değer, uygulama değeri ve kanıt bulunur. Kapanış için eksik ve fazla öğe sayısı sıfır olmalı. Farklı kalan her öğe kullanıcının kabul ettiği açık bir karara ve kanıta bağlanır.
 
+<a id="kabul-kilit-testleri"></a>
+
+- [ ] **Kabul edilmiş ekranların kilit testleri.** Kabulü kapanmış 15 görünüm için ölçüm tabanlı `e2e/lock-<ekran>.spec.ts` yazılır: Genel Bakış, Ders Programı, Seans Detayı, Etkinlikler listesi, Etkinlik Detayı, Üyeler listesi ve özet paneli, Üye Profili, Kişileri birleştir, Yardım, Davetler ve Hesap Bağlantıları, Adaylar, Yayında olmayan sayfa, Durum, Durum ekranları ve Genel yer tutucu. Her test 1440 ve 390 CSS piksel genişlikte açık ve koyu temada bölüm ve öğe sayılarını, başlık ve etiket metinlerini, kritik öğelerin konum ve boyutunu (±1 CSS piksel) ve semantik renk tokenlarını doğrular. Beklenen değerler, mevcut `main` kaynağındaki onaylı görünümden ölçülür; ölçüm hedefle farklıysa test mevcut kabul edilmiş durumu kilitler ve fark ayrı bulgu olarak kaydedilir. Uygulama kodu değişmez. Kapanış: 15 test dört tarayıcı profilinde geçer, `pnpm check:frontend` geçer ve kaynak SHA'sı [devir kaydına](handover.md) bağlanır. Sonraki işlerde `packages/ui` değişikliği bu testlerden birini kırarsa iş, kullanıcı kararı olmadan ilerlemez.
+
 ### Önceki sayfa teslimlerinin kabulü
 
 <a id="ilk-uc-sayfa-kaynak-kabulu"></a>
