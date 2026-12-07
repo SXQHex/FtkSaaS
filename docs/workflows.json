@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "9b721c094d6f89b26d5c73853a58b4d5b144793d08baff9c8010ba3d08bdb2db",
-        "reason": "XREQ-088: kök .claude/** ve CLAUDE.md ajan aracı olarak sınıflandı; .claude/settings.json ve .claude/hooks/** politika güven yüzeyinde, settings.local.json izlenirse ret, CLAUDE.md yalnız @AGENTS.md ve @CONSTRAINTS.md içe aktarır. Değişen CI kaynakları ve CI-SPLIT rehberi okundu; testler olumlu/olumsuz örnekleri kapsar."
+        "fingerprint": "72aa659b555247f2c5f3b648b01be7a5cd3f02ccaba77a31186891cb9abb5725",
+        "reason": "XREQ-088 kök yerleşimi: governance testi kök izin listesine .claude dizinini ve CLAUDE.md dosyasını ekler; #574 ile main'e giren ajan araçları backend core governance'ını kırıyordu. İzlenen .env koruması değişmedi; settings.local.json reddi agent-tooling sınıflandırıcısında kalır. Değişen test ve CI-SPLIT rehberi okundu."
       }
     },
     {
