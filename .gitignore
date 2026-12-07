@@ -4,6 +4,7 @@ node_modules/
 .dev/
 .env*
 !.env.example
+.claude/settings.local.json
 supabase/.temp/
 .next/
 .turbo/

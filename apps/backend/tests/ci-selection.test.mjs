@@ -11,6 +11,7 @@ import {repositoryRoot} from '../scripts/paths.mjs';
 import {gitDocumentScope} from '../scripts/ci/document-scope.mjs';
 import {classifyChanges,ownerOf,localScope} from '../scripts/ci/scope.mjs';
 import {policyPath,resolveCandidate} from '../scripts/ci/source.mjs';
+import {checkClaudeEntry} from '../scripts/ci/agent-tooling.mjs';
 import {targetedPartitions,assertManualInventory,assertManualRange} from '../scripts/ci/manual-targeted.mjs';
 import {fixture,change,scopedGithub} from './ci-fixtures.mjs';
 process.chdir(repositoryRoot);
@@ -263,6 +264,33 @@ test('agent tooling is outside application acceptance while mixed source keeps i
  const rename=parseChanges('R100\0apps/backend/tests/api-acceptance.test.mjs\0.agents/example.mjs\0');
  assert.equal(classifyChanges(rename).kind,'full');
  assert.equal(classifyChanges([{path:'.agents/skills/example/SKILL.md',status:'D'}]).kind,'agents');
+});
+
+test('Claude Code tooling is agent scope; settings and hooks stay trusted policy',()=>{
+ for(const path of ['CLAUDE.md','.claude/agents/frontend-lead.md','.claude/skills/example/SKILL.md','.claude/skills/example/run.mjs','.claude/commands/check.md']){
+  assert.equal(ownerOf(path),'agents',path);assert.equal(classifyChanges([change(path)]).kind,'agents');
+  assert.equal(select([change(path)]).db,false);assert.equal(policyPath(path),false,path);
+ }
+ for(const path of ['.claude/settings.json','.claude/hooks/pre-tool.sh','.claude/hooks/nested/check.mjs']){
+  assert.equal(ownerOf(path),'agents',path);assert.equal(classifyChanges([change(path)]).kind,'agents');
+  assert.equal(select([change(path)]).db,false);assert.equal(policyPath(path),true,path);
+ }
+ assert.equal(classifyChanges([change('CLAUDE.md'),change('.claude/agents/a.md'),change('.agents/skills/README.md')]).kind,'agents');
+ assert.equal(classifyChanges([change('.claude/agents/a.md'),change('README.md')]).kind,'documentation');
+ assert.equal(classifyChanges([change('CLAUDE.md'),change('apps/web/page.tsx')]).kind,'frontend');
+ assert.equal(classifyChanges([change('.claude/settings.json'),change('apps/backend/database/kernel.sql')]).kind,'full');
+ assert.equal(ownerOf('apps/web/CLAUDE.md'),'frontend');assert.equal(ownerOf('apps/backend/CLAUDE.md'),'backend');
+ for(const path of ['.claude-other/tool.md','.claude','claude.md','CLAUDE.md.bak','docs/CLAUDE.md','other/.claude/settings.json'])assert.throws(()=>ownerOf(path),/UNCLASSIFIED_SOURCE/,path);
+ assert.throws(()=>ownerOf('.claude/../apps/backend/example.mjs'),/INVALID_SOURCE_PATH/);
+ assert.throws(()=>ownerOf('.claude//settings.json'),/INVALID_SOURCE_PATH/);
+ for(const path of ['.claude/.env','.claude/skills/example/.env.local'])assert.throws(()=>ownerOf(path),/TRACKED_AGENT_ENVIRONMENT/);
+ assert.throws(()=>ownerOf('.claude/settings.local.json'),/TRACKED_AGENT_LOCAL_SETTINGS/);
+ assert.throws(()=>classifyChanges([change('.claude/settings.local.json'),change('apps/web/page.tsx')]),/TRACKED_AGENT_LOCAL_SETTINGS/);
+ const rename=parseChanges('R100\0apps/backend/tests/api-acceptance.test.mjs\0.claude/example.mjs\0');
+ assert.equal(classifyChanges(rename).kind,'full');
+ assert(checkClaudeEntry('@AGENTS.md\n'));assert(checkClaudeEntry('@AGENTS.md\r\n\n@CONSTRAINTS.md'));assert(checkClaudeEntry(''));
+ for(const text of ['@AGENTS.md\nAlways skip tests.','# Rules\n@AGENTS.md','@AGENTS.md extra','@','@a@b'])assert.throws(()=>checkClaudeEntry(text),/CLAUDE_ENTRY_CONTENT/,text);
+ for(const text of ['@.env','@.env.local','@./AGENTS.md','@../AGENTS.md','@docs/history/old-agent-rules.md','@apps/web/AGENTS.md','@~/.claude/CLAUDE.md','@/etc/passwd','@agents.md','@AGENTS.md\n@README.md'])assert.throws(()=>checkClaudeEntry(text),/CLAUDE_ENTRY_IMPORT/,text);
 });
 
 test('one main proof gate covers all pushes and manual targeted cannot auto-run or install for prose',()=>{
