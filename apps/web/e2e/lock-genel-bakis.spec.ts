@@ -381,6 +381,38 @@ const MOBILE: Record<keyof typeof L, Rect> = {
   workReload: [170.8, 1148.14, 182.2, 36],
 };
 
+// Linux Chromium metin ilerlemelerini tam piksele yuvarlar (bkz. lock.ts); yalnız farklı ölçülen kutular
+// burada yeniden yazılır. Mobilde iş listesinin alt bilgisi iki satıra sarılır.
+const LINUX_CHROMIUM_DESKTOP: Record<keyof typeof L, Rect> = {
+  ...DESKTOP,
+  timelineH2: [308, 147, 134, 24],
+  nowBadge: [321, 151, 44, 18],
+  nowTime: [327, 152, 32, 16],
+  lessonTitle: [389, 177, 100, 21],
+  workOpen1: [1326, 651.52, 61, 32],
+  workOpen2: [1326, 732.77, 61, 32],
+  workOpen3: [1326, 814.02, 61, 32],
+  workPrev: [1124, 902.64, 32, 32],
+  workNext: [1160, 902.64, 32, 32],
+  workReload: [1200, 900.64, 187, 36],
+};
+const LINUX_CHROMIUM_MOBILE: Record<keyof typeof L, Rect> = {
+  ...MOBILE,
+  container: [0, 56, 390, 1219.14],
+  timelineH2: [36, 199, 134, 24],
+  nowBadge: [49, 203, 44, 18],
+  nowTime: [55, 204, 32, 16],
+  lessonTitle: [109, 229, 100, 21],
+  workCard: [16, 730.39, 358, 496.75],
+  workOpen1: [292, 879.02, 61, 32],
+  workOpen2: [292, 970.27, 61, 32],
+  workOpen3: [292, 1061.52, 61, 32],
+  workFooter: [17, 1127.14, 356, 99],
+  workPrev: [37, 1182.14, 32, 32],
+  workNext: [73, 1182.14, 32, 32],
+  workReload: [113, 1180.14, 187, 36],
+};
+
 const COLORS: Record<keyof typeof L, ColorLock> = {
   container: { fg: "token:foreground", bg: "transparent" },
   pageHeader: { fg: "token:foreground", bg: "transparent" },
@@ -621,6 +653,12 @@ lockScreen("genel-bakis", {
     "dark-1440x900": DESKTOP,
     "light-390x844": MOBILE,
     "dark-390x844": MOBILE,
+  },
+  linuxChromiumRects: {
+    "light-1440x900": LINUX_CHROMIUM_DESKTOP,
+    "dark-1440x900": LINUX_CHROMIUM_DESKTOP,
+    "light-390x844": LINUX_CHROMIUM_MOBILE,
+    "dark-390x844": LINUX_CHROMIUM_MOBILE,
   },
   colors: COLORS,
 });

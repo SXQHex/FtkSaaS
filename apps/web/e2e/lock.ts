@@ -84,6 +84,11 @@ const readStyle = (element: BrowserElement) => {
  * Bir ekranın kilit testlerini dört varyantta üretir: `[<ekran>-L01]` olgular, `[<ekran>-L02]`
  * kutular (açık |fark| <= 1 px), `[<ekran>-L03]` token ve öğe renkleri. `open` görünüm alanı ve
  * tema ayarlandıktan sonra ekrana özgü kurulumu (route/goto/hazır beklemesi) yapar.
+ *
+ * Linux Chromium metin ilerlemelerini tam piksele yuvarlar (subpixel konumlandırma kapalı); macOS ve
+ * WebKit kesirli ölçer. Bu yüzden Linux Chromium kutuları `linuxChromiumRects` ile ayrıca kilitlenir;
+ * tolerans her tabloda aynı ±1 px'tir. L02 ölçtüğü kutuları `[lock-measure]` satırı olarak yazar; Linux
+ * değerleri yerel Linux tarayıcısı olmadan CI günlüğünden alınır.
  */
 export function lockScreen<K extends string>(
   screen: string,
@@ -94,6 +99,7 @@ export function lockScreen<K extends string>(
     tokens: Record<string, TokenLock>;
     locators: Record<K, (page: Page) => Locator>;
     rects: Record<LockVariantName, Record<K, Rect>>;
+    linuxChromiumRects: Record<LockVariantName, Record<K, Rect>>;
     colors: Record<K, ColorLock>;
   },
 ) {
@@ -118,12 +124,21 @@ export function lockScreen<K extends string>(
         }
       });
 
-      test(`[${screen}-L02] kritik öğelerin konumu ve boyutu ±1 CSS px`, async ({ page }) => {
+      test(`[${screen}-L02] kritik öğelerin konumu ve boyutu ±1 CSS px`, async ({
+        page,
+        browserName,
+      }) => {
         await open(page);
-        for (const [name, expected] of Object.entries<Rect>(lock.rects[variant.name])) {
+        const table =
+          process.platform === "linux" && browserName === "chromium"
+            ? lock.linuxChromiumRects
+            : lock.rects;
+        const measured: Record<string, number[]> = {};
+        for (const [name, expected] of Object.entries<Rect>(table[variant.name])) {
           const locate = lock.locators[name as K];
           expect(locate, `${name} için locator tanımlı`).toBeDefined();
           const box = await locate(page).evaluate(readBox);
+          measured[name] = box;
           for (const [axis, key] of ["x", "y", "genişlik", "yükseklik"].entries()) {
             expect
               .soft(
@@ -133,6 +148,9 @@ export function lockScreen<K extends string>(
               .toBe(true);
           }
         }
+        console.log(
+          `[lock-measure] ${screen} ${variant.name} ${browserName}/${process.platform} ${JSON.stringify(measured)}`,
+        );
       });
 
       test(`[${screen}-L03] semantik renk tokenları ve öğe renkleri kilitli`, async ({ page }) => {
