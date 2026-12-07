@@ -1,5 +1,5 @@
 import {testDataPolicyMatches,inventoryPath,packagePath} from './candidate-inventory.mjs';
-import {isAgentTooling} from './agent-tooling.mjs';
+import {isAgentTooling,isAgentExecutionConfig} from './agent-tooling.mjs';
 import {isDesignSandbox} from './design-sandbox.mjs';
 import {classifyChanges,ownerOf} from './scope.mjs';
 import {coverageHash,acceptanceProfile} from './shards.mjs';
@@ -55,7 +55,7 @@ export async function backendUnchanged(github,repo,base,head){
  try{return !(await remoteSourceScope(github,repo,base,head)).backend;}catch{return false;}
 }
 // Protect the commands and config that define the bar, including new nested configs.
-export const policyPath=p=>!isDesignSandbox(p)&&!isAgentTooling(p)&&(
+export const policyPath=p=>isAgentExecutionConfig(p)||!isDesignSandbox(p)&&!isAgentTooling(p)&&(
  ['CONSTRAINTS.md','turbo.json','.oxfmtrc.json','.gitignore','docs/history/manifest.json','.github/dependabot.yml'].includes(p)
  || /(^|\/)(?:package\.json|\.gitignore|\.ignore|\.eslintignore|\.oxlintignore)$/.test(p)
  || /(^|\/)tsconfig(?:\.[^/]+)?\.json$/.test(p)

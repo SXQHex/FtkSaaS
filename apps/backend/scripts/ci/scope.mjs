@@ -1,4 +1,4 @@
-import {isAgentTooling} from './agent-tooling.mjs';
+import {isAgentTooling,isLocalAgentSettings} from './agent-tooling.mjs';
 import {isDesignSandbox} from './design-sandbox.mjs';
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
@@ -11,6 +11,7 @@ export function ownerOf(p){
  if(typeof p!=='string'||!p||p.includes('\\')||p.startsWith('/')||p.split('/').some(s=>!s||s==='.'||s==='..'))throw Error('INVALID_SOURCE_PATH '+p);
  if(isAgentTooling(p)){
   if(/(?:^|\/)\.env(?!\.example$)/.test(p))throw Error('TRACKED_AGENT_ENVIRONMENT '+p);
+  if(isLocalAgentSettings(p))throw Error('TRACKED_AGENT_LOCAL_SETTINGS '+p);
   return 'agents';
  }
  // Reviewed prose wins over its containing application directory.

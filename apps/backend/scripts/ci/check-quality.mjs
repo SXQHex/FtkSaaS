@@ -5,6 +5,7 @@ process.chdir(root);
 const deadline = Date.now() + 90000;
 for(const args of [
   ['apps/backend/scripts/ci/floor-guard.mjs','--base',process.env.QUALITY_BASE || 'origin/main'],
+  ['apps/backend/scripts/ci/agent-tooling.mjs'],
   ['--test','apps/backend/tests/quality-guard.test.mjs'],
 ]) {
   const remaining = deadline - Date.now();
