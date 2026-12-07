@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ftksaas/agent-handoff/v1",
+  "title": "FtkSaaS ekran ajanı handoff raporu",
+  "description": "Her ajan işini bu şemaya uyan tek bir JSON dosyasıyla bitirir. Konum: apps/web/test-reports/agent-handoff/<screen>/<iteration>-<agent>.json (git dışı).",
+  "type": "object",
+  "required": ["schema", "screen", "route", "agent", "source_sha", "iteration", "status", "summary", "findings", "evidence", "next"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "ftksaas/agent-handoff/v1" },
+    "screen": { "type": "string", "description": "design-reference data-view kimliği, ör. otomasyon, paketler, m-rez" },
+    "route": { "type": "string", "description": "Uygulama rotası, ör. /o/$orgId/c/$centerId/automation" },
+    "agent": { "enum": ["screen-orchestrator", "ui", "data", "component-integrator", "visual-tester", "a11y-perf-auditor", "test-quality-runner"] },
+    "source_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$", "description": "Raporun dayandığı tam commit SHA'sı; çalışma ağacı kirliyse dirty_files doldurulur" },
+    "dirty_files": { "type": "array", "items": { "type": "string" } },
+    "iteration": { "type": "integer", "minimum": 1, "maximum": 3 },
+    "status": { "enum": ["done", "passed", "needs_changes", "failed", "blocked"] },
+    "summary": { "type": "string", "maxLength": 1200 },
+    "changed_files": { "type": "array", "items": { "type": "string" }, "description": "Yalnız yazma yetkisi olan ajanlar doldurur; raporlayan ajanlarda boş olmalı" },
+    "outputs": {
+      "type": "object",
+      "description": "Role özgü çıktı; aşağıdaki alt alanlardan yalnız kendi rolününkini doldur",
+      "additionalProperties": false,
+      "properties": {
+        "inventory": { "$ref": "#/$defs/inventory" },
+        "ui": {
+          "type": "object",
+          "properties": {
+            "components": { "type": "array", "items": { "type": "object", "required": ["name", "path", "kind"], "properties": { "name": { "type": "string" }, "path": { "type": "string" }, "kind": { "enum": ["shadcn-added", "shared-primitive", "derived"] }, "variants": { "type": "array", "items": { "type": "string" } }, "props": { "type": "string", "description": "TS prop arayüzü özeti" } } } },
+            "tokens": { "type": "array", "items": { "type": "object", "required": ["reference", "semantic"], "properties": { "reference": { "type": "string", "description": "tokens.css/app.css değişkeni ya da değeri" }, "semantic": { "type": "string", "description": "index.css semantik token adı" }, "light": { "type": "string" }, "dark": { "type": "string" } } } }
+          }
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "operations": { "type": "array", "items": { "type": "string" }, "description": "Kullanılan api-contracts operasyonları" },
+            "query_keys": { "type": "array", "items": { "type": "string" } },
+            "hooks": { "type": "array", "items": { "type": "object", "required": ["name", "path", "signature"], "properties": { "name": { "type": "string" }, "path": { "type": "string" }, "signature": { "type": "string" }, "states": { "type": "array", "items": { "enum": ["loading", "empty", "error", "forbidden", "plan-denied", "stale", "pending-write", "saved-unread", "success"] } } } } },
+            "forms": { "type": "array", "items": { "type": "object", "required": ["name", "path", "schema"], "properties": { "name": { "type": "string" }, "path": { "type": "string" }, "schema": { "type": "string" }, "fields": { "type": "array", "items": { "type": "string" } } } } },
+            "invalidation": { "type": "array", "items": { "type": "string" }, "description": "Yazma -> readback -> stale işaretlenen aileler" },
+            "fixtures": { "type": "array", "items": { "type": "string" }, "description": "MSW/e2e fixture yolları; app.js demo verisiyle eşdeğer" },
+            "behaviors_to_test": { "type": "array", "items": { "$ref": "#/$defs/behavior" } }
+          }
+        },
+        "integration": {
+          "type": "object",
+          "properties": {
+            "page_files": { "type": "array", "items": { "type": "string" } },
+            "structure_map": { "type": "array", "items": { "type": "object", "required": ["reference_selector", "app_component"], "properties": { "reference_selector": { "type": "string" }, "app_component": { "type": "string" } } } },
+            "behaviors_to_test": { "type": "array", "items": { "$ref": "#/$defs/behavior" } }
+          }
+        },
+        "visual": {
+          "type": "object",
+          "properties": {
+            "variants": { "type": "array", "items": { "type": "object", "required": ["variant", "missing", "extra", "different"], "properties": { "variant": { "$ref": "#/$defs/variant" }, "reference_screenshot": { "type": "string" }, "app_screenshot": { "type": "string" }, "missing": { "type": "integer" }, "extra": { "type": "integer" }, "different": { "type": "integer" } } } }
+          }
+        },
+        "audit": {
+          "type": "object",
+          "properties": {
+            "axe_violations": { "type": "integer" },
+            "keyboard_paths": { "type": "array", "items": { "type": "string" } },
+            "metrics": { "type": "array", "items": { "type": "object", "required": ["name", "before", "after"], "properties": { "name": { "type": "string" }, "before": { "type": "number" }, "after": { "type": "number" }, "unit": { "type": "string" } } } }
+          }
+        },
+        "quality": {
+          "type": "object",
+          "properties": {
+            "commands": { "type": "array", "items": { "type": "object", "required": ["cmd", "exit_code"], "properties": { "cmd": { "type": "string" }, "exit_code": { "type": "integer" }, "report": { "type": "string" } } } },
+            "covered_behaviors": { "type": "array", "items": { "type": "string" }, "description": "behavior id listesi" },
+            "uncovered_behaviors": { "type": "array", "items": { "type": "string" } },
+            "lock_tests": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+    "evidence": { "type": "array", "items": { "type": "object", "required": ["type", "path"], "properties": { "type": { "enum": ["screenshot", "measurement", "test-report", "log", "trace", "diff"] }, "path": { "type": "string" }, "note": { "type": "string" } } } },
+    "api_gaps": { "type": "array", "items": { "type": "object", "required": ["need", "why_existing_insufficient"], "properties": { "need": { "type": "string" }, "operation": { "type": "string" }, "why_existing_insufficient": { "type": "string" }, "proposed_request": { "type": "string", "description": "docs/requests.md için dar kapsamlı talep taslağı" } } } },
+    "next": { "type": "object", "required": ["agent", "reason"], "properties": { "agent": { "enum": ["screen-orchestrator", "ui", "data", "component-integrator", "visual-tester", "a11y-perf-auditor", "test-quality-runner", "user"] }, "reason": { "type": "string" } } }
+  },
+  "$defs": {
+    "variant": {
+      "type": "object",
+      "required": ["theme", "viewport"],
+      "properties": {
+        "theme": { "enum": ["light", "dark"] },
+        "viewport": { "enum": ["1440x900", "390x844"] },
+        "role": { "type": "string" },
+        "state": { "type": "string", "description": "ör. default, empty, error, drawer:create, tab:segmentler" }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": ["id", "severity", "category", "element", "expected", "actual", "owner_agent"],
+      "properties": {
+        "id": { "type": "string" },
+        "severity": { "enum": ["blocker", "major", "minor"] },
+        "category": { "enum": ["missing", "extra", "layout", "spacing", "typography", "color", "icon", "copy", "interaction", "state", "data", "permission", "a11y", "performance", "test"] },
+        "variant": { "$ref": "#/$defs/variant" },
+        "element": { "type": "string" },
+        "expected": { "type": "string" },
+        "actual": { "type": "string" },
+        "evidence": { "type": "array", "items": { "type": "string" } },
+        "owner_agent": { "enum": ["ui", "data", "component-integrator", "test-quality-runner", "user"] },
+        "decision": { "type": "string", "description": "Kullanıcının kabul ettiği bilinçli fark varsa karar notu" }
+      }
+    },
+    "behavior": {
+      "type": "object",
+      "required": ["id", "kind", "given", "when", "then", "level"],
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "enum": ["positive", "negative", "permission", "plan", "loading", "empty", "error", "readback", "recovery", "navigation", "a11y"] },
+        "given": { "type": "string" },
+        "when": { "type": "string" },
+        "then": { "type": "string" },
+        "level": { "enum": ["unit", "msw", "e2e"] },
+        "workflow": { "type": "string", "description": "WFxx bağlantısı" }
+      }
+    },
+    "inventory": {
+      "type": "object",
+      "required": ["sections", "tabs", "drawers", "states", "roles"],
+      "properties": {
+        "sections": { "type": "array", "items": { "type": "object", "required": ["name", "selector"], "properties": { "name": { "type": "string" }, "selector": { "type": "string" }, "element_counts": { "type": "object", "additionalProperties": { "type": "integer" } } } } },
+        "tabs": { "type": "array", "items": { "type": "string" } },
+        "drawers": { "type": "array", "items": { "type": "string" } },
+        "dialogs": { "type": "array", "items": { "type": "string" } },
+        "states": { "type": "array", "items": { "type": "string" } },
+        "roles": { "type": "array", "items": { "type": "string" } },
+        "plans": { "type": "array", "items": { "type": "string" } },
+        "workflows": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}
