@@ -1,6 +1,6 @@
 {
   "registry": "shadcn/ui",
-  "style": "aria-rhea",
+  "style": "aria-vega",
   "importedFrom": {
     "source": "841e6a3cd3aab5b8feec40b2e36ccf209e278b2f",
     "path": "apps/web1/src/components/ui"
