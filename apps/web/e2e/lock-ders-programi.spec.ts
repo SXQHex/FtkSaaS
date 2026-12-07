@@ -421,25 +421,25 @@ const MOBILE: Record<keyof typeof L, Rect> = {
   draftMark: [37, 1003.75, 14, 10],
 };
 
-// GEÇİCİ: Linux Chromium kutuları henüz Linux'ta ölçülmedi; macOS Chromium değerleriyle dolduruldu.
-// CI'daki L02 `[lock-measure] ders-programi <varyant> chromium/linux` günlüğünden güncellenecek.
+// Linux Chromium kutuları CI'daki L02 `[lock-measure] ders-programi <varyant> chromium/linux` günlüğünden
+// alındı (PR 577, chromium ve mobile-chromium profilleri aynı); bkz. e2e/lock.ts.
 const LINUX_CHROMIUM_DESKTOP: Record<keyof typeof L, Rect> = {
   container: [256, 56, 1184, 869.5],
   pageHeader: [288, 76, 1120, 55],
-  h1: [288, 76, 486.06, 30],
-  description: [288, 110, 486.06, 21],
-  addSession: [1277.91, 95, 130.09, 36],
+  h1: [288, 76, 489, 30],
+  description: [288, 110, 489, 21],
+  addSession: [1278, 95, 130, 36],
   card: [288, 147, 1120, 730.5],
-  today: [309, 162, 68.52, 32],
-  periods: [385.52, 162, 72, 32],
-  previous: [385.52, 162, 32, 32],
-  next: [425.52, 162, 32, 32],
-  range: [473.52, 167.5, 129.98, 21],
-  room: [948.12, 162, 152, 32],
-  instructor: [1108.12, 162, 152, 32],
-  viewGroup: [1268.12, 160, 118.88, 36],
-  viewWeek: [1271.12, 163, 60.41, 30],
-  viewDay: [1333.53, 163, 50.47, 30],
+  today: [309, 162, 69, 32],
+  periods: [386, 162, 72, 32],
+  previous: [386, 162, 32, 32],
+  next: [426, 162, 32, 32],
+  range: [474, 167.5, 131, 21],
+  room: [948, 162, 152, 32],
+  instructor: [1108, 162, 152, 32],
+  viewGroup: [1268, 160, 119, 36],
+  viewWeek: [1271, 163, 61, 30],
+  viewDay: [1334, 163, 50, 30],
   scroll: [289, 208, 1118, 628],
   day1: [342, 209, 151.28, 59.39],
   day2: [493.28, 209, 152.3, 59.39],
@@ -453,33 +453,34 @@ const LINUX_CHROMIUM_DESKTOP: Record<keyof typeof L, Rect> = {
   axis15: [289, 605.54, 52, 15.7],
   sessionItem: [342, 276.39, 151.28, 56],
   sessionCard: [344, 276.39, 147.28, 54],
-  sessionProgress: [423.31, 319.67, 25.59, 4],
+  sessionProgress: [424, 319.67, 25.28, 4],
   eventItem: [951.16, 780.39, 151.28, 56],
   eventCard: [953.16, 780.39, 147.28, 54],
-  eventBadge: [964.16, 817.88, 55.86, 22],
+  eventBadge: [964.16, 817.88, 55, 22],
   nowLine: [646.58, 612.39, 151.28, 2],
   footer: [289, 836, 1118, 40.5],
-  hint: [309, 847, 471.86, 19.5],
-  legend: [1240.02, 847, 146.98, 19.5],
-  draftMark: [1240.02, 851.75, 14, 10],
+  hint: [309, 847, 470, 19.5],
+  legend: [1239, 847, 148, 19.5],
+  draftMark: [1239, 851.75, 14, 10],
 };
+
 const LINUX_CHROMIUM_MOBILE: Record<keyof typeof L, Rect> = {
   container: [0, 56, 390, 1021.5],
   pageHeader: [16, 76, 358, 128],
   h1: [16, 76, 358, 30],
   description: [16, 110, 358, 42],
-  addSession: [16, 168, 130.09, 36],
+  addSession: [16, 168, 130, 36],
   card: [16, 220, 358, 809.5],
-  today: [37, 233, 68.52, 32],
-  periods: [113.52, 233, 72, 32],
-  previous: [113.52, 233, 32, 32],
-  next: [153.52, 233, 32, 32],
-  range: [201.52, 238.5, 129.98, 21],
+  today: [37, 233, 69, 32],
+  periods: [114, 233, 72, 32],
+  previous: [114, 233, 32, 32],
+  next: [154, 233, 32, 32],
+  range: [202, 238.5, 131, 21],
   room: [37, 273, 152, 32],
   instructor: [197, 273, 152, 32],
-  viewGroup: [37, 313, 118.88, 36],
-  viewWeek: [40, 316, 60.41, 30],
-  viewDay: [102.41, 316, 50.47, 30],
+  viewGroup: [37, 313, 119, 36],
+  viewWeek: [40, 316, 61, 30],
+  viewDay: [103, 316, 50, 30],
   scroll: [17, 361, 356, 572],
   day1: [62, 362, 103, 59.39],
   day2: [165, 362, 104, 59.39],
@@ -493,14 +494,14 @@ const LINUX_CHROMIUM_MOBILE: Record<keyof typeof L, Rect> = {
   axis15: [17, 758.54, 44, 15.7],
   sessionItem: [62, 429.39, 103, 56],
   sessionCard: [64, 429.39, 99, 54],
-  sessionProgress: [133.06, 472.67, 8, 4],
+  sessionProgress: [132.64, 472.67, 8, 4],
   eventItem: [478, 933.39, 103, 56],
   eventCard: [480, 933.39, 99, 54],
-  eventBadge: [489, 970.88, 55.86, 22],
+  eventBadge: [489, 970.88, 55, 22],
   nowLine: [270, 765.39, 103, 2],
   footer: [17, 933, 356, 95.5],
   hint: [37, 944, 316, 39],
-  legend: [37, 999, 146.98, 19.5],
+  legend: [37, 999, 148, 19.5],
   draftMark: [37, 1003.75, 14, 10],
 };
 
@@ -608,6 +609,17 @@ async function openSchedule(page: Page) {
   await expect(L.eventItem(page)).toBeVisible();
   await expect(L.nowLine(page)).toHaveCount(1);
   await expect(L.range(page)).toBeVisible();
+  // Takvim ilk saate (09:00) iki rAF sonra kendisi kaydırır (event-calendar.tsx scrollToInitialHour).
+  // CI mobile-webkit'te ölçüm bu kaydırmadan önce yapılabildi; kutular kaydırma tamamlandıktan sonra okunur.
+  await expect
+    .poll(
+      () =>
+        page.evaluate<number>(`Math.max(0, ...Array.from(document.querySelectorAll(
+          "[role=region][aria-label='Program günleri'], [role=region][aria-label='Program günleri'] *",
+        )).map((e) => e.scrollTop))`),
+      { message: "takvim ilk saate kaydırıldı" },
+    )
+    .toBeGreaterThan(0);
 }
 
 // Tarayıcıda çalışan betik dizgedir: e2e tsconfig'inde DOM tipi yoktur (bkz. layout.ts).
