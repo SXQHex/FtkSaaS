@@ -6,7 +6,7 @@ Cache doğruluğu ve oturum kapsamı [kabul edildi](remaining-work.md#final-cach
 
 ## Aktif sıra
 
-1. [Ürün yazı tipini (Geist)](remaining-work.md#urun-yazi-tipi) paketle ve kabul edilmiş görünümlerin font sonrası önizlemelerini onaya sun. Kilit testleri platformdan bağımsız ölçüm için bu işi bekler.
+1. [Ürün yazı tipini (Geist)](remaining-work.md#urun-yazi-tipi) paketle. Kilit testleri platformdan bağımsız ölçüm için bu işi bekler.
 2. [Kabul edilmiş ekranların kilit testlerini](remaining-work.md#kabul-kilit-testleri) yaz. `packages/ui` ortak bileşen değişikliklerinden ve yeni ekran işlerinden önce tamamlanır.
 3. [Etkinlikler listesi](remaining-work.md#etkinlikler-cizim-uyumu) ve [Etkinlik Detayı](remaining-work.md#etkinlik-detayi-cizim-uyumu) kabulünü ilerlet. Açık ve koyu tema önizlemelerini masaüstü ve mobilde değerlendir.
 4. [Üyeler ve alt sayfalarının](remaining-work.md#uyeler-cizim-uyumu) hedef çizim kabulünü liste ve masaüstü özetinden başlat. Üye Profili, Kişileri birleştir, Davetler ve hesaplar sırasıyla ilerler.

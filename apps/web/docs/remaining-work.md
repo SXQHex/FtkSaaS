@@ -52,7 +52,7 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
 - [ ] **Ürün yazı tipi: Geist.** Hedef çizim ve uygulama `--font-sans` yığınında Geist'i ilk sıraya koyar, ama ikisi de fontu yüklemez. Görünüm işletim sisteminin yedek fontuna düşer: macOS'ta SF Pro, CI'daki Ubuntu'da başka bir sistem fontu kullanılır. Metin genişliği ve satır sarımı platforma göre değişir. Kilit testi #575 bu yüzden CI'da yalnız konum ve boyut kontrolünde kırıldı. Kullanıcı kararı (7 Aralık 2026): Geist ürünle birlikte paketlenir. `@fontsource-variable/geist` aynı kaynaktan sunulur. Türkçe için yalnız latin ve latin-ext dosyaları iner. Hedef çizim dosyalarının byte'ları değişmez; görsel karşılaştırmada hedef sayfaya aynı font paketi enjekte edilir. Kapanış koşulları:
   - Font dört tarayıcı profilinde yüklenir.
   - Mevcut tarayıcı testleri CI'da geçer.
-  - Kabul edilmiş 15 görünümün font sonrası önizlemelerini kullanıcı onaylar.
+  - Kabul edilmiş 15 görünümün font sonrası görünümü kullanıcı tarafından onaylandı (7 Aralık 2026; yeni önizleme istenmedi).
 
 <a id="kabul-kilit-testleri"></a>
 
