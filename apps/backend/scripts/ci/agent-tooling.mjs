@@ -10,8 +10,14 @@ export const isAgentExecutionConfig=p=>isAgentTooling(p)&&(p==='.claude/settings
 // Personal Claude Code settings are never tracked.
 export const isLocalAgentSettings=p=>p==='.claude/settings.local.json';
 // The root CLAUDE.md only imports reviewed instructions; rules live in AGENTS.md under document acceptance.
+// Only reviewed root instruction files may be imported; no local, historical or secret content.
+export const claudeImports=new Set(['AGENTS.md','CONSTRAINTS.md']);
 export function checkClaudeEntry(text){
- for(const line of text.split(/\r?\n/))if(line.trim()&&!/^@[^\s@]+$/.test(line.trim()))throw Error('CLAUDE_ENTRY_CONTENT '+JSON.stringify(line.slice(0,80)));
+ for(const line of text.split(/\r?\n/)){
+  const entry=line.trim();if(!entry)continue;
+  if(!/^@[^\s@]+$/.test(entry))throw Error('CLAUDE_ENTRY_CONTENT '+JSON.stringify(line.slice(0,80)));
+  if(!claudeImports.has(entry.slice(1)))throw Error('CLAUDE_ENTRY_IMPORT '+JSON.stringify(entry.slice(0,80)));
+ }
  return true;
 }
 if(import.meta.url===pathToFileURL(process.argv[1]??'').href){

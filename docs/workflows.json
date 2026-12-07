@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "f868d1f75fe0582fd6529ca5ebf0a4d0091ef3df47bdbeb744c8374f8e895b8b",
-        "reason": "XREQ-088: kök .claude/** ve CLAUDE.md ajan aracı olarak sınıflandı; .claude/settings.json ve .claude/hooks/** politika güven yüzeyinde, settings.local.json izlenirse ret, CLAUDE.md yalnız içe aktarım. Değişen CI kaynakları ve CI-SPLIT rehberi okundu; testler olumlu/olumsuz örnekleri kapsar."
+        "fingerprint": "9b721c094d6f89b26d5c73853a58b4d5b144793d08baff9c8010ba3d08bdb2db",
+        "reason": "XREQ-088: kök .claude/** ve CLAUDE.md ajan aracı olarak sınıflandı; .claude/settings.json ve .claude/hooks/** politika güven yüzeyinde, settings.local.json izlenirse ret, CLAUDE.md yalnız @AGENTS.md ve @CONSTRAINTS.md içe aktarır. Değişen CI kaynakları ve CI-SPLIT rehberi okundu; testler olumlu/olumsuz örnekleri kapsar."
       }
     },
     {

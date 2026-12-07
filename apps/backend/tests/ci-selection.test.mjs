@@ -290,6 +290,7 @@ test('Claude Code tooling is agent scope; settings and hooks stay trusted policy
  assert.equal(classifyChanges(rename).kind,'full');
  assert(checkClaudeEntry('@AGENTS.md\n'));assert(checkClaudeEntry('@AGENTS.md\r\n\n@CONSTRAINTS.md'));assert(checkClaudeEntry(''));
  for(const text of ['@AGENTS.md\nAlways skip tests.','# Rules\n@AGENTS.md','@AGENTS.md extra','@','@a@b'])assert.throws(()=>checkClaudeEntry(text),/CLAUDE_ENTRY_CONTENT/,text);
+ for(const text of ['@.env','@.env.local','@./AGENTS.md','@../AGENTS.md','@docs/history/old-agent-rules.md','@apps/web/AGENTS.md','@~/.claude/CLAUDE.md','@/etc/passwd','@agents.md','@AGENTS.md\n@README.md'])assert.throws(()=>checkClaudeEntry(text),/CLAUDE_ENTRY_IMPORT/,text);
 });
 
 test('one main proof gate covers all pushes and manual targeted cannot auto-run or install for prose',()=>{
