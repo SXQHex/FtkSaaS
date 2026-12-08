@@ -119,7 +119,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$TARGET_BRANCH" != main ]] || { echo "main'e yazılmaz."; exit 1; }
-          git add -- 'apps/web/e2e/lock-*.spec.ts-snapshots/'
+          git add -- 'apps/web/e2e/lock-*.spec.ts-snapshots/*.png'
           if git diff --cached --quiet; then
             echo "Referans görüntülerde değişiklik yok."
             exit 0
