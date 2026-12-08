@@ -76,17 +76,20 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$SPECS" ]]; then
-            SPECS="$(grep -l '"./lock-shot.js"' e2e/lock-*.spec.ts | tr '\n' ' ')"
+            SPECS="$(grep -l '"./lock-shot.js"' e2e/lock-*.spec.ts e2e/auth-*.spec.ts | tr '\n' ' ')"
           fi
           read -ra files <<< "$SPECS"
           for file in "${files[@]}"; do
-            [[ "$file" =~ ^e2e/lock-[a-z0-9-]+\.spec\.ts$ && -f "$file" ]] || { echo "Geçersiz spec: $file"; exit 1; }
+            [[ "$file" =~ ^e2e/(lock|auth)-[a-z0-9-]+\.spec\.ts$ && -f "$file" ]] || { echo "Geçersiz spec: $file"; exit 1; }
           done
-          node scripts/playwright.mjs test "${files[@]}" --update-snapshots=changed --reporter=list
+          # auth-*.spec.ts regresyon testlerini de taşır; yalnız lockShots testleri koşar.
+          node scripts/playwright.mjs test "${files[@]}" --grep='-lock\] ' --update-snapshots=changed --reporter=list
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lock-snapshots-${{ matrix.profile }}
-          path: apps/web/e2e/lock-*.spec.ts-snapshots/
+          path: |
+            apps/web/e2e/lock-*.spec.ts-snapshots/
+            apps/web/e2e/auth-*.spec.ts-snapshots/
           if-no-files-found: ignore
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -119,12 +122,12 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$TARGET_BRANCH" != main ]] || { echo "main'e yazılmaz."; exit 1; }
-          git add -- 'apps/web/e2e/lock-*.spec.ts-snapshots/*.png'
+          git add -- 'apps/web/e2e/lock-*.spec.ts-snapshots/*.png' 'apps/web/e2e/auth-*.spec.ts-snapshots/*.png'
           if git diff --cached --quiet; then
             echo "Referans görüntülerde değişiklik yok."
             exit 0
           fi
-          unexpected="$(git diff --cached --name-only | grep -vE '^apps/web/e2e/lock-[a-z0-9-]+\.spec\.ts-snapshots/[^/]+-linux\.png$' || true)"
+          unexpected="$(git diff --cached --name-only | grep -vE '^apps/web/e2e/(lock|auth)-[a-z0-9-]+\.spec\.ts-snapshots/[^/]+-linux\.png$' || true)"
           [[ -z "$unexpected" ]] || { echo "Beklenmeyen dosya: $unexpected"; exit 1; }
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "test(web): update lock snapshots from Linux CI (run ${GITHUB_RUN_ID})"
