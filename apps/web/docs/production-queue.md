@@ -6,11 +6,10 @@ Cache doğruluğu ve oturum kapsamı [kabul edildi](remaining-work.md#final-cach
 
 ## Aktif sıra
 
-1. [Ürün yazı tipini (Geist)](remaining-work.md#urun-yazi-tipi) paketle. Kilit testleri platformdan bağımsız ölçüm için bu işi bekler.
-2. [Kabul edilmiş ekranların kilit testlerini](remaining-work.md#kabul-kilit-testleri) yaz. `packages/ui` ortak bileşen değişikliklerinden ve yeni ekran işlerinden önce tamamlanır.
-3. [Etkinlikler listesi](remaining-work.md#etkinlikler-cizim-uyumu) ve [Etkinlik Detayı](remaining-work.md#etkinlik-detayi-cizim-uyumu) kabulünü ilerlet. Açık ve koyu tema önizlemelerini masaüstü ve mobilde değerlendir.
-4. [Üyeler ve alt sayfalarının](remaining-work.md#uyeler-cizim-uyumu) hedef çizim kabulünü liste ve masaüstü özetinden başlat. Üye Profili, Kişileri birleştir, Davetler ve hesaplar sırasıyla ilerler.
-5. [Ayarlar → Ekip](remaining-work.md#ekip-görsel-ve-native-kabulü) ve [panel geçişi](remaining-work.md#panel-geçişi-kabulü) için açık kabul maddelerini doğrula.
+1. [Ürün yazı tipini (Geist)](remaining-work.md#urun-yazi-tipi) paketle. Font değişince görüntü kilitlerinin referansları `update-snapshots` etiketiyle yeniden üretilir ve PR'de incelenir.
+2. [Etkinlikler listesi](remaining-work.md#etkinlikler-cizim-uyumu) ve [Etkinlik Detayı](remaining-work.md#etkinlik-detayi-cizim-uyumu) kabulünü ilerlet. Açık ve koyu tema önizlemelerini masaüstü ve mobilde değerlendir.
+3. [Üyeler ve alt sayfalarının](remaining-work.md#uyeler-cizim-uyumu) hedef çizim kabulünü liste ve masaüstü özetinden başlat. Üye Profili, Kişileri birleştir, Davetler ve hesaplar sırasıyla ilerler.
+4. [Ayarlar → Ekip](remaining-work.md#ekip-görsel-ve-native-kabulü) ve [panel geçişi](remaining-work.md#panel-geçişi-kabulü) için açık kabul maddelerini doğrula.
 
 #529 ile main’e alınan sayfalarda kalan görsel karşılaştırmaları ve kullanıcı onayını sayfa maddelerine göre tamamla. [Sayfa kabulü](remaining-work.md#kalan-sayfalar) · [#529 kaynak ve dağıtım kaydı](handover.md#pr-529-kaynak-ve-dagitim)
 
