@@ -1,0 +1,576 @@
+import { activate } from "./device-input.js";
+import { expect, type Page, type Route } from "@playwright/test";
+import type {
+  AutomationDefinition,
+  AutomationJobView,
+  AutomationQueueSummary,
+  ManagementStatePage,
+  ManagementStateView,
+  OperationStatusView,
+  SegmentDefinition,
+} from "@ftksaas/api-contracts";
+import { mockStudio, studioIds as I } from "./studio-fixture.js";
+import { origin } from "./auth-fixture.js";
+
+// Deterministic native counterpart of the design-reference Otomasyon demo (app.js AUTO/SEG/JOBS).
+// Synthetic names only. Clock: 4 Kas 2026 14:20 Europe/Istanbul; locale tr-TR comes from the
+// Playwright config. Only WF16 native values are used: no email action, no weekly/segment-entry
+// trigger, no manual run, no delete. Differences from the target are listed in the data handoff.
+const n = (value: number) => `019ab7c0-0000-7000-8000-${String(value).padStart(12, "0")}`;
+export const automationNow = "2026-11-04T11:20:00Z";
+export const automationFixtureIds = {
+  segments: { low: n(11), ending: n(12), debt: n(13), noLesson: n(14), creditLow: n(15) },
+  automations: { packageEnding: n(21), lowFollowup: n(22), debt: n(23), noLesson: n(24) },
+  jobs: {
+    noLessonFailed: n(31),
+    noLessonDone: n(32),
+    packageFirst: n(33),
+    packageSecond: n(34),
+    followup: n(35),
+    debtFailed: n(36),
+  },
+} as const;
+const S = automationFixtureIds.segments,
+  A = automationFixtureIds.automations,
+  J = automationFixtureIds.jobs;
+
+/**
+ * What the Otomasyonlar tab is expected to show for the default mode, as AutomationRowModel
+ * cells. `at` is only visible with `recentJobTimes: true` (recent_jobs lacks created_at today).
+ */
+export const automationFixtureExpected = {
+  rows: [
+    {
+      name: "Paket bitişi hatırlatması",
+      segment: "Paketi 30 gün içinde bitecekler",
+      trigger: { kind: "entitlement_expiring", offsetDays: 7 },
+      action: { kind: "inbox" },
+      enabled: true,
+      lastJob: "succeeded",
+      at: "4 Kas 08:00",
+    },
+    {
+      name: "Hak azalınca takip görevi",
+      segment: "Hakkı azalanlar",
+      trigger: { kind: "entitlement_expiring", offsetDays: 3 },
+      action: { kind: "followup", text: "Paket yenilemesi için ara" },
+      enabled: true,
+      lastJob: "succeeded",
+      at: "4 Kas 08:00",
+    },
+    {
+      name: "Borç hatırlatması",
+      segment: "Açık borcu olanlar",
+      trigger: { kind: "student_inactive", offsetDays: 14 },
+      action: { kind: "inbox" },
+      enabled: false,
+      lastJob: "failed",
+      at: "1 Kas 09:15",
+    },
+    {
+      name: "Yaklaşan dersi olmayan üyeye mesaj",
+      segment: "Yaklaşan dersi olmayanlar",
+      trigger: { kind: "student_inactive", offsetDays: 14 },
+      action: { kind: "inbox" },
+      enabled: true,
+      lastJob: "failed",
+      at: "4 Kas 08:02",
+    },
+  ],
+  counts: { automations: 4, enabled: 3, segments: 5, retryableJobs: 1 },
+} as const;
+
+export type AutomationFixtureMode =
+  | "default"
+  | "no-retry"
+  | "empty"
+  | "error"
+  | "forbidden"
+  | "starter"
+  | "paged";
+
+type SegmentState = { id: string; version: number; name: string; definition: SegmentDefinition };
+type AutomationState = {
+  id: string;
+  version: number;
+  state: "active";
+  definition: AutomationDefinition;
+};
+type JobState = AutomationJobView & { created_at: string; automation_id: string };
+
+const active = { field: "active_student", operator: "eq", value: true } as const;
+function initialSegments(): SegmentState[] {
+  return [
+    {
+      id: S.low,
+      version: 2,
+      name: "Hakkı azalanlar",
+      definition: { all: [active, { field: "remaining_credits", operator: "lte", value: 2 }] },
+    },
+    // Native segments use absolute instants; the target's relative "30 days" has no native form.
+    {
+      id: S.ending,
+      version: 1,
+      name: "Paketi 30 gün içinde bitecekler",
+      definition: {
+        all: [
+          active,
+          { field: "entitlement_ends_at", operator: "lte", value: "2026-12-04T21:00:00Z" },
+        ],
+      },
+    },
+    // Native conditions have no debt field: the name is synthetic, the condition stays native.
+    { id: S.debt, version: 1, name: "Açık borcu olanlar", definition: { all: [active] } },
+    // Native conditions have no upcoming-booking field; last attendance is the nearest native field.
+    {
+      id: S.noLesson,
+      version: 1,
+      name: "Yaklaşan dersi olmayanlar",
+      definition: {
+        all: [
+          active,
+          { field: "last_attended_at", operator: "lte", value: "2026-10-21T21:00:00Z" },
+        ],
+      },
+    },
+    {
+      id: S.creditLow,
+      version: 1,
+      name: "Ders sayılı, hakkı az",
+      definition: { all: [active, { field: "remaining_credits", operator: "lte", value: 6 }] },
+    },
+  ];
+}
+const definition = (
+  name: string,
+  segment: string,
+  trigger: AutomationDefinition["trigger"],
+  action: AutomationDefinition["action"],
+  enabled: boolean,
+): AutomationDefinition => ({
+  name,
+  segment_id: segment,
+  trigger,
+  action,
+  execution_center_ids: [I.center],
+  enabled,
+});
+function initialAutomations(): AutomationState[] {
+  return [
+    {
+      id: A.packageEnding,
+      version: 3,
+      state: "active",
+      definition: definition(
+        "Paket bitişi hatırlatması",
+        S.ending,
+        { kind: "entitlement_expiring", offset_days: 7 },
+        { kind: "send_reminder", channel: "in_app", template_key: "package-ending-reminder" },
+        true,
+      ),
+    },
+    {
+      id: A.lowFollowup,
+      version: 2,
+      state: "active",
+      definition: definition(
+        "Hak azalınca takip görevi",
+        S.low,
+        { kind: "entitlement_expiring", offset_days: 3 },
+        { kind: "create_followup", channel: "in_app", template_key: "Paket yenilemesi için ara" },
+        true,
+      ),
+    },
+    {
+      id: A.debt,
+      version: 4,
+      state: "active",
+      definition: definition(
+        "Borç hatırlatması",
+        S.debt,
+        { kind: "student_inactive", offset_days: 14 },
+        { kind: "send_reminder", channel: "in_app", template_key: "debt-reminder" },
+        false,
+      ),
+    },
+    {
+      id: A.noLesson,
+      version: 2,
+      state: "active",
+      definition: definition(
+        "Yaklaşan dersi olmayan üyeye mesaj",
+        S.noLesson,
+        { kind: "student_inactive", offset_days: 14 },
+        { kind: "send_reminder", channel: "in_app", template_key: "lesson-plan-reminder" },
+        true,
+      ),
+    },
+  ];
+}
+function initialJobs(retryable: boolean): JobState[] {
+  const job = (
+    id: string,
+    automation: string,
+    person: number,
+    created_at: string,
+    patch: Partial<AutomationJobView>,
+  ): JobState => ({
+    id,
+    version: 2,
+    center_id: I.center,
+    person_id: n(40 + person),
+    state: "succeeded",
+    attempts: 1,
+    next_attempt_at: null,
+    safe_error_code: null,
+    result_reference: null,
+    retry_available: false,
+    created_at,
+    automation_id: automation,
+    ...patch,
+  });
+  // Newest first, as the native projections order them (created_at desc, id desc).
+  return [
+    // Target "Kısmen tamamlandı" run of a4: one failed (retryable) and one succeeded native job.
+    job(J.noLessonFailed, A.noLesson, 1, "2026-11-04T05:02:00.200000Z", {
+      state: "failed",
+      attempts: 3,
+      version: 4,
+      safe_error_code: "SERVICE_UNAVAILABLE",
+      retry_available: retryable,
+    }),
+    job(J.noLessonDone, A.noLesson, 2, "2026-11-04T05:02:00.100000Z", {
+      result_reference: { type: "notifications", id: n(51) },
+    }),
+    job(J.followup, A.lowFollowup, 3, "2026-11-04T05:00:00.300000Z", {
+      result_reference: { type: "crm_activities", id: n(52) },
+    }),
+    job(J.packageFirst, A.packageEnding, 4, "2026-11-04T05:00:00.200000Z", {
+      result_reference: { type: "notifications", id: n(53) },
+    }),
+    job(J.packageSecond, A.packageEnding, 5, "2026-11-04T05:00:00.100000Z", {
+      result_reference: { type: "notifications", id: n(54) },
+    }),
+    // Target "Başarısız, yeniden denenemez": the automation is disabled, so native retry is closed.
+    job(J.debtFailed, A.debt, 2, "2026-11-01T06:15:00.000000Z", {
+      state: "failed",
+      attempts: 3,
+      version: 4,
+      safe_error_code: "POLICY_NOT_CONFIGURED",
+    }),
+  ];
+}
+
+export async function mockAutomation(
+  page: Page,
+  options: {
+    mode?: AutomationFixtureMode;
+    /**
+     * recent_jobs omits created_at today (see the data handoff api_gaps). true previews the
+     * requested projection; it is contract-valid because created_at is optional in the DTO.
+     */
+    recentJobTimes?: boolean;
+    /** Holds management reads until release() so the loading state can be captured. */
+    hold?: boolean;
+    /** Abort the first native write after applying it (lost ACK). */
+    unknownWrite?: boolean;
+    /**
+     * After the first acknowledged write, fail the next exact automation readback once with
+     * SERVICE_UNAVAILABLE (saved-unread); the following read returns the applied record.
+     */
+    unreadAfterWrite?: boolean;
+    /** Log in and open the automation route (default true). */
+    navigate?: boolean;
+  } = {},
+) {
+  const studio = await mockStudio(page);
+  const mode = options.mode ?? "default";
+  const state = {
+    studio,
+    mode,
+    segments: mode === "empty" ? [] : initialSegments(),
+    automations: mode === "empty" ? [] : initialAutomations(),
+    jobs: mode === "empty" ? [] : initialJobs(mode !== "no-retry"),
+    reads: [] as { operation: string; key: Record<string, unknown>; cursor?: string }[],
+    writes: [] as Record<string, unknown>[],
+    receipts: new Map<
+      string,
+      { operation: string; type: "automations" | "segments"; id: string }
+    >(),
+    unknownWrite: Boolean(options.unknownWrite),
+    unreadAfterWrite: false,
+    serial: 60,
+  };
+  let release = () => {};
+  let gate = options.hold ? new Promise<void>((resolve) => (release = resolve)) : undefined;
+  const send = (route: Route, data: unknown) =>
+    route.fulfill({ json: { ok: true, data, trace_id: I.role } });
+  const reject = (route: Route, code: string, status = 403, retryable = false) =>
+    route.fulfill({ status, json: { ok: false, error: { code, retryable, trace_id: I.role } } });
+  const view = (
+    type: "automations" | "segments" | "outbox_jobs" | "people",
+    id: string,
+    version: number,
+    current: unknown,
+    extra: Partial<ManagementStateView> = {},
+  ): ManagementStateView => ({
+    operation: type === "segments" || type === "people" ? "segment_save_v1" : "automation_save_v1",
+    entity: { type, id },
+    exists: true,
+    state: "active",
+    versions: [{ entity: { type, id }, version }],
+    as_of: automationNow,
+    current: current as ManagementStateView["current"],
+    ...extra,
+  });
+  const recentJobs = (automation: string) =>
+    state.jobs
+      .filter((job) => job.automation_id === automation)
+      .slice(0, 20)
+      .map(({ created_at, automation_id: _automation, ...job }) =>
+        options.recentJobTimes ? { ...job, created_at } : job,
+      );
+  const pageOf = (items: ManagementStateView[], next_cursor: string | null = null) =>
+    ({ items, next_cursor, as_of: automationNow }) satisfies ManagementStatePage;
+
+  await page.route("**/functions/v1/backend-v1/*", async (route) => {
+    const op = new URL(route.request().url()).pathname.split("/").at(-1)!,
+      r = route.request().postDataJSON();
+    if (
+      op === "management_state_get_v1" &&
+      ["automation_save_v1", "segment_save_v1"].includes(r.operation)
+    ) {
+      expect(r.selector.operation).toBe(r.operation);
+      expect(r.selector.key.scope).toEqual({ kind: "center", center_id: I.center });
+      const key = r.selector.key as Record<string, unknown>;
+      state.reads.push({
+        operation: r.operation,
+        key,
+        ...(r.page?.cursor ? { cursor: r.page.cursor } : {}),
+      });
+      if (gate) await gate;
+      if (state.mode === "starter") return reject(route, "PLAN_FEATURE_UNAVAILABLE");
+      if (state.mode === "forbidden") return reject(route, "FORBIDDEN");
+      if (state.mode === "error") return reject(route, "SERVICE_UNAVAILABLE", 503);
+      if (key.discovery === "jobs") {
+        const scoped = state.jobs.filter((job) => {
+          const interval = key.interval as { starts_at: string; ends_at: string } | undefined;
+          return (
+            (!key.automation_id || job.automation_id === key.automation_id) &&
+            (!interval ||
+              (job.created_at >= interval.starts_at && job.created_at < interval.ends_at))
+          );
+        });
+        const count = (value: JobState["state"]) =>
+          scoped.filter((job) => job.state === value).length;
+        const summary: AutomationQueueSummary = {
+          total: scoped.length,
+          pending: count("pending"),
+          running: count("running"),
+          retry_wait: count("retry_wait"),
+          succeeded: count("succeeded"),
+          failed: count("failed"),
+          cancelled: count("cancelled"),
+          notifications_created: scoped.filter(
+            (job) => job.result_reference?.type === "notifications",
+          ).length,
+          followups_created: scoped.filter((job) => job.result_reference?.type === "crm_activities")
+            .length,
+          email_delivery: "not_supported",
+        };
+        const items = scoped
+          .filter((job) => key.state === "all" || job.state === key.state)
+          .map((job) => {
+            const automation = state.automations.find((row) => row.id === job.automation_id)!;
+            return view("outbox_jobs", job.id, job.version, null, {
+              state: job.state,
+              automation_job: {
+                ...job,
+                automation_version: automation.version,
+                automation_name: automation.definition.name,
+                configuration_creator_person_id: I.self,
+                initiator_kind: "automation",
+              },
+            });
+          });
+        return send(route, { ...pageOf(items), automation_queue_summary: summary });
+      }
+      if (key.discovery === "automations") {
+        const users = state.automations.filter(
+          (row) => row.definition.segment_id === key.segment_id,
+        );
+        return send(
+          route,
+          pageOf(
+            users.map((row) =>
+              view("automations", row.id, row.version, null, {
+                automation_reference: {
+                  id: row.id,
+                  version: row.version,
+                  name: row.definition.name,
+                  enabled: row.definition.enabled,
+                },
+              }),
+            ),
+          ),
+        );
+      }
+      if (key.discovery === "matches")
+        return send(route, {
+          ...pageOf([]),
+          segment_summary: { audience_count: 0, matched_count: 0, using_automations: 0 },
+        });
+      expect(r.page.limit).toBe(20);
+      if (r.operation === "segment_save_v1") {
+        const rows = state.segments.filter((row) => !key.segment_id || row.id === key.segment_id);
+        return send(
+          route,
+          pageOf(
+            rows.map((row) =>
+              view("segments", row.id, row.version, {
+                operation: "segment_save_v1",
+                values: {
+                  segment_id: row.id,
+                  scope: key.scope,
+                  name: row.name,
+                  definition: row.definition,
+                },
+              }),
+            ),
+          ),
+        );
+      }
+      if (key.automation_id && state.unreadAfterWrite) {
+        state.unreadAfterWrite = false;
+        return reject(route, "SERVICE_UNAVAILABLE", 503, true);
+      }
+      const all = state.automations.filter(
+        (row) => !key.automation_id || row.id === key.automation_id,
+      );
+      const paged = state.mode === "paged" && !key.automation_id;
+      const rows = paged ? (r.page.cursor ? all.slice(2) : all.slice(0, 2)) : all;
+      return send(
+        route,
+        pageOf(
+          rows.map((row) =>
+            view("automations", row.id, row.version, {
+              operation: "automation_save_v1",
+              values: {
+                automation_id: row.id,
+                scope: key.scope,
+                definition: row.definition,
+                recent_jobs: recentJobs(row.id),
+              },
+            }),
+          ),
+          paged && !r.page.cursor ? "automation-page-2" : null,
+        ),
+      );
+    }
+    if (op === "automation_save_v1" || op === "segment_save_v1") {
+      state.writes.push(r);
+      let primary: string, version: number;
+      if (op === "segment_save_v1") {
+        const row = state.segments.find((value) => value.id === r.segment_id);
+        if (row) {
+          expect(r.expected_version).toBe(row.version);
+          Object.assign(row, { name: r.name, definition: r.definition, version: row.version + 1 });
+          primary = row.id;
+          version = row.version;
+        } else {
+          primary = n(++state.serial);
+          version = 1;
+          state.segments.push({ id: primary, version, name: r.name, definition: r.definition });
+        }
+      } else {
+        const row = state.automations.find((value) => value.id === r.automation_id);
+        if (r.retry_job) {
+          const job = state.jobs.find((value) => value.id === r.retry_job.id)!;
+          expect(row?.version).toBe(r.expected_version);
+          expect(r.retry_job.version).toBe(job.version);
+          Object.assign(job, {
+            state: "pending",
+            attempts: 0,
+            version: job.version + 1,
+            retry_available: false,
+          });
+          primary = row!.id;
+          version = row!.version;
+        } else if (row) {
+          expect(r.expected_version).toBe(row.version);
+          row.definition = r.definition;
+          row.version++;
+          primary = row.id;
+          version = row.version;
+        } else {
+          primary = n(++state.serial);
+          version = 1;
+          state.automations.push({
+            id: primary,
+            version,
+            state: "active",
+            definition: r.definition,
+          });
+        }
+      }
+      if (options.unreadAfterWrite && state.writes.length === 1) state.unreadAfterWrite = true;
+      state.receipts.set(r.operation_key, {
+        operation: op,
+        type: op === "segment_save_v1" ? "segments" : "automations",
+        id: primary,
+      });
+      if (state.unknownWrite) {
+        state.unknownWrite = false;
+        return route.abort("failed");
+      }
+      return send(route, {
+        operation_id: n(90),
+        primary_id: primary,
+        version,
+        replayed: false,
+        related: [],
+      });
+    }
+    if (
+      op === "operation_status_get_v1" &&
+      ["automation_save_v1", "segment_save_v1"].includes(r.operation)
+    ) {
+      const receipt = state.receipts.get(r.key);
+      if (!receipt || receipt.operation !== r.operation) return reject(route, "NOT_FOUND", 404);
+      return send(route, {
+        operation: r.operation,
+        key: r.key,
+        status: "succeeded",
+        result_available: true,
+        result_reference: { type: receipt.type, id: receipt.id },
+      } satisfies OperationStatusView);
+    }
+    return route.fallback();
+  });
+  const controls = {
+    state,
+    release: () => {
+      gate = undefined;
+      release();
+    },
+    setMode: (value: AutomationFixtureMode) => {
+      state.mode = value;
+    },
+  };
+  if (options.navigate === false) return controls;
+  await page.goto(`${origin}/login`);
+  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
+  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
+  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await expect(page).toHaveURL(`${origin}/account`);
+  await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+  await page.clock.setFixedTime(new Date(automationNow));
+  await openAutomation(page);
+  return controls;
+}
+
+/** Deep link to the automation route of the fixture center. */
+export async function openAutomation(page: Page) {
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/automation`);
+  await expect(page.getByRole("heading", { name: "Otomasyon", exact: true })).toBeVisible();
+}
