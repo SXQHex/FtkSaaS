@@ -76,7 +76,9 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$SPECS" ]]; then
-            SPECS="$(grep -l '"./lock-shot.js"' e2e/lock-*.spec.ts e2e/auth-*.spec.ts | tr '\n' ' ')"
+            # Ölçüm kilitleri (./lock.js) görüntü referansı kullanmaz; yalnız lockShots çağıranlar seçilir.
+            SPECS="$(grep -l '"./lock-shot.js"' e2e/lock-*.spec.ts e2e/auth-*.spec.ts | tr '\n' ' ' || true)"
+            [[ -n "${SPECS// /}" ]] || { echo "lock-shot.js kullanan spec bulunamadı; görüntü referansı üretilecek kilit yok."; exit 1; }
           fi
           read -ra files <<< "$SPECS"
           for file in "${files[@]}"; do
