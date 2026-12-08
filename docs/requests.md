@@ -1259,4 +1259,3 @@ Yalnız bu yolları değiştiren aday backend DB/API/full clean veya frontend ta
 5. **Görev sorumlusu.** Takip görevi eyleminde sorumlu seçimi.
 
 Her eylem için frontend yayımlanmış komut, yetki ve plan sınırı, hata kodları ve yeniden okuma sözleşmesine bağlanır. Sözleşme gelene kadar bu kontroller hedefteki yerinde devre dışı çizilir; sahte başarı veya yerel taklit yoktur. Çağrı, DTO, rol ve plan kararları backend sahibindedir.
-
