@@ -1,3 +1,4 @@
+import { lockShots } from "./lock-shot.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
@@ -1076,4 +1077,14 @@ test("Merge: reads all scoped reservation pages and matches document acceptance 
     await expect(row.getByText("—", { exact: true })).toHaveCount(2);
   }
   expect(reservationCursors).toEqual([undefined, "native-next"]);
+});
+
+// Kabul kilidi (lock-shot.ts): Kişileri birleştir, bu dosyanın birleştirme fixture'ıyla seçili çift.
+lockShots("kisileri-birlestir", {
+  open: async (page) => {
+    await page.clock.setFixedTime(new Date("2026-11-18T08:00:00Z"));
+    await mockMerge(page);
+    await openMerge(page);
+    await selectPair(page);
+  },
 });
