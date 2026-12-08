@@ -1,0 +1,149 @@
+name: Frontend lock snapshots
+# Kabul kilidi referans görüntülerini (apps/web/e2e/lock-shot.ts) CI'ın Linux tarayıcılarında üretir ve
+# hedef branch'e tek commit olarak işler. Aynı repodan açılmış PR'ye "update-snapshots" etiketi eklenince
+# ya da main dışındaki bir branch için elle tetiklenince çalışır; main'e yazmaz. Kabul yerine geçmez.
+# GITHUB_TOKEN ile yapılan push yeni "Frontend checks" koşusu başlatmaz: bot commit'inden sonra PR'ye
+# yeni bir commit push edilmeli (ör. boş commit) ki görüntüler PR kontrollerinde yeniden karşılaştırılsın.
+on:
+  pull_request:
+    branches: [main]
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      specs:
+        description: "Kilit spec dosyaları (boşlukla ayrılmış, apps/web köküne göre). Boş: lock-shot kullanan bütün spec'ler."
+        required: false
+        default: ""
+permissions: {}
+concurrency:
+  group: frontend-snapshots-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    name: capture (${{ matrix.profile }})
+    if: >-
+      (github.event_name == 'workflow_dispatch'
+        && github.ref != 'refs/heads/main'
+        && startsWith(github.ref, 'refs/heads/'))
+      || (github.event_name == 'pull_request'
+        && github.event.label.name == 'update-snapshots'
+        && github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: chromium
+            engine: chromium
+          - profile: mobile-webkit
+            engine: webkit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+      - run: |
+          set -euo pipefail
+          corepack_bin="$(bash "$GITHUB_WORKSPACE/apps/backend/scripts/ci/install-corepack.sh" "$RUNNER_TEMP/corepack")"
+          PATH="$corepack_bin:$PATH" corepack enable --install-directory "$(dirname "$(command -v node)")" pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Prepare Ubuntu package sources
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -- "$(command -v node)" apps/web/scripts/ci-apt.mjs
+      - name: Install selected browser
+        timeout-minutes: 8
+        env:
+          BROWSER: ${{ matrix.engine }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm --filter @ftksaas/web exec node scripts/playwright.mjs install --with-deps "$BROWSER"
+      - name: Capture changed lock snapshots
+        working-directory: apps/web
+        env:
+          FTK_BROWSER_PROJECT: ${{ matrix.profile }}
+          SPECS: ${{ inputs.specs }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$SPECS" ]]; then
+            SPECS="$(grep -l '"./lock-shot.js"' e2e/lock-*.spec.ts | tr '\n' ' ')"
+          fi
+          read -ra files <<< "$SPECS"
+          for file in "${files[@]}"; do
+            [[ "$file" =~ ^e2e/lock-[a-z0-9-]+\.spec\.ts$ && -f "$file" ]] || { echo "Geçersiz spec: $file"; exit 1; }
+          done
+          node scripts/playwright.mjs test "${files[@]}" --update-snapshots=changed --reporter=list
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lock-snapshots-${{ matrix.profile }}
+          path: apps/web/e2e/lock-*.spec.ts-snapshots/
+          if-no-files-found: ignore
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lock-snapshots-failure-${{ matrix.profile }}
+          path: |
+            apps/web/test-results/
+            apps/web/playwright-report/
+  commit:
+    needs: capture
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: lock-snapshots-*
+          path: apps/web/e2e/
+          merge-multiple: true
+      - name: Commit snapshots to the target branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TARGET_BRANCH" != main ]] || { echo "main'e yazılmaz."; exit 1; }
+          git add -- 'apps/web/e2e/lock-*.spec.ts-snapshots/'
+          if git diff --cached --quiet; then
+            echo "Referans görüntülerde değişiklik yok."
+            exit 0
+          fi
+          unexpected="$(git diff --cached --name-only | grep -vE '^apps/web/e2e/lock-[a-z0-9-]+\.spec\.ts-snapshots/[^/]+-linux\.png$' || true)"
+          [[ -z "$unexpected" ]] || { echo "Beklenmeyen dosya: $unexpected"; exit 1; }
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "test(web): update lock snapshots from Linux CI (run ${GITHUB_RUN_ID})"
+          # Yakalanan SHA'nın üstüne fast-forward; branch bu arada ilerlediyse push reddedilir.
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push origin "HEAD:refs/heads/${TARGET_BRANCH}"
+  unlabel:
+    # Etiket kaldırılır ki yeniden eklendiğinde workflow tekrar tetiklensin.
+    needs: capture
+    if: always() && github.event_name == 'pull_request' && github.event.label.name == 'update-snapshots' && github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Remove trigger label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh api --method DELETE "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/labels/update-snapshots" --silent || true
