@@ -7,13 +7,8 @@ Cache doğruluğu ve oturum kapsamı [kabul edildi](remaining-work.md#final-cach
 ## Aktif sıra
 
 1. [Ürün yazı tipini (Geist)](remaining-work.md#urun-yazi-tipi) paketle. Font değişince görüntü kilitlerinin referansları `update-snapshots` etiketiyle yeniden üretilir ve PR'de incelenir.
-2. [Etkinlikler listesi](remaining-work.md#etkinlikler-cizim-uyumu) ve [Etkinlik Detayı](remaining-work.md#etkinlik-detayi-cizim-uyumu) kabulünü ilerlet. Açık ve koyu tema önizlemelerini masaüstü ve mobilde değerlendir.
-3. [Üyeler ve alt sayfalarının](remaining-work.md#uyeler-cizim-uyumu) hedef çizim kabulünü liste ve masaüstü özetinden başlat. Üye Profili, Kişileri birleştir, Davetler ve hesaplar sırasıyla ilerler.
-4. [Ayarlar → Ekip](remaining-work.md#ekip-görsel-ve-native-kabulü) ve [panel geçişi](remaining-work.md#panel-geçişi-kabulü) için açık kabul maddelerini doğrula.
-
-#529 ile main’e alınan sayfalarda kalan görsel karşılaştırmaları ve kullanıcı onayını sayfa maddelerine göre tamamla. [Sayfa kabulü](remaining-work.md#kalan-sayfalar) · [#529 kaynak ve dağıtım kaydı](handover.md#pr-529-kaynak-ve-dagitim)
-
-Ders Programı’nın bildirim tercihi kabulünü [sayfa maddesinden](remaining-work.md#ders-programi-cizim-uyumu) yürüt.
+2. Kalan sayfaların görsel karşılaştırmasını ve kullanıcı onayını [sayfa maddelerine](remaining-work.md#kalan-sayfalar) göre tamamla. [#529 kaynak ve dağıtım kaydı](handover.md#pr-529-kaynak-ve-dagitim)
+3. [Ayarlar](remaining-work.md#kalan-sayfalar) sayfası Ekip alt görünümüyle birlikte en son ele alınır. Kullanıcı kararı, 8 Aralık 2026.
 
 Her teslim ayrı branch ve Draft PR ile başlar. Kod, test ve kabul aynı kaynak SHA'sına bağlıdır. Merge ve production değişikliği açık yetkiye bağlıdır.
 
