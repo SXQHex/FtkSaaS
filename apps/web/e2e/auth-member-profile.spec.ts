@@ -1,3 +1,4 @@
+import { lockShots } from "./lock-shot.js";
 import {
   activate,
   attemptOutsideDismissal,
@@ -1820,4 +1821,12 @@ test("freeze stale review requires another native preview and explicit approval"
   ).toBeVisible();
   expect(previews).toHaveLength(2);
   expect(writes[0]!.operation_key).not.toBe(writes[1]!.operation_key);
+});
+
+// Kabul kilidi (lock-shot.ts): Üye Profili Haklar sekmesi, bu dosyanın profil fixture'ı ve mevcut hakla.
+lockShots("uye-profili", {
+  open: async (page) => {
+    await page.clock.setFixedTime(new Date("2026-11-16T08:00:00Z"));
+    await setup(page, { openSale: false, existingRights: true });
+  },
 });

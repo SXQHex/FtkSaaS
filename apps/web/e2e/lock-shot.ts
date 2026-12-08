@@ -9,6 +9,12 @@ import { expect, test } from "./test.js";
 // Bu yüzden testler yalnız Linux'ta ve iki temsilci profilde tanımlanır: masaüstü Chromium (1440x900)
 // ve mobil WebKit (iPhone 15 cihaz görünümü). Referanslar PR'ye "update-snapshots" etiketi eklenince
 // .github/workflows/frontend-snapshots.yml tarafından üretilip `<spec>-snapshots/` altına işlenir.
+//
+// Ekran kendi `e2e/lock-<ekran>.spec.ts` dosyasında kilitlenir. Onaylı durumu yalnız bir regresyon
+// spec'inin yerel fixture'ı kuruyorsa (Üye Profili, Kişileri birleştir, Davetler) kilit o spec'in sonuna
+// eklenir: fixture'ı başka dosyaya taşımak assertion taşıma bulgusu üretir. Bu kilitlerin referansları
+// `auth-<spec>.spec.ts-snapshots/` altındadır ve snapshot workflow'unun kapsamı dışındadır; ilk
+// referans Frontend checks yapıtındaki `-actual.png` dosyasından incelenerek işlenir.
 
 // playwright.config.ts profili aynı değişkenden seçer (scripts/playwright-device.ts).
 const project = process.env.FTK_BROWSER_PROJECT ?? "chromium";

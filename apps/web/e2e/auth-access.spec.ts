@@ -1,3 +1,4 @@
+import { lockShots } from "./lock-shot.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page, Route } from "@playwright/test";
@@ -599,4 +600,13 @@ test("inviting from Members refreshes the warm access directory in the same SPA"
   await expect(invites.getByText("Updated Fixture Invite", { exact: true })).toBeVisible();
   await expect(invites.getByText("Fixture Invite", { exact: true })).toHaveCount(0);
   expect(state.writes.filter((write) => write.operation === "invite")).toHaveLength(1);
+});
+
+// Kabul kilidi (lock-shot.ts): Davetler ve hesaplar, bu dosyanın dizin fixture'ıyla ilk görünüm.
+lockShots("davetler", {
+  open: async (page) => {
+    await page.clock.setFixedTime(new Date("2026-11-18T08:00:00Z"));
+    await mockAccess(page);
+    await openAccess(page);
+  },
 });
