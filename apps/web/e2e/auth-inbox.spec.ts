@@ -1,4 +1,5 @@
 import { activate } from "./device-input.js";
+import { lockShots } from "./lock-shot.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
@@ -969,4 +970,13 @@ test("inbox hides a previously available source flow when its explicit reread lo
   await expect(page.getByText("Kaynak şu anda erişilebilir değil.", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Kaynak işlemine git", exact: true })).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
+});
+
+// Kabul kilidi (lock-shot.ts): Gelen kutusu, bu dosyanın iki iletili fixture'ı ve masaüstünde ilk ileti ayrıntısıyla.
+lockShots("gelen-kutusu", {
+  open: async (page) => {
+    await page.clock.setFixedTime(new Date("2026-11-17T09:00:00Z"));
+    await fixture(page, "batch");
+    await expect(page.getByRole("button", { name: "İkinci bildirim", exact: true })).toBeVisible();
+  },
 });

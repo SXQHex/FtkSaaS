@@ -1,4 +1,5 @@
 import { activate } from "./device-input.js";
+import { lockShots } from "./lock-shot.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
 import type { LessonRequestView, ManagementStateView, SessionView } from "@ftksaas/api-contracts";
@@ -623,4 +624,13 @@ test("status change resets native cursor and keeps server counters independent o
       state.reads.some((r) => (r.selector as { key: { status?: string } }).key.status === "all"),
     )
     .toBe(true);
+});
+
+// Kabul kilidi (lock-shot.ts): Özel ders talepleri, bu dosyanın talep fixture'ıyla Bekleyen listesi.
+lockShots("ozel-ders-talepleri", {
+  open: async (page) => {
+    await page.clock.setFixedTime(new Date("2026-11-17T09:00:00Z"));
+    await fixture(page);
+    await expect(page.getByRole("row", { name: /Sentetik Talep Üyesi/ })).toBeVisible();
+  },
 });
