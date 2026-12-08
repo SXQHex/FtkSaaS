@@ -3,7 +3,7 @@ import { lockShots } from "./lock-shot.js";
 import { mockPublicCalendar, publicCalendarId } from "./public-calendar-fixture.js";
 import { expect } from "./test.js";
 
-// Kabul kilidi: /public/$slug/unavailable, yayımlanmış profil bilgileriyle kapalı yayın (XREQ-087).
+// Kabul kilidi: /public/$slug/unavailable, yayın profili olmadan kapalı yayın (FtkSaaS markası).
 lockShots("yayinda-olmayan", {
   open: async (page) => {
     const f = await mockPublicCalendar(page);
