@@ -24,28 +24,51 @@ const defaultAvailableViews = [
 const navLinkDayClick = "timeGridDay";
 const navLinkWeekClick = "timeGridWeek";
 
+const userScrollEvents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+
+// Initial position only: aligns the target hour to the top of the scroll region and keeps it aligned
+// while the SDK is still creating and sizing its rows. A single attempt after mount missed the target
+// on slower engines (Linux WebKit) and left the view at 00:00. Any user input ends the alignment so
+// keyboard, touch and wheel scrolling remain native.
 function scrollToInitialHour(
   scroll: HTMLElement,
   root: HTMLElement,
   inset: number,
   targetClass?: string,
-) {
-  const target = targetClass ? root.getElementsByClassName(targetClass)[0] : undefined;
-  if (!target) return;
-  const header = root.querySelector('[role="rowgroup"]');
-  // The SDK finishes sizing its auto-height rows after its mount callback.
-  // Initial position only. Keyboard, touch and wheel scrolling remain native.
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      if (!scroll.isConnected || !target.isConnected) return;
-      scroll.scrollTop =
-        target.getBoundingClientRect().top -
-        scroll.getBoundingClientRect().top +
-        scroll.scrollTop -
-        (header?.getBoundingClientRect().height ?? 0) -
-        inset;
-    });
-  });
+): () => void {
+  if (!targetClass) return () => {};
+  let frame = 0;
+  const align = () => {
+    frame = 0;
+    if (!scroll.isConnected || !root.isConnected) return;
+    const target = root.getElementsByClassName(targetClass)[0];
+    if (!target || target.getBoundingClientRect().height === 0) return;
+    const header = root.querySelector('[role="rowgroup"]');
+    scroll.scrollTop =
+      target.getBoundingClientRect().top -
+      scroll.getBoundingClientRect().top +
+      scroll.scrollTop -
+      (header?.getBoundingClientRect().height ?? 0) -
+      inset;
+  };
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(align);
+  };
+  const resize = new ResizeObserver(schedule);
+  resize.observe(scroll);
+  if (scroll.firstElementChild) resize.observe(scroll.firstElementChild);
+  const mutation = new MutationObserver(schedule);
+  mutation.observe(root, { childList: true, subtree: true });
+  const stop = () => {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    resize.disconnect();
+    mutation.disconnect();
+    for (const type of userScrollEvents) scroll.removeEventListener(type, stop);
+  };
+  for (const type of userScrollEvents) scroll.addEventListener(type, stop, { passive: true });
+  schedule();
+  return stop;
 }
 
 export interface EventCalendarProps extends Omit<
@@ -94,13 +117,30 @@ export function EventCalendar({
 }: EventCalendarProps) {
   const controller = useCalendarController();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const stopInitialScroll = useRef<() => void>(undefined);
+  const startInitialScroll = useCallback(
+    (scroll: HTMLElement, root: HTMLElement) => {
+      stopInitialScroll.current?.();
+      stopInitialScroll.current = scrollToInitialHour(
+        scroll,
+        root,
+        initialScrollInset,
+        initialScrollTargetClass,
+      );
+    },
+    [initialScrollInset, initialScrollTargetClass],
+  );
   const attachScroll = useCallback(
     (scroll: HTMLDivElement | null) => {
       scrollRef.current = scroll;
       // The SDK mounts before its containing div's ref is attached on the initial render.
-      if (scroll) scrollToInitialHour(scroll, scroll, initialScrollInset, initialScrollTargetClass);
+      if (scroll) startInitialScroll(scroll, scroll);
+      else {
+        stopInitialScroll.current?.();
+        stopInitialScroll.current = undefined;
+      }
     },
-    [initialScrollInset, initialScrollTargetClass],
+    [startInitialScroll],
   );
 
   const hasBorderX = !(restOptions.borderlessX ?? restOptions.borderless);
@@ -164,8 +204,7 @@ export function EventCalendar({
             viewDidMount={(info) => {
               restOptions.viewDidMount?.(info);
               const scroll = scrollRef.current;
-              if (scroll)
-                scrollToInitialHour(scroll, info.el, initialScrollInset, initialScrollTargetClass);
+              if (scroll) startInitialScroll(scroll, info.el);
             }}
           />
         </div>
