@@ -1258,4 +1258,11 @@ Yalnız bu yolları değiştiren aday backend DB/API/full clean veya frontend ta
 4. **E-posta eylemi.** Şablon seçimiyle e-posta gönderimi. Teslim ve kabul bilgisi mevcut iş geçmişi ayrımıyla okunur.
 5. **Görev sorumlusu.** Takip görevi eyleminde sorumlu seçimi.
 
+**Otomasyonlar sekmesi · okuma alanları.** Hedefteki satır ve sayaçlar için mevcut okumada eksik kalanlar:
+
+6. **Son iş zamanı.** `recent_jobs` öğelerinde `created_at` DTO'da isteğe bağlı, projeksiyon bu alanı doldurmuyor. Hedef "4 Kas 08:00" gibi zaman ve durum rozetini birlikte gösterir.
+7. **Hatırlatma başlığı.** `send_reminder` eyleminde gösterilebilir bir başlık yok. `template_key` kaynak anahtarıdır, kullanıcıya gösterilecek metin değildir. Hedef "Gelen kutusu uyarısı: <başlık>" gösterir.
+8. **Yeniden denenebilir iş sayısı.** Kapsam genelinde yeniden denenebilir iş sayısı dönmüyor. Hedefteki uyarı bandı ve Son işler sayacı bu sayıya dayanır. Bugün yalnız tek sayfalık ve eksiksiz okumada kesin hesaplanabiliyor.
+9. **Çalışma bazlı son iş durumu.** Native işler kişi başına tutuluyor. Hedefteki "Kısmen tamamlandı" rozeti bir çalışmanın toplam sonucunu ister.
+
 Her eylem için frontend yayımlanmış komut, yetki ve plan sınırı, hata kodları ve yeniden okuma sözleşmesine bağlanır. Sözleşme gelene kadar bu kontroller hedefteki yerinde devre dışı çizilir; sahte başarı veya yerel taklit yoktur. Çağrı, DTO, rol ve plan kararları backend sahibindedir.
