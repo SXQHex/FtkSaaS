@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { PlusIcon } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@ftksaas/ui/components/card";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ftksaas/ui/components/tabs";
+import { Tabs, TabsList, TabsContent } from "@ftksaas/ui/components/tabs";
 import {
   Table,
   TableHeader,
@@ -14,14 +15,68 @@ import { Button } from "@ftksaas/ui/components/button";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Switch } from "@ftksaas/ui/components/switch";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
+import {
+  AutomationCardFooter,
+  AutomationCardStatus,
+  AutomationLastJobCell,
+  AutomationRetryBanner,
+  AutomationRowActions,
+  AutomationTabTrigger,
+  AutomationWhenCell,
+  type AutomationJobTone as JobBadgeTone,
+} from "../../components/automation-parts";
+import { StateView } from "../states/state-view";
+import type { AutomationScreenState } from "./automation-query";
+import {
+  automationUnsupported,
+  type AutomationActionCell,
+  type AutomationJobTone,
+  type AutomationLastJobCell as AutomationLastJobModel,
+  type AutomationRowModel,
+  type AutomationSegmentCell,
+} from "./automation-presentation";
 export type AutomationTab = "automations" | "segments" | "jobs";
-export interface AutomationRow {
-  id: string;
-  name: string;
-  trigger: string;
-  action: string;
-  lastJob: string;
-  enabled: boolean;
+/** Otomasyonlar sekmesi: useAutomationDirectory + useAutomationToggle çıktısının görünür kısmı. */
+export interface AutomationTabModel {
+  state: AutomationScreenState;
+  rows: AutomationRowModel[] | null;
+  displayEnabled: (id: string, readEnabled: boolean) => boolean;
+  footer: { total: number; enabled: number } | null;
+  /** Yalnız birden fazla native sayfa varken verilir. */
+  pagination?: ReactNode;
+  onRetryRead: () => void;
+}
+const jobTone: Record<AutomationJobTone, JobBadgeTone> = {
+  ok: "ok",
+  bad: "bad",
+  soft: "soft",
+  neutral: "partial",
+};
+function AutomationRowsState({
+  state,
+  onRetry,
+}: {
+  state: AutomationScreenState;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation();
+  if (state === "forbidden") return <StateView kind="forbidden" compact headingLevel={2} />;
+  if (state === "plan-denied") return <StateView kind="planUnavailable" compact headingLevel={2} />;
+  if (state === "error")
+    return (
+      <StateView
+        kind="error"
+        compact
+        headingLevel={2}
+        description={t(($) => $.automation.readError)}
+        actions={
+          <Button variant="outline" onPress={onRetry}>
+            {t(($) => $.auth.retry)}
+          </Button>
+        }
+      />
+    );
+  return <StateView kind="loading" compact headingLevel={2} />;
 }
 export interface SegmentRow {
   id: string;
@@ -47,6 +102,9 @@ export function AutomationView({
   tab,
   onTab,
   automations,
+  counts,
+  retryableJobs,
+  addHidden = false,
   segments,
   jobs,
   reportsLink,
@@ -64,7 +122,12 @@ export function AutomationView({
 }: {
   tab: AutomationTab;
   onTab: (value: AutomationTab) => void;
-  automations: AutomationRow[] | null;
+  automations: AutomationTabModel;
+  /** Sekme sayaçları; null sayaç çizmez. */
+  counts: Record<AutomationTab, number | null>;
+  /** Kesin ve sıfırdan büyükse yeniden denenebilir iş uyarısı. */
+  retryableJobs: number | null;
+  addHidden?: boolean;
   segments: SegmentRow[] | null;
   jobs: AutomationJobRow[] | null;
   reportsLink?: ReactNode;
@@ -81,12 +144,36 @@ export function AutomationView({
   jobSummary?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const unknown = t(($) => $.automation.unknown),
-    empty = (
-      <Empty>
-        <EmptyDescription>{t(($) => $.automation.empty)}</EmptyDescription>
-      </Empty>
-    );
+  const segmentText = (cell: AutomationSegmentCell) => {
+    if (cell.kind === "named") return cell.name;
+    if (cell.kind === "none") return t(($) => $.automation.segmentCell.none);
+    if (cell.kind === "loading") return t(($) => $.automation.segmentCell.loading);
+    return t(($) => $.automation.segmentCell.unresolved);
+  };
+  const actionText = (cell: AutomationActionCell) => {
+    if (cell.kind === "followup")
+      return t(($) => $.automation.actionCell.followup, { text: cell.text });
+    const kind = cell.kind;
+    return t(($) => $.automation.actionCell[kind]);
+  };
+  const lastJobCell = (cell: AutomationLastJobModel) => {
+    if (cell.kind !== "job")
+      return {
+        emptyLabel:
+          cell.kind === "never" ? t(($) => $.automation.neverRun) : t(($) => $.automation.unknown),
+      };
+    const { state } = cell;
+    return {
+      time: cell.at ?? undefined,
+      status: { label: t(($) => $.automation.jobStates[state]), tone: jobTone[cell.tone] },
+      emptyLabel: t(($) => $.automation.neverRun),
+    };
+  };
+  const empty = (
+    <Empty>
+      <EmptyDescription>{t(($) => $.automation.empty)}</EmptyDescription>
+    </Empty>
+  );
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -96,12 +183,24 @@ export function AutomationView({
             {t(($) => $.automation.description)}
           </p>
         </div>
-        {tab !== "jobs" && (
+        {tab !== "jobs" && !addHidden && (
           <Button isDisabled={locked || !onAdd} onPress={onAdd}>
+            <PlusIcon data-icon="inline-start" aria-hidden="true" />
             {tab === "segments" ? t(($) => $.automation.addSegment) : t(($) => $.automation.add)}
           </Button>
         )}
       </header>
+      {retryableJobs !== null && (
+        <AutomationRetryBanner
+          action={{
+            label: t(($) => $.automation.goToJobs),
+            isDisabled: locked,
+            onPress: () => onTab("jobs"),
+          }}
+        >
+          {t(($) => $.automation.retryBanner, { count: retryableJobs })}
+        </AutomationRetryBanner>
+      )}
       {notice}
       <Tabs
         selectedKey={tab}
@@ -110,82 +209,107 @@ export function AutomationView({
             onTab(key as AutomationTab);
         }}
       >
-        <TabsList aria-label={t(($) => $.automation.tabsLabel)} className="max-w-full flex-wrap">
+        <TabsList
+          variant="segmented"
+          aria-label={t(($) => $.automation.tabsLabel)}
+          className="max-w-full overflow-x-auto"
+        >
           {(["automations", "segments", "jobs"] as const).map((key) => (
-            <TabsTrigger key={key} id={key} isDisabled={locked}>
-              {t(($) => $.automation.tabs[key])}
-            </TabsTrigger>
+            <AutomationTabTrigger
+              key={key}
+              id={key}
+              label={t(($) => $.automation.tabs[key])}
+              count={counts[key] ?? undefined}
+              isDisabled={locked}
+            />
           ))}
         </TabsList>
         <TabsContent id="automations">
           <Card>
-            <CardHeader className="sr-only">
-              <CardTitle>
-                <h2>{t(($) => $.automation.tabs.automations)}</h2>
-              </CardTitle>
-            </CardHeader>
             <CardContent>
-              {automations === null ? (
-                <p>{t(($) => $.automation.loading)}</p>
+              {automations.rows === null ? (
+                <AutomationRowsState state={automations.state} onRetry={automations.onRetryRead} />
               ) : (
-                <div
-                  role="region"
+                <Table
                   aria-label={t(($) => $.automation.tabs.automations)}
-                  tabIndex={0}
-                  className="overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+                  scrollRegionLabel={t(($) => $.automation.tabs.automations)}
+                  className="min-w-176"
                 >
-                  <Table
-                    aria-label={t(($) => $.automation.tabs.automations)}
-                    className="min-w-[44rem]"
-                  >
-                    <TableHeader>
-                      <TableHead isRowHeader>{t(($) => $.automation.columns.automation)}</TableHead>
-                      <TableHead>{t(($) => $.automation.columns.when)}</TableHead>
-                      <TableHead>{t(($) => $.automation.columns.action)}</TableHead>
-                      <TableHead>{t(($) => $.automation.columns.lastJob)}</TableHead>
-                      <TableHead>{t(($) => $.automation.columns.enabled)}</TableHead>
-                    </TableHeader>
-                    <TableBody renderEmptyState={() => empty}>
-                      {automations.map((row) => (
-                        <TableRow key={row.id} id={row.id}>
-                          <TableCell>
-                            <Button
-                              variant="ghost"
-                              className="h-auto justify-start px-0 text-start whitespace-normal"
-                              isDisabled={locked}
-                              onPress={() => onEdit(row.id)}
-                            >
-                              {row.name}
-                            </Button>
-                          </TableCell>
-                          <TableCell>{row.trigger}</TableCell>
-                          <TableCell>{row.action}</TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{row.lastJob}</Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Switch
-                              aria-label={t(($) => $.automation.toggleFor, { name: row.name })}
-                              isSelected={row.enabled}
-                              isDisabled={locked}
-                              onChange={(value) => onToggle(row.id, value)}
-                            />
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                  <TableHeader>
+                    <TableHead isRowHeader>{t(($) => $.automation.columns.automation)}</TableHead>
+                    <TableHead>{t(($) => $.automation.columns.when)}</TableHead>
+                    <TableHead>{t(($) => $.automation.columns.action)}</TableHead>
+                    <TableHead>{t(($) => $.automation.columns.lastJob)}</TableHead>
+                    <TableHead className="text-right">
+                      {t(($) => $.automation.columns.operation)}
+                    </TableHead>
+                    <TableHead className="last:pr-3 last:text-left">
+                      {t(($) => $.automation.columns.enabled)}
+                    </TableHead>
+                  </TableHeader>
+                  <TableBody renderEmptyState={() => empty}>
+                    {automations.rows.map((row) => (
+                      <TableRow key={row.id} id={row.id}>
+                        <TableCell>
+                          <span className="font-medium">{row.name}</span>
+                        </TableCell>
+                        <TableCell>
+                          <AutomationWhenCell
+                            segment={segmentText(row.segment)}
+                            trigger={
+                              row.trigger.offsetDays === null
+                                ? t(($) => $.automation.triggers[row.trigger.kind])
+                                : t(($) => $.automation.triggerDays, {
+                                    trigger: t(($) => $.automation.triggers[row.trigger.kind]),
+                                    count: row.trigger.offsetDays,
+                                  })
+                            }
+                          />
+                        </TableCell>
+                        <TableCell className="whitespace-normal">
+                          {actionText(row.action)}
+                        </TableCell>
+                        <TableCell>
+                          <AutomationLastJobCell {...lastJobCell(row.lastJob)} />
+                        </TableCell>
+                        <TableCell>
+                          <AutomationRowActions
+                            edit={{
+                              label: t(($) => $.automation.edit),
+                              isDisabled: locked,
+                              onPress: () => onEdit(row.id),
+                            }}
+                            run={{
+                              label: t(($) => $.automation.runNow),
+                              unavailable: !automationUnsupported.runNow.supported,
+                              hint: t(($) => $.automation.nativeLimit),
+                              onPress: () => {},
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell className="last:pr-3 last:text-left">
+                          <Switch
+                            aria-label={t(($) => $.automation.toggleFor, { name: row.name })}
+                            isSelected={automations.displayEnabled(row.id, row.enabled)}
+                            isDisabled={locked}
+                            onChange={(value) => onToggle(row.id, value)}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               )}
             </CardContent>
-            <CardFooter className="flex-wrap justify-between gap-3">
-              <span className="text-sm text-muted-foreground">
-                {automations
-                  ? t(($) => $.automation.pageCount, { count: automations.length })
-                  : unknown}
-              </span>
-              {pagination}
-            </CardFooter>
+            <AutomationCardFooter>
+              {automations.footer && (
+                <AutomationCardStatus>
+                  {t(($) => $.automation.footerCount, automations.footer)}
+                </AutomationCardStatus>
+              )}
+              <AutomationCardStatus>{t(($) => $.automation.manualRunHint)}</AutomationCardStatus>
+              {automations.pagination}
+            </AutomationCardFooter>
           </Card>
         </TabsContent>
         <TabsContent id="segments">

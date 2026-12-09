@@ -22,6 +22,14 @@ import { Switch } from "@ftksaas/ui/components/switch";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { BanIcon } from "lucide-react";
+import {
+  AutomationEffectList,
+  AutomationSwitchRow,
+  UnavailableButton,
+  UnavailableHint,
+} from "../../components/automation-parts";
+import { automationUnsupported } from "./automation-presentation";
 import type { AutomationChoice, AutomationDraft } from "./automation-draft";
 export function AutomationSheet({
   draft,
@@ -56,7 +64,8 @@ export function AutomationSheet({
   templates: AutomationChoice[];
   assignees: AutomationChoice[];
   recipients?: AutomationChoice[];
-  effect: ReactNode;
+  /** "Etki" listesinin satırları (hedef ul.aff). */
+  effect: ReactNode[];
   notice?: ReactNode;
   error?: string;
   nameError?: string;
@@ -74,6 +83,7 @@ export function AutomationSheet({
 }) {
   const { t } = useTranslation(),
     formId = useId(),
+    unavailableHintId = useId(),
     name = useRef<HTMLInputElement>(null),
     alert = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -165,8 +175,25 @@ export function AutomationSheet({
               value={draft.trigger}
               disabled={locked || readOnly}
               onChange={(event) => set("trigger", event.target.value)}
+              aria-describedby={nativeMode ? unavailableHintId : undefined}
             >
               <NativeSelectOption value="">{t(($) => $.automation.choose)}</NativeSelectOption>
+              {nativeMode && (
+                <>
+                  <NativeSelectOption
+                    value="segment_entry"
+                    disabled={!automationUnsupported.triggerSegmentEntry.supported}
+                  >
+                    {t(($) => $.automation.triggerSegmentEntry)}
+                  </NativeSelectOption>
+                  <NativeSelectOption
+                    value="weekly"
+                    disabled={!automationUnsupported.triggerWeekly.supported}
+                  >
+                    {t(($) => $.automation.triggerWeekly)}
+                  </NativeSelectOption>
+                </>
+              )}
               {triggers.map((row) => (
                 <NativeSelectOption key={row.id} value={row.id} disabled={row.disabled}>
                   {row.name}
@@ -214,10 +241,20 @@ export function AutomationSheet({
                 )
                   set("action", value);
               }}
+              aria-describedby={nativeMode ? unavailableHintId : undefined}
             >
               <NativeSelectOption value="">{t(($) => $.automation.choose)}</NativeSelectOption>
               {(["email", "task", "inbox"] as const).map((key) => (
-                <NativeSelectOption key={key} value={key} disabled={nativeMode && key !== "inbox"}>
+                <NativeSelectOption
+                  key={key}
+                  value={key}
+                  disabled={
+                    nativeMode &&
+                    (key === "email"
+                      ? !automationUnsupported.emailAction.supported
+                      : key !== "inbox")
+                  }
+                >
                   {t(($) => $.automation.actions[key])}
                 </NativeSelectOption>
               ))}
@@ -239,6 +276,7 @@ export function AutomationSheet({
                 value={draft.template}
                 disabled={locked || readOnly || !templates.length}
                 onChange={(event) => set("template", event.target.value)}
+                aria-describedby={nativeMode ? unavailableHintId : undefined}
               >
                 <NativeSelectOption value="">{t(($) => $.automation.choose)}</NativeSelectOption>
                 {templates.map((row) => (
@@ -250,7 +288,7 @@ export function AutomationSheet({
               <FieldDescription>{t(($) => $.automation.templateHint)}</FieldDescription>
             </Field>
           )}
-          {draft.action === "task" && (
+          {(draft.action === "task" || (nativeMode && draft.action === "followup")) && (
             <Field>
               <FieldLabel htmlFor="automation-assignee">
                 {t(($) => $.automation.assignee)}
@@ -259,8 +297,14 @@ export function AutomationSheet({
                 id="automation-assignee"
                 name="assignee_id"
                 value={draft.assignee}
-                disabled={locked || readOnly || !assignees.length}
+                disabled={
+                  locked ||
+                  readOnly ||
+                  !assignees.length ||
+                  (nativeMode && !automationUnsupported.taskAssignee.supported)
+                }
                 onChange={(event) => set("assignee", event.target.value)}
+                aria-describedby={nativeMode ? unavailableHintId : undefined}
               >
                 <NativeSelectOption value="">{t(($) => $.automation.choose)}</NativeSelectOption>
                 {assignees.map((row) => (
@@ -315,23 +359,20 @@ export function AutomationSheet({
               </FieldGroup>
             </FieldSet>
           )}
-          <Field orientation="horizontal">
-            <FieldLabel htmlFor="automation-enabled">
-              {t(($) => $.automation.columns.enabled)}
-            </FieldLabel>
-            <Switch
-              aria-label={t(($) => $.automation.columns.enabled)}
-              id="automation-enabled"
-              isSelected={draft.enabled}
-              isDisabled={locked || readOnly}
-              onChange={(value) => set("enabled", value)}
-            />
-          </Field>
-          <FieldDescription>{t(($) => $.automation.enabledHint)}</FieldDescription>
-          <Field>
-            <FieldLabel>{t(($) => $.automation.effect)}</FieldLabel>
-            {effect}
-          </Field>
+          <AutomationSwitchRow
+            title={t(($) => $.automation.columns.enabled)}
+            description={t(($) => $.automation.switchHint)}
+            control={
+              <Switch
+                aria-label={t(($) => $.automation.columns.enabled)}
+                id="automation-enabled"
+                isSelected={draft.enabled}
+                isDisabled={locked || readOnly}
+                onChange={(value) => set("enabled", value)}
+              />
+            }
+          />
+          <AutomationEffectList heading={t(($) => $.automation.effect)} items={effect} />
           <Field orientation="horizontal">
             <Checkbox
               id="automation-reviewed"
@@ -343,21 +384,30 @@ export function AutomationSheet({
           </Field>
         </FieldGroup>
         {error && (
-          <Alert ref={alert} tabIndex={-1} variant="destructive">
+          <Alert ref={alert} tabIndex={-1} variant="inline-destructive">
+            <BanIcon aria-hidden="true" />
             <AlertDescription>{error}</AlertDescription>
           </Alert>
+        )}
+        {nativeMode && (
+          <UnavailableHint id={unavailableHintId}>
+            {t(($) => $.automation.nativeLimit)}
+          </UnavailableHint>
         )}
       </form>
       <SheetFooter className="flex-wrap">
         {editing && (
-          <Button
+          <UnavailableButton
             variant="ghost"
             type="button"
-            isDisabled={locked || readOnly || !canDelete}
+            className="me-auto"
+            isDisabled={locked || readOnly || (!nativeMode && !canDelete)}
+            unavailable={nativeMode && !automationUnsupported.delete.supported}
+            hint={t(($) => $.automation.nativeLimit)}
             onPress={onDelete}
           >
             {t(($) => $.automation.deleteAutomation)}
-          </Button>
+          </UnavailableButton>
         )}
         <Button variant="outline" type="button" isDisabled={locked} onPress={onClose}>
           {t(($) => $.automation.cancel)}

@@ -4857,7 +4857,31 @@
     "initiatorAutomation": "Otomasyon",
     "unsupportedDelivery": "Desteklenmiyor",
     "enabledState": "Açık",
-    "disabledState": "Kapalı"
+    "disabledState": "Kapalı",
+    "runNow": "Şimdi çalıştır",
+    "triggerSegmentEntry": "Üye segmente girdiğinde",
+    "triggerWeekly": "Segmentteyken, haftada en çok bir kez",
+    "triggerDays_one": "{{trigger}}, {{count}} gün",
+    "triggerDays_other": "{{trigger}}, {{count}} gün",
+    "retryBanner_one": "{{count}} iş yeniden denenebilir. Başarılı olanlar tekrar gönderilmez.",
+    "retryBanner_other": "{{count}} iş yeniden denenebilir. Başarılı olanlar tekrar gönderilmez.",
+    "goToJobs": "Son işlere git",
+    "footerCount": "{{total}} otomasyon, {{enabled}} açık",
+    "manualRunHint": "Elle çalıştırma, anahtar kapalı olsa da önizleme ve onayla yapılır.",
+    "neverRun": "Henüz çalışmadı",
+    "actionCell": {
+      "followup": "Görev: {{text}}",
+      "inbox": "Gelen kutusu uyarısı",
+      "email": "E-posta"
+    },
+    "segmentCell": {
+      "none": "Segment yok",
+      "loading": "Segment okunuyor…",
+      "unresolved": "Segment bu listede yok"
+    },
+    "toastEnabled": "{{name}} açıldı",
+    "toastDisabled": "{{name}} kapatıldı",
+    "switchHint": "Kapalıyken zamanlanmış çalışmaz, elle çalıştırılabilir."
   },
   "reports": {
     "title": "Raporlar",

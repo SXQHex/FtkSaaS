@@ -210,9 +210,10 @@ export function AutomationEditor(props: AutomationEditorProps) {
       if (mounted.current) setPreparing(false);
     }
   }
+  const commandNotice = <EventCommandNotice command={command} onReload={props.onReload} />;
   const notice = (
     <>
-      <EventCommandNotice command={command} onReload={props.onReload} />
+      {commandNotice}
       <Alert>
         <AlertDescription>{t(($) => $.automation.nativeLimit)}</AlertDescription>
       </Alert>
@@ -380,18 +381,14 @@ export function AutomationEditor(props: AutomationEditorProps) {
           )}
         </>
       }
-      effect={
-        <div className="flex flex-col gap-2 text-sm">
-          <p>{props.centerName}</p>
-          <p>
-            {auto.action === "followup"
-              ? t(($) => $.automation.followupHint)
-              : t(($) => $.automation.inAppHint)}
-          </p>
-          <p>{t(($) => $.automation.noWorker)}</p>
-        </div>
-      }
-      notice={notice}
+      effect={[
+        props.centerName,
+        auto.action === "followup"
+          ? t(($) => $.automation.followupHint)
+          : t(($) => $.automation.inAppHint),
+        t(($) => $.automation.noWorker),
+      ]}
+      notice={commandNotice}
       error={error}
       nameError={nameError}
       onSave={() => {

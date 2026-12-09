@@ -435,6 +435,11 @@ export default interface Resources {
       "welcome": "Hoş geldin, {{name}}."
     },
     "automation": {
+      "actionCell": {
+        "email": "E-posta",
+        "followup": "Görev: {{text}}",
+        "inbox": "Gelen kutusu uyarısı"
+      },
       "actions": {
         "email": "Üyeye e-posta gönder",
         "inbox": "Gelen kutusuna uyarı düşür",
@@ -507,6 +512,8 @@ export default interface Resources {
       "existingSegment": "Mevcut segment",
       "followup": "Üye için CRM takip kaydı oluştur",
       "followupHint": "Üyenin CRM takip kaydı oluşur; yönetici sorumlusu atamaz.",
+      "footerCount": "{{total}} otomasyon, {{enabled}} açık",
+      "goToJobs": "Son işlere git",
       "inAppHint": "Bildirim seçilen onaylı kaynakla uygulama içinde üretilir. E-posta gönderilmez.",
       "initiatorAutomation": "Otomasyon",
       "invalid": "Alanları, gün eşiğini, kaynağı ve açık işlem onayını kontrol et.",
@@ -530,6 +537,7 @@ export default interface Resources {
       "jobsFor": "Son işleri gösterilecek otomasyon",
       "jobsLimit": "Seçili merkezin yetkili otomasyon işleri gösterilir. İş başarısı bildirim veya takip sonucudur; e-posta teslimi değildir.",
       "loading": "Kayıtlar okunuyor…",
+      "manualRunHint": "Elle çalıştırma, anahtar kapalı olsa da önizleme ve onayla yapılır.",
       "matchUnknown": "Yeni veya değiştirilmiş tanımın eşleşmesi kaydetmeden hesaplanmaz. Kayıtlı segmentin eşleşmelerini Segmentler listesinden inceleyebilirsin.",
       "matches": "Şu an eşleşen",
       "me": "Bana uyarı gönder",
@@ -537,6 +545,7 @@ export default interface Resources {
       "name": "Otomasyon adı",
       "nativeLimit": "Bu teslimde mevcut olay tetiklemeleri, kaydet/kapat ve başarısız işi yeniden deneme kullanılır. Haftalık/segmente giriş, elle çalıştırma, silme ve yeni segment koşulları kapsam dışıdır.",
       "nativeTriggerHint": "Seçtiğin olayın eşiğini gün olarak yaz.",
+      "neverRun": "Henüz çalışmadı",
       "newHint": "Yeni otomasyon kapalı başlar, istersen açarsın.",
       "nextAttempt": "Sonraki deneme:",
       "noSegment": "Segment kullanma — olay kapsamı",
@@ -558,11 +567,18 @@ export default interface Resources {
       "remove": "Kaldır",
       "removeCondition": "{{name}} koşulunu kaldır",
       "retry": "Yeniden dene",
+      "retryBanner": "{{count}} iş yeniden denenebilir. Başarılı olanlar tekrar gönderilmez." | "{{count}} iş yeniden denenebilir. Başarılı olanlar tekrar gönderilmez.",
       "retryHint": "Yalnız bu işin halen denenebilir sürümü yeniden kuyruğa alınır. Tanım değiştirilmez; worker ve teslim sonucu ayrıca izlenir.",
       "review": "Tanımı ve etkilerini inceledim, kaydetmeyi onaylıyorum.",
       "reviewRequired": "Kaydetmeden önce tanımı ve etkilerini inceleyip onayla.",
+      "runNow": "Şimdi çalıştır",
       "save": "Kaydet",
       "savedDefinition": "Kaydedilmiş tanım; eşleşme çalıştırma garantisi değildir.",
+      "segmentCell": {
+        "loading": "Segment okunuyor…",
+        "none": "Segment yok",
+        "unresolved": "Segment bu listede yok"
+      },
       "segmentCounts": {
         "audience_count": "Hedef kitle",
         "matched_count": "Eşleşen",
@@ -571,6 +587,7 @@ export default interface Resources {
       "segmentDescription": "Koşulları seç, eşleşen üyeleri yetkili kaynaktan incele.",
       "segmentHint": "Koşulların hepsi birlikte sağlanır. Eşleşme kaynaktan okunmadan üye sayısı gösterilmez.",
       "segmentName": "Segment adı",
+      "switchHint": "Kapalıyken zamanlanmış çalışmaz, elle çalıştırılabilir.",
       "tabs": {
         "automations": "Otomasyonlar",
         "jobs": "Son işler",
@@ -581,8 +598,13 @@ export default interface Resources {
       "templateHint": "Yalnız hatırlatma ve işlemsel şablonlar",
       "timed": "Süreli",
       "title": "Otomasyon",
+      "toastDisabled": "{{name}} kapatıldı",
+      "toastEnabled": "{{name}} açıldı",
       "toggleFor": "{{name}} otomasyonunu aç veya kapat",
       "toggleHint": "Yalnız tanımın açık/kapalı durumu değişir. Geçmiş iş ve sonuçlar silinmez.",
+      "triggerDays": "{{trigger}}, {{count}} gün" | "{{trigger}}, {{count}} gün",
+      "triggerSegmentEntry": "Üye segmente girdiğinde",
+      "triggerWeekly": "Segmentteyken, haftada en çok bir kez",
       "triggers": {
         "entitlement_expiring": "Paketin süresi yaklaşınca",
         "lead_followup_due": "CRM takip zamanı gelince",
