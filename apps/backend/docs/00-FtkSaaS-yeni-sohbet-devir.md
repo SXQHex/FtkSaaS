@@ -1,5 +1,11 @@
 # Güncel kaynak ve kabul
 
+## XREQ-089 — Otomasyon sayfası
+
+Backend desteği [WF16](../../../docs/workflows.md#wf16) içindedir: elle çalıştırma önizlemesi ve komutu, sürümlü silme, haftalık ve segmente giriş tetikleyicileri, şablonlu e-posta eylemi, takip sorumlusu, iş satırı alanları ve çalışma özeti. E-posta gönderimi [WF11](../../../docs/workflows.md#wf11) P14 hattından hatırlatma amacıyla gider; claim ve worker denetimleri [WF20](../../../docs/workflows.md#wf20) içindedir. [Ortak talep](../../../docs/requests.md#xreq-089) · [Migration](../supabase/migrations/20261209010000_automation_page_parity.sql) · [Native kabul testi](../tests/automation-page-acceptance.mjs).
+
+358 migration ile temiz yerel Supabase kurulumunda yeni test dahil 53 ilgili otomasyon, CRM, içerik ve e-posta testi geçti. Önizleme bayatlığı, sürüm çakışması, kapalı tanımda çalıştırma, tekrar, sorumlu yetkisi, silmede iş iptali ve geçmişin korunması, segmente giriş tabanı, yedi günlük kişi sınırı, kısmi çalışma, şablon kataloğu ve sessiz saat sınandı. Veritabanı danışmanları bulgu vermedi. CI ve hosted kabul bekliyor.
+
 ## XREQ-087 — Herkese açık üst bant
 
 Açık yayın desteği [#563](https://github.com/SXQHex/FtkSaaS/pull/563) ile main ve development’ta yayımlandı. Kullanıcının kapalı yayın kararı [WF09](../../../docs/workflows.md#wf09) kapsamındaki güncel adrese uygulanır. [Ortak talep](../../../docs/requests.md#xreq-087) · [Kapalı yayın migration’ı](../supabase/migrations/20261205144033_closed_public_page_profiles.sql) · [Anonim gateway kabulü](../tests/public-program-discovery-acceptance.mjs).

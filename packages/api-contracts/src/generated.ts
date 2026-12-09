@@ -555,8 +555,11 @@ package_usage?: ("consume" | "eligibility_only")
  * via the `definition` "AutomationTrigger".
  */
 export type AutomationTrigger = {
-kind: ("entitlement_expiring" | "student_inactive" | "lead_followup_due" | "pending_request" | "unclosed_attendance")
-offset_days: Count
+/**
+ * weekly runs at most once per rolling 7 days per person while the person matches the segment; segment_entry runs when a person newly enters the segment after the first evaluation baseline. Both require segment_id and take no offset_days or recipients.
+ */
+kind: ("entitlement_expiring" | "student_inactive" | "lead_followup_due" | "pending_request" | "unclosed_attendance" | "weekly" | "segment_entry")
+offset_days?: Count
 /**
  * @minItems 1
  * @maxItems 50
@@ -564,6 +567,26 @@ offset_days: Count
  * Items: Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 recipient_person_ids?: [string, ...(string)[]]
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AutomationAction".
+ */
+export type AutomationAction = {
+kind: ("create_followup" | "send_reminder")
+channel: NotificationChannel
+/**
+ * in_app: source key; email: published automation.* email template code from the automation template catalog; create_followup: follow-up note.
+ */
+template_key: string
+/**
+ * Optional display title of an in_app send_reminder alert.
+ */
+title?: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+assigned_to?: string
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -1571,6 +1594,20 @@ retry_job?: {
 id: string
 version: PositiveInt
 }
+/**
+ * Manual run bound to discovery:run_preview of the same automation version and execution center. Works while enabled=false.
+ */
+run_now?: {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+execution_center_id: string
+preview_fingerprint: string
+}
+/**
+ * Versioned delete; job history, results and receipts are kept.
+ */
+delete?: true
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -5884,6 +5921,10 @@ MemberProfileAttendance?: MemberProfileAttendance
 MemberProfileCalendarLink?: MemberProfileCalendarLink
 MemberProfilePaymentEntry?: MemberProfilePaymentEntry
 MemberProfilePayments?: MemberProfilePayments
+AutomationRunTarget?: AutomationRunTarget
+AutomationRunPreview?: AutomationRunPreview
+AutomationEmailTemplate?: AutomationEmailTemplate
+AutomationRunSummary?: AutomationRunSummary
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -6349,15 +6390,6 @@ value?: (string | number | boolean | string[])
 export interface SegmentDefinition {
 all?: SegmentCondition[]
 any?: SegmentCondition[]
-}
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "AutomationAction".
- */
-export interface AutomationAction {
-kind: ("create_followup" | "send_reminder")
-channel: NotificationChannel
-template_key: Text
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -19816,6 +19848,7 @@ segment_match?: SegmentMatchView
 automation_reference?: AutomationReference
 automation_job?: AutomationJobView
 crm_discovery?: CrmDiscovery
+automation_run_target?: AutomationRunTarget
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -21234,6 +21267,12 @@ scope?: ConfigurationScope
  * @maxItems 20
  */
 recent_jobs?: []|[AutomationJobView]|[AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]|[AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView, AutomationJobView]
+/**
+ * Latest runs, newest first; the first entry is the automation's last run.
+ *
+ * @maxItems 10
+ */
+recent_runs?: []|[AutomationRunSummary]|[AutomationRunSummary, AutomationRunSummary]|[AutomationRunSummary, AutomationRunSummary, AutomationRunSummary]|[AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary]|[AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary]|[AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary]|[AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary]|[AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary]|[AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary]|[AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary, AutomationRunSummary]
 }
 }
 /**
@@ -21271,7 +21310,48 @@ automation_name?: Text
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 configuration_creator_person_id?: string
-initiator_kind?: "automation"
+initiator_kind?: ("automation" | "manual")
+/**
+ * Run that produced this job: one manual start or one scheduled pass of the automation in one center. Null for jobs created before runs were recorded.
+ */
+run_id?: (string | null)
+/**
+ * Person who started a manual run; null for scheduled work.
+ */
+initiator_person_id?: (string | null)
+/**
+ * P14 email job of an email action: succeeded means provider acceptance; email_delivery is separate delivery evidence.
+ */
+email_job?: (JobStatusView | null)
+}
+/**
+ * Result of one run. in_progress while any job is pending/running/retry_wait; partial when finished with both succeeded and unsuccessful jobs. Email counts come from the P14 email jobs: accepted is provider acceptance, delivered is recipient mail-server evidence.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AutomationRunSummary".
+ */
+export interface AutomationRunSummary {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+run_id: string
+initiator_kind: ("automation" | "manual")
+initiator_person_id: (string | null)
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+center_id: string
+automation_version: PositiveInt
+created_at: Instant
+state: ("in_progress" | "succeeded" | "partial" | "failed" | "cancelled")
+job_count: Count
+succeeded_count: Count
+failed_count: Count
+cancelled_count: Count
+in_progress_count: Count
+retry_available_count: Count
+email_accepted_count: Count
+email_delivered_count: Count
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -22856,6 +22936,19 @@ currency: Currency
 offer_policy_state: ("available" | "quota_exceeded" | "policy_not_configured" | "lead_unavailable")
 confirmation_requires_session: true
 confirmation_requires_paid_entitlement: boolean
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AutomationRunTarget".
+ */
+export interface AutomationRunTarget {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+person_id: string
+display_name: Text
+outcome: ("eligible" | "skipped")
+skip_reason: (("recent_run" | "retry_pending" | "email_not_allowed" | "closure_restricted") | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -24452,6 +24545,20 @@ automation_id?: string
 discovery: "jobs"
 state?: (JobState | "all")
 interval?: Interval
+} | {
+scope: ConfigurationScope
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+automation_id: string
+discovery: "run_preview"
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+execution_center_id: string
+} | {
+scope: ConfigurationScope
+discovery: "templates"
 })
 }
 /**
@@ -25428,6 +25535,11 @@ preparation_id: string
 event_id: string
 version: PositiveInt
 }
+automation_run_preview?: AutomationRunPreview
+/**
+ * @maxItems 100
+ */
+automation_templates?: AutomationEmailTemplate[]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -25487,6 +25599,7 @@ cancelled: Count
 notifications_created: Count
 followups_created: Count
 email_delivery: "not_supported"
+retry_available: Count
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -25497,6 +25610,41 @@ requested_start: Instant
 request_state: ("open" | "closed" | "unconfigured")
 booking_state: ("open" | "opens_later" | "closed" | "unconfigured")
 next_booking_at: (Instant | null)
+}
+/**
+ * Summary of discovery:run_preview. preview_fingerprint binds run_now to this eligible set; null whenever blocked_reason is set.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AutomationRunPreview".
+ */
+export interface AutomationRunPreview {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+automation_id: string
+automation_version: PositiveInt
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+execution_center_id: string
+action_kind: ("create_followup" | "send_reminder")
+action_channel: NotificationChannel
+target_count: Count
+eligible_count: Count
+skipped_count: Count
+blocked_reason: (("billing_restricted" | "center_unavailable" | "trigger_not_supported" | "segment_unavailable" | "email_channel_unavailable" | "template_unavailable" | "assignee_unavailable" | "policy_not_configured" | "too_many_targets" | "no_eligible_targets") | null)
+preview_fingerprint: (string | null)
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AutomationEmailTemplate".
+ */
+export interface AutomationEmailTemplate {
+template_key: string
+scope: ("platform" | "organization")
+title: Text
+language: ContentLanguage
+version: PositiveInt
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

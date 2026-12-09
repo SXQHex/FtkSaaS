@@ -2262,8 +2262,11 @@
             "student_inactive",
             "lead_followup_due",
             "pending_request",
-            "unclosed_attendance"
-          ]
+            "unclosed_attendance",
+            "weekly",
+            "segment_entry"
+          ],
+          "description": "weekly runs at most once per rolling 7 days per person while the person matches the segment; segment_entry runs when a person newly enters the segment after the first evaluation baseline. Both require segment_id and take no offset_days or recipients."
         },
         "offset_days": {
           "$ref": "#/$defs/Count"
@@ -2279,8 +2282,7 @@
         }
       },
       "required": [
-        "kind",
-        "offset_days"
+        "kind"
       ],
       "additionalProperties": false,
       "allOf": [
@@ -2307,6 +2309,30 @@
               ]
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "weekly",
+                  "segment_entry"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "offset_days"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "offset_days"
+            ]
+          }
         }
       ]
     },
@@ -2323,7 +2349,18 @@
           "$ref": "#/$defs/NotificationChannel"
         },
         "template_key": {
-          "$ref": "#/$defs/Text"
+          "$ref": "#/$defs/Text",
+          "description": "in_app: source key; email: published automation.* email template code from the automation template catalog; create_followup: follow-up note."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Optional display title of an in_app send_reminder alert."
+        },
+        "assigned_to": {
+          "$ref": "#/$defs/FtkUuid",
+          "description": "Optional create_followup assignee from lead_save_v1 directory:assignees; live CRM authority is rechecked on save and every run."
         }
       },
       "required": [
@@ -2331,7 +2368,65 @@
         "channel",
         "template_key"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "channel": {
+                "const": "email"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "send_reminder"
+              },
+              "template_key": {
+                "type": "string",
+                "pattern": "^automation\\.[a-z0-9_.-]{1,100}$"
+              }
+            },
+            "not": {
+              "required": [
+                "title"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "title"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "send_reminder"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "assigned_to"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "create_followup"
+              },
+              "channel": {
+                "const": "in_app"
+              }
+            }
+          }
+        }
+      ]
     },
     "AutomationDefinition": {
       "type": "object",
@@ -15716,6 +15811,28 @@
             "version"
           ],
           "additionalProperties": false
+        },
+        "run_now": {
+          "type": "object",
+          "description": "Manual run bound to discovery:run_preview of the same automation version and execution center. Works while enabled=false.",
+          "properties": {
+            "execution_center_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "preview_fingerprint": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "execution_center_id",
+            "preview_fingerprint"
+          ],
+          "additionalProperties": false
+        },
+        "delete": {
+          "const": true,
+          "description": "Versioned delete; job history, results and receipts are kept."
         }
       },
       "required": [
@@ -15727,7 +15844,7 @@
         "scope"
       ],
       "additionalProperties": false,
-      "x-invariant": "Existing target needs expected_version; create rejects expected_version. No silent upsert.",
+      "x-invariant": "Existing target needs expected_version; create rejects expected_version. No silent upsert. retry_job, run_now and delete repeat the current definition and are mutually exclusive.",
       "allOf": [
         {
           "if": {
@@ -15747,6 +15864,76 @@
               "expected_version": {
                 "$ref": "#/$defs/PositiveInt"
               }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "run_now"
+            ]
+          },
+          "then": {
+            "required": [
+              "automation_id",
+              "expected_version"
+            ],
+            "properties": {
+              "automation_id": {
+                "$ref": "#/$defs/FtkUuid"
+              },
+              "expected_version": {
+                "$ref": "#/$defs/PositiveInt"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "retry_job"
+                  ]
+                },
+                {
+                  "required": [
+                    "delete"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "delete"
+            ]
+          },
+          "then": {
+            "required": [
+              "automation_id",
+              "expected_version"
+            ],
+            "properties": {
+              "automation_id": {
+                "$ref": "#/$defs/FtkUuid"
+              },
+              "expected_version": {
+                "$ref": "#/$defs/PositiveInt"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "retry_job"
+                  ]
+                },
+                {
+                  "required": [
+                    "run_now"
+                  ]
+                }
+              ]
             }
           }
         }
@@ -28521,6 +28708,9 @@
         },
         "crm_discovery": {
           "$ref": "#/$defs/CrmDiscovery"
+        },
+        "automation_run_target": {
+          "$ref": "#/$defs/AutomationRunTarget"
         }
       },
       "required": [
@@ -37405,6 +37595,14 @@
                 "$ref": "#/$defs/AutomationJobView"
               },
               "maxItems": 20
+            },
+            "recent_runs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/AutomationRunSummary"
+              },
+              "maxItems": 10,
+              "description": "Latest runs, newest first; the first entry is the automation's last run."
             }
           },
           "required": [],
@@ -43000,6 +43198,46 @@
                 "discovery"
               ],
               "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "scope": {
+                  "$ref": "#/$defs/ConfigurationScope"
+                },
+                "automation_id": {
+                  "$ref": "#/$defs/FtkUuid"
+                },
+                "discovery": {
+                  "const": "run_preview"
+                },
+                "execution_center_id": {
+                  "$ref": "#/$defs/FtkUuid"
+                }
+              },
+              "required": [
+                "scope",
+                "automation_id",
+                "discovery",
+                "execution_center_id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "scope": {
+                  "$ref": "#/$defs/ConfigurationScope"
+                },
+                "discovery": {
+                  "const": "templates"
+                }
+              },
+              "required": [
+                "scope",
+                "discovery"
+              ],
+              "additionalProperties": false
             }
           ]
         }
@@ -45047,6 +45285,16 @@
             "version"
           ],
           "additionalProperties": false
+        },
+        "automation_run_preview": {
+          "$ref": "#/$defs/AutomationRunPreview"
+        },
+        "automation_templates": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/AutomationEmailTemplate"
+          }
         }
       },
       "required": [
@@ -58753,7 +59001,43 @@
           "$ref": "#/$defs/FtkUuid"
         },
         "initiator_kind": {
-          "const": "automation"
+          "enum": [
+            "automation",
+            "manual"
+          ]
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Run that produced this job: one manual start or one scheduled pass of the automation in one center. Null for jobs created before runs were recorded."
+        },
+        "initiator_person_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Person who started a manual run; null for scheduled work."
+        },
+        "email_job": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobStatusView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "P14 email job of an email action: succeeded means provider acceptance; email_delivery is separate delivery evidence."
         }
       },
       "required": [
@@ -65615,6 +65899,9 @@
         },
         "email_delivery": {
           "const": "not_supported"
+        },
+        "retry_available": {
+          "$ref": "#/$defs/Count"
         }
       },
       "required": [
@@ -65627,7 +65914,8 @@
         "cancelled",
         "notifications_created",
         "followups_created",
-        "email_delivery"
+        "email_delivery",
+        "retry_available"
       ],
       "additionalProperties": false
     },
@@ -70402,6 +70690,240 @@
           "additionalProperties": false
         }
       ]
+    },
+    "AutomationRunTarget": {
+      "type": "object",
+      "properties": {
+        "person_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "display_name": {
+          "$ref": "#/$defs/Text"
+        },
+        "outcome": {
+          "enum": [
+            "eligible",
+            "skipped"
+          ]
+        },
+        "skip_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "recent_run",
+                "retry_pending",
+                "email_not_allowed",
+                "closure_restricted"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "person_id",
+        "display_name",
+        "outcome",
+        "skip_reason"
+      ],
+      "additionalProperties": false
+    },
+    "AutomationRunPreview": {
+      "type": "object",
+      "description": "Summary of discovery:run_preview. preview_fingerprint binds run_now to this eligible set; null whenever blocked_reason is set.",
+      "properties": {
+        "automation_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "automation_version": {
+          "$ref": "#/$defs/PositiveInt"
+        },
+        "execution_center_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "action_kind": {
+          "enum": [
+            "create_followup",
+            "send_reminder"
+          ]
+        },
+        "action_channel": {
+          "$ref": "#/$defs/NotificationChannel"
+        },
+        "target_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "eligible_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "skipped_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "blocked_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "billing_restricted",
+                "center_unavailable",
+                "trigger_not_supported",
+                "segment_unavailable",
+                "email_channel_unavailable",
+                "template_unavailable",
+                "assignee_unavailable",
+                "policy_not_configured",
+                "too_many_targets",
+                "no_eligible_targets"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preview_fingerprint": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "automation_id",
+        "automation_version",
+        "execution_center_id",
+        "action_kind",
+        "action_channel",
+        "target_count",
+        "eligible_count",
+        "skipped_count",
+        "blocked_reason",
+        "preview_fingerprint"
+      ],
+      "additionalProperties": false
+    },
+    "AutomationEmailTemplate": {
+      "type": "object",
+      "properties": {
+        "template_key": {
+          "type": "string",
+          "pattern": "^automation\\.[a-z0-9_.-]{1,100}$"
+        },
+        "scope": {
+          "enum": [
+            "platform",
+            "organization"
+          ]
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "language": {
+          "$ref": "#/$defs/ContentLanguage"
+        },
+        "version": {
+          "$ref": "#/$defs/PositiveInt"
+        }
+      },
+      "required": [
+        "template_key",
+        "scope",
+        "title",
+        "language",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "AutomationRunSummary": {
+      "type": "object",
+      "description": "Result of one run. in_progress while any job is pending/running/retry_wait; partial when finished with both succeeded and unsuccessful jobs. Email counts come from the P14 email jobs: accepted is provider acceptance, delivered is recipient mail-server evidence.",
+      "properties": {
+        "run_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "initiator_kind": {
+          "enum": [
+            "automation",
+            "manual"
+          ]
+        },
+        "initiator_person_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "center_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "automation_version": {
+          "$ref": "#/$defs/PositiveInt"
+        },
+        "created_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "state": {
+          "enum": [
+            "in_progress",
+            "succeeded",
+            "partial",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "job_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "succeeded_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "failed_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "cancelled_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "in_progress_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "retry_available_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "email_accepted_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "email_delivered_count": {
+          "$ref": "#/$defs/Count"
+        }
+      },
+      "required": [
+        "run_id",
+        "initiator_kind",
+        "initiator_person_id",
+        "center_id",
+        "automation_version",
+        "created_at",
+        "state",
+        "job_count",
+        "succeeded_count",
+        "failed_count",
+        "cancelled_count",
+        "in_progress_count",
+        "retry_available_count",
+        "email_accepted_count",
+        "email_delivered_count"
+      ],
+      "additionalProperties": false
     }
   },
   "x-contract": {
@@ -85714,6 +86236,7 @@
           "PLAN_FEATURE_UNAVAILABLE",
           "PLAN_LIMIT_REACHED",
           "POLICY_NOT_CONFIGURED",
+          "PREVIEW_STALE",
           "SERVICE_UNAVAILABLE",
           "SESSION_REVOKED",
           "SUBSCRIPTION_NOT_STARTED",
@@ -85722,7 +86245,7 @@
           "VERSION_CONFLICT"
         ],
         "transaction_class": "single",
-        "transaction_guarantee": "Atomic automations.versioned_domain_change; audit + in-app outbox + receipt. External delivery never determines the domain commit.",
+        "transaction_guarantee": "Atomic automations.versioned_domain_change, manual run job creation or versioned delete with open-job cancellation; audit + in-app outbox + receipt. External delivery never determines the domain commit.",
         "transition": {
           "effect": "automation_save_append_or_explicit_update",
           "from": [],
@@ -85738,7 +86261,10 @@
           "automation_execution_separate_current_center_authority",
           "required_feature_gates_separate_from_references",
           "failed_job_retry_live_scope_version_candidate_and_segment_recheck",
-          "successful_automation_effect_never_retried"
+          "successful_automation_effect_never_retried",
+          "manual_run_bound_to_current_preview_fingerprint",
+          "delete_keeps_job_history_and_receipts",
+          "segment_trigger_seven_day_person_guard"
         ],
         "audit": true,
         "notification": "outbox_if_user_visible_business_result",
@@ -85771,7 +86297,9 @@
           "version_field": "automation_id",
           "read_operation": "management_state_get_v1",
           "atomic_effects": [
-            "automations.versioned_domain_change"
+            "automations.versioned_domain_change",
+            "automation_job_runs.jobs_enqueued",
+            "automation_deletions.open_jobs_cancelled"
           ],
           "business_commit": true,
           "read_path_status": "implemented",
@@ -120187,6 +120715,90 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/AutomationAction/properties/assigned_to",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_automation_save/properties/run_now/properties/execution_center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementSelector_automation_save_v1/properties/key/oneOf/2/properties/automation_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementSelector_automation_save_v1/properties/key/oneOf/2/properties/execution_center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/AutomationRunTarget/properties/person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/AutomationRunPreview/properties/automation_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/AutomationRunPreview/properties/execution_center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/AutomationJobView/properties/run_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/AutomationJobView/properties/initiator_person_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_automation_save/allOf/1/then/properties/automation_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_automation_save/allOf/2/then/properties/automation_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/AutomationRunSummary/properties/run_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/AutomationRunSummary/properties/initiator_person_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/AutomationRunSummary/properties/center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -120697,7 +121309,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 357,
+      "migration_count": 358,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
