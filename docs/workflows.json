@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "bdf6ad361437fd8b8dcc3e1f3c0e044a299e228180f54e27ab7c2e743b8a205f",
-        "reason": "Ortak protokol değişmedi; ManagementStateView'e automation_run alanı ve automation selector'üne runs/run_id eklendi, migration_count 360."
+        "fingerprint": "9421de8d85a25ba75bb8818b0b6522c52f76756bafdfa74c65d42d92101e8d01",
+        "reason": "Frontend Otomasyon e2e için kullanıcı onaylı floor istisnaları eklendi; WF00 protokol davranışı değişmedi"
       }
     },
     {

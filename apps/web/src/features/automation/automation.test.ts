@@ -7,11 +7,13 @@ import {
   readAutomationReceipt,
   writeAutomation,
   resolveAutomationPreparation,
+  readAutomationPreparations,
   type AutomationRecord,
 } from "./automation";
 import {
   automationDraft,
   automationDefinition,
+  draftForTrigger,
   segmentDraft,
   segmentDefinition,
 } from "./automation-form";
@@ -260,6 +262,33 @@ it("draft mapping cannot turn blank offsets into zero or fake a manager task", (
     "AUTOMATION_ACTION_UNAVAILABLE",
   );
 });
+it("[otomasyon-F01] switching from a segment trigger to a work alert stays saveable", () => {
+  const segment = { ...automationDraft(before), trigger: "weekly", offsetDays: "", recipients: [] };
+  const alert = draftForTrigger(segment, {
+    ...segment,
+    trigger: "pending_request",
+    segmentId: "__none__",
+    action: "inbox",
+    template: "actual-key",
+    recipients: [id(7)],
+  });
+  expect(alert.offsetDays).toBe("0");
+  expect(automationDefinition(scope, alert, undefined, "actual-key").trigger).toEqual({
+    kind: "pending_request",
+    offset_days: 0,
+    recipient_person_ids: [id(7)],
+  });
+  // A typed native threshold is kept, and native triggers never get a silent zero.
+  expect(
+    draftForTrigger(alert, { ...alert, offsetDays: "5", trigger: "unclosed_attendance" })
+      .offsetDays,
+  ).toBe("5");
+  const native = draftForTrigger(segment, { ...segment, trigger: "student_inactive" });
+  expect(native.offsetDays).toBe("");
+  expect(() => automationDefinition(scope, native, before)).toThrow();
+  const back = draftForTrigger(alert, { ...alert, trigger: "weekly" });
+  expect(back).toMatchObject({ offsetDays: "", recipients: [], segmentId: "" });
+});
 it("inbox requires a real template source and work alerts require explicit unsegmented recipients", async () => {
   const draft = {
     ...automationDraft(before),
@@ -285,6 +314,83 @@ it("inbox requires a real template source and work alerts require explicit unseg
       true,
     ),
   ).rejects.toThrow("AUTOMATION_INVALID");
+});
+const catalogBase = {
+  scope: "center",
+  catalog_version: 25,
+  fields: [],
+  defaults: {},
+  brand_packages: [],
+  limitations: [],
+} as const;
+const preparation = {
+  source: { scope: "center", key: "lesson-plan-reminder", version: 3, center_id: scope.centerId },
+  template: {
+    key: "lesson-plan-reminder",
+    name: "Ders planı hatırlatması",
+    defaults: {
+      trigger: { kind: "student_inactive", offset_days: 14 },
+      action: { kind: "send_reminder", channel: "in_app", template_key: "lesson-plan-reminder" },
+    },
+  },
+} as const;
+it("preparation catalog reads the center automation templates", async () => {
+  call.mockResolvedValueOnce({
+    ...catalogBase,
+    preparation_templates: {
+      availability: [],
+      packages: [],
+      package_currency_suggestion: "TRY",
+      automations: [preparation],
+    },
+  });
+  expect(await readAutomationPreparations(scope)).toEqual([preparation]);
+  expect(call).toHaveBeenCalledWith(
+    "settings_catalog_get_v1",
+    expect.objectContaining({
+      org_id: scope.orgId,
+      center_id: scope.centerId,
+      scope: "center",
+    }),
+  );
+});
+it.each([
+  ["preparation_templates is omitted", catalogBase],
+  [
+    "automations is omitted",
+    {
+      ...catalogBase,
+      preparation_templates: { availability: [], packages: [], package_currency_suggestion: "TRY" },
+    },
+  ],
+])("preparation catalog never resolves undefined when %s", async (_case, value) => {
+  call.mockResolvedValueOnce(value);
+  const result = await readAutomationPreparations(scope);
+  expect(result).toBeDefined();
+  expect(result).toEqual([]);
+});
+it("preparation catalog keeps a non-center or malformed projection as an error", async () => {
+  call.mockResolvedValueOnce({ ...catalogBase, scope: "organization" });
+  await expect(readAutomationPreparations(scope)).rejects.toThrow(
+    "AUTOMATION_TEMPLATE_UNAVAILABLE",
+  );
+  call.mockResolvedValueOnce({
+    ...catalogBase,
+    preparation_templates: {
+      availability: [],
+      packages: [],
+      package_currency_suggestion: "TRY",
+      automations: { key: "x" },
+    },
+  });
+  await expect(readAutomationPreparations(scope)).rejects.toThrow(
+    "AUTOMATION_TEMPLATE_UNAVAILABLE",
+  );
+});
+it("preparation catalog propagates a native read failure instead of an empty success", async () => {
+  const failure = Object.assign(Error("SERVICE_UNAVAILABLE"), { code: "SERVICE_UNAVAILABLE" });
+  call.mockRejectedValueOnce(failure);
+  await expect(readAutomationPreparations(scope)).rejects.toBe(failure);
 });
 it("preparation resolution rejects a changed immutable source version", async () => {
   const source = {
@@ -326,4 +432,44 @@ it("segment readers retain native definitions without losing unsupported conditi
     next_cursor: null,
   });
   expect((await readSegments(scope)).items[0]!.definition).toEqual(value);
+});
+it("[segment-S03] hedefteki dört koşul native alanlara eşlenir ve geri okunur", () => {
+  const draft = {
+    name: "Karma",
+    conditions: [
+      { id: id(1), kind: "ending" as const, value: "30" },
+      { id: id(2), kind: "debt" as const, value: "" },
+      { id: id(3), kind: "noNext" as const, value: "" },
+      { id: id(4), kind: "kind" as const, value: "timed" },
+    ],
+  };
+  const definition = segmentDefinition(draft);
+  expect(definition.all).toEqual([
+    { field: "active_student", operator: "eq", value: true },
+    { field: "entitlement_days_left", operator: "lte", value: 30 },
+    { field: "has_open_debt", operator: "eq", value: true },
+    { field: "has_upcoming_reservation", operator: "eq", value: false },
+    { field: "entitlement_kind", operator: "eq", value: "timed" },
+  ]);
+  const back = segmentDraft({ id: id(9), version: 1, state: "active", name: "Karma", definition });
+  expect(back?.conditions.map(({ kind, value }) => ({ kind, value }))).toEqual(
+    draft.conditions.map(({ kind, value }) => ({ kind, value })),
+  );
+  // Gün sınırı 1–365, koşulsuz ve tekrarlı tanım kaydedilmez.
+  for (const value of ["0", "366", "", "3.5"])
+    expect(() =>
+      segmentDefinition({ name: "x", conditions: [{ id: id(1), kind: "ending", value }] }),
+    ).toThrow();
+  expect(() => segmentDefinition({ name: "x", conditions: [] })).toThrow(
+    "AUTOMATION_CONDITION_UNAVAILABLE",
+  );
+  expect(() =>
+    segmentDefinition({
+      name: "x",
+      conditions: [
+        { id: id(1), kind: "debt", value: "" },
+        { id: id(2), kind: "debt", value: "" },
+      ],
+    }),
+  ).toThrow("AUTOMATION_CONDITION_UNAVAILABLE");
 });

@@ -1278,3 +1278,26 @@ Her eylem için frontend yayımlanmış komut, yetki ve plan sınırı, hata kod
 9. **Çalışma bazlı durum.** Bir elle çalıştırma veya bir merkezde bir zamanlanmış keşif turu tek çalışmadır. Otomasyon ayrıntısındaki `recent_runs` son çalışmaların toplu durumunu (`in_progress`, `succeeded`, `partial`, `failed`, `cancelled`), iş/başarılı/başarısız/yeniden denenebilir sayılarını ve e-posta kabul/teslim sayılarını verir; ilk öğe satırdaki son çalışmadır.
 
 Bu değerlendirme uygulama, CI veya hosted kabul kanıtı değildir; teslim durumu backend devrinde izlenir. Frontend kaynakları ve kabulü değiştirilmedi.
+
+**Frontend talebi · Segmentler sekmesi okuma alanı — 9 Aralık 2026.** Kullanıcı 9 Aralık 2026’da Segmentler tablosundaki sayıların satır başına ayrı okuma yerine backend’den toplu okunmasını seçti.
+
+10. **Segment listesinde satır özeti.** Hedefteki Segmentler tablosu her satırda üye sayısını ve kullanan otomasyonların adlarını doğrudan gösterir. Bugün `management_state_get_v1(operation:segment_save_v1)` segment listesi bu bilgileri taşımıyor. `segment_summary` ve kullanan otomasyon adları yalnız tek segment için `discovery:matches` ve `discovery:automations` okumalarıyla geliyor. Hedefi bu yolla çizmek, 20 satırlık sayfada 40 ek okuma demek. Frontend bu yüzden sayıları yalnız istenince okuyor. Talep: segment listesinin her öğesi aynı sayfa okumasında şunları taşısın:
+    - açık çalıştırma merkezindeki eşleşen kişi sayısı (`matched_count` ile aynı anlam);
+    - kullanan otomasyon sayısı (`using_automations` ile aynı anlam);
+    - gösterim için ilk birkaç kullanan otomasyonun kimliği ve adı.
+
+    Sayının anlık mı yoksa önbellekli ve zaman damgalı mı olacağı, sayfa boyutu sınırı ve maliyet kararı backend sahibindedir. Frontend, alan gelene kadar mevcut “Eşleşmeleri göster” ve “Kullanan otomasyonlar” okumalarını kullanır. Sayı uydurmaz ve yerel hesap yapmaz.
+
+11. **Hedefteki segment koşulları.** Hedef çekmecesi kalan hak dışında dört koşul sunar: paketin bitişine kalan gün (1–365), açık borcu var, yaklaşan rezervasyonu yok ve hak türü (ders sayılı / süreli). Bugünkü `SegmentCondition` alanları (`remaining_credits`, `entitlement_ends_at`, `last_attended_at` vb.) bu koşulların göreli gün, borç, yaklaşan rezervasyon ve hak türü anlamını yayımlanmış biçimde taşımıyor. Frontend bu seçenekleri devre dışı çiziyor. Talep: bu dört koşulun native alan/operatör/değer sözleşmesi ve worker değerlendirmesi. Alan adları ve semantik backend sahibindedir.
+12. **Kaydedilmemiş tanımın eşleşme önizlemesi.** Hedef çekmecesi koşullar değiştikçe “Şu an eşleşen” kişi sayısını ve adlarını gösterir. Bugün `discovery:matches` yalnız kayıtlı segment için çalışıyor. Talep: kaydetmeden, yazma ve iş oluşturmadan, açık çalıştırma merkezinde verilen `definition` için salt okunur eşleşme önizlemesi (sayı ve sınırlı kişi listesi). Frontend önizleme gelene kadar kaydetmeden önce eşleşme göstermez.
+
+**Frontend talebi · Son işler sekmesi okuma alanları — 9 Aralık 2026.**
+
+13. **Kapsam geneli çalışma listesi ve başlatan adı.** Hedefteki Son işler tablosunda her satır bir çalışmadır. Satırda zaman, otomasyon, başlatan ("Zamanlanmış" veya "<kişi adı>, elle"), çalışma durumu ve yeniden denenebilir işareti, hedef kişi sayısı, e-posta kabul oranı ("1 / 2") ve teslim oranı ile "teslim bekleniyor" notu yer alır. "Ayrıntı" diyaloğu kişi satırlarını (başarılı, hata, atlandı ve güvenli neden) ve yeniden deneme geçmişini gösterir. Bugün `discovery:jobs` kişi başına iş sayfalıyor. `recent_runs` ise yalnız otomasyon ayrıntısında ve son 10 çalışma için var. Kişi başına sayfadan çalışma gruplamak sayfa sınırında güvenilir değil. Talep:
+    - mevcut filtre ve imleç kurallarıyla kapsam geneli bir çalışma keşfi; her öğe `recent_runs` özet alanlarını ve otomasyon kimliği/adını taşısın;
+    - çalışmanın kişi satırlarının `run_id` ile okunması;
+    - elle çalıştırmada başlatan kişinin gösterilebilir adı.
+
+    Frontend alan gelene kadar kişi başına iş satırlarını, gerçek `initiator_kind` ve `email_job` kabul/teslim bilgisiyle gösterir. Çalışma toplamı veya kişi adı uydurmaz.
+
+**Frontend uyarlaması — 9 Aralık 2026 (10–13).** Segment listesi `list_summary` sayısını ve ilk üç kullanan otomasyonu satırda gösterir; tam listeler istenince okunur. Çekmece dört yeni koşulu native alanlarla kaydeder ve "Şu an eşleşen" alanını `discovery:preview` ile okur. Son işler `discovery:runs` çalışma satırlarını gösterir; "Ayrıntı" aşağıdaki iş listesini `run_id` ile o çalışmaya daraltır. `run_id` taşımayan eski işler ve yeniden denemeleri aynı listede kalır. Kalan boşluk: iş satırı kişinin gösterilebilir adını taşımadığı için hedefteki kişi adlı ayrıntı satırları çizilmez; frontend ad uydurmaz. Bu not frontend kaynağı içindir; merge veya hosted kabul kanıtı değildir.

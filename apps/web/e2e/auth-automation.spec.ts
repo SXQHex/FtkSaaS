@@ -91,6 +91,13 @@ async function fixture(
       expect(r.source).toEqual(source);
       return send({ kind: "automation", source, defaults });
     }
+    // XREQ-089: the editor reads the CRM assignee catalog for the followup assignee.
+    if (
+      op === "management_state_get_v1" &&
+      r.operation === "lead_save_v1" &&
+      r.selector?.key?.directory === "assignees"
+    )
+      return send({ items: [], next_cursor: null, as_of: "2026-11-17T12:00:00Z" });
     if (
       op === "management_state_get_v1" &&
       ["automation_save_v1", "segment_save_v1"].includes(r.operation)
@@ -104,6 +111,17 @@ async function fixture(
             error: { code: "PLAN_FEATURE_UNAVAILABLE", retryable: false, trace_id: I.role },
           },
         });
+      // XREQ-089: the editor reads the e-mail template catalog; it is not a queue/segment read.
+      if (r.selector.key.discovery === "templates")
+        return send({
+          items: [],
+          next_cursor: null,
+          as_of: "2026-11-17T12:00:00Z",
+          automation_templates: [],
+        });
+      // XREQ-089 #13: this fixture has no runs; the run list stays empty and unrecorded.
+      if (r.selector.key.discovery === "runs")
+        return send({ items: [], next_cursor: null, as_of: "2026-11-17T12:00:00Z" });
       if (r.selector.key.discovery) {
         state.discoveries.push(r);
         if (state.denied)
@@ -187,6 +205,7 @@ async function fixture(
             notifications_created: 7,
             followups_created: 8,
             email_delivery: "not_supported",
+            retry_available: state.jobs.filter((job) => job.retry_available).length,
           },
         });
       }
@@ -307,18 +326,29 @@ async function fixture(
   await page.goto(`${origin}/o/${I.org}/c/${I.center}/automation`);
   await expect(page.getByRole("heading", { name: "Otomasyon", exact: true })).toBeVisible();
   if (mode !== "starter")
-    await expect(page.getByRole("button", { name: "Örnek takip", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("grid", { name: "Otomasyonlar", exact: true }).getByText("Örnek takip", {
+        exact: true,
+      }),
+    ).toBeVisible();
   return state;
 }
+// Tab triggers carry a count pill ("Son işler 1"); the pill value depends on the fixture.
+const tabNamed = (page: Page, name: string) =>
+  page.getByRole("tab", { name: new RegExp(`^${name}( \\d+)?$`) });
 const saved = (page: Page) =>
   page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true });
 const review = "Tanımı ve etkilerini inceledim, kaydetmeyi onaylıyorum.";
+// XREQ-089: the page also reads the scope job summary (discovery:jobs) for the retry banner and
+// pill; segment insight assertions count only segment discoveries.
+const segmentDiscoveries = (state: { discoveries: Record<string, unknown>[] }) =>
+  state.discoveries.filter((read) => read.operation === "segment_save_v1");
 test("Starter keeps automation and segment creation disabled after native plan denial", async ({
   page,
 }) => {
   const state = await fixture(page, "starter");
   await expect(page.getByRole("button", { name: "Otomasyon ekle", exact: true })).toBeDisabled();
-  await activate(page.getByRole("tab", { name: "Segmentler", exact: true }));
+  await activate(tabNamed(page, "Segmentler"));
   await expect(page.getByRole("button", { name: "Segment ekle", exact: true })).toBeDisabled();
   expect(state.writes).toHaveLength(0);
 });
@@ -328,7 +358,7 @@ test("automation native directory omits unsupported worker actions and reads the
   await page.setViewportSize({ width: 320, height: 950 });
   const state = await fixture(page);
   await expect(page.getByRole("button", { name: "Elle çalıştır", exact: true })).toHaveCount(0);
-  await activate(page.getByRole("tab", { name: "Son işler", exact: true }));
+  await activate(tabNamed(page, "Son işler"));
   await expect(page.getByRole("grid", { name: "Son işler", exact: true })).toContainText(
     "Başarısız",
   );
@@ -353,7 +383,7 @@ test("automation creates an explicitly reviewed low-credit segment without inven
   page,
 }) => {
   const state = await fixture(page);
-  await activate(page.getByRole("tab", { name: "Segmentler", exact: true }));
+  await activate(tabNamed(page, "Segmentler"));
   await activate(page.getByRole("button", { name: "Segment ekle", exact: true }));
   const d = page.getByRole("dialog");
   await expect(d.getByText("Ad gerekli.", { exact: true })).toHaveCount(0);
@@ -420,7 +450,7 @@ test("automation segment chooser reads a valid continuation again after a segmen
   await expect(dialog).toHaveCount(0);
   expect(state.reads).toBe(readsBeforeClose);
 
-  await activate(page.getByRole("tab", { name: "Segmentler", exact: true }));
+  await activate(tabNamed(page, "Segmentler"));
   await activate(
     page
       .getByRole("row")
@@ -432,7 +462,7 @@ test("automation segment chooser reads a valid continuation again after a segmen
   await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
   await expect(saved(page)).toBeVisible();
   await activate(close);
-  await activate(page.getByRole("tab", { name: "Otomasyonlar", exact: true }));
+  await activate(tabNamed(page, "Otomasyonlar"));
 
   await activate(create);
   await expect(segment).toContainText("Güncel sentetik segment");
@@ -441,44 +471,41 @@ test("automation segment chooser reads a valid continuation again after a segmen
   await expect(more).toHaveCount(0);
   expect(state.writes).toHaveLength(1);
 });
-test("automation reviewed disable preserves definition and uses the actual version", async ({
+test("automation instant disable preserves definition and uses the actual version", async ({
   page,
 }) => {
   const state = await fixture(page, "segment");
   const original = structuredClone(state.definition);
-  await activate(page.getByRole("tab", { name: "Segmentler", exact: true }));
+  await activate(tabNamed(page, "Segmentler"));
   const openUsage = page.getByRole("button", { name: "Kullanan otomasyonlar", exact: true });
   const usage = page.getByRole("dialog");
   await activate(openUsage);
   await expect(usage.getByText("Açık", { exact: true })).toBeVisible();
   await activate(usage.getByRole("button", { name: "Vazgeç", exact: true }));
-  expect(state.discoveries).toHaveLength(1);
-  await activate(page.getByRole("tab", { name: "Otomasyonlar", exact: true }));
+  expect(segmentDiscoveries(state)).toHaveLength(1);
+  await activate(tabNamed(page, "Otomasyonlar"));
   await activate(
     page.getByRole("switch", { name: "Örnek takip otomasyonunu aç veya kapat", exact: true }),
     "Space",
   );
-  const d = page.getByRole("alertdialog");
-  expect(state.writes).toHaveLength(0);
-  await activate(d.getByRole("checkbox"), "Space");
-  await activate(d.getByRole("button", { name: "Otomasyonu kapat", exact: true }));
-  await expect(saved(page)).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page.getByText("Örnek takip kapatıldı", { exact: true })).toBeVisible();
+  expect(state.writes).toHaveLength(1);
   expect(state.writes[0]).toMatchObject({
     expected_version: 7,
     definition: { ...original, enabled: false },
   });
-  expect(state.discoveries).toHaveLength(1);
-  await activate(d.getByRole("button", { name: "Vazgeç", exact: true }));
-  await activate(page.getByRole("tab", { name: "Segmentler", exact: true }));
+  expect(segmentDiscoveries(state)).toHaveLength(1);
+  await activate(tabNamed(page, "Segmentler"));
   await activate(openUsage);
   await expect(usage.getByText("Kapalı", { exact: true })).toBeVisible();
-  expect(state.discoveries).toHaveLength(2);
+  expect(segmentDiscoveries(state)).toHaveLength(2);
 });
 test("automation unknown write recovers via the exact receipt without another effect", async ({
   page,
 }) => {
   const state = await fixture(page, "unknown");
-  await activate(page.getByRole("tab", { name: "Otomasyonlar", exact: true }));
+  await activate(tabNamed(page, "Otomasyonlar"));
   const toggle = page.getByRole("switch", {
     name: "Örnek takip otomasyonunu aç veya kapat",
     exact: true,
@@ -487,17 +514,14 @@ test("automation unknown write recovers via the exact receipt without another ef
   await toggle.focus();
   await expect(toggle).toBeFocused();
   await activate(toggle.locator('xpath=ancestor::label[@data-slot="switch"][1]'));
-  const d = page.getByRole("alertdialog");
-  await expect(d).toBeVisible();
-  await activate(d.getByRole("checkbox"), "Space");
-  await activate(d.getByRole("button", { name: "Otomasyonu kapat", exact: true }));
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await activate(page.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(saved(page)).toBeVisible();
+  await expect(page.getByText("Örnek takip kapatıldı", { exact: true })).toBeVisible();
   expect(state.writes).toHaveLength(1);
 });
-test("automation stale preflight rejects the reviewed toggle without writing", async ({ page }) => {
+test("automation stale preflight rejects the instant toggle without writing", async ({ page }) => {
   const state = await fixture(page, "stale");
-  await activate(page.getByRole("tab", { name: "Otomasyonlar", exact: true }));
+  await activate(tabNamed(page, "Otomasyonlar"));
   const toggle = page.getByRole("switch", {
     name: "Örnek takip otomasyonunu aç veya kapat",
     exact: true,
@@ -506,17 +530,15 @@ test("automation stale preflight rejects the reviewed toggle without writing", a
   await toggle.focus();
   await expect(toggle).toBeFocused();
   await activate(toggle, "Space");
-  const d = page.getByRole("alertdialog");
-  await activate(d.getByRole("checkbox"), "Space");
-  await activate(d.getByRole("button", { name: "Otomasyonu kapat", exact: true }));
-  await expect(d.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page.getByText(/^Önizleme veya kaynak değişti\./)).toBeVisible();
   expect(state.writes).toHaveLength(0);
 });
 test("automation retry advances only the failed job and keeps the automation version", async ({
   page,
 }) => {
   const state = await fixture(page);
-  await activate(page.getByRole("tab", { name: "Son işler", exact: true }));
+  await activate(tabNamed(page, "Son işler"));
   await page.getByLabel("Son işleri gösterilecek otomasyon", { exact: true }).selectOption(autoId);
   await activate(page.getByRole("button", { name: "Yeniden dene", exact: true }));
   const d = page.getByRole("alertdialog");
@@ -602,15 +624,15 @@ test("automation segment insights read saved matches and usage on demand with au
 }) => {
   await page.setViewportSize({ width: 320, height: 950 });
   const state = await fixture(page, "segment");
-  expect(state.discoveries).toHaveLength(0);
-  await activate(page.getByRole("tab", { name: "Segmentler", exact: true }));
+  expect(segmentDiscoveries(state)).toHaveLength(0);
+  await activate(tabNamed(page, "Segmentler"));
   await activate(page.getByRole("button", { name: "Eşleşmeleri göster", exact: true }));
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Örnek eşleşen üye");
   await expect(dialog).toContainText("Hedef kitle");
   await expect(dialog.getByText("24", { exact: true })).toBeVisible();
   await expect(dialog.getByText("3", { exact: true })).toBeVisible();
-  expect(state.discoveries[0]).toMatchObject({
+  expect(segmentDiscoveries(state)[0]).toMatchObject({
     selector: {
       operation: "segment_save_v1",
       key: { segment_id: segmentId, discovery: "matches", execution_center_id: I.center },
@@ -619,11 +641,11 @@ test("automation segment insights read saved matches and usage on demand with au
   });
   await activate(dialog.getByRole("button", { name: "Sonraki", exact: true }));
   await expect(dialog).toContainText("İkinci örnek üye");
-  expect(state.discoveries.at(-1)).toMatchObject({ page: { cursor: "segment-next" } });
+  expect(segmentDiscoveries(state).at(-1)).toMatchObject({ page: { cursor: "segment-next" } });
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await activate(page.getByRole("button", { name: "Kullanan otomasyonlar", exact: true }));
   await expect(dialog).toContainText("Örnek takip");
-  expect(state.discoveries.at(-1)).toMatchObject({
+  expect(segmentDiscoveries(state).at(-1)).toMatchObject({
     selector: { key: { discovery: "automations", segment_id: segmentId } },
   });
   expect(state.writes).toHaveLength(0);
@@ -632,7 +654,7 @@ test("automation queue keeps native summary and resets cursor on state filter in
   page,
 }) => {
   const state = await fixture(page, "paged");
-  await activate(page.getByRole("tab", { name: "Son işler", exact: true }));
+  await activate(tabNamed(page, "Son işler"));
   await expect(page.getByText("90", { exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: "Sonraki", exact: true }));
   await expect.poll(() => state.discoveries.at(-1)?.page).toMatchObject({ cursor: "queue-next" });
@@ -652,7 +674,7 @@ test("automation denied insight hides cached members and retries only the read",
   page,
 }) => {
   const state = await fixture(page, "segment");
-  await activate(page.getByRole("tab", { name: "Segmentler", exact: true }));
+  await activate(tabNamed(page, "Segmentler"));
   await activate(page.getByRole("button", { name: "Eşleşmeleri göster", exact: true }));
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Örnek eşleşen üye");
@@ -670,7 +692,7 @@ test("automation retries an older discovered job outside recent twenty with exac
   page,
 }) => {
   const state = await fixture(page, "older");
-  await activate(page.getByRole("tab", { name: "Son işler", exact: true }));
+  await activate(tabNamed(page, "Son işler"));
   await activate(page.getByRole("button", { name: "Yeniden dene", exact: true }));
   const dialog = page.getByRole("alertdialog");
   await activate(dialog.getByRole("checkbox"), "Space");

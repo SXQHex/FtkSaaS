@@ -10,6 +10,8 @@ const alertVariants = cva(
         default: "bg-card text-card-foreground",
         destructive:
           "bg-card text-destructive *:data-[slot=alert-description]:text-destructive *:[svg]:text-current",
+        "inline-destructive":
+          "gap-x-2 rounded-md border-[color-mix(in_oklab,var(--destructive)_40%,var(--border))] bg-transparent px-3 py-2.5 text-[0.8125rem] text-destructive has-[>svg]:gap-x-2 *:data-[slot=alert-description]:text-[0.8125rem] *:data-[slot=alert-description]:text-destructive *:[svg]:text-current",
       },
     },
     defaultVariants: {

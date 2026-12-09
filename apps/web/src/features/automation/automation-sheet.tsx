@@ -22,6 +22,8 @@ import { Switch } from "@ftksaas/ui/components/switch";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { BanIcon } from "lucide-react";
+import { AutomationEffectList, AutomationSwitchRow } from "../../components/automation-parts";
 import type { AutomationChoice, AutomationDraft } from "./automation-draft";
 export function AutomationSheet({
   draft,
@@ -47,6 +49,7 @@ export function AutomationSheet({
   nativeMode = false,
   preparationPicker,
   workAlert = false,
+  segmentTrigger = false,
 }: {
   draft: AutomationDraft;
   onDraft: (draft: AutomationDraft) => void;
@@ -56,7 +59,8 @@ export function AutomationSheet({
   templates: AutomationChoice[];
   assignees: AutomationChoice[];
   recipients?: AutomationChoice[];
-  effect: ReactNode;
+  /** "Etki" listesinin satırları (hedef ul.aff). */
+  effect: ReactNode[];
   notice?: ReactNode;
   error?: string;
   nameError?: string;
@@ -70,6 +74,8 @@ export function AutomationSheet({
   readOnly?: boolean;
   nativeMode?: boolean;
   workAlert?: boolean;
+  /** weekly / segment_entry: segment required, no day offset (WF16). */
+  segmentTrigger?: boolean;
   preparationPicker?: ReactNode;
 }) {
   const { t } = useTranslation(),
@@ -86,6 +92,8 @@ export function AutomationSheet({
   };
   return (
     <Sheet
+      closeLabel={t(($) => $.automation.close)}
+      closeButtonStyle="ghost"
       isOpen
       isDismissable={!locked}
       isKeyboardDismissDisabled={locked}
@@ -167,6 +175,16 @@ export function AutomationSheet({
               onChange={(event) => set("trigger", event.target.value)}
             >
               <NativeSelectOption value="">{t(($) => $.automation.choose)}</NativeSelectOption>
+              {nativeMode && (
+                <>
+                  <NativeSelectOption value="segment_entry">
+                    {t(($) => $.automation.triggerSegmentEntry)}
+                  </NativeSelectOption>
+                  <NativeSelectOption value="weekly">
+                    {t(($) => $.automation.triggerWeekly)}
+                  </NativeSelectOption>
+                </>
+              )}
               {triggers.map((row) => (
                 <NativeSelectOption key={row.id} value={row.id} disabled={row.disabled}>
                   {row.name}
@@ -174,7 +192,7 @@ export function AutomationSheet({
               ))}
             </NativeSelect>
           </Field>
-          {nativeMode && (
+          {nativeMode && !segmentTrigger && (
             <Field>
               <FieldLabel htmlFor="automation-offset">
                 {t(($) => $.automation.offsetDays)}
@@ -217,7 +235,11 @@ export function AutomationSheet({
             >
               <NativeSelectOption value="">{t(($) => $.automation.choose)}</NativeSelectOption>
               {(["email", "task", "inbox"] as const).map((key) => (
-                <NativeSelectOption key={key} value={key} disabled={nativeMode && key !== "inbox"}>
+                <NativeSelectOption
+                  key={key}
+                  value={key}
+                  disabled={nativeMode && (key === "task" || (key === "email" && workAlert))}
+                >
                   {t(($) => $.automation.actions[key])}
                 </NativeSelectOption>
               ))}
@@ -250,7 +272,7 @@ export function AutomationSheet({
               <FieldDescription>{t(($) => $.automation.templateHint)}</FieldDescription>
             </Field>
           )}
-          {draft.action === "task" && (
+          {(draft.action === "task" || (nativeMode && draft.action === "followup")) && (
             <Field>
               <FieldLabel htmlFor="automation-assignee">
                 {t(($) => $.automation.assignee)}
@@ -315,23 +337,21 @@ export function AutomationSheet({
               </FieldGroup>
             </FieldSet>
           )}
-          <Field orientation="horizontal">
-            <FieldLabel htmlFor="automation-enabled">
-              {t(($) => $.automation.columns.enabled)}
-            </FieldLabel>
-            <Switch
-              aria-label={t(($) => $.automation.columns.enabled)}
-              id="automation-enabled"
-              isSelected={draft.enabled}
-              isDisabled={locked || readOnly}
-              onChange={(value) => set("enabled", value)}
-            />
-          </Field>
-          <FieldDescription>{t(($) => $.automation.enabledHint)}</FieldDescription>
-          <Field>
-            <FieldLabel>{t(($) => $.automation.effect)}</FieldLabel>
-            {effect}
-          </Field>
+          <AutomationSwitchRow
+            title={t(($) => $.automation.columns.enabled)}
+            description={t(($) => $.automation.switchHint)}
+            control={
+              <Switch
+                aria-label={t(($) => $.automation.columns.enabled)}
+                id="automation-enabled"
+                size="lg"
+                isSelected={draft.enabled}
+                isDisabled={locked || readOnly}
+                onChange={(value) => set("enabled", value)}
+              />
+            }
+          />
+          <AutomationEffectList heading={t(($) => $.automation.effect)} items={effect} />
           <Field orientation="horizontal">
             <Checkbox
               id="automation-reviewed"
@@ -343,7 +363,8 @@ export function AutomationSheet({
           </Field>
         </FieldGroup>
         {error && (
-          <Alert ref={alert} tabIndex={-1} variant="destructive">
+          <Alert ref={alert} tabIndex={-1} variant="inline-destructive">
+            <BanIcon aria-hidden="true" />
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
@@ -353,7 +374,8 @@ export function AutomationSheet({
           <Button
             variant="ghost"
             type="button"
-            isDisabled={locked || readOnly || !canDelete}
+            className="me-auto"
+            isDisabled={locked || readOnly || !canDelete || !onDelete}
             onPress={onDelete}
           >
             {t(($) => $.automation.deleteAutomation)}

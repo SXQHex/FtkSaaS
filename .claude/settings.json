@@ -35,17 +35,19 @@
       "Bash(gh pr checks *)",
       "Bash(gh pr diff *)",
       "Bash(gh run view *)",
-      "Bash(gh run list *)"
-    ],
-    "ask": [
+      "Bash(gh run list *)",
       "Bash(git push *)",
       "Bash(gh pr create *)",
       "Bash(gh pr edit *)",
-      "Bash(gh pr comment *)",
+      "Bash(gh pr comment *)"
+    ],
+    "ask": [
+
       "Bash(pnpm add *)",
       "Bash(pnpm remove *)",
       "Bash(pnpm install *)",
-      "Edit(/pnpm-lock.yaml)"
+      "Edit(/pnpm-lock.yaml)",
+      "Edit(/.github/**)"
     ],
     "deny": [
       "Edit(/apps/web/design-reference/index.html)",
@@ -56,7 +58,6 @@
       "Edit(/packages/api-contracts/**)",
       "Edit(/packages/typescript-config/**)",
       "Edit(/supabase/**)",
-      "Edit(/.github/**)",
       "Edit(/.agents/**)",
       "Edit(/AGENTS.md)",
       "Edit(/CLAUDE.md)",
@@ -98,7 +99,6 @@
       "Bash(git rebase *)",
       "Bash(git clean *)",
       "Bash(gh pr merge *)",
-      "Bash(gh api *)",
       "Bash(supabase *)",
       "Bash(npx supabase *)",
       "Bash(pnpm --filter @ftksaas/backend *)",

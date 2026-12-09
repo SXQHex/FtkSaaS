@@ -67,6 +67,8 @@ function Sheet({
   children,
   side = "right",
   showCloseButton = true,
+  closeLabel = "Close",
+  closeButtonStyle = "secondary",
   ...props
 }: Omit<ModalOverlayPrimitiveProps, "className" | "children"> &
   Pick<React.ComponentProps<typeof ModalPrimitive>, "isDismissable"> & {
@@ -75,6 +77,10 @@ function Sheet({
     children: React.ReactNode;
     side?: "top" | "right" | "bottom" | "left";
     showCloseButton?: boolean;
+    /** Kapat düğmesinin erişilebilir adı; uygulama kendi i18n metnini verir. */
+    closeLabel?: string;
+    /** "secondary": 28px dolgulu (varsayılan); "ghost": 32px şeffaf (hedef .btn.ghost.icon.sm). */
+    closeButtonStyle?: "secondary" | "ghost";
   }) {
   return (
     <SheetOverlay {...props}>
@@ -95,11 +101,14 @@ function Sheet({
           {showCloseButton && (
             <SheetClose
               variant="ghost"
-              className="absolute top-4 right-4 bg-secondary"
-              size="icon-sm"
+              className={cn(
+                "absolute top-4 right-4",
+                closeButtonStyle === "secondary" && "bg-secondary",
+              )}
+              size={closeButtonStyle === "ghost" ? "icon" : "icon-sm"}
+              aria-label={closeLabel}
             >
-              <XIcon />
-              <span className="sr-only">Close</span>
+              <XIcon aria-hidden="true" />
             </SheetClose>
           )}
         </SheetPrimitive>

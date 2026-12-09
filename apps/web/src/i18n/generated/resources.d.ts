@@ -435,6 +435,14 @@ export default interface Resources {
       "welcome": "Hoş geldin, {{name}}."
     },
     "automation": {
+      "actionCell": {
+        "email": "E-posta",
+        "emailTemplate": "E-posta: {{template}}",
+        "followup": "Görev: {{text}}",
+        "followupAssigned": "Görev: {{text}} ({{assignee}})",
+        "inbox": "Gelen kutusu uyarısı",
+        "inboxTitled": "Gelen kutusu uyarısı: {{title}}"
+      },
       "actions": {
         "email": "Üyeye e-posta gönder",
         "inbox": "Gelen kutusuna uyarı düşür",
@@ -453,6 +461,8 @@ export default interface Resources {
       "centerReports": "Merkez raporları",
       "choose": "Seç",
       "chooseJobs": "Son işleri görmek için bir otomasyon seç.",
+      "clearRunFilter": "Tüm işleri göster",
+      "close": "Kapat",
       "columns": {
         "action": "Ne yapar",
         "automation": "Otomasyon",
@@ -472,8 +482,18 @@ export default interface Resources {
         "usedBy": "Kullanan otomasyon",
         "when": "Ne zaman"
       },
-      "conditionRequired": "Bu koşul sağlanmalı",
+      "commandErrors": {
+        "blocked": "Otomasyon şu an çalıştırılamıyor.",
+        "conflict": "Otomasyon bu arada değişti. Güncel hâlini yükleyip tekrar dene.",
+        "forbidden": "Bu işlem için yetkin yok.",
+        "gone": "Otomasyon artık bu listede yok.",
+        "plan": "Bu işlem planında kullanılamıyor.",
+        "preview-stale": "Üye listesi değişti. Önizlemeyi yeniden okuyup tekrar onayla.",
+        "rejected": "İşlem reddedildi. Güncel hâlini yükleyip tekrar dene."
+      },
+      "conditionOption": "{{name}}: {{value}}",
       "conditionUnsupported": "Bu segmentin koşulları bu düzenleyicide değiştirilemiyor; mevcut tanım korunuyor.",
+      "conditionValue": "{{name}} {{value}} {{unit}}",
       "conditions": {
         "debt": "Açık borcu var",
         "ending": "Paketin bitişine",
@@ -485,6 +505,10 @@ export default interface Resources {
       "creditsOrLess": "hak veya daha az",
       "daysOrLess": "gün veya daha az kaldı",
       "deleteAutomation": "Otomasyonu sil",
+      "deleteDialog": {
+        "body": "{{name}} silinecek. Geçmiş işler kayıtta kalır.",
+        "done": "Otomasyon silindi"
+      },
       "deleteSegment": "Segmenti sil",
       "description": "Segmentlere göre üyeye hatırlatma, yönetici görevi ve uyarı. Serbest kod, kampanya postası, otomatik satış ve tahsilat yoktur.",
       "disable": "Otomasyonu kapat",
@@ -497,6 +521,15 @@ export default interface Resources {
       "editAutomation": "Otomasyonu düzenle",
       "editSegment": "Segmenti düzenle",
       "effect": "Etki",
+      "email": {
+        "accepted": "Kabul edildi",
+        "delivered": "Teslim edildi",
+        "deliveryWaiting": "Teslim bekleniyor",
+        "notAccepted": "Kabul edilmedi",
+        "undelivered": "Teslim edilemedi",
+        "waiting": "Bekliyor"
+      },
+      "emailHint": "Seçilen şablonla hatırlatma e-postası gider; alıcının e-posta izni, doğrulanmış adresi ve sessiz saatleri uygulanır.",
       "emailTemplate": "E-posta şablonu",
       "empty": "Bu kapsamda görünür kayıt yok.",
       "enable": "Otomasyonu aç",
@@ -506,9 +539,12 @@ export default interface Resources {
       "existingRecipient": "Mevcut alıcı {{count}} (korunur)" | "Mevcut alıcı {{count}} (korunur)",
       "existingSegment": "Mevcut segment",
       "followup": "Üye için CRM takip kaydı oluştur",
-      "followupHint": "Üyenin CRM takip kaydı oluşur; yönetici sorumlusu atamaz.",
+      "followupHint": "Üyenin CRM takip kaydı oluşur; seçilen sorumluya atanır, seçilmezse sorumlusuz açılır.",
+      "footerCount": "{{total}} otomasyon, {{enabled}} açık",
+      "goToJobs": "Son işlere git",
       "inAppHint": "Bildirim seçilen onaylı kaynakla uygulama içinde üretilir. E-posta gönderilmez.",
-      "initiatorAutomation": "Otomasyon",
+      "initiatorAutomation": "Zamanlanmış",
+      "initiatorManual": "Elle",
       "invalid": "Alanları, gün eşiğini, kaynağı ve açık işlem onayını kontrol et.",
       "invalidName": "Ad gerekli.",
       "jobFilter": "İş durumu",
@@ -528,17 +564,19 @@ export default interface Resources {
         "succeeded": "Tamamlandı"
       },
       "jobsFor": "Son işleri gösterilecek otomasyon",
-      "jobsLimit": "Seçili merkezin yetkili otomasyon işleri gösterilir. İş başarısı bildirim veya takip sonucudur; e-posta teslimi değildir.",
       "loading": "Kayıtlar okunuyor…",
-      "matchUnknown": "Yeni veya değiştirilmiş tanımın eşleşmesi kaydetmeden hesaplanmaz. Kayıtlı segmentin eşleşmelerini Segmentler listesinden inceleyebilirsin.",
+      "manualRunHint": "Elle çalıştırma, anahtar kapalı olsa da önizleme ve onayla yapılır.",
       "matches": "Şu an eşleşen",
       "me": "Bana uyarı gönder",
       "moreSegments": "Daha fazla segment göster",
       "name": "Otomasyon adı",
-      "nativeLimit": "Bu teslimde mevcut olay tetiklemeleri, kaydet/kapat ve başarısız işi yeniden deneme kullanılır. Haftalık/segmente giriş, elle çalıştırma, silme ve yeni segment koşulları kapsam dışıdır.",
       "nativeTriggerHint": "Seçtiğin olayın eşiğini gün olarak yaz.",
+      "neverRun": "Henüz çalışmadı",
       "newHint": "Yeni otomasyon kapalı başlar, istersen açarsın.",
       "nextAttempt": "Sonraki deneme:",
+      "nextRuns": "Sonraki çalışmalar",
+      "noConditions": "Henüz koşul yok.",
+      "noRuns": "Henüz çalışma yok.",
       "noSegment": "Segment kullanma — olay kapsamı",
       "noWorker": "Kaydetmek otomasyonu elle çalıştırmaz; olaylar sunucuda planlanır.",
       "notApplicable": "Uygulanmaz",
@@ -546,6 +584,15 @@ export default interface Resources {
       "pageCount": "Bu sayfada {{count}} otomasyon" | "Bu sayfada {{count}} otomasyon",
       "preparation": "Hazırlık şablonu",
       "preparationHint": "Kaynak seçimi yalnız açık alanları doldurur; otomatik açılmaz. Bildirim anahtarı serbest metinden üretilmez.",
+      "preview": {
+        "count": "{{count}} üye" | "{{count}} üye",
+        "error": "Eşleşme okunamadı.",
+        "incomplete": "Koşulları tamamla, eşleşen üyeleri gör.",
+        "loading": "Eşleşenler okunuyor…",
+        "namesMore": "{{names}} ve {{count}} kişi daha" | "{{names}} ve {{count}} kişi daha",
+        "none": "Şu an eşleşen üye yok, segment yine de kaydedilebilir."
+      },
+      "previousRuns": "Önceki çalışmalar",
       "queueCounts": {
         "followups_created": "Oluşturulan takip",
         "notifications_created": "Oluşturulan bildirim",
@@ -558,19 +605,82 @@ export default interface Resources {
       "remove": "Kaldır",
       "removeCondition": "{{name}} koşulunu kaldır",
       "retry": "Yeniden dene",
+      "retryBanner": "{{count}} iş yeniden denenebilir. Başarılı olanlar tekrar gönderilmez." | "{{count}} iş yeniden denenebilir. Başarılı olanlar tekrar gönderilmez.",
       "retryHint": "Yalnız bu işin halen denenebilir sürümü yeniden kuyruğa alınır. Tanım değiştirilmez; worker ve teslim sonucu ayrıca izlenir.",
+      "retryable": "Yeniden denenebilir",
       "review": "Tanımı ve etkilerini inceledim, kaydetmeyi onaylıyorum.",
       "reviewRequired": "Kaydetmeden önce tanımı ve etkilerini inceleyip onayla.",
+      "run": {
+        "blocked": {
+          "assignee_unavailable": "Görev sorumlusu artık uygun değil. Otomasyonu düzenleyip yeni bir sorumlu seç.",
+          "billing_restricted": "Abonelik kısıtı nedeniyle otomasyon çalıştırılamıyor.",
+          "center_unavailable": "Bu merkez şu an kullanılamıyor.",
+          "email_channel_unavailable": "E-posta kanalı kapalı. Ayarlar > Bildirimler bölümünden aç.",
+          "no_eligible_targets": "Segmentteki üyelerin hepsi atlanacak.",
+          "policy_not_configured": "Hatırlatma politikası yapılandırılmamış.",
+          "segment_unavailable": "Bu otomasyonun segmenti silinmiş. Düzenleyip bir segment seç.",
+          "template_unavailable": "E-posta şablonu kullanılamıyor. Otomasyonda başka bir şablon seç ya da şablonu Ayarlar > Şablonlar bölümünden yayına al.",
+          "too_many_targets": "Eşleşen üye sayısı elle çalıştırma sınırını aşıyor.",
+          "trigger_not_supported": "Bu tetikleyici elle çalıştırılamaz."
+        },
+        "blockedTitle": "Çalıştırılamaz",
+        "confirm": "{{count}} üye için çalıştır" | "{{count}} üye için çalıştır",
+        "done": "{{name}} çalıştırıldı, {{count}} üye" | "{{name}} çalıştırıldı, {{count}} üye",
+        "eligible": {
+          "email": "E-posta gönderilecek",
+          "followup": "Görev açılacak",
+          "inbox": "Uyarı düşecek"
+        },
+        "empty": "Yeni üye yok",
+        "loadMore": "Daha fazla üye göster",
+        "noMatch": "Segmentte şu an eşleşen üye yok.",
+        "note": "Aynı üyeye 7 gün içinde ikinci kez işlem yapılmaz. Tekrar gönderim tek sonuç üretir.",
+        "readError": "Önizleme okunamadı.",
+        "refresh": "Önizlemeyi yenile",
+        "skipReasons": {
+          "closure_restricted": "Merkez kapanışı nedeniyle işlem yapılamıyor",
+          "email_not_allowed": "E-posta bildirim izni yok",
+          "recent_run": "Son 7 günde işlendi",
+          "retry_pending": "Yeniden denenecek iş bekliyor"
+        },
+        "skipped": "Atlanacak: {{reason}}",
+        "summary": "{{name}} · şu an {{count}} üye eşleşiyor." | "{{name}} · şu an {{count}} üye eşleşiyor.",
+        "title": "Şimdi çalıştır"
+      },
+      "runDetail": "Ayrıntı",
+      "runDetailLabel": "Ayrıntı, {{name}}, {{when}}",
+      "runFilter": "Yalnız bu çalışmanın işleri gösteriliyor: {{name}}, {{when}}.",
+      "runHint": "Her satır bir çalışmadır. Ayrıntı, çalışmanın kişi satırlarını aşağıdaki iş listesinde gösterir; çalışma kaydı olmayan eski işler de o listededir.",
+      "runNow": "Şimdi çalıştır",
+      "runRatio": "{{value}} / {{of}}",
+      "runStates": {
+        "cancelled": "İptal edildi",
+        "failed": "Başarısız",
+        "in_progress": "Sürüyor",
+        "partial": "Kısmen tamamlandı",
+        "succeeded": "Tamamlandı"
+      },
+      "runsTitle": "Çalışmalar",
       "save": "Kaydet",
       "savedDefinition": "Kaydedilmiş tanım; eşleşme çalıştırma garantisi değildir.",
+      "segmentCell": {
+        "loading": "Segment okunuyor…",
+        "none": "Segment yok",
+        "unresolved": "Segment bu listede yok"
+      },
       "segmentCounts": {
         "audience_count": "Hedef kitle",
         "matched_count": "Eşleşen",
         "using_automations": "Kullanan otomasyon"
       },
       "segmentDescription": "Koşulları seç, eşleşen üyeleri yetkili kaynaktan incele.",
-      "segmentHint": "Koşulların hepsi birlikte sağlanır. Eşleşme kaynaktan okunmadan üye sayısı gösterilmez.",
+      "segmentHint": "Koşulların hepsi birlikte sağlanır. Üye sayısı, açık merkezde şu an eşleşen kişilerdir.",
+      "segmentMembersShow": "{{count}} üye, eşleşmeleri göster" | "{{count}} üye, eşleşmeleri göster",
       "segmentName": "Segment adı",
+      "segmentUnused": "Kullanılmıyor",
+      "segmentUsageShow": "{{names}}, kullanan otomasyonları göster",
+      "segmentUsedMore": "{{names}} ve {{count}} otomasyon daha" | "{{names}} ve {{count}} otomasyon daha",
+      "switchHint": "Kapalıyken zamanlanmış çalışmaz, elle çalıştırılabilir.",
       "tabs": {
         "automations": "Otomasyonlar",
         "jobs": "Son işler",
@@ -581,17 +691,23 @@ export default interface Resources {
       "templateHint": "Yalnız hatırlatma ve işlemsel şablonlar",
       "timed": "Süreli",
       "title": "Otomasyon",
+      "toastDisabled": "{{name}} kapatıldı",
+      "toastEnabled": "{{name}} açıldı",
       "toggleFor": "{{name}} otomasyonunu aç veya kapat",
       "toggleHint": "Yalnız tanımın açık/kapalı durumu değişir. Geçmiş iş ve sonuçlar silinmez.",
+      "triggerDays": "{{trigger}}, {{count}} gün" | "{{trigger}}, {{count}} gün",
+      "triggerSegmentEntry": "Üye segmente girdiğinde",
+      "triggerWeekly": "Segmentteyken, haftada en çok bir kez",
       "triggers": {
         "entitlement_expiring": "Paketin süresi yaklaşınca",
         "lead_followup_due": "CRM takip zamanı gelince",
         "pending_request": "Ders talebi bekleyince",
+        "segment_entry": "Segmente girince",
         "student_inactive": "Üye etkin değilken",
-        "unclosed_attendance": "Yoklama kapanmayınca"
+        "unclosed_attendance": "Yoklama kapanmayınca",
+        "weekly": "Haftalık"
       },
       "unknown": "Bilgi paylaşılmıyor",
-      "unsupportedDelivery": "Desteklenmiyor",
       "workAlertTiming": "Bu iş uyarısının zamanı merkez ayarlarından belirlenir; buradaki gün alanı kullanılmaz."
     },
     "businessCenters": {
