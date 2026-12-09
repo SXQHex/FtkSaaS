@@ -3,7 +3,11 @@ import { expect, type Page, type Route } from "@playwright/test";
 import type {
   AutomationDefinition,
   AutomationJobView,
+  AutomationEmailTemplate,
   AutomationQueueSummary,
+  AutomationRunPreview,
+  AutomationRunSummary,
+  AutomationRunTarget,
   ManagementStatePage,
   ManagementStateView,
   OperationStatusView,
@@ -143,6 +147,10 @@ type AutomationState = {
   version: number;
   state: "active";
   definition: AutomationDefinition;
+  /** recent_runs (XREQ-089); only manual runs written in this fixture. */
+  runs?: AutomationRunSummary[];
+  /** automation_save_v1.delete: hidden from lists, still named in job history (WF16). */
+  deleted?: boolean;
 };
 type JobState = AutomationJobView & { created_at: string; automation_id: string };
 
@@ -309,6 +317,27 @@ function initialJobs(retryable: boolean): JobState[] {
   ];
 }
 
+/** discovery:templates (XREQ-089): one published platform reminder template. */
+export const automationFixtureEmailTemplates: readonly AutomationEmailTemplate[] = [
+  {
+    template_key: "automation.package_renewal",
+    scope: "platform",
+    title: "Paket yenileme hatırlatması",
+    language: "tr",
+    version: 1,
+  },
+];
+/** lead_save_v1 directory:assignees: the signed-in manager. */
+export const automationFixtureAssignees = [
+  { person_id: I.self, display_name: "Ayşe Yılmaz" },
+] as const;
+/** discovery:run_preview targets of the "ready" preview. */
+export const automationFixtureRunTargets: readonly AutomationRunTarget[] = [
+  { person_id: n(71), display_name: "Deniz Kaya", outcome: "eligible", skip_reason: null },
+  { person_id: n(72), display_name: "Ece Demir", outcome: "eligible", skip_reason: null },
+  { person_id: n(73), display_name: "Kerem Zorlu", outcome: "skipped", skip_reason: "recent_run" },
+];
+
 export async function mockAutomation(
   page: Page,
   options: {
@@ -331,6 +360,8 @@ export async function mockAutomation(
     preparations?: AutomationPreparationMode;
     /** Log in and open the automation route (default true). */
     navigate?: boolean;
+    /** discovery:run_preview outcome (default "ready"). */
+    runPreview?: "ready" | "blocked";
   } = {},
 ) {
   const studio = await mockStudio(page);
@@ -351,6 +382,8 @@ export async function mockAutomation(
       { operation: string; type: "automations" | "segments"; id: string }
     >(),
     unknownWrite: Boolean(options.unknownWrite),
+    /** discovery:run_preview: "ready" two eligible + one skipped; "blocked" segment_unavailable. */
+    runPreview: options.runPreview ?? ("ready" as "ready" | "blocked"),
     unreadAfterWrite: false,
     serial: 60,
   };
@@ -449,6 +482,22 @@ export async function mockAutomation(
     }
     if (
       op === "management_state_get_v1" &&
+      r.operation === "lead_save_v1" &&
+      r.selector?.key?.directory === "assignees"
+    )
+      return send(
+        route,
+        pageOf(
+          automationFixtureAssignees.map((row) =>
+            view("people", row.person_id, 1, null, {
+              operation: "lead_save_v1",
+              crm_discovery: { kind: "assignee", ...row },
+            }),
+          ),
+        ),
+      );
+    if (
+      op === "management_state_get_v1" &&
       ["automation_save_v1", "segment_save_v1"].includes(r.operation)
     ) {
       expect(r.selector.operation).toBe(r.operation);
@@ -482,6 +531,7 @@ export async function mockAutomation(
           succeeded: count("succeeded"),
           failed: count("failed"),
           cancelled: count("cancelled"),
+          retry_available: scoped.filter((job) => job.retry_available).length,
           notifications_created: scoped.filter(
             (job) => job.result_reference?.type === "notifications",
           ).length,
@@ -506,9 +556,43 @@ export async function mockAutomation(
           });
         return send(route, { ...pageOf(items), automation_queue_summary: summary });
       }
+      if (key.discovery === "templates")
+        return send(route, {
+          ...pageOf([]),
+          automation_templates: [...automationFixtureEmailTemplates],
+        });
+      if (key.discovery === "run_preview") {
+        const automation = state.automations.find((row) => row.id === key.automation_id)!;
+        expect(key.execution_center_id).toBe(I.center);
+        const blocked = state.runPreview === "blocked";
+        const targets = blocked ? [] : automationFixtureRunTargets;
+        const eligible = targets.filter((row) => row.outcome === "eligible").length;
+        return send(route, {
+          ...pageOf(
+            targets.map((target) =>
+              view("people", target.person_id, 1, null, {
+                operation: "automation_save_v1",
+                automation_run_target: target,
+              }),
+            ),
+          ),
+          automation_run_preview: {
+            automation_id: automation.id,
+            automation_version: automation.version,
+            execution_center_id: I.center,
+            action_kind: automation.definition.action.kind,
+            action_channel: automation.definition.action.channel,
+            target_count: targets.length,
+            eligible_count: eligible,
+            skipped_count: targets.length - eligible,
+            blocked_reason: blocked ? "segment_unavailable" : null,
+            preview_fingerprint: blocked ? null : "a".repeat(64),
+          } satisfies AutomationRunPreview,
+        });
+      }
       if (key.discovery === "automations") {
         const users = state.automations.filter(
-          (row) => row.definition.segment_id === key.segment_id,
+          (row) => !row.deleted && row.definition.segment_id === key.segment_id,
         );
         return send(
           route,
@@ -556,7 +640,7 @@ export async function mockAutomation(
         return reject(route, "SERVICE_UNAVAILABLE", 503, true);
       }
       const all = state.automations.filter(
-        (row) => !key.automation_id || row.id === key.automation_id,
+        (row) => !row.deleted && (!key.automation_id || row.id === key.automation_id),
       );
       const paged = state.mode === "paged" && !key.automation_id;
       const rows = paged ? (r.page.cursor ? all.slice(2) : all.slice(0, 2)) : all;
@@ -571,6 +655,7 @@ export async function mockAutomation(
                 scope: key.scope,
                 definition: row.definition,
                 recent_jobs: recentJobs(row.id),
+                ...(row.runs ? { recent_runs: row.runs } : {}),
               },
             }),
           ),
@@ -595,7 +680,44 @@ export async function mockAutomation(
         }
       } else {
         const row = state.automations.find((value) => value.id === r.automation_id);
-        if (r.retry_job) {
+        if (r.run_now) {
+          expect(r.expected_version).toBe(row!.version);
+          expect(r.run_now).toEqual({
+            execution_center_id: I.center,
+            preview_fingerprint: "a".repeat(64),
+          });
+          const eligible = automationFixtureRunTargets.filter(
+            (target) => target.outcome === "eligible",
+          ).length;
+          row!.runs = [
+            {
+              run_id: n(++state.serial),
+              initiator_kind: "manual",
+              initiator_person_id: I.self,
+              center_id: I.center,
+              automation_version: row!.version,
+              created_at: automationNow,
+              state: "in_progress",
+              job_count: eligible,
+              succeeded_count: 0,
+              failed_count: 0,
+              cancelled_count: 0,
+              in_progress_count: eligible,
+              retry_available_count: 0,
+              email_accepted_count: 0,
+              email_delivered_count: 0,
+            },
+            ...(row!.runs ?? []),
+          ];
+          primary = row!.id;
+          version = row!.version;
+        } else if (r.delete) {
+          expect(r.expected_version).toBe(row!.version);
+          row!.deleted = true;
+          row!.version++;
+          primary = row!.id;
+          version = row!.version;
+        } else if (r.retry_job) {
           const job = state.jobs.find((value) => value.id === r.retry_job.id)!;
           expect(row?.version).toBe(r.expected_version);
           expect(r.retry_job.version).toBe(job.version);

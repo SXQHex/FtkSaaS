@@ -9,6 +9,8 @@ export interface AutomationDraft {
   enabled: boolean;
   offsetDays: string;
   recipients: string[];
+  /** Optional display title of an in_app send_reminder ("Gelen kutusu uyarısı: <title>"). */
+  title?: string;
 }
 export const emptyAutomationDraft: AutomationDraft = {
   name: "",
@@ -21,6 +23,7 @@ export const emptyAutomationDraft: AutomationDraft = {
   enabled: false,
   offsetDays: "",
   recipients: [],
+  title: "",
 };
 export type SegmentConditionKind = "remaining" | "ending" | "debt" | "noNext" | "kind";
 export interface SegmentDraft {

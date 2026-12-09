@@ -1,8 +1,9 @@
-import type { QueryClient } from "@tanstack/react-query";
+import { infiniteQueryOptions, type QueryClient } from "@tanstack/react-query";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { invalidateCachedFamilies } from "../../lib/cache-invalidation";
 import { overviewWorkKey } from "../overview/overview-work";
 import { reportKeys } from "../reports/reports-query";
+import { readLeadAssignees } from "./leads-read";
 
 export const leadsKeys = {
   directory: (scope: ClientScope) =>
@@ -17,7 +18,26 @@ export const leadsKeys = {
     ["lead-applications", scope.accountId, scope.orgId, scope.centerId] as const,
   summary: (scope: ClientScope) =>
     ["lead-work-summary", scope.accountId, scope.orgId, scope.centerId] as const,
+  /** lead_save_v1 directory:assignees (same key LeadsContent uses inline). */
+  assignees: (scope: ClientScope) =>
+    ["lead-assignees", scope.accountId, scope.orgId, scope.centerId] as const,
 };
+
+/**
+ * Real CRM assignee catalog (WF16 lead_save_v1/directory:assignees), shared by the Adaylar owner
+ * filter and the automation followup assignee. Same key and page shape as the existing inline
+ * LeadsContent query, so both observers use one cache entry.
+ * Source: https://tanstack.com/query/v5/docs/framework/react/guides/infinite-queries
+ */
+export function leadAssigneesQuery(scope: ClientScope) {
+  return infiniteQueryOptions({
+    queryKey: leadsKeys.assignees(scope),
+    initialPageParam: undefined as string | undefined,
+    queryFn: (context) => readLeadAssignees(scope, context.pageParam, context),
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
+    retry: false,
+  });
+}
 
 export function invalidateLeadPages(queries: QueryClient, scope: ClientScope) {
   return invalidateCachedFamilies(

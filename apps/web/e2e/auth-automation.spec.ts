@@ -91,6 +91,13 @@ async function fixture(
       expect(r.source).toEqual(source);
       return send({ kind: "automation", source, defaults });
     }
+    // XREQ-089: the editor reads the CRM assignee catalog for the followup assignee.
+    if (
+      op === "management_state_get_v1" &&
+      r.operation === "lead_save_v1" &&
+      r.selector?.key?.directory === "assignees"
+    )
+      return send({ items: [], next_cursor: null, as_of: "2026-11-17T12:00:00Z" });
     if (
       op === "management_state_get_v1" &&
       ["automation_save_v1", "segment_save_v1"].includes(r.operation)
@@ -103,6 +110,14 @@ async function fixture(
             ok: false,
             error: { code: "PLAN_FEATURE_UNAVAILABLE", retryable: false, trace_id: I.role },
           },
+        });
+      // XREQ-089: the editor reads the e-mail template catalog; it is not a queue/segment read.
+      if (r.selector.key.discovery === "templates")
+        return send({
+          items: [],
+          next_cursor: null,
+          as_of: "2026-11-17T12:00:00Z",
+          automation_templates: [],
         });
       if (r.selector.key.discovery) {
         state.discoveries.push(r);
@@ -187,6 +202,7 @@ async function fixture(
             notifications_created: 7,
             followups_created: 8,
             email_delivery: "not_supported",
+            retry_available: state.jobs.filter((job) => job.retry_available).length,
           },
         });
       }
@@ -320,6 +336,10 @@ const tabNamed = (page: Page, name: string) =>
 const saved = (page: Page) =>
   page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true });
 const review = "Tanımı ve etkilerini inceledim, kaydetmeyi onaylıyorum.";
+// XREQ-089: the page also reads the scope job summary (discovery:jobs) for the retry banner and
+// pill; segment insight assertions count only segment discoveries.
+const segmentDiscoveries = (state: { discoveries: Record<string, unknown>[] }) =>
+  state.discoveries.filter((read) => read.operation === "segment_save_v1");
 test("Starter keeps automation and segment creation disabled after native plan denial", async ({
   page,
 }) => {
@@ -459,7 +479,7 @@ test("automation instant disable preserves definition and uses the actual versio
   await activate(openUsage);
   await expect(usage.getByText("Açık", { exact: true })).toBeVisible();
   await activate(usage.getByRole("button", { name: "Vazgeç", exact: true }));
-  expect(state.discoveries).toHaveLength(1);
+  expect(segmentDiscoveries(state)).toHaveLength(1);
   await activate(tabNamed(page, "Otomasyonlar"));
   await activate(
     page.getByRole("switch", { name: "Örnek takip otomasyonunu aç veya kapat", exact: true }),
@@ -472,11 +492,11 @@ test("automation instant disable preserves definition and uses the actual versio
     expected_version: 7,
     definition: { ...original, enabled: false },
   });
-  expect(state.discoveries).toHaveLength(1);
+  expect(segmentDiscoveries(state)).toHaveLength(1);
   await activate(tabNamed(page, "Segmentler"));
   await activate(openUsage);
   await expect(usage.getByText("Kapalı", { exact: true })).toBeVisible();
-  expect(state.discoveries).toHaveLength(2);
+  expect(segmentDiscoveries(state)).toHaveLength(2);
 });
 test("automation unknown write recovers via the exact receipt without another effect", async ({
   page,
@@ -601,7 +621,7 @@ test("automation segment insights read saved matches and usage on demand with au
 }) => {
   await page.setViewportSize({ width: 320, height: 950 });
   const state = await fixture(page, "segment");
-  expect(state.discoveries).toHaveLength(0);
+  expect(segmentDiscoveries(state)).toHaveLength(0);
   await activate(tabNamed(page, "Segmentler"));
   await activate(page.getByRole("button", { name: "Eşleşmeleri göster", exact: true }));
   const dialog = page.getByRole("dialog");
@@ -609,7 +629,7 @@ test("automation segment insights read saved matches and usage on demand with au
   await expect(dialog).toContainText("Hedef kitle");
   await expect(dialog.getByText("24", { exact: true })).toBeVisible();
   await expect(dialog.getByText("3", { exact: true })).toBeVisible();
-  expect(state.discoveries[0]).toMatchObject({
+  expect(segmentDiscoveries(state)[0]).toMatchObject({
     selector: {
       operation: "segment_save_v1",
       key: { segment_id: segmentId, discovery: "matches", execution_center_id: I.center },
@@ -618,11 +638,11 @@ test("automation segment insights read saved matches and usage on demand with au
   });
   await activate(dialog.getByRole("button", { name: "Sonraki", exact: true }));
   await expect(dialog).toContainText("İkinci örnek üye");
-  expect(state.discoveries.at(-1)).toMatchObject({ page: { cursor: "segment-next" } });
+  expect(segmentDiscoveries(state).at(-1)).toMatchObject({ page: { cursor: "segment-next" } });
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await activate(page.getByRole("button", { name: "Kullanan otomasyonlar", exact: true }));
   await expect(dialog).toContainText("Örnek takip");
-  expect(state.discoveries.at(-1)).toMatchObject({
+  expect(segmentDiscoveries(state).at(-1)).toMatchObject({
     selector: { key: { discovery: "automations", segment_id: segmentId } },
   });
   expect(state.writes).toHaveLength(0);

@@ -13,7 +13,7 @@ const row = (
 ): AutomationRowModel => ({
   segment: { kind: "named", name: "Hakkı azalanlar" },
   trigger: { kind: "entitlement_expiring", offsetDays: 7 },
-  action: { kind: "inbox" },
+  action: { kind: "inbox", title: null },
   lastJob: { kind: "never" },
   enabled: true,
   ...patch,
@@ -33,7 +33,7 @@ const rows: AutomationRowModel[] = [
   row({
     id: "a2",
     name: "Hak azalınca takip görevi",
-    action: { kind: "followup", text: "Paket yenilemesi için ara" },
+    action: { kind: "followup", text: "Paket yenilemesi için ara", assignee: { kind: "none" } },
     enabled: false,
     lastJob: { kind: "job", state: "failed", tone: "bad", at: null, retryAvailable: true },
   }),
@@ -135,7 +135,12 @@ describe("AutomationView otomasyonlar sekmesi", () => {
 
   it("[otomasyon-B02] kilitliyken anahtar, düzenle, ekle ve sekmeler etkisizdir", async () => {
     const props = view({ locked: true, onAdd: vi.fn() });
-    for (const sw of screen.getAllByRole("switch")) expect(sw).toBeDisabled();
+    // OT-AP02: switches are read-only (focus stays) instead of disabled; a press changes nothing.
+    for (const sw of screen.getAllByRole("switch")) {
+      expect(sw).toHaveAttribute("aria-readonly", "true");
+      await userEvent.click(sw);
+    }
+    expect(props.onToggle).not.toHaveBeenCalled();
     for (const edit of screen.getAllByRole("button", { name: "Düzenle" }))
       expect(edit).toBeDisabled();
     expect(screen.getByRole("button", { name: "Otomasyon ekle" })).toBeDisabled();
@@ -185,20 +190,69 @@ describe("AutomationView otomasyonlar sekmesi", () => {
     expect(onAdd).toHaveBeenCalledOnce();
   });
 
-  it("[otomasyon-B06] Şimdi çalıştır yerinde çizilir ama aria-disabled'dır, açıklaması vardır ve basılmaz", async () => {
-    const props = view();
+  it("[otomasyon-B05b] eylem hücresi başlığı, şablonu ve sorumluyu yalnız okunduysa yazar", () => {
+    view({
+      automations: model({
+        rows: [
+          row({ id: "a1", name: "Uyarı", action: { kind: "inbox", title: "Paket bitiyor" } }),
+          row({
+            id: "a2",
+            name: "Posta",
+            action: {
+              kind: "email",
+              templateKey: "automation.renewal",
+              template: { kind: "named", name: "Yenileme hatırlatması" },
+            },
+          }),
+          row({
+            id: "a3",
+            name: "Görev",
+            action: {
+              kind: "followup",
+              text: "Ara",
+              assignee: { kind: "named", name: "Ayşe Y." },
+            },
+          }),
+          row({
+            id: "a4",
+            name: "Okunmayan şablon",
+            action: {
+              kind: "email",
+              templateKey: "automation.renewal",
+              template: { kind: "unresolved" },
+            },
+          }),
+        ],
+      }),
+    });
+    const grid = screen.getByRole("grid", { name: "Otomasyonlar" });
+    expect(grid).toHaveTextContent("Gelen kutusu uyarısı: Paket bitiyor");
+    expect(grid).toHaveTextContent("E-posta: Yenileme hatırlatması");
+    expect(grid).toHaveTextContent("Görev: Ara (Ayşe Y.)");
+    expect(grid).not.toHaveTextContent("automation.renewal");
+  });
+
+  it("[otomasyon-B06] Şimdi çalıştır satırın kimliğiyle önizlemeyi açar, kilitliyken basılmaz", async () => {
+    const onRunNow = vi.fn();
+    const props = view({ onRunNow });
     const runs = screen.getAllByRole("button", { name: "Şimdi çalıştır" });
     expect(runs).toHaveLength(2);
-    for (const run of runs) {
-      expect(run).toHaveAttribute("aria-disabled", "true");
-      expect(run).toHaveAccessibleDescription(
-        /elle çalıştırma, silme ve yeni segment koşulları kapsam dışıdır/,
-      );
-      await userEvent.click(run);
-    }
+    for (const run of runs) expect(run).not.toHaveAttribute("aria-disabled");
+    await userEvent.click(runs[1]!);
+    expect(onRunNow).toHaveBeenCalledExactlyOnceWith("a2");
     expect(props.onToggle).not.toHaveBeenCalled();
     expect(props.onEdit).not.toHaveBeenCalled();
     expect(screen.getByText(/Elle çalıştırma, anahtar kapalı olsa da/)).toBeVisible();
+  });
+
+  it("[otomasyon-B06b] kilitliyken Şimdi çalıştır devre dışıdır ve çağrı yapılmaz", async () => {
+    const onRunNow = vi.fn();
+    view({ onRunNow, locked: true });
+    for (const run of screen.getAllByRole("button", { name: "Şimdi çalıştır" })) {
+      expect(run).toBeDisabled();
+      await userEvent.click(run);
+    }
+    expect(onRunNow).not.toHaveBeenCalled();
   });
 
   it("[otomasyon-B07] bekleyen hücreler yalnız sözleşmenin verdiği değeri gösterir", () => {

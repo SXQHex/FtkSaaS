@@ -19,6 +19,8 @@ import {
   useAutomationDirectory,
 } from "./automation-query";
 import { useAutomationToggle, automationToggleMessage } from "./automation-toggle";
+import { useAutomationRunNow } from "./automation-command";
+import { AutomationRunDialog } from "./automation-run-dialog";
 import { PlanLimitMessage } from "../states/plan-limit-state";
 import { AutomationEditor, type AutomationEditorProps } from "./automation-editor";
 import {
@@ -130,7 +132,25 @@ export function AutomationContent({
     onAccessLost: accessLost,
     onSaved: () => resetCursors(),
   });
-  const screenLocked = locked || toggle.locked;
+  const run = useAutomationRunNow(scope, {
+    onAccessLost: accessLost,
+    onSaved: () => resetCursors(),
+  });
+  // The dialog hides itself after the confirmed readback; the result stays as a status notice
+  // until the next run opens.
+  const runDone =
+    run.result && run.target
+      ? t(($) => $.automation.run.done, {
+          name: run.target.name,
+          count: run.preview?.counts.eligible ?? 0,
+        })
+      : undefined;
+  const toastText = toggle.toast
+    ? toggle.toast.enabled
+      ? t(($) => $.automation.toastEnabled, { name: toggle.toast.name })
+      : t(($) => $.automation.toastDisabled, { name: toggle.toast.name })
+    : undefined;
+  const screenLocked = locked || toggle.locked || run.locked;
   const directory = useAutomationDirectory(scope, {
     center,
     active: tab === "automations",
@@ -154,6 +174,11 @@ export function AutomationContent({
     void refresh().catch(accessLost);
   }
   const { resetPages } = directory;
+  const onDeleted = useCallback(() => {
+    setSelection(undefined);
+    setNotice(t(($) => $.automation.deleteDialog.done));
+    resetPages();
+  }, [resetPages, t]);
   function resetCursors() {
     resetPages();
     setSegmentCursors([undefined]);
@@ -369,6 +394,7 @@ export function AutomationContent({
         }}
         counts={directory.tabCounts}
         retryableJobs={directory.banner?.retryableJobs ?? null}
+        initialLoading={tab === "automations" && directory.initialLoading}
         addHidden={tab === "automations" && directory.state === "forbidden"}
         segments={
           !segments.isError
@@ -477,6 +503,14 @@ export function AutomationContent({
           const row = directory.find(id);
           if (row) toggle.toggle(row, enabled);
         }}
+        onRunNow={(id) => {
+          if (screenLocked) return;
+          const row = directory.find(id);
+          if (row) {
+            setNotice(undefined);
+            run.open(row);
+          }
+        }}
         onRetry={(automationId, id) => {
           if (screenLocked || preflight.current) return;
           const job =
@@ -531,23 +565,30 @@ export function AutomationContent({
               </Alert>
             )}
             {tab === "automations" &&
-              ["unknown", "pending", "saved-unread"].includes(toggle.command.state) && (
+              // OT-AP03: "saved-unread" while busy is the normal readback, not a failure.
+              (["unknown", "pending"].includes(toggle.command.state) ||
+                (toggle.command.state === "saved-unread" && !toggle.command.busy)) && (
                 <EventCommandNotice command={toggle.command} onReload={reloadAfterToggle} />
               )}
-            {tab === "automations" && toggle.toast && (
-              <Alert role="status">
-                <AlertDescription>
-                  {toggle.toast.enabled
-                    ? t(($) => $.automation.toastEnabled, { name: toggle.toast.name })
-                    : t(($) => $.automation.toastDisabled, { name: toggle.toast.name })}
-                </AlertDescription>
-              </Alert>
-            )}
-            {notice && (
-              <Alert>
-                <AlertDescription>{notice}</AlertDescription>
-              </Alert>
-            )}
+            {/* OT-AP04: persistent polite live region exists before the result node is inserted;
+                it has no role so the status queries still see only the result alerts. Empty, it takes no space. */}
+            <div aria-live="polite" className="grid gap-4 empty:sr-only">
+              {tab === "automations" && toastText && (
+                <Alert role="status">
+                  <AlertDescription>{toastText}</AlertDescription>
+                </Alert>
+              )}
+              {notice && (
+                <Alert>
+                  <AlertDescription>{notice}</AlertDescription>
+                </Alert>
+              )}
+              {tab === "automations" && runDone && (
+                <Alert role="status">
+                  <AlertDescription>{runDone}</AlertDescription>
+                </Alert>
+              )}
+            </div>
             {tab !== "automations" &&
               (!!directory.error || segments.isError || jobsSource.isError) && (
                 <Alert variant="destructive">
@@ -568,6 +609,13 @@ export function AutomationContent({
           </>
         }
       />
+      <AutomationRunDialog
+        run={run}
+        onReload={() => {
+          run.close();
+          void refresh().catch(accessLost);
+        }}
+      />
       {discovery && (
         <SegmentDiscovery
           key={`${discovery.id}:${discovery.mode}`}
@@ -585,6 +633,7 @@ export function AutomationContent({
           ownPersonId={workspace.data?.selected?.self_context?.person_id}
           centerName={center.name}
           onSaved={() => refresh(selection.kind === "segment")}
+          onDeleted={onDeleted}
           onClose={() => {
             if (!screenLocked) setSelection(undefined);
           }}

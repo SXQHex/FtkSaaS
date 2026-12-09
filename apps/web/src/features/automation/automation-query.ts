@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   hashKey,
+  infiniteQueryOptions,
   queryOptions,
+  useInfiniteQuery,
   useQuery,
   useQueryClient,
   type QueryClient,
@@ -12,12 +14,24 @@ import { invalidateAndReadFirstPage } from "../../lib/cache-invalidation";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { useMemberCommand } from "../member-profile/use-member-command";
 import type { readWorkspace } from "../workspace/workspace";
-import { readAutomations, segmentPageQuery, type AutomationRecord } from "./automation";
-import { automationDiscoveryKey } from "./automation-discovery";
+import { leadAssigneesQuery } from "../leads/leads-query";
+import {
+  readAutomationPreparations,
+  readAutomations,
+  segmentPageQuery,
+  type AutomationRecord,
+} from "./automation";
+import {
+  automationDiscoveryKey,
+  readAutomationQueue,
+  readAutomationRunPreview,
+  readAutomationTemplates,
+} from "./automation-discovery";
 import {
   automationDirectorySummary,
   automationRowModel,
   type AutomationDirectorySummary,
+  type AutomationCatalogStatus,
   type AutomationRowModel,
   type SegmentPageStatus,
 } from "./automation-presentation";
@@ -39,7 +53,95 @@ export const automationKeys = {
   segmentChoices: (scope: ClientScope) =>
     ["automation-segment-choices", scope.accountId, scope.orgId, scope.centerId] as const,
   discovery: automationDiscoveryKey,
+  /** discovery:run_preview pages of one automation in the open center. */
+  runPreview: (scope: ClientScope, automationId: string) =>
+    [...automationDiscoveryKey(scope), "run-preview", automationId] as const,
+  /** discovery:templates email template catalog. */
+  templates: (scope: ClientScope) => [...automationDiscoveryKey(scope), "templates"] as const,
+  /** settings_catalog_get_v1 center automation preparations (key AutomationEditor uses inline). */
+  preparations: (scope: ClientScope) =>
+    ["automation-preparations", scope.accountId, scope.orgId, scope.centerId] as const,
 };
+
+/**
+ * One page of the scope job history (discovery:jobs). automationId "" means every automation of
+ * the configuration scope, the same convention as the Son işler filter.
+ */
+export function automationQueueQuery(
+  scope: ClientScope,
+  filter: { automationId: string; state: JobState | "all" },
+  cursor?: string,
+  visited: readonly (string | undefined)[] = [cursor],
+) {
+  return queryOptions({
+    queryKey: automationKeys.jobs(scope, filter.automationId, filter.state, cursor),
+    queryFn: async (context) => {
+      const page = await readAutomationQueue(
+        scope,
+        { automationId: filter.automationId || undefined, state: filter.state },
+        cursor,
+        context,
+      );
+      if (page.nextCursor && visited.includes(page.nextCursor))
+        throw Error("AUTOMATION_CURSOR_UNAVAILABLE");
+      return page;
+    },
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/**
+ * Scope-wide retryable job count: automation_queue_summary.retry_available of the unfiltered
+ * first jobs page. Shares the Son işler default key (all automations, all states, first page).
+ */
+export function automationRetrySummaryQuery(scope: ClientScope) {
+  return automationQueueQuery(scope, { automationId: "", state: "all" });
+}
+
+/**
+ * Manual run preview. staleTime 0 and gcTime 0 are deliberate, not blind: the summary carries the
+ * preview_fingerprint run_now must repeat, so a cached preview is never a basis for a new run;
+ * the dialog reads it fresh on every open and the cache drops it when the dialog closes.
+ * Source: https://tanstack.com/query/v5/docs/framework/react/guides/caching
+ */
+export function automationRunPreviewQuery(scope: ClientScope, automationId: string) {
+  return infiniteQueryOptions({
+    queryKey: automationKeys.runPreview(scope, automationId),
+    initialPageParam: undefined as string | undefined,
+    queryFn: (context) => readAutomationRunPreview(scope, automationId, context.pageParam, context),
+    getNextPageParam: (page, _pages, _last, pageParams) =>
+      page.nextCursor && !pageParams.includes(page.nextCursor) ? page.nextCursor : undefined,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** discovery:templates; the shared default freshness applies (content catalog changes rarely). */
+export function automationTemplatesQuery(scope: ClientScope) {
+  return queryOptions({
+    queryKey: automationKeys.templates(scope),
+    queryFn: (context) => readAutomationTemplates(scope, context),
+    retry: false,
+  });
+}
+
+/**
+ * F-14e: the editor's preparation catalog query as shared options. Same key as the inline
+ * AutomationEditor query; the reader never resolves to undefined (an omitted projection is []).
+ */
+export function automationPreparationsQuery(scope: ClientScope) {
+  return queryOptions({
+    queryKey: automationKeys.preparations(scope),
+    queryFn: (context) => readAutomationPreparations(scope, context),
+    retry: false,
+  });
+}
+
+/** The CRM assignee catalog for followup assignees and manual run initiators (WF16). */
+export const automationAssigneesQuery = leadAssigneesQuery;
 
 /**
  * One native automation page. `visited` is the cursor chain already walked; a continuation
@@ -92,8 +194,8 @@ export function resolveAutomationCenter(
  * Failure propagates so the native command keeps its saved-unread recovery state.
  * Source: https://tanstack.com/query/v5/docs/framework/react/guides/invalidations-from-mutations
  */
-export function readbackAutomationDirectory(queries: QueryClient, scope: ClientScope) {
-  return invalidateAndReadFirstPage({
+export async function readbackAutomationDirectory(queries: QueryClient, scope: ClientScope) {
+  const page = await invalidateAndReadFirstPage({
     queries,
     families: [
       automationKeys.all(scope),
@@ -103,6 +205,15 @@ export function readbackAutomationDirectory(queries: QueryClient, scope: ClientS
     firstPageKey: automationKeys.automations(scope),
     readFirstPage: () => readAutomations(scope),
   });
+  // Every automation write can change retry_available (enable, retry, run, delete). A mounted
+  // banner/pill observer is not refetched by refetchType "none", so its first page is read here;
+  // an unobserved summary stays stale and is read on its next mount.
+  const retry = queries
+    .getQueryCache()
+    .find({ queryKey: automationRetrySummaryQuery(scope).queryKey, exact: true });
+  if (retry && retry.getObserversCount() > 0)
+    await queries.fetchQuery({ ...automationRetrySummaryQuery(scope), staleTime: 0 });
+  return page;
 }
 
 export type MemberCommandState = ReturnType<typeof useMemberCommand>["state"];
@@ -147,29 +258,33 @@ export function automationScreenState(input: {
 }
 
 /**
- * Tracks `state.isInvalidated` of the first automation page without starting a read.
+ * Tracks `state.isInvalidated` of one exact query without starting a read.
  * Observer results do not expose it, and `isStale` also flips after `staleTime`.
  * Source: https://tanstack.com/query/v5/docs/reference/QueryCache#querycachesubscribe
  */
-function useFirstPageInvalidated(accountId: string, orgId: string, centerId: string) {
+function useQueryInvalidated(queryKey: readonly unknown[]) {
   const queries = useQueryClient();
+  const hash = hashKey(queryKey);
   const subscribe = useCallback(
-    (notify: () => void) => {
-      const hash = hashKey(automationKeys.automations({ accountId, orgId, centerId }));
-      return queries.getQueryCache().subscribe((event) => {
+    (notify: () => void) =>
+      queries.getQueryCache().subscribe((event) => {
         if (event.query.queryHash === hash) notify();
-      });
-    },
-    [queries, accountId, orgId, centerId],
+      }),
+    [queries, hash],
   );
   const snapshot = useCallback(
-    () =>
-      queries.getQueryState(automationKeys.automations({ accountId, orgId, centerId }))
-        ?.isInvalidated ?? false,
-    [queries, accountId, orgId, centerId],
+    () => queries.getQueryCache().get(hash)?.state.isInvalidated ?? false,
+    [queries, hash],
   );
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
+
+const catalogStatus = (query: {
+  isError: boolean;
+  data: unknown;
+  isFetching: boolean;
+}): AutomationCatalogStatus =>
+  query.isError ? "error" : query.data ? "success" : query.isFetching ? "pending" : "idle";
 
 export interface AutomationDirectory {
   state: AutomationScreenState;
@@ -179,7 +294,9 @@ export interface AutomationDirectory {
   records: AutomationRecord[] | undefined;
   find: (id: string) => AutomationRecord | undefined;
   summary: AutomationDirectorySummary;
-  /** Only with an exact retryable count above zero. */
+  /** First page or first scope retry summary still being read: draw one loading block. */
+  initialLoading: boolean;
+  /** Only with an exact scope-wide retryable count (queue summary) above zero. */
   banner: { retryableJobs: number } | null;
   /** "<total> otomasyon, <enabled> açık": only for a single complete page. */
   footer: { total: number; enabled: number } | null;
@@ -195,6 +312,8 @@ export interface AutomationDirectory {
   };
   isFetching: boolean;
   error: unknown;
+  /** Error of the scope retry summary/name catalog reads: pass to accessLost like `error`. */
+  auxiliaryErrors: unknown[];
   onPageChange: (direction: "previous" | "next") => void;
   /** Call after a confirmed write readback, as AutomationContent.refresh() does today. */
   resetPages: () => void;
@@ -226,26 +345,38 @@ export function useAutomationDirectory(
   const cursor = cursors[index];
   const enabled = !!center;
   const automations = useQuery({ ...automationPageQuery(scope, cursor, cursors), enabled });
-  const invalidated = useFirstPageInvalidated(scope.accountId, scope.orgId, scope.centerId);
+  const invalidated = useQueryInvalidated(automationKeys.automations(scope));
   const records = automations.isError ? undefined : automations.data?.items;
   const segmentSource = useQuery({ ...segmentPageQuery(scope), enabled: enabled && active });
-  const segmentStatus: SegmentPageStatus = segmentSource.isError
-    ? "error"
-    : segmentSource.data
-      ? "success"
-      : segmentSource.isFetching
-        ? "pending"
-        : "idle";
+  const segmentStatus: SegmentPageStatus = catalogStatus(segmentSource);
+  // Scope-wide retryable count for the banner and the Son işler pill on every tab.
+  const retrySource = useQuery({ ...automationRetrySummaryQuery(scope), enabled });
+  const retryInvalidated = useQueryInvalidated(automationRetrySummaryQuery(scope).queryKey);
+  // Name catalogs are read only while the tab shows a row that needs them.
+  const needsTemplates = !!records?.some((record) => record.definition.action.channel === "email");
+  const needsAssignees = !!records?.some((record) => !!record.definition.action.assigned_to);
+  const templateSource = useQuery({
+    ...automationTemplatesQuery(scope),
+    enabled: enabled && active && needsTemplates,
+  });
+  const assigneeSource = useInfiniteQuery({
+    ...automationAssigneesQuery(scope),
+    enabled: enabled && active && needsAssignees,
+  });
 
   // A write on another tab marks this page stale with refetchType "none"; validate the
   // first page once when the tab becomes visible again instead of showing stale jobs.
   const wasActive = useRef(active);
-  const refetch = automations.refetch;
+  const refetch = automations.refetch,
+    refetchRetrySummary = retrySource.refetch;
   useEffect(() => {
     const activated = active && !wasActive.current;
     wasActive.current = active;
-    if (activated && enabled && invalidated && index === 0 && !locked) void refetch();
-  }, [active, enabled, invalidated, index, locked, refetch]);
+    if (!activated || !enabled || locked) return;
+    if (invalidated && index === 0) void refetch();
+    // The scope retry summary is invalidated by the same writes; read it again with the page.
+    if (retryInvalidated) void refetchRetrySummary();
+  }, [active, enabled, invalidated, retryInvalidated, index, locked, refetch, refetchRetrySummary]);
 
   const state = automationScreenState({
     center,
@@ -262,16 +393,42 @@ export function useAutomationDirectory(
     invalidated: index === 0 && invalidated,
     segmentPage: segmentSource.data,
     segmentStatus,
+    retry: {
+      status: catalogStatus(retrySource),
+      retryAvailable: retrySource.isError ? undefined : retrySource.data?.summary.retry_available,
+      // OT-AP03: keep the last exact count while its own readback runs, so the banner and the
+      // pill are not removed and announced again on every successful write.
+      invalidated: retryInvalidated && !retrySource.isFetching,
+    },
   });
   const timeZone = center?.timezone;
+  const templateRows = templateSource.isError ? undefined : templateSource.data;
+  const templateStatus = catalogStatus(templateSource);
+  const assigneeRows = useMemo(
+    () => assigneeSource.data?.pages.flatMap((page) => page.items),
+    [assigneeSource.data],
+  );
+  const assigneeStatus = catalogStatus(assigneeSource);
   const rows = useMemo(
     () =>
       records && timeZone
         ? records.map((record) =>
-            automationRowModel(record, segmentSource.data, segmentStatus, timeZone),
+            automationRowModel(record, segmentSource.data, segmentStatus, timeZone, {
+              templates: { rows: templateRows, status: templateStatus },
+              assignees: { rows: assigneeRows, status: assigneeStatus },
+            }),
           )
         : null,
-    [records, segmentSource.data, segmentStatus, timeZone],
+    [
+      records,
+      segmentSource.data,
+      segmentStatus,
+      timeZone,
+      templateRows,
+      templateStatus,
+      assigneeRows,
+      assigneeStatus,
+    ],
   );
   const nextCursor = automations.isError ? undefined : automations.data?.next_cursor;
   const busy = locked || automations.isFetching;
@@ -293,14 +450,26 @@ export function useAutomationDirectory(
     setCursors([undefined]);
     setIndex(0);
   }, []);
+  const refetchRetry = retrySource.refetch,
+    retryFailed = retrySource.isError;
   const onRetry = useCallback(() => {
-    if (!locked) void refetch();
-  }, [locked, refetch]);
+    if (locked) return;
+    void refetch();
+    if (retryFailed) void refetchRetry();
+  }, [locked, refetch, retryFailed, refetchRetry]);
   const find = useCallback((id: string) => records?.find((record) => record.id === id), [records]);
+  const retryError = retrySource.error,
+    templateError = templateSource.error,
+    assigneeError = assigneeSource.error;
+  const auxiliaryErrors = useMemo(
+    () => [retryError, templateError, assigneeError].filter((cause) => cause != null),
+    [retryError, templateError, assigneeError],
+  );
   const retryable = summary.retryableJobs;
   const usable = !(state === "error" || state === "forbidden" || state === "plan-denied");
   return {
     state,
+    initialLoading: state === "loading" || (enabled && retrySource.isPending),
     rows: usable ? rows : null,
     records,
     find,
@@ -314,7 +483,7 @@ export function useAutomationDirectory(
     tabCounts: {
       automations: usable && summary.automations.exact ? summary.automations.value : null,
       segments: summary.segments.exact ? summary.segments.value : null,
-      jobs: usable && retryable.exact && retryable.value > 0 ? retryable.value : null,
+      jobs: retryable.exact && retryable.value > 0 ? retryable.value : null,
     },
     pagination: {
       index,
@@ -325,6 +494,7 @@ export function useAutomationDirectory(
     },
     isFetching: automations.isFetching,
     error: automations.error,
+    auxiliaryErrors,
     onPageChange,
     resetPages,
     onRetry,

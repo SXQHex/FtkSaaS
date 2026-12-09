@@ -9,7 +9,6 @@ import {
   automationRowModel,
   automationSegmentCell,
   automationTriggerCell,
-  automationUnsupported,
   formatAutomationJobTime,
 } from "./automation-presentation";
 
@@ -111,13 +110,13 @@ describe("automation row presentation", () => {
           },
         }),
       ),
-    ).toEqual({ kind: "followup", text: "Paket yenilemesi için ara" });
-    expect(automationActionCell(record(1))).toEqual({ kind: "inbox" });
+    ).toEqual({ kind: "followup", text: "Paket yenilemesi için ara", assignee: { kind: "none" } });
+    expect(automationActionCell(record(1))).toEqual({ kind: "inbox", title: null });
     expect(
       automationActionCell(
         record(1, { action: { kind: "send_reminder", channel: "email", template_key: "x" } }),
       ),
-    ).toEqual({ kind: "email" });
+    ).toEqual({ kind: "email", templateKey: "x", template: { kind: "loading" } });
   });
   it("separates an unprojected job list, an empty one and the newest native job", () => {
     expect(automationLastJobCell({ ...record(1), jobs: undefined }, timeZone)).toEqual({
@@ -150,7 +149,7 @@ describe("automation row presentation", () => {
       name: "Sentetik otomasyon",
       segment: { kind: "named", name: "Hakkı azalanlar" },
       trigger: { kind: "entitlement_expiring", offsetDays: 7 },
-      action: { kind: "inbox" },
+      action: { kind: "inbox", title: null },
       lastJob: { kind: "never" },
       enabled: false,
     });
@@ -176,6 +175,7 @@ describe("automation directory summary", () => {
         invalidated: false,
         segmentPage: segments,
         segmentStatus: "success",
+        retry: { status: "success", retryAvailable: 1, invalidated: false },
       }),
     ).toEqual({
       automations: { exact: true, value: 4 },
@@ -242,26 +242,8 @@ describe("automation directory summary", () => {
         invalidated: false,
         segmentPage: undefined,
         segmentStatus: "idle",
+        retry: { status: "success", retryAvailable: 0, invalidated: false },
       }).retryableJobs,
     ).toEqual({ exact: true, value: 0 });
-  });
-});
-
-describe("native WF16 limits", () => {
-  it("marks every target-only control unsupported without a native path", () => {
-    expect(Object.keys(automationUnsupported).sort()).toEqual([
-      "delete",
-      "emailAction",
-      "runNow",
-      "taskAssignee",
-      "triggerSegmentEntry",
-      "triggerWeekly",
-    ]);
-    for (const feature of Object.values(automationUnsupported)) {
-      expect(feature.supported).toBe(false);
-      expect(feature.reason).toBe("WF16");
-      expect(feature.targetLabel.length).toBeGreaterThan(0);
-    }
-    expect(automationUnsupported.runNow.targetLabel).toBe("Şimdi çalıştır");
   });
 });

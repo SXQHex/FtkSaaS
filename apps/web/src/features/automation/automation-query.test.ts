@@ -94,7 +94,27 @@ let automationFailure: BackendError | undefined;
 const segmentPage = { items: [segmentRow(20, "Hakkı azalanlar")], next_cursor: null };
 const requests = () =>
   call.mock.calls.map(([, request]) => request as Request).filter((request) => request.selector);
-const automationReads = () => requests().filter((r) => r.operation === "automation_save_v1");
+const automationReads = () =>
+  requests().filter((r) => r.operation === "automation_save_v1" && !r.selector.key.discovery);
+let retryAvailable: number;
+const queuePage = () => ({
+  as_of: "2026-11-04T08:00:00.000000Z",
+  items: [],
+  next_cursor: null,
+  automation_queue_summary: {
+    total: retryAvailable,
+    pending: 0,
+    running: 0,
+    retry_wait: 0,
+    succeeded: 0,
+    failed: retryAvailable,
+    cancelled: 0,
+    notifications_created: 0,
+    followups_created: 0,
+    email_delivery: "not_supported",
+    retry_available: retryAvailable,
+  },
+});
 const segmentReads = () => requests().filter((r) => r.operation === "segment_save_v1");
 
 let client: QueryClient;
@@ -104,6 +124,7 @@ function wrapper({ children }: { children: ReactNode }) {
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
   automationFailure = undefined;
+  retryAvailable = 1;
   automationPages = {
     first: {
       items: [
@@ -121,6 +142,7 @@ beforeEach(() => {
   call.mockImplementation(async (_operation: string, request: Request) => {
     if (request.operation === "segment_save_v1") return segmentPage;
     if (automationFailure) throw automationFailure;
+    if (request.selector.key.discovery === "jobs") return queuePage();
     return automationPages[request.page.cursor ?? "first"];
   });
 });
@@ -180,6 +202,7 @@ describe("useAutomationDirectory", () => {
 
     client.clear();
     call.mockClear();
+    retryAvailable = 0;
     automationPages.first = {
       items: [automationRow(11, definition(11, null), [])],
       next_cursor: null,
@@ -205,12 +228,15 @@ describe("useAutomationDirectory", () => {
     const hook = renderHook(() => useAutomationDirectory(scope, { center, active: false }), {
       wrapper,
     });
-    await waitFor(() => expect(contexts).toHaveLength(1));
-    const signal = contexts[0]!.signal;
-    expect(signal).toBeInstanceOf(AbortSignal);
-    expect(signal.aborted).toBe(false);
+    // The page read and the scope retry summary read each get their own Query signal.
+    await waitFor(() => expect(contexts).toHaveLength(2));
+    const signals = contexts.map((context) => context!.signal);
+    for (const signal of signals) {
+      expect(signal).toBeInstanceOf(AbortSignal);
+      expect(signal.aborted).toBe(false);
+    }
     hook.unmount();
-    expect(signal.aborted).toBe(true);
+    for (const signal of signals) expect(signal.aborted).toBe(true);
     resolve();
   });
 
@@ -253,6 +279,7 @@ describe("useAutomationDirectory", () => {
 
   it("reports an empty first page as empty", async () => {
     automationPages.first = { items: [], next_cursor: null };
+    retryAvailable = 0;
     const hook = renderHook(() => useAutomationDirectory(scope, { center, active: true }), {
       wrapper,
     });
@@ -278,7 +305,8 @@ describe("useAutomationDirectory", () => {
       visible: true,
     });
     expect(hook.result.current.footer).toBeNull();
-    expect(hook.result.current.banner).toBeNull();
+    // WF16: the scope queue summary is exact on every directory page, unlike page totals.
+    await waitFor(() => expect(hook.result.current.banner).toEqual({ retryableJobs: 1 }));
     act(() => hook.result.current.onPageChange("next"));
     await waitFor(() => expect(hook.result.current.records?.[0]?.id).toBe(id(12)));
     expect(automationReads().at(-1)?.page).toMatchObject({ cursor: "second" });
@@ -314,6 +342,7 @@ describe("useAutomationDirectory", () => {
     });
     await waitFor(() => expect(hook.result.current.banner).toEqual({ retryableJobs: 1 }));
     hook.rerender({ active: false });
+    retryAvailable = 0;
     automationPages.first = {
       items: [
         automationRow(10, definition(10, id(20)), [

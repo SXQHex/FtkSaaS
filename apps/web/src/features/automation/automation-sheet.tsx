@@ -23,13 +23,7 @@ import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { BanIcon } from "lucide-react";
-import {
-  AutomationEffectList,
-  AutomationSwitchRow,
-  UnavailableButton,
-  UnavailableHint,
-} from "../../components/automation-parts";
-import { automationUnsupported } from "./automation-presentation";
+import { AutomationEffectList, AutomationSwitchRow } from "../../components/automation-parts";
 import type { AutomationChoice, AutomationDraft } from "./automation-draft";
 export function AutomationSheet({
   draft,
@@ -55,6 +49,7 @@ export function AutomationSheet({
   nativeMode = false,
   preparationPicker,
   workAlert = false,
+  segmentTrigger = false,
 }: {
   draft: AutomationDraft;
   onDraft: (draft: AutomationDraft) => void;
@@ -79,11 +74,12 @@ export function AutomationSheet({
   readOnly?: boolean;
   nativeMode?: boolean;
   workAlert?: boolean;
+  /** weekly / segment_entry: segment required, no day offset (WF16). */
+  segmentTrigger?: boolean;
   preparationPicker?: ReactNode;
 }) {
   const { t } = useTranslation(),
     formId = useId(),
-    unavailableHintId = useId(),
     name = useRef<HTMLInputElement>(null),
     alert = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -96,6 +92,8 @@ export function AutomationSheet({
   };
   return (
     <Sheet
+      closeLabel={t(($) => $.automation.close)}
+      closeButtonStyle="ghost"
       isOpen
       isDismissable={!locked}
       isKeyboardDismissDisabled={locked}
@@ -175,21 +173,14 @@ export function AutomationSheet({
               value={draft.trigger}
               disabled={locked || readOnly}
               onChange={(event) => set("trigger", event.target.value)}
-              aria-describedby={nativeMode ? unavailableHintId : undefined}
             >
               <NativeSelectOption value="">{t(($) => $.automation.choose)}</NativeSelectOption>
               {nativeMode && (
                 <>
-                  <NativeSelectOption
-                    value="segment_entry"
-                    disabled={!automationUnsupported.triggerSegmentEntry.supported}
-                  >
+                  <NativeSelectOption value="segment_entry">
                     {t(($) => $.automation.triggerSegmentEntry)}
                   </NativeSelectOption>
-                  <NativeSelectOption
-                    value="weekly"
-                    disabled={!automationUnsupported.triggerWeekly.supported}
-                  >
+                  <NativeSelectOption value="weekly">
                     {t(($) => $.automation.triggerWeekly)}
                   </NativeSelectOption>
                 </>
@@ -201,7 +192,7 @@ export function AutomationSheet({
               ))}
             </NativeSelect>
           </Field>
-          {nativeMode && (
+          {nativeMode && !segmentTrigger && (
             <Field>
               <FieldLabel htmlFor="automation-offset">
                 {t(($) => $.automation.offsetDays)}
@@ -241,19 +232,13 @@ export function AutomationSheet({
                 )
                   set("action", value);
               }}
-              aria-describedby={nativeMode ? unavailableHintId : undefined}
             >
               <NativeSelectOption value="">{t(($) => $.automation.choose)}</NativeSelectOption>
               {(["email", "task", "inbox"] as const).map((key) => (
                 <NativeSelectOption
                   key={key}
                   value={key}
-                  disabled={
-                    nativeMode &&
-                    (key === "email"
-                      ? !automationUnsupported.emailAction.supported
-                      : key !== "inbox")
-                  }
+                  disabled={nativeMode && (key === "task" || (key === "email" && workAlert))}
                 >
                   {t(($) => $.automation.actions[key])}
                 </NativeSelectOption>
@@ -276,7 +261,6 @@ export function AutomationSheet({
                 value={draft.template}
                 disabled={locked || readOnly || !templates.length}
                 onChange={(event) => set("template", event.target.value)}
-                aria-describedby={nativeMode ? unavailableHintId : undefined}
               >
                 <NativeSelectOption value="">{t(($) => $.automation.choose)}</NativeSelectOption>
                 {templates.map((row) => (
@@ -297,14 +281,8 @@ export function AutomationSheet({
                 id="automation-assignee"
                 name="assignee_id"
                 value={draft.assignee}
-                disabled={
-                  locked ||
-                  readOnly ||
-                  !assignees.length ||
-                  (nativeMode && !automationUnsupported.taskAssignee.supported)
-                }
+                disabled={locked || readOnly || !assignees.length}
                 onChange={(event) => set("assignee", event.target.value)}
-                aria-describedby={nativeMode ? unavailableHintId : undefined}
               >
                 <NativeSelectOption value="">{t(($) => $.automation.choose)}</NativeSelectOption>
                 {assignees.map((row) => (
@@ -366,6 +344,7 @@ export function AutomationSheet({
               <Switch
                 aria-label={t(($) => $.automation.columns.enabled)}
                 id="automation-enabled"
+                size="lg"
                 isSelected={draft.enabled}
                 isDisabled={locked || readOnly}
                 onChange={(value) => set("enabled", value)}
@@ -389,25 +368,18 @@ export function AutomationSheet({
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-        {nativeMode && (
-          <UnavailableHint id={unavailableHintId}>
-            {t(($) => $.automation.nativeLimit)}
-          </UnavailableHint>
-        )}
       </form>
       <SheetFooter className="flex-wrap">
         {editing && (
-          <UnavailableButton
+          <Button
             variant="ghost"
             type="button"
             className="me-auto"
-            isDisabled={locked || readOnly || (!nativeMode && !canDelete)}
-            unavailable={nativeMode && !automationUnsupported.delete.supported}
-            hint={t(($) => $.automation.nativeLimit)}
+            isDisabled={locked || readOnly || !canDelete || !onDelete}
             onPress={onDelete}
           >
             {t(($) => $.automation.deleteAutomation)}
-          </UnavailableButton>
+          </Button>
         )}
         <Button variant="outline" type="button" isDisabled={locked} onPress={onClose}>
           {t(($) => $.automation.cancel)}

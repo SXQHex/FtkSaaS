@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
@@ -11,9 +11,9 @@ import {
 } from "./automation-fixture.js";
 
 // Otomasyonlar sekmesi: dizin/sayım okuması, anında anahtar, kurtarma, durumlar, çekmece ve
-// native desteği olmayan kontroller. Davranış kimlikleri: B01 dizin+sayım, B02 anında anahtar,
-// B03 kayıp yanıt kurtarma, B04 boş/yükleme/hata, B05 sheet/editor, B06 desteklenmeyen
-// kontroller, B07 XREQ-089 bekleyen hücreler.
+// XREQ-089 kontrolleri. Davranış kimlikleri: B01 dizin+sayım, B02 anında anahtar, B03 kayıp
+// yanıt kurtarma, B04 boş/yükleme/hata, B05 sheet/editor, B06 elle çalıştırma ve silme, B07 çok
+// sayfalı dizin.
 const grid = (page: Page) => page.getByRole("grid", { name: "Otomasyonlar", exact: true });
 const rowOf = (page: Page, name: string) => grid(page).getByRole("row").filter({ hasText: name });
 const switchOf = (page: Page, name: string) =>
@@ -25,16 +25,6 @@ const triggerText = (trigger: { kind: string; offsetDays: number }) =>
 const actionText = (action: { kind: string; text?: string }) =>
   action.kind === "followup" ? `Görev: ${action.text}` : "Gelen kutusu uyarısı";
 const jobText = { succeeded: "Tamamlandı", failed: "Başarısız" } as const;
-// aria-disabled controls stay focusable; Playwright's click/tap wait for "enabled" and would hang,
-// so the keyboard path is the only honest way to try to activate them.
-async function pressUnavailable(control: Locator) {
-  // The first focus into a React Aria grid lands on the row; the second one reaches the button.
-  await control.focus();
-  await control.focus();
-  await expect(control).toBeFocused();
-  await control.page().keyboard.press("Enter");
-  await control.page().keyboard.press("Space");
-}
 const readOps = (state: { reads: { operation: string; key: Record<string, unknown> }[] }) =>
   state.reads.filter((read) => read.operation === "automation_save_v1");
 
@@ -141,7 +131,10 @@ test("[otomasyon-B03] kayıp yanıt aynı işlem anahtarıyla kurtarılır ve ik
   const check = page.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true });
   await expect(check).toBeVisible();
   // Sonuç doğrulanana kadar başka anahtar basılamaz.
-  await expect(switchOf(page, "Paket bitişi hatırlatması")).toBeDisabled();
+  await expect(switchOf(page, "Paket bitişi hatırlatması")).toHaveAttribute(
+    "aria-readonly",
+    "true",
+  );
   expect(state.writes).toHaveLength(1);
   const key = state.writes[0]!.operation_key as string;
   await activate(check);
@@ -149,7 +142,10 @@ test("[otomasyon-B03] kayıp yanıt aynı işlem anahtarıyla kurtarılır ve ik
   expect(state.writes).toHaveLength(1);
   expect(state.receipts.get(key)).toMatchObject({ operation: "automation_save_v1" });
   await expect(toggle).toBeChecked();
-  await expect(switchOf(page, "Paket bitişi hatırlatması")).toBeEnabled();
+  await expect(switchOf(page, "Paket bitişi hatırlatması")).not.toHaveAttribute(
+    "aria-readonly",
+    "true",
+  );
 });
 
 test("[otomasyon-B03] yazı onaylandı ama okuma düşerse kayıtlı-okunmadı kilidi okuma bitince açılır", async ({
@@ -164,10 +160,16 @@ test("[otomasyon-B03] yazı onaylandı ama okuma düşerse kayıtlı-okunmadı k
     }),
   ).toBeVisible();
   expect(state.writes).toHaveLength(1);
-  await expect(switchOf(page, "Paket bitişi hatırlatması")).toBeDisabled();
+  await expect(switchOf(page, "Paket bitişi hatırlatması")).toHaveAttribute(
+    "aria-readonly",
+    "true",
+  );
   await activate(page.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
   await expect(toggle).toBeChecked();
-  await expect(switchOf(page, "Paket bitişi hatırlatması")).toBeEnabled();
+  await expect(switchOf(page, "Paket bitişi hatırlatması")).not.toHaveAttribute(
+    "aria-readonly",
+    "true",
+  );
   expect(state.writes).toHaveLength(1);
 });
 
@@ -246,19 +248,20 @@ test("[otomasyon-B05] Düzenle satırın kaydını çekmecede açar, desteklenme
     "Paket yenilemesi için ara",
   );
   const trigger = sheet.getByLabel("Ne zaman", { exact: true });
-  await expect(trigger.getByRole("option", { name: "Üye segmente girdiğinde" })).toBeDisabled();
+  // XREQ-089: segment triggers, e-mail and the versioned delete are native controls now.
+  await expect(trigger.getByRole("option", { name: "Üye segmente girdiğinde" })).toBeEnabled();
   await expect(
     trigger.getByRole("option", { name: "Segmentteyken, haftada en çok bir kez" }),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await expect(
     sheet
       .getByLabel("Ne yapar", { exact: true })
       .getByRole("option", { name: "Üyeye e-posta gönder" }),
-  ).toBeDisabled();
-  const remove = sheet.getByRole("button", { name: "Otomasyonu sil", exact: true });
-  await expect(remove).toHaveAttribute("aria-disabled", "true");
-  await pressUnavailable(remove);
-  await expect(sheet).toBeVisible();
+  ).toBeEnabled();
+  await expect(sheet.getByLabel("Görev sorumlusu", { exact: true })).toBeEnabled();
+  await expect(
+    sheet.getByRole("button", { name: "Otomasyonu sil", exact: true }),
+  ).not.toHaveAttribute("aria-disabled");
   expect(state.writes).toHaveLength(0);
   await expect(sheet.getByRole("switch", { name: "Açık", exact: true })).toBeVisible();
   expect((await scanAccessibility(page, "automation-edit-sheet")).violations).toEqual([]);
@@ -305,30 +308,88 @@ test("[otomasyon-B05] yeni otomasyon incelemeyle kapalı kaydedilir ve dizin yen
   await expect(switchOf(page, "Yeni takip")).not.toBeChecked();
 });
 
-test("[otomasyon-B06] Şimdi çalıştır yerinde görünür ama basılınca hiçbir istek ve yazma üretmez", async ({
+test("[otomasyon-B06] Şimdi çalıştır önizlemeyi okur, onayla run_now yazar ve sonucu yeniden okur", async ({
   page,
 }) => {
   const { state } = await mockAutomation(page);
   const runs = grid(page).getByRole("button", { name: "Şimdi çalıştır", exact: true });
   await expect(runs).toHaveCount(expected.rows.length);
-  for (let index = 0; index < expected.rows.length; index++)
-    await expect(runs.nth(index)).toHaveAttribute("aria-disabled", "true");
-  const before = state.reads.length;
-  await pressUnavailable(runs.first());
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await activate(
+    rowOf(page, "Hak azalınca takip görevi").getByRole("button", {
+      name: "Şimdi çalıştır",
+      exact: true,
+    }),
+  );
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByRole("heading", { name: "Şimdi çalıştır", exact: true })).toBeVisible();
+  await expect(dialog).toContainText("şu an 3 üye eşleşiyor");
+  await expect(dialog).toContainText("Deniz Kaya");
+  await expect(dialog).toContainText("Görev açılacak");
+  await expect(dialog).toContainText("Atlanacak: Son 7 günde işlendi");
   expect(state.writes).toHaveLength(0);
-  expect(state.reads).toHaveLength(before);
-  await expect(page.getByRole("button", { name: "Elle çalıştır", exact: true })).toHaveCount(0);
+  expect((await scanAccessibility(page, "automation-run-preview")).violations).toEqual([]);
+  await activate(dialog.getByRole("button", { name: "2 üye için çalıştır", exact: true }));
+  await expect(
+    page.getByText("Hak azalınca takip görevi çalıştırıldı, 2 üye", { exact: true }),
+  ).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  expect(state.writes).toHaveLength(1);
+  expect(state.writes[0]).toMatchObject({
+    automation_id: ids.automations.lowFollowup,
+    expected_version: 2,
+    run_now: { preview_fingerprint: "a".repeat(64) },
+  });
+  // Running does not enable or change the definition.
+  await expect(switchOf(page, "Hak azalınca takip görevi")).toBeChecked();
 });
 
-test("[otomasyon-B07] çok sayfalı dizin kesin toplam, açık sayısı ve yeniden denenebilir iş sayısı iddia etmez", async ({
+test("[otomasyon-B06b] çalıştırılamayan otomasyonda neden gösterilir ve yazma yapılmaz", async ({
+  page,
+}) => {
+  const { state } = await mockAutomation(page, { runPreview: "blocked" });
+  await activate(
+    rowOf(page, "Borç hatırlatması").getByRole("button", { name: "Şimdi çalıştır", exact: true }),
+  );
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByRole("heading", { name: "Çalıştırılamaz", exact: true })).toBeVisible();
+  await expect(dialog).toContainText("Bu otomasyonun segmenti silinmiş.");
+  await expect(dialog.getByRole("button", { name: /üye için çalıştır/ })).toHaveCount(0);
+  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(dialog).toHaveCount(0);
+  expect(state.writes).toHaveLength(0);
+});
+
+test("[otomasyon-B06c] Otomasyonu sil onay ister, sürümlü siler ve satır dizinden kalkar", async ({
+  page,
+}) => {
+  const { state } = await mockAutomation(page);
+  await activate(
+    rowOf(page, "Borç hatırlatması").getByRole("button", { name: "Düzenle", exact: true }),
+  );
+  const sheet = page.getByRole("dialog");
+  await activate(sheet.getByRole("button", { name: "Otomasyonu sil", exact: true }));
+  const confirm = page.getByRole("alertdialog");
+  await expect(confirm).toContainText("Borç hatırlatması silinecek. Geçmiş işler kayıtta kalır.");
+  expect(state.writes).toHaveLength(0);
+  await activate(confirm.getByRole("button", { name: "Otomasyonu sil", exact: true }));
+  await expect(page.getByText("Otomasyon silindi", { exact: true })).toBeVisible();
+  expect(state.writes).toHaveLength(1);
+  expect(state.writes[0]).toMatchObject({
+    automation_id: ids.automations.debt,
+    expected_version: 4,
+    delete: true,
+  });
+  await expect(rowOf(page, "Borç hatırlatması")).toHaveCount(0);
+});
+
+test("[otomasyon-B07] çok sayfalı dizin kesin toplam ve açık sayısı iddia etmez; kapsam geneli yeniden deneme sayısı kalır", async ({
   page,
 }) => {
   const { state } = await mockAutomation(page, { mode: "paged" });
   await expect(grid(page).getByRole("row")).toHaveCount(3);
   await expect(page.getByText(/\d+ otomasyon, \d+ açık/)).toHaveCount(0);
-  await expect(page.getByText(/iş yeniden denenebilir/)).toHaveCount(0);
+  // WF16: automation_queue_summary.retry_available is scope-wide, so it stays exact while paging.
+  await expect(page.getByText(/iş yeniden denenebilir/)).toBeVisible();
   await expect(tabNamed(page, "Otomasyonlar")).toHaveText("Otomasyonlar");
   const next = page.getByRole("button", { name: "Sonraki", exact: true });
   await activate(next);

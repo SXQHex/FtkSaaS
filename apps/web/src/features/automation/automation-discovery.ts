@@ -1,7 +1,14 @@
 import { z } from "zod";
 import { v7 as uuidv7 } from "uuid";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
-import type { AutomationJobView, JobState, Interval } from "@ftksaas/api-contracts";
+import type {
+  AutomationEmailTemplate,
+  AutomationJobView,
+  AutomationRunPreview,
+  AutomationRunTarget,
+  JobState,
+  Interval,
+} from "@ftksaas/api-contracts";
 import { getTemporal } from "../../lib/temporal";
 export const automationDiscoveryKey = (scope: ClientScope) =>
   ["automation-discovery", scope.accountId, scope.orgId, scope.centerId] as const;
@@ -114,7 +121,9 @@ const jobSchema = z.object({
   automation_version: version,
   automation_name: z.string().min(1),
   configuration_creator_person_id: z.uuid(),
-  initiator_kind: z.literal("automation"),
+  initiator_kind: z.enum(["automation", "manual"]),
+  initiator_person_id: z.uuid().nullable().optional(),
+  run_id: z.uuid().nullable().optional(),
 });
 const queueSchema = z.object({
   total: count,
@@ -127,6 +136,8 @@ const queueSchema = z.object({
   notifications_created: count,
   followups_created: count,
   email_delivery: z.literal("not_supported"),
+  /** Scope-wide live retryable jobs, before the state filter and cursor (WF16). */
+  retry_available: count,
 });
 export async function readAutomationQueue(
   scope: ClientScope,
@@ -172,8 +183,14 @@ export async function readAutomationQueue(
       ).length !== 1
     )
       throw Error("AUTOMATION_QUEUE_UNAVAILABLE");
+    if (
+      job.initiator_kind === "manual"
+        ? !job.initiator_person_id || !job.run_id
+        : job.initiator_person_id !== undefined && job.initiator_person_id !== null
+    )
+      throw Error("AUTOMATION_QUEUE_UNAVAILABLE");
     ids.add(job.id);
-    return job satisfies AutomationJobView;
+    return { ...row.automation_job!, ...job } satisfies AutomationJobView;
   });
   const summary = queueSchema.parse(page.automation_queue_summary);
   if (
@@ -185,7 +202,8 @@ export async function readAutomationQueue(
       summary.cancelled !==
       summary.total ||
     summary.notifications_created > summary.total ||
-    summary.followups_created > summary.total
+    summary.followups_created > summary.total ||
+    summary.retry_available > summary.failed
   )
     throw Error("AUTOMATION_QUEUE_UNAVAILABLE");
   return { items, summary, nextCursor: page.next_cursor, asOf: page.as_of };
@@ -220,4 +238,147 @@ export async function readKnownAutomationJob(scope: ClientScope, before: Automat
     }
   } while (cursor);
   throw Error("AUTOMATION_JOB_UNAVAILABLE");
+}
+
+const targetSchema = z.object({
+  person_id: z.uuid(),
+  display_name: z.string().min(1),
+  outcome: z.enum(["eligible", "skipped"]),
+  skip_reason: z
+    .enum(["recent_run", "retry_pending", "email_not_allowed", "closure_restricted"])
+    .nullable(),
+});
+const previewSchema = z.object({
+  automation_id: z.uuid(),
+  automation_version: version,
+  execution_center_id: z.uuid(),
+  action_kind: z.enum(["create_followup", "send_reminder"]),
+  action_channel: z.enum(["in_app", "email"]),
+  target_count: count,
+  eligible_count: count,
+  skipped_count: count,
+  blocked_reason: z
+    .enum([
+      "billing_restricted",
+      "center_unavailable",
+      "trigger_not_supported",
+      "segment_unavailable",
+      "email_channel_unavailable",
+      "template_unavailable",
+      "assignee_unavailable",
+      "policy_not_configured",
+      "too_many_targets",
+      "no_eligible_targets",
+    ])
+    .nullable(),
+  preview_fingerprint: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .nullable(),
+});
+export const automationRunPreviewPageSize = 50;
+
+/**
+ * discovery:run_preview in the open center (WF16). Read-only: creates no job, run or receipt.
+ * The page summary carries the fingerprint run_now must repeat; it is null whenever the run is
+ * blocked, and a runnable preview has 1–200 eligible people.
+ */
+export async function readAutomationRunPreview(
+  scope: ClientScope,
+  automationId: string,
+  cursor?: string,
+  context?: AccountReadContext,
+) {
+  z.uuid().parse(automationId);
+  const page = await (
+    await scopedBackend(scope, undefined, context)
+  ).call("management_state_get_v1", {
+    ...common(scope),
+    operation: "automation_save_v1",
+    selector: {
+      operation: "automation_save_v1",
+      key: {
+        scope: configScope(scope),
+        automation_id: automationId,
+        discovery: "run_preview",
+        execution_center_id: scope.centerId,
+      },
+    },
+    page: {
+      limit: automationRunPreviewPageSize,
+      sort: "created_at_asc",
+      ...(cursor ? { cursor } : {}),
+    },
+  });
+  instant.parse(page.as_of);
+  if (page.items.length > automationRunPreviewPageSize || (cursor && page.next_cursor === cursor))
+    throw Error("AUTOMATION_PREVIEW_UNAVAILABLE");
+  const ids = new Set<string>();
+  const items = page.items.map((row) => {
+    const target = targetSchema.parse(row.automation_run_target);
+    if (
+      !row.exists ||
+      row.operation !== "automation_save_v1" ||
+      row.entity?.type !== "people" ||
+      row.entity.id !== target.person_id ||
+      ids.has(target.person_id) ||
+      (target.outcome === "eligible") !== (target.skip_reason === null)
+    )
+      throw Error("AUTOMATION_PREVIEW_UNAVAILABLE");
+    ids.add(target.person_id);
+    return target satisfies AutomationRunTarget;
+  });
+  const preview = previewSchema.parse(page.automation_run_preview);
+  if (
+    preview.automation_id !== automationId ||
+    preview.execution_center_id !== scope.centerId ||
+    preview.eligible_count + preview.skipped_count !== preview.target_count ||
+    (preview.blocked_reason === null) !== (preview.preview_fingerprint !== null) ||
+    (preview.blocked_reason === null &&
+      (preview.eligible_count < 1 || preview.eligible_count > 200))
+  )
+    throw Error("AUTOMATION_PREVIEW_UNAVAILABLE");
+  return {
+    items,
+    preview: preview satisfies AutomationRunPreview,
+    nextCursor: page.next_cursor,
+    asOf: page.as_of,
+  };
+}
+
+const templateSchema = z.object({
+  template_key: z.string().regex(/^automation\.[a-z0-9_.-]{1,100}$/),
+  scope: z.enum(["platform", "organization"]),
+  title: z.string().min(1),
+  language: z.string().min(1),
+  version,
+});
+
+/**
+ * discovery:templates: the selectable `automation.` email template catalog (max 100). An
+ * organization template already replaces the platform one with the same code server-side.
+ */
+export async function readAutomationTemplates(scope: ClientScope, context?: AccountReadContext) {
+  const page = await (
+    await scopedBackend(scope, undefined, context)
+  ).call("management_state_get_v1", {
+    ...common(scope),
+    operation: "automation_save_v1",
+    selector: {
+      operation: "automation_save_v1",
+      key: { scope: configScope(scope), discovery: "templates" },
+    },
+    page: { limit: 20 },
+  });
+  instant.parse(page.as_of);
+  const rows = page.automation_templates;
+  if (!Array.isArray(rows) || rows.length > 100 || page.items.length || page.next_cursor)
+    throw Error("AUTOMATION_TEMPLATE_UNAVAILABLE");
+  const keys = new Set<string>();
+  return rows.map((row) => {
+    const value = templateSchema.parse(row);
+    if (keys.has(value.template_key)) throw Error("AUTOMATION_TEMPLATE_UNAVAILABLE");
+    keys.add(value.template_key);
+    return value satisfies AutomationEmailTemplate;
+  });
 }

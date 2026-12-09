@@ -4764,6 +4764,7 @@
     "effect": "Etki",
     "review": "Tanımı ve etkilerini inceledim, kaydetmeyi onaylıyorum.",
     "deleteAutomation": "Otomasyonu sil",
+    "close": "Kapat",
     "cancel": "Vazgeç",
     "save": "Kaydet",
     "editSegment": "Segmenti düzenle",
@@ -4793,12 +4794,13 @@
     "workAlertTiming": "Bu iş uyarısının zamanı merkez ayarlarından belirlenir; buradaki gün alanı kullanılmaz.",
     "noSegment": "Segment kullanma — olay kapsamı",
     "followup": "Üye için CRM takip kaydı oluştur",
-    "followupHint": "Üyenin CRM takip kaydı oluşur; yönetici sorumlusu atamaz.",
+    "followupHint": "Üyenin CRM takip kaydı oluşur; seçilen sorumluya atanır, seçilmezse sorumlusuz açılır.",
+    "emailHint": "Seçilen şablonla hatırlatma e-postası gider; alıcının e-posta izni, doğrulanmış adresi ve sessiz saatleri uygulanır.",
     "inAppHint": "Bildirim seçilen onaylı kaynakla uygulama içinde üretilir. E-posta gönderilmez.",
     "noWorker": "Kaydetmek otomasyonu elle çalıştırmaz; olaylar sunucuda planlanır.",
     "invalid": "Alanları, gün eşiğini, kaynağı ve açık işlem onayını kontrol et.",
     "reviewRequired": "Kaydetmeden önce tanımı ve etkilerini inceleyip onayla.",
-    "nativeLimit": "Bu teslimde mevcut olay tetiklemeleri, kaydet/kapat ve başarısız işi yeniden deneme kullanılır. Haftalık/segmente giriş, elle çalıştırma, silme ve yeni segment koşulları kapsam dışıdır.",
+    "nativeLimit": "Segment koşullarında bu teslimde yalnız kalan hak koşulu düzenlenebilir; yeni segment koşulları kapsam dışıdır.",
     "matchUnknown": "Yeni veya değiştirilmiş tanımın eşleşmesi kaydetmeden hesaplanmaz. Kayıtlı segmentin eşleşmelerini Segmentler listesinden inceleyebilirsin.",
     "existingSegment": "Mevcut segment",
     "me": "Bana uyarı gönder",
@@ -4812,7 +4814,9 @@
       "student_inactive": "Üye etkin değilken",
       "lead_followup_due": "CRM takip zamanı gelince",
       "pending_request": "Ders talebi bekleyince",
-      "unclosed_attendance": "Yoklama kapanmayınca"
+      "unclosed_attendance": "Yoklama kapanmayınca",
+      "segment_entry": "Segmente girince",
+      "weekly": "Haftalık"
     },
     "jobStates": {
       "pending": "Bekliyor",
@@ -4871,8 +4875,11 @@
     "neverRun": "Henüz çalışmadı",
     "actionCell": {
       "followup": "Görev: {{text}}",
+      "followupAssigned": "Görev: {{text}} ({{assignee}})",
       "inbox": "Gelen kutusu uyarısı",
-      "email": "E-posta"
+      "inboxTitled": "Gelen kutusu uyarısı: {{title}}",
+      "email": "E-posta",
+      "emailTemplate": "E-posta: {{template}}"
     },
     "segmentCell": {
       "none": "Segment yok",
@@ -4881,7 +4888,59 @@
     },
     "toastEnabled": "{{name}} açıldı",
     "toastDisabled": "{{name}} kapatıldı",
-    "switchHint": "Kapalıyken zamanlanmış çalışmaz, elle çalıştırılabilir."
+    "switchHint": "Kapalıyken zamanlanmış çalışmaz, elle çalıştırılabilir.",
+    "run": {
+      "title": "Şimdi çalıştır",
+      "blockedTitle": "Çalıştırılamaz",
+      "readError": "Önizleme okunamadı.",
+      "summary_one": "{{name}} · şu an {{count}} üye eşleşiyor.",
+      "summary_other": "{{name}} · şu an {{count}} üye eşleşiyor.",
+      "noMatch": "Segmentte şu an eşleşen üye yok.",
+      "confirm_one": "{{count}} üye için çalıştır",
+      "confirm_other": "{{count}} üye için çalıştır",
+      "empty": "Yeni üye yok",
+      "eligible": {
+        "email": "E-posta gönderilecek",
+        "followup": "Görev açılacak",
+        "inbox": "Uyarı düşecek"
+      },
+      "skipped": "Atlanacak: {{reason}}",
+      "skipReasons": {
+        "recent_run": "Son 7 günde işlendi",
+        "retry_pending": "Yeniden denenecek iş bekliyor",
+        "email_not_allowed": "E-posta bildirim izni yok",
+        "closure_restricted": "Merkez kapanışı nedeniyle işlem yapılamıyor"
+      },
+      "blocked": {
+        "billing_restricted": "Abonelik kısıtı nedeniyle otomasyon çalıştırılamıyor.",
+        "center_unavailable": "Bu merkez şu an kullanılamıyor.",
+        "trigger_not_supported": "Bu tetikleyici elle çalıştırılamaz.",
+        "segment_unavailable": "Bu otomasyonun segmenti silinmiş. Düzenleyip bir segment seç.",
+        "email_channel_unavailable": "E-posta kanalı kapalı. Ayarlar > Bildirimler bölümünden aç.",
+        "template_unavailable": "E-posta şablonu kullanılamıyor. Otomasyonda başka bir şablon seç ya da şablonu Ayarlar > Şablonlar bölümünden yayına al.",
+        "assignee_unavailable": "Görev sorumlusu artık uygun değil. Otomasyonu düzenleyip yeni bir sorumlu seç.",
+        "policy_not_configured": "Hatırlatma politikası yapılandırılmamış.",
+        "too_many_targets": "Eşleşen üye sayısı elle çalıştırma sınırını aşıyor.",
+        "no_eligible_targets": "Segmentteki üyelerin hepsi atlanacak."
+      },
+      "note": "Aynı üyeye 7 gün içinde ikinci kez işlem yapılmaz. Tekrar gönderim tek sonuç üretir.",
+      "loadMore": "Daha fazla üye göster",
+      "refresh": "Önizlemeyi yenile",
+      "done": "{{name}} çalıştırıldı, {{count}} üye"
+    },
+    "deleteDialog": {
+      "body": "{{name}} silinecek. Geçmiş işler kayıtta kalır.",
+      "done": "Otomasyon silindi"
+    },
+    "commandErrors": {
+      "preview-stale": "Üye listesi değişti. Önizlemeyi yeniden okuyup tekrar onayla.",
+      "conflict": "Otomasyon bu arada değişti. Güncel hâlini yükleyip tekrar dene.",
+      "gone": "Otomasyon artık bu listede yok.",
+      "forbidden": "Bu işlem için yetkin yok.",
+      "plan": "Bu işlem planında kullanılamıyor.",
+      "blocked": "Otomasyon şu an çalıştırılamıyor.",
+      "rejected": "İşlem reddedildi. Güncel hâlini yükleyip tekrar dene."
+    }
   },
   "reports": {
     "title": "Raporlar",

@@ -10,7 +10,20 @@ import { Button } from "@ftksaas/ui/components/button";
 import { Field, FieldLabel, FieldDescription } from "@ftksaas/ui/components/field";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import {
+  AlertDialog,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@ftksaas/ui/components/alert-dialog";
+import { Text } from "react-aria-components";
+import { PlanLimitMessage } from "../states/plan-limit-state";
 import { AutomationSheet } from "./automation-sheet";
+import { useAutomationDelete } from "./automation-command";
+import { automationAssigneesQuery, automationTemplatesQuery } from "./automation-query";
 import { SegmentSheet } from "./segment-sheet";
 import {
   automationDraft,
@@ -28,6 +41,8 @@ import {
   segmentPageQuery,
   readAutomationPreparations,
   resolveAutomationPreparation,
+  segmentTriggerKinds,
+  workAlertTriggerKinds,
   type AutomationRecord,
   type SegmentRecord,
 } from "./automation";
@@ -40,6 +55,8 @@ export interface AutomationEditorProps {
   ownPersonId?: string;
   centerName: string;
   onSaved: () => Promise<void>;
+  /** After a confirmed delete readback: close the drawer and report "Otomasyon silindi". */
+  onDeleted?: (name: string) => void;
   onClose: () => void;
   onReload: () => void;
   onLockChange: (value: boolean) => void;
@@ -81,7 +98,14 @@ export function AutomationEditor(props: AutomationEditorProps) {
     },
     onAccessLost,
   });
-  const locked = preparing || command.locked;
+  const removal = useAutomationDelete(scope, { onAccessLost });
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const locked = preparing || command.locked || removal.locked;
+  const deleted = removal.deleted,
+    onDeleted = props.onDeleted;
+  useEffect(() => {
+    if (deleted) onDeleted?.(deleted.name);
+  }, [deleted, onDeleted]);
   useEffect(() => {
     onLockChange(locked);
     return () => onLockChange(false);
@@ -114,10 +138,35 @@ export function AutomationEditor(props: AutomationEditorProps) {
     enabled: selection.kind === "automation",
     retry: false,
   });
+  const emailTemplates = useQuery({
+    ...automationTemplatesQuery(scope),
+    enabled: selection.kind === "automation",
+  });
+  const assignees = useInfiniteQuery({
+    ...automationAssigneesQuery(scope),
+    enabled: selection.kind === "automation",
+  });
   useEffect(() => {
-    for (const cause of [firstChoice.error, choices.error, templates.error])
+    for (const cause of [
+      firstChoice.error,
+      choices.error,
+      templates.error,
+      emailTemplates.error,
+      assignees.error,
+    ])
       if (cause) onAccessLost(cause);
-  }, [firstChoice.error, choices.error, templates.error, onAccessLost]);
+  }, [
+    firstChoice.error,
+    choices.error,
+    templates.error,
+    emailTemplates.error,
+    assignees.error,
+    onAccessLost,
+  ]);
+  const emailTemplateRows = emailTemplates.isError ? [] : (emailTemplates.data ?? []);
+  const assigneeRows = assignees.isError
+    ? []
+    : (assignees.data?.pages.flatMap((page) => page.items) ?? []);
   function failure(cause: unknown) {
     if (!mounted.current || onAccessLost(cause)) return;
     setError(
@@ -152,6 +201,14 @@ export function AutomationEditor(props: AutomationEditorProps) {
                 prepared?.defaults.action.kind === "send_reminder"
                   ? prepared.defaults.action.template_key
                   : undefined,
+                {
+                  ...(emailTemplates.isSuccess
+                    ? { templateKeys: emailTemplateRows.map((row) => row.template_key) }
+                    : {}),
+                  ...(assignees.isSuccess && !assignees.hasNextPage
+                    ? { assigneeIds: assigneeRows.map((row) => row.id) }
+                    : {}),
+                },
               ),
               reviewed,
               selection.before,
@@ -246,7 +303,8 @@ export function AutomationEditor(props: AutomationEditorProps) {
         readOnly={command.state !== "ready"}
       />
     );
-  const workAlert = ["pending_request", "unclosed_attendance"].includes(auto.trigger);
+  const workAlert = workAlertTriggerKinds.has(auto.trigger as never);
+  const segmentTrigger = segmentTriggerKinds.has(auto.trigger as never);
   const segments =
     firstChoice.isError || choices.isError
       ? []
@@ -288,11 +346,14 @@ export function AutomationEditor(props: AutomationEditorProps) {
             setPrepared(undefined);
             setPreset("");
           }
-          if (
-            value.trigger !== auto.trigger &&
-            !["pending_request", "unclosed_attendance"].includes(value.trigger)
-          )
+          if (value.trigger !== auto.trigger && !workAlertTriggerKinds.has(value.trigger as never))
             value = { ...value, recipients: [] };
+          if (value.trigger !== auto.trigger && segmentTriggerKinds.has(value.trigger as never))
+            value = {
+              ...value,
+              offsetDays: "",
+              segmentId: value.segmentId === "__none__" ? "" : value.segmentId,
+            };
           setAuto(value);
           setNameError(undefined);
           setError(undefined);
@@ -309,8 +370,9 @@ export function AutomationEditor(props: AutomationEditorProps) {
           "unclosed_attendance",
         ] as const
       ).map((kind) => ({ id: kind, name: t(($) => $.automation.triggers[kind]) }))}
-      templates={[]}
-      assignees={[]}
+      segmentTrigger={segmentTrigger}
+      templates={emailTemplateRows.map((row) => ({ id: row.template_key, name: row.title }))}
+      assignees={assigneeRows}
       recipients={(workAlert ? recipientIds : []).map((id, index) => ({
         id,
         name:
@@ -385,15 +447,84 @@ export function AutomationEditor(props: AutomationEditorProps) {
         props.centerName,
         auto.action === "followup"
           ? t(($) => $.automation.followupHint)
-          : t(($) => $.automation.inAppHint),
+          : auto.action === "email"
+            ? t(($) => $.automation.emailHint)
+            : t(($) => $.automation.inAppHint),
         t(($) => $.automation.noWorker),
       ]}
-      notice={commandNotice}
+      notice={
+        <>
+          {commandNotice}
+          {(["unknown", "pending"].includes(removal.command.state) ||
+            (removal.command.state === "saved-unread" && !removal.command.busy)) && (
+            <EventCommandNotice command={removal.command} onReload={props.onReload} />
+          )}
+          {removal.error && (
+            <Alert variant="destructive">
+              <AlertDescription>
+                <p role="alert">
+                  <PlanLimitMessage
+                    limit={removal.error.kind === "plan" ? removal.command.planLimit : undefined}
+                    fallback={t(($) => $.automation.commandErrors[removal.error!.kind])}
+                  />
+                </p>
+                <Button variant="outline" size="sm" isDisabled={locked} onPress={props.onReload}>
+                  {t(($) => $.profile.loadCurrent)}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+          {confirmDelete && selection.before && (
+            <AlertDialog
+              isOpen
+              onOpenChange={(open) => {
+                if (!open) setConfirmDelete(false);
+              }}
+            >
+              <AlertDialogHeader>
+                <AlertDialogTitle>{t(($) => $.automation.deleteAutomation)}</AlertDialogTitle>
+                <Text slot="description" elementType="div">
+                  <AlertDialogDescription>
+                    {t(($) => $.automation.deleteDialog.body, {
+                      name: selection.before.definition.name,
+                    })}
+                  </AlertDialogDescription>
+                </Text>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel autoFocus onPress={() => setConfirmDelete(false)}>
+                  {t(($) => $.automation.cancel)}
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  variant="destructive"
+                  onPress={() => {
+                    setConfirmDelete(false);
+                    removal.remove(selection.before!);
+                  }}
+                >
+                  {t(($) => $.automation.deleteAutomation)}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialog>
+          )}
+        </>
+      }
       error={error}
       nameError={nameError}
       onSave={() => {
         void save();
       }}
+      onDelete={
+        selection.before
+          ? () => {
+              if (!locked) {
+                removal.dismiss();
+                setConfirmDelete(true);
+              }
+            }
+          : undefined
+      }
+      canDelete={!!selection.before}
       onClose={props.onClose}
       reviewed={reviewed}
       onReviewed={setReviewed}

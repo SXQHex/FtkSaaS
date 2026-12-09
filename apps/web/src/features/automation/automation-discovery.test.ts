@@ -16,6 +16,7 @@ const summary = {
   succeeded: 30,
   failed: 10,
   cancelled: 10,
+  retry_available: 0,
   notifications_created: 7,
   followups_created: 8,
   email_delivery: "not_supported",
