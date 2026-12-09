@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `d7b23e9e61b2149066c0d1b895a9df91d9f1b73a02b824b1448368a2712c1027`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `51b6c556aadeaaab48be838a8bd27c2e8a0938695802f575e5a3c2731bc792fc`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 358. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 360. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -366,3 +366,5 @@ Sıralı migration: 358. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261205133407_public_calendar_page_profiles.sql](../apps/backend/supabase/migrations/20261205133407_public_calendar_page_profiles.sql) | `171bb415fe6c210a1caeadd63fedce0ccdebe578f8d4b55c78bb8dbb21fe36a0` |
 | [20261205144033_closed_public_page_profiles.sql](../apps/backend/supabase/migrations/20261205144033_closed_public_page_profiles.sql) | `a8c95b7017b057a65d8c3502d6bc0420f7be8946f7102e10a5cecef170c5f620` |
 | [20261209010000_automation_page_parity.sql](../apps/backend/supabase/migrations/20261209010000_automation_page_parity.sql) | `a451a5608ff9e8c08a7a7286c3175ea64093eecf712f9e21ffaa4fa1d097c8e4` |
+| [20261209120000_segment_page_parity.sql](../apps/backend/supabase/migrations/20261209120000_segment_page_parity.sql) | `e25540b316fe39f5b13ffa931f6ed657efe2686073d147e67c6e3cfcd1cf96ea` |
+| [20261209140000_automation_run_directory.sql](../apps/backend/supabase/migrations/20261209140000_automation_run_directory.sql) | `d7e0e8b7c796265783a84d8ab36bcce3e8229df3c0adef2be2857d949279d77c` |
