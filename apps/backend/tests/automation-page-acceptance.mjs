@@ -159,3 +159,39 @@ test('XREQ-089 scheduled run reports partial when one person fails',async t=>{
  assert.equal(run.succeeded_count,1);assert.equal(run.failed_count,1);assert.equal(run.in_progress_count,0);assert.equal(run.retry_available_count,1);
  assert.equal((await db.query('select count(*)::int n from core.automation_runs where automation_id=$1 and person_id=$2',[automation,target])).rows[0].n,1);
 });
+
+test('XREQ-089 scope-wide run discovery lists runs with initiator name and reads job rows by run',async t=>{
+ const f=await segmentFixture(t),{db,org,center,api,denied,managed,configScope,segment,ownerPerson,target}=f;
+ const {body,preview,jobsFor,selected,invoke,save}=helpers(f);
+ const definition=name=>({name,trigger:{kind:'weekly'},segment_id:segment,action:{kind:'create_followup',channel:'in_app',template_key:'synthetic.runs'},execution_center_ids:[center],enabled:false});
+ const runNow=async automation=>{const fingerprint=(await preview(automation)).automation_run_preview.preview_fingerprint;await api('automation_save_v1',{...(await body(automation)),run_now:{execution_center_id:center,preview_fingerprint:fingerprint}});return (await jobsFor(automation))[0];};
+ const first=await save(definition('First run source')),second=await save(definition('Second run source'));
+ const firstJob=await runNow(first);const [job]=await selected(first);assert.equal((await invoke(job)).ok,true);
+ const secondJob=await runNow(second);
+ const owner=(await db.query('select display_name from core.people where org_id=$1 and id=$2',[org,ownerPerson])).rows[0].display_name;
+ const runs=(k={},page={})=>api('management_state_get_v1',{operation:'automation_save_v1',selector:{operation:'automation_save_v1',key:{scope:configScope,discovery:'runs',...k}},page});
+ const all=await runs();
+ assert.deepEqual(all.items.map(x=>x.entity),[{type:'automation_runs',id:secondJob.run_id},{type:'automation_runs',id:firstJob.run_id}],'newest run first by default');
+ const [pending,done]=all.items.map(x=>x.automation_run);
+ assert.equal(all.items[0].state,'in_progress');assert.equal(pending.state,'in_progress');assert.equal(pending.in_progress_count,1);
+ assert.equal(pending.automation_id,second);assert.equal(pending.automation_name,'Second run source');
+ assert.equal(done.automation_id,first);assert.equal(done.automation_name,'First run source');assert.equal(done.state,'succeeded');
+ for(const run of [pending,done]){assert.equal(run.initiator_kind,'manual');assert.equal(run.initiator_person_id,ownerPerson);assert.equal(run.initiator_display_name,owner);assert.equal(run.target_count,1);assert.equal(run.job_count,1);assert.equal(run.center_id,center);}
+ assert.deepEqual((await runs({state:'succeeded'})).items.map(x=>x.entity.id),[firstJob.run_id]);
+ assert.deepEqual((await runs({automation_id:second})).items.map(x=>x.entity.id),[secondJob.run_id]);
+ assert.deepEqual((await runs({interval:{starts_at:new Date(Date.now()+60000).toISOString(),ends_at:new Date(Date.now()+120000).toISOString()}})).items,[]);
+ const page1=await runs({},{limit:1});assert.equal(page1.items.length,1);assert(page1.next_cursor);
+ const page2=await runs({},{limit:1,cursor:page1.next_cursor});assert.deepEqual(page2.items.map(x=>x.entity.id),[firstJob.run_id]);assert.equal(page2.next_cursor,null);
+ // The detail's recent_runs uses the same summary.
+ assert.deepEqual((await managed('automation_save_v1',{scope:configScope,automation_id:first})).items[0].current.values.recent_runs[0],done);
+ // Job rows of one run, with the queue summary scoped to that run.
+ const rows=await managed('automation_save_v1',{scope:configScope,discovery:'jobs',state:'all',run_id:firstJob.run_id});
+ assert.deepEqual(rows.items.map(x=>x.automation_job.id),[firstJob.job_id]);assert.equal(rows.items[0].automation_job.person_id,target);
+ assert.equal(rows.automation_queue_summary.total,1);assert.equal(rows.automation_queue_summary.succeeded,1);
+ const jobsKey=k=>({operation:'automation_save_v1',selector:{operation:'automation_save_v1',key:{scope:configScope,discovery:'jobs',...k}},page:{}});
+ await denied('management_state_get_v1',jobsKey({run_id:id()}),'NOT_FOUND');
+ await denied('management_state_get_v1',jobsKey({automation_id:second,run_id:firstJob.run_id}),'NOT_FOUND');
+ // Runs follow the live center manager role of the reader.
+ await db.query("update core.role_assignments set state='inactive' where org_id=$1 and role='center_manager' and scope_center_id=$2",[org,center]);
+ await denied('management_state_get_v1',{operation:'automation_save_v1',selector:{operation:'automation_save_v1',key:{scope:configScope,discovery:'runs'}},page:{}},'FORBIDDEN');
+});

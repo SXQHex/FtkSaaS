@@ -28882,6 +28882,9 @@
         },
         "automation_run_target": {
           "$ref": "#/$defs/AutomationRunTarget"
+        },
+        "automation_run": {
+          "$ref": "#/$defs/AutomationRunSummary"
         }
       },
       "required": [
@@ -43392,6 +43395,9 @@
                 },
                 "interval": {
                   "$ref": "#/$defs/Interval"
+                },
+                "run_id": {
+                  "$ref": "#/$defs/FtkUuid"
                 }
               },
               "required": [
@@ -43432,6 +43438,38 @@
                 },
                 "discovery": {
                   "const": "templates"
+                }
+              },
+              "required": [
+                "scope",
+                "discovery"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "scope": {
+                  "$ref": "#/$defs/ConfigurationScope"
+                },
+                "automation_id": {
+                  "$ref": "#/$defs/FtkUuid"
+                },
+                "discovery": {
+                  "const": "runs"
+                },
+                "state": {
+                  "enum": [
+                    "all",
+                    "in_progress",
+                    "succeeded",
+                    "partial",
+                    "failed",
+                    "cancelled"
+                  ]
+                },
+                "interval": {
+                  "$ref": "#/$defs/Interval"
                 }
               },
               "required": [
@@ -71105,6 +71143,27 @@
         },
         "email_delivered_count": {
           "$ref": "#/$defs/Count"
+        },
+        "automation_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "automation_name": {
+          "$ref": "#/$defs/Text"
+        },
+        "initiator_display_name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Current display name of the person who started a manual run; null for scheduled work."
+        },
+        "target_count": {
+          "$ref": "#/$defs/Count",
+          "description": "People the run targeted when it started."
         }
       },
       "required": [
@@ -71122,7 +71181,11 @@
         "in_progress_count",
         "retry_available_count",
         "email_accepted_count",
-        "email_delivered_count"
+        "email_delivered_count",
+        "automation_id",
+        "automation_name",
+        "initiator_display_name",
+        "target_count"
       ],
       "additionalProperties": false
     },
@@ -121083,6 +121146,24 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/AutomationRunSummary/properties/automation_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementSelector_automation_save_v1/properties/key/oneOf/1/properties/run_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementSelector_automation_save_v1/properties/key/oneOf/4/properties/automation_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -121593,7 +121674,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 359,
+      "migration_count": 360,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {

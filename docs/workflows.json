@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "79f80d6fa5b2555276e7223b6ffab89b927a089fb1f0bc88220be4dabb4578e8",
-        "reason": "Ortak protokol değişmedi; yalnız migration ve test kaynak hash'i değişti."
+        "fingerprint": "bdf6ad361437fd8b8dcc3e1f3c0e044a299e228180f54e27ab7c2e743b8a205f",
+        "reason": "Ortak protokol değişmedi; ManagementStateView'e automation_run alanı ve automation selector'üne runs/run_id eklendi, migration_count 360."
       }
     },
     {
@@ -1624,6 +1624,7 @@
         "apps/backend/tests/program-configuration-acceptance.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261209140000_automation_run_directory.sql",
         "apps/backend/supabase/migrations/20261209120000_segment_page_parity.sql",
         "apps/backend/supabase/migrations/20261209010000_automation_page_parity.sql",
         "apps/backend/database/document-self-requirements.sql",
@@ -1694,8 +1695,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "d76336edbf8b799927fe54108b76f0828c5b89236f31bb58f691a13b54db9777",
-        "reason": "Migration yalnız segment değerlendiricisini değiştirdi; P05 belge/bildirim davranışı aynı."
+        "fingerprint": "1e8e83d7741f6d07b4955c49ad8f66cc2b5a15186088a48f74ec7b4000e418e0",
+        "reason": "P14 e-posta hattı değişmedi; çalışma özetindeki e-posta kabul/teslim sayıları aynı job item'dan okunuyor."
       }
     },
     {
@@ -2131,6 +2132,7 @@
         "apps/backend/tests/segment-page-acceptance.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261209140000_automation_run_directory.sql",
         "apps/backend/supabase/migrations/20261209120000_segment_page_parity.sql",
         "apps/backend/supabase/migrations/20261209010000_automation_page_parity.sql",
         "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
@@ -2192,8 +2194,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "f8e575ff028a9e88eb31f03763362ee9b37bc93ac660862ba13bfdcbf0066491",
-        "reason": "Codex bulgusu: yeni paket koşulları sale_active_at ile yalnız geçerli satışları, borç/rezervasyon/paket koşulları birleştirilmiş kimlikleri okur; WF16 metni buna göre düzeltildi."
+        "fingerprint": "be4ea33fc96e61361afe6ee0b89cea62c6f220c13d7ba697916d4fd6a752025b",
+        "reason": "XREQ-089 madde 13: discovery:runs, jobs run_id filtresi ve çalışma özetindeki automation/target_count/initiator_display_name alanları WF16 keşif ve çalışma özeti metnine yazıldı; kaynak ve automation-page-acceptance eşlendi."
       }
     },
     {
@@ -2512,6 +2514,7 @@
         "apps/backend/tests/segment-page-acceptance.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261209140000_automation_run_directory.sql",
         "apps/backend/supabase/migrations/20261209120000_segment_page_parity.sql",
         "apps/backend/supabase/migrations/20261209010000_automation_page_parity.sql",
         "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
@@ -2659,8 +2662,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "de0b95454884e3a6a7787bc3e77e8d52f2e787fe46e91b5bc7db0f3e289ed3cc",
-        "reason": "Worker aynı ortak değerlendiriciyi kullanır; geçerli satış ve birleştirilmiş kimlik düzeltmesi claim/lease/receipt akışını değiştirmez."
+        "fingerprint": "7272c6974fdd6d101de5014eb9cec41554039254c9b8a011a0861c978e7c104c",
+        "reason": "Çalışma kaydı ve worker davranışı değişmedi; yalnız okuma tarafında çalışma özeti ortak fonksiyona taşındı ve kapsam geneli liste eklendi."
       }
     }
   ]

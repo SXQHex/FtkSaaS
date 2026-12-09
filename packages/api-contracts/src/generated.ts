@@ -19850,6 +19850,7 @@ automation_reference?: AutomationReference
 automation_job?: AutomationJobView
 crm_discovery?: CrmDiscovery
 automation_run_target?: AutomationRunTarget
+automation_run?: AutomationRunSummary
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -21409,6 +21410,19 @@ in_progress_count: Count
 retry_available_count: Count
 email_accepted_count: Count
 email_delivered_count: Count
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+automation_id: string
+automation_name: Text
+/**
+ * Current display name of the person who started a manual run; null for scheduled work.
+ */
+initiator_display_name: (Text | null)
+/**
+ * People the run targeted when it started.
+ */
+target_count: number
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -24614,6 +24628,10 @@ automation_id?: string
 discovery: "jobs"
 state?: (JobState | "all")
 interval?: Interval
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+run_id?: string
 } | {
 scope: ConfigurationScope
 /**
@@ -24628,6 +24646,15 @@ execution_center_id: string
 } | {
 scope: ConfigurationScope
 discovery: "templates"
+} | {
+scope: ConfigurationScope
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+automation_id?: string
+discovery: "runs"
+state?: ("all" | "in_progress" | "succeeded" | "partial" | "failed" | "cancelled")
+interval?: Interval
 })
 }
 /**
