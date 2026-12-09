@@ -492,6 +492,7 @@ export default interface Resources {
       },
       "conditionRequired": "Bu koşul sağlanmalı",
       "conditionUnsupported": "Bu segmentin koşulları bu düzenleyicide değiştirilemiyor; mevcut tanım korunuyor.",
+      "conditionValue": "{{name}} {{value}} {{unit}}",
       "conditions": {
         "debt": "Açık borcu var",
         "ending": "Paketin bitişine",
@@ -566,6 +567,7 @@ export default interface Resources {
       "neverRun": "Henüz çalışmadı",
       "newHint": "Yeni otomasyon kapalı başlar, istersen açarsın.",
       "nextAttempt": "Sonraki deneme:",
+      "noConditions": "Henüz koşul yok.",
       "noSegment": "Segment kullanma — olay kapsamı",
       "noWorker": "Kaydetmek otomasyonu elle çalıştırmaz; olaylar sunucuda planlanır.",
       "notApplicable": "Uygulanmaz",

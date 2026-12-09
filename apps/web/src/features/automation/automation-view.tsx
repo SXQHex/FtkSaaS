@@ -83,9 +83,8 @@ function AutomationRowsState({
 export interface SegmentRow {
   id: string;
   name: string;
-  conditions: string;
-  members: string;
-  usedBy: string;
+  /** One soft badge per condition (target .badge.soft). */
+  conditions: string[];
 }
 export interface AutomationJobRow {
   id: string;
@@ -354,90 +353,107 @@ export function AutomationView({
               </AutomationTableCard>
             </TabsContent>
             <TabsContent id="segments">
-              <Card>
-                <CardHeader className="sr-only">
-                  <CardTitle>
-                    <h2>{t(($) => $.automation.tabs.segments)}</h2>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {segments === null ? (
-                    <p>{t(($) => $.automation.loading)}</p>
-                  ) : (
-                    <div
-                      role="region"
-                      aria-label={t(($) => $.automation.tabs.segments)}
-                      tabIndex={0}
-                      className="overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                      <Table
-                        aria-label={t(($) => $.automation.tabs.segments)}
-                        className="min-w-[38rem]"
-                      >
-                        <TableHeader>
-                          <TableHead isRowHeader>
-                            {t(($) => $.automation.columns.segment)}
-                          </TableHead>
-                          <TableHead>{t(($) => $.automation.columns.conditions)}</TableHead>
-                          <TableHead>{t(($) => $.automation.columns.members)}</TableHead>
-                          <TableHead>{t(($) => $.automation.columns.usedBy)}</TableHead>
-                          <TableHead>{t(($) => $.automation.columns.operation)}</TableHead>
-                        </TableHeader>
-                        <TableBody renderEmptyState={() => empty}>
-                          {segments.map((row) => (
-                            <TableRow key={row.id} id={row.id}>
-                              <TableCell>{row.name}</TableCell>
-                              <TableCell>{row.conditions}</TableCell>
-                              <TableCell>
-                                {onDiscover ? (
-                                  <Button
-                                    variant="ghost"
-                                    isDisabled={locked}
-                                    onPress={() => onDiscover(row.id, "matches")}
-                                  >
-                                    {t(($) => $.automation.discovery.matches)}
-                                  </Button>
-                                ) : (
-                                  row.members
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                {onDiscover ? (
-                                  <Button
-                                    variant="ghost"
-                                    isDisabled={locked}
-                                    onPress={() => onDiscover(row.id, "automations")}
-                                  >
-                                    {t(($) => $.automation.discovery.automations)}
-                                  </Button>
-                                ) : (
-                                  row.usedBy
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  isDisabled={locked}
-                                  onPress={() => onSegment(row.id)}
-                                >
-                                  {t(($) => $.automation.edit)}
-                                </Button>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  )}
-                </CardContent>
-                <CardFooter>
-                  <p className="text-sm text-muted-foreground">
-                    {t(($) => $.automation.segmentHint)}
-                  </p>
-                  {pagination}
-                </CardFooter>
-              </Card>
+              <AutomationTableCard
+                header={
+                  <CardHeader className="sr-only">
+                    <CardTitle>{t(($) => $.automation.tabs.segments)}</CardTitle>
+                  </CardHeader>
+                }
+                footer={
+                  <AutomationCardFooter>
+                    <AutomationCardStatus>
+                      {t(($) => $.automation.segmentHint)}
+                    </AutomationCardStatus>
+                    {pagination}
+                  </AutomationCardFooter>
+                }
+              >
+                {segments === null ? (
+                  <StateView kind="loading" compact headingLevel={2} />
+                ) : (
+                  <Table
+                    aria-label={t(($) => $.automation.tabs.segments)}
+                    scrollRegionLabel={t(($) => $.automation.tabs.segments)}
+                    className="min-w-176"
+                  >
+                    <TableHeader>
+                      <TableHead isRowHeader>{t(($) => $.automation.columns.segment)}</TableHead>
+                      <TableHead>{t(($) => $.automation.columns.conditions)}</TableHead>
+                      <TableHead className="text-right">
+                        {t(($) => $.automation.columns.members)}
+                      </TableHead>
+                      <TableHead>{t(($) => $.automation.columns.usedBy)}</TableHead>
+                      <TableHead className="text-right">
+                        {t(($) => $.automation.columns.operation)}
+                      </TableHead>
+                    </TableHeader>
+                    <TableBody renderEmptyState={() => empty}>
+                      {segments.map((row) => (
+                        <TableRow key={row.id} id={row.id}>
+                          <TableCell>
+                            <span className="font-medium">{row.name}</span>
+                          </TableCell>
+                          <TableCell className="whitespace-normal">
+                            <span className="flex flex-wrap gap-1">
+                              {row.conditions.map((condition, index) => (
+                                <Badge key={index} variant="secondary">
+                                  {condition}
+                                </Badge>
+                              ))}
+                            </span>
+                          </TableCell>
+                          {/* XREQ-089 #10: the list carries no member count or usage, so both are
+                            read on demand until the backend returns a row summary. */}
+                          <TableCell className="text-right">
+                            {onDiscover ? (
+                              <Button
+                                variant="link"
+                                size="sm"
+                                className="h-auto px-0"
+                                isDisabled={locked}
+                                onPress={() => onDiscover(row.id, "matches")}
+                              >
+                                {t(($) => $.automation.discovery.matches)}
+                              </Button>
+                            ) : (
+                              <span className="text-muted-foreground">
+                                {t(($) => $.automation.unknown)}
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {onDiscover ? (
+                              <Button
+                                variant="link"
+                                size="sm"
+                                className="h-auto px-0"
+                                isDisabled={locked}
+                                onPress={() => onDiscover(row.id, "automations")}
+                              >
+                                {t(($) => $.automation.discovery.automations)}
+                              </Button>
+                            ) : (
+                              <span className="text-muted-foreground">
+                                {t(($) => $.automation.unknown)}
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              isDisabled={locked}
+                              onPress={() => onSegment(row.id)}
+                            >
+                              {t(($) => $.automation.edit)}
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </AutomationTableCard>
             </TabsContent>
             <TabsContent id="jobs">
               {jobSummary}

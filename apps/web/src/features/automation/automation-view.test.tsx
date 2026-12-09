@@ -300,3 +300,34 @@ describe("AutomationView otomasyonlar sekmesi", () => {
     expect(three).not.toHaveTextContent(/\d{2}:\d{2}/);
   });
 });
+
+describe("AutomationView segmentler sekmesi", () => {
+  it("[segment-S01] koşul rozetleri gösterilir, üye ve kullanım sayısı uydurulmadan istenince okunur", async () => {
+    const onDiscover = vi.fn();
+    view({
+      tab: "segments",
+      onDiscover,
+      segments: [
+        {
+          id: "s1",
+          name: "Hakkı azalanlar",
+          conditions: ["Kalan hak 2 hak veya daha az", "Aktif öğrenciler"],
+        },
+      ],
+    });
+    const grid = screen.getByRole("grid", { name: "Segmentler" });
+    const first = within(grid).getByRole("row", { name: /Hakkı azalanlar/ });
+    expect(first).toHaveTextContent("Kalan hak 2 hak veya daha az");
+    expect(first).toHaveTextContent("Aktif öğrenciler");
+    expect(first).not.toHaveTextContent(/\d+ üye/);
+    await userEvent.click(within(first).getByRole("button", { name: "Eşleşmeleri göster" }));
+    expect(onDiscover).toHaveBeenLastCalledWith("s1", "matches");
+    await userEvent.click(within(first).getByRole("button", { name: "Kullanan otomasyonlar" }));
+    expect(onDiscover).toHaveBeenLastCalledWith("s1", "automations");
+    expect(
+      screen.getByText(
+        "Koşulların hepsi birlikte sağlanır. Eşleşme kaynaktan okunmadan üye sayısı gösterilmez.",
+      ),
+    ).toBeVisible();
+  });
+});

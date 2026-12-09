@@ -216,14 +216,13 @@ export function AutomationContent({
     assertCurrent();
     resetCursors();
   }
-  const unknown = t(($) => $.automation.unknown),
-    format = center
-      ? new Intl.DateTimeFormat("tr-TR", {
-          dateStyle: "medium",
-          timeStyle: "short",
-          timeZone: center.timezone,
-        })
-      : undefined;
+  const format = center
+    ? new Intl.DateTimeFormat("tr-TR", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: center.timezone,
+      })
+    : undefined;
   const jobRows = !jobsSource.isError
     ? jobsSource.data?.items.map((row) => {
         const result = row.result_reference;
@@ -401,20 +400,21 @@ export function AutomationContent({
             ? (segments.data?.items.map((row) => ({
                 id: row.id,
                 name: row.name,
-                conditions:
-                  row.definition.all
-                    ?.map((condition) =>
+                conditions: row.definition.all?.length
+                  ? row.definition.all.map((condition) =>
                       condition.field === "remaining_credits" &&
                       condition.operator === "lte" &&
                       typeof condition.value === "number"
-                        ? `${t(($) => $.automation.conditions.remaining)} ≤ ${condition.value}`
+                        ? t(($) => $.automation.conditionValue, {
+                            name: t(($) => $.automation.conditions.remaining),
+                            value: condition.value,
+                            unit: t(($) => $.automation.creditsOrLess),
+                          })
                         : condition.field === "active_student" && condition.value === true
                           ? t(($) => $.automation.activeMembers)
                           : t(($) => $.automation.existingCondition),
                     )
-                    .join(" · ") || t(($) => $.automation.existingCondition),
-                members: unknown,
-                usedBy: unknown,
+                  : [t(($) => $.automation.existingCondition)],
               })) ?? null)
             : null
         }

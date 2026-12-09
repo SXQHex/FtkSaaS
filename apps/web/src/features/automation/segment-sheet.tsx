@@ -20,6 +20,7 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { XIcon } from "lucide-react";
 import type { SegmentDraft, SegmentConditionKind } from "./automation-draft";
 export function SegmentSheet({
   draft,
@@ -72,6 +73,8 @@ export function SegmentSheet({
   };
   return (
     <Sheet
+      closeLabel={t(($) => $.automation.close)}
+      closeButtonStyle="ghost"
       isOpen
       isDismissable={!locked}
       isKeyboardDismissDisabled={locked}
@@ -122,24 +125,29 @@ export function SegmentSheet({
             <FieldLabel>{t(($) => $.automation.columns.conditions)}</FieldLabel>
             <FieldDescription>{t(($) => $.automation.allConditions)}</FieldDescription>
             <FieldGroup>
+              {draft.conditions.length === 0 && (
+                <p className="text-[0.8125rem] text-muted-foreground">
+                  {t(($) => $.automation.noConditions)}
+                </p>
+              )}
               {draft.conditions.map((condition) => (
-                <Field key={condition.id}>
+                <Field key={condition.id} orientation="horizontal" className="flex-wrap">
                   {condition.kind === "remaining" ||
                   condition.kind === "ending" ||
                   condition.kind === "kind" ? (
-                    <FieldLabel htmlFor={`segment-condition-${condition.id}`}>
+                    <FieldLabel className="flex-1" htmlFor={`segment-condition-${condition.id}`}>
                       {t(($) => $.automation.conditions[condition.kind])}
                     </FieldLabel>
                   ) : (
-                    <p className="text-sm font-medium">
+                    <p className="flex-1 text-sm font-medium">
                       {t(($) => $.automation.conditions[condition.kind])}
                     </p>
                   )}
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <div className="flex min-w-0 flex-[1.4] flex-wrap items-center gap-2">
                     {condition.kind === "remaining" || condition.kind === "ending" ? (
                       <>
                         <Input
-                          className="w-28"
+                          className="h-8 w-18 tabular-nums"
                           id={`segment-condition-${condition.id}`}
                           name={`condition_${condition.id}`}
                           inputMode="numeric"
@@ -194,8 +202,9 @@ export function SegmentSheet({
                     )}
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="icon-sm"
                       type="button"
+                      className="ms-auto"
                       isDisabled={locked || readOnly}
                       onPress={() =>
                         change({
@@ -207,7 +216,7 @@ export function SegmentSheet({
                         name: t(($) => $.automation.conditions[condition.kind]),
                       })}
                     >
-                      {t(($) => $.automation.remove)}
+                      <XIcon aria-hidden />
                     </Button>
                   </div>
                 </Field>
@@ -268,6 +277,7 @@ export function SegmentSheet({
           <Button
             variant="ghost"
             type="button"
+            className="me-auto"
             isDisabled={locked || readOnly || !canDelete}
             onPress={onDelete}
           >
