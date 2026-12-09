@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "3fc46e433a48443a0cfb6a4ac5d18de22105960ce0cfd4f2966206ea3db50b61",
-        "reason": "XREQ-089: üretilmiş sözleşme/doğrulayıcı/Edge paketi ve API suite kaydı yeni otomasyon alanlarını taşıyor; ortak protokol ve PREVIEW_STALE kuralı değişmedi."
+        "fingerprint": "bdf6ad361437fd8b8dcc3e1f3c0e044a299e228180f54e27ab7c2e743b8a205f",
+        "reason": "Ortak protokol değişmedi; ManagementStateView'e automation_run alanı ve automation selector'üne runs/run_id eklendi, migration_count 360."
       }
     },
     {
@@ -596,8 +596,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "2aa7e90b14a42ca811de84a3a982397d56945f3d589cd97559c6050679a1619a",
-        "reason": "Kayıt test dosyasına yalnız otomasyon kabul testinin importu eklendi; WF02 davranışı değişmedi."
+        "fingerprint": "d2dfb2a6739e6bfbcb8164ea8535b02139b6c90195dc1b5c5122a6ea5b967af1",
+        "reason": "Ortak workflows.md ve registry importu değişti; WF02 kurulum/yetki akışı ve testleri değişmedi."
       }
     },
     {
@@ -887,8 +887,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "3298be8c8fb634d46e665c603b0392889002a060f177ffdfe158a20b9520950e",
-        "reason": "Kayıt test dosyasına yalnız otomasyon kabul testinin importu eklendi; WF04 davranışı değişmedi."
+        "fingerprint": "c152c875abbeef9c2604dadde578415b480456cf9a338cd108760119452bfe1d",
+        "reason": "Yalnız registry.test.mjs'e segment testi importu eklendi; kişi/öğrencilik akışı değişmedi."
       }
     },
     {
@@ -1624,6 +1624,8 @@
         "apps/backend/tests/program-configuration-acceptance.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261209140000_automation_run_directory.sql",
+        "apps/backend/supabase/migrations/20261209120000_segment_page_parity.sql",
         "apps/backend/supabase/migrations/20261209010000_automation_page_parity.sql",
         "apps/backend/database/document-self-requirements.sql",
         "apps/backend/database/p05-bind.sql",
@@ -1693,8 +1695,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "bee021b0d3d120fbea536235c1aa86526b0d5db403f4a69830d71871f6a5b1d9",
-        "reason": "XREQ-089: otomasyon e-postasının P14 hatırlatma amacıyla gönderimi ve organizasyon automation. e-posta şablonu yazımı incelendi; rehbere işlendi."
+        "fingerprint": "1e8e83d7741f6d07b4955c49ad8f66cc2b5a15186088a48f74ec7b4000e418e0",
+        "reason": "P14 e-posta hattı değişmedi; çalışma özetindeki e-posta kabul/teslim sayıları aynı job item'dan okunuyor."
       }
     },
     {
@@ -2126,9 +2128,12 @@
         "apps/backend/tests/ledger-inbox-automation-acceptance.mjs",
         "apps/backend/tests/intake-crm-work-unit.mjs",
         "apps/backend/tests/intake-crm-work-acceptance.mjs",
-        "apps/backend/tests/automation-page-acceptance.mjs"
+        "apps/backend/tests/automation-page-acceptance.mjs",
+        "apps/backend/tests/segment-page-acceptance.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261209140000_automation_run_directory.sql",
+        "apps/backend/supabase/migrations/20261209120000_segment_page_parity.sql",
         "apps/backend/supabase/migrations/20261209010000_automation_page_parity.sql",
         "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
         "apps/backend/database/automation-results.sql",
@@ -2189,8 +2194,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "54ec4cd66ae3f581723b92f084440ff0ac951ce319cb85ba7365c47fc585066e",
-        "reason": "XREQ-089: elle çalıştırma önizlemesi/komutu, sürümlü silme, weekly/segment_entry, e-posta eylemi ve şablon kataloğu, sorumlu ataması, iş alanları ve çalışma özeti rehbere işlendi; yeni kabul testi incelendi."
+        "fingerprint": "be4ea33fc96e61361afe6ee0b89cea62c6f220c13d7ba697916d4fd6a752025b",
+        "reason": "XREQ-089 madde 13: discovery:runs, jobs run_id filtresi ve çalışma özetindeki automation/target_count/initiator_display_name alanları WF16 keşif ve çalışma özeti metnine yazıldı; kaynak ve automation-page-acceptance eşlendi."
       }
     },
     {
@@ -2505,9 +2510,12 @@
         "apps/backend/tests/p07-crm-import-source-fixture.mjs",
         "apps/backend/tests/cancellation-offer-lock-acceptance.mjs",
         "apps/backend/tests/competing-transactions.mjs",
-        "apps/backend/tests/automation-page-acceptance.mjs"
+        "apps/backend/tests/automation-page-acceptance.mjs",
+        "apps/backend/tests/segment-page-acceptance.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261209140000_automation_run_directory.sql",
+        "apps/backend/supabase/migrations/20261209120000_segment_page_parity.sql",
         "apps/backend/supabase/migrations/20261209010000_automation_page_parity.sql",
         "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
         "apps/backend/database/automation-results.sql",
@@ -2654,8 +2662,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "fc8f0b925d56ae1fbbdc9bbf26f42875e948de88524ba098d28639b8d6f97215",
-        "reason": "XREQ-089: P05 claim segment tetikleyici keşfi, zamanlanmış çalışma kaydı ve automation_run_v1 silme/sürüm/alıcı denetimleri incelendi; rehbere işlendi."
+        "fingerprint": "7272c6974fdd6d101de5014eb9cec41554039254c9b8a011a0861c978e7c104c",
+        "reason": "Çalışma kaydı ve worker davranışı değişmedi; yalnız okuma tarafında çalışma özeti ortak fonksiyona taşındı ve kapsam geneli liste eklendi."
       }
     }
   ]
