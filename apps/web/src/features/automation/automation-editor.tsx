@@ -29,6 +29,7 @@ import { SegmentMatchPreview } from "./segment-preview";
 import {
   automationDraft,
   automationDefinition,
+  draftForTrigger,
   segmentDraft,
   segmentDefinition,
 } from "./automation-form";
@@ -345,14 +346,7 @@ export function AutomationEditor(props: AutomationEditorProps) {
             setPrepared(undefined);
             setPreset("");
           }
-          if (value.trigger !== auto.trigger && !workAlertTriggerKinds.has(value.trigger as never))
-            value = { ...value, recipients: [] };
-          if (value.trigger !== auto.trigger && segmentTriggerKinds.has(value.trigger as never))
-            value = {
-              ...value,
-              offsetDays: "",
-              segmentId: value.segmentId === "__none__" ? "" : value.segmentId,
-            };
+          value = draftForTrigger(auto, value);
           setAuto(value);
           setNameError(undefined);
           setError(undefined);

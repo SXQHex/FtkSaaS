@@ -13,6 +13,7 @@ import {
 import {
   automationDraft,
   automationDefinition,
+  draftForTrigger,
   segmentDraft,
   segmentDefinition,
 } from "./automation-form";
@@ -260,6 +261,33 @@ it("draft mapping cannot turn blank offsets into zero or fake a manager task", (
   expect(() => automationDefinition(scope, { ...draft, action: "task" }, before)).toThrow(
     "AUTOMATION_ACTION_UNAVAILABLE",
   );
+});
+it("[otomasyon-F01] switching from a segment trigger to a work alert stays saveable", () => {
+  const segment = { ...automationDraft(before), trigger: "weekly", offsetDays: "", recipients: [] };
+  const alert = draftForTrigger(segment, {
+    ...segment,
+    trigger: "pending_request",
+    segmentId: "__none__",
+    action: "inbox",
+    template: "actual-key",
+    recipients: [id(7)],
+  });
+  expect(alert.offsetDays).toBe("0");
+  expect(automationDefinition(scope, alert, undefined, "actual-key").trigger).toEqual({
+    kind: "pending_request",
+    offset_days: 0,
+    recipient_person_ids: [id(7)],
+  });
+  // A typed native threshold is kept, and native triggers never get a silent zero.
+  expect(
+    draftForTrigger(alert, { ...alert, offsetDays: "5", trigger: "unclosed_attendance" })
+      .offsetDays,
+  ).toBe("5");
+  const native = draftForTrigger(segment, { ...segment, trigger: "student_inactive" });
+  expect(native.offsetDays).toBe("");
+  expect(() => automationDefinition(scope, native, before)).toThrow();
+  const back = draftForTrigger(alert, { ...alert, trigger: "weekly" });
+  expect(back).toMatchObject({ offsetDays: "", recipients: [], segmentId: "" });
 });
 it("inbox requires a real template source and work alerts require explicit unsegmented recipients", async () => {
   const draft = {

@@ -11,6 +11,24 @@ import {
   type AutomationRecord,
   type SegmentRecord,
 } from "./automation";
+/** Keeps a draft saveable when its trigger kind changes. */
+export function draftForTrigger(previous: AutomationDraft, next: AutomationDraft): AutomationDraft {
+  if (next.trigger === previous.trigger) return next;
+  const kind = next.trigger as never;
+  if (segmentTriggerKinds.has(kind))
+    return {
+      ...next,
+      recipients: [],
+      offsetDays: "",
+      segmentId: next.segmentId === "__none__" ? "" : next.segmentId,
+    };
+  if (workAlertTriggerKinds.has(kind))
+    // Work alerts take their timing from center settings, but the contract still
+    // requires offset_days; the disabled field cannot be filled by the user.
+    return { ...next, offsetDays: next.offsetDays === "" ? "0" : next.offsetDays };
+  return { ...next, recipients: [] };
+}
+
 export function automationDraft(before?: AutomationRecord): AutomationDraft {
   if (!before) return { ...emptyAutomationDraft, recipients: [] };
   const d = before.definition;
