@@ -86,6 +86,7 @@ test("[otomasyon-B02] anahtar onaysız anında yazar, gerçek sürümü kullanı
   const original = structuredClone(debt.definition);
   const toggle = switchOf(page, "Borç hatırlatması");
   await expect(toggle).not.toBeChecked();
+  await expect(toggle).toBeEnabled();
   await activate(toggle, "Space");
   await expect(page.getByText("Borç hatırlatması açıldı", { exact: true })).toBeVisible();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
@@ -153,6 +154,7 @@ test("[otomasyon-B03] yazı onaylandı ama okuma düşerse kayıtlı-okunmadı k
 }) => {
   const { state } = await mockAutomation(page, { unreadAfterWrite: true });
   const toggle = switchOf(page, "Borç hatırlatması");
+  await expect(toggle).toBeEnabled();
   await activate(toggle, "Space");
   await expect(
     page.getByText("İşlem kaydedildi, güncel sonuç henüz okunamadı. Yalnız sonucu yeniden oku.", {
@@ -264,6 +266,11 @@ test("[otomasyon-B05] Düzenle satırın kaydını çekmecede açar, desteklenme
   ).not.toHaveAttribute("aria-disabled");
   expect(state.writes).toHaveLength(0);
   await expect(sheet.getByRole("switch", { name: "Açık", exact: true })).toBeVisible();
+  // On touch devices React Aria keeps the modal hidden (opacity 0) until the
+  // virtual keyboard settles after the name field takes focus.
+  for (const slot of ["sheet-overlay", "sheet-content"]) {
+    await expect(page.locator(`[data-slot="${slot}"]`)).toHaveCSS("opacity", "1");
+  }
   expect((await scanAccessibility(page, "automation-edit-sheet")).violations).toEqual([]);
   await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(sheet).toHaveCount(0);
