@@ -416,3 +416,71 @@ test("[otomasyon-B07] segmenti okunamayan hücre güvenli yer tutucu, son işi o
   await expect(row).toContainText("Segment bu listede yok");
   await expect(row).toContainText("Henüz çalışmadı");
 });
+
+test("[segment-S02] liste özeti sayıyı ve kullanan otomasyonları satırda verir; çekmece kaydetmeden önizler", async ({
+  page,
+}) => {
+  const { state } = await mockAutomation(page, { listSummary: true });
+  await activate(tabNamed(page, "Segmentler"));
+  const segments = page.getByRole("grid", { name: "Segmentler", exact: true });
+  const low = segments.getByRole("row").filter({ hasText: "Hakkı azalanlar" });
+  await expect(low.getByRole("button", { name: "0 üye, eşleşmeleri göster" })).toBeVisible();
+  await expect(segments.getByText("Kullanılmıyor").first()).toBeVisible();
+  // Liste özeti satır başına ek okuma yapmaz.
+  expect(
+    state.reads.filter((read) => ["matches", "automations"].includes(String(read.key.discovery))),
+  ).toHaveLength(0);
+  await activate(page.getByRole("button", { name: "Segment ekle", exact: true }));
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toContainText("Koşulları tamamla, eşleşen üyeleri gör.");
+  await sheet.getByLabel("Koşul ekle", { exact: true }).selectOption("debt");
+  await expect(sheet).toContainText("0 üye");
+  const preview = state.reads.find((read) => read.key.discovery === "preview")!;
+  expect(preview.key).toMatchObject({
+    discovery: "preview",
+    // Fikstür açık merkezi ayrıca doğrular.
+    execution_center_id: expect.any(String),
+    definition: {
+      all: [
+        { field: "active_student", operator: "eq", value: true },
+        { field: "has_open_debt", operator: "eq", value: true },
+      ],
+    },
+  });
+  expect(state.writes).toHaveLength(0);
+  expect((await scanAccessibility(page, "segment-preview-sheet")).violations).toEqual([]);
+});
+
+test("[son-isler-J02] elle çalıştırma çalışma satırında başlatan adıyla görünür; Ayrıntı yalnız o çalışmanın işlerini okur", async ({
+  page,
+}) => {
+  const { state } = await mockAutomation(page);
+  await activate(
+    rowOf(page, "Hak azalınca takip görevi").getByRole("button", {
+      name: "Şimdi çalıştır",
+      exact: true,
+    }),
+  );
+  const dialog = page.getByRole("alertdialog");
+  await activate(dialog.getByRole("button", { name: "2 üye için çalıştır", exact: true }));
+  await expect(dialog).toHaveCount(0);
+  await activate(tabNamed(page, "Son işler"));
+  const runs = page.getByRole("grid", { name: "Çalışmalar", exact: true });
+  const run = runs.getByRole("row").filter({ hasText: "Hak azalınca takip görevi" });
+  await expect(run).toContainText("Ayşe Yılmaz");
+  await expect(run).toContainText("Sürüyor");
+  // Takip görevi e-posta göndermez: kabul ve teslim oranı uydurulmaz.
+  await expect(run.getByRole("gridcell", { name: "–", exact: true })).toHaveCount(2);
+  await activate(run.getByRole("button", { name: /^Ayrıntı, Hak azalınca takip görevi/ }));
+  await expect(page.getByText(/Yalnız bu çalışmanın işleri gösteriliyor/)).toBeVisible();
+  const detail = state.reads.filter((read) => read.key.discovery === "jobs").at(-1)!;
+  expect(detail.key).toMatchObject({ discovery: "jobs", state: "all" });
+  expect(detail.key.run_id).toEqual(expect.any(String));
+  expect(
+    state.reads.some((read) => read.key.discovery === "runs" && read.key.state === "all"),
+  ).toBe(true);
+  expect((await scanAccessibility(page, "automation-runs")).violations).toEqual([]);
+  await activate(page.getByRole("button", { name: "Tüm işleri göster", exact: true }));
+  await expect(page.getByText(/Yalnız bu çalışmanın işleri gösteriliyor/)).toHaveCount(0);
+  expect(state.writes).toHaveLength(1);
+});

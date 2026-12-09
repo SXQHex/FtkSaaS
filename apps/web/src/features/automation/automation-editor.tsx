@@ -25,6 +25,7 @@ import { AutomationSheet } from "./automation-sheet";
 import { useAutomationDelete } from "./automation-command";
 import { automationAssigneesQuery, automationTemplatesQuery } from "./automation-query";
 import { SegmentSheet } from "./segment-sheet";
+import { SegmentMatchPreview } from "./segment-preview";
 import {
   automationDraft,
   automationDefinition,
@@ -268,14 +269,6 @@ export function AutomationEditor(props: AutomationEditorProps) {
     }
   }
   const commandNotice = <EventCommandNotice command={command} onReload={props.onReload} />;
-  const notice = (
-    <>
-      {commandNotice}
-      <Alert>
-        <AlertDescription>{t(($) => $.automation.nativeLimit)}</AlertDescription>
-      </Alert>
-    </>
-  );
   if (selection.kind === "segment")
     return (
       <SegmentSheet
@@ -288,9 +281,15 @@ export function AutomationEditor(props: AutomationEditorProps) {
           }
         }}
         editing={!!selection.before}
-        supported={["remaining"]}
-        match={<p>{t(($) => $.automation.matchUnknown)}</p>}
-        notice={notice}
+        supported={["remaining", "ending", "debt", "noNext", "kind"]}
+        match={
+          <SegmentMatchPreview
+            scope={scope}
+            definition={previewDefinition(segment, selection.before)}
+            onAccessLost={onAccessLost}
+          />
+        }
+        notice={commandNotice}
         error={error}
         nameError={nameError}
         reviewed={reviewed}
@@ -532,4 +531,12 @@ export function AutomationEditor(props: AutomationEditorProps) {
       readOnly={command.state !== "ready"}
     />
   );
+}
+/** The preview reads only a definition that would save; an incomplete draft shows no count. */
+function previewDefinition(draft: SegmentDraft, before?: SegmentRecord) {
+  try {
+    return segmentDefinition(draft, before);
+  } catch {
+    return undefined;
+  }
 }

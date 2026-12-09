@@ -5,7 +5,9 @@ import type {
   AutomationEmailTemplate,
   AutomationJobView,
   EntityType,
+  SegmentDefinition,
   AutomationRunPreview,
+  AutomationRunSummary,
   AutomationRunTarget,
   JobState,
   Interval,
@@ -40,6 +42,28 @@ export async function readSegmentDiscovery(
   context?: AccountReadContext,
 ) {
   z.uuid().parse(segmentId);
+  return readSegmentPage(scope, { segmentId, mode }, cursor, context);
+}
+/**
+ * XREQ-089 #12 discovery:preview: matches of an unsaved definition in the open center. Read-only:
+ * writes no segment, automation, job or baseline; using_automations is always 0.
+ */
+export async function readSegmentPreview(
+  scope: ClientScope,
+  definition: SegmentDefinition,
+  context?: AccountReadContext,
+) {
+  return readSegmentPage(scope, { definition, mode: "preview" }, undefined, context);
+}
+async function readSegmentPage(
+  scope: ClientScope,
+  target:
+    | { segmentId: string; mode: "matches" | "automations" }
+    | { definition: SegmentDefinition; mode: "preview" },
+  cursor?: string,
+  context?: AccountReadContext,
+) {
+  const mode = target.mode === "automations" ? "automations" : "matches";
   const page = await (
     await scopedBackend(scope, undefined, context)
   ).call("management_state_get_v1", {
@@ -47,13 +71,21 @@ export async function readSegmentDiscovery(
     operation: "segment_save_v1",
     selector: {
       operation: "segment_save_v1",
-      key: {
-        scope: configScope(scope),
-        segment_id: segmentId,
-        ...(mode === "matches"
-          ? { discovery: mode, execution_center_id: scope.centerId }
-          : { discovery: mode }),
-      },
+      key:
+        "definition" in target
+          ? {
+              scope: configScope(scope),
+              discovery: "preview",
+              execution_center_id: scope.centerId,
+              definition: target.definition,
+            }
+          : {
+              scope: configScope(scope),
+              segment_id: target.segmentId,
+              ...(mode === "matches"
+                ? { discovery: mode, execution_center_id: scope.centerId }
+                : { discovery: mode }),
+            },
     },
     page: { limit: 20, sort: "created_at_asc", ...(cursor ? { cursor } : {}) },
   });
@@ -97,7 +129,11 @@ export async function readSegmentDiscovery(
     };
   });
   const summary = mode === "matches" ? summarySchema.parse(page.segment_summary) : undefined;
-  if (summary && summary.matched_count > summary.audience_count)
+  if (
+    summary &&
+    (summary.matched_count > summary.audience_count ||
+      (target.mode === "preview" && summary.using_automations !== 0))
+  )
     throw Error("AUTOMATION_DISCOVERY_UNAVAILABLE");
   return { items, summary, nextCursor: page.next_cursor, asOf: page.as_of };
 }
@@ -167,7 +203,13 @@ const queueSchema = z.object({
 });
 export async function readAutomationQueue(
   scope: ClientScope,
-  filter: { automationId?: string; state: JobState | "all"; interval?: Interval },
+  filter: {
+    automationId?: string;
+    /** XREQ-089 #13: only the person lines of this run. */
+    runId?: string;
+    state: JobState | "all";
+    interval?: Interval;
+  },
   cursor?: string,
   context?: AccountReadContext,
 ) {
@@ -184,6 +226,7 @@ export async function readAutomationQueue(
         state: filter.state,
         ...(filter.interval ? { interval: filter.interval } : {}),
         ...(filter.automationId ? { automation_id: z.uuid().parse(filter.automationId) } : {}),
+        ...(filter.runId ? { run_id: z.uuid().parse(filter.runId) } : {}),
       },
     },
     page: { limit: 20, sort: "created_at_desc", ...(cursor ? { cursor } : {}) },
@@ -202,6 +245,7 @@ export async function readAutomationQueue(
       row.state !== job.state ||
       ids.has(job.id) ||
       (filter.automationId && job.automation_id !== filter.automationId) ||
+      (filter.runId && job.run_id !== filter.runId) ||
       (filter.state !== "all" && job.state !== filter.state) ||
       row.versions.filter(
         (v) =>
@@ -407,4 +451,99 @@ export async function readAutomationTemplates(scope: ClientScope, context?: Acco
     keys.add(value.template_key);
     return value satisfies AutomationEmailTemplate;
   });
+}
+
+export const automationRunSchema = z.object({
+  run_id: z.uuid(),
+  initiator_kind: z.enum(["automation", "manual"]),
+  initiator_person_id: z.uuid().nullable(),
+  center_id: z.uuid(),
+  automation_version: version,
+  created_at: instant,
+  state: z.enum(["in_progress", "succeeded", "partial", "failed", "cancelled"]),
+  job_count: count,
+  succeeded_count: count,
+  failed_count: count,
+  cancelled_count: count,
+  in_progress_count: count,
+  retry_available_count: count,
+  email_accepted_count: count,
+  email_delivered_count: count,
+  /** XREQ-089 #13: present on run discovery rows and newer recent_runs. */
+  automation_id: z.uuid().optional(),
+  automation_name: z.string().min(1).optional(),
+  initiator_display_name: z.string().min(1).nullable().optional(),
+  target_count: count.optional(),
+});
+/**
+ * One run summary is usable only when its job counts partition job_count (every native job is
+ * succeeded, failed, cancelled or still in progress) and its derived counts stay within them.
+ */
+export function runIsConsistent(value: AutomationRunSummary) {
+  return (
+    value.succeeded_count + value.failed_count + value.cancelled_count + value.in_progress_count ===
+      value.job_count &&
+    value.retry_available_count <= value.failed_count &&
+    value.email_accepted_count <= value.job_count &&
+    value.email_delivered_count <= value.job_count &&
+    (value.initiator_kind === "manual") === (value.initiator_person_id !== null)
+  );
+}
+export type AutomationRunState = AutomationRunSummary["state"];
+const runRowSchema = automationRunSchema.required({
+  automation_id: true,
+  automation_name: true,
+  initiator_display_name: true,
+  target_count: true,
+});
+export type AutomationRunRow = z.infer<typeof runRowSchema>;
+/**
+ * XREQ-089 #13 discovery:runs: scope-wide runs, newest first, with the same scope, interval,
+ * authority and cursor rules as discovery:jobs. A run's person lines come from discovery:jobs run_id.
+ */
+export async function readAutomationRuns(
+  scope: ClientScope,
+  filter: { automationId?: string; state: AutomationRunState | "all" },
+  cursor?: string,
+  context?: AccountReadContext,
+) {
+  const page = await (
+    await scopedBackend(scope, undefined, context)
+  ).call("management_state_get_v1", {
+    ...common(scope),
+    operation: "automation_save_v1",
+    selector: {
+      operation: "automation_save_v1",
+      key: {
+        scope: configScope(scope),
+        discovery: "runs",
+        state: filter.state,
+        ...(filter.automationId ? { automation_id: z.uuid().parse(filter.automationId) } : {}),
+      },
+    },
+    page: { limit: 20, sort: "created_at_desc", ...(cursor ? { cursor } : {}) },
+  });
+  instant.parse(page.as_of);
+  if (page.items.length > 20 || (cursor && page.next_cursor === cursor))
+    throw Error("AUTOMATION_QUEUE_UNAVAILABLE");
+  const ids = new Set<string>();
+  const items = page.items.map((row) => {
+    const run = runRowSchema.parse(row.automation_run);
+    if (
+      !row.exists ||
+      row.operation !== "automation_save_v1" ||
+      row.entity?.type !== "automation_runs" ||
+      row.entity.id !== run.run_id ||
+      ids.has(run.run_id) ||
+      run.center_id !== scope.centerId ||
+      !runIsConsistent(run) ||
+      (run.initiator_kind === "automation" && run.initiator_display_name !== null) ||
+      (filter.automationId && run.automation_id !== filter.automationId) ||
+      (filter.state !== "all" && run.state !== filter.state)
+    )
+      throw Error("AUTOMATION_QUEUE_UNAVAILABLE");
+    ids.add(run.run_id);
+    return run;
+  });
+  return { items, nextCursor: page.next_cursor, asOf: page.as_of };
 }

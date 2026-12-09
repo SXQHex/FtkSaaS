@@ -1299,3 +1299,5 @@ Bu değerlendirme uygulama, CI veya hosted kabul kanıtı değildir; teslim duru
     - elle çalıştırmada başlatan kişinin gösterilebilir adı.
 
     Frontend alan gelene kadar kişi başına iş satırlarını, gerçek `initiator_kind` ve `email_job` kabul/teslim bilgisiyle gösterir. Çalışma toplamı veya kişi adı uydurmaz.
+
+**Frontend uyarlaması — 9 Aralık 2026 (10–13).** Segment listesi `list_summary` sayısını ve ilk üç kullanan otomasyonu satırda gösterir; tam listeler istenince okunur. Çekmece dört yeni koşulu native alanlarla kaydeder ve "Şu an eşleşen" alanını `discovery:preview` ile okur. Son işler `discovery:runs` çalışma satırlarını gösterir; "Ayrıntı" aşağıdaki iş listesini `run_id` ile o çalışmaya daraltır. `run_id` taşımayan eski işler ve yeniden denemeleri aynı listede kalır. Kalan boşluk: iş satırı kişinin gösterilebilir adını taşımadığı için hedefteki kişi adlı ayrıntı satırları çizilmez; frontend ad uydurmaz. Bu not frontend kaynağı içindir; merge veya hosted kabul kanıtı değildir.

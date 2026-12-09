@@ -119,6 +119,9 @@ async function fixture(
           as_of: "2026-11-17T12:00:00Z",
           automation_templates: [],
         });
+      // XREQ-089 #13: this fixture has no runs; the run list stays empty and unrecorded.
+      if (r.selector.key.discovery === "runs")
+        return send({ items: [], next_cursor: null, as_of: "2026-11-17T12:00:00Z" });
       if (r.selector.key.discovery) {
         state.discoveries.push(r);
         if (state.denied)

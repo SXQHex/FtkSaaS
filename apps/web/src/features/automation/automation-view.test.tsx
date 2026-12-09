@@ -326,9 +326,92 @@ describe("AutomationView segmentler sekmesi", () => {
     expect(onDiscover).toHaveBeenLastCalledWith("s1", "automations");
     expect(
       screen.getByText(
-        "Koşulların hepsi birlikte sağlanır. Eşleşme kaynaktan okunmadan üye sayısı gösterilmez.",
+        "Koşulların hepsi birlikte sağlanır. Üye sayısı, açık merkezde şu an eşleşen kişilerdir.",
       ),
     ).toBeVisible();
+  });
+});
+
+describe("AutomationView segment satır özeti", () => {
+  it("[segment-S02] liste özeti üye sayısını ve kullanan otomasyon adlarını satırda gösterir", async () => {
+    const onDiscover = vi.fn();
+    view({
+      tab: "segments",
+      onDiscover,
+      segments: [
+        {
+          id: "s1",
+          name: "Hakkı azalanlar",
+          conditions: ["Kalan hak 2 hak veya daha az"],
+          summary: { members: 3, usedBy: { names: ["Hak azalınca takip görevi"], total: 1 } },
+        },
+        {
+          id: "s2",
+          name: "Boş segment",
+          conditions: ["Açık borcu var"],
+          summary: { members: 0, usedBy: { names: [], total: 0 } },
+        },
+        {
+          id: "s3",
+          name: "Çok kullanılan",
+          conditions: ["Açık borcu var"],
+          summary: { members: null, usedBy: { names: ["A", "B", "C"], total: 5 } },
+        },
+      ],
+    });
+    const grid = screen.getByRole("grid", { name: "Segmentler" });
+    const first = within(grid).getByRole("row", { name: /Hakkı azalanlar/ });
+    await userEvent.click(within(first).getByRole("button", { name: "3 üye, eşleşmeleri göster" }));
+    expect(onDiscover).toHaveBeenLastCalledWith("s1", "matches");
+    await userEvent.click(
+      within(first).getByRole("button", {
+        name: "Hak azalınca takip görevi, kullanan otomasyonları göster",
+      }),
+    );
+    expect(onDiscover).toHaveBeenLastCalledWith("s1", "automations");
+    const second = within(grid).getByRole("row", { name: /Boş segment/ });
+    expect(second).toHaveTextContent("0");
+    expect(second).toHaveTextContent("Kullanılmıyor");
+    const third = within(grid).getByRole("row", { name: /Çok kullanılan/ });
+    // Bu merkez için hesaplanmamış sayı uydurulmaz; okuma istenince yapılır.
+    expect(within(third).getByRole("button", { name: "Eşleşmeleri göster" })).toBeVisible();
+    expect(third).toHaveTextContent("A, B, C ve 2 otomasyon daha");
+  });
+});
+
+describe("AutomationView çalışma listesi", () => {
+  it("[son-isler-J03] çalışma satırı hedef, kabul ve teslim oranını verir; Ayrıntı çalışmayı seçer", async () => {
+    const onRunDetail = vi.fn();
+    view({
+      tab: "jobs",
+      onRunDetail,
+      runs: [
+        {
+          id: "r1",
+          automation: "Yaklaşan dersi olmayan üyeye mesaj",
+          when: "4 Kas 08:02",
+          initiator: "Zamanlanmış",
+          state: "Kısmen tamamlandı",
+          tone: "neutral",
+          retryable: true,
+          targets: 2,
+          emailAccepted: "1 / 2",
+          delivery: { value: "0 / 1", waiting: true },
+        },
+      ],
+    });
+    const grid = screen.getByRole("grid", { name: "Çalışmalar" });
+    const row = within(grid).getByRole("row", { name: /4 Kas 08:02/ });
+    expect(row).toHaveTextContent("Kısmen tamamlandı");
+    expect(row).toHaveTextContent("Yeniden denenebilir");
+    expect(row).toHaveTextContent("1 / 2");
+    expect(row).toHaveTextContent("Teslim bekleniyor");
+    await userEvent.click(
+      within(row).getByRole("button", {
+        name: "Ayrıntı, Yaklaşan dersi olmayan üyeye mesaj, 4 Kas 08:02",
+      }),
+    );
+    expect(onRunDetail).toHaveBeenCalledWith("r1");
   });
 });
 

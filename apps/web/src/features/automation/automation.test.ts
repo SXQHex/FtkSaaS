@@ -405,3 +405,43 @@ it("segment readers retain native definitions without losing unsupported conditi
   });
   expect((await readSegments(scope)).items[0]!.definition).toEqual(value);
 });
+it("[segment-S03] hedefteki dört koşul native alanlara eşlenir ve geri okunur", () => {
+  const draft = {
+    name: "Karma",
+    conditions: [
+      { id: id(1), kind: "ending" as const, value: "30" },
+      { id: id(2), kind: "debt" as const, value: "" },
+      { id: id(3), kind: "noNext" as const, value: "" },
+      { id: id(4), kind: "kind" as const, value: "timed" },
+    ],
+  };
+  const definition = segmentDefinition(draft);
+  expect(definition.all).toEqual([
+    { field: "active_student", operator: "eq", value: true },
+    { field: "entitlement_days_left", operator: "lte", value: 30 },
+    { field: "has_open_debt", operator: "eq", value: true },
+    { field: "has_upcoming_reservation", operator: "eq", value: false },
+    { field: "entitlement_kind", operator: "eq", value: "timed" },
+  ]);
+  const back = segmentDraft({ id: id(9), version: 1, state: "active", name: "Karma", definition });
+  expect(back?.conditions.map(({ kind, value }) => ({ kind, value }))).toEqual(
+    draft.conditions.map(({ kind, value }) => ({ kind, value })),
+  );
+  // Gün sınırı 1–365, koşulsuz ve tekrarlı tanım kaydedilmez.
+  for (const value of ["0", "366", "", "3.5"])
+    expect(() =>
+      segmentDefinition({ name: "x", conditions: [{ id: id(1), kind: "ending", value }] }),
+    ).toThrow();
+  expect(() => segmentDefinition({ name: "x", conditions: [] })).toThrow(
+    "AUTOMATION_CONDITION_UNAVAILABLE",
+  );
+  expect(() =>
+    segmentDefinition({
+      name: "x",
+      conditions: [
+        { id: id(1), kind: "debt", value: "" },
+        { id: id(2), kind: "debt", value: "" },
+      ],
+    }),
+  ).toThrow("AUTOMATION_CONDITION_UNAVAILABLE");
+});

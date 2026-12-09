@@ -1,6 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import {
   readAutomationQueue,
+  readAutomationRuns,
+  readSegmentPreview,
   readSegmentDiscovery,
   readKnownAutomationJob,
 } from "./automation-discovery";
@@ -225,4 +227,117 @@ it("never walks general history for a missing known job or repeats a source curs
   call.mockResolvedValue({ ...queue(), items: [], next_cursor: "repeat" });
   await expect(readKnownAutomationJob(scope, job)).rejects.toThrow("AUTOMATION_QUEUE_UNAVAILABLE");
   expect(call).toHaveBeenCalledTimes(2);
+});
+
+const run = {
+  run_id: id(20),
+  initiator_kind: "manual" as const,
+  initiator_person_id: id(7),
+  center_id: id(3),
+  automation_version: 7,
+  created_at: "2026-11-16T12:00:00Z",
+  state: "partial" as const,
+  job_count: 2,
+  succeeded_count: 1,
+  failed_count: 1,
+  cancelled_count: 0,
+  in_progress_count: 0,
+  retry_available_count: 1,
+  email_accepted_count: 1,
+  email_delivered_count: 0,
+  automation_id: id(6),
+  automation_name: "Örnek otomasyon",
+  initiator_display_name: "Ayşe Yılmaz",
+  target_count: 3,
+};
+const runs = (value: object = run) => ({
+  items: [
+    {
+      operation: "automation_save_v1",
+      exists: true,
+      entity: { type: "automation_runs", id: run.run_id },
+      state: "partial",
+      versions: [],
+      current: null,
+      automation_run: value,
+    },
+  ],
+  next_cursor: null,
+  as_of: "2026-11-17T12:00:00Z",
+});
+it("[son-isler-J04] reads scope runs and rejects inconsistent run evidence", async () => {
+  call.mockResolvedValue(runs());
+  expect((await readAutomationRuns(scope, { state: "all" })).items).toEqual([run]);
+  expect(call).toHaveBeenLastCalledWith(
+    "management_state_get_v1",
+    expect.objectContaining({
+      selector: {
+        operation: "automation_save_v1",
+        key: {
+          scope: { kind: "center", center_id: scope.centerId },
+          discovery: "runs",
+          state: "all",
+        },
+      },
+      page: { limit: 20, sort: "created_at_desc" },
+    }),
+  );
+  for (const broken of [
+    { ...run, succeeded_count: 2 },
+    { ...run, center_id: id(9) },
+    { ...run, initiator_kind: "automation", initiator_person_id: null },
+    { ...run, initiator_display_name: undefined },
+  ]) {
+    call.mockResolvedValue(runs(broken));
+    await expect(readAutomationRuns(scope, { state: "all" })).rejects.toThrow();
+  }
+  call.mockResolvedValue(runs());
+  await expect(readAutomationRuns(scope, { state: "failed" })).rejects.toThrow(
+    "AUTOMATION_QUEUE_UNAVAILABLE",
+  );
+});
+it("[son-isler-J04] narrows the job read to one run and rejects foreign run lines", async () => {
+  call.mockResolvedValue(queue());
+  await expect(readAutomationQueue(scope, { runId: id(20), state: "all" })).rejects.toThrow(
+    "AUTOMATION_QUEUE_UNAVAILABLE",
+  );
+  expect(call).toHaveBeenLastCalledWith(
+    "management_state_get_v1",
+    expect.objectContaining({
+      selector: expect.objectContaining({ key: expect.objectContaining({ run_id: id(20) }) }),
+    }),
+  );
+});
+it("[segment-S04] previews an unsaved definition without a segment id and rejects usage counts", async () => {
+  const definition = {
+    all: [{ field: "has_open_debt" as const, operator: "eq" as const, value: true }],
+  };
+  call.mockResolvedValue({
+    items: [],
+    as_of: "2026-11-17T12:00:00Z",
+    segment_summary: { audience_count: 4, matched_count: 0, using_automations: 0 },
+  });
+  expect((await readSegmentPreview(scope, definition)).summary).toMatchObject({ matched_count: 0 });
+  expect(call).toHaveBeenLastCalledWith(
+    "management_state_get_v1",
+    expect.objectContaining({
+      selector: {
+        operation: "segment_save_v1",
+        key: {
+          scope: { kind: "center", center_id: scope.centerId },
+          discovery: "preview",
+          execution_center_id: scope.centerId,
+          definition,
+        },
+      },
+    }),
+  );
+  call.mockResolvedValue({
+    items: [],
+    as_of: "2026-11-17T12:00:00Z",
+    segment_summary: { audience_count: 4, matched_count: 0, using_automations: 1 },
+  });
+  await expect(readSegmentPreview(scope, definition)).rejects.toThrow(
+    "AUTOMATION_DISCOVERY_UNAVAILABLE",
+  );
 });

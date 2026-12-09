@@ -461,6 +461,7 @@ export default interface Resources {
       "centerReports": "Merkez raporları",
       "choose": "Seç",
       "chooseJobs": "Son işleri görmek için bir otomasyon seç.",
+      "clearRunFilter": "Tüm işleri göster",
       "close": "Kapat",
       "columns": {
         "action": "Ne yapar",
@@ -490,7 +491,7 @@ export default interface Resources {
         "preview-stale": "Üye listesi değişti. Önizlemeyi yeniden okuyup tekrar onayla.",
         "rejected": "İşlem reddedildi. Güncel hâlini yükleyip tekrar dene."
       },
-      "conditionRequired": "Bu koşul sağlanmalı",
+      "conditionOption": "{{name}}: {{value}}",
       "conditionUnsupported": "Bu segmentin koşulları bu düzenleyicide değiştirilemiyor; mevcut tanım korunuyor.",
       "conditionValue": "{{name}} {{value}} {{unit}}",
       "conditions": {
@@ -563,20 +564,19 @@ export default interface Resources {
         "succeeded": "Tamamlandı"
       },
       "jobsFor": "Son işleri gösterilecek otomasyon",
-      "jobsLimit": "Seçili merkezin yetkili otomasyon işleri gösterilir. İş başarısı bildirim veya takip sonucudur; e-posta teslimi değildir.",
       "loading": "Kayıtlar okunuyor…",
       "manualRunHint": "Elle çalıştırma, anahtar kapalı olsa da önizleme ve onayla yapılır.",
-      "matchUnknown": "Yeni veya değiştirilmiş tanımın eşleşmesi kaydetmeden hesaplanmaz. Kayıtlı segmentin eşleşmelerini Segmentler listesinden inceleyebilirsin.",
       "matches": "Şu an eşleşen",
       "me": "Bana uyarı gönder",
       "moreSegments": "Daha fazla segment göster",
       "name": "Otomasyon adı",
-      "nativeLimit": "Segment koşullarında bu teslimde yalnız kalan hak koşulu düzenlenebilir; yeni segment koşulları kapsam dışıdır.",
       "nativeTriggerHint": "Seçtiğin olayın eşiğini gün olarak yaz.",
       "neverRun": "Henüz çalışmadı",
       "newHint": "Yeni otomasyon kapalı başlar, istersen açarsın.",
       "nextAttempt": "Sonraki deneme:",
+      "nextRuns": "Sonraki çalışmalar",
       "noConditions": "Henüz koşul yok.",
+      "noRuns": "Henüz çalışma yok.",
       "noSegment": "Segment kullanma — olay kapsamı",
       "noWorker": "Kaydetmek otomasyonu elle çalıştırmaz; olaylar sunucuda planlanır.",
       "notApplicable": "Uygulanmaz",
@@ -584,6 +584,15 @@ export default interface Resources {
       "pageCount": "Bu sayfada {{count}} otomasyon" | "Bu sayfada {{count}} otomasyon",
       "preparation": "Hazırlık şablonu",
       "preparationHint": "Kaynak seçimi yalnız açık alanları doldurur; otomatik açılmaz. Bildirim anahtarı serbest metinden üretilmez.",
+      "preview": {
+        "count": "{{count}} üye" | "{{count}} üye",
+        "error": "Eşleşme okunamadı.",
+        "incomplete": "Koşulları tamamla, eşleşen üyeleri gör.",
+        "loading": "Eşleşenler okunuyor…",
+        "namesMore": "{{names}} ve {{count}} kişi daha" | "{{names}} ve {{count}} kişi daha",
+        "none": "Şu an eşleşen üye yok, segment yine de kaydedilebilir."
+      },
+      "previousRuns": "Önceki çalışmalar",
       "queueCounts": {
         "followups_created": "Oluşturulan takip",
         "notifications_created": "Oluşturulan bildirim",
@@ -638,7 +647,20 @@ export default interface Resources {
         "summary": "{{name}} · şu an {{count}} üye eşleşiyor." | "{{name}} · şu an {{count}} üye eşleşiyor.",
         "title": "Şimdi çalıştır"
       },
+      "runDetail": "Ayrıntı",
+      "runDetailLabel": "Ayrıntı, {{name}}, {{when}}",
+      "runFilter": "Yalnız bu çalışmanın işleri gösteriliyor: {{name}}, {{when}}.",
+      "runHint": "Her satır bir çalışmadır. Ayrıntı, çalışmanın kişi satırlarını aşağıdaki iş listesinde gösterir; çalışma kaydı olmayan eski işler de o listededir.",
       "runNow": "Şimdi çalıştır",
+      "runRatio": "{{value}} / {{of}}",
+      "runStates": {
+        "cancelled": "İptal edildi",
+        "failed": "Başarısız",
+        "in_progress": "Sürüyor",
+        "partial": "Kısmen tamamlandı",
+        "succeeded": "Tamamlandı"
+      },
+      "runsTitle": "Çalışmalar",
       "save": "Kaydet",
       "savedDefinition": "Kaydedilmiş tanım; eşleşme çalıştırma garantisi değildir.",
       "segmentCell": {
@@ -652,8 +674,12 @@ export default interface Resources {
         "using_automations": "Kullanan otomasyon"
       },
       "segmentDescription": "Koşulları seç, eşleşen üyeleri yetkili kaynaktan incele.",
-      "segmentHint": "Koşulların hepsi birlikte sağlanır. Eşleşme kaynaktan okunmadan üye sayısı gösterilmez.",
+      "segmentHint": "Koşulların hepsi birlikte sağlanır. Üye sayısı, açık merkezde şu an eşleşen kişilerdir.",
+      "segmentMembersShow": "{{count}} üye, eşleşmeleri göster" | "{{count}} üye, eşleşmeleri göster",
       "segmentName": "Segment adı",
+      "segmentUnused": "Kullanılmıyor",
+      "segmentUsageShow": "{{names}}, kullanan otomasyonları göster",
+      "segmentUsedMore": "{{names}} ve {{count}} otomasyon daha" | "{{names}} ve {{count}} otomasyon daha",
       "switchHint": "Kapalıyken zamanlanmış çalışmaz, elle çalıştırılabilir.",
       "tabs": {
         "automations": "Otomasyonlar",

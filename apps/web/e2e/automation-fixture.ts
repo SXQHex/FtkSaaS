@@ -362,6 +362,8 @@ export async function mockAutomation(
     navigate?: boolean;
     /** discovery:run_preview outcome (default "ready"). */
     runPreview?: "ready" | "blocked";
+    /** XREQ-089 #10: segment list rows carry list_summary (default false: on-demand reads). */
+    listSummary?: boolean;
   } = {},
 ) {
   const studio = await mockStudio(page);
@@ -394,7 +396,7 @@ export async function mockAutomation(
   const reject = (route: Route, code: string, status = 403, retryable = false) =>
     route.fulfill({ status, json: { ok: false, error: { code, retryable, trace_id: I.role } } });
   const view = (
-    type: "automations" | "segments" | "outbox_jobs" | "people",
+    type: "automations" | "segments" | "outbox_jobs" | "people" | "automation_runs",
     id: string,
     version: number,
     current: unknown,
@@ -517,6 +519,7 @@ export async function mockAutomation(
           const interval = key.interval as { starts_at: string; ends_at: string } | undefined;
           return (
             (!key.automation_id || job.automation_id === key.automation_id) &&
+            (!key.run_id || job.run_id === key.run_id) &&
             (!interval ||
               (job.created_at >= interval.starts_at && job.created_at < interval.ends_at))
           );
@@ -555,6 +558,37 @@ export async function mockAutomation(
             });
           });
         return send(route, { ...pageOf(items), automation_queue_summary: summary });
+      }
+      // XREQ-089 #10: same truth as the on-demand matches (0) and automations discoveries.
+      const listSummary = (segmentId: string) => {
+        const users = state.automations.filter(
+          (row) => !row.deleted && row.definition.segment_id === segmentId,
+        );
+        return {
+          execution_center_id: I.center,
+          matched_count: 0,
+          using_automations: users.length,
+          automations: users.slice(0, 3).map((row) => ({
+            automation_id: row.id,
+            name: row.definition.name,
+            enabled: row.definition.enabled,
+          })),
+        };
+      };
+      if (key.discovery === "runs") {
+        // XREQ-089 #13: runs written by run_now in this fixture, newest first.
+        const runs = state.automations
+          .flatMap((row) => row.runs ?? [])
+          .filter((run) => !key.automation_id || run.automation_id === key.automation_id)
+          .sort((a, b) => b.created_at.localeCompare(a.created_at));
+        return send(
+          route,
+          pageOf(
+            runs.map((run) =>
+              view("automation_runs", run.run_id, 1, null, { automation_run: run }),
+            ),
+          ),
+        );
       }
       if (key.discovery === "templates")
         return send(route, {
@@ -610,6 +644,16 @@ export async function mockAutomation(
           ),
         );
       }
+      if (key.discovery === "preview") {
+        // XREQ-089 #12: unsaved definition preview; read-only, never counts using automations.
+        expect(key.execution_center_id).toBe(I.center);
+        expect(key).not.toHaveProperty("segment_id");
+        expect((key.definition as SegmentDefinition).all?.length).toBeGreaterThan(0);
+        return send(route, {
+          ...pageOf([]),
+          segment_summary: { audience_count: 0, matched_count: 0, using_automations: 0 },
+        });
+      }
       if (key.discovery === "matches")
         return send(route, {
           ...pageOf([]),
@@ -629,6 +673,7 @@ export async function mockAutomation(
                   scope: key.scope,
                   name: row.name,
                   definition: row.definition,
+                  ...(options.listSummary ? { list_summary: listSummary(row.id) } : {}),
                 },
               }),
             ),
@@ -706,6 +751,10 @@ export async function mockAutomation(
               retry_available_count: 0,
               email_accepted_count: 0,
               email_delivered_count: 0,
+              automation_id: row!.id,
+              automation_name: row!.definition.name,
+              initiator_display_name: "Ayşe Yılmaz",
+              target_count: eligible,
             },
             ...(row!.runs ?? []),
           ];

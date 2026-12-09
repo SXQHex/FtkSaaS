@@ -1,5 +1,9 @@
 import { queryOptions } from "@tanstack/react-query";
-import { readKnownAutomationJob } from "./automation-discovery";
+import {
+  automationRunSchema,
+  readKnownAutomationJob,
+  runIsConsistent,
+} from "./automation-discovery";
 import { z } from "zod";
 import { v7 as uuidv7 } from "uuid";
 import { BackendError } from "../../lib/backend";
@@ -118,44 +122,28 @@ const job = z.object({
   initiator_person_id: z.uuid().nullable().optional(),
   run_id: z.uuid().nullable().optional(),
 });
-const run = z.object({
-  run_id: z.uuid(),
-  initiator_kind: z.enum(["automation", "manual"]),
-  initiator_person_id: z.uuid().nullable(),
-  center_id: z.uuid(),
-  automation_version: version,
-  created_at: instant,
-  state: z.enum(["in_progress", "succeeded", "partial", "failed", "cancelled"]),
-  job_count: count,
-  succeeded_count: count,
-  failed_count: count,
-  cancelled_count: count,
-  in_progress_count: count,
-  retry_available_count: count,
-  email_accepted_count: count,
-  email_delivered_count: count,
-});
-/**
- * One run summary is usable only when its job counts partition job_count (every native job is
- * succeeded, failed, cancelled or still in progress) and its derived counts stay within them.
- */
-function runIsConsistent(value: AutomationRunSummary) {
-  return (
-    value.succeeded_count + value.failed_count + value.cancelled_count + value.in_progress_count ===
-      value.job_count &&
-    value.retry_available_count <= value.failed_count &&
-    value.email_accepted_count <= value.job_count &&
-    value.email_delivered_count <= value.job_count &&
-    (value.initiator_kind === "manual") === (value.initiator_person_id !== null)
-  );
-}
 export interface SegmentRecord {
   id: string;
   version: number;
   state: string;
   name: string;
   definition: SegmentDefinition;
+  /** XREQ-089 #10 list_summary: live open-center count and the first three using automations. */
+  summary?: SegmentRowSummary;
 }
+export interface SegmentRowSummary {
+  matchedCount: number | null;
+  usingAutomations: number;
+  automations: { id: string; name: string; enabled: boolean }[];
+}
+const segmentListSummary = z.object({
+  execution_center_id: z.uuid().nullable(),
+  matched_count: z.number().int().nonnegative().safe().nullable(),
+  using_automations: z.number().int().nonnegative().safe(),
+  automations: z
+    .array(z.object({ automation_id: z.uuid(), name: z.string().min(1), enabled: z.boolean() }))
+    .max(3),
+});
 export interface AutomationRecord {
   id: string;
   version: number;
@@ -239,12 +227,34 @@ export async function readSegments(
       throw Error("AUTOMATION_SOURCE_UNAVAILABLE");
     seen.add(z.uuid().parse(entity.id));
     segmentDefinition.parse(current.definition);
+    const listed = current.list_summary
+      ? segmentListSummary.parse(current.list_summary)
+      : undefined;
+    if (
+      listed &&
+      (listed.automations.length > listed.using_automations ||
+        (listed.execution_center_id !== null && listed.execution_center_id !== scope.centerId))
+    )
+      throw Error("AUTOMATION_SOURCE_UNAVAILABLE");
     return {
       id: entity.id,
       version: version.parse(versions[0]!.version),
       state: row.state ?? "",
       name: current.name,
       definition: current.definition,
+      ...(listed
+        ? {
+            summary: {
+              matchedCount: listed.matched_count,
+              usingAutomations: listed.using_automations,
+              automations: listed.automations.map((row) => ({
+                id: row.automation_id,
+                name: row.name,
+                enabled: row.enabled,
+              })),
+            },
+          }
+        : {}),
     } satisfies SegmentRecord;
   });
   return { items, next_cursor: page.next_cursor };
@@ -305,7 +315,7 @@ export async function readAutomations(
       if (current.recent_runs.length > 10) throw Error("AUTOMATION_JOBS_UNAVAILABLE");
       const ids = new Set<string>();
       for (const value of current.recent_runs) {
-        run.parse(value);
+        automationRunSchema.parse(value);
         if (value.center_id !== scope.centerId || ids.has(value.run_id) || !runIsConsistent(value))
           throw Error("AUTOMATION_JOBS_UNAVAILABLE");
         ids.add(value.run_id);

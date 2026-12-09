@@ -86,6 +86,8 @@ export interface SegmentRow {
   name: string;
   /** One soft badge per condition (target .badge.soft). */
   conditions: string[];
+  /** XREQ-089 #10 list_summary; null count = not computed for this center, undefined = not sent. */
+  summary?: { members: number | null; usedBy: { names: string[]; total: number } };
 }
 export interface AutomationJobRow {
   id: string;
@@ -100,6 +102,21 @@ export interface AutomationJobRow {
   emailAccepted: string;
   delivery: string;
   canRetry: boolean;
+}
+/** XREQ-089 #13: one run (one manual start or one scheduled discovery round in a center). */
+export interface AutomationRunRow {
+  id: string;
+  automation: string;
+  when: string;
+  initiator: string;
+  state: string;
+  tone: AutomationJobTone;
+  retryable: boolean;
+  targets: number;
+  /** "kabul / iş" or "–" when the action sends no email. */
+  emailAccepted: string;
+  /** "teslim / kabul" or "–"; waiting marks accepted mail without delivery evidence yet. */
+  delivery: { value: string; waiting: boolean };
 }
 export function AutomationView({
   tab,
@@ -123,6 +140,11 @@ export function AutomationView({
   jobsPlaceholder,
   onDiscover,
   jobSummary,
+  runs = null,
+  runsPagination,
+  runsPlaceholder,
+  onRunDetail,
+  runFilter,
   initialLoading = false,
 }: {
   tab: AutomationTab;
@@ -149,10 +171,25 @@ export function AutomationView({
   jobsPlaceholder?: ReactNode;
   onDiscover?: (id: string, mode: "matches" | "automations") => void;
   jobSummary?: ReactNode;
+  /** XREQ-089 #13 discovery:runs rows; null while unread. */
+  runs?: AutomationRunRow[] | null;
+  runsPagination?: ReactNode;
+  runsPlaceholder?: ReactNode;
+  /** "Ayrıntı": narrows the job list below to this run's person lines (jobs run_id). */
+  onRunDetail?: (id: string) => void;
+  /** Active run filter notice with its clear button, shown above the job list. */
+  runFilter?: ReactNode;
   /** First read of the directory or the scope retry summary is still running (OT-AP01). */
   initialLoading?: boolean;
 }) {
   const { t } = useTranslation();
+  const usedByText = (cell: { names: string[]; total: number }) =>
+    cell.total > cell.names.length
+      ? t(($) => $.automation.segmentUsedMore, {
+          names: cell.names.join(", "),
+          count: cell.total - cell.names.length,
+        })
+      : cell.names.join(", ");
   const segmentText = (cell: AutomationSegmentCell) => {
     if (cell.kind === "named") return cell.name;
     if (cell.kind === "none") return t(($) => $.automation.segmentCell.none);
@@ -176,6 +213,15 @@ export function AutomationView({
       : t(($) => $.automation.actionCell.email);
   };
   const lastJobCell = (cell: AutomationLastJobModel) => {
+    if (cell.kind === "run")
+      return {
+        time: cell.at,
+        status: {
+          label: t(($) => $.automation.runStates[cell.state]),
+          tone: jobTone[cell.tone],
+        },
+        emptyLabel: t(($) => $.automation.neverRun),
+      };
     if (cell.kind !== "job")
       return {
         emptyLabel:
@@ -404,10 +450,28 @@ export function AutomationView({
                               ))}
                             </span>
                           </TableCell>
-                          {/* XREQ-089 #10: the list carries no member count or usage, so both are
-                            read on demand until the backend returns a row summary. */}
-                          <TableCell className="text-right">
-                            {onDiscover ? (
+                          {/* XREQ-089 #10: list_summary gives the live count and the first using
+                            automations; the full lists stay one press away. Without it both are
+                            read on demand. */}
+                          <TableCell className="text-right tabular-nums">
+                            {row.summary && row.summary.members !== null ? (
+                              onDiscover ? (
+                                <Button
+                                  variant="link"
+                                  size="sm"
+                                  className="h-auto px-0 tabular-nums"
+                                  isDisabled={locked}
+                                  aria-label={t(($) => $.automation.segmentMembersShow, {
+                                    count: row.summary.members,
+                                  })}
+                                  onPress={() => onDiscover(row.id, "matches")}
+                                >
+                                  {row.summary.members}
+                                </Button>
+                              ) : (
+                                row.summary.members
+                              )
+                            ) : onDiscover ? (
                               <Button
                                 variant="link"
                                 size="sm"
@@ -423,8 +487,29 @@ export function AutomationView({
                               </span>
                             )}
                           </TableCell>
-                          <TableCell>
-                            {onDiscover ? (
+                          <TableCell className="whitespace-normal">
+                            {row.summary?.usedBy.total === 0 ? (
+                              <span className="text-muted-foreground">
+                                {t(($) => $.automation.segmentUnused)}
+                              </span>
+                            ) : row.summary ? (
+                              onDiscover ? (
+                                <Button
+                                  variant="link"
+                                  size="sm"
+                                  className="h-auto px-0 text-left whitespace-normal"
+                                  isDisabled={locked}
+                                  aria-label={t(($) => $.automation.segmentUsageShow, {
+                                    names: usedByText(row.summary.usedBy),
+                                  })}
+                                  onPress={() => onDiscover(row.id, "automations")}
+                                >
+                                  {usedByText(row.summary.usedBy)}
+                                </Button>
+                              ) : (
+                                usedByText(row.summary.usedBy)
+                              )
+                            ) : onDiscover ? (
                               <Button
                                 variant="link"
                                 size="sm"
@@ -457,7 +542,101 @@ export function AutomationView({
                 )}
               </AutomationTableCard>
             </TabsContent>
-            <TabsContent id="jobs">
+            <TabsContent id="jobs" className="flex flex-col gap-4">
+              {onRunDetail && (
+                <AutomationTableCard
+                  header={
+                    <CardHeader className="sr-only">
+                      <CardTitle>{t(($) => $.automation.runsTitle)}</CardTitle>
+                    </CardHeader>
+                  }
+                  footer={
+                    <AutomationCardFooter>
+                      <AutomationCardStatus>{t(($) => $.automation.runHint)}</AutomationCardStatus>
+                      {runsPagination}
+                    </AutomationCardFooter>
+                  }
+                >
+                  {runs === null ? (
+                    (runsPlaceholder ?? <StateView kind="loading" compact headingLevel={2} />)
+                  ) : (
+                    <Table
+                      aria-label={t(($) => $.automation.runsTitle)}
+                      scrollRegionLabel={t(($) => $.automation.runsTitle)}
+                      className="min-w-200"
+                    >
+                      <TableHeader>
+                        <TableHead isRowHeader>{t(($) => $.automation.columns.time)}</TableHead>
+                        <TableHead>{t(($) => $.automation.columns.automation)}</TableHead>
+                        <TableHead>{t(($) => $.automation.columns.initiator)}</TableHead>
+                        <TableHead>{t(($) => $.automation.columns.jobState)}</TableHead>
+                        <TableHead className="text-right">
+                          {t(($) => $.automation.columns.targets)}
+                        </TableHead>
+                        <TableHead className="text-right">
+                          {t(($) => $.automation.columns.emailAccepted)}
+                        </TableHead>
+                        <TableHead className="text-right">
+                          {t(($) => $.automation.columns.delivery)}
+                        </TableHead>
+                        <TableHead className="text-right">
+                          {t(($) => $.automation.columns.operation)}
+                        </TableHead>
+                      </TableHeader>
+                      <TableBody
+                        renderEmptyState={() => (
+                          <Empty>
+                            <EmptyDescription>{t(($) => $.automation.noRuns)}</EmptyDescription>
+                          </Empty>
+                        )}
+                      >
+                        {runs.map((row) => (
+                          <TableRow key={row.id} id={row.id}>
+                            <TableCell className="tabular-nums">{row.when}</TableCell>
+                            <TableCell>{row.automation}</TableCell>
+                            <TableCell>{row.initiator}</TableCell>
+                            <TableCell>
+                              <AutomationJobStateCell
+                                status={{ label: row.state, tone: jobTone[row.tone] }}
+                                retryable={
+                                  row.retryable ? t(($) => $.automation.retryable) : undefined
+                                }
+                              />
+                            </TableCell>
+                            <TableCell className="text-right tabular-nums">{row.targets}</TableCell>
+                            <TableCell className="text-right tabular-nums">
+                              {row.emailAccepted}
+                            </TableCell>
+                            <TableCell className="text-right tabular-nums">
+                              {row.delivery.value}
+                              {row.delivery.waiting && (
+                                <span className="block text-xs text-muted-foreground">
+                                  {t(($) => $.automation.email.deliveryWaiting)}
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                isDisabled={locked}
+                                aria-label={t(($) => $.automation.runDetailLabel, {
+                                  name: row.automation,
+                                  when: row.when,
+                                })}
+                                onPress={() => onRunDetail(row.id)}
+                              >
+                                {t(($) => $.automation.runDetail)}
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </AutomationTableCard>
+              )}
+              {runFilter}
               {jobSummary}
               <AutomationTableCard
                 header={

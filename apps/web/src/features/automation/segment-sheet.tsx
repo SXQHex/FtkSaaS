@@ -22,6 +22,14 @@ import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { XIcon } from "lucide-react";
 import type { SegmentDraft, SegmentConditionKind } from "./automation-draft";
+/** Target CONDS defaults: a new condition starts usable (2 credits, 30 days, credits kind). */
+const conditionDefaults: Record<SegmentConditionKind, string> = {
+  remaining: "2",
+  ending: "30",
+  debt: "",
+  noNext: "",
+  kind: "credits",
+};
 export function SegmentSheet({
   draft,
   onDraft,
@@ -195,11 +203,7 @@ export function SegmentSheet({
                           {t(($) => $.automation.timed)}
                         </NativeSelectOption>
                       </NativeSelect>
-                    ) : (
-                      <p id={`segment-condition-${condition.id}`} className="text-sm">
-                        {t(($) => $.automation.conditionRequired)}
-                      </p>
-                    )}
+                    ) : null}
                     <Button
                       variant="ghost"
                       size="icon-sm"
@@ -232,7 +236,10 @@ export function SegmentSheet({
                   return;
                 change({
                   ...draft,
-                  conditions: [...draft.conditions, { id: uuidv7(), kind, value: "" }],
+                  conditions: [
+                    ...draft.conditions,
+                    { id: uuidv7(), kind, value: conditionDefaults[kind] },
+                  ],
                 });
               }}
             >

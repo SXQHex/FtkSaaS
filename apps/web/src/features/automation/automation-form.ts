@@ -2,7 +2,7 @@ import { z } from "zod";
 import { v7 as uuidv7 } from "uuid";
 import type { AutomationDefinition, SegmentDefinition } from "@ftksaas/api-contracts";
 import type { ClientScope } from "../../lib/scoped-backend";
-import type { AutomationDraft, SegmentDraft } from "./automation-draft";
+import type { AutomationDraft, SegmentConditionKind, SegmentDraft } from "./automation-draft";
 import { emptyAutomationDraft } from "./automation-draft";
 import {
   automationEmailTemplateKey,
@@ -118,49 +118,80 @@ export function automationDefinition(
     enabled: draft.enabled,
   };
 }
+type SegmentRow = NonNullable<SegmentDefinition["all"]>[number];
+const days = z.coerce.number().int().min(1).max(365).safe();
+/** One native SegmentCondition per draft kind (WF16 segment conditions, XREQ-089 #11). */
+function conditionKind(row: SegmentRow): { kind: SegmentConditionKind; value: string } | undefined {
+  if (row.field === "remaining_credits" && row.operator === "lte" && typeof row.value === "number")
+    return { kind: "remaining", value: String(row.value) };
+  if (
+    row.field === "entitlement_days_left" &&
+    row.operator === "lte" &&
+    typeof row.value === "number"
+  )
+    return { kind: "ending", value: String(row.value) };
+  if (row.field === "has_open_debt" && row.operator === "eq" && row.value === true)
+    return { kind: "debt", value: "" };
+  if (row.field === "has_upcoming_reservation" && row.operator === "eq" && row.value === false)
+    return { kind: "noNext", value: "" };
+  if (
+    row.field === "entitlement_kind" &&
+    row.operator === "eq" &&
+    (row.value === "credits" || row.value === "timed")
+  )
+    return { kind: "kind", value: row.value };
+  return undefined;
+}
+const isActiveStudent = (row: SegmentRow) =>
+  row.field === "active_student" && row.operator === "eq" && row.value === true;
 export function segmentDraft(before?: SegmentRecord): SegmentDraft | undefined {
   if (!before) return { name: "", conditions: [] };
   if (before.definition.any?.length) return undefined;
-  const rows = before.definition.all ?? [];
-  if (
-    rows.some(
-      (row) =>
-        !(row.field === "active_student" && row.operator === "eq" && row.value === true) &&
-        !(
-          row.field === "remaining_credits" &&
-          row.operator === "lte" &&
-          typeof row.value === "number"
-        ),
-    )
-  )
-    return undefined;
-  const values = rows.filter((row) => row.field === "remaining_credits");
-  if (values.length !== 1) return undefined;
-  return {
-    name: before.name,
-    conditions: [{ id: uuidv7(), kind: "remaining", value: String(values[0]!.value) }],
-  };
+  const conditions: SegmentDraft["conditions"] = [];
+  for (const row of before.definition.all ?? []) {
+    if (isActiveStudent(row)) continue;
+    const mapped = conditionKind(row);
+    if (!mapped || conditions.some((value) => value.kind === mapped.kind)) return undefined;
+    conditions.push({ id: uuidv7(), ...mapped });
+  }
+  return conditions.length ? { name: before.name, conditions } : undefined;
+}
+function conditionRow(condition: SegmentDraft["conditions"][number]): SegmentRow {
+  const digits = () => z.string().regex(/^\d+$/).parse(condition.value);
+  switch (condition.kind) {
+    case "remaining":
+      return {
+        field: "remaining_credits",
+        operator: "lte",
+        value: z.coerce.number().int().nonnegative().safe().parse(digits()),
+      };
+    case "ending":
+      return { field: "entitlement_days_left", operator: "lte", value: days.parse(digits()) };
+    case "debt":
+      return { field: "has_open_debt", operator: "eq", value: true };
+    case "noNext":
+      return { field: "has_upcoming_reservation", operator: "eq", value: false };
+    case "kind":
+      return {
+        field: "entitlement_kind",
+        operator: "eq",
+        value: z.enum(["credits", "timed"]).parse(condition.value),
+      };
+  }
 }
 export function segmentDefinition(draft: SegmentDraft, before?: SegmentRecord): SegmentDefinition {
   if (before && !segmentDraft(before)) throw Error("AUTOMATION_CONDITION_UNAVAILABLE");
-  if (draft.conditions.length !== 1 || draft.conditions[0]!.kind !== "remaining")
+  const kinds = draft.conditions.map((row) => row.kind);
+  if (!kinds.length || new Set(kinds).size !== kinds.length)
     throw Error("AUTOMATION_CONDITION_UNAVAILABLE");
-  const value = z.coerce
-    .number()
-    .int()
-    .nonnegative()
-    .safe()
-    .parse(z.string().regex(/^\d+$/).parse(draft.conditions[0]!.value));
+  const rows = draft.conditions.map(conditionRow);
   // Existing definitions retain their active-student semantics; a new segment explicitly matches active members only.
   return {
     all: [
-      ...(!before ||
-      (before.definition.all ?? []).some(
-        (row) => row.field === "active_student" && row.operator === "eq" && row.value === true,
-      )
+      ...(!before || (before.definition.all ?? []).some(isActiveStudent)
         ? [{ field: "active_student" as const, operator: "eq" as const, value: true }]
         : []),
-      { field: "remaining_credits", operator: "lte", value },
+      ...rows,
     ],
   };
 }
