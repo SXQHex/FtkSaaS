@@ -1,0 +1,248 @@
+import type { ComponentProps } from "react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { I18nextProvider } from "react-i18next";
+import { describe, expect, it, vi } from "vitest";
+import { i18n } from "../../i18n";
+import { AutomationView } from "./automation-view";
+import type { AutomationTabModel } from "./automation-view";
+import type { AutomationRowModel } from "./automation-presentation";
+
+const row = (
+  patch: Partial<AutomationRowModel> & { id: string; name: string },
+): AutomationRowModel => ({
+  segment: { kind: "named", name: "Hakkı azalanlar" },
+  trigger: { kind: "entitlement_expiring", offsetDays: 7 },
+  action: { kind: "inbox" },
+  lastJob: { kind: "never" },
+  enabled: true,
+  ...patch,
+});
+const rows: AutomationRowModel[] = [
+  row({
+    id: "a1",
+    name: "Paket bitişi hatırlatması",
+    lastJob: {
+      kind: "job",
+      state: "succeeded",
+      tone: "ok",
+      at: "4 Kas 08:00",
+      retryAvailable: false,
+    },
+  }),
+  row({
+    id: "a2",
+    name: "Hak azalınca takip görevi",
+    action: { kind: "followup", text: "Paket yenilemesi için ara" },
+    enabled: false,
+    lastJob: { kind: "job", state: "failed", tone: "bad", at: null, retryAvailable: true },
+  }),
+];
+const model = (patch: Partial<AutomationTabModel> = {}): AutomationTabModel => ({
+  state: "success",
+  rows,
+  displayEnabled: (_id, readEnabled) => readEnabled,
+  footer: { total: 2, enabled: 1 },
+  onRetryRead: vi.fn(),
+  ...patch,
+});
+function view(patch: Partial<ComponentProps<typeof AutomationView>> = {}) {
+  const props = {
+    tab: "automations" as const,
+    onTab: vi.fn(),
+    automations: model(),
+    counts: { automations: 2, segments: 5, jobs: null },
+    retryableJobs: null,
+    segments: [],
+    jobs: [],
+    onEdit: vi.fn(),
+    onSegment: vi.fn(),
+    onToggle: vi.fn(),
+    onRetry: vi.fn(),
+    ...patch,
+  };
+  render(
+    <I18nextProvider i18n={i18n}>
+      <AutomationView {...props} />
+    </I18nextProvider>,
+  );
+  return props;
+}
+
+describe("AutomationView otomasyonlar sekmesi", () => {
+  it("[otomasyon-B01] satırlar, sekme sayaçları ve alt bilgi yalnız verilen değerleri gösterir", () => {
+    view();
+    const grid = screen.getByRole("grid", { name: "Otomasyonlar" });
+    const first = within(grid).getByRole("row", { name: /Paket bitişi hatırlatması/ });
+    expect(first).toHaveTextContent("Hakkı azalanlar");
+    expect(first).toHaveTextContent("Paketin süresi yaklaşınca, 7 gün");
+    expect(first).toHaveTextContent("Gelen kutusu uyarısı");
+    expect(first).toHaveTextContent("4 Kas 08:00");
+    expect(first).toHaveTextContent("Tamamlandı");
+    const second = within(grid).getByRole("row", { name: /Hak azalınca takip görevi/ });
+    expect(second).toHaveTextContent("Görev: Paket yenilemesi için ara");
+    expect(second).toHaveTextContent("Başarısız");
+    expect(screen.getByRole("tab", { name: /^Otomasyonlar\s*2$/ })).toBeVisible();
+    expect(screen.getByRole("tab", { name: /^Segmentler\s*5$/ })).toBeVisible();
+    // null sayaç çizilmez: sayı uydurulmaz.
+    expect(screen.getByRole("tab", { name: "Son işler" })).toBeVisible();
+    expect(screen.getByText("2 otomasyon, 1 açık")).toBeVisible();
+  });
+
+  it("[otomasyon-B01] toplam bilinmiyorsa alt bilgi sayısı ve yeniden denenebilir uyarısı çizilmez", () => {
+    view({
+      automations: model({ footer: null }),
+      counts: { automations: null, segments: null, jobs: null },
+    });
+    expect(screen.queryByText(/otomasyon, \d+ açık/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Otomasyonlar" })).toBeVisible();
+  });
+
+  it("[otomasyon-B01] yeniden denenebilir iş uyarısı sayıyı gösterir ve Son işler sekmesine götürür", async () => {
+    const props = view({ retryableJobs: 3 });
+    expect(screen.getByRole("status")).toHaveTextContent("3 iş yeniden denenebilir.");
+    await userEvent.click(screen.getByRole("button", { name: "Son işlere git" }));
+    expect(props.onTab).toHaveBeenCalledWith("jobs");
+  });
+
+  it("[otomasyon-B02] anahtar basıldığı anda onaysız onToggle çağırır ve diyalog açmaz", async () => {
+    const props = view();
+    await userEvent.click(
+      screen.getByRole("switch", {
+        name: "Hak azalınca takip görevi otomasyonunu aç veya kapat",
+      }),
+    );
+    expect(props.onToggle).toHaveBeenCalledExactlyOnceWith("a2", true);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("[otomasyon-B02] bekleyen yazma sırasında anahtar displayEnabled'ın iyimser değerini gösterir", () => {
+    view({
+      automations: model({
+        displayEnabled: (id, readEnabled) => (id === "a1" ? false : readEnabled),
+      }),
+    });
+    expect(
+      screen.getByRole("switch", { name: "Paket bitişi hatırlatması otomasyonunu aç veya kapat" }),
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole("switch", { name: "Hak azalınca takip görevi otomasyonunu aç veya kapat" }),
+    ).not.toBeChecked();
+  });
+
+  it("[otomasyon-B02] kilitliyken anahtar, düzenle, ekle ve sekmeler etkisizdir", async () => {
+    const props = view({ locked: true, onAdd: vi.fn() });
+    for (const sw of screen.getAllByRole("switch")) expect(sw).toBeDisabled();
+    for (const edit of screen.getAllByRole("button", { name: "Düzenle" }))
+      expect(edit).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Otomasyon ekle" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("tab", { name: /Segmentler/ }));
+    expect(props.onTab).not.toHaveBeenCalled();
+  });
+
+  it("[otomasyon-B04] yükleme, boş, hata, yetki ve plan durumları satır yerine kendi görünümünü çizer", async () => {
+    const retry = vi.fn();
+    const { onRetryRead: _unused, ...rest } = model();
+    void _unused;
+    view({ automations: { ...rest, rows: null, state: "error", onRetryRead: retry } });
+    expect(
+      screen.getByText("Otomasyon kaynağı okunamadı. Güncel yetkili kaynağı yeniden oku."),
+    ).toBeVisible();
+    expect(screen.queryByRole("grid", { name: "Otomasyonlar" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Yeniden dene" }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it.each(["loading", "forbidden", "plan-denied"] as const)(
+    "[otomasyon-B04] %s durumunda tablo çizilmez ve yazma denetimi yoktur",
+    (state) => {
+      view({ automations: model({ rows: null, state, footer: null }) });
+      expect(screen.queryByRole("grid", { name: "Otomasyonlar" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    },
+  );
+
+  it("[otomasyon-B04] boş sayfa tablo içinde boş durum metnini gösterir", () => {
+    view({ automations: model({ rows: [], footer: { total: 0, enabled: 0 } }) });
+    expect(
+      within(screen.getByRole("grid", { name: "Otomasyonlar" })).getByText(
+        "Bu kapsamda görünür kayıt yok.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByText("0 otomasyon, 0 açık")).toBeVisible();
+  });
+
+  it("[otomasyon-B05] Düzenle satırın kimliğiyle editörü, Otomasyon ekle yeni tanımı açar", async () => {
+    const onAdd = vi.fn();
+    const props = view({ onAdd });
+    const edits = screen.getAllByRole("button", { name: "Düzenle" });
+    await userEvent.click(edits[1]!);
+    expect(props.onEdit).toHaveBeenCalledExactlyOnceWith("a2");
+    await userEvent.click(screen.getByRole("button", { name: "Otomasyon ekle" }));
+    expect(onAdd).toHaveBeenCalledOnce();
+  });
+
+  it("[otomasyon-B06] Şimdi çalıştır yerinde çizilir ama aria-disabled'dır, açıklaması vardır ve basılmaz", async () => {
+    const props = view();
+    const runs = screen.getAllByRole("button", { name: "Şimdi çalıştır" });
+    expect(runs).toHaveLength(2);
+    for (const run of runs) {
+      expect(run).toHaveAttribute("aria-disabled", "true");
+      expect(run).toHaveAccessibleDescription(
+        /elle çalıştırma, silme ve yeni segment koşulları kapsam dışıdır/,
+      );
+      await userEvent.click(run);
+    }
+    expect(props.onToggle).not.toHaveBeenCalled();
+    expect(props.onEdit).not.toHaveBeenCalled();
+    expect(screen.getByText(/Elle çalıştırma, anahtar kapalı olsa da/)).toBeVisible();
+  });
+
+  it("[otomasyon-B07] bekleyen hücreler yalnız sözleşmenin verdiği değeri gösterir", () => {
+    view({
+      automations: model({
+        rows: [
+          row({
+            id: "x1",
+            name: "Kaynak dışı segment",
+            segment: { kind: "unresolved" },
+            lastJob: { kind: "unknown" },
+          }),
+          row({ id: "x2", name: "Segment okunuyor", segment: { kind: "loading" } }),
+          row({
+            id: "x3",
+            name: "Segmentsiz",
+            segment: { kind: "none" },
+            trigger: { kind: "pending_request", offsetDays: null },
+            lastJob: {
+              kind: "job",
+              state: "running",
+              tone: "neutral",
+              at: null,
+              retryAvailable: false,
+            },
+          }),
+        ],
+      }),
+    });
+    const one = screen.getByRole("row", { name: /Kaynak dışı segment/ });
+    expect(one).toHaveTextContent("Segment bu listede yok");
+    expect(one).toHaveTextContent("Bilgi paylaşılmıyor");
+    expect(screen.getByRole("row", { name: /Segment okunuyor/ })).toHaveTextContent(
+      "Segment okunuyor…",
+    );
+    expect(screen.getByRole("row", { name: /Segment okunuyor/ })).toHaveTextContent(
+      "Henüz çalışmadı",
+    );
+    const three = screen.getByRole("row", { name: /Segmentsiz/ });
+    expect(three).toHaveTextContent("Segment yok");
+    expect(three).toHaveTextContent("Ders talebi bekleyince");
+    expect(three).not.toHaveTextContent(/bekleyince, \d+ gün/);
+    expect(three).toHaveTextContent("İşleniyor");
+    // Zaman yalnız sözleşme verirse görünür: at null iken saat uydurulmaz.
+    expect(three).not.toHaveTextContent(/\d{2}:\d{2}/);
+  });
+});
