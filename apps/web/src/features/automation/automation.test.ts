@@ -7,6 +7,7 @@ import {
   readAutomationReceipt,
   writeAutomation,
   resolveAutomationPreparation,
+  readAutomationPreparations,
   type AutomationRecord,
 } from "./automation";
 import {
@@ -285,6 +286,83 @@ it("inbox requires a real template source and work alerts require explicit unseg
       true,
     ),
   ).rejects.toThrow("AUTOMATION_INVALID");
+});
+const catalogBase = {
+  scope: "center",
+  catalog_version: 25,
+  fields: [],
+  defaults: {},
+  brand_packages: [],
+  limitations: [],
+} as const;
+const preparation = {
+  source: { scope: "center", key: "lesson-plan-reminder", version: 3, center_id: scope.centerId },
+  template: {
+    key: "lesson-plan-reminder",
+    name: "Ders planı hatırlatması",
+    defaults: {
+      trigger: { kind: "student_inactive", offset_days: 14 },
+      action: { kind: "send_reminder", channel: "in_app", template_key: "lesson-plan-reminder" },
+    },
+  },
+} as const;
+it("preparation catalog reads the center automation templates", async () => {
+  call.mockResolvedValueOnce({
+    ...catalogBase,
+    preparation_templates: {
+      availability: [],
+      packages: [],
+      package_currency_suggestion: "TRY",
+      automations: [preparation],
+    },
+  });
+  expect(await readAutomationPreparations(scope)).toEqual([preparation]);
+  expect(call).toHaveBeenCalledWith(
+    "settings_catalog_get_v1",
+    expect.objectContaining({
+      org_id: scope.orgId,
+      center_id: scope.centerId,
+      scope: "center",
+    }),
+  );
+});
+it.each([
+  ["preparation_templates is omitted", catalogBase],
+  [
+    "automations is omitted",
+    {
+      ...catalogBase,
+      preparation_templates: { availability: [], packages: [], package_currency_suggestion: "TRY" },
+    },
+  ],
+])("preparation catalog never resolves undefined when %s", async (_case, value) => {
+  call.mockResolvedValueOnce(value);
+  const result = await readAutomationPreparations(scope);
+  expect(result).toBeDefined();
+  expect(result).toEqual([]);
+});
+it("preparation catalog keeps a non-center or malformed projection as an error", async () => {
+  call.mockResolvedValueOnce({ ...catalogBase, scope: "organization" });
+  await expect(readAutomationPreparations(scope)).rejects.toThrow(
+    "AUTOMATION_TEMPLATE_UNAVAILABLE",
+  );
+  call.mockResolvedValueOnce({
+    ...catalogBase,
+    preparation_templates: {
+      availability: [],
+      packages: [],
+      package_currency_suggestion: "TRY",
+      automations: { key: "x" },
+    },
+  });
+  await expect(readAutomationPreparations(scope)).rejects.toThrow(
+    "AUTOMATION_TEMPLATE_UNAVAILABLE",
+  );
+});
+it("preparation catalog propagates a native read failure instead of an empty success", async () => {
+  const failure = Object.assign(Error("SERVICE_UNAVAILABLE"), { code: "SERVICE_UNAVAILABLE" });
+  call.mockRejectedValueOnce(failure);
+  await expect(readAutomationPreparations(scope)).rejects.toBe(failure);
 });
 it("preparation resolution rejects a changed immutable source version", async () => {
   const source = {

@@ -439,7 +439,13 @@ export async function readAutomationPreparations(scope: ClientScope, context?: A
     await scopedBackend(scope, undefined, context)
   ).call("settings_catalog_get_v1", { ...common(scope), request_id: uuidv7(), scope: "center" });
   if (catalog.scope !== "center") throw Error("AUTOMATION_TEMPLATE_UNAVAILABLE");
-  return catalog.preparation_templates?.automations;
+  // SettingsCatalog.preparation_templates and its automations list are optional in the published
+  // contract: an omitted projection means no published automation template, not a failure. Query
+  // v5 rejects an undefined result, so the omission maps to an empty list; failures still throw.
+  // https://tanstack.com/query/latest/docs/framework/react/guides/query-functions
+  const rows = catalog.preparation_templates?.automations ?? [];
+  if (!Array.isArray(rows)) throw Error("AUTOMATION_TEMPLATE_UNAVAILABLE");
+  return rows;
 }
 export async function resolveAutomationPreparation(
   scope: ClientScope,

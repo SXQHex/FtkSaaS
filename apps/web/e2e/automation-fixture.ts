@@ -7,8 +7,17 @@ import type {
   ManagementStatePage,
   ManagementStateView,
   OperationStatusView,
+  PreparationTemplates,
   SegmentDefinition,
+  SuccessSettingsCatalogGet,
+  SuccessSettingsPreparationResolve,
 } from "@ftksaas/api-contracts";
+import {
+  request_settings_catalog_get_v1,
+  request_settings_preparation_resolve_v1,
+  success_settings_catalog_get_v1,
+  success_settings_preparation_resolve_v1,
+} from "@ftksaas/api-contracts/validators";
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 
@@ -79,6 +88,45 @@ export const automationFixtureExpected = {
   ],
   counts: { automations: 4, enabled: 3, segments: 5, retryableJobs: 1 },
 } as const;
+
+/**
+ * Published center automation preparations (settings_catalog_get_v1). Names follow the
+ * design-reference reminder templates; defaults use only WF16 native values (in-app channel,
+ * entitlement_expiring/student_inactive triggers) and the template keys the fixture rows use.
+ */
+type AutomationPreparationRow = NonNullable<PreparationTemplates["automations"]>[number];
+const preparation = (
+  key: string,
+  name: string,
+  trigger: AutomationPreparationRow["template"]["defaults"]["trigger"],
+): AutomationPreparationRow => ({
+  source: { scope: "center", key, version: 3, center_id: I.center },
+  template: {
+    key,
+    name,
+    defaults: { trigger, action: { kind: "send_reminder", channel: "in_app", template_key: key } },
+  },
+});
+export const automationFixturePreparations: readonly AutomationPreparationRow[] = [
+  preparation("package-ending-reminder", "Paket bitiş hatırlatması", {
+    kind: "entitlement_expiring",
+    offset_days: 7,
+  }),
+  preparation("credits-low-notice", "Hak azaldı bildirimi", {
+    kind: "entitlement_expiring",
+    offset_days: 3,
+  }),
+  preparation("lesson-plan-reminder", "Ders planı hatırlatması", {
+    kind: "student_inactive",
+    offset_days: 14,
+  }),
+  preparation("debt-reminder", "Borç hatırlatması", { kind: "student_inactive", offset_days: 14 }),
+];
+/**
+ * published: the four templates above; absent: contract-valid catalog without the optional
+ * preparation_templates projection (no published template); error: SERVICE_UNAVAILABLE.
+ */
+export type AutomationPreparationMode = "published" | "absent" | "error";
 
 export type AutomationFixtureMode =
   | "default"
@@ -279,6 +327,8 @@ export async function mockAutomation(
      * SERVICE_UNAVAILABLE (saved-unread); the following read returns the applied record.
      */
     unreadAfterWrite?: boolean;
+    /** Center automation preparation catalog (default "published"). */
+    preparations?: AutomationPreparationMode;
     /** Log in and open the automation route (default true). */
     navigate?: boolean;
   } = {},
@@ -292,6 +342,9 @@ export async function mockAutomation(
     automations: mode === "empty" ? [] : initialAutomations(),
     jobs: mode === "empty" ? [] : initialJobs(mode !== "no-retry"),
     reads: [] as { operation: string; key: Record<string, unknown>; cursor?: string }[],
+    /** settings_catalog_get_v1 and settings_preparation_resolve_v1 requests, in order. */
+    preparationReads: [] as { operation: string; key?: string }[],
+    preparations: options.preparations ?? ("published" as AutomationPreparationMode),
     writes: [] as Record<string, unknown>[],
     receipts: new Map<
       string,
@@ -336,6 +389,64 @@ export async function mockAutomation(
   await page.route("**/functions/v1/backend-v1/*", async (route) => {
     const op = new URL(route.request().url()).pathname.split("/").at(-1)!,
       r = route.request().postDataJSON();
+    if (op === "settings_catalog_get_v1" && r.scope === "center") {
+      expect(request_settings_catalog_get_v1(r), "settings_catalog_get_v1 request").toBe(true);
+      expect(r.org_id).toBe(I.org);
+      expect(r.center_id).toBe(I.center);
+      state.preparationReads.push({ operation: op });
+      if (state.preparations === "error") return reject(route, "SERVICE_UNAVAILABLE", 503, true);
+      const envelope = {
+        ok: true,
+        trace_id: I.role,
+        data: {
+          scope: "center",
+          catalog_version: 25,
+          fields: [],
+          defaults: {},
+          brand_packages: [],
+          limitations: [],
+          ...(state.preparations === "published"
+            ? {
+                preparation_templates: {
+                  availability: [],
+                  packages: [],
+                  package_currency_suggestion: "TRY",
+                  automations: [...automationFixturePreparations],
+                },
+              }
+            : {}),
+        },
+      } satisfies SuccessSettingsCatalogGet;
+      expect(success_settings_catalog_get_v1(envelope), "settings catalog fixture").toBe(true);
+      return route.fulfill({ json: envelope });
+    }
+    if (op === "settings_preparation_resolve_v1" && r.kind === "automation") {
+      expect(
+        request_settings_preparation_resolve_v1(r),
+        "settings_preparation_resolve_v1 request",
+      ).toBe(true);
+      expect(r.org_id).toBe(I.org);
+      expect(r.center_id).toBe(I.center);
+      state.preparationReads.push({ operation: op, key: r.source.key });
+      const row =
+        state.preparations === "published"
+          ? automationFixturePreparations.find(
+              ({ source }) =>
+                source.key === r.source.key &&
+                source.scope === r.source.scope &&
+                source.version === r.source.version &&
+                source.center_id === r.source.center_id,
+            )
+          : undefined;
+      if (!row) return reject(route, "NOT_FOUND", 404);
+      const envelope = {
+        ok: true,
+        trace_id: I.role,
+        data: { kind: "automation", source: row.source, defaults: row.template.defaults },
+      } satisfies SuccessSettingsPreparationResolve;
+      expect(success_settings_preparation_resolve_v1(envelope), "preparation fixture").toBe(true);
+      return route.fulfill({ json: envelope });
+    }
     if (
       op === "management_state_get_v1" &&
       ["automation_save_v1", "segment_save_v1"].includes(r.operation)
@@ -555,6 +666,9 @@ export async function mockAutomation(
     },
     setMode: (value: AutomationFixtureMode) => {
       state.mode = value;
+    },
+    setPreparations: (value: AutomationPreparationMode) => {
+      state.preparations = value;
     },
   };
   if (options.navigate === false) return controls;
