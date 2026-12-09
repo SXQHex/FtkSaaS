@@ -87,6 +87,8 @@ test("[otomasyon-B02] anahtar onaysız anında yazar, gerçek sürümü kullanı
   const toggle = switchOf(page, "Borç hatırlatması");
   await expect(toggle).not.toBeChecked();
   await expect(toggle).toBeEnabled();
+  // The switch stays read-only (not disabled) while the screen is locked.
+  await expect(toggle).not.toHaveAttribute("aria-readonly", "true");
   await activate(toggle, "Space");
   await expect(page.getByText("Borç hatırlatması açıldı", { exact: true })).toBeVisible();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
@@ -128,6 +130,8 @@ test("[otomasyon-B03] kayıp yanıt aynı işlem anahtarıyla kurtarılır ve ik
   const { state } = await mockAutomation(page, { unknownWrite: true });
   const toggle = switchOf(page, "Borç hatırlatması");
   await expect(toggle).toBeEnabled();
+  // The switch stays read-only (not disabled) while the screen is locked.
+  await expect(toggle).not.toHaveAttribute("aria-readonly", "true");
   await activate(toggle, "Space");
   const check = page.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true });
   await expect(check).toBeVisible();
@@ -155,6 +159,8 @@ test("[otomasyon-B03] yazı onaylandı ama okuma düşerse kayıtlı-okunmadı k
   const { state } = await mockAutomation(page, { unreadAfterWrite: true });
   const toggle = switchOf(page, "Borç hatırlatması");
   await expect(toggle).toBeEnabled();
+  // The switch stays read-only (not disabled) while the screen is locked.
+  await expect(toggle).not.toHaveAttribute("aria-readonly", "true");
   await activate(toggle, "Space");
   await expect(
     page.getByText("İşlem kaydedildi, güncel sonuç henüz okunamadı. Yalnız sonucu yeniden oku.", {
