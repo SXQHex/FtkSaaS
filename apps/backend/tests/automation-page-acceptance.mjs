@@ -1,0 +1,161 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {fixturePlatform,must,authUser} from './api-client.mjs';
+import {segmentFixture} from './crm-lifecycle-fixture.mjs';import {newUuidV7 as id} from '../scripts/uuid.mjs';
+
+// XREQ-089 / WF16: manual run bound to a preview, versioned delete, weekly and segment_entry triggers,
+// email action through the P14 transport and runtime-checked followup assignee.
+const helpers=f=>{
+ const {db,api,managed,configScope,nativeWorker}=f;
+ const read=async automation=>(await managed('automation_save_v1',{scope:configScope,automation_id:automation})).items[0];
+ const body=async automation=>{const row=await read(automation);return {scope:configScope,automation_id:automation,expected_version:row.versions[0].version,definition:row.current.values.definition};};
+ const preview=(automation,center=f.center)=>managed('automation_save_v1',{scope:configScope,automation_id:automation,discovery:'run_preview',execution_center_id:center});
+ const jobsFor=async automation=>(await db.query('select job_id,event_key,run_id from private.p05_jobs where automation_id=$1 order by job_id',[automation])).rows;
+ let worker;
+ const selected=async automation=>{worker??=await nativeWorker();const found=[];for(const job of await worker.claim()){const row=(await db.query('select automation_id from private.p05_jobs where job_id=$1',[job.request.job_id])).rows[0];if(row.automation_id===automation)found.push(job);else assert.equal((await worker.invoke(job)).ok,true);}return found;};
+ const invoke=job=>worker.invoke(job);
+ const save=definition=>api('automation_save_v1',{scope:configScope,definition}).then(x=>x.primary_id);
+ return {read,body,preview,jobsFor,selected,invoke,save};
+};
+
+test('XREQ-089 manual run preview, followup assignee and versioned delete keep history',async t=>{
+ const f=await segmentFixture(t),{db,org,center,api,denied,managed,configScope,segment,target,excluded,ownerPerson,person}=f;
+ const {read,body,preview,jobsFor,selected,invoke,save}=helpers(f);
+ const outsider=await person('Synthetic assignee without CRM authority');
+ const definition={name:'Weekly assigned followup',trigger:{kind:'weekly'},segment_id:segment,action:{kind:'create_followup',channel:'in_app',template_key:'synthetic.weekly',assigned_to:ownerPerson},execution_center_ids:[center],enabled:false};
+ await denied('automation_save_v1',{scope:configScope,definition:{...definition,action:{...definition.action,assigned_to:outsider}}},'FORBIDDEN');
+ const automation=await save(definition);
+ assert.equal((await selected(automation)).length,0,'disabled automation is never scheduled');
+ const shown=await preview(automation),summary=shown.automation_run_preview;
+ assert.equal(summary.automation_id,automation);assert.equal(summary.action_kind,'create_followup');assert.equal(summary.action_channel,'in_app');
+ assert.equal(summary.target_count,1);assert.equal(summary.eligible_count,1);assert.equal(summary.skipped_count,0);assert.equal(summary.blocked_reason,null);assert.match(summary.preview_fingerprint,/^[a-f0-9]{64}$/);
+ assert.deepEqual(shown.items.map(x=>x.automation_run_target.person_id),[target]);assert(!shown.items.some(x=>x.automation_run_target.person_id===excluded));
+ assert.equal(shown.items[0].automation_run_target.outcome,'eligible');assert.equal(shown.items[0].automation_run_target.skip_reason,null);
+ const current=await body(automation);
+ await denied('automation_save_v1',{...current,run_now:{execution_center_id:center,preview_fingerprint:'0'.repeat(64)}},'PREVIEW_STALE');
+ await denied('automation_save_v1',{...current,expected_version:current.expected_version+1,run_now:{execution_center_id:center,preview_fingerprint:summary.preview_fingerprint}},'VERSION_CONFLICT');
+ await denied('automation_save_v1',{...current,definition:{...current.definition,name:'Changed while running'},run_now:{execution_center_id:center,preview_fingerprint:summary.preview_fingerprint}},'VALIDATION_FAILED');
+ const runKey=id(),run={...current,run_now:{execution_center_id:center,preview_fingerprint:summary.preview_fingerprint}};
+ const started=await api('automation_save_v1',run,runKey);assert.equal(started.primary_id,automation);assert.equal((await api('automation_save_v1',run,runKey)).replayed,true);
+ const created=await jobsFor(automation);assert.equal(created.length,1);assert(created[0].run_id);assert.match(created[0].event_key,/:manual:/);
+ assert.equal((await read(automation)).current.values.definition.enabled,false,'manual run does not enable the automation');
+ const jobs=await selected(automation);assert.equal(jobs.length,1);const result=await invoke(jobs[0]);assert.equal(result.ok,true);assert.deepEqual(await invoke(jobs[0]),result);
+ const job=(await read(automation)).current.values.recent_jobs.find(j=>j.id===created[0].job_id);
+ assert.equal(job.state,'succeeded');assert.equal(job.initiator_kind,'manual');assert.equal(job.run_id,created[0].run_id);assert.equal(job.initiator_person_id,ownerPerson);assert(job.created_at);assert.equal(job.email_job,null);assert.equal(job.result_reference.type,'crm_activities');
+ const summaryRun=(await read(automation)).current.values.recent_runs[0];
+ assert.equal(summaryRun.run_id,created[0].run_id);assert.equal(summaryRun.initiator_kind,"manual");assert.equal(summaryRun.initiator_person_id,ownerPerson);assert.equal(summaryRun.state,"succeeded");assert.equal(summaryRun.job_count,1);assert.equal(summaryRun.succeeded_count,1);assert.equal(summaryRun.email_accepted_count,0);
+ const activity=job.result_reference.id;
+ assert.equal((await db.query('select assigned_person_id from private.automation_followup_assignments where activity_id=$1',[activity])).rows[0].assigned_person_id,ownerPerson);
+ const followups=await managed('crm_activity_save_v1',{directory:'followups',state:'pending'});const row=followups.items.find(x=>x.crm_discovery.activity_id===activity);
+ assert(row);assert.equal(row.crm_discovery.assigned_to,ownerPerson);assert.equal(row.crm_discovery.person_id,target);
+ const jobsPage=await managed('automation_save_v1',{scope:configScope,automation_id:automation,discovery:'jobs',state:'all'});assert.equal(jobsPage.automation_queue_summary.retry_available,0);
+ // The seven-day per-person rule also covers manual runs.
+ const again=(await preview(automation)).automation_run_preview;
+ assert.equal(again.eligible_count,0);assert.equal(again.skipped_count,1);assert.equal(again.blocked_reason,'no_eligible_targets');assert.equal(again.preview_fingerprint,null);
+ assert.equal((await preview(automation)).items[0].automation_run_target.skip_reason,'recent_run');
+ // Versioned delete keeps job history and receipts, cancels nothing finished and hides the automation.
+ const latest=await body(automation);
+ await denied('automation_save_v1',{...latest,expected_version:latest.expected_version+1,delete:true},'VERSION_CONFLICT');
+ const deleteKey=id();await api('automation_save_v1',{...latest,delete:true},deleteKey);assert.equal((await api('automation_save_v1',{...latest,delete:true},deleteKey)).replayed,true);
+ const listed=await managed('automation_save_v1',{scope:configScope});assert(!listed.items.some(x=>x.current.values.definition&&x.id===automation));
+ assert.equal((await managed('automation_save_v1',{scope:configScope,automation_id:automation})).items.length,0);
+ assert.equal((await jobsFor(automation)).length,1);assert.equal((await db.query("select state from core.outbox_jobs where id=$1",[created[0].job_id])).rows[0].state,'succeeded');
+ const history=await managed('automation_save_v1',{scope:configScope,discovery:'jobs',state:'all'});const kept=history.items.find(x=>x.automation_job.id===created[0].job_id);
+ assert(kept);assert.equal(kept.automation_job.automation_name,definition.name);assert.equal(kept.automation_job.run_id,created[0].run_id);
+ await denied('management_state_get_v1',{operation:'automation_save_v1',selector:{operation:'automation_save_v1',key:{scope:configScope,automation_id:automation,discovery:'run_preview',execution_center_id:center}},page:{}},'NOT_FOUND');
+ assert.equal((await db.query('select count(*)::int n from private.p05_automation_activities where automation_id=$1',[automation])).rows[0].n,1);
+ await denied('automation_save_v1',{...latest,expected_version:latest.expected_version+1,definition:{...latest.definition,name:'After delete'}},'NOT_FOUND');
+ await denied('automation_save_v1',{...latest,expected_version:latest.expected_version+1,delete:true},'NOT_FOUND');
+ assert.equal((await db.query('select count(*)::int n from core.automations where org_id=$1 and id=$2',[org,automation])).rows[0].n,1);
+});
+
+test('XREQ-089 delete cancels queued work and pending manual jobs never run after delete',async t=>{
+ const f=await segmentFixture(t),{db,center,api,denied,configScope,segment}=f;
+ const {body,preview,jobsFor,selected,save}=helpers(f);
+ const automation=await save({name:'Queued then deleted',trigger:{kind:'weekly'},segment_id:segment,action:{kind:'send_reminder',channel:'in_app',template_key:'synthetic.weekly',title:'Synthetic weekly reminder'},execution_center_ids:[center],enabled:false});
+ const current=await body(automation),fingerprint=(await preview(automation)).automation_run_preview.preview_fingerprint;
+ await api('automation_save_v1',{...current,run_now:{execution_center_id:center,preview_fingerprint:fingerprint}});
+ const [queued]=await jobsFor(automation);assert.equal((await db.query('select state from core.outbox_jobs where id=$1',[queued.job_id])).rows[0].state,'pending');
+ await api('automation_save_v1',{...(await body(automation)),delete:true});
+ const cancelled=(await db.query('select j.state,c.safe_error_code from core.outbox_jobs j join private.p05_jobs c on c.job_id=j.id where j.id=$1',[queued.job_id])).rows[0];assert.equal(cancelled.state,'cancelled');assert.equal(cancelled.safe_error_code,'AUTOMATION_DELETED');
+ assert.equal((await selected(automation)).length,0);
+ await denied('automation_save_v1',{...current,expected_version:current.expected_version+2,retry_job:{id:queued.job_id,version:1}},'NOT_FOUND');
+});
+
+test('XREQ-089 scheduled weekly cooldown and segment_entry baseline then entry',async t=>{
+ const f=await segmentFixture(t),{db,center,api,segment,target,person}=f;
+ const {selected,invoke,save,read}=helpers(f);
+ const weekly=await save({name:'Weekly reminder',trigger:{kind:'weekly'},segment_id:segment,action:{kind:'send_reminder',channel:'in_app',template_key:'synthetic.weekly',title:'Synthetic weekly'},execution_center_ids:[center],enabled:true});
+ const first=await selected(weekly);assert.equal(first.length,1);assert.equal((await invoke(first[0])).ok,true);
+ assert.equal((await db.query('select count(*)::int n from core.automation_runs where automation_id=$1 and person_id=$2',[weekly,target])).rows[0].n,1);
+ assert.equal((await selected(weekly)).length,0,'weekly runs at most once per person in seven days');
+ const job=(await read(weekly)).current.values.recent_jobs[0];assert.equal(job.initiator_kind,'automation');assert(job.run_id);assert.equal(job.initiator_person_id,null);
+ const scheduled=(await read(weekly)).current.values.recent_runs;assert.equal(scheduled.length,1);assert.equal(scheduled[0].run_id,job.run_id);assert.equal(scheduled[0].initiator_kind,'automation');assert.equal(scheduled[0].state,'succeeded');
+ const entry=await save({name:'Segment entry followup',trigger:{kind:'segment_entry'},segment_id:segment,action:{kind:'create_followup',channel:'in_app',template_key:'synthetic.entry'},execution_center_ids:[center],enabled:true});
+ assert.equal((await selected(entry)).length,0,'existing members only form the baseline');
+ assert.equal((await db.query('select count(*)::int n from private.automation_segment_members where automation_id=$1 and person_id=$2',[entry,target])).rows[0].n,1);
+ const newcomer=await person('Synthetic segment newcomer');await api('lead_save_v1',{person_id:newcomer,source:'phone',interest:'eligible'});await api('student_activate_v1',{person_id:newcomer});
+ const entered=await selected(entry);assert.equal(entered.length,1);
+ assert.match((await db.query('select event_key from private.p05_jobs where job_id=$1',[entered[0].request.job_id])).rows[0].event_key,/segment_entry/);
+ assert.equal((await invoke(entered[0])).ok,true);assert.equal((await selected(entry)).length,0,'one entry produces one job');
+});
+
+test('XREQ-089 email action uses the automation template catalog and the P14 reminder transport',async t=>{
+ const f=await segmentFixture(t),{db,org,center,api,denied,managed,configScope,segment,person}=f;
+ const {body,preview,jobsFor,selected,invoke,save,read}=helpers(f);const {platform}=await fixturePlatform();
+ const code='automation.qa'+id().replaceAll('-','').slice(-12),templates=()=>managed('automation_save_v1',{scope:configScope,discovery:'templates'});
+ const definition={name:'Email reminder',trigger:{kind:'weekly'},segment_id:segment,action:{kind:'send_reminder',channel:'email',template_key:code},execution_center_ids:[center],enabled:false};
+ await denied('automation_save_v1',{scope:configScope,definition},'NOT_FOUND');
+ for(const language of ['tr','en'])await must(platform,'content_catalog_save_v1',{scope_key:'platform',code,channel:'email',language,version:1,source_version:'1',action:'publish',content:{title:'Synthetic automation mail',text:'Synthetic {{app_url}}'}},id());
+ const catalog=(await templates()).automation_templates;assert(catalog.some(x=>x.template_key===code&&x.scope==='platform'&&x.version===1));
+ assert(catalog.every(x=>/^automation\./.test(x.template_key)));
+ await denied('automation_save_v1',{scope:configScope,definition:{...definition,enabled:true}},'POLICY_NOT_CONFIGURED');
+ const automation=await save(definition);
+ const closed=(await preview(automation)).automation_run_preview;assert.equal(closed.blocked_reason,'email_channel_unavailable');assert.equal(closed.preview_fingerprint,null);
+ const secret=(await db.query("select vault.create_secret('synthetic-xreq089-provider-key') id")).rows[0].id;
+ await db.query('insert into private.invitation_sender_config(org_id,enabled,transactional_enabled,from_email,app_origin,resend_secret_id) values($1,true,true,$2,$3,$4)',[org,'sender@ftksaas.invalid','https://xreq089.ftksaas.invalid',secret]);
+ // A segment member with a verified sign-in is the only possible email recipient.
+ const member=await person('Synthetic email member'),memberUser=await authUser('xreq089-member'),account=await must(memberUser,'account_get_v1');
+ await api('lead_save_v1',{person_id:member,source:'phone',interest:'eligible'});await api('student_activate_v1',{person_id:member});
+ await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($4,$1,$2,$3,'active',now())",[org,account.id,member,id()]);
+ const optedOut=await preview(automation);const ownerTarget=optedOut.items.find(x=>x.automation_run_target.person_id===member);
+ assert.equal(ownerTarget.automation_run_target.skip_reason,'email_not_allowed');assert.equal(optedOut.automation_run_preview.blocked_reason,'no_eligible_targets');
+ const reminderPreference=(await must(memberUser,'notifications_list_v1',{org_id:org,page:{limit:1,sort:'created_at_asc'},unread_only:false})).reminder_email_preference;
+ await must(memberUser,'notification_preferences_set_v1',{org_id:org,channel:'email',purpose:'reminder',enabled:true,expected_version:reminderPreference.version},id());
+ // Recipient quiet hours defer the email job; it stays out of the shared email queue during this test.
+ const userSettings=await must(memberUser,'settings_get_v1',{scope:'user'});
+ await must(memberUser,'settings_update_v1',{scope:'user',expected_version:userSettings.version,patch:{timezone_name:'UTC',quiet_hours_enabled:true,quiet_hours_start:new Date(Date.now()-120000).toISOString().slice(11,16),quiet_hours_end:new Date(Date.now()+1800000).toISOString().slice(11,16),quiet_hours_weekdays:[1,2,3,4,5,6,7]}},id());
+ const ready=(await preview(automation)).automation_run_preview;assert.equal(ready.eligible_count,1);assert.equal(ready.blocked_reason,null);
+ await api('automation_save_v1',{...(await body(automation)),run_now:{execution_center_id:center,preview_fingerprint:ready.preview_fingerprint}});
+ const [queued]=await jobsFor(automation),[job]=await selected(automation);assert.equal(job.request.job_id,queued.job_id);assert.equal((await invoke(job)).ok,true);
+ const mail=(await db.query("select id,kind,payload from core.notifications where org_id=$1 and recipient_person_id=$2 and kind='automation_email'",[org,member])).rows;
+ assert.equal(mail.length,1);assert.equal(mail[0].payload.template_key,code);assert.equal(mail[0].payload.automation_id,automation);
+ // Take the job out of the shared email queue at once: this suite never calls the global email claim.
+ const emailJob=(await db.query("update core.outbox_jobs j set state='cancelled',version=j.version+1 from private.transactional_email_jobs t where t.job_id=j.id and j.id=$1 and j.state='pending' returning t.purpose",[mail[0].id])).rows[0];
+ assert.equal(emailJob.purpose,'reminder');
+ const notBefore=(await db.query('select private.reminder_email_not_before(n) at from core.notifications n where n.id=$1',[mail[0].id])).rows[0].at;assert(notBefore>new Date(),'recipient quiet hours defer automation email');
+ const view=(await read(automation)).current.values.recent_jobs.find(j=>j.id===queued.job_id);assert.equal(view.state,'succeeded');assert(view.email_job);
+});
+
+test('XREQ-089 scheduled run reports partial when one person fails',async t=>{
+ let cleanup;t.after(async()=>{if(cleanup)await cleanup();});
+ const f=await segmentFixture(t),{db,org,center,api,segment,target,person}=f;
+ const {selected,invoke,save,read}=helpers(f);
+ const failing=await person('Synthetic failing member');await api('lead_save_v1',{person_id:failing,source:'phone',interest:'eligible'});await api('student_activate_v1',{person_id:failing});
+ const name='xreq089_fail_'+id().replaceAll('-','');
+ await db.query(`create function private.${name}() returns trigger language plpgsql set search_path='' as $$begin if new.person_id='${failing}'::uuid then raise exception using errcode='23514',message='synthetic failure';end if;return new;end$$`);
+ await db.query(`create trigger ${name} before insert on core.crm_activities for each row execute function private.${name}()`);
+ cleanup=async()=>{await db.query(`drop trigger if exists ${name} on core.crm_activities`);await db.query(`drop function if exists private.${name}()`);};
+ const automation=await save({name:'Weekly partial',trigger:{kind:'weekly'},segment_id:segment,action:{kind:'create_followup',channel:'in_app',template_key:'synthetic.partial'},execution_center_ids:[center],enabled:true});
+ let jobs=await selected(automation);assert.equal(jobs.length,2);
+ const runIds=new Set((await db.query('select run_id from private.p05_jobs where automation_id=$1',[automation])).rows.map(x=>x.run_id));assert.equal(runIds.size,1,'one scheduled pass is one run');
+ for(const job of jobs)await invoke(job);
+ let run=(await read(automation)).current.values.recent_runs[0];assert.equal(run.state,'in_progress');assert.equal(run.job_count,2);assert.equal(run.succeeded_count,1);assert.equal(run.in_progress_count,1);
+ for(let attempt=2;attempt<=3;attempt++){
+  await db.query("update core.outbox_jobs j set next_attempt_at=now() from private.p05_jobs c where c.job_id=j.id and c.automation_id=$1 and j.state='retry_wait'",[automation]);
+  jobs=await selected(automation);assert.equal(jobs.length,1);assert.equal((await invoke(jobs[0])).ok,false);
+ }
+ run=(await read(automation)).current.values.recent_runs[0];
+ assert.equal(run.state,'partial');assert.equal(run.initiator_kind,'automation');assert.equal(run.initiator_person_id,null);
+ assert.equal(run.succeeded_count,1);assert.equal(run.failed_count,1);assert.equal(run.in_progress_count,0);assert.equal(run.retry_available_count,1);
+ assert.equal((await db.query('select count(*)::int n from core.automation_runs where automation_id=$1 and person_id=$2',[automation,target])).rows[0].n,1);
+});

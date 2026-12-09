@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "72aa659b555247f2c5f3b648b01be7a5cd3f02ccaba77a31186891cb9abb5725",
-        "reason": "XREQ-088 kök yerleşimi: governance testi kök izin listesine .claude dizinini ve CLAUDE.md dosyasını ekler; #574 ile main'e giren ajan araçları backend core governance'ını kırıyordu. İzlenen .env koruması değişmedi; settings.local.json reddi agent-tooling sınıflandırıcısında kalır. Değişen test ve CI-SPLIT rehberi okundu."
+        "fingerprint": "3fc46e433a48443a0cfb6a4ac5d18de22105960ce0cfd4f2966206ea3db50b61",
+        "reason": "XREQ-089: üretilmiş sözleşme/doğrulayıcı/Edge paketi ve API suite kaydı yeni otomasyon alanlarını taşıyor; ortak protokol ve PREVIEW_STALE kuralı değişmedi."
       }
     },
     {
@@ -596,8 +596,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "bdabe97c9643e4d2230df1834be93239b1dc31b8721ac62766734117210d4bc3",
-        "reason": "Merkez, oda, disiplin ve eğitmen sınırlarının mevcut sayaç ve yetkileriyle ret ayrıntısı incelendi."
+        "fingerprint": "2aa7e90b14a42ca811de84a3a982397d56945f3d589cd97559c6050679a1619a",
+        "reason": "Kayıt test dosyasına yalnız otomasyon kabul testinin importu eklendi; WF02 davranışı değişmedi."
       }
     },
     {
@@ -887,8 +887,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "ae1b10c2c9027df8283aed86e3310c096795c100eb2c698a9e8ab7488774150e",
-        "reason": "Aktif öğrenci üst sınırı ve organizasyon geneli sayaçlarının görünürlüğü incelendi."
+        "fingerprint": "3298be8c8fb634d46e665c603b0392889002a060f177ffdfe158a20b9520950e",
+        "reason": "Kayıt test dosyasına yalnız otomasyon kabul testinin importu eklendi; WF04 davranışı değişmedi."
       }
     },
     {
@@ -1624,6 +1624,7 @@
         "apps/backend/tests/program-configuration-acceptance.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261209010000_automation_page_parity.sql",
         "apps/backend/database/document-self-requirements.sql",
         "apps/backend/database/p05-bind.sql",
         "apps/backend/database/p05-document-protection.sql",
@@ -1692,8 +1693,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "5a414f94c418b641118cd1294f64c1fb7e6ac27f678f0601bdf18c097b548bdc",
-        "reason": "Aktif rezervasyon bildirimi için onaylı tercih, otomatik varsayılan, işlem onayı ve tekrar sınırı incelendi."
+        "fingerprint": "bee021b0d3d120fbea536235c1aa86526b0d5db403f4a69830d71871f6a5b1d9",
+        "reason": "XREQ-089: otomasyon e-postasının P14 hatırlatma amacıyla gönderimi ve organizasyon automation. e-posta şablonu yazımı incelendi; rehbere işlendi."
       }
     },
     {
@@ -2124,9 +2125,11 @@
         "apps/backend/tests/ledger-inbox-automation-unit.mjs",
         "apps/backend/tests/ledger-inbox-automation-acceptance.mjs",
         "apps/backend/tests/intake-crm-work-unit.mjs",
-        "apps/backend/tests/intake-crm-work-acceptance.mjs"
+        "apps/backend/tests/intake-crm-work-acceptance.mjs",
+        "apps/backend/tests/automation-page-acceptance.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261209010000_automation_page_parity.sql",
         "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
         "apps/backend/database/automation-results.sql",
         "apps/backend/database/crm-application-intake.sql",
@@ -2186,8 +2189,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "5090d1818d41b573207a72c09b569ec4daa0328df86d84efb1282484418660ab",
-        "reason": "CRM dönüşümünün aktif öğrenci sayımı ve Starter kaynak seçimi ret ayrıntısı incelendi."
+        "fingerprint": "54ec4cd66ae3f581723b92f084440ff0ac951ce319cb85ba7365c47fc585066e",
+        "reason": "XREQ-089: elle çalıştırma önizlemesi/komutu, sürümlü silme, weekly/segment_entry, e-posta eylemi ve şablon kataloğu, sorumlu ataması, iş alanları ve çalışma özeti rehbere işlendi; yeni kabul testi incelendi."
       }
     },
     {
@@ -2501,9 +2504,11 @@
         "apps/backend/tests/p07-crm-import-hold-fixture.mjs",
         "apps/backend/tests/p07-crm-import-source-fixture.mjs",
         "apps/backend/tests/cancellation-offer-lock-acceptance.mjs",
-        "apps/backend/tests/competing-transactions.mjs"
+        "apps/backend/tests/competing-transactions.mjs",
+        "apps/backend/tests/automation-page-acceptance.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261209010000_automation_page_parity.sql",
         "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
         "apps/backend/database/automation-results.sql",
         "apps/backend/database/email-delivery-events.sql",
@@ -2649,8 +2654,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "a304d1e29c609f3ae84e75556eaff770f05380180a503dd08a989680912b3357",
-        "reason": "Rapor worker hatasının yetkili iş durumuna taşınması ve başarılı tekrarda temizlenmesi incelendi."
+        "fingerprint": "fc8f0b925d56ae1fbbdc9bbf26f42875e948de88524ba098d28639b8d6f97215",
+        "reason": "XREQ-089: P05 claim segment tetikleyici keşfi, zamanlanmış çalışma kaydı ve automation_run_v1 silme/sürüm/alıcı denetimleri incelendi; rehbere işlendi."
       }
     }
   ]
