@@ -4926,7 +4926,8 @@
       "note": "Aynı üyeye 7 gün içinde ikinci kez işlem yapılmaz. Tekrar gönderim tek sonuç üretir.",
       "loadMore": "Daha fazla üye göster",
       "refresh": "Önizlemeyi yenile",
-      "done": "{{name}} çalıştırıldı, {{count}} üye"
+      "done_one": "{{name}} çalıştırıldı, {{count}} üye",
+      "done_other": "{{name}} çalıştırıldı, {{count}} üye"
     },
     "deleteDialog": {
       "body": "{{name}} silinecek. Geçmiş işler kayıtta kalır.",

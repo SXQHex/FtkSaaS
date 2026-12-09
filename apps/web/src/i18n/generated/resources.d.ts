@@ -604,7 +604,7 @@ export default interface Resources {
         },
         "blockedTitle": "Çalıştırılamaz",
         "confirm": "{{count}} üye için çalıştır" | "{{count}} üye için çalıştır",
-        "done": "{{name}} çalıştırıldı, {{count}} üye",
+        "done": "{{name}} çalıştırıldı, {{count}} üye" | "{{name}} çalıştırıldı, {{count}} üye",
         "eligible": {
           "email": "E-posta gönderilecek",
           "followup": "Görev açılacak",
