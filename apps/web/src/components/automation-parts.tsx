@@ -1,11 +1,70 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
-import { BanIcon } from "lucide-react";
+import { BanIcon, PlusIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Button } from "@ftksaas/ui/components/button";
-import { CardFooter } from "@ftksaas/ui/components/card";
-import { TabsTrigger } from "@ftksaas/ui/components/tabs";
+import { Card, CardContent, CardFooter } from "@ftksaas/ui/components/card";
+import { TabsList, TabsTrigger } from "@ftksaas/ui/components/tabs";
 import { cn } from "@ftksaas/ui/lib/utils";
+
+/**
+ * Sayfa başlığı (hedef .page-head): 24px/1.25 başlık, tek satıra sığan 14px/1.5 açıklama,
+ * sağda alta hizalı eylem yuvası. Dış boşluk (sayfa gutter'ı, alt aralık) çağıranındır.
+ */
+export function AutomationPageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="text-2xl leading-tight font-semibold">{title}</h1>
+        {description && (
+          <p className="mt-1 text-sm leading-normal text-muted-foreground">{description}</p>
+        )}
+      </div>
+      {actions}
+    </header>
+  );
+}
+
+/** Sayfa eylemi (hedef .btn + ikon): 0 16px dolgu, ikon tarafında dolgu daralmaz. */
+export function AutomationAddButton({
+  label,
+  onPress,
+  isDisabled,
+}: {
+  label: ReactNode;
+  onPress?: () => void;
+  isDisabled?: boolean;
+}) {
+  return (
+    <Button
+      className="py-0 has-data-[icon=inline-start]:pl-4"
+      isDisabled={isDisabled}
+      onPress={onPress}
+    >
+      <PlusIcon data-icon="inline-start" aria-hidden="true" />
+      {label}
+    </Button>
+  );
+}
+
+/** Sekme çubuğu (hedef .tabs): segmented liste; liste metni ön plan renginde. */
+export function AutomationTabsList({ className, ...props }: ComponentProps<typeof TabsList>) {
+  return (
+    <TabsList
+      variant="segmented"
+      className={cn("max-w-full overflow-x-auto text-foreground", className)}
+      {...props}
+    />
+  );
+}
 
 /** Sekme çubuğundaki etiket + sayaç (hedef .tabs button + .pill-n). `count` yoksa sayaç çizilmez. */
 export function AutomationTabTrigger({
@@ -20,9 +79,13 @@ export function AutomationTabTrigger({
   isDisabled?: boolean;
 }) {
   return (
-    <TabsTrigger id={id} isDisabled={isDisabled}>
+    <TabsTrigger id={id} isDisabled={isDisabled} className="leading-normal">
       {label}
-      {count !== undefined && <Badge variant="counter">{count}</Badge>}
+      {count !== undefined && (
+        <Badge variant="counter" className="ms-0.5 gap-0 rounded-full font-medium">
+          {count}
+        </Badge>
+      )}
     </TabsTrigger>
   );
 }
@@ -44,9 +107,9 @@ export function AutomationRetryBanner({
         {children}
         {action && (
           <Button
-            variant="outline"
+            variant="outline-subtle"
             size="sm"
-            className="ms-2"
+            className="ms-2 py-0 text-[0.8125rem] text-foreground"
             isDisabled={action.isDisabled}
             onPress={action.onPress}
           >
@@ -69,7 +132,7 @@ export function AutomationWhenCell({
   return (
     <div className="grid gap-0.5 whitespace-normal">
       <span className="font-medium">{segment}</span>
-      <span className="text-xs text-muted-foreground">{trigger}</span>
+      <span className="text-xs leading-normal text-muted-foreground">{trigger}</span>
     </div>
   );
 }
@@ -97,7 +160,11 @@ export function AutomationLastJobCell({
   return (
     <div className="grid justify-items-start gap-0.5">
       {time && <span className="text-xs text-muted-foreground tabular-nums">{time}</span>}
-      {status && <Badge variant={toneVariant[status.tone]}>{status.label}</Badge>}
+      {status && (
+        <Badge variant={toneVariant[status.tone]} className="rounded-full py-0 leading-normal">
+          {status.label}
+        </Badge>
+      )}
     </div>
   );
 }
@@ -156,8 +223,9 @@ export function AutomationRowActions({ edit, run }: { edit: RowAction; run?: Row
           action && (
             <UnavailableButton
               key={index}
-              variant="outline"
+              variant="outline-subtle"
               size="sm"
+              className="py-0"
               isDisabled={action.isDisabled}
               unavailable={action.unavailable}
               hint={action.hint}
@@ -171,9 +239,36 @@ export function AutomationRowActions({ edit, run }: { edit: RowAction; run?: Row
   );
 }
 
+/**
+ * Tablo kartı (hedef .card + .table-wrap): 12px köşe, kart iç dolgusu ve aralığı yok; tablo
+ * 0 20px 4px dolgulu sarmalda, satır yüksekliği 1.5. `header` (ör. sr-only başlık) ve `footer`
+ * (AutomationCardFooter) yuvaları kart sınırında kalır.
+ */
+export function AutomationTableCard({
+  header,
+  footer,
+  children,
+}: {
+  header?: ReactNode;
+  footer?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Card className="gap-0 rounded-(--radius-card) py-0 leading-normal **:data-[slot=table]:leading-normal **:data-[slot=table-head]:leading-normal">
+      {header}
+      <CardContent className="pb-1">{children}</CardContent>
+      {footer}
+    </Card>
+  );
+}
+
 /** Kart alt bilgisi (hedef .card-f): her çocuk `AutomationCardStatus` olur, iki uç arasında boşluk alır. */
 export function AutomationCardFooter({ children }: { children: ReactNode }) {
-  return <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2">{children}</CardFooter>;
+  return (
+    <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 rounded-b-(--radius-card) leading-normal [.border-t]:pt-2.5">
+      {children}
+    </CardFooter>
+  );
 }
 
 export function AutomationCardStatus({
@@ -184,7 +279,9 @@ export function AutomationCardStatus({
   className?: string;
 }) {
   return (
-    <span className={cn("text-[0.8125rem] text-muted-foreground", className)}>{children}</span>
+    <span className={cn("text-[0.8125rem] leading-normal text-muted-foreground", className)}>
+      {children}
+    </span>
   );
 }
 

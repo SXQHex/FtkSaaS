@@ -80,6 +80,8 @@
   --success: oklch(0.52 0.13 150);
   --now: oklch(0.577 0.245 27.325);
   --radius: 0.625rem;
+  /* Hedef .card / .card-f köşesi (0.75rem): lg (10px) ile xl (14px) arasında ölçek dışı; tema bağımsız. */
+  --radius-card: calc(var(--radius) * 1.2);
   --font-sans:
     "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
