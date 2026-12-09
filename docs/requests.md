@@ -1290,3 +1290,12 @@ Bu değerlendirme uygulama, CI veya hosted kabul kanıtı değildir; teslim duru
 
 11. **Hedefteki segment koşulları.** Hedef çekmecesi kalan hak dışında dört koşul sunar: paketin bitişine kalan gün (1–365), açık borcu var, yaklaşan rezervasyonu yok ve hak türü (ders sayılı / süreli). Bugünkü `SegmentCondition` alanları (`remaining_credits`, `entitlement_ends_at`, `last_attended_at` vb.) bu koşulların göreli gün, borç, yaklaşan rezervasyon ve hak türü anlamını yayımlanmış biçimde taşımıyor. Frontend bu seçenekleri devre dışı çiziyor. Talep: bu dört koşulun native alan/operatör/değer sözleşmesi ve worker değerlendirmesi. Alan adları ve semantik backend sahibindedir.
 12. **Kaydedilmemiş tanımın eşleşme önizlemesi.** Hedef çekmecesi koşullar değiştikçe “Şu an eşleşen” kişi sayısını ve adlarını gösterir. Bugün `discovery:matches` yalnız kayıtlı segment için çalışıyor. Talep: kaydetmeden, yazma ve iş oluşturmadan, açık çalıştırma merkezinde verilen `definition` için salt okunur eşleşme önizlemesi (sayı ve sınırlı kişi listesi). Frontend önizleme gelene kadar kaydetmeden önce eşleşme göstermez.
+
+**Frontend talebi · Son işler sekmesi okuma alanları — 9 Aralık 2026.**
+
+13. **Kapsam geneli çalışma listesi ve başlatan adı.** Hedefteki Son işler tablosunda her satır bir çalışmadır. Satırda zaman, otomasyon, başlatan ("Zamanlanmış" veya "<kişi adı>, elle"), çalışma durumu ve yeniden denenebilir işareti, hedef kişi sayısı, e-posta kabul oranı ("1 / 2") ve teslim oranı ile "teslim bekleniyor" notu yer alır. "Ayrıntı" diyaloğu kişi satırlarını (başarılı, hata, atlandı ve güvenli neden) ve yeniden deneme geçmişini gösterir. Bugün `discovery:jobs` kişi başına iş sayfalıyor. `recent_runs` ise yalnız otomasyon ayrıntısında ve son 10 çalışma için var. Kişi başına sayfadan çalışma gruplamak sayfa sınırında güvenilir değil. Talep:
+    - mevcut filtre ve imleç kurallarıyla kapsam geneli bir çalışma keşfi; her öğe `recent_runs` özet alanlarını ve otomasyon kimliği/adını taşısın;
+    - çalışmanın kişi satırlarının `run_id` ile okunması;
+    - elle çalıştırmada başlatan kişinin gösterilebilir adı.
+
+    Frontend alan gelene kadar kişi başına iş satırlarını, gerçek `initiator_kind` ve `email_job` kabul/teslim bilgisiyle gösterir. Çalışma toplamı veya kişi adı uydurmaz.

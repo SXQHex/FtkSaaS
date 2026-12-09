@@ -331,3 +331,53 @@ describe("AutomationView segmentler sekmesi", () => {
     ).toBeVisible();
   });
 });
+
+describe("AutomationView son işler sekmesi", () => {
+  it("[son-isler-J01] iş durumu rozeti, yeniden denenebilir işareti ve e-posta kabul/teslimi ayrı gösterilir", async () => {
+    const onRetry = vi.fn();
+    view({
+      tab: "jobs",
+      onRetry,
+      jobs: [
+        {
+          id: "j1",
+          automationId: "a1",
+          automation: "Borç hatırlatması",
+          when: "4 Kas 08:02",
+          initiator: "Zamanlanmış",
+          state: "Başarısız",
+          tone: "bad",
+          targets: "1",
+          emailAccepted: "Kabul edilmedi",
+          delivery: "–",
+          canRetry: true,
+        },
+        {
+          id: "j2",
+          automationId: "a2",
+          automation: "Paket bitişi hatırlatması",
+          when: "4 Kas 08:00",
+          initiator: "Elle",
+          state: "Tamamlandı",
+          tone: "ok",
+          targets: "1",
+          emailAccepted: "Kabul edildi",
+          delivery: "Teslim bekleniyor",
+          canRetry: false,
+        },
+      ],
+    });
+    const grid = screen.getByRole("grid", { name: "Son işler" });
+    const failed = within(grid).getByRole("row", { name: /4 Kas 08:02/ });
+    expect(failed).toHaveTextContent("Başarısız");
+    expect(failed).toHaveTextContent("Yeniden denenebilir");
+    await userEvent.click(within(failed).getByRole("button", { name: "Yeniden dene" }));
+    expect(onRetry).toHaveBeenCalledWith("a1", "j1");
+    const done = within(grid).getByRole("row", { name: /4 Kas 08:00/ });
+    expect(done).toHaveTextContent("Elle");
+    expect(done).toHaveTextContent("Kabul edildi");
+    expect(done).toHaveTextContent("Teslim bekleniyor");
+    expect(done).not.toHaveTextContent("Yeniden denenebilir");
+    expect(within(done).getByRole("button", { name: "Yeniden dene" })).toBeDisabled();
+  });
+});

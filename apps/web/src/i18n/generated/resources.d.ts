@@ -520,6 +520,14 @@ export default interface Resources {
       "editAutomation": "Otomasyonu düzenle",
       "editSegment": "Segmenti düzenle",
       "effect": "Etki",
+      "email": {
+        "accepted": "Kabul edildi",
+        "delivered": "Teslim edildi",
+        "deliveryWaiting": "Teslim bekleniyor",
+        "notAccepted": "Kabul edilmedi",
+        "undelivered": "Teslim edilemedi",
+        "waiting": "Bekliyor"
+      },
       "emailHint": "Seçilen şablonla hatırlatma e-postası gider; alıcının e-posta izni, doğrulanmış adresi ve sessiz saatleri uygulanır.",
       "emailTemplate": "E-posta şablonu",
       "empty": "Bu kapsamda görünür kayıt yok.",
@@ -534,7 +542,8 @@ export default interface Resources {
       "footerCount": "{{total}} otomasyon, {{enabled}} açık",
       "goToJobs": "Son işlere git",
       "inAppHint": "Bildirim seçilen onaylı kaynakla uygulama içinde üretilir. E-posta gönderilmez.",
-      "initiatorAutomation": "Otomasyon",
+      "initiatorAutomation": "Zamanlanmış",
+      "initiatorManual": "Elle",
       "invalid": "Alanları, gün eşiğini, kaynağı ve açık işlem onayını kontrol et.",
       "invalidName": "Ad gerekli.",
       "jobFilter": "İş durumu",
@@ -589,6 +598,7 @@ export default interface Resources {
       "retry": "Yeniden dene",
       "retryBanner": "{{count}} iş yeniden denenebilir. Başarılı olanlar tekrar gönderilmez." | "{{count}} iş yeniden denenebilir. Başarılı olanlar tekrar gönderilmez.",
       "retryHint": "Yalnız bu işin halen denenebilir sürümü yeniden kuyruğa alınır. Tanım değiştirilmez; worker ve teslim sonucu ayrıca izlenir.",
+      "retryable": "Yeniden denenebilir",
       "review": "Tanımı ve etkilerini inceledim, kaydetmeyi onaylıyorum.",
       "reviewRequired": "Kaydetmeden önce tanımı ve etkilerini inceleyip onayla.",
       "run": {
@@ -672,7 +682,6 @@ export default interface Resources {
         "weekly": "Haftalık"
       },
       "unknown": "Bilgi paylaşılmıyor",
-      "unsupportedDelivery": "Desteklenmiyor",
       "workAlertTiming": "Bu iş uyarısının zamanı merkez ayarlarından belirlenir; buradaki gün alanı kullanılmaz."
     },
     "businessCenters": {

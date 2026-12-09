@@ -4,6 +4,7 @@ import { scopedBackend, type ClientScope, type AccountReadContext } from "../../
 import type {
   AutomationEmailTemplate,
   AutomationJobView,
+  EntityType,
   AutomationRunPreview,
   AutomationRunTarget,
   JobState,
@@ -124,6 +125,31 @@ const jobSchema = z.object({
   initiator_kind: z.enum(["automation", "manual"]),
   initiator_person_id: z.uuid().nullable().optional(),
   run_id: z.uuid().nullable().optional(),
+  /** P14 email job of an email action: succeeded is provider acceptance, email_delivery is delivery. */
+  email_job: z
+    .object({
+      id: z.uuid(),
+      state: z.enum(["pending", "running", "retry_wait", "succeeded", "failed", "cancelled"]),
+      progress_count: count,
+      total_count: count.nullable(),
+      result_reference: z
+        .object({
+          // EntityType is a published enum; only its string shape is checked here.
+          type: z.custom<EntityType>((value) => typeof value === "string" && value.length > 0),
+          id: z.uuid(),
+        })
+        .nullable(),
+      safe_error_code: z.string().nullable(),
+      email_delivery: z
+        .object({
+          state: z.enum(["accepted", "delayed", "delivered", "bounced", "complained", "failed"]),
+          occurred_at: instant.nullable(),
+        })
+        .nullable()
+        .optional(),
+    })
+    .nullable()
+    .optional(),
 });
 const queueSchema = z.object({
   total: count,

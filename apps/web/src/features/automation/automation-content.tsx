@@ -35,6 +35,7 @@ import {
 } from "./automation";
 import { automationDiscoveryKey, readAutomationQueue } from "./automation-discovery";
 import { SegmentDiscovery } from "./segment-discovery";
+import { automationJobTone } from "./automation-presentation";
 import { segmentDraft } from "./automation-form";
 import { Button } from "@ftksaas/ui/components/button";
 import { Field, FieldLabel } from "@ftksaas/ui/components/field";
@@ -231,14 +232,35 @@ export function AutomationContent({
           automationId: row.automation_id,
           automation: row.automation_name,
           when: format!.format(new Date(row.created_at)),
-          initiator: t(($) => $.automation.initiatorAutomation),
+          initiator:
+            row.initiator_kind === "manual"
+              ? t(($) => $.automation.initiatorManual)
+              : t(($) => $.automation.initiatorAutomation),
           state: t(($) => $.automation.jobStates[row.state]),
+          tone: automationJobTone[row.state],
           result: result
             ? { label: t(($) => $.automation.jobResults[result.type]), id: result.id }
             : undefined,
           targets: "1",
-          emailAccepted: t(($) => $.automation.notApplicable),
-          delivery: t(($) => $.automation.unsupportedDelivery),
+          // Email actions only: provider acceptance and delivery evidence are read apart (P14).
+          emailAccepted: !row.email_job
+            ? t(($) => $.automation.notApplicable)
+            : row.email_job.state === "succeeded"
+              ? t(($) => $.automation.email.accepted)
+              : ["failed", "cancelled"].includes(row.email_job.state)
+                ? t(($) => $.automation.email.notAccepted)
+                : t(($) => $.automation.email.waiting),
+          delivery: !row.email_job
+            ? t(($) => $.automation.notApplicable)
+            : row.email_job.email_delivery?.state === "delivered"
+              ? t(($) => $.automation.email.delivered)
+              : ["bounced", "complained", "failed"].includes(
+                    row.email_job.email_delivery?.state ?? "",
+                  )
+                ? t(($) => $.automation.email.undelivered)
+                : row.email_job.state === "succeeded"
+                  ? t(($) => $.automation.email.deliveryWaiting)
+                  : "–",
           canRetry: row.retry_available && row.state === "failed",
         };
       })

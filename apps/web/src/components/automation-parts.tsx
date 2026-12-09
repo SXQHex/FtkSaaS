@@ -170,6 +170,28 @@ export function AutomationLastJobCell({
 }
 
 /** Ekran okuyucuya özel ipucu; görünümü hedeften ayırmaz. Denetimin aria-describedby'ı bu id'ye bağlanır. */
+/** Son işler "İş durumu" hücresi (hedef stBadge + "Yeniden denenebilir" soft rozeti). */
+export function AutomationJobStateCell({
+  status,
+  retryable,
+}: {
+  status: { label: ReactNode; tone: AutomationJobTone };
+  retryable?: ReactNode;
+}) {
+  return (
+    <span className="flex flex-wrap gap-1">
+      <Badge variant={toneVariant[status.tone]} className="rounded-full py-0 leading-normal">
+        {status.label}
+      </Badge>
+      {retryable && (
+        <Badge variant="secondary" className="rounded-full py-0 leading-normal">
+          {retryable}
+        </Badge>
+      )}
+    </span>
+  );
+}
+
 export function UnavailableHint({ id, children }: { id: string; children: ReactNode }) {
   return (
     <span id={id} className="sr-only">

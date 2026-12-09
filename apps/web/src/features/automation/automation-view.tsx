@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@ftksaas/ui/components/card";
+import { CardHeader, CardTitle } from "@ftksaas/ui/components/card";
 import { Tabs, TabsContent } from "@ftksaas/ui/components/tabs";
 import {
   Table,
@@ -27,6 +27,7 @@ import {
   AutomationTabTrigger,
   AutomationWhenCell,
   type AutomationJobTone as JobBadgeTone,
+  AutomationJobStateCell,
 } from "../../components/automation-parts";
 import { StateView } from "../states/state-view";
 import type { AutomationScreenState } from "./automation-query";
@@ -93,6 +94,7 @@ export interface AutomationJobRow {
   when: string;
   initiator: string;
   state: string;
+  tone: AutomationJobTone;
   result?: { label: string; id: string };
   targets: string;
   emailAccepted: string;
@@ -457,84 +459,92 @@ export function AutomationView({
             </TabsContent>
             <TabsContent id="jobs">
               {jobSummary}
-              <Card>
-                <CardHeader className="sr-only">
-                  <CardTitle>
-                    <h2>{t(($) => $.automation.tabs.jobs)}</h2>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {jobs === null ? (
-                    (jobsPlaceholder ?? <p>{t(($) => $.automation.loading)}</p>)
-                  ) : (
-                    <div
-                      role="region"
-                      aria-label={t(($) => $.automation.tabs.jobs)}
-                      tabIndex={0}
-                      className="overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                      <Table
-                        aria-label={t(($) => $.automation.tabs.jobs)}
-                        className="min-w-[50rem]"
-                      >
-                        <TableHeader>
-                          <TableHead isRowHeader>{t(($) => $.automation.columns.time)}</TableHead>
-                          <TableHead>{t(($) => $.automation.columns.automation)}</TableHead>
-                          <TableHead>{t(($) => $.automation.columns.initiator)}</TableHead>
-                          <TableHead>{t(($) => $.automation.columns.jobState)}</TableHead>
-                          <TableHead>{t(($) => $.automation.columns.result)}</TableHead>
-                          <TableHead>{t(($) => $.automation.columns.targets)}</TableHead>
-                          <TableHead>{t(($) => $.automation.columns.emailAccepted)}</TableHead>
-                          <TableHead>{t(($) => $.automation.columns.delivery)}</TableHead>
-                          <TableHead>{t(($) => $.automation.columns.operation)}</TableHead>
-                        </TableHeader>
-                        <TableBody renderEmptyState={() => empty}>
-                          {jobs.map((row) => (
-                            <TableRow key={row.id} id={row.id}>
-                              <TableCell>{row.when}</TableCell>
-                              <TableCell>{row.automation}</TableCell>
-                              <TableCell>{row.initiator}</TableCell>
-                              <TableCell>
-                                <Badge variant="outline">{row.state}</Badge>
-                              </TableCell>
-                              <TableCell>
-                                {row.result ? (
-                                  <div className="min-w-40">
-                                    <p>{row.result.label}</p>
-                                    <p className="break-all font-mono text-xs text-muted-foreground">
-                                      {row.result.id}
-                                    </p>
-                                  </div>
-                                ) : (
-                                  "—"
-                                )}
-                              </TableCell>
-                              <TableCell>{row.targets}</TableCell>
-                              <TableCell>{row.emailAccepted}</TableCell>
-                              <TableCell>{row.delivery}</TableCell>
-                              <TableCell>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  isDisabled={locked || !row.canRetry}
-                                  onPress={() => onRetry(row.automationId, row.id)}
-                                >
-                                  {t(($) => $.automation.retry)}
-                                </Button>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  )}
-                </CardContent>
-                <CardFooter className="flex-wrap items-start gap-3">
-                  <p className="text-sm text-muted-foreground">{t(($) => $.automation.jobHint)}</p>
-                  {reportsLink}
-                  {pagination}
-                </CardFooter>
-              </Card>
+              <AutomationTableCard
+                header={
+                  <CardHeader className="sr-only">
+                    <CardTitle>{t(($) => $.automation.tabs.jobs)}</CardTitle>
+                  </CardHeader>
+                }
+                footer={
+                  <AutomationCardFooter>
+                    <AutomationCardStatus>{t(($) => $.automation.jobHint)}</AutomationCardStatus>
+                    {reportsLink}
+                    {pagination}
+                  </AutomationCardFooter>
+                }
+              >
+                {jobs === null ? (
+                  (jobsPlaceholder ?? <StateView kind="loading" compact headingLevel={2} />)
+                ) : (
+                  <Table
+                    aria-label={t(($) => $.automation.tabs.jobs)}
+                    scrollRegionLabel={t(($) => $.automation.tabs.jobs)}
+                    className="min-w-200"
+                  >
+                    <TableHeader>
+                      <TableHead isRowHeader>{t(($) => $.automation.columns.time)}</TableHead>
+                      <TableHead>{t(($) => $.automation.columns.automation)}</TableHead>
+                      <TableHead>{t(($) => $.automation.columns.initiator)}</TableHead>
+                      <TableHead>{t(($) => $.automation.columns.jobState)}</TableHead>
+                      <TableHead>{t(($) => $.automation.columns.result)}</TableHead>
+                      <TableHead className="text-right">
+                        {t(($) => $.automation.columns.targets)}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t(($) => $.automation.columns.emailAccepted)}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t(($) => $.automation.columns.delivery)}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t(($) => $.automation.columns.operation)}
+                      </TableHead>
+                    </TableHeader>
+                    <TableBody renderEmptyState={() => empty}>
+                      {jobs.map((row) => (
+                        <TableRow key={row.id} id={row.id}>
+                          <TableCell className="tabular-nums">{row.when}</TableCell>
+                          <TableCell>{row.automation}</TableCell>
+                          <TableCell>{row.initiator}</TableCell>
+                          <TableCell>
+                            <AutomationJobStateCell
+                              status={{ label: row.state, tone: jobTone[row.tone] }}
+                              retryable={
+                                row.canRetry ? t(($) => $.automation.retryable) : undefined
+                              }
+                            />
+                          </TableCell>
+                          <TableCell className="whitespace-normal">
+                            {row.result ? (
+                              <div className="min-w-40">
+                                <p>{row.result.label}</p>
+                                <p className="font-mono text-xs break-all text-muted-foreground">
+                                  {row.result.id}
+                                </p>
+                              </div>
+                            ) : (
+                              <span className="text-muted-foreground">–</span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">{row.targets}</TableCell>
+                          <TableCell className="text-right">{row.emailAccepted}</TableCell>
+                          <TableCell className="text-right">{row.delivery}</TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              isDisabled={locked || !row.canRetry}
+                              onPress={() => onRetry(row.automationId, row.id)}
+                            >
+                              {t(($) => $.automation.retry)}
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </AutomationTableCard>
             </TabsContent>
           </Tabs>
         </>
