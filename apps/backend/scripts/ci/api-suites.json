@@ -750,7 +750,7 @@
     },
     {
       "path": "apps/backend/tests/registry.test.mjs",
-      "sha256": "966f2ae8de585dab7550f928cf1f472bc58097ad2ad20f6ddc09075cc10d7294",
+      "sha256": "074ae1c442425813f598a0e3c4bc54511d6f6166d936fb830eeb7933e626eee3",
       "shared": [
         [
           12,
@@ -1234,6 +1234,11 @@
           "line": 169,
           "path": "apps/backend/tests/plan-limit-rejection-acceptance.mjs",
           "sha256": "afe9f18baf89ae5172da56c837f7e2e107853ab1eda646a5e6f87c0dee277088"
+        },
+        {
+          "line": 170,
+          "path": "apps/backend/tests/automation-page-acceptance.mjs",
+          "sha256": "7d5aa21a2f1475f569cbeda07cceb6ef126bf853413f7c69a787500cbeec2f75"
         }
       ],
       "estimated_seconds": 1356.24
