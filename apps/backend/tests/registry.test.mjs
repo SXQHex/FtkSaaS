@@ -168,3 +168,4 @@ import './content-documents-acceptance.mjs';
 import './spa-public-acceptance.mjs';
 import './plan-limit-rejection-acceptance.mjs';
 import './automation-page-acceptance.mjs';
+import './segment-page-acceptance.mjs';

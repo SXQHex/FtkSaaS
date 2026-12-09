@@ -552,6 +552,15 @@ package_usage?: ("consume" | "eligibility_only")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "SegmentCondition".
+ */
+export type SegmentCondition = {
+field: ("last_attended_at" | "entitlement_ends_at" | "remaining_credits" | "lead_source" | "lead_interest" | "active_student" | "center_id" | "entitlement_days_left" | "has_open_debt" | "has_upcoming_reservation" | "entitlement_kind")
+operator: ("eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "is_null")
+value?: (string | number | boolean | string[])
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "AutomationTrigger".
  */
 export type AutomationTrigger = {
@@ -5925,6 +5934,7 @@ AutomationRunTarget?: AutomationRunTarget
 AutomationRunPreview?: AutomationRunPreview
 AutomationEmailTemplate?: AutomationEmailTemplate
 AutomationRunSummary?: AutomationRunSummary
+SegmentListSummary?: SegmentListSummary
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -6373,15 +6383,6 @@ purchase_preview_id?: string
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 event_registration_preview_id?: string
-}
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "SegmentCondition".
- */
-export interface SegmentCondition {
-field: ("last_attended_at" | "entitlement_ends_at" | "remaining_credits" | "lead_source" | "lead_interest" | "active_student" | "center_id")
-operator: ("eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "is_null")
-value?: (string | number | boolean | string[])
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -21251,7 +21252,63 @@ segment_id?: (string | null)
 name?: Text
 definition?: SegmentDefinition
 scope?: ConfigurationScope
+list_summary?: SegmentListSummary
 }
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "SegmentListSummary".
+ */
+export interface SegmentListSummary {
+execution_center_id: (string | null)
+matched_count: (Count | null)
+using_automations: Count
+/**
+ * @maxItems 3
+ */
+automations: []|[{
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+automation_id: string
+name: Text
+enabled: Bool
+}]|[{
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+automation_id: string
+name: Text
+enabled: Bool
+}, {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+automation_id: string
+name: Text
+enabled: Bool
+}]|[{
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+automation_id: string
+name: Text
+enabled: Bool
+}, {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+automation_id: string
+name: Text
+enabled: Bool
+}, {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+automation_id: string
+name: Text
+enabled: Bool
+}]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -24507,6 +24564,10 @@ operation: "segment_save_v1"
 key: ({
 segment_id?: (string | null)
 scope: ConfigurationScope
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+execution_center_id?: string
 } | {
 scope: ConfigurationScope
 /**
@@ -24525,6 +24586,14 @@ scope: ConfigurationScope
  */
 segment_id: string
 discovery: "automations"
+} | {
+scope: ConfigurationScope
+discovery: "preview"
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+execution_center_id: string
+definition: SegmentDefinition
 })
 }
 /**

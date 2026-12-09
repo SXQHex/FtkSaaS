@@ -2192,7 +2192,11 @@
             "lead_source",
             "lead_interest",
             "active_student",
-            "center_id"
+            "center_id",
+            "entitlement_days_left",
+            "has_open_debt",
+            "has_upcoming_reservation",
+            "entitlement_kind"
           ]
         },
         "operator": {
@@ -2231,7 +2235,174 @@
         "field",
         "operator"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "field": {
+                "const": "entitlement_days_left"
+              }
+            },
+            "required": [
+              "field"
+            ]
+          },
+          "then": {
+            "oneOf": [
+              {
+                "properties": {
+                  "operator": {
+                    "enum": [
+                      "eq",
+                      "neq",
+                      "lt",
+                      "lte",
+                      "gt",
+                      "gte"
+                    ]
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365
+                  }
+                },
+                "required": [
+                  "value"
+                ]
+              },
+              {
+                "properties": {
+                  "operator": {
+                    "const": "is_null"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field": {
+                "const": "has_open_debt"
+              }
+            },
+            "required": [
+              "field"
+            ]
+          },
+          "then": {
+            "properties": {
+              "operator": {
+                "enum": [
+                  "eq",
+                  "neq"
+                ]
+              },
+              "value": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field": {
+                "const": "has_upcoming_reservation"
+              }
+            },
+            "required": [
+              "field"
+            ]
+          },
+          "then": {
+            "properties": {
+              "operator": {
+                "enum": [
+                  "eq",
+                  "neq"
+                ]
+              },
+              "value": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field": {
+                "const": "entitlement_kind"
+              }
+            },
+            "required": [
+              "field"
+            ]
+          },
+          "then": {
+            "oneOf": [
+              {
+                "properties": {
+                  "operator": {
+                    "enum": [
+                      "eq",
+                      "neq"
+                    ]
+                  },
+                  "value": {
+                    "enum": [
+                      "credits",
+                      "timed"
+                    ]
+                  }
+                },
+                "required": [
+                  "value"
+                ]
+              },
+              {
+                "properties": {
+                  "operator": {
+                    "const": "in"
+                  },
+                  "value": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "uniqueItems": true,
+                    "items": {
+                      "enum": [
+                        "credits",
+                        "timed"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "value"
+                ]
+              },
+              {
+                "properties": {
+                  "operator": {
+                    "const": "is_null"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
     },
     "SegmentDefinition": {
       "type": "object",
@@ -37552,6 +37723,9 @@
             },
             "scope": {
               "$ref": "#/$defs/ConfigurationScope"
+            },
+            "list_summary": {
+              "$ref": "#/$defs/SegmentListSummary"
             }
           },
           "required": [],
@@ -43077,6 +43251,9 @@
                 },
                 "scope": {
                   "$ref": "#/$defs/ConfigurationScope"
+                },
+                "execution_center_id": {
+                  "$ref": "#/$defs/FtkUuid"
                 }
               },
               "required": [
@@ -43125,6 +43302,30 @@
                 "scope",
                 "segment_id",
                 "discovery"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "scope": {
+                  "$ref": "#/$defs/ConfigurationScope"
+                },
+                "discovery": {
+                  "const": "preview"
+                },
+                "execution_center_id": {
+                  "$ref": "#/$defs/FtkUuid"
+                },
+                "definition": {
+                  "$ref": "#/$defs/SegmentDefinition"
+                }
+              },
+              "required": [
+                "scope",
+                "discovery",
+                "execution_center_id",
+                "definition"
               ],
               "additionalProperties": false
             }
@@ -70922,6 +71123,65 @@
         "retry_available_count",
         "email_accepted_count",
         "email_delivered_count"
+      ],
+      "additionalProperties": false
+    },
+    "SegmentListSummary": {
+      "type": "object",
+      "properties": {
+        "execution_center_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "matched_count": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "using_automations": {
+          "$ref": "#/$defs/Count"
+        },
+        "automations": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "properties": {
+              "automation_id": {
+                "$ref": "#/$defs/FtkUuid"
+              },
+              "name": {
+                "$ref": "#/$defs/Text"
+              },
+              "enabled": {
+                "$ref": "#/$defs/Bool"
+              }
+            },
+            "required": [
+              "automation_id",
+              "name",
+              "enabled"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "execution_center_id",
+        "matched_count",
+        "using_automations",
+        "automations"
       ],
       "additionalProperties": false
     }
@@ -120799,6 +121059,30 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/SegmentListSummary/properties/execution_center_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/SegmentListSummary/properties/automations/items/properties/automation_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementSelector_segment_save_v1/properties/key/oneOf/0/properties/execution_center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementSelector_segment_save_v1/properties/key/oneOf/3/properties/execution_center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -121309,7 +121593,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 358,
+      "migration_count": 359,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {

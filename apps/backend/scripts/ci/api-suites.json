@@ -750,7 +750,7 @@
     },
     {
       "path": "apps/backend/tests/registry.test.mjs",
-      "sha256": "074ae1c442425813f598a0e3c4bc54511d6f6166d936fb830eeb7933e626eee3",
+      "sha256": "44f5d111ee1296b1e58d32e12c64324f079a9063b3cc2b6b8158b10cc1e97578",
       "shared": [
         [
           12,
@@ -1239,6 +1239,11 @@
           "line": 170,
           "path": "apps/backend/tests/automation-page-acceptance.mjs",
           "sha256": "7d5aa21a2f1475f569cbeda07cceb6ef126bf853413f7c69a787500cbeec2f75"
+        },
+        {
+          "line": 171,
+          "path": "apps/backend/tests/segment-page-acceptance.mjs",
+          "sha256": "b66b997629a534ce19c0b425dc4d68450161562b38398f1f56718922ade8337d"
         }
       ],
       "estimated_seconds": 1356.24
