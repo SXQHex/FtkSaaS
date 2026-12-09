@@ -357,5 +357,5 @@
   "20261205144033_closed_public_page_profiles.sql": "a8c95b7017b057a65d8c3502d6bc0420f7be8946f7102e10a5cecef170c5f620",
   "20261204193605_session_change_notification_preference.sql": "b9e2ebc2d5b54ce7eeec4e74ab54a739626561e104babf4a8eac58903557fb22",
   "20261209010000_automation_page_parity.sql": "a451a5608ff9e8c08a7a7286c3175ea64093eecf712f9e21ffaa4fa1d097c8e4",
-  "20261209120000_segment_page_parity.sql": "ea9f9e96207c73caaa22beb280acec8a38b3e771cfdd8784e52ee0a5f5006a3c"
+  "20261209120000_segment_page_parity.sql": "e25540b316fe39f5b13ffa931f6ed657efe2686073d147e67c6e3cfcd1cf96ea"
 }

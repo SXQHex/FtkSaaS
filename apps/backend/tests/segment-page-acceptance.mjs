@@ -51,19 +51,22 @@ test('XREQ-089 package days, open debt, upcoming reservation and entitlement kin
  const product=async kind=>{const p=id(),v=id();
   await db.query("insert into core.products(id,org_id,center_id,name,state) values($1,$2,$3,$4,'active')",[p,org,center,'Synthetic '+kind+' package']);
   await db.query("insert into core.product_versions(id,org_id,center_id,product_id,kind,booking_mode,credits,price_minor,currency,refund_method,freeze_terms,effective_at,published_name) values($1,$2,$3,$4,$5,'flexible',$6,100,'TRY','none',$7,now(),$8)",[v,org,center,p,kind,kind==='credits'?5:null,{enabled:false,extends_validity:false},'Synthetic '+kind+' package']);return v;};
- const sell=async(person,version,days,state='active')=>{const s=id(),until=new Date(Date.now()+days*day);
-  await db.query("insert into core.sales(id,org_id,center_id,person_id,product_version_id,net_minor,currency,valid_from,valid_until,state,terms_hash,start_date,end_date,timezone,paid_days) values($1,$2,$3,$4,$5,100,'TRY',now(),$6,$7,$8,current_date,$9::date,'UTC',30)",[s,org,center,person,version,until,state,id().replaceAll('-','').padEnd(64,'0'),until.toISOString().slice(0,10)]);return s;};
+ const sell=async(person,version,days,{state='active',startsIn=0,account='active'}={})=>{const s=id(),from=new Date(Date.now()+startsIn*day),until=new Date(Date.now()+days*day);
+  await db.query("insert into core.sales(id,org_id,center_id,person_id,product_version_id,net_minor,currency,valid_from,valid_until,state,terms_hash,start_date,end_date,timezone,paid_days) values($1,$2,$3,$4,$5,100,'TRY',$6,$7,$8,$9,$10::date,$11::date,'UTC',30)",[s,org,center,person,version,from,until,state,id().replaceAll('-','').padEnd(64,'0'),from.toISOString().slice(0,10),until.toISOString().slice(0,10)]);
+  await db.query("insert into core.entitlement_accounts(id,org_id,sale_id,person_id,state,balance_version) values($1,$2,$3,$4,$5,1)",[id(),org,s,person,account]);return s;};
  const credits=await product('credits'),timed=await product('timed');
  const before={all:[{field:'entitlement_days_left',operator:'is_null'}]};
  assert.deepEqual(await matched(f,before),[excluded,target].sort(),'no active package means no days left');
  await sell(target,credits,10);await sell(excluded,timed,100);
- await sell(target,timed,3,'expired');
+ // Only sales that are current now count: not expired, already started, with an active entitlement account.
+ await sell(target,timed,3,{state:'expired'});await sell(target,timed,5,{account:'closed'});
+ await sell(excluded,credits,40,{startsIn:7});
  assert.deepEqual(await matched(f,before),[]);
  assert.deepEqual(await matched(f,{all:[{field:'entitlement_days_left',operator:'lte',value:10}]}),[target]);
  assert.deepEqual(await matched(f,{all:[{field:'entitlement_days_left',operator:'eq',value:10}]}),[target],'partial days count up');
  assert.deepEqual(await matched(f,{all:[{field:'entitlement_days_left',operator:'gt',value:30}]}),[excluded]);
  assert.deepEqual(await matched(f,{all:[{field:'entitlement_kind',operator:'eq',value:'credits'}]}),[target]);
- assert.deepEqual(await matched(f,{all:[{field:'entitlement_kind',operator:'eq',value:'timed'}]}),[excluded],'expired timed sale does not count');
+ assert.deepEqual(await matched(f,{all:[{field:'entitlement_kind',operator:'eq',value:'timed'}]}),[excluded],'expired, closed or future sales do not count');
  assert.deepEqual(await matched(f,{all:[{field:'entitlement_kind',operator:'neq',value:'timed'}]}),[target]);
  assert.deepEqual(await matched(f,{all:[{field:'entitlement_kind',operator:'in',value:['credits','timed']}]}),[excluded,target].sort());
  assert.deepEqual(await matched(f,{all:[{field:'entitlement_kind',operator:'is_null'}]}),[]);
@@ -71,6 +74,13 @@ test('XREQ-089 package days, open debt, upcoming reservation and entitlement kin
  const debt=id();await db.query("insert into core.debts(id,org_id,center_id,person_id,amount_minor,currency,due_at,state) values($1,$2,$3,$4,250,'TRY',now(),'open')",[debt,org,center,excluded]);
  assert.deepEqual(await matched(f,{all:[{field:'has_open_debt',operator:'eq',value:true}]}),[excluded]);
  assert.deepEqual(await matched(f,{all:[{field:'has_open_debt',operator:'neq',value:true}]}),[target]);
+ // A merged identity's debt belongs to the surviving person.
+ const alias=await f.person('Synthetic merged alias');
+ await db.query("insert into core.debts(id,org_id,center_id,person_id,amount_minor,currency,due_at,state) values($1,$2,$3,$4,90,'TRY',now(),'open')",[id(),org,center,alias]);
+ assert.deepEqual(await matched(f,{all:[{field:'has_open_debt',operator:'eq',value:true}]}),[excluded]);
+ await db.query("update core.people set merged_into_id=$2,state='merged' where org_id=$1 and id=$3",[org,target,alias]);
+ assert.deepEqual(await matched(f,{all:[{field:'has_open_debt',operator:'eq',value:true}]}),[excluded,target].sort());
+ await db.query("update core.people set merged_into_id=null,state='active' where org_id=$1 and id=$2",[org,alias]);
  assert.deepEqual(await matched(f,{all:[{field:'has_upcoming_reservation',operator:'eq',value:false}]}),[excluded,target].sort());
  const discipline=id(),policy=id(),upcoming=id(),past=id(),at=Date.now()+2*day;
  await db.query("insert into core.disciplines(id,org_id,name,state) values($1,$2,'Synthetic discipline','active')",[discipline,org]);

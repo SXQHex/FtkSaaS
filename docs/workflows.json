@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "108f6898a7785148137edadce894526ebb7f004c9ad7061b1a8014b216c12679",
-        "reason": "Sözleşmeye yalnız segment selector/projection/koşul tanımları ve migration_count eklendi; ortak istek/yanıt zarfı, hata ve sayfalama protokolü değişmedi."
+        "fingerprint": "79f80d6fa5b2555276e7223b6ffab89b927a089fb1f0bc88220be4dabb4578e8",
+        "reason": "Ortak protokol değişmedi; yalnız migration ve test kaynak hash'i değişti."
       }
     },
     {
@@ -1694,8 +1694,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "a650669a4e68315c128a0976ae35ab1882e8cb706d2f968fd7159e554f4f409f",
-        "reason": "p05_management/p05_notifications yalnız segment dalında değişti (liste özeti, ortak doğrulama); belge/dosya/bildirim davranışı değişmedi."
+        "fingerprint": "d76336edbf8b799927fe54108b76f0828c5b89236f31bb58f691a13b54db9777",
+        "reason": "Migration yalnız segment değerlendiricisini değiştirdi; P05 belge/bildirim davranışı aynı."
       }
     },
     {
@@ -2192,8 +2192,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "3ff415bf423a42b513cd9d644bbaac1b18ee28dc008e65c8ed91c72edf14c227",
-        "reason": "XREQ-089 10-12: dört yeni segment koşulu, liste özeti ve kayıtsız önizleme WF16 segment bölümüne yazıldı; migration ve segment-page-acceptance kaynaklarla eşlendi."
+        "fingerprint": "f8e575ff028a9e88eb31f03763362ee9b37bc93ac660862ba13bfdcbf0066491",
+        "reason": "Codex bulgusu: yeni paket koşulları sale_active_at ile yalnız geçerli satışları, borç/rezervasyon/paket koşulları birleştirilmiş kimlikleri okur; WF16 metni buna göre düzeltildi."
       }
     },
     {
@@ -2659,8 +2659,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "4f0b15b7f81d7a504ba07dc768a5e691d534ad8c24fe221972a0b6539cc1ac8e",
-        "reason": "Worker segment değerlendirmesi ortak segment_definition_matches üstünden yeni alanları okur; claim/lease/receipt/retry davranışı değişmedi, WF16 bağlantısı yeterli."
+        "fingerprint": "de0b95454884e3a6a7787bc3e77e8d52f2e787fe46e91b5bc7db0f3e289ed3cc",
+        "reason": "Worker aynı ortak değerlendiriciyi kullanır; geçerli satış ve birleştirilmiş kimlik düzeltmesi claim/lease/receipt akışını değiştirmez."
       }
     }
   ]

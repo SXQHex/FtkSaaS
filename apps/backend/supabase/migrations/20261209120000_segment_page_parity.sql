@@ -4,21 +4,24 @@ begin;
 
 -- One evaluator serves saved segments, unsaved previews and workers.
 create function private.segment_definition_matches(org uuid,center uuid,person uuid,d jsonb) returns boolean language plpgsql stable security invoker set search_path='' as $$
-declare fields jsonb;c jsonb;l core.leads;last_at timestamptz;end_at timestamptz;credits bigint;kinds text[];
+declare fields jsonb;c jsonb;l core.leads;last_at timestamptz;end_at timestamptz;credits bigint;kinds text[];members uuid[];current_end timestamptz;
 begin
  if d is null then return false;end if;
  select * into l from core.leads where org_id=org and center_id=center and person_id=person order by created_at desc,id desc limit 1;
  select max(coalesce(s.actual_started_at,s.starts_at)) into last_at from core.attendance_entries a join core.reservations r on r.org_id=a.org_id and r.id=a.reservation_id join core.sessions s on s.org_id=r.org_id and s.id=r.session_id where r.org_id=org and r.center_id=center and r.person_id=person and a.result='attended' and r.state='completed';
  select min(s.valid_until) into end_at from core.sales s where s.org_id=org and s.center_id=center and s.person_id=person and s.state='active' and s.valid_until>clock_timestamp();
  select coalesce(sum(private.available_for(org,s.id,clock_timestamp())),0) into credits from core.sales s where s.org_id=org and s.person_id=person and s.center_id=center and s.state='active';
- select coalesce(array_agg(distinct v.kind),'{}') into kinds from core.sales s join core.product_versions v on v.org_id=s.org_id and v.center_id=s.center_id and v.id=s.product_version_id
-  where s.org_id=org and s.center_id=center and s.person_id=person and s.state='active' and (s.valid_until is null or s.valid_until>clock_timestamp());
+ -- The new conditions read every merged identity and only sales that are current now
+ -- (started, entitlement account active, not frozen).
+ members:=private.p07_person_members(org,person)||person;
+ select coalesce(array_agg(distinct v.kind),'{}'),min(s.valid_until) into kinds,current_end from core.sales s join core.product_versions v on v.org_id=s.org_id and v.center_id=s.center_id and v.id=s.product_version_id
+  where s.org_id=org and s.center_id=center and s.person_id=any(members) and private.sale_active_at(s,clock_timestamp());
  fields:=jsonb_build_object('last_attended_at',last_at,'entitlement_ends_at',end_at,'remaining_credits',credits,'lead_source',l.source,'lead_interest',l.interest,
   'active_student',exists(select 1 from private.person_center_relationships where org_id=org and center_id=center and person_id=person and kind='student' and state='active'),'center_id',center,
-  -- Whole days until the earliest active entitlement ends, counted up: 23 hours left is 1 day.
-  'entitlement_days_left',case when end_at is not null then ceil(extract(epoch from end_at-clock_timestamp())/86400)::int end,
-  'has_open_debt',exists(select 1 from private.debt_balance_facts f where f.org_id=org and f.center_id=center and f.person_id=person and f.remaining_minor>0),
-  'has_upcoming_reservation',exists(select 1 from core.reservations r join core.sessions s on s.org_id=r.org_id and s.id=r.session_id where r.org_id=org and r.center_id=center and r.person_id=person and r.state='active' and s.state='planned' and s.starts_at>clock_timestamp()));
+  -- Whole days until the earliest current entitlement ends, counted up: 23 hours left is 1 day.
+  'entitlement_days_left',case when current_end is not null then ceil(extract(epoch from current_end-clock_timestamp())/86400)::int end,
+  'has_open_debt',exists(select 1 from private.debt_balance_facts f where f.org_id=org and f.center_id=center and f.person_id=any(members) and f.remaining_minor>0),
+  'has_upcoming_reservation',exists(select 1 from core.reservations r join core.sessions s on s.org_id=r.org_id and s.id=r.session_id where r.org_id=org and r.center_id=center and r.person_id=any(members) and r.state='active' and s.state='planned' and s.starts_at>clock_timestamp()));
  for c in select value from jsonb_array_elements(coalesce(d->'all','[]')) loop if not private.segment_condition_holds(c,fields,kinds) then return false;end if;end loop;
  if jsonb_array_length(coalesce(d->'any','[]'))>0 and not exists(select 1 from jsonb_array_elements(d->'any') v(value) where private.segment_condition_holds(v.value,fields,kinds)) then return false;end if;
  return true;
