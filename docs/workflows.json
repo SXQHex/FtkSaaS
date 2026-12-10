@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "9421de8d85a25ba75bb8818b0b6522c52f76756bafdfa74c65d42d92101e8d01",
-        "reason": "Frontend Otomasyon e2e için kullanıcı onaylı floor istisnaları eklendi; WF00 protokol davranışı değişmedi"
+        "fingerprint": "b7bb8a0117cac3a56b30825e2622cb143c5654650c7997dd474ee929f0440e77",
+        "reason": "Merge gate doğrulayıcısının PR head/base ve kaynak bağlı kabul kanıtı kontrolleri güncellendi. gate.mjs değişikliği incelendi; WF00 ortak istemci protokolü ve API davranışları değişmedi. Değişiklik CI doğrulama mekanizmasıyla sınırlı."
       }
     },
     {
