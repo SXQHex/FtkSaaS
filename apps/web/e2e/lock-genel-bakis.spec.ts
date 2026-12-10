@@ -244,7 +244,7 @@ const TOKENS: Record<string, TokenLock> = {
 
 const L = {
   container: (p: Page): Locator => p.locator("main > div > div"),
-  pageHeader: (p: Page): Locator => p.locator("main > div > div > header"),
+  pageHeader: (p: Page): Locator => p.locator("main header").filter({ has: L.h1(p) }),
   h1: (p: Page): Locator => p.getByRole("heading", { level: 1 }),
   dateLine: (p: Page): Locator => L.pageHeader(p).locator("p"),
   openSchedule: (p: Page): Locator => p.getByRole("link", { name: "Programı aç", exact: true }),
@@ -596,7 +596,13 @@ const PAGE_FACTS_SCRIPT = `(() => {
   const timeline = document.querySelector("[role=list][aria-label='Bugünün dersleri']");
   const next = document.querySelector("[role=region][aria-label='Sıradaki ders']");
   const work = all("[data-slot=card]").find((c) => c.querySelector("h2")?.textContent === "Bekleyen işler");
-  const header = document.querySelector("main > div > div > header");
+  const pageHeaders = all("main header").filter((element) => element.querySelector("h1"));
+  if (pageHeaders.length !== 1) {
+    throw new Error(
+      "Expected exactly one main header containing an h1; found " + pageHeaders.length,
+    );
+  }
+  const header = pageHeaders[0];
   return {
     counts: {
       h1: all("h1").length,
