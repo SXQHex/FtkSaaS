@@ -1,4 +1,3 @@
-import { activate } from "./device-input.js";
 import { expect, type Page, type Route } from "@playwright/test";
 import type {
   AutomationDefinition,
@@ -24,6 +23,8 @@ import {
 } from "@ftksaas/api-contracts/validators";
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
+
+const automationUrl = `${origin}/o/${I.org}/c/${I.center}/automation`;
 
 // Deterministic native counterpart of the design-reference Otomasyon demo (app.js AUTO/SEG/JOBS).
 // Synthetic names only. Clock: 4 Kas 2026 14:20 Europe/Istanbul; locale tr-TR comes from the
@@ -358,7 +359,7 @@ export async function mockAutomation(
     unreadAfterWrite?: boolean;
     /** Center automation preparation catalog (default "published"). */
     preparations?: AutomationPreparationMode;
-    /** Log in and open the automation route (default true). */
+    /** Open the automation route in an isolated authenticated fixture (default true). */
     navigate?: boolean;
     /** discovery:run_preview outcome (default "ready"). */
     runPreview?: "ready" | "blocked";
@@ -843,12 +844,9 @@ export async function mockAutomation(
     },
   };
   if (options.navigate === false) return controls;
-  await page.goto(`${origin}/login`);
-  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
-  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
-  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
-  await expect(page).toHaveURL(`${origin}/account`);
-  await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+  // Login is covered by the auth flows. Each automation test keeps its own
+  // native session and scope/read/write mocks, without replaying the login UI.
+  await studio.native.seedSession(automationUrl);
   await page.clock.setFixedTime(new Date(automationNow));
   await openAutomation(page);
   return controls;
@@ -856,6 +854,7 @@ export async function mockAutomation(
 
 /** Deep link to the automation route of the fixture center. */
 export async function openAutomation(page: Page) {
-  await page.goto(`${origin}/o/${I.org}/c/${I.center}/automation`);
+  await page.goto(automationUrl);
+  await expect(page).toHaveURL(automationUrl);
   await expect(page.getByRole("heading", { name: "Otomasyon", exact: true })).toBeVisible();
 }

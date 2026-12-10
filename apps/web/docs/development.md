@@ -33,6 +33,8 @@ Otomatik CI, birim testleri ve tarayıcı shard'ları için [CI çalışma polit
 
 Yerel D04 doğrulaması için `FTK_BROWSER_PROJECT` değerleri `chromium`, `mobile-chromium` (Pixel 7), `webkit` (13,6 inç MacBook Air, DPR 2, 1280×832 CSS ekranı) ve `mobile-webkit` (iPhone 15) olarak seçilir. `test:e2e --workers=1` bütün senaryoları tek işçiyle çalıştırır. Harici kabul koşusu aynı profilleri kullanır. Ayrı kullanıcı sayfaları seçili cihazı devralır ve kimlikleri bağımsız context'lerde tutar. [Test girdisi](../e2e/device-input.ts)
 
+Yerel kaynak sınırı (11 Aralık kullanıcı kararı): en fazla iki test worker'ı kullan; ağır test/build/lint işlerini eşzamanlı başlatma. Playwright için `--workers=1` veya `--workers=2`, Vitest için `--maxWorkers=2` kullan. CI profilleri ve kabul politikası bu yerel sınırlamadan bağımsızdır.
+
 Playwright’ın `e2e` modundaki Vite sunucusu metin yanıtlarını kodlamasına uygun baytlar olarak yazar. Bu, uzun tarayıcı shard’larında büyük modüller sunulurken Node 26 HTTP hızlı yolundaki süreç kapanmasını önler. [Node.js hata kaydı](https://github.com/nodejs/node/issues/66870)
 
 Chromium’da mobil kaydırma ve pano sürüklemesi dokunma girdisiyle sınanır. iPhone profilinde taşma ve konum yerel kaydırma API’siyle, pano aşaması görünür seçim kontrolüyle sınanır. WebKit’te gerçek parmak hareketi için fiziksel cihaz veya iOS Simulator kanıtı gerekir. WCAG reflow testleri kontrollü 320 CSS piksel senaryolarını ayrıca korur.

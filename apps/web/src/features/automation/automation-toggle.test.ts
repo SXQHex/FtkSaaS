@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AutomationDefinition } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import type { AutomationRecord } from "./automation";
-import { automationKeys } from "./automation-query";
+import { automationKeys, automationPageQuery } from "./automation-query";
 import {
   automationToggleError,
   automationToggleMessage,
@@ -142,7 +142,7 @@ describe("useAutomationToggle", () => {
     expect(writes[0]).toMatchObject({
       automation_id: automationId,
       expected_version: 4,
-      definition: { enabled: true },
+      definition: definition(true),
     });
     expect(writes[0]).not.toHaveProperty("retry_job");
     expect(statusReads).toHaveLength(0);
@@ -153,6 +153,30 @@ describe("useAutomationToggle", () => {
     expect(hook.result.current).toMatchObject({ target: null, error: null, locked: false });
     expect(hook.result.current.command.state).toBe("saved");
     expect(hook.result.current.displayEnabled(automationId, true)).toBe(true);
+
+    // The next user intent must use the authoritative refreshed record, not
+    // the pre-write version or the previous operation key.
+    const refreshed = client
+      .getQueryData(automationPageQuery(scope, undefined).queryKey)
+      ?.items.find((item) => item.id === automationId);
+    expect(refreshed).toBeDefined();
+    act(() => hook.result.current.toggle(refreshed!, false));
+    await waitFor(() =>
+      expect(hook.result.current.toast).toEqual({
+        id: automationId,
+        name: "Borç hatırlatması",
+        enabled: false,
+      }),
+    );
+    expect(writes).toHaveLength(2);
+    expect(writes[1]).toMatchObject({ expected_version: 5, definition: definition(false) });
+    expect(writes[1]!.operation_key).not.toBe(writes[0]!.operation_key);
+    expect(statusReads).toHaveLength(0);
+    expect(onSaved).toHaveBeenCalledTimes(2);
+    expect(client.getQueryData(automationKeys.automations(scope))).toMatchObject({
+      items: [{ id: automationId, version: 6, definition: { enabled: false } }],
+    });
+    expect(hook.result.current.locked).toBe(false);
   });
 
   it("rolls back without writing when the preflight read shows a newer version", async () => {
@@ -214,6 +238,10 @@ describe("useAutomationToggle", () => {
       key: writes[0]!.operation_key,
     });
     expect(writes).toHaveLength(1);
+    expect(hook.result.current.locked).toBe(false);
+    expect(client.getQueryData(automationKeys.automations(scope))).toMatchObject({
+      items: [{ id: automationId, version: 5, definition: { enabled: true } }],
+    });
   });
 
   it("keeps saved-unread locked after an ACK until the readback succeeds", async () => {
@@ -232,6 +260,11 @@ describe("useAutomationToggle", () => {
     expect(writes).toHaveLength(1);
     expect(reads()).toBeGreaterThan(before);
     expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(statusReads).toHaveLength(0);
+    expect(hook.result.current.locked).toBe(false);
+    expect(client.getQueryData(automationKeys.automations(scope))).toMatchObject({
+      items: [{ id: automationId, version: 5, definition: { enabled: true } }],
+    });
   });
 
   it("hands access loss to the screen without a toggle error", async () => {

@@ -99,6 +99,14 @@ describe("AutomationView otomasyonlar sekmesi", () => {
     expect(screen.getByRole("tab", { name: "Otomasyonlar" })).toBeVisible();
   });
 
+  it("[otomasyon-B01] yeniden deneme uyarısı projeksiyonu yoksa dizin görünür fakat uyarı ve sayaç çizilmez", () => {
+    view({ retryableJobs: null });
+    expect(screen.getByRole("grid", { name: "Otomasyonlar" })).toBeVisible();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByText(/iş yeniden denenebilir/)).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^Son işler$/ })).toBeVisible();
+  });
+
   it("[otomasyon-B01] yeniden denenebilir iş uyarısı sayıyı gösterir ve Son işler sekmesine götürür", async () => {
     const props = view({ retryableJobs: 3 });
     expect(screen.getByRole("status")).toHaveTextContent("3 iş yeniden denenebilir.");
