@@ -2,15 +2,15 @@ import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
 import type { ManagementWorkView } from "@ftksaas/api-contracts";
-import { mockSessionDetail, sessionIds as S } from "./session-detail-fixture.js";
+import { sessionIds as S } from "./session-detail-fixture.js";
+import { gotoOverview, mockOverviewSession } from "./overview-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
-import { origin } from "./auth-fixture.js";
 const id = (n: number) => `019ab7b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
 const at = "2026-11-16T12:00:00Z",
   activityId = id(790),
   applicationId = id(791);
 async function setup(page: Page, mode: "normal" | "retry" | "receipt" | "ackUnread" = "normal") {
-  const native = await mockSessionDetail(page, { existing: true, allowEditor: true });
+  const native = await mockOverviewSession(page);
   await page.clock.setFixedTime(new Date(at));
   native.session.starts_at = "2026-11-16T13:00:00Z";
   native.session.ends_at = "2026-11-16T14:00:00Z";
@@ -220,7 +220,7 @@ async function setup(page: Page, mode: "normal" | "retry" | "receipt" | "ackUnre
     }
     return route.fallback();
   });
-  await page.goto(`${origin}/o/${I.org}/c/${I.center}/overview`);
+  await gotoOverview(page);
   const card = page
     .locator('[data-slot="card"]')
     .filter({ has: page.getByRole("heading", { name: "Bekleyen işler", exact: true }) });

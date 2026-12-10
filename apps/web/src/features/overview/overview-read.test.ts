@@ -139,6 +139,35 @@ it("reads one local day and preserves native lifecycle instead of completing pas
     { managementLabels: true },
   );
 });
+it("distinguishes a successfully read empty day from denied access without inventing a next lesson", async () => {
+  range.mockResolvedValueOnce({ entries: [], reads: [] });
+  const result = await readOverviewDay(scope, "Europe/Istanbul", "2026-11-16T12:00:00Z");
+  expect(result).toMatchObject({ sessions: [], clockIndex: 0, minutesUntilNext: 0 });
+  expect(result.nextId).toBeUndefined();
+
+  const denied = new BackendError({ code: "FORBIDDEN", retryable: false, trace_id: id(10) });
+  range.mockRejectedValueOnce(denied);
+  await expect(readOverviewDay(scope, "Europe/Istanbul", "2026-11-16T12:00:00Z")).rejects.toBe(
+    denied,
+  );
+  expect(range).toHaveBeenCalledTimes(2);
+  expect(exact).not.toHaveBeenCalled();
+  expect(participants).not.toHaveBeenCalled();
+});
+
+it("does not expose a completed or cancelled native session as the next planned lesson", async () => {
+  const completed = { ...entry, session: { ...session, state: "occurred" as const } };
+  const cancelled = {
+    ...entry,
+    item: { ...entry.item, id: id(8) },
+    session: { ...session, id: id(8), state: "cancelled" as const },
+  };
+  range.mockResolvedValue({ entries: [completed, cancelled], reads: [] });
+  const result = await readOverviewDay(scope, "Europe/Istanbul", "2026-11-16T12:00:00Z");
+  expect(result.sessions.map((row) => row.session.state)).toEqual(["occurred", "cancelled"]);
+  expect(result.nextId).toBeUndefined();
+  expect(result.minutesUntilNext).toBe(0);
+});
 it("uses safe assigned room labels and refuses a different session version", async () => {
   instructors.mockResolvedValue({
     session: { ...session, room_labels: [{ room_id: id(6), name: "Atanmış salon" }] },
