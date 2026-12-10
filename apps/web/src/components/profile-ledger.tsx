@@ -142,7 +142,7 @@ export function ProfileLedger({
             className="min-w-0 flex-nowrap gap-3 rounded-none border-0 px-0 py-3"
           >
             <ItemContent className="min-w-0 gap-0">
-              <ItemTitle className="block leading-[1.5]">
+              <ItemTitle className="block leading-normal">
                 {t(($) => $.memberProfile.ledgerClosedLessons)}
               </ItemTitle>
               <ItemDescription size="sm">
@@ -163,7 +163,7 @@ export function ProfileLedger({
             }
           >
             <ItemContent className={soleSale ? "min-w-0 gap-0" : undefined}>
-              <ItemTitle className={soleSale ? "block leading-[1.5] wrap-anywhere" : undefined}>
+              <ItemTitle className={soleSale ? "block leading-normal wrap-anywhere" : undefined}>
                 {row.kind === "grant" && soleSale?.productName
                   ? t(($) => $.memberProfile.ledgerGrantForPackage, { name: soleSale.productName })
                   : t(($) => $.memberProfile.ledgerKinds[row.kind])}

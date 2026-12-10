@@ -78,13 +78,13 @@ export function AccessActionDialog({
       }}
       isDismissable={!busy && !locked}
       isKeyboardDismissDisabled={busy || locked}
-      className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] gap-0 overflow-y-auto rounded-[0.75rem] border border-border bg-card p-0 text-card-foreground shadow-[0_1rem_3rem_oklch(0_0_0/25%)] ring-0 data-[size=default]:max-w-[26rem] data-[size=default]:sm:max-w-[26rem] dark:ring-0 [[data-slot=alert-dialog-overlay]:has(&)]:bg-black/45 [[data-slot=alert-dialog-overlay]:has(&)]:backdrop-blur-none"
+      className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] gap-0 overflow-y-auto rounded-[0.75rem] border border-border bg-card p-0 text-card-foreground shadow-[0_1rem_3rem_oklch(0_0_0/25%)] ring-0 data-[size=default]:max-w-104 data-[size=default]:sm:max-w-104 dark:ring-0 [[data-slot=alert-dialog-overlay]:has(&)]:bg-black/45 [[data-slot=alert-dialog-overlay]:has(&)]:backdrop-blur-none"
     >
       <AlertDialogHeader className="block px-5 pt-4 text-left">
-        <AlertDialogTitle className="w-full text-left text-base leading-[1.4] font-semibold break-words tracking-[-0.01em]">
+        <AlertDialogTitle className="w-full text-left text-base leading-[1.4] font-semibold wrap-break-word tracking-[-0.01em]">
           {t(($) => $.access.actionTitles[selection.kind], { name })}
         </AlertDialogTitle>
-        {!unlink && <p className="mt-0.5 text-sm break-words">{name}</p>}
+        {!unlink && <p className="mt-0.5 text-sm wrap-break-word">{name}</p>}
         <Text slot="description" elementType="div" className="pt-3.5">
           <AlertDialogDescription className="text-wrap">
             <p>{t(($) => $.access.actionDescriptions[selection.kind])}</p>
@@ -122,7 +122,7 @@ export function AccessActionDialog({
                     <Textarea
                       ref={reasonInput}
                       id="access-action-reason"
-                      className="field-sizing-fixed max-h-48 resize-y rounded-[0.5rem] border-[color:var(--control-outline-border,var(--input))] bg-transparent px-3 text-sm shadow-xs focus-visible:ring-ring/40"
+                      className="field-sizing-fixed max-h-48 resize-y rounded-[0.5rem] border-(--control-outline-border,var(--input)) bg-transparent px-3 text-sm shadow-xs focus-visible:ring-ring/40"
                       name={field.name}
                       rows={2}
                       placeholder={t(($) => $.access.reasonPlaceholder)}

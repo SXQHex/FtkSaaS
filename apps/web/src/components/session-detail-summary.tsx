@@ -66,7 +66,7 @@ function SessionCapacity({ capacity }: { capacity: SessionCapacityView }) {
           aria-label={t(($) => $.sessionDetail.capacity)}
           value={Math.min(held, total)}
           maxValue={Math.max(total, 1)}
-          className={cn(showSeats && "block [&>[data-slot=progress-track]]:hidden")}
+          className={cn(showSeats && "block *:data-[slot=progress-track]:hidden")}
         >
           {showSeats && (
             <div aria-hidden="true" className="grid grid-cols-12 gap-1">
@@ -122,7 +122,7 @@ function SessionCapacity({ capacity }: { capacity: SessionCapacityView }) {
                         aria-label={label}
                         value={Math.min(filled, limit)}
                         maxValue={Math.max(1, limit)}
-                        className="[&_[data-slot=progress-track]]:h-1 [&_[data-slot=progress-indicator]]:rounded-full"
+                        className="**:data-[slot=progress-track]:h-1 **:data-[slot=progress-indicator]:rounded-full"
                       />
                     )}
                   </div>

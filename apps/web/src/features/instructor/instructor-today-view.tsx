@@ -49,10 +49,10 @@ export function InstructorTodayView({
     earnings: data.metrics.earnings.label,
   };
   return (
-    <div className="@container flex min-w-0 flex-col gap-4 p-4 pt-5 md:px-8 md:pb-6">
+    <div className="@container flex min-w-0 flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl leading-[1.25] font-semibold tracking-tight">
+          <h1 className="text-2xl leading-tight font-semibold tracking-tight">
             {t(($) => $.instructorToday.title)}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">{data.date}</p>

@@ -28,7 +28,7 @@ const Calendar = lazy(() =>
 const availableViews = ["timeGridWeek", "timeGridDay"];
 const calendarLocales = [trLocale];
 const filterClass =
-  "w-38 max-w-full [&_[data-slot=native-select]]:ps-3 [&_[data-slot=native-select]:not(:focus-visible)]:border-[color:var(--control-outline-border)] [&_[data-slot=native-select-icon]]:text-[#888]";
+  "w-38 max-w-full [&_[data-slot=native-select]]:ps-3 [&_[data-slot=native-select]:not(:focus-visible)]:border-(--control-outline-border) [&_[data-slot=native-select-icon]]:text-[#888]";
 const viewMinWidths = { timeGridWeek: "var(--schedule-week-width)" };
 const timeGridViews: CalendarOptions["views"] = {
   timeGrid: {
@@ -225,7 +225,7 @@ export function ScheduleView({
     [lookup],
   );
   return (
-    <div className="schedule-page flex w-full min-w-0 max-w-[76rem] flex-col gap-4 pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]">
+    <div className="schedule-page flex w-full min-w-0 max-w-304 flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance">
@@ -257,14 +257,14 @@ export function ScheduleView({
           <Suspense
             fallback={
               <LoadingProgress
-                className="h-[34rem] items-start px-5 py-4"
+                className="h-136 items-start px-5 py-4"
                 label={t(($) => $.schedule.loading)}
               />
             }
           >
             <Calendar
               key={timezone}
-              className="min-w-0 gap-0 [&>[role=region]]:border-t"
+              className="min-w-0 gap-0 *:[[role=region]]:border-t"
               initialDate={initialDate}
               now={now}
               timeZone={timezone}

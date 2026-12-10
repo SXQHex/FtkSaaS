@@ -120,13 +120,13 @@ export function LessonRequestsView({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="flex w-full min-w-0 max-w-[76rem] flex-col gap-4 pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]">
+    <div className="flex w-full min-w-0 max-w-304 flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-.02em]">
+          <h1 className="text-2xl leading-tight font-semibold tracking-[-.02em]">
             {t(($) => $.lessonRequests.title)}
           </h1>
-          <p className="mt-1 text-sm leading-[1.5] text-muted-foreground">
+          <p className="mt-1 text-sm leading-normal text-muted-foreground">
             {t(($) => $.lessonRequests.description)}
           </p>
         </div>
@@ -135,13 +135,13 @@ export function LessonRequestsView({
         {(["pending", "alternative_offered", "approved", "rejected"] as const).map((key) => (
           <Card key={key} className="gap-0 py-3 [--card-spacing:--spacing(4)]">
             <CardContent className="grid gap-0.5">
-              <CardDescription className="text-xs leading-[1.5]">
+              <CardDescription className="text-xs leading-normal">
                 {t(($) => $.lessonRequests.states[key])}
               </CardDescription>
               <strong className="text-[1.375rem] leading-[1.3] font-semibold tabular-nums">
                 {counts[key] ?? "—"}
               </strong>
-              <CardDescription className="text-xs leading-[1.5]">
+              <CardDescription className="text-xs leading-normal">
                 {t(($) => $.lessonRequests.metricHints[key])}
               </CardDescription>
             </CardContent>
@@ -171,7 +171,7 @@ export function LessonRequestsView({
                 key={key}
                 id={key}
                 isDisabled={locked || !filtersAvailable}
-                className="h-[1.875rem] min-w-0 shrink px-2.5 text-center leading-4 whitespace-normal min-[901px]:px-3"
+                className="h-7.5 min-w-0 shrink px-2.5 text-center leading-4 whitespace-normal min-[901px]:px-3"
               >
                 {t(($) => $.lessonRequests.filters[key])}
               </ToggleGroupItem>
@@ -189,7 +189,7 @@ export function LessonRequestsView({
             <Table
               aria-label={t(($) => $.lessonRequests.title)}
               scrollRegionLabel={t(($) => $.lessonRequests.title)}
-              className="min-w-[34rem] leading-[1.5] [&_[data-slot=table-head]]:leading-[1.5]"
+              className="min-w-136 leading-normal **:data-[slot=table-head]:leading-normal"
             >
               <TableHeader>
                 <TableHead isRowHeader>{t(($) => $.lessonRequests.person)}</TableHead>
@@ -223,7 +223,7 @@ export function LessonRequestsView({
                         </Avatar>
                         <div className="min-w-0">
                           <p className="font-medium">{row.name}</p>
-                          <p className="text-xs leading-[1.5] text-muted-foreground">
+                          <p className="text-xs leading-normal text-muted-foreground">
                             {row.rights}
                           </p>
                         </div>
@@ -231,7 +231,7 @@ export function LessonRequestsView({
                     </TableCell>
                     <TableCell className="tabular-nums">
                       <p>{row.requested}</p>
-                      <p className="text-xs leading-[1.5] text-muted-foreground">{row.interval}</p>
+                      <p className="text-xs leading-normal text-muted-foreground">{row.interval}</p>
                     </TableCell>
                     <TableCell className="text-muted-foreground">{row.instructor}</TableCell>
                     <TableCell className="text-muted-foreground tabular-nums">
@@ -378,7 +378,7 @@ export function LessonRequestSheet({
         </SheetTitle>
         <SheetDescription className="tabular-nums">{subtitle}</SheetDescription>
         <Button
-          className="absolute end-4 top-4"
+          className="absolute inset-e-4 top-4"
           variant="ghost"
           size="icon-sm"
           aria-label={t(($) => $.lessonRequests.close)}
@@ -388,7 +388,7 @@ export function LessonRequestSheet({
           <XIcon />
         </Button>
       </SheetHeader>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4 [overscroll-behavior:contain]">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4 overscroll-contain">
         {notice}
         {stage !== "view" && finalState && <RequestStatus state={state} />}
         {stage === "view" ? (

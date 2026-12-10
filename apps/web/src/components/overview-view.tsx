@@ -101,7 +101,7 @@ export function OverviewView({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="@container flex w-full min-w-0 max-w-[76rem] flex-col gap-4 pt-5 pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 ps-[max(1rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))] min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))]">
+    <div className="@container flex w-full min-w-0 max-w-304 flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance">
@@ -159,7 +159,7 @@ export function OverviewView({
                         "grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-4 rounded-none border-0 px-5 py-4 transition-none @min-[30rem]/timeline:grid-cols-[4rem_minmax(0,1fr)_auto]",
                         index > 0 && "border-t border-border",
                         row.past &&
-                          "text-muted-foreground [&_[data-slot=progress-indicator]]:opacity-60",
+                          "text-muted-foreground **:data-[slot=progress-indicator]:opacity-60",
                       )}
                     >
                       <div className="self-start tabular-nums">
@@ -191,7 +191,7 @@ export function OverviewView({
                           </span>
                           {row.capacity.total > 0 && (
                             <Progress
-                              className="w-full [&_[data-slot=progress-indicator]]:rounded-full [&_[data-slot=progress-track]]:h-1"
+                              className="w-full **:data-[slot=progress-indicator]:rounded-full **:data-[slot=progress-track]:h-1"
                               aria-label={t(($) => $.overview.capacityProgress, {
                                 name: row.title,
                               })}
@@ -201,7 +201,7 @@ export function OverviewView({
                           )}
                         </div>
                         <Badge
-                          className="min-w-[6.25rem]"
+                          className="min-w-25"
                           variant={row.next ? "default" : row.past ? "secondary" : "outline"}
                         >
                           {row.state}
@@ -278,7 +278,7 @@ export function OverviewView({
                             {row.name}
                             <ItemDescription
                               size="xs"
-                              className="line-clamp-none text-[0.833333em] leading-[1.3125rem] wrap-anywhere"
+                              className="line-clamp-none text-[0.833333em] leading-5.25 wrap-anywhere"
                             >
                               {row.source}
                             </ItemDescription>

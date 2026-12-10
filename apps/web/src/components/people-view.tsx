@@ -67,9 +67,9 @@ function PeopleRightsCell({ row }: { row: PeopleRow }) {
   const ratio = `${format.format(BigInt(available))} / ${format.format(limit)}`;
   return (
     <>
-      <div className="flex items-center gap-2 leading-[1.5] tabular-nums">
+      <div className="flex items-center gap-2 leading-normal tabular-nums">
         <Progress
-          className="w-14 shrink-0 [&_[data-slot=progress-track]]:h-1 [&_[data-slot=progress-indicator]]:rounded-full"
+          className="w-14 shrink-0 **:data-[slot=progress-track]:h-1 **:data-[slot=progress-indicator]:rounded-full"
           aria-label={t(($) => $.people.entitlementFor, { name: row.name })}
           valueLabel={ratio}
           value={percentage}
@@ -169,13 +169,13 @@ export function PeopleView({
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0">
-          <h2 className="text-base font-semibold break-words">{selected.name}</h2>
+          <h2 className="text-base font-semibold wrap-break-word">{selected.name}</h2>
           <Badge variant={selected.state === "active" ? "outline" : "secondary"} className="mt-1">
             {status(selected)}
           </Badge>
         </div>
       </div>
-      <dl className="mt-4 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm leading-[1.5] [&_dt]:text-muted-foreground [&_dd]:min-w-0 [&_dd]:break-words">
+      <dl className="mt-4 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm leading-normal [&_dt]:text-muted-foreground [&_dd]:min-w-0 [&_dd]:wrap-break-word">
         <dt>{t(($) => $.people.entitlement)}</dt>
         <dd>{packageLabel ?? selected.entitlement?.label ?? unknown}</dd>
         <dt>{t(($) => $.people.nextShort)}</dt>
@@ -185,7 +185,7 @@ export function PeopleView({
         <dt>{t(($) => $.people.debt)}</dt>
         <dd
           data-outstanding={selected.debtOutstanding || undefined}
-          className="tabular-nums data-[outstanding=true]:font-medium data-[outstanding=true]:text-[color:color-mix(in_oklab,var(--destructive),var(--foreground)_10%)]"
+          className="tabular-nums data-[outstanding=true]:font-medium data-[outstanding=true]:text-[color-mix(in_oklab,var(--destructive),var(--foreground)_10%)]"
         >
           {selected.debtLabel ?? selected.debt ?? unknown}
         </dd>
@@ -211,7 +211,7 @@ export function PeopleView({
   );
   return (
     <div
-      className="flex w-full min-w-0 max-w-[76rem] flex-col gap-4 pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 text-sm leading-[1.5] min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]"
+      className="flex w-full min-w-0 max-w-304 flex-col gap-4 text-sm leading-normal"
       inert={interactionLocked}
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -219,7 +219,7 @@ export function PeopleView({
           <h1 className="text-2xl leading-tight font-semibold text-balance tracking-[-0.02em]">
             {t(($) => $.people.title)}
           </h1>
-          <p className="mt-1 text-sm leading-[1.5] text-muted-foreground">
+          <p className="mt-1 text-sm leading-normal text-muted-foreground">
             {t(($) => $.people.description)}
           </p>
         </div>
@@ -298,11 +298,11 @@ export function PeopleView({
               </ToggleGroupItem>
             </ToggleGroup>
           </CardHeader>
-          <CardContent className="min-w-0 px-0 pb-1 [&>[data-slot=table-container]]:@container [&>[data-slot=table-container]]:px-(--card-spacing)">
+          <CardContent className="min-w-0 px-0 pb-1 *:data-[slot=table-container]:@container *:data-[slot=table-container]:px-(--card-spacing)">
             <Table
               aria-label={t(($) => $.people.title)}
               aria-busy={state === "loading"}
-              className="min-w-[34rem] table-fixed"
+              className="min-w-136 table-fixed"
               scrollRegionLabel={t(($) => $.people.title)}
               selectionMode={showMemberSummary ? "single" : "none"}
               selectionBehavior="replace"
@@ -314,7 +314,7 @@ export function PeopleView({
                 if (id !== undefined) onSelect(String(id));
               }}
             >
-              <TableHeader className="[&_[data-slot=table-head]]:leading-[1.5]">
+              <TableHeader className="**:data-[slot=table-head]:leading-normal">
                 <TableHead isRowHeader className="w-[32%] min-[1181px]:w-[34.08%]">
                   {t(($) => $.people.member)}
                 </TableHead>
@@ -334,7 +334,7 @@ export function PeopleView({
               <TableBody
                 items={state === "ready" ? rows : []}
                 renderEmptyState={() => (
-                  <div className="sticky start-0 w-[100cqi] max-w-full">
+                  <div className="sticky inset-s-0 w-[100cqi] max-w-full">
                     <StateView
                       kind={listState}
                       compact
@@ -440,7 +440,7 @@ export function PeopleView({
                     </TableCell>
                     <TableCell
                       data-outstanding={row.debtOutstanding || undefined}
-                      className="wrap-anywhere whitespace-normal tabular-nums last:pr-3 last:text-left data-[outstanding=true]:font-medium data-[outstanding=true]:text-[color:color-mix(in_oklab,var(--destructive),var(--foreground)_10%)]"
+                      className="wrap-anywhere whitespace-normal tabular-nums last:pr-3 last:text-left data-[outstanding=true]:font-medium data-[outstanding=true]:text-[color-mix(in_oklab,var(--destructive),var(--foreground)_10%)]"
                     >
                       <span className={row.debtLabel === "-" ? "text-muted-foreground" : undefined}>
                         {row.debtLabel ?? row.debt ?? unknown}
@@ -453,7 +453,7 @@ export function PeopleView({
           </CardContent>
           <CardFooter className="flex flex-wrap justify-between gap-x-3 gap-y-2 border-t py-2.5 pt-2.5!">
             <p
-              className="text-[0.8125rem] leading-[1.5] text-muted-foreground tabular-nums max-[420px]:basis-full"
+              className="text-[0.8125rem] leading-normal text-muted-foreground tabular-nums max-[420px]:basis-full"
               role="status"
             >
               {t(($) => $.people.shown, { count: state === "ready" ? rows.length : 0 })}

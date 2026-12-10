@@ -225,7 +225,7 @@ export function SessionDetailContent({
       <AlertDescription>{t(($) => $.auth.readError)}</AlertDescription>
     </Alert>
   ) : session.isError || (!center && !preservePending && !workspace.isPending) ? (
-    <div className="p-6">
+    <div>
       <Alert variant="destructive">
         <AlertDescription>{t(($) => $.sessionDetail.readFailed)}</AlertDescription>
       </Alert>
@@ -240,7 +240,7 @@ export function SessionDetailContent({
       </Button>
     </div>
   ) : (
-    <div className="flex flex-col gap-4 p-6">
+    <div className="flex flex-col gap-4">
       <p role="status">{t(($) => $.sessionDetail.loading)}</p>
       <Skeleton className="h-24" />
       <Skeleton className="h-80" />

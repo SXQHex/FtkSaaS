@@ -57,10 +57,10 @@ export function HelpView({
   const { t } = useTranslation(),
     id = useId();
   return (
-    <div className="flex min-w-0 flex-col gap-4 p-4 pt-5 md:px-8 md:pb-6">
+    <div className="flex min-w-0 flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl leading-[1.25] font-semibold tracking-tight">
+          <h1 className="text-2xl leading-tight font-semibold tracking-tight">
             {t(($) => $.help.title)}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">{t(($) => $.help.description)}</p>
@@ -73,7 +73,7 @@ export function HelpView({
       </header>
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 min-[1181px]:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-4">
-          <InputGroup variant="outline" className="w-full max-w-[26rem]">
+          <InputGroup variant="outline" className="w-full max-w-104">
             <InputGroupAddon>
               <SearchIcon />
             </InputGroupAddon>
@@ -129,7 +129,7 @@ export function HelpView({
           )}
         </div>
         <aside
-          className="flex min-w-0 flex-col gap-4 min-[1181px]:sticky min-[1181px]:top-[4.5rem]"
+          className="flex min-w-0 flex-col gap-4 min-[1181px]:sticky min-[1181px]:top-18"
           aria-label={t(($) => $.help.supportAndShortcuts)}
         >
           <Card className="min-w-0">

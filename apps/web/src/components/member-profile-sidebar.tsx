@@ -44,10 +44,10 @@ export function MemberProfileSidebar({
                 key={row.id}
                 className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2.5"
               >
-                <dt className="col-start-1 text-xs leading-[1.5] text-muted-foreground">
+                <dt className="col-start-1 text-xs leading-normal text-muted-foreground">
                   {row.label}
                 </dt>
-                <dd className="col-start-1 text-sm leading-[1.5] break-all tabular-nums">
+                <dd className="col-start-1 text-sm leading-normal break-all tabular-nums">
                   {row.value}
                 </dd>
                 {row.source && (
@@ -70,7 +70,7 @@ export function MemberProfileSidebar({
               )}
             </p>
           )}
-          <p className="mt-2 flex items-start gap-2 text-xs leading-[1.5] text-muted-foreground">
+          <p className="mt-2 flex items-start gap-2 text-xs leading-normal text-muted-foreground">
             <LockIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
             {t(($) =>
               contactsAccountManaged
@@ -88,10 +88,10 @@ export function MemberProfileSidebar({
         </CardHeader>
         <CardContent className="pt-3.5">
           <dl className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2.5">
-            <dt className="col-start-1 text-xs leading-[1.5] text-muted-foreground">
+            <dt className="col-start-1 text-xs leading-normal text-muted-foreground">
               {t(($) => $.memberProfile.calendarLink.state)}
             </dt>
-            <dd className="col-start-1 text-sm leading-[1.5]">
+            <dd className="col-start-1 text-sm leading-normal">
               {createdAt && timezone ? (
                 <time dateTime={createdAt}>
                   {t(($) => $.memberProfile.calendarLink.created, {
@@ -116,7 +116,7 @@ export function MemberProfileSidebar({
               </Badge>
             </dd>
           </dl>
-          <p className="mt-2 flex items-start gap-2 text-xs leading-[1.5] text-muted-foreground">
+          <p className="mt-2 flex items-start gap-2 text-xs leading-normal text-muted-foreground">
             <LockIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
             {t(($) => $.memberProfile.calendarLink.hint)}
           </p>

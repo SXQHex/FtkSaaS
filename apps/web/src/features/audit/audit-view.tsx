@@ -105,10 +105,10 @@ export function AuditView({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="@container flex min-w-0 flex-col gap-4 px-4 pt-5 pb-12 md:px-8">
+    <div className="@container flex min-w-0 flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl leading-[1.25] font-semibold tracking-tight">
+          <h1 className="text-2xl leading-tight font-semibold tracking-tight">
             {t(($) => $.audit.title)}
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
@@ -199,7 +199,7 @@ export function AuditView({
                 ))}
               </ToggleGroup>
             </CardHeader>
-            <CardContent className="min-w-0 pt-3 [&>[data-slot=table-container]]:max-h-[min(65dvh,36rem)]">
+            <CardContent className="min-w-0 pt-3 *:data-[slot=table-container]:max-h-[min(65dvh,36rem)]">
               {notice}
               {loading ? (
                 <div role="status" className="grid gap-3 py-3">
@@ -211,10 +211,10 @@ export function AuditView({
                   <Table
                     aria-label={t(($) => $.audit.records)}
                     scrollRegionLabel={t(($) => $.audit.records)}
-                    className="min-w-[34rem]"
+                    className="min-w-136"
                   >
                     <TableHeader className="sticky top-0 z-20 bg-card">
-                      <TableHead isRowHeader className="sticky start-0 z-30 bg-card">
+                      <TableHead isRowHeader className="sticky inset-s-0 z-30 bg-card">
                         {t(($) => $.audit.time)}
                       </TableHead>
                       <TableHead>{t(($) => $.audit.actor)}</TableHead>
@@ -239,7 +239,7 @@ export function AuditView({
                           onAction={locked ? undefined : () => onOpen(row.id)}
                           className="cursor-pointer"
                         >
-                          <TableCell className="sticky start-0 z-10 bg-card tabular-nums text-muted-foreground">
+                          <TableCell className="sticky inset-s-0 z-10 bg-card tabular-nums text-muted-foreground">
                             <time dateTime={row.dateTime}>{row.date}</time>
                           </TableCell>
                           <TableCell>{row.actor}</TableCell>
@@ -264,7 +264,7 @@ export function AuditView({
                 )
               )}
             </CardContent>
-            <CardFooter className="flex flex-wrap items-center justify-between gap-3 !pt-2.5">
+            <CardFooter className="flex flex-wrap items-center justify-between gap-3 pt-2.5!">
               <p role="status" className="text-xs text-muted-foreground">
                 {count ?? t(($) => $.audit.nativeRecords)}
               </p>
@@ -281,13 +281,13 @@ export function AuditView({
               {(["attention", "running", "retry", "completed"] as const).map((key) => (
                 <Card key={key} size="sm" className="min-w-0 py-3">
                   <CardHeader>
-                    <CardDescription className="text-xs leading-[1.5]">
+                    <CardDescription className="text-xs leading-normal">
                       {t(($) => $.audit.metrics[key])}
                     </CardDescription>
                     <CardTitle className="text-[1.375rem]/[1.3] tabular-nums wrap-anywhere">
                       {summary[key] ?? "—"}
                     </CardTitle>
-                    <CardDescription className="text-xs leading-[1.5]">
+                    <CardDescription className="text-xs leading-normal">
                       {t(($) => $.audit.metricHints[key])}
                     </CardDescription>
                   </CardHeader>
@@ -351,7 +351,7 @@ export function AuditView({
                   )
                 )}
               </CardContent>
-              <CardFooter className="flex-wrap justify-between gap-3 !pt-2.5">
+              <CardFooter className="flex-wrap justify-between gap-3 pt-2.5!">
                 <p className="text-xs text-muted-foreground">{t(($) => $.audit.nativeTracking)}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   {refresh}

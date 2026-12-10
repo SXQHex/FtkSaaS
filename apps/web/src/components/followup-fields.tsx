@@ -222,7 +222,7 @@ export function FollowupFields({
             </Field>
           )}
           <Field
-            className={dateOnly ? "max-w-[calc((100%_-_1rem)/2)] gap-1" : "gap-1"}
+            className={dateOnly ? "max-w-[calc((100%-1rem)/2)] gap-1" : "gap-1"}
             data-invalid={Boolean(errors?.due)}
           >
             <FieldLabel htmlFor="lead-due" className="font-medium">

@@ -195,7 +195,7 @@ function PersonPicker({
           >
             {(person: PersonSummary) => (
               <ComboboxItem id={person.id} textValue={person.display_name}>
-                <span className="flex min-w-0 flex-col gap-1 break-words">
+                <span className="flex min-w-0 flex-col gap-1 wrap-break-word">
                   <span>{person.display_name}</span>
                   {person.subscriber_number && (
                     <span className="text-xs text-muted-foreground">

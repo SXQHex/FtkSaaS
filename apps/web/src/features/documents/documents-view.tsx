@@ -90,10 +90,10 @@ export function DocumentsView({
   const { t } = useTranslation();
   const unknown = t(($) => $.documents.unknown);
   return (
-    <div className="@container flex min-w-0 flex-col gap-4 px-4 pt-5 pb-12 md:px-8">
+    <div className="@container flex min-w-0 flex-col gap-4 ">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl leading-[1.25] font-semibold tracking-tight">
+          <h1 className="text-2xl leading-tight font-semibold tracking-tight">
             {t(($) => $.documents.title)}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">{t(($) => $.documents.description)}</p>
@@ -107,13 +107,13 @@ export function DocumentsView({
         {(["published", "draft", "pending", "lastPublished"] as const).map((key) => (
           <Card key={key} size="sm" className="min-w-0 py-3">
             <CardHeader>
-              <CardDescription className="text-xs leading-[1.5]">
+              <CardDescription className="text-xs leading-normal">
                 {t(($) => $.documents.metrics[key])}
               </CardDescription>
               <CardTitle className="text-[1.375rem]/[1.3] tabular-nums wrap-anywhere">
                 {summary[key] ?? unknown}
               </CardTitle>
-              <CardDescription className="text-xs leading-[1.5]">
+              <CardDescription className="text-xs leading-normal">
                 {t(($) => $.documents.metricHints[key])}
               </CardDescription>
             </CardHeader>
@@ -179,11 +179,11 @@ export function DocumentsView({
                   role="region"
                   tabIndex={0}
                   aria-label={t(($) => $.documents.title)}
-                  className="min-w-0 focus-visible:outline-2 focus-visible:outline-ring [&_[data-slot=table-container]]:max-h-[min(65dvh,36rem)]"
+                  className="min-w-0 focus-visible:outline-2 focus-visible:outline-ring **:data-[slot=table-container]:max-h-[min(65dvh,36rem)]"
                 >
-                  <Table aria-label={t(($) => $.documents.title)} className="min-w-[35rem]">
+                  <Table aria-label={t(($) => $.documents.title)} className="min-w-140">
                     <TableHeader className="sticky top-0 z-20 bg-card">
-                      <TableHead isRowHeader className="sticky start-0 z-30 bg-card">
+                      <TableHead isRowHeader className="sticky inset-s-0 z-30 bg-card">
                         {t(($) => $.documents.columns.document)}
                       </TableHead>
                       <TableHead>{t(($) => $.documents.columns.gates)}</TableHead>
@@ -210,7 +210,7 @@ export function DocumentsView({
                           onAction={!locked && onOpen ? () => onOpen(row.id) : undefined}
                           className={!locked && onOpen ? "cursor-pointer" : undefined}
                         >
-                          <TableCell className="sticky start-0 z-10 bg-card">
+                          <TableCell className="sticky inset-s-0 z-10 bg-card">
                             <span className="flex items-center gap-2">
                               <FileTextIcon aria-hidden="true" className="size-4 shrink-0" />
                               <span className="max-w-48 font-medium whitespace-normal">
@@ -270,7 +270,7 @@ export function DocumentsView({
                 </div>
               )}
             </CardContent>
-            <CardFooter className="flex flex-wrap justify-between gap-2 !pt-2.5">
+            <CardFooter className="flex flex-wrap justify-between gap-2 pt-2.5!">
               <div className="text-xs text-muted-foreground">
                 <p>{t(($) => $.documents.historyHint)}</p>
                 {summaryNote && <p>{summaryNote}</p>}
@@ -292,11 +292,11 @@ export function DocumentsView({
                   role="region"
                   tabIndex={0}
                   aria-label={t(($) => $.documents.acceptanceTab)}
-                  className="min-w-0 focus-visible:outline-2 focus-visible:outline-ring [&_[data-slot=table-container]]:max-h-[min(65dvh,36rem)]"
+                  className="min-w-0 focus-visible:outline-2 focus-visible:outline-ring **:data-[slot=table-container]:max-h-[min(65dvh,36rem)]"
                 >
-                  <Table aria-label={t(($) => $.documents.acceptanceTab)} className="min-w-[34rem]">
+                  <Table aria-label={t(($) => $.documents.acceptanceTab)} className="min-w-136">
                     <TableHeader className="sticky top-0 z-20 bg-card">
-                      <TableHead isRowHeader className="sticky start-0 z-30 bg-card">
+                      <TableHead isRowHeader className="sticky inset-s-0 z-30 bg-card">
                         {t(($) => $.documents.columns.member)}
                       </TableHead>
                       <TableHead>{t(($) => $.documents.columns.document)}</TableHead>
@@ -316,7 +316,7 @@ export function DocumentsView({
                     >
                       {acceptances.map((row) => (
                         <TableRow key={row.id} id={row.id}>
-                          <TableCell className="sticky start-0 z-10 bg-card">
+                          <TableCell className="sticky inset-s-0 z-10 bg-card">
                             <span className="flex items-center gap-2">
                               <Avatar size="sm">
                                 <AvatarFallback>{row.initials}</AvatarFallback>
@@ -371,7 +371,7 @@ export function DocumentsView({
                 </div>
               )}
             </CardContent>
-            <CardFooter className="flex flex-wrap justify-between gap-2 !pt-2.5">
+            <CardFooter className="flex flex-wrap justify-between gap-2 pt-2.5!">
               <div className="text-xs text-muted-foreground">
                 <p>{t(($) => $.documents.selfOnly)}</p>
                 {summaryNote && <p>{summaryNote}</p>}

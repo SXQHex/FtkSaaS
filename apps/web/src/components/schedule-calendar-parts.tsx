@@ -17,13 +17,11 @@ export function ScheduleDayHeading({
     <span className="flex flex-col items-center gap-0.5 py-1.5 text-xs/[1.2] text-muted-foreground">
       <span>{weekday}</span>
       {isToday ? (
-        <Badge className="size-[1.625rem] rounded-full p-0">
+        <Badge className="size-6.5 rounded-full p-0">
           <strong className="text-sm leading-none">{day}</strong>
         </Badge>
       ) : (
-        <strong className="grid size-[1.625rem] place-items-center text-sm text-foreground">
-          {day}
-        </strong>
+        <strong className="grid size-6.5 place-items-center text-sm text-foreground">{day}</strong>
       )}
     </span>
   );
@@ -94,7 +92,7 @@ export function ScheduleEventLabel({
                 {event.room && <span aria-hidden>·</span>}
                 {showCapacity.capacity > 0 && (
                   <Progress
-                    className="max-w-7 min-w-2 flex-1 [&_[data-slot=progress-indicator]]:rounded-full [&_[data-slot=progress-track]]:h-1"
+                    className="max-w-7 min-w-2 flex-1 **:data-[slot=progress-indicator]:rounded-full **:data-[slot=progress-track]:h-1"
                     aria-label={t(($) => $.schedule.capacity)}
                     value={Math.min(showCapacity.reserved, showCapacity.capacity)}
                     maxValue={showCapacity.capacity}

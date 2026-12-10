@@ -74,10 +74,10 @@ export function InstructorEarningsView({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="@container flex min-w-0 flex-col gap-4 p-4 md:px-8 md:pt-5 md:pb-6">
+    <div className="@container flex min-w-0 flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl leading-[1.25] font-semibold tracking-tight">
+          <h1 className="text-2xl leading-tight font-semibold tracking-tight">
             {t(($) => $.instructorEarnings.title)}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -159,7 +159,7 @@ export function InstructorEarningsView({
               </TabsTrigger>
             </TabsList>
           </CardHeader>
-          <CardContent className="min-w-0 pb-2 [&_[data-slot=table-container]]:max-h-[min(65dvh,36rem)]">
+          <CardContent className="min-w-0 pb-2 **:data-[slot=table-container]:max-h-[min(65dvh,36rem)]">
             <TabsContent id="lines">
               {loadingRows ? (
                 <MemberReadSkeleton label={t(($) => $.instructorEarnings.loading)} />
@@ -171,10 +171,10 @@ export function InstructorEarningsView({
                 <Table
                   aria-label={t(($) => $.instructorEarnings.tabs.lines)}
                   scrollRegionLabel={t(($) => $.instructorEarnings.tabs.lines)}
-                  className="min-w-[42rem]"
+                  className="min-w-2xl"
                 >
                   <TableHeader className="sticky top-0 z-20 bg-card">
-                    <TableHead isRowHeader className="sticky start-0 z-30 bg-card">
+                    <TableHead isRowHeader className="sticky inset-s-0 z-30 bg-card">
                       {t(($) => $.instructorEarnings.date)}
                     </TableHead>
                     <TableHead>{t(($) => $.instructorEarnings.session)}</TableHead>
@@ -195,7 +195,7 @@ export function InstructorEarningsView({
                   >
                     {lines.map((row) => (
                       <TableRow key={row.id} id={row.id}>
-                        <TableCell className="sticky start-0 z-10 bg-card tabular-nums">
+                        <TableCell className="sticky inset-s-0 z-10 bg-card tabular-nums">
                           {row.date}
                         </TableCell>
                         <TableCell>
@@ -228,10 +228,10 @@ export function InstructorEarningsView({
                 <Table
                   aria-label={t(($) => $.instructorEarnings.tabs.payments)}
                   scrollRegionLabel={t(($) => $.instructorEarnings.tabs.payments)}
-                  className="min-w-[34rem]"
+                  className="min-w-136"
                 >
                   <TableHeader className="sticky top-0 z-20 bg-card">
-                    <TableHead isRowHeader className="sticky start-0 z-30 bg-card">
+                    <TableHead isRowHeader className="sticky inset-s-0 z-30 bg-card">
                       {t(($) => $.instructorEarnings.date)}
                     </TableHead>
                     <TableHead>{t(($) => $.instructorEarnings.operation)}</TableHead>
@@ -251,7 +251,7 @@ export function InstructorEarningsView({
                   >
                     {payments.map((row) => (
                       <TableRow key={row.id} id={row.id}>
-                        <TableCell className="sticky start-0 z-10 bg-card tabular-nums">
+                        <TableCell className="sticky inset-s-0 z-10 bg-card tabular-nums">
                           {row.date}
                         </TableCell>
                         <TableCell>{row.operation}</TableCell>

@@ -85,7 +85,7 @@ export function LeadFollowups({
             <Table
               aria-label={label}
               scrollRegionLabel={label}
-              className="min-w-[42rem] leading-[1.5] [&_td]:border-t [&_td]:whitespace-normal"
+              className="min-w-2xl leading-normal [&_td]:border-t [&_td]:whitespace-normal"
             >
               <TableHeader className="sr-only">
                 {headings.map((heading, index) => (

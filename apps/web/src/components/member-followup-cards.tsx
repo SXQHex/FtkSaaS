@@ -102,7 +102,7 @@ export function MemberFollowupCards({
                             <Button
                               variant="ghost"
                               size="xs"
-                              className="min-h-0 rounded-none border-0 p-0 text-sm leading-[1.5] hover:bg-transparent"
+                              className="min-h-0 rounded-none border-0 p-0 text-sm leading-normal hover:bg-transparent"
                               onPress={() => onPerson(row.id)}
                             >
                               {row.name}
@@ -122,7 +122,7 @@ export function MemberFollowupCards({
                               <Button
                                 variant="ghost"
                                 size="xs"
-                                className="min-h-[1.375rem] px-1.5 py-0 text-[0.8125rem] text-foreground"
+                                className="min-h-5.5 px-1.5 py-0 text-[0.8125rem] text-foreground"
                                 onPress={() => onAdd(row, kind)}
                               >
                                 {t(($) => $.leads.addFollowup)}

@@ -209,7 +209,7 @@ export function SessionDetailView({
 }) {
   const { t } = useTranslation();
   const detail = (
-    <div className="flex w-full min-w-0 max-w-[76rem] flex-col gap-4 pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]">
+    <div className="flex w-full min-w-0 max-w-304 flex-col gap-4">
       <div className="flex min-w-0 flex-col items-start gap-2">
         <LinkButton
           href={scheduleHref}
@@ -302,7 +302,7 @@ export function SessionDetailView({
                     {participantCount !== undefined && (
                       <Badge
                         variant="secondary"
-                        className="h-[1.125rem] min-w-5 justify-center px-1 text-[0.6875rem] text-foreground tabular-nums"
+                        className="h-4.5 min-w-5 justify-center px-1 text-[0.6875rem] text-foreground tabular-nums"
                         aria-hidden="true"
                       >
                         {participantCount}
@@ -323,7 +323,7 @@ export function SessionDetailView({
                     {waitlistCount !== undefined && (
                       <Badge
                         variant="secondary"
-                        className="h-[1.125rem] min-w-5 justify-center px-1 text-[0.6875rem] text-foreground tabular-nums"
+                        className="h-4.5 min-w-5 justify-center px-1 text-[0.6875rem] text-foreground tabular-nums"
                         aria-hidden="true"
                       >
                         {waitlistCount}
@@ -447,13 +447,13 @@ export function SessionParticipants({
         <Table
           aria-label={t(($) => $.sessionDetail.participants)}
           scrollRegionLabel={t(($) => $.sessionDetail.participants)}
-          className="min-w-[34rem]"
+          className="min-w-136"
         >
-          <TableHeader className="[&_[data-slot=table-head]]:leading-normal">
-            <TableHead isRowHeader className="w-[6.5rem] min-w-[6.5rem] min-[901px]:w-36">
+          <TableHeader className="**:data-[slot=table-head]:leading-normal">
+            <TableHead isRowHeader className="w-26 min-w-26 min-[901px]:w-36">
               {t(($) => $.sessionDetail.person)}
             </TableHead>
-            <TableHead className="w-16 min-[901px]:w-[5.375rem]">
+            <TableHead className="w-16 min-[901px]:w-21.5">
               {t(($) => $.sessionDetail.category)}
             </TableHead>
             <TableHead>{t(($) => $.sessionDetail.rights)}</TableHead>
@@ -661,10 +661,10 @@ export function SessionAttendance({
                           onResult?.(row.id, result);
                       }}
                     >
-                      <ToggleGroupItem id="attended" className="h-[26px] px-2.5 text-[0.8125rem]">
+                      <ToggleGroupItem id="attended" className="h-6.5 px-2.5 text-[0.8125rem]">
                         {t(($) => $.sessionDetail.present)}
                       </ToggleGroupItem>
-                      <ToggleGroupItem id="no_show" className="h-[26px] px-2.5 text-[0.8125rem]">
+                      <ToggleGroupItem id="no_show" className="h-6.5 px-2.5 text-[0.8125rem]">
                         {t(($) => $.sessionDetail.absent)}
                       </ToggleGroupItem>
                     </ToggleGroup>
@@ -871,9 +871,9 @@ export function SessionWaitlist({
           <Table
             aria-label={t(($) => $.sessionDetail.waitlist)}
             scrollRegionLabel={t(($) => $.sessionDetail.waitlist)}
-            className="min-w-[34rem]"
+            className="min-w-136"
           >
-            <TableHeader className="[&_[data-slot=table-head]]:leading-normal">
+            <TableHeader className="**:data-[slot=table-head]:leading-normal">
               <TableHead className="w-11">
                 <span aria-hidden="true">{t(($) => $.sessionDetail.waitlistPosition)}</span>
                 <span className="sr-only">{t(($) => $.sessionDetail.visibleWaitlistPosition)}</span>
@@ -938,9 +938,9 @@ export function SessionWaitlist({
           <Table
             aria-label={t(($) => $.sessionDetail.offerHistory)}
             scrollRegionLabel={t(($) => $.sessionDetail.offerHistory)}
-            className="min-w-[34rem]"
+            className="min-w-136"
           >
-            <TableHeader className="[&_[data-slot=table-head]]:leading-normal">
+            <TableHeader className="**:data-[slot=table-head]:leading-normal">
               <TableHead isRowHeader>{t(($) => $.sessionDetail.person)}</TableHead>
               <TableHead>{t(($) => $.sessionDetail.result)}</TableHead>
               <TableHead>{t(($) => $.sessionDetail.offerTime)}</TableHead>

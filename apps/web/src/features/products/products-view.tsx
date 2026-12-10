@@ -79,7 +79,7 @@ export function ProductsView({
     { label: t(($) => $.products.activeHolders), value: summary.activeHolders },
   ];
   return (
-    <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-6">
+    <div className="flex min-w-0 flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">{t(($) => $.products.title)}</h1>
@@ -98,7 +98,7 @@ export function ProductsView({
                 <CardDescription>{stat.label}</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-semibold break-words tabular-nums">
+                <p className="text-2xl font-semibold wrap-break-word tabular-nums">
                   {stat.value ?? unknown}
                 </p>
               </CardContent>
@@ -149,7 +149,7 @@ export function ProductsView({
           <Table
             aria-label={t(($) => $.products.title)}
             aria-busy={state === "loading"}
-            className="min-w-[40rem]"
+            className="min-w-160"
             onRowAction={(key) => onSelect(String(key))}
           >
             <TableHeader>

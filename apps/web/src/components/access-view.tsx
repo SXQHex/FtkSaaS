@@ -148,10 +148,7 @@ export function AccessView({
     },
   ];
   return (
-    <div
-      className="w-full min-w-0 max-w-[76rem] pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 text-sm leading-[1.5] min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]"
-      inert={locked}
-    >
+    <div className="w-full min-w-0 max-w-304 text-sm leading-normal" inert={locked}>
       <Link
         to="/o/$orgId/c/$centerId/people"
         params={scope}
@@ -166,7 +163,7 @@ export function AccessView({
           <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance">
             {t(($) => $.access.title)}
           </h1>
-          <p className="mt-1 text-sm leading-[1.5] text-muted-foreground">
+          <p className="mt-1 text-sm leading-normal text-muted-foreground">
             {t(($) => $.access.description)}
           </p>
         </div>
@@ -183,7 +180,7 @@ export function AccessView({
         {resultMessage && (
           <Alert
             role="none"
-            className="pointer-events-none fixed start-1/2 bottom-[max(1.5rem,env(safe-area-inset-bottom,0px))] z-40 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-lg border-0 bg-primary px-4 py-2.5 text-primary-foreground shadow-[0_0.5rem_1.5rem_oklch(0_0_0/20%)]"
+            className="pointer-events-none fixed inset-s-1/2 bottom-[max(1.5rem,env(safe-area-inset-bottom,0px))] z-40 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-lg border-0 bg-primary px-4 py-2.5 text-primary-foreground shadow-[0_0.5rem_1.5rem_oklch(0_0_0/20%)]"
           >
             <AlertDescription className="font-medium text-primary-foreground">
               {resultMessage}
@@ -195,7 +192,7 @@ export function AccessView({
         {summaries.map((item) => (
           <Card key={item.key} size="sm" className="gap-0 py-3">
             <CardHeader>
-              <p className="text-xs leading-[1.5] text-muted-foreground">{item.label}</p>
+              <p className="text-xs leading-normal text-muted-foreground">{item.label}</p>
             </CardHeader>
             <CardContent>
               <data
@@ -210,7 +207,7 @@ export function AccessView({
                   </span>
                 )}
               </data>
-              <p className="mt-0.5 text-xs leading-[1.5] text-muted-foreground">
+              <p className="mt-0.5 text-xs leading-normal text-muted-foreground">
                 {item.description}
               </p>
             </CardContent>
@@ -250,7 +247,7 @@ export function AccessView({
             </TabsList>
           </div>
           <TabsContent id="invitations" className="min-w-0">
-            <CardContent className="flex min-w-0 flex-col gap-3 px-0 pt-3 pb-1 [&>[data-slot=table-container]]:px-(--card-spacing)">
+            <CardContent className="flex min-w-0 flex-col gap-3 px-0 pt-3 pb-1 *:data-[slot=table-container]:px-(--card-spacing)">
               <ToggleGroup
                 variant="segmented"
                 size="segmented"
@@ -278,7 +275,7 @@ export function AccessView({
                 aria-label={t(($) => $.access.invitations)}
                 aria-busy={invitationState === "loading"}
                 scrollRegionLabel={t(($) => $.access.invitations)}
-                className="min-w-[44rem] table-fixed leading-[1.5] [&_td:not(:last-child)]:wrap-anywhere [&_td:not(:last-child)]:whitespace-normal [&_th]:leading-[1.5]"
+                className="min-w-176 table-fixed leading-normal [&_td:not(:last-child)]:wrap-anywhere [&_td:not(:last-child)]:whitespace-normal [&_th]:leading-normal"
               >
                 <TableHeader>
                   <TableHead isRowHeader className="w-1/4 min-[901px]:w-[22.75%]">
@@ -358,7 +355,7 @@ export function AccessView({
                               <span className="sr-only">{unknown}</span>
                             </>
                           )}
-                          <span className="text-xs leading-[1.5] text-muted-foreground">
+                          <span className="text-xs leading-normal text-muted-foreground">
                             {item.remainingDays === null ? (
                               "-"
                             ) : item.remainingDays === 0 ? (
@@ -417,14 +414,14 @@ export function AccessView({
               </Table>
             </CardContent>
             <CardFooter className="flex flex-wrap justify-between gap-x-3 gap-y-2 py-2.5 pt-2.5!">
-              <p className="text-[0.8125rem] leading-[1.5] text-muted-foreground">
+              <p className="text-[0.8125rem] leading-normal text-muted-foreground">
                 {t(($) => $.access.invitationFooter)}
               </p>
               {invitationPaging && <AccessPagination {...invitationPaging} />}
             </CardFooter>
           </TabsContent>
           <TabsContent id="accounts" className="min-w-0">
-            <CardContent className="flex min-w-0 flex-col gap-3 px-0 pt-3 pb-1 [&>[data-slot=table-container]]:px-(--card-spacing)">
+            <CardContent className="flex min-w-0 flex-col gap-3 px-0 pt-3 pb-1 *:data-[slot=table-container]:px-(--card-spacing)">
               <div className="mx-5 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <InputGroup variant="outline-subtle" className="min-[901px]:max-w-56">
                   <InputGroupAddon className="ps-2.5">
@@ -465,7 +462,7 @@ export function AccessView({
                 aria-label={t(($) => $.access.accounts)}
                 aria-busy={accountState === "loading"}
                 scrollRegionLabel={t(($) => $.access.accounts)}
-                className="min-w-[44rem] table-fixed leading-[1.5] [&_td:not(:last-child)]:wrap-anywhere [&_td:not(:last-child)]:whitespace-normal [&_th]:leading-[1.5]"
+                className="min-w-176 table-fixed leading-normal [&_td:not(:last-child)]:wrap-anywhere [&_td:not(:last-child)]:whitespace-normal [&_th]:leading-normal"
               >
                 <TableHeader>
                   <TableHead isRowHeader className="w-[28.75%]">
@@ -577,7 +574,7 @@ export function AccessView({
               </Table>
             </CardContent>
             <CardFooter className="flex flex-wrap justify-between gap-x-3 gap-y-2 py-2.5 pt-2.5!">
-              <p className="text-[0.8125rem] leading-[1.5] text-muted-foreground">
+              <p className="text-[0.8125rem] leading-normal text-muted-foreground">
                 <LockKeyholeIcon className="mr-1 inline-block size-4 align-[-3px]" />
                 {t(($) => $.access.accountFooter)}
               </p>

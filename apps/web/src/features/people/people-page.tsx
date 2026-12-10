@@ -134,7 +134,7 @@ function PeoplePage({
               onLockChange={setLocked}
             />
           ) : (
-            <div className="p-6">
+            <div>
               <h1 className="text-2xl font-semibold">{t(($) => $.people.title)}</h1>
               <p className="mt-3 text-muted-foreground">{t(($) => $.studio.chooseScope)}</p>
             </div>
@@ -384,7 +384,7 @@ function PeopleContent({
   );
   if (limitPage) {
     return (
-      <div ref={limitPanel} className="w-full max-w-[76rem] px-4 pt-5 pb-12 min-[901px]:px-8">
+      <div ref={limitPanel} className="w-full max-w-304">
         <Card className="py-0">
           <PlanLimitState
             capacity={limitPage}

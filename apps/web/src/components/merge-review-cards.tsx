@@ -65,7 +65,7 @@ export function MergeComparisonCard({ detail, keptRecord, locked, onKeep }: Comp
         <CardTitle>
           <h2 className="leading-[1.4] tracking-[-0.01em]">{detail.title}</h2>
         </CardTitle>
-        <CardDescription className="leading-[1.5]">{detail.description}</CardDescription>
+        <CardDescription className="leading-normal">{detail.description}</CardDescription>
       </CardHeader>
       <CardContent className="flex min-w-0 flex-col gap-3.5 px-5">
         <FieldSet>
@@ -95,12 +95,12 @@ export function MergeComparisonCard({ detail, keptRecord, locked, onKeep }: Comp
                 />
                 <FieldLabel
                   htmlFor={`merge-keep-${index}`}
-                  className="flex min-w-0 flex-1 flex-col items-start gap-0 leading-[1.5] whitespace-normal"
+                  className="flex min-w-0 flex-1 flex-col items-start gap-0 leading-normal whitespace-normal"
                 >
                   <span>{t(($) => $.peopleMerge.keepRecord, { number: index + 1 })}</span>
                   <span
                     id={`merge-keep-detail-${index}`}
-                    className="text-xs leading-[1.5] font-normal text-muted-foreground"
+                    className="text-xs leading-normal font-normal text-muted-foreground"
                   >
                     {record.description}
                   </span>
@@ -112,17 +112,17 @@ export function MergeComparisonCard({ detail, keptRecord, locked, onKeep }: Comp
         <Table
           aria-label={t(($) => $.peopleMerge.comparisonLabel)}
           scrollRegionLabel={t(($) => $.peopleMerge.comparisonLabel)}
-          className="min-w-[32rem] leading-[1.5]"
+          className="min-w-lg leading-normal"
         >
           <TableHeader>
-            <TableHead isRowHeader className="h-auto w-34 px-0 pb-2 text-xs leading-[1.5]">
+            <TableHead isRowHeader className="h-auto w-34 px-0 pb-2 text-xs leading-normal">
               <span className="sr-only">{t(($) => $.peopleMerge.field)}</span>
             </TableHead>
             {detail.records.map((record, index) => (
               <TableHead
                 key={index}
                 className={cn(
-                  "h-auto pr-4 pb-2 pl-0 text-xs leading-[1.5] last:text-left",
+                  "h-auto pr-4 pb-2 pl-0 text-xs leading-normal last:text-left",
                   keptRecord === String(index) && "text-foreground",
                 )}
               >
@@ -139,14 +139,14 @@ export function MergeComparisonCard({ detail, keptRecord, locked, onKeep }: Comp
           <TableBody>
             {detail.comparison.map((row) => (
               <TableRow key={row.field} className="hover:bg-transparent">
-                <TableCell className="py-[9px] pr-4 pl-0 align-top text-muted-foreground">
+                <TableCell className="py-2.25 pr-4 pl-0 align-top text-muted-foreground">
                   {t(($) => $.peopleMerge.fields[row.field])}
                 </TableCell>
                 {row.values.map((value, index) => (
                   <TableCell
                     key={index}
                     className={cn(
-                      "py-[9px] pr-4 pl-0 align-top wrap-anywhere whitespace-pre-line last:text-left",
+                      "py-2.25 pr-4 pl-0 align-top wrap-anywhere whitespace-pre-line last:text-left",
                       row.values[0] !== row.values[1] && "font-medium",
                     )}
                   >
@@ -216,7 +216,7 @@ export function MergeImpactCard({
             {t(($) => $.peopleMerge.impactTitle)}
           </h2>
         </CardTitle>
-        <CardDescription className="leading-[1.5]">
+        <CardDescription className="leading-normal">
           {t(($) => $.peopleMerge.impactDescription, { keep, other: 3 - keep })}
         </CardDescription>
       </CardHeader>
@@ -229,12 +229,12 @@ export function MergeImpactCard({
               className="rounded-none border-0 border-b px-3 py-2.5 last:border-b-0"
             >
               <ItemContent className="gap-0.5">
-                <ItemTitle className="flex w-full items-start justify-between gap-3 leading-[1.5]">
+                <ItemTitle className="flex w-full items-start justify-between gap-3 leading-normal">
                   <span className="font-normal">{effect.label}</span>
                   <strong className="text-right font-semibold">{effect.value}</strong>
                 </ItemTitle>
                 {effect.description && (
-                  <ItemDescription className="text-[0.8125rem] leading-[1.5]">
+                  <ItemDescription className="text-[0.8125rem] leading-normal">
                     {effect.description}
                   </ItemDescription>
                 )}
@@ -283,7 +283,7 @@ export function MergeImpactCard({
                   reasonError ? "merge-reason-help merge-reason-error" : "merge-reason-help"
                 }
                 placeholder={t(($) => $.peopleMerge.reasonPlaceholder)}
-                className="min-h-16 resize-y rounded-lg border-input bg-transparent px-3 text-sm leading-[1.5] shadow-xs"
+                className="min-h-16 resize-y rounded-lg border-input bg-transparent px-3 text-sm leading-normal shadow-xs"
               />
               {reasonError && <FieldError id="merge-reason-error">{reasonError}</FieldError>}
             </Field>
@@ -302,10 +302,10 @@ export function MergeImpactCard({
               />
               <FieldLabel
                 htmlFor="merge-reviewed"
-                className="flex flex-col items-start gap-0 leading-[1.5]"
+                className="flex flex-col items-start gap-0 leading-normal"
               >
                 <span>{t(($) => $.peopleMerge.reviewed)}</span>
-                <span className="text-xs leading-[1.5] font-normal text-muted-foreground">
+                <span className="text-xs leading-normal font-normal text-muted-foreground">
                   {reviewHint ?? t(($) => $.peopleMerge.irreversible)}
                 </span>
               </FieldLabel>

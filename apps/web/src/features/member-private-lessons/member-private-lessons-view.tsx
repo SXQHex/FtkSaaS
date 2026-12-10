@@ -60,7 +60,7 @@ export function MemberPrivateLessonsView({
     <div className="@container mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 px-4 pt-6 pb-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-0.02em]">
+          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em]">
             {t(($) => $.memberPrivateLessons.title)}
           </h1>
           <p className="mt-1 text-sm leading-normal text-muted-foreground">
@@ -105,7 +105,7 @@ export function MemberPrivateLessonsView({
                   </div>
                   <ItemContent className="min-w-0 gap-0.5">
                     <ItemTitle className="wrap-anywhere">{row.title}</ItemTitle>
-                    <ItemDescription size="sm" className="line-clamp-none break-words">
+                    <ItemDescription size="sm" className="line-clamp-none wrap-break-word">
                       {row.metadata}
                     </ItemDescription>
                     <p className="text-xs text-muted-foreground">{row.hint}</p>
@@ -116,7 +116,7 @@ export function MemberPrivateLessonsView({
                   <ItemActions className="col-start-2 min-w-0 flex-wrap gap-x-3 gap-y-2 @4xl:col-start-3 @4xl:justify-end">
                     <Badge
                       variant={row.tone}
-                      className="h-auto min-h-[22px] max-w-full whitespace-normal"
+                      className="h-auto min-h-5.5 max-w-full whitespace-normal"
                     >
                       {row.state}
                     </Badge>
@@ -214,14 +214,14 @@ export function OwnRequestSheet({
       >
         <XIcon aria-hidden="true" />
       </Button>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 [overscroll-behavior:contain]">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 overscroll-contain">
         {notice}
         <form
           ref={form}
           id="own-request-form"
           method="post"
           noValidate
-          className="space-y-4 [&_[data-slot=field]]:gap-1"
+          className="space-y-4 **:data-[slot=field]:gap-1"
           onSubmit={(event) => {
             event.preventDefault();
             if (!locked) onSubmit?.();

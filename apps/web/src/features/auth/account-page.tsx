@@ -163,11 +163,11 @@ export function AccountPage() {
           );
         const waitingForEntry = !search.personal && Boolean(organizationChoice) && !workspace;
         return (
-          <div className="account-view flex min-w-0 w-full max-w-[76rem] flex-col gap-4 px-4 pt-5 pb-12 md:px-8">
+          <div className="account-view flex min-w-0 w-full max-w-304 flex-col gap-4 ">
             <header className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h1
-                  className="text-2xl leading-[1.25] font-semibold tracking-tight"
+                  className="text-2xl leading-tight font-semibold tracking-tight"
                   ref={accountHeading}
                   tabIndex={-1}
                 >

@@ -129,7 +129,7 @@ function BusinessCentersPage({
       }}
     >
       {({ workspace, centerId: active, organizationId: selected }) => (
-        <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4 px-4 py-6 md:px-8">
+        <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4">
           <header>
             <h1 className="text-2xl font-semibold">{title}</h1>
             <p className="mt-1 text-muted-foreground">{t(($) => $.businessCenters.description)}</p>
@@ -237,7 +237,7 @@ function BusinessCenterPanels({
               <Table
                 aria-label={t(($) => $.businessCenters.title)}
                 scrollRegionLabel={t(($) => $.businessCenters.title)}
-                className="min-w-[35rem]"
+                className="min-w-140"
               >
                 <TableHeader>
                   <TableHead isRowHeader>{t(($) => $.businessCenters.center)}</TableHead>

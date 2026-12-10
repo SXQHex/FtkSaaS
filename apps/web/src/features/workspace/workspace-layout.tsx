@@ -248,7 +248,7 @@ export function WorkspaceLayout({
         inert={!interactive}
         className={cn(
           "workspace-topbar @container/workspace sticky top-0 z-10 flex min-h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 py-1 backdrop-blur",
-          checkingAccess && "[&>*]:invisible",
+          checkingAccess && "*:invisible",
         )}
       >
         <NavigationTrigger />
@@ -303,7 +303,7 @@ export function WorkspaceLayout({
               >
                 {modes.map((value) => (
                   <ToggleGroupItem
-                    className="h-[26px] px-2 text-[0.8125rem] min-[641px]:px-2.5"
+                    className="h-6.5 px-2 text-[0.8125rem] min-[641px]:px-2.5"
                     key={value}
                     id={value}
                   >
@@ -381,5 +381,14 @@ export function WorkspaceLayout({
           ]),
         })
       : children;
-  return shared ? content : <WorkspaceFrame chrome={renderChrome(true)}>{content}</WorkspaceFrame>;
+  const pageContent = (
+    <div className="w-full min-w-0 pt-5 pb-12 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]">
+      {content}
+    </div>
+  );
+  return shared ? (
+    pageContent
+  ) : (
+    <WorkspaceFrame chrome={renderChrome(true)}>{pageContent}</WorkspaceFrame>
+  );
 }

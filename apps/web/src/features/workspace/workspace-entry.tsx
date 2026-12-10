@@ -48,7 +48,7 @@ export function WorkspaceEntry({
     heading.current?.focus();
   }, []);
   return (
-    <section className="grid w-full max-w-[22rem] gap-4" aria-labelledby={id}>
+    <section className="grid w-full max-w-88 gap-4" aria-labelledby={id}>
       <div>
         <h1 id={id} ref={heading} tabIndex={-1} className="text-balance outline-none">
           {t(($) => (organization ? $.workspace.entry.organization : $.workspace.entry.center))}

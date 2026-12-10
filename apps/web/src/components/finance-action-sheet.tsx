@@ -142,7 +142,7 @@ export function FinanceActionSheet({
             (collect ? t(($) => $.finance.collectDescription) : sourceLabel)}
         </SheetDescription>
         <Button
-          className="absolute end-4 top-4"
+          className="absolute inset-e-4 top-4"
           variant="ghost"
           size="icon-sm"
           aria-label={t(($) => $.finance.close)}
@@ -156,7 +156,7 @@ export function FinanceActionSheet({
         role="region"
         aria-label={t(($) => $.finance.titles[action])}
         tabIndex={0}
-        className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [scrollbar-gutter:stable] [overscroll-behavior:contain]"
+        className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring scrollbar-gutter-stable overscroll-contain"
       >
         {notice}
         {stage === "edit" ? (
