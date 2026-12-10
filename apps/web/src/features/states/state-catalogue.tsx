@@ -31,7 +31,12 @@ export function StateCatalogue({
   }, [preview]);
 
   return (
-    <div className={cn("flex w-full max-w-296 min-w-0 flex-col gap-4", pageGutter && "px-4 pt-5 pb-12") + " min-[901px]:px-8"}>
+    <div
+      className={
+        cn("flex w-full max-w-296 min-w-0 flex-col gap-4", pageGutter && "px-4 pt-5 pb-12") +
+        " min-[901px]:px-8"
+      }
+    >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1
