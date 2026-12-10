@@ -6,6 +6,12 @@ on:
     types: [completed]
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Open PR number to re-verify
+        required: true
+        type: number
 defaults:
   run:
     working-directory: apps/backend
