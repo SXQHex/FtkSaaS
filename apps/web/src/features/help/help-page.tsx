@@ -53,6 +53,7 @@ export function HelpPage() {
           )}
           {view === "states" ? (
             <StateCatalogue
+              pageGutter={false}
               navigation={
                 <LinkButton href="/help" variant="outline-subtle">
                   {t(($) => $.states.backToHelp)}

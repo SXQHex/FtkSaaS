@@ -292,7 +292,7 @@ const TOKENS: Record<string, TokenLock> = {
 
 const L = {
   container: (p: Page): Locator => p.locator("main > div > div"),
-  pageHeader: (p: Page): Locator => p.locator("main > div > div > header"),
+  pageHeader: (p: Page): Locator => p.locator("main header").filter({ has: L.h1(p) }),
   h1: (p: Page): Locator => p.getByRole("heading", { level: 1 }),
   description: (p: Page): Locator => L.pageHeader(p).locator("p"),
   addSession: (p: Page): Locator =>
@@ -634,7 +634,13 @@ const PAGE_FACTS_SCRIPT = `(() => {
   };
   const all = (selector, root = document) => Array.from(root.querySelectorAll(selector));
   const wrapper = document.querySelector("main > div > div");
-  const header = wrapper.querySelector(":scope > header");
+  const pageHeaders = all("main header").filter((element) => element.querySelector("h1"));
+  if (pageHeaders.length !== 1) {
+    throw new Error(
+      "Expected exactly one main header containing an h1; found " + pageHeaders.length,
+    );
+  }
+  const header = pageHeaders[0];
   const card = wrapper.querySelector("[data-slot=card]");
   const scroll = wrapper.querySelector("[role=region][aria-label='Program günleri']");
   const footer = card.querySelector("[data-slot=card-footer]");

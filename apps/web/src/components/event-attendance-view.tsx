@@ -107,7 +107,7 @@ export function EventAttendanceView({
   });
 
   return (
-    <div className="min-w-0 leading-[1.5]">
+    <div className="min-w-0 leading-normal">
       <form
         id="event-actual-start-form"
         onSubmit={(event) => {
@@ -126,7 +126,7 @@ export function EventAttendanceView({
                 name="planned_start"
                 value={plannedClock}
                 readOnly
-                className="border-[color:var(--control-outline-border)] tabular-nums"
+                className="border-(--control-outline-border) tabular-nums"
               />
             </Field>
             <form.Field name="actualStart">
@@ -150,7 +150,7 @@ export function EventAttendanceView({
                       const value = event.target.value;
                       field.handleChange(value ? `${localDate}T${value}` : "");
                     }}
-                    className="border-[color:var(--control-outline-border)] tabular-nums"
+                    className="border-(--control-outline-border) tabular-nums"
                   />
                   <input type="hidden" name="actual_start" value={field.state.value} />
                 </Field>
@@ -189,7 +189,7 @@ export function EventAttendanceView({
                           onChange={(event) => field.handleChange(event.target.value)}
                           rows={2}
                           placeholder={t(($) => $.eventDetail.drawing.reasonPlaceholder)}
-                          className="min-h-16 border-[color:var(--control-outline-border)]"
+                          className="min-h-16 border-(--control-outline-border)"
                         />
                       </Field>
                     )}
@@ -278,8 +278,8 @@ export function EventAttendanceView({
                         isDisabled={!canMark}
                         className={
                           result === "attended"
-                            ? "h-[1.625rem] rounded-sm px-2.5 text-[0.8125rem] data-selected:text-(--success)"
-                            : "h-[1.625rem] rounded-sm px-2.5 text-[0.8125rem] data-selected:text-destructive"
+                            ? "h-6.5 rounded-sm px-2.5 text-[0.8125rem] data-selected:text-(--success)"
+                            : "h-6.5 rounded-sm px-2.5 text-[0.8125rem] data-selected:text-destructive"
                         }
                       >
                         {t(($) => $.eventDetail.results[result])}

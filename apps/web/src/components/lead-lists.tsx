@@ -127,14 +127,14 @@ export function LeadApplicationsView({
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-3">
-      <p className="flex items-start gap-2 text-xs leading-[1.5] text-muted-foreground">
+      <p className="flex items-start gap-2 text-xs leading-normal text-muted-foreground">
         <LockKeyholeIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
         {t(($) => $.leads.applicationsDrawingNote)}
       </p>
       <Table
         aria-label={t(($) => $.leads.tabs.apps)}
         scrollRegionLabel={t(($) => $.leads.tabs.apps)}
-        className="min-w-[44rem] leading-[1.5] [&_th]:leading-[1.5] [&_th:last-child]:pr-3 [&_th:last-child]:text-left [&_td:last-child]:pr-3 [&_td:last-child]:text-left"
+        className="min-w-176 leading-normal [&_th]:leading-normal [&_th:last-child]:pr-3 [&_th:last-child]:text-left [&_td:last-child]:pr-3 [&_td:last-child]:text-left"
       >
         <TableHeader>
           {[

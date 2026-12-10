@@ -170,7 +170,7 @@ export function InboxView({
         <Checkbox
           id="inbox-select-visible"
           aria-label={t(($) => $.inbox.selectVisible)}
-          className={member ? "bg-input/70" : "rounded-[2px] border-muted-foreground bg-background"}
+          className={member ? "bg-input/70" : "rounded-xs border-muted-foreground bg-background"}
           isSelected={visibleChecked > 0 && visibleChecked === rows?.length}
           isIndeterminate={visibleChecked > 0 && visibleChecked < (rows?.length ?? 0)}
           isDisabled={locked || !rows?.length}
@@ -337,8 +337,7 @@ export function InboxView({
             key={value}
             isDisabled={locked || (value === "todo" && !advancedAvailable)}
             className={cn(
-              !member &&
-                "h-[1.875rem] min-w-0 shrink px-2.5 text-center leading-4 min-[901px]:px-3",
+              !member && "h-7.5 min-w-0 shrink px-2.5 text-center leading-4 min-[901px]:px-3",
             )}
           >
             {t(($) => $.inbox.filters[value])}
@@ -368,13 +367,7 @@ export function InboxView({
     </CardFooter>
   );
   return (
-    <div
-      className={cn(
-        "flex min-w-0 flex-col gap-4",
-        !member &&
-          "w-full max-w-[76rem] pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]",
-      )}
-    >
+    <div className={cn("flex min-w-0 flex-col gap-4", !member && "w-full max-w-304")}>
       <header
         className={cn(
           "flex flex-wrap items-end justify-between gap-4",
@@ -383,10 +376,10 @@ export function InboxView({
         )}
       >
         <div>
-          <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-.02em]">
+          <h1 className="text-2xl leading-tight font-semibold tracking-[-.02em]">
             {t(($) => (member ? $.workspace.notifications : $.inbox.title))}
           </h1>
-          <p className="mt-1 text-sm leading-[1.5] text-muted-foreground">
+          <p className="mt-1 text-sm leading-normal text-muted-foreground">
             {t(($) => (member ? $.inbox.memberDescription : $.inbox.description))}
           </p>
         </div>
@@ -443,9 +436,7 @@ export function InboxView({
                       <Checkbox
                         aria-label={t(($) => $.inbox.selectMessage, { title: row.title })}
                         className={
-                          !member
-                            ? "rounded-[2px] border-muted-foreground bg-background"
-                            : undefined
+                          !member ? "rounded-xs border-muted-foreground bg-background" : undefined
                         }
                         isSelected={checked.includes(row.id)}
                         isDisabled={locked}
@@ -476,7 +467,7 @@ export function InboxView({
                             <span
                               aria-hidden
                               className={cn(
-                                "mt-[0.4375rem] size-2 rounded-full bg-primary",
+                                "mt-1.75 size-2 rounded-full bg-primary",
                                 row.read && "invisible",
                               )}
                             />
@@ -488,7 +479,7 @@ export function InboxView({
                                 }}
                                 variant="ghost"
                                 className={cn(
-                                  "block h-auto min-h-0 w-full truncate border-0 p-0 text-start leading-[1.5] whitespace-nowrap hover:bg-transparent focus-visible:ring-0 after:absolute after:inset-0 after:content-[''] active:not-aria-[haspopup]:translate-y-0",
+                                  "block h-auto min-h-0 w-full truncate border-0 p-0 text-start leading-normal whitespace-nowrap hover:bg-transparent focus-visible:ring-0 after:absolute after:inset-0 after:content-[''] active:not-aria-[haspopup]:translate-y-0",
                                   row.read ? "font-normal" : "font-semibold",
                                 )}
                                 aria-describedby={`inbox-row-body-${row.id} inbox-row-state-${row.id}`}
@@ -501,13 +492,13 @@ export function InboxView({
                               </Button>
                               <span
                                 id={`inbox-row-body-${row.id}`}
-                                className="truncate leading-[1.5] font-normal text-muted-foreground"
+                                className="truncate leading-normal font-normal text-muted-foreground"
                                 lang={row.language}
                               >
                                 {row.body}
                               </span>
                             </span>
-                            <span className="grid justify-items-end gap-1 text-xs leading-[1.5] font-normal text-muted-foreground">
+                            <span className="grid justify-items-end gap-1 text-xs leading-normal font-normal text-muted-foreground">
                               <time dateTime={row.createdAt} className="tabular-nums">
                                 {row.listDate}
                               </time>
@@ -565,7 +556,7 @@ export function InboxView({
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <ItemDescription
                               size="sm"
-                              className="line-clamp-2 break-words"
+                              className="line-clamp-2 wrap-break-word"
                               lang={row.language}
                             >
                               {row.body}
@@ -634,7 +625,7 @@ export function InboxView({
                     <h2
                       ref={heading}
                       tabIndex={-1}
-                      className="break-words"
+                      className="wrap-break-word"
                       lang={selected.language}
                     >
                       {selected.title}
@@ -659,7 +650,7 @@ export function InboxView({
                 <CardContent
                   className={cn("flex flex-col", member ? "gap-5" : "gap-4 pt-3.5 pb-4")}
                 >
-                  <p className="whitespace-pre-wrap break-words" lang={selected.language}>
+                  <p className="whitespace-pre-wrap wrap-break-word" lang={selected.language}>
                     {selected.body}
                   </p>
                   <dl
@@ -673,7 +664,7 @@ export function InboxView({
                     {selected.context.map((item) => (
                       <div key={item.label} className="contents">
                         <dt className="text-muted-foreground">{item.label}</dt>
-                        <dd className="min-w-0 break-words">{item.value}</dd>
+                        <dd className="min-w-0 wrap-break-word">{item.value}</dd>
                       </div>
                     ))}
                   </dl>

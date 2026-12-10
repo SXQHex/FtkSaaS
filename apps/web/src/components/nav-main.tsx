@@ -29,7 +29,7 @@ export function NavMain({
   return (
     <SidebarGroup className={className ?? "gap-0.5 px-2 py-0"}>
       {title && (
-        <SidebarGroupLabel className="h-auto px-2 pb-1 leading-[1.5] group-data-[collapsible=icon]:hidden">
+        <SidebarGroupLabel className="h-auto px-2 pb-1 leading-normal group-data-[collapsible=icon]:hidden">
           {title}
         </SidebarGroupLabel>
       )}

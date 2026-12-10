@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { activate } from "./device-input.js";
+import { activate, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
 import { origin } from "./auth-fixture.js";
@@ -16,13 +16,23 @@ import {
 // sayfalı dizin.
 const grid = (page: Page) => page.getByRole("grid", { name: "Otomasyonlar", exact: true });
 const rowOf = (page: Page, name: string) => grid(page).getByRole("row").filter({ hasText: name });
-// The grid can move focus while it settles; press only once the switch holds focus,
-// as in auth-automation.spec.
+// React Aria's grid owns keyboard focus: enter the switch through its row instead
+// of focusing the nested native input while the grid still owns the row.
 async function pressSwitch(toggle: Locator) {
   await expect(toggle).toBeEnabled();
-  await toggle.focus();
-  await expect(toggle).toBeFocused();
-  await activate(toggle, "Space");
+  await expect(toggle).not.toHaveAttribute("aria-readonly", "true");
+  const page = toggle.page();
+  if (hasTouchInput(page)) {
+    await activate(toggle);
+  } else {
+    const row = grid(page).getByRole("row").filter({ has: toggle });
+    await row.focus();
+    await expect(row).toBeFocused();
+    // Left from a row enters its last cell (the switch) in this LTR grid.
+    await page.keyboard.press("ArrowLeft");
+    await expect(toggle).toBeFocused();
+    await page.keyboard.press("Space");
+  }
 }
 const switchOf = (page: Page, name: string) =>
   page.getByRole("switch", { name: `${name} otomasyonunu aç veya kapat`, exact: true });
@@ -110,7 +120,7 @@ test("[otomasyon-B02] anahtar onaysız anında yazar, gerçek sürümü kullanı
   // Okuma tazeleme: yazıdan sonra dizin yeniden okunur ve sürüm artar.
   expect(debt.version).toBe(5);
   // Aynı anahtarı tekrar kapatmak ikinci, ayrı ve yeni sürümle yazılan işlemdir.
-  await activate(toggle, "Space");
+  await pressSwitch(toggle);
   await expect(page.getByText("Borç hatırlatması kapatıldı", { exact: true })).toBeVisible();
   expect(state.writes).toHaveLength(2);
   expect(state.writes[1]).toMatchObject({ expected_version: 5, definition: { enabled: false } });

@@ -200,7 +200,7 @@ function SettingsTable({ data, label }: { data?: SettingsTableData; label: strin
   const { t } = useTranslation();
   return (
     <>
-      <Table aria-label={label} className={data?.rows.length ? "min-w-[30rem]" : undefined}>
+      <Table aria-label={label} className={data?.rows.length ? "min-w-120" : undefined}>
         <TableHeader>
           {(data?.columns ?? (["name", "state"] as ColumnKey[])).map((key, index) => (
             <TableHead key={key} id={key} isRowHeader={index === 0}>
@@ -685,7 +685,7 @@ export function SettingsView({
                   </AvatarFallback>
                 </Avatar>
               )}
-              <CardTitle className="break-words text-sm font-medium">
+              <CardTitle className="wrap-break-word text-sm font-medium">
                 {data.brand?.name ?? t(($) => $.settings.unknown)}
               </CardTitle>
             </div>
@@ -779,7 +779,7 @@ export function SettingsView({
                 key={panel.key}
                 id={panel.key}
                 isDisabled={locked}
-                className="relative min-h-9 shrink-0 data-selected:before:absolute data-selected:before:inset-y-1 data-selected:before:start-0 data-selected:before:border-s-2 data-selected:before:border-current"
+                className="relative min-h-9 shrink-0 data-selected:before:absolute data-selected:before:inset-y-1 data-selected:before:inset-s-0 data-selected:before:border-s-2 data-selected:before:border-current"
               >
                 <Icon />
                 {t(($) => $.settings.tabs[panel.key])}

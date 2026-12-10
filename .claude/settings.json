@@ -42,7 +42,6 @@
       "Bash(gh pr comment *)"
     ],
     "ask": [
-
       "Bash(pnpm add *)",
       "Bash(pnpm remove *)",
       "Bash(pnpm install *)",

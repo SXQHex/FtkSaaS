@@ -173,7 +173,7 @@ export function FinanceView({
     },
   ];
   return (
-    <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-6">
+    <div className="flex min-w-0 flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">{t(($) => $.finance.title)}</h1>
@@ -194,7 +194,7 @@ export function FinanceView({
               <CardContent>
                 <dl>
                   <dt className="sr-only">{stat.label}</dt>
-                  <dd className="text-2xl font-semibold break-words tabular-nums">
+                  <dd className="text-2xl font-semibold wrap-break-word tabular-nums">
                     {stat.value ?? unknown}
                   </dd>
                 </dl>
@@ -348,7 +348,7 @@ export function FinanceView({
           )}
           <TabsContent id="movements" className="min-w-0">
             <CardContent className="min-w-0 pb-1">
-              <Table aria-label={t(($) => $.finance.movements)} className="min-w-[45rem]">
+              <Table aria-label={t(($) => $.finance.movements)} className="min-w-180">
                 <TableHeader>
                   <TableHead>{t(($) => $.finance.date)}</TableHead>
                   <TableHead isRowHeader>{t(($) => $.finance.member)}</TableHead>
@@ -388,7 +388,7 @@ export function FinanceView({
           </TabsContent>
           <TabsContent id="debts" className="min-w-0">
             <CardContent className="min-w-0 pb-1">
-              <Table aria-label={t(($) => $.finance.openDebts)} className="min-w-[34rem]">
+              <Table aria-label={t(($) => $.finance.openDebts)} className="min-w-136">
                 <TableHeader>
                   <TableHead isRowHeader>{t(($) => $.finance.member)}</TableHead>
                   <TableHead>
@@ -418,7 +418,7 @@ export function FinanceView({
           </TabsContent>
           <TabsContent id="credits" className="min-w-0">
             <CardContent className="min-w-0 pb-1">
-              <Table aria-label={t(($) => $.finance.credits)} className="min-w-[34rem]">
+              <Table aria-label={t(($) => $.finance.credits)} className="min-w-136">
                 <TableHeader>
                   <TableHead isRowHeader>{t(($) => $.finance.member)}</TableHead>
                   <TableHead className="text-right">{t(($) => $.finance.credit)}</TableHead>

@@ -178,7 +178,7 @@ export function InstructorEarningsContent({
   if (!center || !personId || documentAccessLost)
     return (
       <>
-        <div className="space-y-4 p-6">
+        <div className="space-y-4">
           <h1 className="text-2xl font-semibold">{t(($) => $.instructorEarnings.title)}</h1>
           <Alert variant="destructive">
             <AlertDescription>

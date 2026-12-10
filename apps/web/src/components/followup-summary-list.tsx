@@ -26,7 +26,7 @@ export function FollowupSummaryList({
               {value && (
                 <span
                   className={cn(
-                    "min-w-0 max-w-[70%] text-right break-words tabular-nums",
+                    "min-w-0 max-w-[70%] text-right wrap-break-word tabular-nums",
                     emphasizeValue ? "font-semibold" : "text-muted-foreground",
                   )}
                 >

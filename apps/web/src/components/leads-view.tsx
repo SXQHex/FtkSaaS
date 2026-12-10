@@ -187,13 +187,13 @@ export function LeadsView({
     </div>
   );
   return (
-    <div className="w-full min-w-0 max-w-[76rem] pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 text-sm leading-[1.5] min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]">
+    <div className="w-full min-w-0 max-w-304 text-sm leading-normal">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance">
             {t(($) => $.leads.title)}
           </h1>
-          <p className="mt-1 text-sm leading-[1.5] text-muted-foreground">
+          <p className="mt-1 text-sm leading-normal text-muted-foreground">
             {t(($) => $.leads.description)}
           </p>
         </div>
@@ -214,7 +214,7 @@ export function LeadsView({
             className={cn("grid gap-0.5 px-4 py-3", key === "late" && !!value && "font-medium")}
           >
             <CardHeader className="px-0">
-              <p className="text-xs leading-[1.5] text-muted-foreground">
+              <p className="text-xs leading-normal text-muted-foreground">
                 {t(($) => $.leads.stats[key])}
               </p>
             </CardHeader>
@@ -234,7 +234,7 @@ export function LeadsView({
                   </span>
                 )}
               </data>
-              <p className="text-xs leading-[1.5] text-muted-foreground">
+              <p className="text-xs leading-normal text-muted-foreground">
                 {key === "converted"
                   ? conversion === null
                     ? t(($) => $.leads.statsHints.converted)
@@ -267,7 +267,7 @@ export function LeadsView({
                   aria-describedby={value === undefined ? undefined : `${countId}-stage-${id}`}
                   className="grid h-auto min-w-0 justify-start gap-0.5 rounded-none border-border px-4 py-3 text-left data-selected:bg-accent"
                 >
-                  <span className="text-xs leading-[1.5] font-normal text-muted-foreground">
+                  <span className="text-xs leading-normal font-normal text-muted-foreground">
                     {label}
                   </span>
                   <span
@@ -329,7 +329,7 @@ export function LeadsView({
           </CardHeader>
           <TabsContent id="board" className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
-              <p className="text-[0.8125rem] leading-[1.5] text-muted-foreground">
+              <p className="text-[0.8125rem] leading-normal text-muted-foreground">
                 {t(($) => $.leads.boardHint)}
               </p>
               {ownerFilter}
@@ -399,7 +399,7 @@ export function LeadsView({
               <Table
                 aria-label={t(($) => $.leads.sections)}
                 scrollRegionLabel={t(($) => $.leads.tabs.list)}
-                className="min-w-[46rem] leading-[1.5] [&_th]:leading-[1.5] [&_th:last-child]:pr-3 [&_th:last-child]:text-left [&_td:last-child]:pr-3 [&_td:last-child]:text-left"
+                className="min-w-184 leading-normal [&_th]:leading-normal [&_th:last-child]:pr-3 [&_th:last-child]:text-left [&_td:last-child]:pr-3 [&_td:last-child]:text-left"
               >
                 <TableHeader>
                   {(["candidate", "source", "interest", "stage", "next"] as const).map((key) => (
@@ -455,7 +455,7 @@ export function LeadsView({
                           {row.stageName ?? t(($) => $.leads.noStage)}
                         </Badge>
                         {row.lossReason && (
-                          <p className="text-xs leading-[1.5] text-muted-foreground">
+                          <p className="text-xs leading-normal text-muted-foreground">
                             {t(($) => $.leads.lossReasons[row.lossReason!])}
                           </p>
                         )}
@@ -478,7 +478,7 @@ export function LeadsView({
                 </TableBody>
               </Table>
             </div>
-            <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 py-2.5 pt-2.5! text-[0.8125rem] leading-[1.5] text-muted-foreground">
+            <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 py-2.5 pt-2.5! text-[0.8125rem] leading-normal text-muted-foreground">
               <p className="tabular-nums">{t(($) => $.leads.pageHint, { loaded: rows.length })}</p>
               {pagination}
               <p>{t(($) => $.leads.listOpenHint)}</p>

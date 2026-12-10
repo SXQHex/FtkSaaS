@@ -89,7 +89,7 @@ export function MergeView({
   const { locked } = review;
   const isEmpty = state === "ready" && !items.length;
   return (
-    <div className="flex w-full min-w-0 max-w-[76rem] flex-col gap-4 pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 text-sm leading-[1.5] min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]">
+    <div className="flex w-full min-w-0 max-w-304 flex-col gap-4 text-sm leading-normal">
       <div>
         <Link
           to="/o/$orgId/c/$centerId/people"
@@ -175,7 +175,7 @@ export function MergeView({
                   <ToggleGroupItem
                     key={item.id}
                     id={item.id}
-                    className="h-auto w-full justify-start rounded-none! border-t px-4! py-3 text-left leading-[1.5] whitespace-normal data-selected:bg-accent data-selected:text-accent-foreground"
+                    className="h-auto w-full justify-start rounded-none! border-t px-4! py-3 text-left leading-normal whitespace-normal data-selected:bg-accent data-selected:text-accent-foreground"
                   >
                     <span className="grid min-w-0 flex-1 gap-1">
                       <span className="flex items-center gap-2">
@@ -190,11 +190,11 @@ export function MergeView({
                         </Avatar>
                         <span className="wrap-anywhere">{item.name}</span>
                       </span>
-                      <span className="text-xs leading-[1.5] font-normal text-muted-foreground">
+                      <span className="text-xs leading-normal font-normal text-muted-foreground">
                         {item.description}
                       </span>
                       {item.detail && (
-                        <span className="text-xs leading-[1.5] font-normal text-muted-foreground">
+                        <span className="text-xs leading-normal font-normal text-muted-foreground">
                           {item.detail}
                         </span>
                       )}
@@ -205,7 +205,7 @@ export function MergeView({
             )}
           </CardContent>
           {pendingLabel && (
-            <CardFooter className="flex-wrap justify-between gap-2 border-t px-5 py-2.5 text-[0.8125rem] leading-[1.5] text-muted-foreground [.border-t]:pt-2.5">
+            <CardFooter className="flex-wrap justify-between gap-2 border-t px-5 py-2.5 text-[0.8125rem] leading-normal text-muted-foreground [.border-t]:pt-2.5">
               {pendingLabel}
               {listActions}
             </CardFooter>

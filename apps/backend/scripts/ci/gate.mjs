@@ -104,10 +104,11 @@ export async function main(github,context,core){
   if(!numbers.length){const prs=await github.paginate(github.rest.pulls.list,{...context.repo,state:'open',base:'main',per_page:100});numbers=prs.filter(p=>p.head.sha===run.head_sha).map(p=>p.number);}
  }else if(context.eventName==='push'){
   numbers=(await github.paginate(github.rest.pulls.list,{...context.repo,state:'open',base:'main',per_page:100})).map(p=>p.number);
+ }else if(context.eventName==='workflow_dispatch'){const number=Number(context.payload.inputs?.pr_number);if(!Number.isSafeInteger(number)||number<1)throw Error('Invalid PR number');
+  numbers=[number];
  }else return;
  for(const number of numbers){const result=await checkPr(github,context,number);if(result)await core.summary.addRaw(JSON.stringify(result)+'\n').write();}
 }
-
 export function validateDocumentBinding(v){
  const {binding,pr,run,jobs,tested,currentTree,workflowMatches}=v;
  if(!workflowMatches)throw Error('Documentation policy differs from trusted base');

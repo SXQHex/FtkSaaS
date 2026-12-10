@@ -112,7 +112,7 @@ function MergePage({
               onLockChange={setLocked}
             />
           ) : (
-            <div className="p-6">
+            <div>
               <h1 className="text-2xl font-semibold">{t(($) => $.peopleMerge.title)}</h1>
               <p className="mt-3 text-muted-foreground">{t(($) => $.studio.chooseScope)}</p>
             </div>

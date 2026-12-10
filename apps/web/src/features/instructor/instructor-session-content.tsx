@@ -168,7 +168,7 @@ export function InstructorSessionContent({
     </Button>
   );
   const unavailable = (
-    <div className="flex flex-col gap-4 p-6">
+    <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">{t(($) => $.instructorSession.title)}</h1>
       <Alert variant="destructive">
         <AlertDescription>{t(($) => $.instructorSession.sourceError)}</AlertDescription>

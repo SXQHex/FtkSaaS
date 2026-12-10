@@ -15,7 +15,7 @@ export function OverviewCurrentTime({ time }: { time: string }) {
       <Badge
         variant="secondary"
         aria-hidden
-        className="absolute -top-[9px] start-8 h-[1.125rem] rounded-none border-0 px-1.5 py-0"
+        className="absolute -top-2.25 inset-s-8 h-4.5 rounded-none border-0 px-1.5 py-0"
       >
         <time dateTime={time} className="font-semibold tabular-nums">
           {time}

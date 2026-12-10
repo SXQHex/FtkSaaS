@@ -79,13 +79,13 @@ export function EventsView({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="flex w-full min-w-0 max-w-[76rem] flex-col gap-4 pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]">
+    <div className="flex w-full min-w-0 max-w-304 flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl leading-tight text-balance font-semibold tracking-[-0.02em]">
             {t(($) => $.events.title)}
           </h1>
-          <p className="mt-1 text-sm leading-[1.5] text-muted-foreground">
+          <p className="mt-1 text-sm leading-normal text-muted-foreground">
             {t(($) => $.events.description)}
           </p>
         </div>
@@ -102,13 +102,13 @@ export function EventsView({
         {(["published", "draft", "registrations", "unpaid"] as const).map((key) => (
           <Card key={key} size="sm" className="min-w-0 rounded-[0.75rem] py-3">
             <CardHeader>
-              <CardDescription className="text-xs leading-[1.5]">
+              <CardDescription className="text-xs leading-normal">
                 {t(($) => $.events.metrics[key])}
               </CardDescription>
               <CardTitle className="text-[1.375rem] leading-[1.3] tabular-nums wrap-anywhere">
                 {summary[key] ?? "—"}
               </CardTitle>
-              <CardDescription className="text-xs leading-[1.5] font-medium">
+              <CardDescription className="text-xs leading-normal font-medium">
                 {key === "unpaid" ? summary.unpaidHint : t(($) => $.events.metricHints[key])}
               </CardDescription>
             </CardHeader>
@@ -189,7 +189,7 @@ export function EventsView({
             ))}
           </ToggleGroup>
         </CardContent>
-        <CardContent className="min-w-0 pb-1 has-[>[data-slot=table-container]]:px-0 [&>[data-slot=table-container]]:px-(--card-spacing)">
+        <CardContent className="min-w-0 pb-1 has-[>[data-slot=table-container]]:px-0 *:data-[slot=table-container]:px-(--card-spacing)">
           {rows === null ? (
             <p role="status" className="py-8 text-sm text-muted-foreground">
               {t(($) => $.events.unread)}
@@ -198,9 +198,9 @@ export function EventsView({
             <Table
               aria-label={t(($) => $.events.title)}
               scrollRegionLabel={t(($) => $.events.title)}
-              className="min-w-[34rem] leading-[1.5]"
+              className="min-w-136 leading-normal"
             >
-              <TableHeader className="[&_[data-slot=table-head]]:leading-[1.5]">
+              <TableHeader className="**:data-[slot=table-head]:leading-normal">
                 <TableHead isRowHeader>{t(($) => $.events.columns.name)}</TableHead>
                 <TableHead>{t(($) => $.events.columns.date)}</TableHead>
                 <TableHead>{t(($) => $.events.columns.venue)}</TableHead>
@@ -238,7 +238,7 @@ export function EventsView({
                     </TableCell>
                     <TableCell className="tabular-nums whitespace-normal">
                       <p>{row.day}</p>
-                      <p className="text-xs leading-[1.5] text-muted-foreground">{row.time}</p>
+                      <p className="text-xs leading-normal text-muted-foreground">{row.time}</p>
                     </TableCell>
                     <TableCell className="whitespace-normal">{row.venue}</TableCell>
                     <TableCell className="text-right tabular-nums whitespace-normal">
@@ -270,7 +270,7 @@ export function EventsView({
             </Table>
           )}
         </CardContent>
-        <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 rounded-b-[0.75rem] text-[0.8125rem] leading-[1.5] text-muted-foreground [.border-t]:pt-2.5">
+        <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 rounded-b-[0.75rem] text-[0.8125rem] leading-normal text-muted-foreground [.border-t]:pt-2.5">
           <span className="tabular-nums">
             {eventCount === undefined ? "—" : t(($) => $.events.listCount, { count: eventCount })}
           </span>

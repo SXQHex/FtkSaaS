@@ -117,6 +117,7 @@ function VerifiedWorkspaceMissingPage({
         description={t(($) => $.states.placeholder.description)}
         href={home}
         label={t(($) => $.states.backToOverview)}
+        pageGutter={false}
       />
     </WorkspaceLayout>
   );

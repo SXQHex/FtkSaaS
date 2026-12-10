@@ -49,6 +49,7 @@ export function InstructorMissingPage() {
             ));
         return (
           <PanelMissingPage
+            pageGutter={false}
             title={title}
             description={t(($) => $.states.missingPageHint)}
             href={

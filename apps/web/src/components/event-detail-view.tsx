@@ -73,7 +73,7 @@ export function EventPersonAvatar({ name, prefix = false }: { name: string; pref
 
 function EventPaymentBadge({ payment }: { payment: EventParticipantRow["payment"] }) {
   return (
-    <Badge variant={payment.variant} className="h-auto min-h-[22px] max-w-full whitespace-normal">
+    <Badge variant={payment.variant} className="h-auto min-h-5.5 max-w-full whitespace-normal">
       {payment.exactLabel ? (
         <>
           <span aria-hidden="true">{payment.label}</span>
@@ -88,7 +88,7 @@ function EventPaymentBadge({ payment }: { payment: EventParticipantRow["payment"
 
 function EventAsideCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card className="gap-0 rounded-xl pt-4 pb-0 leading-[1.5]">
+    <Card className="gap-0 rounded-xl pt-4 pb-0 leading-normal">
       <CardHeader>
         <CardTitle>
           <h2 className="leading-[1.4] tracking-[-0.01em]">{title}</h2>
@@ -137,7 +137,7 @@ function Capacity({
             aria-label={t(($) => $.eventDetail.capacity)}
             value={Math.min(count, maximum)}
             maxValue={maximum}
-            className={cn(showSeats && "block [&>[data-slot=progress-track]]:hidden")}
+            className={cn(showSeats && "block *:data-[slot=progress-track]:hidden")}
           >
             {showSeats && (
               <div aria-hidden="true" className="grid grid-cols-12 gap-1">
@@ -154,7 +154,7 @@ function Capacity({
               </div>
             )}
           </Progress>
-          <div className="mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-xs leading-[1.5] text-muted-foreground">
+          <div className="mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-xs leading-normal text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <Badge aria-hidden="true" className="size-2.5 rounded-[3px] p-0" />
               {t(($) => $.eventDetail.drawing.heldSeats, { count })}
@@ -170,7 +170,7 @@ function Capacity({
           </div>
         </>
       )}
-      <p className="mt-3 text-xs leading-[1.5] text-muted-foreground">
+      <p className="mt-3 text-xs leading-normal text-muted-foreground">
         {venue === null
           ? t(($) => $.eventDetail.drawing.externalCapacity)
           : roomCapacity === undefined
@@ -230,7 +230,7 @@ export function EventDetailView({
         : [];
   const cancelledCount = rows?.filter((row) => row.cancelled).length ?? 0;
   return (
-    <div className="w-full min-w-0 max-w-[76rem] pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 text-sm leading-[1.5] min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]">
+    <div className="w-full min-w-0 max-w-304 text-sm leading-normal">
       <Link
         to="/o/$orgId/c/$centerId/events"
         params={scope}
@@ -301,7 +301,7 @@ export function EventDetailView({
           <AlertDescription>{t(($) => $.events.cancelledRow)}</AlertDescription>
         </Alert>
       )}
-      <Card className="mb-4 rounded-xl p-0 leading-[1.5]">
+      <Card className="mb-4 rounded-xl p-0 leading-normal">
         <CardContent className="p-0">
           <dl className="grid grid-cols-2 min-[901px]:grid-cols-4">
             {facts.map((fact) => (
@@ -309,7 +309,7 @@ export function EventDetailView({
                 key={fact.label}
                 className="grid min-w-0 content-start gap-0.5 px-5 py-3 not-first:border-s max-[900px]:nth-3:border-s-0 max-[900px]:nth-[n+3]:border-t"
               >
-                <dt className="text-xs leading-[1.5] text-muted-foreground">{fact.label}</dt>
+                <dt className="text-xs leading-normal text-muted-foreground">{fact.label}</dt>
                 <dd className="font-medium wrap-anywhere">{fact.value}</dd>
               </div>
             ))}
@@ -342,7 +342,7 @@ export function EventDetailView({
             </CardHeader>
             <TabsContent id="participants">
               <CardContent className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-3">
-                <p className="text-[0.8125rem] leading-[1.5] text-muted-foreground">
+                <p className="text-[0.8125rem] leading-normal text-muted-foreground">
                   {capacity.count === null
                     ? t(($) => $.eventDetail.unread)
                     : t(($) => $.eventDetail.drawing.registered, { count: capacity.count })}
@@ -363,7 +363,7 @@ export function EventDetailView({
                   {t(($) => $.eventDetail.actions.register)}
                 </Button>
               </CardContent>
-              <CardContent className="min-w-0 pb-2 has-[>[data-slot=table-container]]:px-0 [&>[data-slot=table-container]]:px-(--card-spacing)">
+              <CardContent className="min-w-0 pb-2 has-[>[data-slot=table-container]]:px-0 *:data-[slot=table-container]:px-(--card-spacing)">
                 {rows === null ? (
                   <p role="status" className="py-6">
                     {t(($) => $.eventDetail.unread)}
@@ -372,24 +372,22 @@ export function EventDetailView({
                   <Table
                     aria-label={t(($) => $.eventDetail.participants)}
                     scrollRegionLabel={t(($) => $.eventDetail.participants)}
-                    className="min-w-[34rem] leading-[1.5]"
+                    className="min-w-136 leading-normal"
                   >
-                    <TableHeader className="[&_[data-slot=table-head]]:leading-[1.5]">
+                    <TableHeader className="**:data-[slot=table-head]:leading-normal">
                       <TableHead isRowHeader>{t(($) => $.eventDetail.member)}</TableHead>
                       <TableHead
-                        className={cn(
-                          practiceProducts !== null && "w-[4.25rem] min-[901px]:w-[5.5rem]",
-                        )}
+                        className={cn(practiceProducts !== null && "w-17 min-[901px]:w-22")}
                       >
                         {t(($) => $.eventDetail.rights)}
                       </TableHead>
-                      <TableHead className={cn(practiceProducts !== null && "w-[4.875rem]")}>
+                      <TableHead className={cn(practiceProducts !== null && "w-19.5")}>
                         {t(($) => $.eventDetail.payment)}
                       </TableHead>
-                      <TableHead className={cn(practiceProducts !== null && "w-[5.5625rem]")}>
+                      <TableHead className={cn(practiceProducts !== null && "w-22.25")}>
                         {t(($) => $.eventDetail.attendance)}
                       </TableHead>
-                      <TableHead className={cn(practiceProducts !== null && "w-[6.9375rem]")}>
+                      <TableHead className={cn(practiceProducts !== null && "w-27.75")}>
                         <span className="sr-only">{t(($) => $.eventDetail.operations)}</span>
                       </TableHead>
                     </TableHeader>
@@ -411,8 +409,8 @@ export function EventDetailView({
                           id={row.id}
                           className={cn(
                             "hover:bg-transparent",
-                            practiceProducts !== null && "h-[4.1875rem]",
-                            row.warning && "h-[4.625rem] max-[900px]:h-[6.5625rem]",
+                            practiceProducts !== null && "h-16.75",
+                            row.warning && "h-18.5 max-[900px]:h-26.25",
                             row.cancelled && "text-muted-foreground",
                           )}
                         >
@@ -515,7 +513,7 @@ export function EventDetailView({
                     <EventPersonAvatar name={duty.name} prefix />
                     <div className="min-w-0 flex-1">
                       <p className="font-medium wrap-anywhere">{duty.name}</p>
-                      <p className="text-[0.8125rem] leading-[1.5] text-muted-foreground">
+                      <p className="text-[0.8125rem] leading-normal text-muted-foreground">
                         {duty.verified
                           ? duty.performed
                             ? t(($) => $.eventDetail.drawing.dutyVerified)
@@ -549,7 +547,7 @@ export function EventDetailView({
                   </div>
                 ))
               )}
-              <p className="text-xs leading-[1.5] text-muted-foreground">
+              <p className="text-xs leading-normal text-muted-foreground">
                 {t(($) => $.eventDetail.drawing.dutyHint)}
               </p>
             </div>
@@ -558,18 +556,18 @@ export function EventDetailView({
             <div className="grid gap-2">
               {practiceProducts === null ? (
                 <>
-                  <p className="text-[0.8125rem] leading-[1.5] text-muted-foreground">
+                  <p className="text-[0.8125rem] leading-normal text-muted-foreground">
                     {t(($) => $.events.columns.fee)}
                   </p>
                   <p className="font-medium tabular-nums">{fee}</p>
-                  <p className="mt-1 text-[0.8125rem] leading-[1.5] text-muted-foreground">
+                  <p className="mt-1 text-[0.8125rem] leading-normal text-muted-foreground">
                     {t(($) => $.eventDetail.drawing.document)}
                   </p>
                   <p className="font-medium">{t(($) => $.events.unknown)}</p>
                 </>
               ) : (
                 <>
-                  <p className="text-[0.8125rem] leading-[1.5] text-muted-foreground">
+                  <p className="text-[0.8125rem] leading-normal text-muted-foreground">
                     {t(($) => $.eventDetail.drawing.allowedProducts)}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -579,7 +577,7 @@ export function EventDetailView({
                       </Badge>
                     ))}
                   </div>
-                  <p className="text-xs leading-[1.5] text-muted-foreground">
+                  <p className="text-xs leading-normal text-muted-foreground">
                     {t(($) => $.eventDetail.drawing.practiceHint)}
                   </p>
                 </>

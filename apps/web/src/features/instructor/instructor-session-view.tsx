@@ -52,7 +52,7 @@ export function InstructorSessionView({
       </>
     );
   return (
-    <div className="@container flex min-w-0 flex-col gap-4 p-4 md:px-8 md:pt-5 md:pb-6">
+    <div className="@container flex min-w-0 flex-col gap-4">
       <header className="min-w-0 space-y-2">
         <Button
           variant="muted-link"
@@ -63,7 +63,7 @@ export function InstructorSessionView({
           <ArrowLeftIcon data-icon="inline-start" />
           {backLabel}
         </Button>
-        <h1 className="text-2xl leading-[1.25] font-semibold wrap-anywhere tracking-tight">
+        <h1 className="text-2xl leading-tight font-semibold wrap-anywhere tracking-tight">
           {title}
         </h1>
         <div className="flex flex-wrap gap-1.5">

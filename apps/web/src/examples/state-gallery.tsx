@@ -67,7 +67,7 @@ export default function StateGallery() {
     <main ref={main}>
       {banner && <StateBanner kind={banner} />}{" "}
       {selected ? (
-        <div className="w-full max-w-[74rem] px-4 pt-5 pb-12 min-[901px]:px-8 [&_h1]:outline-none">
+        <div className="w-full max-w-296 px-4 pt-5 pb-12 min-[901px]:px-8 [&_h1]:outline-none">
           <p className="mb-4 text-sm text-muted-foreground">{t(($) => $.states.exampleOnly)}</p>
           <Card className="py-0">
             <StateView

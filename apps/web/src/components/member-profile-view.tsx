@@ -233,10 +233,7 @@ export function MemberProfileView({
     attendance: t(($) => $.memberProfile.attendance),
   };
   return (
-    <div
-      className="w-full min-w-0 max-w-[76rem] pt-5 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-12 text-sm leading-[1.5] min-[901px]:ps-[max(2rem,env(safe-area-inset-left,0px))] min-[901px]:pe-[max(2rem,env(safe-area-inset-right,0px))]"
-      aria-busy={loading}
-    >
+    <div className="w-full min-w-0 max-w-304 text-sm leading-normal" aria-busy={loading}>
       <Link
         to="/o/$orgId/c/$centerId/people"
         params={scope}
@@ -280,7 +277,7 @@ export function MemberProfileView({
           <Card key={key} size="sm" className="py-3">
             <CardContent>
               <dl className="grid min-w-0 gap-0.5">
-                <dt className="text-xs leading-[1.5] text-muted-foreground">{labels[key]}</dt>
+                <dt className="text-xs leading-normal text-muted-foreground">{labels[key]}</dt>
                 <dd
                   className={cn(
                     "text-[1.375rem] leading-[1.3] font-semibold tabular-nums wrap-anywhere",
@@ -295,7 +292,7 @@ export function MemberProfileView({
                     </span>
                   )}
                 </dd>
-                <dd className="text-xs leading-[1.5] text-muted-foreground wrap-anywhere">
+                <dd className="text-xs leading-normal text-muted-foreground wrap-anywhere">
                   {metrics[key].detail ?? t(($) => $.memberProfile.readRequired)}
                 </dd>
               </dl>
@@ -360,7 +357,7 @@ export function MemberProfileView({
                     >
                       <ItemContent>
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <ItemTitle className="block min-w-0 leading-[1.5] wrap-anywhere">
+                          <ItemTitle className="block min-w-0 leading-normal wrap-anywhere">
                             <span>{row.name}</span>
                             <span className="font-normal text-muted-foreground tabular-nums">
                               {" · "}
@@ -425,7 +422,7 @@ export function MemberProfileView({
                   ))}
                 </ItemGroup>
                 {negative && (
-                  <section className="flex flex-col gap-2 pt-[15px] pb-4">
+                  <section className="flex flex-col gap-2 pt-3.75 pb-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h2 className="leading-[1.4] font-semibold tracking-[-0.01em]">
                         {t(($) => $.memberProfile.negative)}
@@ -530,7 +527,7 @@ export function MemberProfileView({
                         key={key}
                         id={key}
                         isDisabled={reservationFiltersDisabled}
-                        className="h-[26px] rounded-md text-[0.8125rem]"
+                        className="h-6.5 rounded-md text-[0.8125rem]"
                       >
                         {t(($) => $.memberProfile.filters[key])}
                       </ToggleGroupItem>
@@ -542,11 +539,11 @@ export function MemberProfileView({
                   role="region"
                   aria-label={t(($) => $.memberProfile.reservationHistory)}
                   tabIndex={0}
-                  className="min-w-0 overflow-x-auto px-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&>[data-slot=table-container]]:w-max [&>[data-slot=table-container]]:min-w-full [&>[data-slot=table-container]]:overflow-visible"
+                  className="min-w-0 overflow-x-auto px-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring *:data-[slot=table-container]:w-max *:data-[slot=table-container]:min-w-full *:data-[slot=table-container]:overflow-visible"
                 >
                   <Table
                     aria-label={t(($) => $.memberProfile.reservationHistory)}
-                    className="min-w-[34rem] leading-[1.5] [&_th]:leading-[1.5]"
+                    className="min-w-136 leading-normal [&_th]:leading-normal"
                   >
                     <TableHeader>
                       <TableHead isRowHeader>{t(($) => $.memberProfile.columns.lesson)}</TableHead>
@@ -631,7 +628,7 @@ export function MemberProfileView({
               </div>
             </TabsContent>
             <TabsContent id="payments">
-              <div className="pt-3.5 pb-2 [&>[data-slot=table-container]]:px-5">
+              <div className="pt-3.5 pb-2 *:data-[slot=table-container]:px-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-2">
                   <h2 className="leading-[1.4] font-semibold">
                     {t(($) => $.memberProfile.paymentHistory)}
@@ -646,7 +643,7 @@ export function MemberProfileView({
                 <Table
                   aria-label={t(($) => $.memberProfile.paymentHistory)}
                   scrollRegionLabel={t(($) => $.memberProfile.paymentHistory)}
-                  className="min-w-[34rem] leading-[1.5] [&_th]:leading-[1.5]"
+                  className="min-w-136 leading-normal [&_th]:leading-normal"
                 >
                   <TableHeader>
                     <TableHead isRowHeader>{t(($) => $.memberProfile.columns.date)}</TableHead>

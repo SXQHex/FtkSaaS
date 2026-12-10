@@ -111,7 +111,7 @@ export function LeadsBoard({
       role="region"
       aria-label={t(($) => $.leads.boardRegion)}
       tabIndex={0}
-      className="min-w-0 overflow-x-auto px-5 pt-1 pb-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground focus-visible:-outline-offset-2"
+      className="min-w-0 overflow-x-auto px-5 pt-1 pb-5 focus-visible:outline focus-visible:outline-foreground focus-visible:-outline-offset-2"
     >
       <Kanban
         value={value}
@@ -191,12 +191,12 @@ export function LeadsBoard({
                 key={key}
                 value={key}
                 className={cn(
-                  "h-auto min-h-56 w-auto shrink-0 gap-0 rounded-[var(--radius)] border-transparent bg-muted/55! p-0",
+                  "h-auto min-h-56 w-auto shrink-0 gap-0 rounded-(--radius) border-transparent bg-muted/55! p-0",
                   stage?.kind === "open" ? "grow basis-50" : "basis-40 opacity-[.92]",
                 )}
               >
                 <div className="flex items-center gap-2 px-3 pt-3 pb-2">
-                  <h2 className="text-[0.8125rem] leading-[1.5] font-medium">{stageLabel(key)}</h2>
+                  <h2 className="text-[0.8125rem] leading-normal font-medium">{stageLabel(key)}</h2>
                   {late > 0 && (
                     <Badge variant="destructive-outline" className="shrink-0 tabular-nums">
                       {t(($) => $.leads.columnLate, { count: late })}
@@ -213,7 +213,7 @@ export function LeadsBoard({
                       value={row.id}
                       disabled={disabled || !row.movable || !onStage}
                       render={<Card />}
-                      className="relative min-w-0 gap-1.5 rounded-[var(--radius)] px-3 py-2.5 has-focus-visible:ring-2 has-focus-visible:ring-ring motion-reduce:transition-none data-dragging:opacity-45 data-disabled:opacity-100 data-disabled:pointer-events-auto"
+                      className="relative min-w-0 gap-1.5 rounded-(--radius) px-3 py-2.5 has-focus-visible:ring-2 has-focus-visible:ring-ring motion-reduce:transition-none data-dragging:opacity-45 data-disabled:opacity-100 data-disabled:pointer-events-auto"
                     >
                       <CardHeader className="flex flex-row items-center gap-2 p-0">
                         <Avatar size="sm" aria-hidden="true">
@@ -221,7 +221,7 @@ export function LeadsBoard({
                             {personInitials(row.name)}
                           </AvatarFallback>
                         </Avatar>
-                        <CardTitle className="min-w-0 flex-1 truncate text-sm leading-[1.5] font-medium">
+                        <CardTitle className="min-w-0 flex-1 truncate text-sm leading-normal font-medium">
                           {row.name}
                         </CardTitle>
                         {row.assignedName && (
@@ -248,7 +248,7 @@ export function LeadsBoard({
                           )}
                         </div>
                         {row.lossReason ? (
-                          <p className="text-xs leading-[1.5] text-muted-foreground">
+                          <p className="text-xs leading-normal text-muted-foreground">
                             {t(($) => $.leads.lossReason)}:{" "}
                             {t(($) => $.leads.lossReasons[row.lossReason!])}
                           </p>
@@ -267,7 +267,7 @@ export function LeadsBoard({
                             )}
                           </div>
                         ) : (
-                          <p className="text-xs leading-[1.5] text-muted-foreground">
+                          <p className="text-xs leading-normal text-muted-foreground">
                             {t(($) => $.leads.noNext)}
                           </p>
                         )}
@@ -281,12 +281,12 @@ export function LeadsBoard({
                           onClick={() => {
                             if (!dragging.current) onSelect(row.id);
                           }}
-                          className="absolute inset-0 rounded-[var(--radius)] outline-offset-1 [-webkit-user-select:none]"
+                          className="absolute inset-0 rounded-(--radius) outline-offset-1 [-webkit-user-select:none]"
                         />
                       ) : (
                         <Button
                           variant="ghost"
-                          className="absolute inset-0 size-full rounded-[var(--radius)] hover:bg-transparent"
+                          className="absolute inset-0 size-full rounded-(--radius) hover:bg-transparent"
                           aria-label={row.name}
                           isDisabled={disabled}
                           onPress={() => onSelect(row.id)}

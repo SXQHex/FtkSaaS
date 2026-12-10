@@ -141,7 +141,7 @@ export function MemberActionSheet({
           {sourceLabel ? ` · ${sourceLabel}` : ""}
         </SheetDescription>
         <Button
-          className="absolute end-4 top-4"
+          className="absolute inset-e-4 top-4"
           variant="ghost"
           size="icon-sm"
           aria-label={t(($) => $.memberProfile.close)}
@@ -155,7 +155,7 @@ export function MemberActionSheet({
         role="region"
         aria-label={title}
         tabIndex={0}
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5 [scrollbar-gutter:stable] [overscroll-behavior:contain]"
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5 scrollbar-gutter-stable overscroll-contain"
       >
         {notice}
         {stage === "edit" ? (
@@ -549,7 +549,7 @@ export function MemberStateDialog({
   return (
     <AlertDialog
       isOpen
-      className="max-h-[calc(100dvh-2rem)] [grid-template-rows:auto_minmax(0,1fr)_auto]"
+      className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto]"
       isKeyboardDismissDisabled={pending}
       onOpenChange={(open) => {
         if (!open && !pending) onClose();
@@ -563,7 +563,7 @@ export function MemberStateDialog({
         role="region"
         aria-label={t(($) => $.memberProfile.titles[action])}
         tabIndex={0}
-        className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 [overscroll-behavior:contain]"
+        className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 overscroll-contain"
       >
         <form
           id="member-state-form"

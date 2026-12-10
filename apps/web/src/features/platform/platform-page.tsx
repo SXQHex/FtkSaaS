@@ -268,7 +268,7 @@ function PlatformOrganizationList({
           <p>{t(($) => $.platform.empty)}</p>
         ) : (
           <>
-            <Table aria-label={title} scrollRegionLabel={title} className="min-w-[36rem]">
+            <Table aria-label={title} scrollRegionLabel={title} className="min-w-xl">
               <TableHeader>
                 <TableHead isRowHeader>{t(($) => $.platform.organization)}</TableHead>
                 <TableHead>{t(($) => $.platform.lifecycle)}</TableHead>
@@ -282,7 +282,7 @@ function PlatformOrganizationList({
                       <LinkButton
                         variant="ghost"
                         size="sm"
-                        className="max-w-64 whitespace-normal break-words"
+                        className="max-w-64 whitespace-normal wrap-break-word"
                         href={`/platform?organization_id=${row.id}`}
                       >
                         {row.name}

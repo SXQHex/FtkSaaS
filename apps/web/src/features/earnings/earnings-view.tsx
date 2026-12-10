@@ -112,7 +112,7 @@ export function EarningsView({
   const tableClass =
     "min-w-[48rem] [&_[data-slot=table-head]]:sticky [&_[data-slot=table-head]]:top-0 [&_[data-slot=table-head]]:bg-card [&_[data-slot=table-head]]:z-10";
   return (
-    <div className="@container flex min-w-0 flex-col gap-5 p-4 md:p-6">
+    <div className="@container flex min-w-0 flex-col gap-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">{t(($) => $.earnings.title)}</h1>
@@ -202,7 +202,7 @@ export function EarningsView({
                 role="region"
                 tabIndex={0}
                 aria-label={t(($) => $.earnings.tabs.instructors)}
-                className="min-w-0 scroll-pl-32 overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-ring [&>[data-slot=table-container]]:overflow-visible"
+                className="min-w-0 scroll-pl-32 overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-ring *:data-[slot=table-container]:overflow-visible"
               >
                 <Table aria-label={t(($) => $.earnings.tabs.instructors)} className={tableClass}>
                   <TableHeader>
@@ -263,7 +263,7 @@ export function EarningsView({
                 role="region"
                 tabIndex={0}
                 aria-label={t(($) => $.earnings.tabs.lines)}
-                className="min-w-0 overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-ring [&>[data-slot=table-container]]:overflow-visible"
+                className="min-w-0 overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-ring *:data-[slot=table-container]:overflow-visible"
               >
                 <Table aria-label={t(($) => $.earnings.tabs.lines)} className={tableClass}>
                   <TableHeader>
@@ -300,7 +300,7 @@ export function EarningsView({
                 role="region"
                 tabIndex={0}
                 aria-label={t(($) => $.earnings.tabs.payments)}
-                className="min-w-0 overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-ring [&>[data-slot=table-container]]:overflow-visible"
+                className="min-w-0 overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-ring *:data-[slot=table-container]:overflow-visible"
               >
                 <Table aria-label={t(($) => $.earnings.tabs.payments)} className={tableClass}>
                   <TableHeader>

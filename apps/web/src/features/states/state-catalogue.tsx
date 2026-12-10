@@ -10,15 +10,18 @@ import {
 } from "@ftksaas/ui/components/card";
 import { stateKinds } from "./state-kinds";
 import { StateView, type StateKind } from "./state-view";
+import { cn } from "@ftksaas/ui/lib/utils";
 
 export function StateCatalogue({
   navigation,
   renderExample,
   feedback,
+  pageGutter = true,
 }: {
   navigation?: ReactNode;
   renderExample?: (kind: (typeof stateKinds)[number]) => ReactNode;
   feedback?: Partial<Record<StateKind, string>>;
+  pageGutter?: boolean;
 }) {
   const { t } = useTranslation();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -28,7 +31,12 @@ export function StateCatalogue({
   }, [preview]);
 
   return (
-    <div className="flex w-full max-w-[74rem] min-w-0 flex-col gap-4 px-4 pt-5 pb-12 min-[901px]:px-8">
+    <div
+      className={
+        cn("flex w-full max-w-296 min-w-0 flex-col gap-4", pageGutter && "px-4 pt-5 pb-12") +
+        " min-[901px]:px-8"
+      }
+    >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1
