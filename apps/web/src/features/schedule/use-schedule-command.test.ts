@@ -70,3 +70,48 @@ it.each(["NOT_FOUND", "VALIDATION_FAILED"] as const)(
     expect(write).toHaveBeenCalledTimes(2);
   },
 );
+
+it("recovers a successful receipt using the frozen preview and reads back without another write", async () => {
+  write.mockRejectedValue(new BackendError());
+  receipt.mockResolvedValue({
+    status: "succeeded",
+    result_reference: { type: "sessions", id: "fixture-session" },
+  });
+  const refresh = vi.fn(async () => {});
+  const hook = renderHook(() =>
+    useScheduleCommand({ onAccessLost: () => false, onRefresh: refresh }),
+  );
+  await act(async () => hook.result.current.start(value));
+  expect(hook.result.current.state).toBe("unknown");
+  expect(hook.result.current.locked).toBe(true);
+  await act(async () => hook.result.current.readReceipt());
+  expect(hook.result.current.state).toBe("saved");
+  expect(hook.result.current.locked).toBe(false);
+  expect(write).toHaveBeenCalledExactlyOnceWith(value);
+  expect(receipt).toHaveBeenCalledExactlyOnceWith(value);
+  expect(result).toHaveBeenCalledExactlyOnceWith(value, "fixture-session");
+  expect(refresh).toHaveBeenCalledExactlyOnceWith(value, "fixture-session");
+});
+
+it("keeps an acknowledged change locked until its exact result is read, never applying the preview again", async () => {
+  write.mockResolvedValue({ primary_id: "fixture-session" });
+  result.mockRejectedValueOnce(new BackendError()).mockResolvedValueOnce(undefined);
+  const refresh = vi.fn(async () => {});
+  const hook = renderHook(() =>
+    useScheduleCommand({ onAccessLost: () => false, onRefresh: refresh }),
+  );
+  await act(async () => hook.result.current.start(value));
+  expect(hook.result.current.state).toBe("saved-unread");
+  expect(hook.result.current.locked).toBe(true);
+  expect(refresh).not.toHaveBeenCalled();
+  await act(async () => hook.result.current.readReceipt());
+  expect(hook.result.current.state).toBe("saved");
+  expect(hook.result.current.locked).toBe(false);
+  expect(write).toHaveBeenCalledExactlyOnceWith(value);
+  expect(receipt).not.toHaveBeenCalled();
+  expect(result.mock.calls).toEqual([
+    [value, "fixture-session"],
+    [value, "fixture-session"],
+  ]);
+  expect(refresh).toHaveBeenCalledExactlyOnceWith(value, "fixture-session");
+});

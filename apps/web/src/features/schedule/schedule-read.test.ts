@@ -1,9 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
 import type { CalendarItem, SessionView } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 const { call } = vi.hoisted(() => ({ call: vi.fn() }));
-vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: vi.fn(async () => ({ call })) }));
-import { readScheduleEditor, readScheduleRange, readScheduleReplacements } from "./schedule-read";
+vi.mock("../../lib/scoped-backend", () => ({
+  scopedBackend: vi.fn(async () => ({ call, read: call })),
+}));
+import {
+  readScheduleEditor,
+  readScheduleHasFutureSessions,
+  readScheduleRange,
+  readScheduleReplacements,
+} from "./schedule-read";
 
 const scope = { accountId: "fixture-account", orgId: "fixture-org", centerId: "fixture-center" };
 it("reads a durable replacement relation through its source selector and rejects a different source", async () => {
@@ -126,6 +134,38 @@ describe("native visible calendar range", () => {
     );
   });
 
+  it("keeps native events and summarized sessions distinct without fetching either exact detail", async () => {
+    const current = session();
+    const occurrence = {
+      ...item(current.id, "session"),
+      capacity: current.capacity,
+      session_summary: {
+        class_id: current.class_id,
+        format: current.format,
+        state: current.state,
+        attendance_state: current.attendance_state,
+        assignments: current.assignments,
+        version: current.version,
+      },
+    } satisfies CalendarItem;
+    const event = item("fixture-event");
+    call.mockResolvedValue(page([occurrence, event]));
+    const result = await readScheduleRange(scope, interval);
+    expect(result.entries).toHaveLength(2);
+    expect(result.entries.find((row) => row.type === "event")).toEqual({
+      type: "event",
+      item: event,
+    });
+    expect(result.entries.find((row) => row.type === "session")).toMatchObject({
+      item: occurrence,
+      session: { id: current.id, version: current.version, capacity: current.capacity },
+    });
+    expect(call).toHaveBeenCalledExactlyOnceWith(
+      "calendar_get_v1",
+      expect.objectContaining({ org_id: scope.orgId, center_id: scope.centerId, interval }),
+    );
+  });
+
   it("uses one intersection cursor, including a match on its second page", async () => {
     call.mockImplementation(async (_operation, request) => {
       expect(request.org_id).toBe(scope.orgId);
@@ -172,6 +212,55 @@ describe("native visible calendar range", () => {
     );
     await expect(readScheduleRange(scope, interval)).rejects.toThrow("SCHEDULE_CALENDAR_CHANGED");
   });
+});
+
+it("offers future scope only when a later actual planned occurrence is discovered through the native cursor", async () => {
+  const context = { client: new QueryClient(), signal: new AbortController().signal };
+  const row = (id: string, state: string, starts_at: string) => ({
+    exists: true,
+    state,
+    entity: { type: "sessions", id },
+    current: {
+      operation: "session_change_preview_v1",
+      values: { session_id: id, patch: { interval: { starts_at } } },
+    },
+  });
+  const as_of = "2026-11-18T12:00:00Z";
+  const first = [
+    row("fixture-session", "planned", "2026-11-25T12:00:00Z"),
+    row("cancelled", "cancelled", "2026-11-25T12:00:00Z"),
+    row("past", "planned", "2026-11-16T12:00:00Z"),
+  ];
+  call.mockResolvedValueOnce({ items: first, next_cursor: "next", as_of });
+  call.mockResolvedValueOnce({
+    items: [row("future", "planned", "2026-11-25T12:00:00Z")],
+    next_cursor: null,
+    as_of,
+  });
+  await expect(readScheduleHasFutureSessions(scope, "fixture-session", context)).resolves.toBe(
+    true,
+  );
+  expect(call).toHaveBeenNthCalledWith(
+    2,
+    "management_state_get_v1",
+    expect.objectContaining({
+      org_id: scope.orgId,
+      center_id: scope.centerId,
+      selector: {
+        operation: "session_change_preview_v1",
+        key: { session_id: "fixture-session", scope: "this_and_future" },
+      },
+      page: { limit: 50, cursor: "next" },
+    }),
+    context.signal,
+  );
+  call.mockResolvedValueOnce({ items: first, next_cursor: null, as_of });
+  await expect(readScheduleHasFutureSessions(scope, "fixture-session", context)).resolves.toBe(
+    false,
+  );
+  expect(call.mock.calls.every(([operation]) => operation === "management_state_get_v1")).toBe(
+    true,
+  );
 });
 
 describe("session detail and independent editor prerequisite", () => {
