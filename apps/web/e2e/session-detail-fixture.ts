@@ -22,6 +22,7 @@ export async function mockSessionDetail(
     existing?: boolean;
     openDetail?: boolean;
     signIn?: boolean;
+    nativeLogin?: boolean;
     unknown?: boolean;
     ackUnread?: boolean;
     full?: boolean;
@@ -542,7 +543,7 @@ export async function mockSessionDetail(
     }
     return route.fallback();
   });
-  if (options.signIn !== false && options.origins) {
+  if (options.signIn !== false && (options.origins || options.nativeLogin)) {
     await page.goto(`${appOrigin}/login`);
     await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
     await page.getByLabel("Parola", { exact: true }).fill("Fixture123");

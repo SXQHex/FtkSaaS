@@ -18,9 +18,14 @@ async function setup(
     unread?: boolean;
     denied?: boolean;
     unreceived?: boolean;
+    nativeLogin?: boolean;
   } = {},
 ) {
-  const native = await mockSessionDetail(page, { existing: true, instructor: true });
+  const native = await mockSessionDetail(page, {
+    existing: true,
+    instructor: true,
+    nativeLogin: options.nativeLogin ?? false,
+  });
   const view: DigitalAgreementView = {
     agreement: {
       id: id(880),
@@ -295,7 +300,9 @@ test("an open accepted agreement waits for current evidence after native reauthe
   page,
   context,
 }) => {
-  const f = await setup(page);
+  // These security cases need the provider's initial S1 exchange as well as the S2 reauthentication.
+  const f = await setup(page, { nativeLogin: true });
+  expect(f.native.studio.native.exchange).toBe(1);
   await accept(f.panel);
   const accepted = f.panel.getByText(text.accepted, { exact: true });
   await expect(accepted).toBeVisible();
@@ -307,6 +314,7 @@ test("an open accepted agreement waits for current evidence after native reauthe
   });
   try {
     await reauthenticate(otherTab);
+    expect(f.native.studio.native.exchange).toBe(2);
     await page.bringToFront();
     await expect.poll(() => f.documentRead.waiting).toBe(true);
     await expect(f.panel).toBeVisible();
@@ -335,7 +343,8 @@ test("an unreceived agreement write stays read-only and dismissible after native
   page,
   context,
 }) => {
-  const f = await setup(page, { unreceived: true });
+  const f = await setup(page, { unreceived: true, nativeLogin: true });
+  expect(f.native.studio.native.exchange).toBe(1);
   await accept(f.panel);
   const close = f.panel.getByRole("button", { name: common.memberDocuments.close, exact: true });
   const retry = f.panel.getByRole("button", { name: common.studio.retrySameRequest, exact: true });
@@ -347,6 +356,7 @@ test("an unreceived agreement write stays read-only and dismissible after native
   const otherTab = await context.newPage();
   try {
     await reauthenticate(otherTab);
+    expect(f.native.studio.native.exchange).toBe(2);
     await page.bringToFront();
     await expect(close).toBeEnabled();
     await expect(f.panel.getByRole("article")).toBeVisible();

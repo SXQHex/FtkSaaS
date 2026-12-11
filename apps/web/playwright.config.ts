@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 import { activeBrowserProfile } from "./scripts/playwright-device.js";
 
 const baseURL = "http://127.0.0.1:4173";
-const { project, device, engine } = activeBrowserProfile();
+const { project, device } = activeBrowserProfile();
 
 export default defineConfig({
   testDir: "./e2e",
@@ -10,8 +10,8 @@ export default defineConfig({
   fullyParallel: Boolean(process.env.CI),
   forbidOnly: true,
   retries: 0,
-  // Keep shard parallelism, but give WebKit the runner's resources for each test.
-  workers: process.env.GITHUB_ACTIONS === "true" && engine === "chromium" ? 2 : 1,
+  // Keep the existing shard matrix; both Chromium and WebKit use two CI workers.
+  workers: process.env.GITHUB_ACTIONS === "true" ? 2 : 1,
   outputDir: "./test-results",
   reporter: [
     ["list"],
