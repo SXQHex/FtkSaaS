@@ -20,15 +20,29 @@ import { origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
 import { event } from "./events-fixture.js";
 
+const scheduleUrl = `${origin}/o/${I.org}/c/${I.center}/schedule`;
+
 async function scheduleFixture(
   page: Page,
-  withSession = false,
-  verifiedInstructor = false,
-  managed = false,
-  series = false,
-  weekStart: "monday" | "sunday" = "monday",
-  withEvent = false,
-  dragCase = false,
+  {
+    withSession = false,
+    verifiedInstructor = false,
+    managed = false,
+    series = false,
+    weekStart = "monday",
+    withEvent = false,
+    dragCase = false,
+    nativeLogin = false,
+  }: {
+    withSession?: boolean;
+    verifiedInstructor?: boolean;
+    managed?: boolean;
+    series?: boolean;
+    weekStart?: "monday" | "sunday";
+    withEvent?: boolean;
+    dragCase?: boolean;
+    nativeLogin?: boolean;
+  } = {},
 ) {
   const fixture = await mockStudio(page);
   fixture.native.weekStart = weekStart;
@@ -530,18 +544,24 @@ async function scheduleFixture(
     }
     return route.fallback();
   });
-  await page.goto(`${origin}/login`);
-  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
-  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
-  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
-  await expect(page).toHaveURL(`${origin}/account`);
-  await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+  if (nativeLogin) {
+    // One representative schedule flow retains the real native sign-in transition.
+    await page.goto(`${origin}/login`);
+    await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
+    await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
+    await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+    await expect(page).toHaveURL(`${origin}/account`);
+    await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+  } else {
+    await fixture.native.seedSession(scheduleUrl);
+  }
   await Promise.all([
     page.waitForResponse(
       (response) => response.url().endsWith("/calendar_get_v1") && response.status() === 200,
     ),
-    page.goto(`${origin}/o/${I.org}/c/${I.center}/schedule`),
+    page.goto(scheduleUrl),
   ]);
+  await expect(page).toHaveURL(scheduleUrl);
   await expect(page.getByRole("button", { name: "Seans ekle", exact: true })).toBeEnabled();
   await expect.poll(() => reads.includes("calendar_get_v1")).toBe(true);
   return {
@@ -569,7 +589,7 @@ test("calendar uses a single visible page and reads exact detail when opening a 
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-11-18T12:00:00Z"));
-  const state = await scheduleFixture(page, true);
+  const state = await scheduleFixture(page, { withSession: true, nativeLogin: true });
   const session = page.getByText("Sentetik program seansı", { exact: true });
   await expect(session).toBeVisible();
   expect(state.reads).toEqual(["calendar_get_v1"]);
@@ -585,7 +605,7 @@ test("management calendar reads the week defined by the active locale", async ({
     if (request.method() === "POST" && request.url().endsWith("/calendar_get_v1"))
       intervals.push(request.postDataJSON().interval);
   });
-  const state = await scheduleFixture(page, false, false, false, false, "sunday");
+  const state = await scheduleFixture(page, { weekStart: "sunday" });
   const days = page.getByRole("region", { name: "Program günleri", exact: true });
   await expect(days.getByText("Paz", { exact: true })).toBeVisible();
   const firstDay = days.getByRole("columnheader").first();
@@ -669,7 +689,7 @@ test("calendar distinguishes an event from a session and opens its live detail b
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-11-18T12:00:00Z"));
-  const state = await scheduleFixture(page, true, false, false, false, "monday", true);
+  const state = await scheduleFixture(page, { withSession: true, withEvent: true });
   const eventCard = page.getByRole("button", { name: /Etkinlik Tango atölyesi/ });
   await expect(eventCard).toContainText("Etkinlik");
   await expect(page.getByText("Sentetik program seansı", { exact: true })).toBeVisible();
@@ -717,7 +737,7 @@ test("calendar distinguishes an event from a session and opens its live detail b
 test("missing editor policy keeps session details and independent cancellation accessible", async ({
   page,
 }) => {
-  const state = await scheduleFixture(page, true);
+  const state = await scheduleFixture(page, { withSession: true });
   await activate(page.getByText("Sentetik program seansı", { exact: true }));
   const panel = page.getByRole("dialog");
   await expect(
@@ -745,7 +765,7 @@ test("missing editor policy keeps session details and independent cancellation a
 test("fixed group uses explicit priority sale and lesson, recovers its ACK, and cancels the reservation root", async ({
   page,
 }) => {
-  const state = await scheduleFixture(page, true, false, true);
+  const state = await scheduleFixture(page, { withSession: true, managed: true });
   state.group.paged = true;
   await activate(page.getByText("Sentetik program seansı", { exact: true }));
   const panel = page.getByRole("dialog");
@@ -829,7 +849,7 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
 test("managed session edits invalidate the old review and apply the newly reviewed capacity", async ({
   page,
 }) => {
-  const state = await scheduleFixture(page, true, false, true);
+  const state = await scheduleFixture(page, { withSession: true, managed: true });
   await activate(page.getByText("Sentetik program seansı", { exact: true }));
   const panel = page.getByRole("dialog");
   await activate(panel.getByRole("button", { name: "Seansı düzenle", exact: true }));
@@ -868,7 +888,7 @@ test("managed session edits invalidate the old review and apply the newly review
 });
 
 test("cancelled session shows its native durable replacement relation", async ({ page }) => {
-  const state = await scheduleFixture(page, true, false, true);
+  const state = await scheduleFixture(page, { withSession: true, managed: true });
   state.session!.state = "cancelled";
   await activate(page.getByText("Sentetik program seansı", { exact: true }));
   const panel = page.getByRole("dialog");
@@ -888,7 +908,7 @@ test("cancelled session shows its native durable replacement relation", async ({
 test("weekly preparation resolves the current scoped template without writing and preserves program preview guards", async ({
   page,
 }) => {
-  const state = await scheduleFixture(page, false, true);
+  const state = await scheduleFixture(page, { verifiedInstructor: true });
   let previews = 0;
   let version = 1;
   const defaults = {
@@ -1022,7 +1042,7 @@ test("weekly preparation resolves the current scoped template without writing an
 test("a blocked cancellation explains its reason inside the active session sheet", async ({
   page,
 }) => {
-  const state = await scheduleFixture(page, true);
+  const state = await scheduleFixture(page, { withSession: true });
   await page.route("**/functions/v1/backend-v1/session_cancel_preview_v1", async (route) => {
     const request = route.request().postDataJSON();
     expect(request.reason).toBe("Sentetik iptal gerekçesi");
@@ -1059,7 +1079,7 @@ test("a blocked cancellation explains its reason inside the active session sheet
 test("a newer detail version does not borrow resources from a stale calendar row", async ({
   page,
 }) => {
-  const state = await scheduleFixture(page, true);
+  const state = await scheduleFixture(page, { withSession: true });
   expect(state.session).toBeDefined();
   state.session!.version = 4;
   await activate(page.getByText("Sentetik program seansı", { exact: true }));
@@ -1077,7 +1097,13 @@ test("drag review counts paged active bookings and saves only the acknowledged p
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-11-16T06:00:00Z"));
-  const fixture = await scheduleFixture(page, true, true, true, true, "monday", false, true);
+  const fixture = await scheduleFixture(page, {
+    withSession: true,
+    verifiedInstructor: true,
+    managed: true,
+    series: true,
+    dragCase: true,
+  });
   const event = page.getByRole("button", { name: /Sentetik program seansı/ });
   await event.scrollIntoViewIfNeeded();
   const box = await event.boundingBox();
@@ -1173,7 +1199,12 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-11-16T06:00:00Z"));
-  const f = await scheduleFixture(page, true, true, true, true);
+  const f = await scheduleFixture(page, {
+    withSession: true,
+    verifiedInstructor: true,
+    managed: true,
+    series: true,
+  });
   const future = f.future!;
   const nextInstructor = "019a7b00-0000-7000-8000-000000000096";
   const preservedAssistant = { person_id: I.self, duty: "assistant" };
@@ -1234,7 +1265,12 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
 
 async function verifyNativeScheduleScope(page: Page, scenario: "single" | "this_and_future") {
   await page.clock.setFixedTime(new Date("2026-11-16T06:00:00Z"));
-  const f = await scheduleFixture(page, true, true, true, true);
+  const f = await scheduleFixture(page, {
+    withSession: true,
+    verifiedInstructor: true,
+    managed: true,
+    series: true,
+  });
   const occurrences = [f.session!, f.future!];
   const originalFutureStart = Date.parse(occurrences[1]!.starts_at);
   const localTime = new Intl.DateTimeFormat("tr-TR", {

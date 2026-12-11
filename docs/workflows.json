@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "b7bb8a0117cac3a56b30825e2622cb143c5654650c7997dd474ee929f0440e77",
-        "reason": "Merge gate doğrulayıcısının PR head/base ve kaynak bağlı kabul kanıtı kontrolleri güncellendi. gate.mjs değişikliği incelendi; WF00 ortak istemci protokolü ve API davranışları değişmedi. Değişiklik CI doğrulama mekanizmasıyla sınırlı."
+        "fingerprint": "779f5913a3d6e6ef1a3fe74016765039f701c66913bfb2269a23179e74eb0e13",
+        "reason": "Kalite istisnaları kaydında kullanıcı tarafından açıkça yetkilendirilen 10 Aralık 2026 tarihli altı süresi dolmuş kayıt silindi; diğer 366 kayıt, denetim kuralları, eşikler, workflow ve WF00 API/istemci protokolü değişmedi. Kaynak farkı ve bağımsız inceleme doğrulandı."
       }
     },
     {

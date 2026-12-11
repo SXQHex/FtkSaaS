@@ -8,6 +8,7 @@ import {
   readScheduleResult,
   writeSchedule,
   replacementSessionIntent,
+  previewScheduleChange,
   type ScheduleIntent,
 } from "./schedule-command";
 const scope = { accountId: "fixture-account", orgId: "fixture-org", centerId: "fixture-center" };
@@ -142,6 +143,91 @@ describe("reviewed native schedule writes and rereads", () => {
         sourceVersion: 3,
       }),
     ).toThrow("SCHEDULE_PREVIEW_UNAVAILABLE");
+  });
+  it("freezes a reviewed future-scope change and requires a current readback of every affected occurrence", async () => {
+    const p = preview();
+    const futureId = "fixture-future-session";
+    const futureInterval = {
+      starts_at: "2026-11-22T09:00:00Z",
+      ends_at: "2026-11-22T10:00:00Z",
+    };
+    p.sessions!.push({
+      ...structuredClone(p.sessions![0]!),
+      session_id: futureId,
+      interval: { ...futureInterval },
+    });
+    p.dependencies.versions.push({ entity: { type: "sessions", id: futureId }, version: 2 });
+    const occurrence = (id: string, version: number, time: typeof interval): SessionView => ({
+      id,
+      class_id: null,
+      discipline_id: "fixture-discipline",
+      format: "group",
+      state: "planned",
+      attendance_state: "open",
+      ...time,
+      assignments: [],
+      version,
+      capacity: {
+        total: 12,
+        held: 0,
+        remaining: 12,
+        category_held: null,
+        category_remaining: null,
+        room_capacity: null,
+      },
+    });
+    const source = occurrence("fixture-session", 3, interval);
+    call.mockResolvedValueOnce(p);
+    const review = await previewScheduleChange(
+      scope,
+      source,
+      { interval },
+      { scope: "this_and_future", reason: "  Program değişikliği  ", notifyMembers: true },
+    );
+    expect(call).toHaveBeenCalledExactlyOnceWith(
+      "session_change_preview_v1",
+      expect.objectContaining({
+        org_id: scope.orgId,
+        center_id: scope.centerId,
+        session_id: source.id,
+        patch: { interval },
+        scope: "this_and_future",
+        reason: "Program değişikliği",
+        notify_members: true,
+      }),
+    );
+    const value = scheduleApplyIntent(review);
+    expect(value.expectedSessions).toEqual([
+      { id: source.id, version: 3, interval, assignments: [], state: "planned" },
+      { id: futureId, version: 2, interval: futureInterval, assignments: [], state: "planned" },
+    ]);
+    expect(value.request).toMatchObject({
+      preview: { id: p.id, token: p.token },
+      operation_key: expect.any(String),
+    });
+    p.sessions![1]!.interval.starts_at = "2026-11-22T10:00:00Z";
+    expect(value.expectedSessions[1]!.interval).toEqual(futureInterval);
+
+    let futureVersion = 2;
+    call.mockClear();
+    call.mockImplementation(async (operation: string, request: { session_id: string }) => {
+      expect(operation).toBe("session_get_v1");
+      return request.session_id === futureId
+        ? occurrence(futureId, futureVersion, futureInterval)
+        : occurrence(source.id, 4, interval);
+    });
+    const expectBothReads = () => {
+      expect(call).toHaveBeenCalledTimes(2);
+      expect(new Set(call.mock.calls.map(([, request]) => request.session_id))).toEqual(
+        new Set([source.id, futureId]),
+      );
+    };
+    await expect(readScheduleResult(value)).rejects.toThrow("SCHEDULE_REREAD_UNAVAILABLE");
+    expectBothReads();
+    futureVersion = 3;
+    call.mockClear();
+    await expect(readScheduleResult(value)).resolves.toBeUndefined();
+    expectBothReads();
   });
   it("retries an unknown writer with exactly the same key and payload, using a new request id", async () => {
     const value = intent();

@@ -561,7 +561,14 @@ const COLORS: Record<keyof typeof L, ColorLock> = {
 
 // Görünüm alanı/tema lock.ts tarafından ayarlanır; burada yalnız ekran verisi ve hazır beklemesi.
 async function openSchedule(page: Page) {
-  const native = await mockSessionDetail(page, { existing: true, allowEditor: true });
+  const native = await mockSessionDetail(page, {
+    existing: true,
+    allowEditor: true,
+    signIn: false,
+    openDetail: false,
+  });
+  const scheduleUrl = `${origin}/o/${I.org}/c/${I.center}/schedule`;
+  await native.studio.native.seedSession(scheduleUrl);
   const at = "2026-11-18T12:00:00Z";
   await page.clock.setFixedTime(new Date(at));
   // auth-schedule fixture'ındaki gibi seans haftanın pazartesisi 09:00 (Europe/Istanbul) başlar.
@@ -601,7 +608,8 @@ async function openSchedule(page: Page) {
       },
     });
   });
-  await page.goto(`${origin}/o/${I.org}/c/${I.center}/schedule`);
+  await page.goto(scheduleUrl);
+  await expect(page).toHaveURL(scheduleUrl);
   await expect(
     page.getByRole("heading", { level: 1, name: "Ders programı", exact: true }),
   ).toBeVisible();
