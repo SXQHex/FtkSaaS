@@ -1,3 +1,4 @@
+import { authBuildAsset } from "./static-assets.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
@@ -663,16 +664,21 @@ test("member classes read the active locale week and move the same native sessio
   await expect(card.getByText(/Yeni salon/)).toBeVisible();
   await expect(card.getByRole("button", { name: "Kayıt ol", exact: true })).toHaveCount(1);
   const changeLocale = (language: "en-US" | "tr-US") =>
-    page.evaluate(async (locale) => {
-      const modulePath = "/src/i18n/index.ts";
-      const { i18n } = (await import(modulePath)) as { i18n: I18n };
-      if (Array.isArray(i18n.options.supportedLngs) && !i18n.options.supportedLngs.includes(locale))
-        i18n.options.supportedLngs.push(locale);
-      i18n.addResourceBundle(locale, "common", {
-        memberClasses: { title: locale === "en-US" ? "Classes" : "Dersler" },
-      });
-      await i18n.changeLanguage(locale);
-    }, language);
+    page.evaluate(
+      async ({ locale, modulePath }) => {
+        const { i18n } = (await import(modulePath)) as { i18n: I18n };
+        if (
+          Array.isArray(i18n.options.supportedLngs) &&
+          !i18n.options.supportedLngs.includes(locale)
+        )
+          i18n.options.supportedLngs.push(locale);
+        i18n.addResourceBundle(locale, "common", {
+          memberClasses: { title: locale === "en-US" ? "Classes" : "Dersler" },
+        });
+        await i18n.changeLanguage(locale);
+      },
+      { locale: language, modulePath: authBuildAsset("src/i18n/index.ts") },
+    );
   await changeLocale("en-US");
   await expect(page.getByRole("heading", { name: "Classes", exact: true })).toBeVisible();
   await expect(days.getByRole("radio").first()).toHaveAccessibleName("Sunday, November 15, 2026");

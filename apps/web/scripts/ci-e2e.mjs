@@ -137,6 +137,13 @@ export function verifyShardPlan(all, shards, files, profile) {
   return shardIds;
 }
 
+// Development-only examples are intentionally not product static-build cases.
+export function requiresDevelopmentServer(report, profile) {
+  return inventory(report, profile).some(({ file }) =>
+    ["devtools.spec.ts", "home.spec.ts", "states.spec.ts"].includes(file),
+  );
+}
+
 export function verifyShardResult(report, expected, profile) {
   checkTestResults("playwright", report);
   assert.deepEqual(
@@ -164,12 +171,12 @@ function runShard(env) {
     "Invalid affected spec list",
   );
   const args = files.map((file) => `/${file.replaceAll(".", "\\.")}$`);
-  const playwright = (flags, stdio) =>
+  const playwright = (flags, stdio, extraEnv = {}) =>
     execFileSync(process.execPath, ["scripts/playwright.mjs", "test", ...flags, ...args], {
       encoding: "utf8",
       maxBuffer: 8 * 1024 * 1024,
       stdio,
-      env: { ...env, PLAYWRIGHT_JSON_OUTPUT_FILE: "" },
+      env: { ...env, ...extraEnv, PLAYWRIGHT_JSON_OUTPUT_FILE: "" },
     });
   const discover = (...flags) => JSON.parse(playwright(["--list", "--reporter=json", ...flags]));
   const shardFlag = (index) => `--shard=${index}/${shardCount}`;
@@ -198,16 +205,17 @@ function runShard(env) {
     }
     const selected = flags.length ? discover(...flags) : all;
     verifyBrowserSelection(all, selected, profile, repeats);
-    const expected = verifyShardPlan(
-      selected,
-      Array.from({ length: shardCount }, (_, index) => discover(...flags, shardFlag(index + 1))),
-      files,
-      profile,
-    )[shard - 1];
+    const shardReports = Array.from({ length: shardCount }, (_, index) =>
+      discover(...flags, shardFlag(index + 1)),
+    );
+    const expected = verifyShardPlan(selected, shardReports, files, profile)[shard - 1];
+    const development = requiresDevelopmentServer(shardReports[shard - 1], profile);
     console.log(
       `${profile}: ${inventory(all, profile).length} total, ${repeats.length} reviewed repetitions; shard ${shard}/${shardCount}: ${expected.length} selected tests`,
     );
-    playwright([...flags, shardFlag(shard)], "inherit");
+    playwright([...flags, shardFlag(shard)], "inherit", {
+      FTK_E2E_DEV_SERVER: String(development),
+    });
     verifyShardResult(
       JSON.parse(readFileSync("test-reports/playwright.json", "utf8")),
       expected,

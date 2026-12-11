@@ -6,7 +6,7 @@ test.beforeEach(async ({ context }) => {
   // This foundation needs only the local Vite server; fail any external HTTP request.
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
-    if (url.origin === "http://127.0.0.1:4173") {
+    if (["http://127.0.0.1:4173", "http://127.0.0.1:4174"].includes(url.origin)) {
       await route.continue();
     } else {
       await route.abort("blockedbyclient");
@@ -24,7 +24,7 @@ test("opens the real sign-in at the default route", async ({ page }) => {
 });
 
 test("opens the opt-in Turkish development example with fresh state", async ({ page }) => {
-  await page.goto("/?__home_example");
+  await page.goto("http://127.0.0.1:4174/?__home_example");
   await expect(page.locator("html")).toHaveAttribute("lang", "tr");
   await expect(page.getByRole("heading", { name: "FtkSaaS", exact: true })).toBeVisible();
   await expect(
@@ -35,7 +35,7 @@ test("opens the opt-in Turkish development example with fresh state", async ({ p
 });
 
 test("supports React Aria pointer and keyboard presses", async ({ page }) => {
-  await page.goto("/?__home_example");
+  await page.goto("http://127.0.0.1:4174/?__home_example");
   const button = page.getByRole("button", { name: "Test Et", exact: true });
   const status = page.getByRole("status");
   await expect(status).toHaveText("Tıklama sayısı: 0");
@@ -54,7 +54,7 @@ test("supports React Aria pointer and keyboard presses", async ({ page }) => {
 test("has no automatically detectable accessibility violations in the home example", async ({
   page,
 }) => {
-  await page.goto("/?__home_example");
+  await page.goto("http://127.0.0.1:4174/?__home_example");
   await expect(page.getByRole("heading", { name: "FtkSaaS", exact: true })).toBeVisible();
   const results = await scanAccessibility(page);
   expect(results.violations).toEqual([]);

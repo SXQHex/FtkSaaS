@@ -27,7 +27,7 @@ const versionId = "019a7b00-0000-7000-8000-000000000022",
 async function setup(
   page: Page,
   options: {
-    nativeLogin?: boolean;
+    visitAccount?: boolean;
     timed?: boolean;
     blocked?: boolean;
     unknown?: boolean;
@@ -237,15 +237,11 @@ async function setup(
     return route.fallback();
   });
   const destination = `${origin}/o/${I.org}/c/${I.center}/people/${I.instructor}`;
-  if (options.nativeLogin) {
-    await page.goto(origin + "/login");
-    await page.getByLabel("E-posta", { exact: true }).fill("synthetic@example.invalid");
-    await page.getByLabel("Parola", { exact: true }).fill("synthetic-password");
-    await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await studio.native.seedSession(destination);
+  if (options.visitAccount) {
+    await page.goto(origin + "/account");
     await expect(page).toHaveURL(origin + "/account");
     await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
-  } else {
-    await studio.native.seedSession(destination);
   }
   await page.goto(destination);
   await expect(page.getByRole("heading", { name: "Örnek Eğitmen", exact: true })).toBeVisible();
@@ -289,7 +285,7 @@ test("mobile native sale reviews exact debt/rights even with empty effects then 
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 950 });
-  const { panel, writes, previews } = await setup(page, { nativeLogin: true });
+  const { panel, writes, previews } = await setup(page, { visitAccount: true });
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
   await expect(panel.getByText("Uygun bir paket sürümü seç.", { exact: true })).toBeVisible();
   expect(previews).toHaveLength(0);

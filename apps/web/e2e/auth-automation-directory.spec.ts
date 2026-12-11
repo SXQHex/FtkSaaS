@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { activate, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
-import { origin } from "./auth-fixture.js";
+import { origin, restoreAuthState } from "./auth-fixture.js";
 import {
   automationFixtureExpected as expected,
   automationFixtureIds as ids,
@@ -163,6 +163,11 @@ test("[otomasyon-B03] kayıp yanıt aynı işlem anahtarıyla kurtarılır ve ik
     "aria-readonly",
     "true",
   );
+  // The final Axe scan must measure the unlocked tabs, not their opacity transition.
+  for (const tab of ["Segmentler", "Son işler"]) {
+    await expect(tabNamed(page, tab)).toBeEnabled();
+    await expect(tabNamed(page, tab)).toHaveCSS("opacity", "1");
+  }
 });
 
 test("[otomasyon-B03] yazı onaylandı ama okuma düşerse kayıtlı-okunmadı kilidi okuma bitince açılır", async ({
@@ -428,10 +433,8 @@ test("[otomasyon-B07] segmenti okunamayan hücre güvenli yer tutucu, son işi o
   const debt = state.automations.find((row) => row.id === ids.automations.debt)!;
   debt.definition.segment_id = "019ab7c0-0000-7000-8000-000000000999";
   state.jobs = state.jobs.filter((job) => job.automation_id !== ids.automations.debt);
-  await page.goto(`${origin}/login`);
-  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
-  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
-  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await restoreAuthState(page);
+  await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await openAutomation(page);
   const row = rowOf(page, "Borç hatırlatması");

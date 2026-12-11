@@ -1,3 +1,4 @@
+import { authBuildAsset } from "./static-assets.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
@@ -165,8 +166,9 @@ test("overview program and participant actions retain real scoped targets", asyn
   const calendarChunk = new Promise<void>((resolve) => {
     releaseCalendar = resolve;
   });
+  const calendarAsset = authBuildAsset("src/components/event-calendar.tsx");
   await page.route(
-    (url) => url.pathname === "/src/components/event-calendar.tsx",
+    (url) => url.pathname === calendarAsset,
     async (route) => {
       await calendarChunk;
       await route.fallback();

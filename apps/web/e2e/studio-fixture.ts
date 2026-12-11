@@ -12,7 +12,7 @@ import type {
   InstructorRevocationPreview,
   ContactView,
 } from "@ftksaas/api-contracts";
-import { clickWorkspaceLink, mockNative, origin } from "./auth-fixture.js";
+import { clickWorkspaceLink, mockNative, origin, restoreAuthState } from "./auth-fixture.js";
 
 export const studioIds = {
   account: "019a7b00-0000-7000-8000-000000000002",
@@ -757,10 +757,8 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
   return state;
 }
 export async function openStudio(page: Page) {
-  await page.goto(`${origin}/login`);
-  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
-  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
-  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await restoreAuthState(page);
+  await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
   await clickWorkspaceLink(page, "Stüdyo");

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  requiresDevelopmentServer,
   reviewedRepeats,
   verifyBrowserSelection,
   verifyShardPlan,
@@ -156,4 +157,14 @@ test("reviewed repeats fail closed on stale names, missing evidence, disabled te
       ),
     /differs/,
   );
+});
+
+test("only shards containing development examples need the development server", () => {
+  const product = report(["first"]);
+  assert.equal(requiresDevelopmentServer(product, "mobile-webkit"), false);
+  for (const file of ["devtools.spec.ts", "home.spec.ts", "states.spec.ts"]) {
+    const examples = report(["first"]);
+    examples.suites[0].specs[0].file = file;
+    assert.equal(requiresDevelopmentServer(examples, "mobile-webkit"), true);
+  }
 });

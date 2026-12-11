@@ -97,13 +97,18 @@ export async function mockCompletion(
   if (entry?.sessionDestination) {
     await studio.native.seedSession(entry.sessionDestination);
     await page.goto(entry.sessionDestination);
-  } else {
+  } else if (entry?.centerPickerOrganization) {
     await page.goto(`${origin}/login`);
     await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
     await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
     await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
     if (entry?.centerPickerOrganization)
       await openAccountFromWorkspacePicker(page, entry.centerPickerOrganization);
+    await expect(page).toHaveURL(`${origin}/account`);
+    await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+  } else {
+    await studio.native.seedSession(`${origin}/account`);
+    await page.goto(`${origin}/account`);
     await expect(page).toHaveURL(`${origin}/account`);
     await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
   }

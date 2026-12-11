@@ -34,6 +34,11 @@ test("frontend retains build, coverage, isolation and four browser definitions",
   expect(commands).toContain(
     "pnpm exec turbo run lint typecheck build test:coverage --filter=@ftksaas/web --filter=@ftksaas/ui",
   );
+  const staticBuild = config.jobs.checks.steps.find(
+    (step: { name?: string }) => step.name === "Build static E2E variants",
+  );
+  expect(staticBuild.if).toBeUndefined();
+  expect(staticBuild.run).toBe("pnpm --filter @ftksaas/web exec node scripts/build-e2e.mjs");
   expect(commands).not.toContain("pnpm check:frontend");
   expect(config.jobs.browsers.needs).toEqual(["scope", "checks"]);
   for (const name of ["scope", "checks", "browsers"])

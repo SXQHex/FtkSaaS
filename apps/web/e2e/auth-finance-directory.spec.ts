@@ -5,7 +5,7 @@ import { scanAccessibility } from "./accessibility.js";
 test("center finance uses native cursor and explicitly submitted server filters without summing currencies", async ({
   page,
 }) => {
-  const state = await mockFinanceDirectory(page, { nativeLogin: true });
+  const state = await mockFinanceDirectory(page);
   const grid = page.getByRole("grid", { name: "Hareketler", exact: true });
   await expect(grid.getByText("8 derslik paket", { exact: true })).toBeVisible();
   await expect(page.getByText("TRY ₺1.000,00 · EUR €200,00", { exact: true })).toBeVisible();

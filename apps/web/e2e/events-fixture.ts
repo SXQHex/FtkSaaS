@@ -58,7 +58,6 @@ export async function mockEvents(
     limited?: boolean;
     missingPayments?: boolean;
     openList?: boolean;
-    nativeLogin?: boolean;
   } = {},
 ) {
   const studio = await mockStudio(page);
@@ -246,20 +245,11 @@ export async function mockEvents(
   });
   const destination =
     options.openList === false ? `${origin}/account` : `${origin}/o/${I.org}/c/${I.center}/events`;
-  if (options.nativeLogin) {
-    await page.goto(`${origin}/login`);
-    await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
-    await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
-    await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
-    await expect(page).toHaveURL(`${origin}/account`);
-    await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
-  } else {
-    await studio.native.seedSession(destination);
-  }
+  await studio.native.seedSession(destination);
   if (options.openList !== false) {
     await page.goto(destination);
     await expect(page.getByRole("heading", { name: "Etkinlikler", exact: true })).toBeVisible();
-  } else if (!options.nativeLogin) {
+  } else {
     await page.goto(destination);
     await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
   }

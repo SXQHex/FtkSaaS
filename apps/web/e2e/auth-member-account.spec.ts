@@ -1,3 +1,4 @@
+import { restoreAuthState } from "./auth-fixture.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockMemberAccount, confirmCalendar } from "./member-account-fixture.js";
@@ -275,10 +276,8 @@ test("manager creates, rotates and revokes the studio calendar in the selected c
       });
     });
   }
-  await page.goto("/login");
-  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
-  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
-  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await restoreAuthState(page);
+  await page.goto("/account");
   await expect(page.getByRole("heading", { name: "Stüdyo programı aboneliği" })).toBeVisible();
   const create = await confirmCalendar(page, "Takvim bağlantısı oluştur");
   await expect(create.getByLabel("Kişisel takvim bağlantısı")).toHaveValue(/studio-v1/);

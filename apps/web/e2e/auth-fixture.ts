@@ -22,6 +22,14 @@ import type {
 } from "@ftksaas/api-contracts";
 export const origin = "http://127.0.0.1:4175";
 
+/** Opt-in only, after installing the scenario's own fixture routes and before navigation. */
+export async function restoreAuthState(page: Page) {
+  const path = process.env.FTK_AUTH_STORAGE_STATE;
+  if (!path || page.url() !== "about:blank")
+    throw new Error("Fresh context and run-scoped authentication state required");
+  await page.context().setStorageState(path);
+}
+
 export async function openAccountFromWorkspacePicker(page: Page, organizationId?: string) {
   const scope = organizationId ? `org=${organizationId}` : "";
   await expect(page).toHaveURL(`${origin}/account/workspace${scope ? `?${scope}` : ""}`);
@@ -114,7 +122,7 @@ const fixtureUser = {
     },
   ] as UserIdentity[],
 };
-const token = (aal: "aal1" | "aal2" = "aal1", sessionId = id) =>
+const token = (aal: "aal1" | "aal2" = "aal1", sessionId = id, expiresIn = 3600) =>
   [
     Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url"),
     Buffer.from(
@@ -124,7 +132,7 @@ const token = (aal: "aal1" | "aal2" = "aal1", sessionId = id) =>
         role: "authenticated",
         aal,
         amr: [{ method: "password", timestamp: Math.floor(Date.now() / 1000) }],
-        exp: Math.floor(Date.now() / 1000) + 3600,
+        exp: Math.floor(Date.now() / 1000) + expiresIn,
         session_id: sessionId,
       }),
     ).toString("base64url"),
@@ -177,7 +185,12 @@ export async function captureAuth(
   return scans;
 }
 
-export async function mockNative(page: Page, mfa = false, origins = { app: origin, auth: origin }) {
+export async function mockNative(
+  page: Page,
+  mfa = false,
+  origins = { app: origin, auth: origin },
+  expiresIn = 3600,
+) {
   const calls = {
     theme: "system" as "system" | "light" | "dark",
     themeWritable: true,
@@ -266,10 +279,10 @@ export async function mockNative(page: Page, mfa = false, origins = { app: origi
       : [],
   };
   const session = () => ({
-    access_token: token(elevated ? "aal2" : "aal1", nativeSessionId),
+    access_token: token(elevated ? "aal2" : "aal1", nativeSessionId, expiresIn),
     refresh_token: "fixture-refresh",
     token_type: "bearer",
-    expires_in: 3600,
+    expires_in: expiresIn,
     user,
   });
   await page.context().route("**/*", async (route) => {
@@ -951,18 +964,11 @@ export async function mockNative(page: Page, mfa = false, origins = { app: origi
     async seedSession(destination: string) {
       const target = new URL(destination);
       expect(target.origin).toBe(origins.app);
-      const storageKey = `sb-${new URL(origins.auth).hostname.split(".")[0]}-auth-token`;
-      const expiresAt = Math.floor(Date.now() / 1000) + 3600;
-      const seed = JSON.stringify({
-        destination: target.href,
-        key: storageKey,
-        value: JSON.stringify({ ...session(), expires_at: expiresAt }),
-      });
-      await page.addInitScript(`(({ destination, key, value }) => {
-        if (location.href !== destination || sessionStorage.getItem(key)) return;
-        localStorage.setItem(key, value);
-        sessionStorage.setItem(key, "seeded");
-      })(${seed})`);
+      if (mfa || origins.app !== origin || origins.auth !== origin)
+        throw new Error(
+          "Shared authentication state is only for the standard fixture origin and actor",
+        );
+      await restoreAuthState(page);
     },
   });
 }

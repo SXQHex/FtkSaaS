@@ -406,13 +406,17 @@ export async function mockOwnReservations(
     return route.fallback();
   });
   if (options.signIn !== false) {
-    await page.goto(`${origin}/login`);
-    await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
-    await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
-    await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
-    if (options.secondSessionCenter) await openAccountFromWorkspacePicker(page, I.org);
-    await expect(page).toHaveURL(`${origin}/account`);
-    await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+    if (options.secondSessionCenter) {
+      await page.goto(`${origin}/login`);
+      await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
+      await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
+      await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+      await openAccountFromWorkspacePicker(page, I.org);
+      await expect(page).toHaveURL(`${origin}/account`);
+      await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+    } else {
+      await native.seedSession(`${origin}/member/reservations?org=${I.org}&center=${I.center}`);
+    }
     await page.goto(`${origin}/member/reservations?org=${I.org}&center=${I.center}`);
     await expect(
       page.getByRole("heading", { name: "Rezervasyonlarım", exact: true }),

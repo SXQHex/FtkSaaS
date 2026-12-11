@@ -45,6 +45,7 @@ function fixture(kind = "frontend", attempt = 1) {
       ? {
           checks: [
             "Frontend checks, coverage and build",
+            "Build static E2E variants",
             "Run pnpm --filter @ftksaas/web test:isolation",
             "Package verified build",
             "Upload verified build",
@@ -323,11 +324,12 @@ test("candidate receipt records the event merge and rejects changed checkout", (
 });
 
 test.each([
+  "Build static E2E variants",
   "Package verified build",
   "Upload verified build",
   "Download verified build",
   "Verify and restore build",
-])("main rejects missing build transfer step %s", (step) => {
+])("main rejects missing build or transfer step %s", (step) => {
   const { binding, proof } = fixture();
   proof.jobs.forEach((job) => {
     job.steps = job.steps.filter((s) => s.name !== step);

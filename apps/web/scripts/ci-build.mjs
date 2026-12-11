@@ -15,7 +15,7 @@ assert(env.GITHUB_REPOSITORY, "BUILD_REPOSITORY_REQUIRED");
 assert.equal(git("rev-parse", "HEAD"), env.GITHUB_SHA, "BUILD_SOURCE_MISMATCH");
 const mode = process.argv[2];
 const source = {
-  version: 1,
+  version: 2,
   repository: env.GITHUB_REPOSITORY,
   run: env.GITHUB_RUN_ID,
   merge: env.GITHUB_SHA,
@@ -34,13 +34,33 @@ const source = {
 };
 const dir = ".artifacts/frontend-build";
 const archive = resolve(dir, "app.tar");
-if (mode === "package") {
-  assert(
-    readFileSync("apps/web/dist/index.html", "utf8").includes("/assets/"),
-    "PRODUCTION_BUILD_REQUIRED",
+function verifyBuilds() {
+  for (const path of ["dist", ".tmp/e2e-build/auth", ".tmp/e2e-build/public"]) {
+    assert(
+      readFileSync(`apps/web/${path}/index.html`, "utf8").includes("/assets/"),
+      `STATIC_BUILD_REQUIRED: ${path}`,
+    );
+  }
+  const manifest = JSON.parse(
+    readFileSync("apps/web/.tmp/e2e-build/auth/.vite/manifest.json", "utf8"),
   );
+  for (const source of [
+    "src/i18n/index.ts",
+    "src/lib/query-client.ts",
+    "src/components/event-calendar.tsx",
+  ]) {
+    assert.match(
+      manifest[source]?.file ?? "",
+      /^assets\/[\w.-]+\.js$/,
+      `E2E_MODULE_REQUIRED: ${source}`,
+    );
+    assert.ok(readFileSync(`apps/web/.tmp/e2e-build/auth/${manifest[source].file}`).length > 0);
+  }
+}
+if (mode === "package") {
+  verifyBuilds();
   mkdirSync(dir, { recursive: true });
-  execFileSync("tar", ["-cf", archive, "-C", "apps/web", "dist"]);
+  execFileSync("tar", ["-cf", archive, "-C", "apps/web", "dist", ".tmp/e2e-build"]);
   const digest = sha256(readFileSync(archive));
   writeFileSync(
     resolve(dir, "binding.json"),
@@ -63,9 +83,7 @@ if (mode === "package") {
   assert.equal(sha256(readFileSync(archive)), env.EXPECTED_BUILD_SHA256, "BUILD_DIGEST_MISMATCH");
   // Extract only after matching the producer job's output digest and source.
   rmSync("apps/web/dist", { recursive: true, force: true });
+  rmSync("apps/web/.tmp/e2e-build", { recursive: true, force: true });
   execFileSync("tar", ["-xf", archive, "-C", "apps/web"]);
-  assert(
-    readFileSync("apps/web/dist/index.html", "utf8").includes("/assets/"),
-    "PRODUCTION_BUILD_REQUIRED",
-  );
+  verifyBuilds();
 } else throw Error("EXPECTED_PACKAGE_OR_RESTORE");

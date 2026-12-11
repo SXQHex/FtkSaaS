@@ -267,7 +267,10 @@ test("the exact completed deletion shows the result and returns to sign-in", asy
     },
     { actor, account, job },
   );
-  await page.goto(`${origin}/account/deletion`);
+  // The SPA guard can replace the document while WebKit waits for the load event.
+  // Commit the navigation and assert the actual target/result rather than the old load event.
+  await page.goto(`${origin}/account/deletion`, { waitUntil: "commit" });
+  await expect(page).toHaveURL(`${origin}/account/deletion`);
   const result = page.getByRole("heading", { name: "Hesabın silindi", exact: true });
   const refresh = page.getByRole("button", { name: "Durumu yenile", exact: true });
   await expect(page.getByRole("alert")).toContainText("Durum okunamadı");

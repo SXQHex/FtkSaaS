@@ -1,3 +1,4 @@
+import { restoreAuthState } from "./auth-fixture.js";
 import { activate } from "./device-input.js";
 import { lockShots } from "./lock-shot.js";
 import { test, expect } from "./test.js";
@@ -394,12 +395,17 @@ async function fixture(
       });
     return route.fallback();
   });
-  await page.goto(`${origin}/login`);
-  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
-  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
-  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
-  if (mode === "participant" && options.crossCenter)
+  if (mode === "participant" && options.crossCenter) {
+    await page.goto(`${origin}/login`);
+    await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
+    await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
+    await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
     await openAccountFromWorkspacePicker(page, I.org);
+  } else {
+    // The private-lesson fixture already opened its own member session.
+    if (!privateLessons) await restoreAuthState(page);
+    await page.goto(`${origin}/account`);
+  }
   await expect(page).toHaveURL(`${origin}/account`);
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
   if (member) {

@@ -1,3 +1,4 @@
+import { authBuildAsset } from "./static-assets.js";
 import {
   activate,
   attemptOutsideDismissal,
@@ -148,13 +149,12 @@ test("instructor agendas read the active language week and keep yesterday outsid
   const firstDay = page.locator("main time").first();
   await expect(firstDay).toHaveAttribute("datetime", "2026-11-16");
   await expect(firstDay).toHaveText("Pazartesi, 16 Kas");
-  await page.evaluate(async () => {
-    const modulePath = "/src/i18n/index.ts";
+  await page.evaluate(async (modulePath) => {
     const { i18n } = (await import(modulePath)) as { i18n: I18n };
     if (Array.isArray(i18n.options.supportedLngs)) i18n.options.supportedLngs.push("en-US");
     i18n.addResourceBundle("en-US", "common", { instructorSchedule: { title: "My schedule" } });
     await i18n.changeLanguage("en-US");
-  });
+  }, authBuildAsset("src/i18n/index.ts"));
   await expect(page.getByRole("heading", { name: "My schedule", exact: true })).toBeVisible();
   await expect(firstDay).toHaveText("Sunday, Nov 15");
   await expect(firstDay).toHaveAttribute("datetime", "2026-11-15");
