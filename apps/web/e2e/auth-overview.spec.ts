@@ -1,7 +1,8 @@
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
-import { mockSessionDetail, sessionIds as S } from "./session-detail-fixture.js";
+import { sessionIds as S } from "./session-detail-fixture.js";
+import { gotoOverview, mockOverviewSession } from "./overview-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
@@ -11,7 +12,7 @@ async function setup(
   mode: "normal" | "denied" | "empty" | "past-planned" | "occurred" = "normal",
   staff = false,
 ) {
-  const state = await mockSessionDetail(page, { existing: true, allowEditor: true });
+  const state = await mockOverviewSession(page);
   await page.clock.setFixedTime(new Date("2026-11-16T12:00:00Z"));
   const past = mode === "past-planned" || mode === "occurred";
   state.session.starts_at = past ? "2026-11-16T10:00:00Z" : "2026-11-16T13:00:00Z";
@@ -72,7 +73,7 @@ async function setup(
       json: { ok: false, error: { code: "TEMPORARY_FAILURE", retryable: true, trace_id: I.role } },
     }),
   );
-  await page.goto(`${origin}/o/${I.org}/c/${I.center}/overview`);
+  await gotoOverview(page);
   await expect(page.getByRole("heading", { name: "Bugünün programı", exact: true })).toBeVisible();
   return {
     ...state,
@@ -159,7 +160,7 @@ test("overview program and participant actions retain real scoped targets", asyn
     "aria-selected",
     "true",
   );
-  await page.goto(`${origin}/o/${I.org}/c/${I.center}/overview`);
+  await gotoOverview(page);
   let releaseCalendar!: () => void;
   const calendarChunk = new Promise<void>((resolve) => {
     releaseCalendar = resolve;

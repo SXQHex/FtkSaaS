@@ -6,6 +6,25 @@
 
 **Kapanış kuralı:** Her `[ ]` ancak düzeltme + ilgili olumlu/olumsuz test + tam son kaynak ve zorunlu CI kanıtıyla `[x]` yapılır. Mock runtime/provider/hosted kabulünün yerine geçmez. `CONSTRAINTS.md`/CI politikası gevşetilemez. Başarılı önceki PR yeni davranış için otomatik kanıt değildir.
 
+<a id="test-katmani-ayrimi"></a>
+
+## Test katmanı ayrımı ve CI süresi
+
+- [ ] **Kapsamı koruyarak tarayıcı tekrarını azalt.** 11 Aralık 2026 başlangıç envanteri: profil başına 815 Playwright senaryosu, dört profilde 3.260 çalıştırma. [PR #592 ölçüm koşusu](https://github.com/SXQHex/FtkSaaS/actions/runs/48587938463) tarayıcı shard'larında ortalama 32,6 dk; lint, tip, coverage ve build işinde 2,3 dk. Hedef 10–15 dk aday geri bildirimi; gerçekleşen süre aynı kapsamlı koşuyla ölçülür.
+- [ ] Otomasyon pilotunda aşağıdaki iş kuralı kanıtlarını Vitest'te tamamla; gerçek klavye/dokunma, erişilebilirlik, responsive davranış ve kritik kullanıcı akışlarını E2E'de koru. Tam Otomasyon tarayıcı envanteri ilk geçişte çalışmaya devam eder.
+
+| Davranış                                                             | Tarayıcıdan bağımsız kanıt                                                                                                                                                                        | Tarayıcı kabulü                                                        |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| B01/B07 dizin, sayaç, saat, eksik/çok sayfalı veri                   | [Sunum](../src/features/automation/automation-presentation.test.ts), [Query](../src/features/automation/automation-query.test.ts), [bileşen](../src/features/automation/automation-view.test.tsx) | Gerçek tablo/sekme, taşma, görünür uyarı ve erişim                     |
+| B02/B03 sürüm, yeni işlem anahtarı, ACK/readback, tek yazma ve kilit | [Komut ve readback](../src/features/automation/automation-toggle.test.ts), [bileşen kilidi](../src/features/automation/automation-view.test.tsx)                                                  | Anahtara klavye/dokunma ile erişim, görünür sonuç ve kurtarma denetimi |
+| B04 yükleme, boş, hata ve rol/plan reddi                             | [Query](../src/features/automation/automation-query.test.ts), [bileşen](../src/features/automation/automation-view.test.tsx)                                                                      | Gerçek durum ekranları, odak ve erişilebilirlik                        |
+| B05/B06, segment ve Son işler                                        | [Komut](../src/features/automation/automation.test.ts), [keşif](../src/features/automation/automation-discovery.test.ts), [bileşen](../src/features/automation/automation-view.test.tsx)          | Çekmece/önizleme, oluşturma, silme, navigasyon ve kritik akışlar       |
+
+- [ ] **Genel Bakış:** [gün ve oturum seçimi](../src/features/overview/overview-read.test.ts) merkez saatini, boş/reddedilen kaynak ayrımını ve native yaşam döngüsünü; [bekleyen iş komutu](../src/features/overview/overview-work.test.ts) sürüm, aynı anahtar, makbuz ve ACK sonrası readback'i; [Query/bileşen](../src/features/overview/overview-work-view.test.tsx) kapsam toplamı, cursor dönüşü, reddedilen eski verinin gizlenmesi ve gerçek boş durumu doğrular. [Tarayıcı akışları](../e2e/auth-overview.spec.ts), [iş akışları](../e2e/auth-overview-work.spec.ts) ve [görsel kilit](../e2e/lock-genel-bakis.spec.ts) giriş yerine izole oturumla başlar; gerçek gezinme, diyalog, dört tema/ekran varyantı ve erişilebilirlik kontrolleri korunur.
+
+- [ ] Kalan özelliklerde aynı bağları çıkar: her taşınacak assertion, olumlu/olumsuz/kurtarma kanıtı ve artık hangi katmanda çalıştığı incelenir. Oturum açma akışını test etmeyen senaryolarda izole sentetik oturum kurulabilir; gerçek Auth giriş ve oturum regresyonları korunur.
+- [ ] Yalnız kanıt eşlemesi tamamlanan tekrarlar yürütme matrisinden ayrılır. CI kaynak bağlı envanter ve dört cihazda gerekli ekran/etkileşim kabulü korunur; eksik test/atlanmış senaryo başarılı kabul sayılmaz. CI kapsam politikası ayrı açık onay ve kaynak bağlı doğrulama olmadan değiştirilmez.
+
 <a id="hedef-cizim-uyumu"></a>
 
 ## Frontend hedef çizim uyumu

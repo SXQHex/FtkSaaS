@@ -1,4 +1,9 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { createElement, type ReactNode } from "react";
+import { act, renderHook } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BackendError } from "../../lib/backend";
+import { useMemberCommand } from "../member-profile/use-member-command";
 import type {
   ManagementWorkKind,
   ManagementWorkView,
@@ -17,6 +22,7 @@ import {
 } from "./overview-work";
 const call = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: async () => ({ call }) }));
+vi.mock("@tanstack/react-router", () => ({ useBlocker: vi.fn() }));
 const id = (n: number) => `019ab7b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
 const scope = { accountId: id(1), orgId: id(2), centerId: id(3) },
   at = "2026-11-16T12:00:00Z";
@@ -275,3 +281,93 @@ it("preflight stops after followup source version changes without creating a rep
     true,
   );
 });
+
+it.each(["retry", "receipt", "ackUnread"] as const)(
+  "recovers the native leadless followup via %s with one logical operation and a verified readback",
+  async (mode) => {
+    const row = task("crm_followup");
+    call.mockResolvedValue({ items: [management(row)], next_cursor: null, as_of: at });
+    const source = await readOverviewWorkSource(scope, row);
+    if (source.kind !== "followup") throw Error("TEST_SOURCE");
+    const intent = await overviewFollowupIntent(source, "Görüşüldü");
+    const writes: Record<string, unknown>[] = [];
+    const receipts: Record<string, unknown>[] = [];
+    let applied = false;
+    let readFailed = false;
+    call.mockImplementation(async (operation: string, request: Record<string, unknown>) => {
+      if (operation === "crm_activity_save_v1") {
+        writes.push(request);
+        if (mode === "retry" && writes.length === 1) throw new BackendError();
+        applied = true;
+        if (mode === "receipt") throw new BackendError();
+        return { primary_id: row.id, version: 3, operation_id: id(8), related: [] };
+      }
+      if (operation === "operation_status_get_v1") {
+        receipts.push(request);
+        expect(applied).toBe(true);
+        return {
+          operation: "crm_activity_save_v1",
+          key: intent.key,
+          status: "succeeded",
+          result_available: true,
+          result_reference: { type: "crm_activities", id: row.id },
+        };
+      }
+      if (operation === "management_state_get_v1") {
+        expect(applied).toBe(true);
+        if (mode === "ackUnread" && !readFailed) {
+          readFailed = true;
+          throw new BackendError();
+        }
+        return { items: [management(row, 3, true)], next_cursor: null, as_of: at };
+      }
+      throw Error(`Unexpected operation: ${operation}`);
+    });
+    const client = new QueryClient();
+    const onRefresh = vi.fn(async () => {});
+    function wrapper({ children }: { children: ReactNode }) {
+      return createElement(QueryClientProvider, { client }, children);
+    }
+    const hook = renderHook(
+      () =>
+        useMemberCommand({
+          write: writeOverviewFollowup,
+          readReceipt: readOverviewFollowupReceipt,
+          readResult: readOverviewFollowupResult,
+          onRefresh,
+          onAccessLost: () => false,
+        }),
+      { wrapper },
+    );
+    await act(async () => hook.result.current.start(intent));
+    expect(hook.result.current.state).toBe(mode === "ackUnread" ? "saved-unread" : "unknown");
+    expect(hook.result.current.locked).toBe(true);
+    expect(onRefresh).not.toHaveBeenCalled();
+    await act(async () =>
+      mode === "retry" ? hook.result.current.retry() : hook.result.current.readReceipt(),
+    );
+    expect(hook.result.current.state).toBe("saved");
+    expect(hook.result.current.locked).toBe(false);
+    expect(writes).toHaveLength(mode === "retry" ? 2 : 1);
+    expect(new Set(writes.map((request) => request.operation_key))).toEqual(new Set([intent.key]));
+    for (const request of writes)
+      expect(request).toMatchObject({
+        activity_id: row.id,
+        person_id: row.person_id,
+        lead_id: null,
+        expected_version: 2,
+        kind: "outcome",
+        outcome: "Görüşüldü",
+        note: "Özgün takip notu",
+        due_at: at,
+      });
+    expect(receipts).toHaveLength(mode === "receipt" ? 1 : 0);
+    if (mode === "receipt")
+      expect(receipts[0]).toMatchObject({ operation: "crm_activity_save_v1", key: intent.key });
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(onRefresh).toHaveBeenCalledWith(
+      expect.objectContaining({ version: 3 }),
+      expect.any(Function),
+    );
+  },
+);

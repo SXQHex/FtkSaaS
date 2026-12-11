@@ -213,6 +213,9 @@ describe("useAutomationDirectory", () => {
     await waitFor(() => expect(plain.result.current.tabCounts.segments).toBe(1));
     expect(segmentReads()).toHaveLength(1);
     expect(plain.result.current.rows?.[0]?.segment).toEqual({ kind: "none" });
+    await waitFor(() =>
+      expect(plain.result.current.summary.retryableJobs).toEqual({ exact: true, value: 0 }),
+    );
     expect(plain.result.current.banner).toBeNull();
     expect(plain.result.current.tabCounts).toEqual({ automations: 1, segments: 1, jobs: null });
   });

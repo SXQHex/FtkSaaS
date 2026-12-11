@@ -1,8 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
 import type { ManagementWorkView } from "@ftksaas/api-contracts";
-import { origin } from "./auth-fixture.js";
 import { lockScreen, type ColorLock, type FactLock, type Rect, type TokenLock } from "./lock.js";
-import { mockSessionDetail, sessionIds as S } from "./session-detail-fixture.js";
+import { sessionIds as S } from "./session-detail-fixture.js";
+import { gotoOverview, mockOverviewSession } from "./overview-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 import { expect } from "./test.js";
 
@@ -506,7 +506,7 @@ const COLORS: Record<keyof typeof L, ColorLock> = {
 
 // Görünüm alanı/tema lock.ts tarafından ayarlanır; burada yalnız ekran verisi ve hazır beklemesi.
 async function openOverview(page: Page) {
-  const native = await mockSessionDetail(page, { existing: true, allowEditor: true });
+  const native = await mockOverviewSession(page);
   const at = "2026-11-16T12:00:00Z";
   await page.clock.setFixedTime(new Date(at));
   native.session.starts_at = "2026-11-16T13:00:00Z";
@@ -578,7 +578,7 @@ async function openOverview(page: Page) {
       },
     });
   });
-  await page.goto(`${origin}/o/${I.org}/c/${I.center}/overview`);
+  await gotoOverview(page);
   await expect(
     page.getByRole("heading", { level: 1, name: "Bugünün programı", exact: true }),
   ).toBeVisible();
