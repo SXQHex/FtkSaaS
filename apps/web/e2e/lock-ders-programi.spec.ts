@@ -628,6 +628,33 @@ async function openSchedule(page: Page) {
       { message: "takvim ilk saate kaydırıldı" },
     )
     .toBeGreaterThan(0);
+  // An initial scroll can occur before the calendar SDK finishes sizing the
+  // hour lanes and weekday columns. Ensure the 09:00 Monday session is in its
+  // actual time slot before reading the exact, unchanged geometry lock.
+  await expect
+    .poll(
+      async () => {
+        const [axis09, axis10, day, session] = await Promise.all([
+          L.axis09(page).boundingBox(),
+          L.scroll(page).getByText("10:00", { exact: true }).boundingBox(),
+          L.day1(page).boundingBox(),
+          L.sessionItem(page).boundingBox(),
+        ]);
+        return Boolean(
+          axis09 &&
+          axis10 &&
+          day &&
+          session &&
+          day.x > axis09.x &&
+          session.x >= day.x - 1 &&
+          session.x < day.x + day.width &&
+          session.y >= axis09.y &&
+          session.y < axis10.y,
+        );
+      },
+      { message: "takvim seansı pazartesi 09:00 saat hücresinde hazır" },
+    )
+    .toBe(true);
 }
 
 // Tarayıcıda çalışan betik dizgedir: e2e tsconfig'inde DOM tipi yoktur (bkz. layout.ts).

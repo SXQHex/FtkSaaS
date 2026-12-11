@@ -35,15 +35,17 @@ function report(ids, options = {}) {
   };
 }
 
-test("four Mobile WebKit shards must cover the selected inventory once", () => {
-  const all = report(["first", "second", "third", "fourth"]);
-  const shards = ["first", "second", "third", "fourth"].map((id) => report([id]));
+test("five Mobile WebKit shards must cover the selected inventory once", () => {
+  const all = report(["first", "second", "third", "fourth", "fifth"]);
+  const shards = ["first", "second", "third", "fourth", "fifth"].map((id) => report([id]));
   const files = ["static-build.spec.ts"];
   const expected = verifyShardPlan(all, shards, files, profile);
-  verifyShardResult(shards[0], expected[0], profile);
+  for (const [index, shard] of shards.entries()) verifyShardResult(shard, expected[index], profile);
   assert.throws(() => verifyShardPlan(all, shards.slice(1), files, profile), /Incomplete/);
+  assert.throws(() => verifyShardPlan(all, shards.slice(0, 4), files, profile), /Incomplete/);
   assert.throws(
-    () => verifyShardPlan(all, [shards[0], shards[0], shards[2], shards[3]], files, profile),
+    () =>
+      verifyShardPlan(all, [shards[0], shards[0], shards[2], shards[3], shards[4]], files, profile),
     /gaps or duplicates/,
   );
   assert.throws(() => verifyShardPlan(all, shards, ["absent.spec.ts"], profile), /missing/);

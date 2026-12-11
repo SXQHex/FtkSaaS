@@ -337,7 +337,7 @@ test.each([
   expect(() => validateProof(binding, proof)).toThrow("REQUIRED_CANDIDATE_JOBS");
 });
 
-test("main accepts only the exact twelve source-bound shards across all four profiles", () => {
+test("main accepts only the exact thirteen source-bound shards across all four profiles", () => {
   const { binding, proof } = fixture();
   const actual = proof.jobs.filter((job) => job.name.startsWith("browsers ("));
   expect(actual.map(({ name }) => name)).toEqual([
@@ -349,12 +349,18 @@ test("main accepts only the exact twelve source-bound shards across all four pro
     "browsers (mobile-webkit, 2)",
     "browsers (mobile-webkit, 3)",
     "browsers (mobile-webkit, 4)",
+    "browsers (mobile-webkit, 5)",
     "browsers (webkit, 1)",
     "browsers (webkit, 2)",
     "browsers (webkit, 3)",
     "browsers (webkit, 4)",
   ]);
   expect(() => validateProof(binding, proof)).not.toThrow();
+  const fifth = proof.jobs.findIndex((job) => job.name === "browsers (mobile-webkit, 5)");
+  expect(fifth).toBeGreaterThanOrEqual(0);
+  const [removed] = proof.jobs.splice(fifth, 1);
+  expect(() => validateProof(binding, proof)).toThrow("REQUIRED_CANDIDATE_JOBS");
+  proof.jobs.splice(fifth, 0, removed!);
   proof.jobs.push({ ...actual[0], name: "browsers (webkit, 1)" });
   expect(() => validateProof(binding, proof)).toThrow("REQUIRED_CANDIDATE_JOBS");
   proof.jobs.pop();

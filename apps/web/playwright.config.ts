@@ -10,8 +10,8 @@ export default defineConfig({
   fullyParallel: Boolean(process.env.CI),
   forbidOnly: true,
   retries: 0,
-  // Keep the existing shard matrix; both Chromium and WebKit use two CI workers.
-  workers: process.env.GITHUB_ACTIONS === "true" ? 2 : 1,
+  // iPhone 15 needs a dedicated worker per shard; other CI profiles use two.
+  workers: process.env.GITHUB_ACTIONS === "true" && project !== "mobile-webkit" ? 2 : 1,
   outputDir: "./test-results",
   reporter: [
     ["list"],
