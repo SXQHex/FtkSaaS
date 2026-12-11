@@ -66,7 +66,13 @@ test("command palette reuses the report and import review forms without starting
     "aria-selected",
     "true",
   );
-  const initialDocument = await page.evaluate(() => performance.timeOrigin);
+  // WebKit rounds timeOrigin with reduced precision. A marker belonging to
+  // this document survives SPA navigation but not a full document reload.
+  const initialDocument = await page.evaluate(() => {
+    const marker = crypto.randomUUID();
+    Reflect.set(globalThis, "__ftkReportsDocumentMarker", marker);
+    return marker;
+  });
   await clickWorkspaceLink(page, "Üyeler");
   const memberImport = page.getByRole("button", { name: "İçe aktar", exact: true });
   await expect(memberImport).toBeEnabled();
@@ -75,12 +81,17 @@ test("command palette reuses the report and import review forms without starting
   await expect(
     page.getByRole("dialog").getByRole("combobox", { name: "Aktarım türü" }),
   ).toHaveValue("students");
-  expect(await page.evaluate(() => performance.timeOrigin)).toBe(initialDocument);
+  expect(await page.evaluate(() => Reflect.get(globalThis, "__ftkReportsDocumentMarker"))).toBe(
+    initialDocument,
+  );
   expect(f.writes).toEqual([]);
   await closeWithDevice(
     page.getByRole("dialog").getByRole("button", { name: "Vazgeç", exact: true }),
   );
   await page.reload();
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "__ftkReportsDocumentMarker")),
+  ).toBeUndefined();
   await expect(page).toHaveURL((url) => url.pathname === "/reports" && !url.search);
   await expect(page.getByRole("tab", { name: "Özet", exact: true })).toBeVisible();
   const navigation = await openWorkspaceNavigation(page);

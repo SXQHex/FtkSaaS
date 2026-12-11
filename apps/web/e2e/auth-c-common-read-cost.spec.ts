@@ -15,6 +15,13 @@ const readOperations = new Set<string>(
 
 type BackendCallResult = { operation: string; durationMs: number; ok: boolean };
 type BackendReadResult = BackendCallResult & { rows: number };
+type CancelledRead = {
+  operation: string;
+  durationMs: number;
+  failure: string;
+  httpStatus: number | null;
+  request: unknown;
+};
 
 function countReadRows(data: unknown) {
   const payload = data && typeof data === "object" && "rows" in data ? data.rows : data;
@@ -36,8 +43,10 @@ function recordBackendReads(page: Page) {
     name: string;
     durationMs: number;
     operations: (BackendCallResult | BackendReadResult)[];
+    cancelledReads: CancelledRead[];
   }[] = [];
   let records: (typeof phases)[number]["operations"] = [];
+  let cancelledReads: CancelledRead[] = [];
   let startedAt = performance.now();
 
   page.on("request", (request) => {
@@ -54,6 +63,26 @@ function recordBackendReads(page: Page) {
     const call = active.get(request);
     if (!call) return;
     const durationMs = performance.now() - call.startedAt;
+    const failure = request.failure()?.errorText;
+    const httpStatus = request.existingResponse()?.status() ?? null;
+    // Browser-cancelled reads are transport observations, not successful API
+    // results. Preserve their cost and validate the exact exception below.
+    if (
+      !response &&
+      failure === "net::ERR_ABORTED" &&
+      httpStatus === 200 &&
+      readOperations.has(call.operation)
+    ) {
+      cancelledReads.push({
+        operation: call.operation,
+        durationMs,
+        failure,
+        httpStatus,
+        request: request.postDataJSON() as unknown,
+      });
+      active.delete(request);
+      return;
+    }
     let envelope: unknown;
     try {
       envelope = response ? await response.json() : undefined;
@@ -84,10 +113,23 @@ function recordBackendReads(page: Page) {
 
   return {
     phases,
+    async waitForRead(operation: string) {
+      await expect
+        .poll(() =>
+          records.some((result) => result.operation === operation && "rows" in result && result.ok),
+        )
+        .toBe(true);
+    },
     async finish(name: string) {
       await expect.poll(() => active.size).toBe(0);
-      phases.push({ name, durationMs: performance.now() - startedAt, operations: records });
+      phases.push({
+        name,
+        durationMs: performance.now() - startedAt,
+        operations: records,
+        cancelledReads,
+      });
       records = [];
+      cancelledReads = [];
       startedAt = performance.now();
     },
   };
@@ -101,6 +143,18 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
   const measure = recordBackendReads(page);
   const as_of = now.toISOString();
   const emptyPage = { items: [], next_cursor: null, as_of };
+  const capabilityRequest = {
+    client_api_version: 1,
+    request_id: expect.any(String),
+    org_id: I.org,
+    center_id: I.center,
+    report: "cross_center_usage",
+    page: { limit: 1 },
+    filters: {
+      center_ids: [I.center],
+      interval: { starts_at: new Date(now.getTime() - 1000).toISOString(), ends_at: as_of },
+    },
+  };
   const send = (route: Route, data: unknown) =>
     route.fulfill({ json: { ok: true, data, trace_id: I.role } });
   await page.route("**/rest/v1/rpc/centers_list_v1", (route) => {
@@ -300,6 +354,7 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
   await page.route("**/functions/v1/backend-v1/report_get_v1", (route) => {
     const request: unknown = route.request().postDataJSON();
     expect(request).toMatchObject({ org_id: I.org, filters: { center_ids: [I.center] } });
+    expect(request).toEqual(capabilityRequest);
     if (
       !request ||
       typeof request !== "object" ||
@@ -319,6 +374,9 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
 
   await clickWorkspaceLink(page, "Stüdyo");
   await expect(page.getByRole("button", { name: /Örnek Eğitmen/ })).toBeVisible();
+  // The outgoing account layout can start the center capability read while
+  // the studio route mounts. Require the completed replacement before leaving.
+  await measure.waitForRead("report_get_v1");
   await measure.finish("cold-studio");
   const lifetime = await page.evaluate(() => performance.timeOrigin);
 
@@ -414,6 +472,26 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
   expect(reportPhases.flatMap(({ commands }) => commands)).toEqual([
     { operation: "class_save_v1", durationMs: expect.any(Number), ok: true },
   ]);
+  const cancellations = measure.phases.flatMap(({ name, cancelledReads }) =>
+    cancelledReads.map((read) => ({ phase: name, ...read })),
+  );
+  // One abandoned capability probe is possible while the account layout
+  // unmounts. It is recorded, not counted as a successful backend response.
+  expect(cancellations.length).toBeLessThanOrEqual(1);
+  for (const cancelled of cancellations) {
+    expect(cancelled).toMatchObject({
+      phase: "cold-studio",
+      operation: "report_get_v1",
+      failure: "net::ERR_ABORTED",
+    });
+    expect(cancelled.httpStatus).toBe(200);
+    expect(cancelled.request).toEqual(capabilityRequest);
+    expect(
+      reportPhases
+        .find(({ name }) => name === "cold-studio")
+        ?.reads.filter(({ operation, ok }) => operation === "report_get_v1" && ok),
+    ).toHaveLength(1);
+  }
   expect(measure.phases.flatMap(({ operations }) => operations.filter(({ ok }) => !ok))).toEqual(
     [],
   );

@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "e1a67356320f241add2076b070f8c03a72dd5ce2d64310dbe3a9664d1e7a2f49",
-        "reason": "12 Aralık kullanıcı onaylı iPhone 15 beşinci shard ve exact toplam 13 kanıtı şart koşuldu; iki worker denemesindeki kaynak baskısı nedeniyle iPhone tek worker, diğer profiller iki. Tek assertion parmak izi istisnası yalnız 12→13 sayım güncellemesine bağlı; mevcut kaynak doğrulama, güvenlik ve ürün sözleşmesi değişmedi."
+        "fingerprint": "df235a380db608f93085249d0432be4dbbe54edf214de51bbb05dd78dbf7d6e5",
+        "reason": "12 Aralık onaylı belge kimliği assertionı WebKit timeOrigin yuvarlama yerine gerçek SPA işaretçisi ve reload sonrası yokluk doğrulamasına taşındı. Tek exact kalite istisnası bu satıra bağlı; read-cost ölçümünde yalnız cold-studio client cancellation aynı kapsamlı başarılı report ile ayrı kaydedilir, gerçek hata ve yazı kontrolleri korunur."
       }
     },
     {
