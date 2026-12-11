@@ -14,6 +14,7 @@ export const leadIds = { first: id(900), person: id(901), activity: id(902), app
 export async function mockLeads(
   page: Page,
   options: {
+    nativeLogin?: boolean;
     unknown?: string;
     ackUnread?: boolean;
     denied?: boolean;
@@ -641,14 +642,19 @@ export async function mockLeads(
     }
     return route.fallback();
   });
-  await page.goto(`${origin}/login`);
-  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
-  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
-  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
-  await expect(page).toHaveURL(`${origin}/account`);
-  await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+  const destination = `${origin}/o/${I.org}/c/${I.center}/leads`;
+  if (options.nativeLogin) {
+    await page.goto(`${origin}/login`);
+    await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
+    await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
+    await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+    await expect(page).toHaveURL(`${origin}/account`);
+    await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+  } else {
+    await studio.native.seedSession(destination);
+  }
   await page.clock.setFixedTime(new Date("2026-11-16T12:00:00Z"));
-  await page.goto(`${origin}/o/${I.org}/c/${I.center}/leads`);
+  await page.goto(destination);
   await expect(page.getByRole("heading", { name: "Adaylar", exact: true })).toBeVisible();
   return {
     leads,

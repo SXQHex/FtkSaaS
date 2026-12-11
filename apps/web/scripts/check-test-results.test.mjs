@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkTestResults } from "./check-test-results.mjs";
+import { checkTestResults, verifyReviewedEvidence } from "./check-test-results.mjs";
 
 const vitest = () => ({
   success: true,
@@ -72,4 +72,37 @@ test("rejects missing, malformed and unknown report formats", () => {
   assert.throws(() => checkTestResults("vitest", {}));
   assert.throws(() => checkTestResults("playwright", {}));
   assert.throws(() => checkTestResults("unknown", {}));
+});
+
+test("full Vitest reports must include every reviewed lower-layer suite and passing assertions", () => {
+  const evidence = [{ evidence: ["src/features/a.test.ts", "src/features/b.test.tsx"] }];
+  const suite = (name, assertionResults = [{ status: "passed" }]) => ({
+    name,
+    status: "passed",
+    assertionResults,
+  });
+  const a = suite("/web/src/features/a.test.ts"),
+    b = suite("/web/src/features/b.test.tsx");
+  verifyReviewedEvidence({ testResults: [a, b] }, evidence, "/web");
+  assert.throws(
+    () => verifyReviewedEvidence({ testResults: [a] }, evidence, "/web"),
+    /did not pass/,
+  );
+  assert.throws(
+    () => verifyReviewedEvidence({ testResults: [a, b, b] }, evidence, "/web"),
+    /did not pass/,
+  );
+  assert.throws(
+    () => verifyReviewedEvidence({ testResults: [a, suite(b.name, [])] }, evidence, "/web"),
+    /did not pass/,
+  );
+  assert.throws(
+    () =>
+      verifyReviewedEvidence(
+        { testResults: [a, suite(b.name, [{ status: "pending" }])] },
+        evidence,
+        "/web",
+      ),
+    /did not pass/,
+  );
 });

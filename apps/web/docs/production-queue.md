@@ -10,7 +10,7 @@ Cache doğruluğu ve oturum kapsamı [kabul edildi](remaining-work.md#final-cach
 2. Kalan sayfaların görsel karşılaştırmasını ve kullanıcı onayını [sayfa maddelerine](remaining-work.md#kalan-sayfalar) göre tamamla. [#529 kaynak ve dağıtım kaydı](handover.md#pr-529-kaynak-ve-dagitim)
 3. [Ayarlar](remaining-work.md#kalan-sayfalar) sayfası Ekip alt görünümüyle birlikte en son ele alınır. Kullanıcı kararı, 8 Aralık 2026.
 
-**Bağımsız test verimliliği işi (11 Aralık kullanıcı kararı):** [Test katmanı ayrımı](remaining-work.md#test-katmani-ayrimi) Otomasyon pilotu ile başlar; Genel Bakış, Ders Programı ve diğer özelliklerde davranış kanıtları yaygınlaştırılır. Envanter/CI kabulü değişikliği son aşamadır. Görsel kabul sırasını değiştirmez.
+**Bağımsız test verimliliği işi (11 Aralık kullanıcı kararı):** [Test katmanı ayrımı](remaining-work.md#test-katmani-ayrimi) Otomasyon, Genel Bakış ve Ders Programı pilotlarının ardından Adaylar, Etkinlikler, Hakediş, Finans ve Üye yaşam döngüsü/satış akışlarında genişletilir. Açıkça onaylanan bir tam + üç odaklı profil eşlemesinin kaynak bağlı kabulü ve CI süre ölçümü sonraki kontrol noktasıdır. Görsel kabul sırasını değiştirmez.
 
 Her teslim ayrı branch ve Draft PR ile başlar. Kod, test ve kabul aynı kaynak SHA'sına bağlıdır. Merge ve production değişikliği açık yetkiye bağlıdır.
 

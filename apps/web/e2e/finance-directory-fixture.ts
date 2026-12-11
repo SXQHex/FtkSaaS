@@ -10,7 +10,12 @@ import type {
 } from "@ftksaas/api-contracts";
 export async function mockFinanceDirectory(
   page: Page,
-  options: { denied?: boolean; malformed?: boolean; creditDenied?: boolean } = {},
+  options: {
+    denied?: boolean;
+    malformed?: boolean;
+    creditDenied?: boolean;
+    nativeLogin?: boolean;
+  } = {},
 ) {
   const asOf = "2026-11-16T10:00:00Z";
   await page.clock.setFixedTime(new Date(asOf));
@@ -165,13 +170,18 @@ export async function mockFinanceDirectory(
     if (op === "management_state_get_v1" && req.operation === "collection_record_v1") return deny();
     return route.fallback();
   });
-  await page.goto(origin + "/login");
-  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
-  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
-  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
-  await expect(page).toHaveURL(origin + "/account");
-  await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
-  await page.goto(`${origin}/o/${I.org}/c/${I.center}/finance`);
+  const destination = `${origin}/o/${I.org}/c/${I.center}/finance`;
+  if (options.nativeLogin) {
+    await page.goto(origin + "/login");
+    await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
+    await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
+    await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+    await expect(page).toHaveURL(origin + "/account");
+    await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+  } else {
+    await studio.native.seedSession(destination);
+  }
+  await page.goto(destination);
   await expect.poll(() => requests.length).toBeGreaterThan(0);
   return { studio, requests, personalReads, totals };
 }

@@ -13,7 +13,7 @@ async function chooseStageInSheet(page: import("@playwright/test").Page, stage: 
   await dialog.getByLabel("Aşama", { exact: true }).selectOption(stage);
 }
 test("candidate pagination uses icon controls and the native cursor", async ({ page }) => {
-  const state = await mockLeads(page, { paged: true });
+  const state = await mockLeads(page, { paged: true, nativeLogin: true });
   await activate(page.getByRole("tab", { name: "Liste", exact: true }));
   const list = page.getByRole("tabpanel", { name: "Liste", exact: true });
   const pagination = list.getByRole("navigation", { name: "Aday sayfaları", exact: true });

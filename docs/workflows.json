@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "779f5913a3d6e6ef1a3fe74016765039f701c66913bfb2269a23179e74eb0e13",
-        "reason": "Kalite istisnaları kaydında kullanıcı tarafından açıkça yetkilendirilen 10 Aralık 2026 tarihli altı süresi dolmuş kayıt silindi; diğer 366 kayıt, denetim kuralları, eşikler, workflow ve WF00 API/istemci protokolü değişmedi. Kaynak farkı ve bağımsız inceleme doğrulandı."
+        "fingerprint": "601a6af0718ba451514e3058dcb02f87e5caab408513780cb2e41dd319549070",
+        "reason": "Supabase CLI 3.6.0 ile native stack deneysel ayarının yeni tablo biçiminde aynı şekilde etkin kalması; Auth/API/ci native transport sözleşmesi ve test kapıları korunur."
       }
     },
     {
@@ -437,8 +437,8 @@
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "03c7e3f1810e9a84466ac41c5cffc6efcaada6d6fe1b994e81bba90f117a1ae7",
-        "reason": "Organizasyonun MFA koşulu aktif doğrulanmış rol bağından okunur. Personel rolü kaldırıldığında koşul kalkar ve kalan merkez yöneticiliği çalışır."
+        "fingerprint": "36d1ea77b7d3440ab7e3fda01e46143c3932013ce983fc62bd79e82102056623",
+        "reason": "CLI 3.6.0 yapılandırma biçimi değişikliği native stack etkinliğini korur; Auth güvenlik sağlayıcı davranışı, JWT, token ve hesap ayarları değişmez."
       }
     },
     {

@@ -54,9 +54,14 @@ export const event: EventView = {
 export async function mockEvents(
   page: Page,
   mode: "normal" | "unknown" | "result" | "denied" | "empty" | "directory" | "starter" = "normal",
-  options: { limited?: boolean; missingPayments?: boolean; openList?: boolean } = {},
+  options: {
+    limited?: boolean;
+    missingPayments?: boolean;
+    openList?: boolean;
+    nativeLogin?: boolean;
+  } = {},
 ) {
-  await mockStudio(page);
+  const studio = await mockStudio(page);
   await page.clock.install({ time: new Date("2026-11-16T12:00:00Z") });
   const state = {
     events:
@@ -239,15 +244,24 @@ export async function mockEvents(
       });
     return route.fallback();
   });
-  await page.goto(`${origin}/login`);
-  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
-  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
-  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
-  await expect(page).toHaveURL(`${origin}/account`);
-  await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+  const destination =
+    options.openList === false ? `${origin}/account` : `${origin}/o/${I.org}/c/${I.center}/events`;
+  if (options.nativeLogin) {
+    await page.goto(`${origin}/login`);
+    await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
+    await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
+    await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+    await expect(page).toHaveURL(`${origin}/account`);
+    await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+  } else {
+    await studio.native.seedSession(destination);
+  }
   if (options.openList !== false) {
-    await page.goto(`${origin}/o/${I.org}/c/${I.center}/events`);
+    await page.goto(destination);
     await expect(page.getByRole("heading", { name: "Etkinlikler", exact: true })).toBeVisible();
+  } else if (!options.nativeLogin) {
+    await page.goto(destination);
+    await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
   }
   return state;
 }

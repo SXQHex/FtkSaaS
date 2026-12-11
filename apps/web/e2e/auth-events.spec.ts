@@ -4,7 +4,7 @@ import { mockEvents, openEvent, product, reviewEvent } from "./events-fixture.js
 import { studioIds as I } from "./studio-fixture.js";
 const saved = "İşlem kaydedildi; güncel kayıt okundu.";
 test("event list reads all dates and sends native search and status filters", async ({ page }) => {
-  const state = await mockEvents(page);
+  const state = await mockEvents(page, "normal", { nativeLogin: true });
   await expect(page.getByRole("row", { name: /Tango atölyesi/ })).toBeVisible();
   const table = page.getByRole("grid", { name: "Etkinlikler" });
   await expect(table.getByRole("columnheader")).toHaveText([

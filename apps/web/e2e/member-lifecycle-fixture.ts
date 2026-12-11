@@ -27,6 +27,7 @@ export const lifecycleIds = {
 export async function mockMemberLifecycle(
   page: Page,
   options: {
+    nativeLogin?: boolean;
     reservations?: boolean;
     paged?: boolean;
     event?: boolean;
@@ -494,13 +495,18 @@ export async function mockMemberLifecycle(
     }
     return route.fallback();
   });
-  await page.goto(origin + "/login");
-  await page.getByLabel("E-posta", { exact: true }).fill("synthetic@example.invalid");
-  await page.getByLabel("Parola", { exact: true }).fill("synthetic-password");
-  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
-  await expect(page).toHaveURL(origin + "/account");
-  await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
-  await page.goto(`${origin}/o/${I.org}/c/${I.center}/people/${I.instructor}`);
+  const destination = `${origin}/o/${I.org}/c/${I.center}/people/${I.instructor}`;
+  if (options.nativeLogin) {
+    await page.goto(origin + "/login");
+    await page.getByLabel("E-posta", { exact: true }).fill("synthetic@example.invalid");
+    await page.getByLabel("Parola", { exact: true }).fill("synthetic-password");
+    await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+    await expect(page).toHaveURL(origin + "/account");
+    await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+  } else {
+    await studio.native.seedSession(destination);
+  }
+  await page.goto(destination);
   await expect(page.getByRole("heading", { name: person.display_name, exact: true })).toBeVisible();
   return { writes, previews, inventoryReads, rights, debts, reservations, person, event };
 }

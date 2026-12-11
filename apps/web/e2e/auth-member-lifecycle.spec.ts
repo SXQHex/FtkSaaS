@@ -34,7 +34,7 @@ test("mobile renewal explicitly selects its source and dates, creates a linked s
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 950 });
-  const state = await mockMemberLifecycle(page, { studentActive: true });
+  const state = await mockMemberLifecycle(page, { studentActive: true, nativeLogin: true });
   const before = structuredClone(state.rights[0]);
   const dialog = await open(page, "renew");
   await chooseProduct(page);

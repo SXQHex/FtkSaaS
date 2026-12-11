@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { verifyShardPlan, verifyShardResult } from "./ci-e2e.mjs";
+import {
+  reviewedRepeats,
+  verifyBrowserSelection,
+  verifyShardPlan,
+  verifyShardResult,
+} from "./ci-e2e.mjs";
 
 const profile = "mobile-webkit";
 
@@ -12,6 +17,7 @@ function report(ids, options = {}) {
       {
         specs: ids.map((id) => ({
           id,
+          title: id,
           file: "static-build.spec.ts",
           tests: [
             {
@@ -64,5 +70,90 @@ test("two Desktop Chromium shards must cover every selected test once", () => {
   assert.throws(
     () => verifyShardPlan(all, duplicatedShard, files, "chromium"),
     /gaps or duplicates/,
+  );
+});
+
+const reviewedCase = {
+  file: "auth-feature.spec.ts",
+  title: "detailed-rule",
+  representative: "critical-flow",
+  evidence: ["src/features/feature/rule.test.ts"],
+  reason: "Same critical flow; alternate rule has component evidence.",
+};
+const browserReport = (profile, titles, options = {}) => ({
+  errors: [],
+  suites: [
+    {
+      specs: titles.map((title) => ({
+        file: reviewedCase.file,
+        title,
+        id: title,
+        tests: [{ projectId: `auth-${profile}`, expectedStatus: "passed", ...options }],
+      })),
+    },
+  ],
+});
+
+test("Desktop Chromium keeps all cases; three focused profiles exclude only exact reviewed repeats", () => {
+  const titles = ["detailed-rule", "critical-flow", "new-case"];
+  for (const profile of ["chromium", "mobile-webkit", "mobile-chromium", "webkit"]) {
+    const full = browserReport(profile, titles);
+    const repeats = reviewedRepeats(full, profile, [reviewedCase], () => true);
+    const focused = profile !== "chromium";
+    assert.deepEqual(
+      repeats.map(({ title }) => title),
+      focused ? ["detailed-rule"] : [],
+    );
+    const selected = browserReport(profile, focused ? titles.slice(1) : titles);
+    verifyBrowserSelection(full, selected, profile, repeats);
+    assert.throws(
+      () =>
+        verifyBrowserSelection(full, browserReport(profile, ["critical-flow"]), profile, repeats),
+      /differs/,
+    );
+    if (!focused)
+      assert.throws(
+        () => verifyBrowserSelection(full, selected, profile, [{ id: "arbitrary" }]),
+        /Full browser/,
+      );
+  }
+});
+
+test("reviewed repeats fail closed on stale names, missing evidence, disabled tests and excluded representatives", () => {
+  const profile = "webkit";
+  const full = browserReport(profile, ["detailed-rule", "critical-flow", "new-case"]);
+  const checked = (entries, report = full, exists = () => true) =>
+    reviewedRepeats(report, profile, entries, exists);
+  assert.throws(() => checked([reviewedCase], full, () => false), /Missing lower-layer evidence/);
+  assert.throws(() => checked([{ ...reviewedCase, title: "unknown" }]), /Unknown reviewed/);
+  assert.throws(() => checked([{ ...reviewedCase, representative: "unknown" }]), /representative/);
+  assert.throws(() => checked([reviewedCase, reviewedCase]), /Duplicate reviewed/);
+  assert.throws(
+    () =>
+      checked([
+        reviewedCase,
+        { ...reviewedCase, title: "critical-flow", representative: "new-case" },
+      ]),
+    /Representative must remain/,
+  );
+  assert.throws(
+    () =>
+      checked(
+        [reviewedCase],
+        browserReport(profile, ["detailed-rule", "critical-flow"], { expectedStatus: "skipped" }),
+      ),
+    /disabled test/,
+  );
+  const repeats = checked([reviewedCase]);
+  assert.throws(() => verifyBrowserSelection(full, full, profile, repeats), /differs/);
+  assert.throws(
+    () =>
+      verifyBrowserSelection(
+        full,
+        browserReport(profile, ["critical-flow", "unexpected"]),
+        profile,
+        repeats,
+      ),
+    /differs/,
   );
 });

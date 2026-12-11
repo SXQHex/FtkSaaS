@@ -180,7 +180,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const { readFileSync } = await import("node:fs");
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
   const scope = eventScope(process.env.GITHUB_EVENT_NAME, event, process.env.GITHUB_SHA);
-  // The acceptance matrix covers the full Playwright inventory in each profile.
+  // Every spec is discovered; ci-e2e verifies the reviewed per-profile case inventory.
   const e2e = [];
   appendFileSync(
     process.env.GITHUB_OUTPUT,

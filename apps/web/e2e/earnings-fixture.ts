@@ -22,6 +22,7 @@ export const earningsIds = {
 export async function mockEarnings(
   page: Page,
   options: {
+    nativeLogin?: boolean;
     unknown?: boolean;
     ackUnread?: boolean;
     pageUnread?: boolean;
@@ -335,14 +336,19 @@ export async function mockEarnings(
     }
     return route.fallback();
   });
-  await page.goto(`${origin}/login`);
-  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
-  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
-  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
-  await expect(page).toHaveURL(`${origin}/account`);
-  await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+  const destination = `${origin}/o/${I.org}/c/${I.center}/earnings`;
+  if (options.nativeLogin) {
+    await page.goto(`${origin}/login`);
+    await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
+    await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
+    await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+    await expect(page).toHaveURL(`${origin}/account`);
+    await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+  } else {
+    await studio.native.seedSession(destination);
+  }
   await page.clock.setFixedTime(new Date("2026-11-17T12:00:00Z"));
-  await page.goto(`${origin}/o/${I.org}/c/${I.center}/earnings`);
+  await page.goto(destination);
   await expect(page.getByRole("heading", { name: "Hakediş", exact: true })).toBeVisible();
   return { studio, reads, agreementReads, writes, receipts, payments, earning, committed };
 }

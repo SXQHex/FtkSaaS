@@ -8,7 +8,7 @@ import { initialAgreement, studioIds as I } from "./studio-fixture.js";
 test("manager native directory preserves global currency totals, historical agreement, distinct session counts and cursor filters", async ({
   page,
 }) => {
-  const f = await mockEarnings(page, { paginate: true });
+  const f = await mockEarnings(page, { paginate: true, nativeLogin: true });
   await expect(page.getByText("7 tekil kapalı ders seansı", { exact: true })).toBeVisible();
   const row = page.getByRole("row").filter({ hasText: "Örnek Eğitmen" });
   await expect(row.getByRole("gridcell", { name: "3", exact: true })).toBeVisible();
