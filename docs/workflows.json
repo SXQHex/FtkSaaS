@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "601a6af0718ba451514e3058dcb02f87e5caab408513780cb2e41dd319549070",
-        "reason": "Supabase CLI 3.6.0 ile native stack deneysel ayarının yeni tablo biçiminde aynı şekilde etkin kalması; Auth/API/ci native transport sözleşmesi ve test kapıları korunur."
+        "fingerprint": "cc08b38f1e608fcb466f4768e766c65d1fc6f9b8ce3b4ca4ab5c4fc773c34cb5",
+        "reason": "11 Aralık onaylı tek test-deleted istisnası incelendi: Geist font ailesi, gerçek yükleme ve Türkçe alt küme assertionları mevcut dört profilli statik production login testinde aynen korunuyor; hash adları destekleniyor. Exact yol ve parmak izi dışında kalite kuralı, güvenlik veya ürün sözleşmesi değişmedi."
       }
     },
     {
