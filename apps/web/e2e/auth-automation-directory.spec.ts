@@ -861,3 +861,50 @@ test("WF16 retries all eligible failed run rows once with the server fingerprint
   await activate(details.getByRole("button", { name: "Kapat", exact: true }));
   await expect(details).toHaveCount(0);
 });
+
+test("prepared automation keeps its event trigger and requires fresh approval after changing action", async ({
+  page,
+}) => {
+  const { state } = await mockAutomation(page, { listSummary: true });
+  await activate(page.getByRole("button", { name: "Otomasyon ekle", exact: true }));
+  const drawer = page.getByRole("dialog", { name: "Otomasyon ekle" });
+  const action = drawer.getByLabel("Ne yapar", { exact: true });
+  const trigger = drawer.getByLabel("Ne zaman", { exact: true });
+  const approval = drawer.getByRole("checkbox", {
+    name: "Tanımı ve etkilerini inceledim, kaydetmeyi onaylıyorum.",
+    exact: true,
+  });
+  const save = drawer.getByRole("button", { name: "Kaydet", exact: true });
+
+  await drawer.getByLabel("Otomasyon adı", { exact: true }).fill("Hazırlanmış takip");
+  await action.selectOption("inbox");
+  await drawer
+    .getByLabel("Hazırlık şablonu", { exact: true })
+    .selectOption("center:package-ending-reminder");
+  await expect(trigger).toHaveValue("entitlement_expiring");
+  await activate(approval, "Space");
+  await expect(approval).toBeChecked();
+
+  await action.selectOption("followup");
+  await expect(trigger).toHaveValue("entitlement_expiring");
+  await expect(drawer.getByLabel("Gün eşiği", { exact: true })).toHaveValue("7");
+  await expect(approval).not.toBeChecked();
+  await drawer.getByLabel("Görev metni", { exact: true }).fill("Üyeyle görüş");
+  await activate(save);
+  await expect(drawer).toContainText("Kaydetmeden önce tanımı ve etkilerini inceleyip onayla.");
+  expect(state.writes).toHaveLength(0);
+
+  await activate(approval, "Space");
+  await activate(save);
+  await expect(drawer).toContainText("İşlem kaydedildi; güncel kayıt okundu.");
+  expect(state.writes).toHaveLength(1);
+  expect(state.writes[0]).toMatchObject({
+    definition: {
+      enabled: false,
+      trigger: { kind: "entitlement_expiring", offset_days: 7 },
+      action: { kind: "create_followup", channel: "in_app", template_key: "Üyeyle görüş" },
+    },
+  });
+  await activate(drawer.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(drawer).toHaveCount(0);
+});

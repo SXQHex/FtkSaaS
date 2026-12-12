@@ -205,8 +205,8 @@ export function AutomationEditor(props: AutomationEditorProps) {
     selection.kind === "automation" &&
     !!selection.before &&
     !segmentTriggerKinds.has(selection.before.definition.trigger.kind);
-  const showEventTriggers = legacyTrigger || !!prepared;
-  const requiresSeparateReview = showEventTriggers && !segmentTrigger;
+  const requiresSeparateReview = auto.trigger !== "" && !segmentTrigger;
+  const showEventTriggers = legacyTrigger || !!prepared || requiresSeparateReview;
   const { onStandardSaved } = props;
   useEffect(() => {
     if (command.state === "saved" && !requiresSeparateReview) onStandardSaved();
