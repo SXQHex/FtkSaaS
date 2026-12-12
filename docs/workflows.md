@@ -630,6 +630,12 @@ Pakete bağlı kredi tüketmeyen katılım aynı etkinlikte `terms.package_usage
 
 ## WF16
 
+**Segment silme.** Yetkili kapsamda segmentin güncel sürümünü oku. Onay sonrası `segment_save_v1` çağrısına `scope`, `segment_id`, `expected_version`, okunan `name` ve `definition` ile `delete:true` gönder. Otomasyon referansı varsa işlem `INVALID_STATE_TRANSITION` verir. Kapalı bir otomasyon da silinene kadar referans sayılır. Kullanıma alma ve silme aynı segment satırında kilitlenir. Silinen tanım listeden çıkar ve önceki otomasyon, çalışma ve iş kayıtları korunur. Başarıda aynı kapsamı yeniden oku.
+
+**Çalışmayı toplu yeniden deneme.** `discovery:jobs` ile tek `run_id` için `include_retry_fingerprint:true` gönderilir ve zaman aralığı atlanır. `automation_queue_summary.retry_fingerprint` tüm sayfalardaki yeniden denenebilir başarısız işlerin kimlik ve sürümlerine bağlıdır. Değer varsa onaydan sonra `automation_save_v1` çağrısına güncel otomasyon sürümü ve tanımıyla `retry_run:{run_id,preview_fingerprint}` gönder. Uygun küme değiştiyse `PREVIEW_STALE` sonrası çalışma yeniden okunur. Sunucu tek işlemde yalnız onaylanan işleri sıraya alır. Aynı anahtarla tekrar makbuzu döndürür. Sonuç aynı çalışma ve iş kimliklerinden okunur.
+
+**E-posta etkisi.** `include_email_effect:true` seçimiyle yetkili segment eşleşme ve önizleme satırlarında `segment_match.email_effect` gelir. E-posta eyleminin `run_preview` kişi satırı aynı seçimle `automation_run_target.email_effect` döndürür. Hatırlatma e-postası izni `allowed`, `disabled` veya `unavailable` değeridir. Sessiz saat yürürlükte ve sonu kesin ise `quiet_until` UTC anını ve `timezone` IANA saat dilimini verir. Çıktı e-posta adresi ve hesap kimliği içermez. Gönderim anında mevcut işçi izin ve sessiz saati yeniden denetler.
+
 CRM yönetim okumalarında merkez çözümü, yetki denetimi ve sonuç okuyucusu aynı işlem eşleşmesini kullanır. `management_state_get_v1` isteğinde dış `operation` ve `selector.operation` aynı CRM işlemini belirtir. Seçicinin tanınması yalnız ilgili okuma yolunu belirler. Kayda veya dizine erişim için o işlemin güncel merkez, atama ve izin kuralları uygulanır. [Ortak seçici SQL kaynağı](../apps/backend/supabase/migrations/20261129101450_share_crm_management_selectors.sql).
 
 `crm_followup_list_v1(include_person_display_names:true)` mevcut takip sayfasındaki kişi ve varsa sorumlu için `person_display_name` ve `assigned_display_name` alanlarını ekleyebilir. Her alan aynı istek kapsamındaki canlı kişi okuma yetkisini gerektirir. Seçenek mevcut cursor kapsamına dahildir.
