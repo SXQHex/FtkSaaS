@@ -58,7 +58,8 @@ function view(patch: Partial<ComponentProps<typeof AutomationView>> = {}) {
     onEdit: vi.fn(),
     onSegment: vi.fn(),
     onToggle: vi.fn(),
-    onRetry: vi.fn(),
+    onJobDetail: vi.fn(),
+    onRetryJobs: vi.fn(),
     ...patch,
   };
   render(
@@ -389,13 +390,15 @@ describe("AutomationView segment satır özeti", () => {
 
 describe("AutomationView çalışma listesi", () => {
   it("[son-isler-J03] çalışma satırı hedef, kabul ve teslim oranını verir; Ayrıntı çalışmayı seçer", async () => {
-    const onRunDetail = vi.fn();
+    const onJobDetail = vi.fn();
     view({
       tab: "jobs",
-      onRunDetail,
-      runs: [
+      onJobDetail,
+      jobs: [
         {
+          kind: "run",
           id: "r1",
+          createdAt: "2026-11-04T08:02:00Z",
           automation: "Yaklaşan dersi olmayan üyeye mesaj",
           when: "4 Kas 08:02",
           initiator: "Zamanlanmış",
@@ -408,53 +411,70 @@ describe("AutomationView çalışma listesi", () => {
         },
       ],
     });
-    const grid = screen.getByRole("grid", { name: "Çalışmalar" });
+    const grid = screen.getByRole("grid", { name: "Son işler" });
+    expect(screen.getAllByRole("grid")).toHaveLength(1);
+    expect(
+      within(grid)
+        .getAllByRole("columnheader")
+        .map((column) => column.textContent),
+    ).toEqual([
+      "Zaman",
+      "Otomasyon",
+      "Başlatan",
+      "İş durumu",
+      "Hedef",
+      "E-posta kabulü",
+      "Teslim",
+      "Eylem",
+    ]);
     const row = within(grid).getByRole("row", { name: /4 Kas 08:02/ });
     expect(row).toHaveTextContent("Kısmen tamamlandı");
     expect(row).toHaveTextContent("Yeniden denenebilir");
     expect(row).toHaveTextContent("1 / 2");
-    expect(row).toHaveTextContent("Teslim bekleniyor");
+    expect(row).toHaveTextContent("teslim bekleniyor");
     await userEvent.click(
       within(row).getByRole("button", {
         name: "Ayrıntı, Yaklaşan dersi olmayan üyeye mesaj, 4 Kas 08:02",
       }),
     );
-    expect(onRunDetail).toHaveBeenCalledWith("r1");
+    expect(onJobDetail).toHaveBeenCalledWith(expect.objectContaining({ kind: "run", id: "r1" }));
   });
 });
 
 describe("AutomationView son işler sekmesi", () => {
   it("[son-isler-J01] iş durumu rozeti, yeniden denenebilir işareti ve e-posta kabul/teslimi ayrı gösterilir", async () => {
-    const onRetry = vi.fn();
+    const onJobDetail = vi.fn();
     view({
       tab: "jobs",
-      onRetry,
+      onJobDetail,
       jobs: [
         {
+          kind: "legacy",
           id: "j1",
-          automationId: "a1",
+          createdAt: "2026-11-04T08:02:00Z",
           automation: "Borç hatırlatması",
           when: "4 Kas 08:02",
           initiator: "Zamanlanmış",
           state: "Başarısız",
           tone: "bad",
-          targets: "1",
-          emailAccepted: "Kabul edilmedi",
-          delivery: "–",
-          canRetry: true,
+          targets: 1,
+          emailAccepted: "0 / 1",
+          delivery: { value: "0 / 0", waiting: false },
+          retryable: true,
         },
         {
+          kind: "run",
           id: "j2",
-          automationId: "a2",
+          createdAt: "2026-11-04T08:00:00Z",
           automation: "Paket bitişi hatırlatması",
           when: "4 Kas 08:00",
           initiator: "Elle",
           state: "Tamamlandı",
           tone: "ok",
-          targets: "1",
-          emailAccepted: "Kabul edildi",
-          delivery: "Teslim bekleniyor",
-          canRetry: false,
+          targets: 1,
+          emailAccepted: "1 / 1",
+          delivery: { value: "0 / 1", waiting: true },
+          retryable: false,
         },
       ],
     });
@@ -462,13 +482,14 @@ describe("AutomationView son işler sekmesi", () => {
     const failed = within(grid).getByRole("row", { name: /4 Kas 08:02/ });
     expect(failed).toHaveTextContent("Başarısız");
     expect(failed).toHaveTextContent("Yeniden denenebilir");
-    await userEvent.click(within(failed).getByRole("button", { name: "Yeniden dene" }));
-    expect(onRetry).toHaveBeenCalledWith("a1", "j1");
+    await userEvent.click(within(failed).getByRole("button", { name: /^Ayrıntı,/ }));
+    expect(onJobDetail).toHaveBeenCalledWith(expect.objectContaining({ kind: "legacy", id: "j1" }));
     const done = within(grid).getByRole("row", { name: /4 Kas 08:00/ });
     expect(done).toHaveTextContent("Elle");
-    expect(done).toHaveTextContent("Kabul edildi");
-    expect(done).toHaveTextContent("Teslim bekleniyor");
+    expect(done).toHaveTextContent("1 / 1");
+    expect(within(done).getByRole("gridcell", { name: /^0 \/ 1/ })).toBeVisible();
+    expect(done).toHaveTextContent("teslim bekleniyor");
     expect(done).not.toHaveTextContent("Yeniden denenebilir");
-    expect(within(done).getByRole("button", { name: "Yeniden dene" })).toBeDisabled();
+    expect(within(done).queryByRole("button", { name: "Yeniden dene" })).not.toBeInTheDocument();
   });
 });

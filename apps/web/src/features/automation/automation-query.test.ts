@@ -6,6 +6,7 @@ import type { AutomationDefinition, AutomationJobView } from "@ftksaas/api-contr
 import { BackendError } from "../../lib/backend";
 import {
   automationKeys,
+  automationLegacyJobsQuery,
   automationScreenState,
   readbackAutomationDirectory,
   resolveAutomationCenter,
@@ -87,7 +88,7 @@ function segmentRow(n: number, name: string) {
 type Request = {
   operation: string;
   selector: { key: Record<string, unknown> };
-  page: { cursor?: string };
+  page: { cursor?: string; limit?: number };
 };
 let automationPages: Record<string, { items: unknown[]; next_cursor: string | null }>;
 let automationFailure: BackendError | undefined;
@@ -144,6 +145,82 @@ beforeEach(() => {
     if (automationFailure) throw automationFailure;
     if (request.selector.key.discovery === "jobs") return queuePage();
     return automationPages[request.page.cursor ?? "first"];
+  });
+});
+
+describe("automationLegacyJobsQuery", () => {
+  function nativeJob(n: number, linked: boolean) {
+    const item = job(n, {
+      created_at: "2026-11-04T08:00:00Z",
+      automation_id: id(6),
+      automation_version: 1,
+      automation_name: "Sentetik otomasyon",
+      configuration_creator_person_id: id(7),
+      initiator_kind: "automation",
+      run_id: linked ? id(8) : null,
+    });
+    const entity = { type: "outbox_jobs", id: item.id };
+    return {
+      operation: "automation_save_v1",
+      exists: true,
+      entity,
+      state: item.state,
+      versions: [{ entity, version: item.version }],
+      current: null,
+      automation_job: item,
+    };
+  }
+
+  it("leaves no empty history page when unread jobs all belong to runs", async () => {
+    call
+      .mockResolvedValueOnce({ ...queuePage(), items: [nativeJob(1, true)], next_cursor: "next" })
+      .mockResolvedValueOnce({ ...queuePage(), items: [nativeJob(2, true)] });
+
+    await expect(client.fetchQuery(automationLegacyJobsQuery(scope))).resolves.toEqual({
+      items: [],
+      nextCursor: null,
+    });
+    expect(requests().map((request) => request.page.cursor)).toEqual([undefined, "next"]);
+    expect(requests().map((request) => request.page.limit)).toEqual([10, 200]);
+  });
+
+  it("looks past linked pages before exposing a standalone-job continuation", async () => {
+    const first = nativeJob(1, false);
+    const last = nativeJob(4, false);
+    call
+      .mockResolvedValueOnce({ ...queuePage(), items: [first], next_cursor: "linked" })
+      .mockResolvedValueOnce({ ...queuePage(), items: [nativeJob(2, true)], next_cursor: "older" })
+      .mockResolvedValueOnce({ ...queuePage(), items: [nativeJob(3, true)], next_cursor: "legacy" })
+      .mockResolvedValue({ ...queuePage(), items: [last] });
+
+    await expect(client.fetchQuery(automationLegacyJobsQuery(scope))).resolves.toMatchObject({
+      items: [first.automation_job],
+      nextCursor: "legacy",
+    });
+    await expect(
+      client.fetchQuery(automationLegacyJobsQuery(scope, "legacy")),
+    ).resolves.toMatchObject({
+      items: [last.automation_job],
+      nextCursor: null,
+    });
+    expect(requests().map((request) => request.page.cursor)).toEqual([
+      undefined,
+      "linked",
+      "older",
+      "legacy",
+      "legacy",
+    ]);
+  });
+
+  it("rejects a loop in skipped native pages", async () => {
+    call
+      .mockResolvedValueOnce({ ...queuePage(), items: [nativeJob(1, true)], next_cursor: "a" })
+      .mockResolvedValueOnce({ ...queuePage(), items: [nativeJob(2, true)], next_cursor: "b" })
+      .mockResolvedValueOnce({ ...queuePage(), items: [nativeJob(3, true)], next_cursor: "a" });
+
+    await expect(client.fetchQuery(automationLegacyJobsQuery(scope))).rejects.toThrow(
+      "AUTOMATION_CURSOR_UNAVAILABLE",
+    );
   });
 });
 

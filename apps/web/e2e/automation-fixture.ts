@@ -516,6 +516,8 @@ export async function mockAutomation(
       if (state.mode === "forbidden") return reject(route, "FORBIDDEN");
       if (state.mode === "error") return reject(route, "SERVICE_UNAVAILABLE", 503);
       if (key.discovery === "jobs") {
+        const limit = r.page.cursor && !key.run_id && !key.interval ? 200 : 10;
+        expect(r.page.limit).toBe(limit);
         const scoped = state.jobs.filter((job) => {
           const interval = key.interval as { starts_at: string; ends_at: string } | undefined;
           return (
@@ -554,11 +556,16 @@ export async function mockAutomation(
                 automation_version: automation.version,
                 automation_name: automation.definition.name,
                 configuration_creator_person_id: I.self,
-                initiator_kind: "automation",
+                initiator_kind: job.initiator_kind ?? "automation",
               },
             });
           });
-        return send(route, { ...pageOf(items), automation_queue_summary: summary });
+        const offset = r.page.cursor ? Number(String(r.page.cursor).replace("jobs-page-", "")) : 0;
+        const end = offset + limit;
+        return send(route, {
+          ...pageOf(items.slice(offset, end), end < items.length ? `jobs-page-${end}` : null),
+          automation_queue_summary: summary,
+        });
       }
       // XREQ-089 #10: same truth as the on-demand matches (0) and automations discoveries.
       const listSummary = (segmentId: string) => {
@@ -577,6 +584,7 @@ export async function mockAutomation(
         };
       };
       if (key.discovery === "runs") {
+        expect(r.page.limit).toBe(10);
         // XREQ-089 #13: runs written by run_now in this fixture, newest first.
         const runs = state.automations
           .flatMap((row) => row.runs ?? [])
@@ -660,9 +668,11 @@ export async function mockAutomation(
           ...pageOf([]),
           segment_summary: { audience_count: 0, matched_count: 0, using_automations: 0 },
         });
-      expect(r.page.limit).toBe(20);
+      expect(r.page.limit).toBe(10);
       if (r.operation === "segment_save_v1") {
-        const rows = state.segments.filter((row) => !key.segment_id || row.id === key.segment_id);
+        const all = state.segments.filter((row) => !key.segment_id || row.id === key.segment_id);
+        const offset = r.page.cursor === "segment-page-2" ? 10 : 0;
+        const rows = all.slice(offset, offset + 10);
         return send(
           route,
           pageOf(
@@ -678,6 +688,7 @@ export async function mockAutomation(
                 },
               }),
             ),
+            all.length > offset + rows.length ? "segment-page-2" : null,
           ),
         );
       }
@@ -689,7 +700,9 @@ export async function mockAutomation(
         (row) => !row.deleted && (!key.automation_id || row.id === key.automation_id),
       );
       const paged = state.mode === "paged" && !key.automation_id;
-      const rows = paged ? (r.page.cursor ? all.slice(2) : all.slice(0, 2)) : all;
+      const limit = paged ? 2 : 10;
+      const offset = r.page.cursor === "automation-page-2" ? limit : 0;
+      const rows = all.slice(offset, offset + limit);
       return send(
         route,
         pageOf(
@@ -705,7 +718,7 @@ export async function mockAutomation(
               },
             }),
           ),
-          paged && !r.page.cursor ? "automation-page-2" : null,
+          all.length > offset + rows.length ? "automation-page-2" : null,
         ),
       );
     }
@@ -734,31 +747,51 @@ export async function mockAutomation(
           });
           const eligible = automationFixtureRunTargets.filter(
             (target) => target.outcome === "eligible",
-          ).length;
+          );
+          const runId = n(++state.serial);
           row!.runs = [
             {
-              run_id: n(++state.serial),
+              run_id: runId,
               initiator_kind: "manual",
               initiator_person_id: I.self,
               center_id: I.center,
               automation_version: row!.version,
               created_at: automationNow,
               state: "in_progress",
-              job_count: eligible,
+              job_count: eligible.length,
               succeeded_count: 0,
               failed_count: 0,
               cancelled_count: 0,
-              in_progress_count: eligible,
+              in_progress_count: eligible.length,
               retry_available_count: 0,
               email_accepted_count: 0,
               email_delivered_count: 0,
               automation_id: row!.id,
               automation_name: row!.definition.name,
               initiator_display_name: "Ayşe Yılmaz",
-              target_count: eligible,
+              target_count: eligible.length,
             },
             ...(row!.runs ?? []),
           ];
+          state.jobs.unshift(
+            ...eligible.map((target): JobState => ({
+              id: n(++state.serial),
+              version: 1,
+              center_id: I.center,
+              person_id: target.person_id,
+              automation_id: row!.id,
+              run_id: runId,
+              initiator_kind: "manual",
+              initiator_person_id: I.self,
+              state: "pending",
+              attempts: 0,
+              next_attempt_at: null,
+              safe_error_code: null,
+              result_reference: null,
+              retry_available: false,
+              created_at: automationNow,
+            })),
+          );
           primary = row!.id;
           version = row!.version;
         } else if (r.delete) {

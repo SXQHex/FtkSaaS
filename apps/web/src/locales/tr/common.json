@@ -4808,6 +4808,12 @@
     "nextRuns": "Sonraki çalışmalar",
     "runDetail": "Ayrıntı",
     "runDetailLabel": "Ayrıntı, {{name}}, {{when}}",
+    "jobDetailTitle": "İş ayrıntısı",
+    "jobMember": "Üye {{number}}",
+    "jobAttempts_one": "{{count}} deneme",
+    "jobAttempts_other": "{{count}} deneme",
+    "retryFailedJob": "Başarısız satırı yeniden dene",
+    "namedManualInitiator": "{{name}}, elle",
     "runRatio": "{{value}} / {{of}}",
     "runFilter": "Yalnız bu çalışmanın işleri gösteriliyor: {{name}}, {{when}}.",
     "clearRunFilter": "Tüm işleri göster",
@@ -4899,7 +4905,7 @@
       "waiting": "Bekliyor",
       "delivered": "Teslim edildi",
       "undelivered": "Teslim edilemedi",
-      "deliveryWaiting": "Teslim bekleniyor"
+      "deliveryWaiting": "teslim bekleniyor"
     },
     "enabledState": "Açık",
     "disabledState": "Kapalı",

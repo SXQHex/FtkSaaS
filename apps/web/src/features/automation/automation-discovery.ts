@@ -13,6 +13,7 @@ import type {
   Interval,
 } from "@ftksaas/api-contracts";
 import { getTemporal } from "../../lib/temporal";
+export const automationPageSize = 10;
 export const automationDiscoveryKey = (scope: ClientScope) =>
   ["automation-discovery", scope.accountId, scope.orgId, scope.centerId] as const;
 
@@ -187,6 +188,8 @@ const jobSchema = z.object({
     .nullable()
     .optional(),
 });
+export type AutomationQueueJob = z.infer<typeof jobSchema>;
+
 const queueSchema = z.object({
   total: count,
   pending: count,
@@ -212,6 +215,7 @@ export async function readAutomationQueue(
   },
   cursor?: string,
   context?: AccountReadContext,
+  limit = automationPageSize,
 ) {
   const page = await (
     await scopedBackend(scope, undefined, context)
@@ -229,10 +233,10 @@ export async function readAutomationQueue(
         ...(filter.runId ? { run_id: z.uuid().parse(filter.runId) } : {}),
       },
     },
-    page: { limit: 20, sort: "created_at_desc", ...(cursor ? { cursor } : {}) },
+    page: { limit, sort: "created_at_desc", ...(cursor ? { cursor } : {}) },
   });
   instant.parse(page.as_of);
-  if (page.items.length > 20 || (cursor && page.next_cursor === cursor))
+  if (page.items.length > limit || (cursor && page.next_cursor === cursor))
     throw Error("AUTOMATION_QUEUE_UNAVAILABLE");
   const ids = new Set<string>();
   const items = page.items.map((row) => {
@@ -521,10 +525,10 @@ export async function readAutomationRuns(
         ...(filter.automationId ? { automation_id: z.uuid().parse(filter.automationId) } : {}),
       },
     },
-    page: { limit: 20, sort: "created_at_desc", ...(cursor ? { cursor } : {}) },
+    page: { limit: automationPageSize, sort: "created_at_desc", ...(cursor ? { cursor } : {}) },
   });
   instant.parse(page.as_of);
-  if (page.items.length > 20 || (cursor && page.next_cursor === cursor))
+  if (page.items.length > automationPageSize || (cursor && page.next_cursor === cursor))
     throw Error("AUTOMATION_QUEUE_UNAVAILABLE");
   const ids = new Set<string>();
   const items = page.items.map((row) => {

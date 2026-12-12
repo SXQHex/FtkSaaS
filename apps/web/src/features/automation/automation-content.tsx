@@ -1,10 +1,10 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useRouter } from "@tanstack/react-router";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
-import type { AutomationJobView, JobState } from "@ftksaas/api-contracts";
+import type { AutomationJobView } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import { capturePrivateReadback, invalidateCachedFamilies } from "../../lib/cache-invalidation";
 
@@ -12,8 +12,10 @@ import { useMemberCommand } from "../member-profile/use-member-command";
 import { EventActionDialog } from "../events/event-action-dialog";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
-import { AutomationView, type AutomationTab } from "./automation-view";
+import { AutomationView, type AutomationHistoryRow, type AutomationTab } from "./automation-view";
+import { AutomationJobDetails } from "./automation-job-details";
 import {
+  automationLegacyJobsQuery,
   readbackAutomationDirectory,
   resolveAutomationCenter,
   useAutomationDirectory,
@@ -35,6 +37,7 @@ import {
 } from "./automation";
 import {
   automationDiscoveryKey,
+  automationPageSize,
   readAutomationQueue,
   readAutomationRuns,
 } from "./automation-discovery";
@@ -43,9 +46,75 @@ import { automationJobTone, automationRunTone } from "./automation-presentation"
 import { segmentDraft } from "./automation-form";
 import type { SegmentRecord } from "./automation";
 import { Button } from "@ftksaas/ui/components/button";
-import { Field, FieldLabel } from "@ftksaas/ui/components/field";
-import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@ftksaas/ui/components/pagination";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+type HistoryPage = {
+  run: string | null | undefined;
+  job: string | null | undefined;
+  runOffset: number;
+  jobOffset: number;
+};
+const firstHistoryPage: HistoryPage = {
+  run: undefined,
+  job: undefined,
+  runOffset: 0,
+  jobOffset: 0,
+};
+
+function AutomationPagination({
+  label,
+  hasPrevious,
+  hasNext,
+  disabled,
+  onPrevious,
+  onNext,
+}: {
+  label: string;
+  hasPrevious: boolean;
+  hasNext: boolean;
+  disabled: boolean;
+  onPrevious: () => void;
+  onNext: () => void;
+}) {
+  const { t } = useTranslation();
+  if (!hasPrevious && !hasNext) return null;
+  return (
+    <Pagination aria-label={label} className="m-0 w-auto">
+      <PaginationContent className="gap-2">
+        <PaginationItem>
+          <PaginationPrevious
+            asButton
+            text={false}
+            aria-label={t(($) => $.people.previous)}
+            variant="outline-subtle"
+            size="icon-sm"
+            className="size-8"
+            isDisabled={disabled || !hasPrevious}
+            onPress={onPrevious}
+          />
+        </PaginationItem>
+        <PaginationItem>
+          <PaginationNext
+            asButton
+            text={false}
+            aria-label={t(($) => $.people.next)}
+            variant="outline-subtle"
+            size="icon-sm"
+            className="size-8"
+            isDisabled={disabled || !hasNext}
+            onPress={onNext}
+          />
+        </PaginationItem>
+      </PaginationContent>
+    </Pagination>
+  );
+}
 export function AutomationContent({
   scope,
   onLockChange,
@@ -61,13 +130,10 @@ export function AutomationContent({
   const [tab, setTab] = useState<AutomationTab>("automations"),
     [segmentCursors, setSegmentCursors] = useState<(string | undefined)[]>([undefined]),
     [segmentIndex, setSegmentIndex] = useState(0),
-    [jobsFor, setJobsFor] = useState(""),
-    [jobState, setJobState] = useState<JobState | "all">("all"),
-    [jobCursors, setJobCursors] = useState<(string | undefined)[]>([undefined]),
-    [jobIndex, setJobIndex] = useState(0),
-    [jobRun, setJobRun] = useState<{ id: string; name: string; when: string }>(),
-    [runCursors, setRunCursors] = useState<(string | undefined)[]>([undefined]),
-    [runIndex, setRunIndex] = useState(0),
+    [historyPages, setHistoryPages] = useState<HistoryPage[]>([firstHistoryPage]),
+    [detail, setDetail] = useState<AutomationHistoryRow>(),
+    [detailRetryError, setDetailRetryError] = useState(false),
+    [detailCursors, setDetailCursors] = useState<(string | undefined)[]>([undefined]),
     [discovery, setDiscovery] = useState<{
       id: string;
       name: string;
@@ -95,48 +161,66 @@ export function AutomationContent({
     ...segmentPageQuery(scope, segmentCursors[segmentIndex]),
     enabled: !!center && tab === "segments",
   });
+  const segmentCursor = segmentSource.data?.next_cursor;
   const segmentLoop =
-    !!segmentSource.data?.next_cursor && segmentCursors.includes(segmentSource.data.next_cursor);
+    !!segmentCursor && segmentCursors.slice(0, segmentIndex + 1).includes(segmentCursor);
   const segments = {
     error: segmentSource.error,
     isFetching: segmentSource.isFetching,
     data: segmentLoop ? undefined : segmentSource.data,
     isError: segmentLoop || segmentSource.isError,
   };
-  const jobsSource = useQuery({
-    queryKey: [...prefix, "jobs", jobsFor, jobState, jobRun?.id, jobCursors[jobIndex]],
-    queryFn: async (context) => {
-      const page = await readAutomationQueue(
-        scope,
-        { automationId: jobsFor || undefined, runId: jobRun?.id, state: jobState },
-        jobCursors[jobIndex],
-        context,
-      );
-      if (page.nextCursor && jobCursors.includes(page.nextCursor))
-        throw Error("AUTOMATION_CURSOR_UNAVAILABLE");
-      return page;
-    },
-    enabled: !!center && tab === "jobs",
-    retry: false,
-    refetchOnWindowFocus: false,
+  const nextSegmentCursor = segments.isError ? undefined : segmentCursor;
+  const history = historyPages.at(-1) ?? firstHistoryPage;
+  const jobsEnabled = !!center && tab === "jobs";
+  const legacySource = useQuery({
+    ...automationLegacyJobsQuery(
+      scope,
+      history.job ?? undefined,
+      historyPages.flatMap((page) => (page.job === null ? [] : [page.job])),
+    ),
+    enabled: jobsEnabled && history.job !== null,
   });
-  // XREQ-089 #13: scope-wide runs; a run's person lines come from the job list above (run_id).
+  const runsQuery = (cursor?: string, visited: readonly (string | undefined)[] = [cursor]) =>
+    queryOptions({
+      queryKey: [...prefix, "runs", cursor],
+      queryFn: async (context) => {
+        const page = await readAutomationRuns(scope, { state: "all" }, cursor, context);
+        if (page.nextCursor && visited.includes(page.nextCursor))
+          throw Error("AUTOMATION_CURSOR_UNAVAILABLE");
+        return page;
+      },
+      retry: false,
+      refetchOnWindowFocus: false,
+    });
   const runsSource = useQuery({
-    queryKey: [...prefix, "runs", jobsFor, runCursors[runIndex]],
-    queryFn: async (context) => {
-      const page = await readAutomationRuns(
-        scope,
-        { automationId: jobsFor || undefined, state: "all" },
-        runCursors[runIndex],
-        context,
-      );
-      if (page.nextCursor && runCursors.includes(page.nextCursor))
-        throw Error("AUTOMATION_CURSOR_UNAVAILABLE");
-      return page;
-    },
-    enabled: !!center && tab === "jobs",
-    retry: false,
-    refetchOnWindowFocus: false,
+    ...runsQuery(
+      history.run ?? undefined,
+      historyPages.flatMap((page) => (page.run === null ? [] : [page.run])),
+    ),
+    enabled: jobsEnabled && history.run !== null,
+  });
+  const detailRun = detail?.kind === "run" ? detail.id : undefined;
+  const detailQuery = (runId?: string, cursors: readonly (string | undefined)[] = [undefined]) =>
+    queryOptions({
+      queryKey: [...prefix, "run-jobs", runId, cursors.at(-1)],
+      queryFn: async (context) => {
+        const page = await readAutomationQueue(
+          scope,
+          { runId, state: "all" },
+          cursors.at(-1),
+          context,
+        );
+        if (page.nextCursor && cursors.includes(page.nextCursor))
+          throw Error("AUTOMATION_CURSOR_UNAVAILABLE");
+        return page;
+      },
+      retry: false,
+      refetchOnWindowFocus: false,
+    });
+  const detailSource = useQuery({
+    ...detailQuery(detailRun, detailCursors),
+    enabled: jobsEnabled && !!detailRun,
   });
   const accessLost = useCallback(
     (cause: unknown) => {
@@ -192,7 +276,8 @@ export function AutomationContent({
       workspace.error,
       directory.error,
       segments.error,
-      jobsSource.error,
+      legacySource.error,
+      detailSource.error,
       runsSource.error,
     ])
       if (cause) accessLost(cause);
@@ -200,7 +285,8 @@ export function AutomationContent({
     workspace.error,
     directory.error,
     segments.error,
-    jobsSource.error,
+    legacySource.error,
+    detailSource.error,
     runsSource.error,
     accessLost,
   ]);
@@ -223,10 +309,8 @@ export function AutomationContent({
     resetPages();
     setSegmentCursors([undefined]);
     setSegmentIndex(0);
-    setJobCursors([undefined]);
-    setJobIndex(0);
-    setRunCursors([undefined]);
-    setRunIndex(0);
+    setHistoryPages([firstHistoryPage]);
+    setDetailCursors([undefined]);
   }
   async function refresh(segmentWritten = false) {
     const assertCurrent = capturePrivateReadback(queries);
@@ -247,25 +331,21 @@ export function AutomationContent({
           retry: false,
         });
       else
-        await queries.fetchQuery({
-          queryKey: [...prefix, "jobs", jobsFor, jobState, jobRun?.id, undefined],
-          queryFn: () =>
-            readAutomationQueue(scope, {
-              automationId: jobsFor || undefined,
-              runId: jobRun?.id,
-              state: jobState,
-            }),
-          staleTime: 0,
-          retry: false,
-        });
+        await Promise.all([
+          queries.fetchQuery({ ...automationLegacyJobsQuery(scope), staleTime: 0 }),
+          queries.fetchQuery({ ...runsQuery(), staleTime: 0 }),
+          detailRun && queries.fetchQuery({ ...detailQuery(detailRun), staleTime: 0 }),
+        ]);
     }
     assertCurrent();
     resetCursors();
   }
   const format = center
     ? new Intl.DateTimeFormat("tr-TR", {
-        dateStyle: "medium",
-        timeStyle: "short",
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
         timeZone: center.timezone,
       })
     : undefined;
@@ -303,253 +383,169 @@ export function AutomationContent({
       return t(($) => $.automation.activeMembers);
     return t(($) => $.automation.existingCondition);
   };
-  const runRows = !runsSource.isError
-    ? runsSource.data?.items.map((row) => {
-        const definition = directory.records?.find(
-          (value) => value.id === row.automation_id,
-        )?.definition;
-        // Email counts mean something only for an email action; a deleted (unlisted) automation
-        // still shows its counts when the run accepted mail.
-        const email = definition
-          ? definition.action.kind === "send_reminder" && definition.action.channel === "email"
-          : row.email_accepted_count > 0;
-        return {
-          id: row.run_id,
-          automation: row.automation_name,
-          when: format!.format(new Date(row.created_at)),
-          initiator:
-            row.initiator_kind === "automation"
-              ? t(($) => $.automation.initiatorAutomation)
-              : (row.initiator_display_name ?? t(($) => $.automation.initiatorManual)),
-          state: t(($) => $.automation.runStates[row.state]),
-          tone: automationRunTone[row.state],
-          retryable: row.retry_available_count > 0,
-          targets: row.target_count,
-          emailAccepted: email
-            ? t(($) => $.automation.runRatio, {
-                value: row.email_accepted_count,
-                of: row.job_count,
-              })
-            : "–",
-          delivery: email
-            ? {
-                value: t(($) => $.automation.runRatio, {
-                  value: row.email_delivered_count,
-                  of: row.email_accepted_count,
-                }),
-                waiting: row.email_delivered_count < row.email_accepted_count,
-              }
-            : { value: "–", waiting: false },
-        };
-      })
-    : undefined;
-  const jobRows = !jobsSource.isError
-    ? jobsSource.data?.items.map((row) => {
-        const result = row.result_reference;
-        return {
+  const runRows =
+    format && history.run !== null && !runsSource.isError
+      ? runsSource.data?.items.map((row): AutomationHistoryRow => {
+          const definition = directory.records?.find(
+            (value) => value.id === row.automation_id,
+          )?.definition;
+          // Email counts mean something only for an email action; a deleted (unlisted) automation
+          // still shows its counts when the run accepted mail.
+          const email = definition
+            ? definition.action.kind === "send_reminder" && definition.action.channel === "email"
+            : row.email_accepted_count > 0;
+          return {
+            kind: "run",
+            id: row.run_id,
+            createdAt: row.created_at,
+            automation: row.automation_name,
+            when: format.format(new Date(row.created_at)),
+            initiator:
+              row.initiator_kind === "automation"
+                ? t(($) => $.automation.initiatorAutomation)
+                : row.initiator_display_name
+                  ? t(($) => $.automation.namedManualInitiator, {
+                      name: row.initiator_display_name,
+                    })
+                  : t(($) => $.automation.initiatorManual),
+            state: t(($) => $.automation.runStates[row.state]),
+            tone: automationRunTone[row.state],
+            retryable: row.retry_available_count > 0,
+            targets: row.target_count,
+            emailAccepted: email
+              ? t(($) => $.automation.runRatio, {
+                  value: row.email_accepted_count,
+                  of: row.job_count,
+                })
+              : "–",
+            delivery: email
+              ? {
+                  value: t(($) => $.automation.runRatio, {
+                    value: row.email_delivered_count,
+                    of: row.email_accepted_count,
+                  }),
+                  waiting: row.email_delivered_count < row.email_accepted_count,
+                }
+              : { value: "–", waiting: false },
+          };
+        })
+      : undefined;
+  const legacyRows =
+    format && history.job !== null && !legacySource.isError
+      ? legacySource.data?.items.map((row): AutomationHistoryRow => ({
+          kind: "legacy",
           id: row.id,
-          automationId: row.automation_id,
+          createdAt: row.created_at,
           automation: row.automation_name,
-          when: format!.format(new Date(row.created_at)),
-          initiator:
-            row.initiator_kind === "manual"
-              ? t(($) => $.automation.initiatorManual)
-              : t(($) => $.automation.initiatorAutomation),
+          when: format.format(new Date(row.created_at)),
+          initiator: t(($) => $.automation.initiatorAutomation),
           state: t(($) => $.automation.jobStates[row.state]),
           tone: automationJobTone[row.state],
-          result: result
-            ? { label: t(($) => $.automation.jobResults[result.type]), id: result.id }
-            : undefined,
-          targets: "1",
-          // Email actions only: provider acceptance and delivery evidence are read apart (P14).
-          emailAccepted: !row.email_job
-            ? t(($) => $.automation.notApplicable)
-            : row.email_job.state === "succeeded"
-              ? t(($) => $.automation.email.accepted)
-              : ["failed", "cancelled"].includes(row.email_job.state)
-                ? t(($) => $.automation.email.notAccepted)
-                : t(($) => $.automation.email.waiting),
-          delivery: !row.email_job
-            ? t(($) => $.automation.notApplicable)
-            : row.email_job.email_delivery?.state === "delivered"
-              ? t(($) => $.automation.email.delivered)
-              : ["bounced", "complained", "failed"].includes(
-                    row.email_job.email_delivery?.state ?? "",
-                  )
-                ? t(($) => $.automation.email.undelivered)
-                : row.email_job.state === "succeeded"
-                  ? t(($) => $.automation.email.deliveryWaiting)
-                  : "–",
-          canRetry: row.retry_available && row.state === "failed",
-        };
-      })
-    : undefined;
-  // Only a multi-page run list draws its own pager; the job list keeps the shared one.
-  const runsPagination = (runIndex > 0 || !!runsSource.data?.nextCursor) && (
-    <div className="flex flex-wrap gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        isDisabled={screenLocked || runsSource.isFetching || runIndex === 0}
-        aria-label={t(($) => $.automation.previousRuns)}
-        onPress={() => setRunIndex((value) => value - 1)}
-      >
-        {t(($) => $.people.previous)}
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        isDisabled={
-          screenLocked ||
-          runsSource.isFetching ||
-          runsSource.isError ||
-          !runsSource.data?.nextCursor
-        }
-        aria-label={t(($) => $.automation.nextRuns)}
-        onPress={() => {
-          const next = runsSource.data?.nextCursor;
-          if (next && !runCursors.includes(next)) {
-            setRunCursors([...runCursors.slice(0, runIndex + 1), next]);
-            setRunIndex((value) => value + 1);
-          }
-        }}
-      >
-        {t(($) => $.people.next)}
-      </Button>
-    </div>
-  );
-  const pagination =
-    tab === "jobs" ? (
-      <div className="flex w-full flex-wrap items-end gap-3">
-        <Button
-          variant="outline"
-          isDisabled={screenLocked || jobsSource.isFetching || !center}
-          onPress={() => void jobsSource.refetch()}
-        >
-          {t(($) => $.automation.reloadJobs)}
-        </Button>
-        <Field className="w-full max-w-sm">
-          <FieldLabel htmlFor="automation-job-target">{t(($) => $.automation.jobsFor)}</FieldLabel>
-          <NativeSelect
-            id="automation-job-target"
-            value={jobsFor}
-            disabled={screenLocked || directory.isFetching || !directory.records}
-            onChange={(event) => {
-              setJobsFor(event.target.value);
-              setJobCursors([undefined]);
-              setJobIndex(0);
-              setRunCursors([undefined]);
-              setRunIndex(0);
-              setJobRun(undefined);
-            }}
-          >
-            <NativeSelectOption value="">
-              {t(($) => $.automation.allAutomations)}
-            </NativeSelectOption>
-            {directory.records?.map((row) => (
-              <NativeSelectOption key={row.id} value={row.id}>
-                {row.definition.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </Field>
-        <Field className="w-full max-w-xs">
-          <FieldLabel htmlFor="automation-job-state">{t(($) => $.automation.jobFilter)}</FieldLabel>
-          <NativeSelect
-            id="automation-job-state"
-            value={jobState}
-            disabled={screenLocked}
-            onChange={(event) => {
-              setJobState(event.target.value as JobState | "all");
-              setJobCursors([undefined]);
-              setJobIndex(0);
-            }}
-          >
-            <NativeSelectOption value="all">
-              {t(($) => $.automation.allJobStates)}
-            </NativeSelectOption>
-            {(
-              ["pending", "running", "retry_wait", "succeeded", "failed", "cancelled"] as const
-            ).map((state) => (
-              <NativeSelectOption key={state} value={state}>
-                {t(($) => $.automation.jobStates[state])}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </Field>
-        <Button
-          variant="outline"
-          isDisabled={screenLocked || jobsSource.isFetching || jobIndex === 0}
-          onPress={() => setJobIndex((value) => value - 1)}
-        >
-          {t(($) => $.people.previous)}
-        </Button>
-        <Button
-          variant="outline"
-          isDisabled={
-            screenLocked ||
-            jobsSource.isFetching ||
-            jobsSource.isError ||
-            !jobsSource.data?.nextCursor
-          }
-          onPress={() => {
-            const next = jobsSource.data?.nextCursor;
-            if (next && !jobCursors.includes(next)) {
-              setJobCursors([...jobCursors.slice(0, jobIndex + 1), next]);
-              setJobIndex((value) => value + 1);
-            }
-          }}
-        >
-          {t(($) => $.people.next)}
-        </Button>
-      </div>
-    ) : (
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          isDisabled={screenLocked || segments.isFetching || segmentIndex === 0}
-          onPress={() => setSegmentIndex((value) => value - 1)}
-        >
-          {t(($) => $.people.previous)}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          isDisabled={
-            screenLocked || segments.isFetching || segments.isError || !segments.data?.next_cursor
-          }
-          onPress={() => {
-            const next = segments.data?.next_cursor;
-            if (next && !segmentCursors.includes(next)) {
-              setSegmentCursors([...segmentCursors.slice(0, segmentIndex + 1), next]);
-              setSegmentIndex((value) => value + 1);
-            }
-          }}
-        >
-          {t(($) => $.people.next)}
-        </Button>
-      </div>
+          retryable: row.retry_available && row.state === "failed",
+          targets: 1,
+          emailAccepted: row.email_job
+            ? t(($) => $.automation.runRatio, {
+                value: Number(row.email_job.state === "succeeded"),
+                of: 1,
+              })
+            : "–",
+          delivery: row.email_job
+            ? {
+                value: t(($) => $.automation.runRatio, {
+                  value: Number(row.email_job.email_delivery?.state === "delivered"),
+                  of: Number(row.email_job.state === "succeeded"),
+                }),
+                waiting: row.email_job.state === "succeeded" && !row.email_job.email_delivery,
+              }
+            : { value: "–", waiting: false },
+        }))
+      : [];
+  const hasRunRows = !!runRows?.length;
+  const legacyFailed = history.job !== null && legacySource.isError;
+  const legacyUnavailable =
+    legacyFailed &&
+    legacySource.error instanceof BackendError &&
+    ["SERVICE_UNAVAILABLE", "TEMPORARY_FAILURE", "TRANSPORT_ERROR"].includes(
+      legacySource.error.code,
     );
+  const historyError =
+    (history.run !== null && runsSource.isError) ||
+    (legacyFailed && (!hasRunRows || !legacyUnavailable));
+  const historyLoading =
+    (history.run !== null && runsSource.isPending) ||
+    (history.job !== null && legacySource.isPending && !hasRunRows);
+  const historyRows =
+    historyError || historyLoading
+      ? null
+      : [
+          ...(runRows ?? []).slice(history.runOffset),
+          ...(legacyRows ?? []).slice(history.jobOffset),
+        ]
+          .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))
+          .slice(0, automationPageSize);
+  const shownRuns = historyRows?.filter((row) => row.kind === "run").length ?? 0;
+  const runOffset = history.runOffset + shownRuns;
+  const jobOffset = history.jobOffset + (historyRows?.length ?? 0) - shownRuns;
+  // Native runs and older standalone jobs have separate cursors. Carry eligible rows
+  // forward on the same cursor until displayed, then advance that source independently.
+  const moreRunsInPage = runOffset < (runRows?.length ?? 0);
+  const moreJobsInPage = jobOffset < (legacyRows?.length ?? 0);
+  const nextHistory: HistoryPage = {
+    run: moreRunsInPage
+      ? history.run
+      : history.run !== null
+        ? (runsSource.data?.nextCursor ?? null)
+        : null,
+    job: moreJobsInPage
+      ? history.job
+      : history.job !== null
+        ? (legacySource.data?.nextCursor ?? null)
+        : null,
+    runOffset: moreRunsInPage ? runOffset : 0,
+    jobOffset: moreJobsInPage ? jobOffset : 0,
+  };
+  const historyPagination = (
+    <AutomationPagination
+      label={t(($) => $.automation.tabs.jobs)}
+      hasPrevious={historyPages.length > 1}
+      hasNext={
+        !legacyFailed &&
+        historyRows !== null &&
+        (nextHistory.run !== null || nextHistory.job !== null)
+      }
+      disabled={screenLocked || runsSource.isFetching || legacySource.isFetching}
+      onPrevious={() => setHistoryPages((pages) => pages.slice(0, -1))}
+      onNext={() => setHistoryPages((pages) => [...pages, nextHistory])}
+    />
+  );
+  const detailJobs =
+    detail?.kind === "legacy"
+      ? legacySource.data?.items.filter((row) => row.id === detail.id)
+      : detailSource.data?.items;
+  const segmentPagination = (
+    <AutomationPagination
+      label={t(($) => $.automation.tabs.segments)}
+      hasPrevious={segmentIndex > 0}
+      hasNext={!!nextSegmentCursor}
+      disabled={screenLocked || segments.isFetching}
+      onPrevious={() => setSegmentIndex((value) => value - 1)}
+      onNext={() => {
+        if (nextSegmentCursor) {
+          setSegmentCursors([...segmentCursors.slice(0, segmentIndex + 1), nextSegmentCursor]);
+          setSegmentIndex((value) => value + 1);
+        }
+      }}
+    />
+  );
   const automationPagination = directory.pagination.visible && (
-    <div className="flex flex-wrap gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        isDisabled={screenLocked || directory.isFetching || !directory.pagination.hasPrevious}
-        onPress={() => directory.onPageChange("previous")}
-      >
-        {t(($) => $.people.previous)}
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        isDisabled={screenLocked || directory.isFetching || !directory.pagination.hasNext}
-        onPress={() => directory.onPageChange("next")}
-      >
-        {t(($) => $.people.next)}
-      </Button>
-    </div>
+    <AutomationPagination
+      label={t(($) => $.automation.tabs.automations)}
+      hasPrevious={directory.pagination.hasPrevious}
+      hasNext={directory.pagination.hasNext}
+      disabled={screenLocked || directory.isFetching}
+      onPrevious={() => directory.onPageChange("previous")}
+      onNext={() => directory.onPageChange("next")}
+    />
   );
   return (
     <>
@@ -595,93 +591,16 @@ export function AutomationContent({
               })) ?? null)
             : null
         }
-        jobs={jobRows ?? null}
-        reportsLink={
-          center &&
-          !screenLocked &&
-          !jobsSource.isError &&
-          jobsSource.data && (
-            <Link
-              to="/o/$orgId/c/$centerId/reports"
-              params={{ orgId: scope.orgId, centerId: scope.centerId }}
-              className="text-sm font-medium underline underline-offset-4"
-            >
-              {t(($) => $.automation.centerReports)}
-            </Link>
-          )
-        }
-        runs={runRows ?? null}
-        runsPagination={runsPagination}
-        runsPlaceholder={
-          <p>
-            {runsSource.isError ? t(($) => $.automation.readError) : t(($) => $.automation.loading)}
-          </p>
-        }
-        onRunDetail={(id) => {
-          if (screenLocked) return;
-          const row = runRows?.find((value) => value.id === id);
-          if (!row) return;
-          setJobRun({ id, name: row.automation, when: row.when });
-          setJobState("all");
-          setJobCursors([undefined]);
-          setJobIndex(0);
+        jobs={historyRows}
+        jobsPagination={historyPagination}
+        jobsPartialError={hasRunRows && legacyUnavailable}
+        jobsError={historyError}
+        onRetryJobs={() => void refresh().catch(accessLost)}
+        onJobDetail={(row) => {
+          setDetail(row);
+          setDetailRetryError(false);
+          setDetailCursors([undefined]);
         }}
-        runFilter={
-          jobRun && (
-            <Alert>
-              <AlertDescription className="flex flex-wrap items-center gap-3">
-                <span>
-                  {t(($) => $.automation.runFilter, { name: jobRun.name, when: jobRun.when })}
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  isDisabled={screenLocked}
-                  onPress={() => {
-                    setJobRun(undefined);
-                    setJobCursors([undefined]);
-                    setJobIndex(0);
-                  }}
-                >
-                  {t(($) => $.automation.clearRunFilter)}
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )
-        }
-        jobsPlaceholder={
-          <p>
-            {jobsSource.isError ? t(($) => $.automation.readError) : t(($) => $.automation.loading)}
-          </p>
-        }
-        jobSummary={
-          !jobsSource.isError &&
-          jobsSource.data && (
-            <dl
-              aria-label={t(($) => $.automation.queueTitle)}
-              className="mb-3 flex flex-wrap gap-x-5 gap-y-2 text-sm"
-            >
-              {(["total", "notifications_created", "followups_created"] as const).map((key) => (
-                <div key={key} className="flex gap-2">
-                  <dt>{t(($) => $.automation.queueCounts[key])}</dt>
-                  <dd className="font-medium tabular-nums">
-                    {new Intl.NumberFormat("tr-TR").format(jobsSource.data!.summary[key])}
-                  </dd>
-                </div>
-              ))}
-              {(
-                ["pending", "running", "retry_wait", "succeeded", "failed", "cancelled"] as const
-              ).map((state) => (
-                <div key={state} className="flex gap-2">
-                  <dt>{t(($) => $.automation.jobStates[state])}</dt>
-                  <dd className="tabular-nums">
-                    {new Intl.NumberFormat("tr-TR").format(jobsSource.data!.summary[state])}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )
-        }
         onDiscover={(id, mode) => {
           if (!screenLocked) {
             const segment = segments.data?.items.find((row) => row.id === id);
@@ -689,7 +608,7 @@ export function AutomationContent({
           }
         }}
         locked={screenLocked}
-        pagination={pagination}
+        segmentPagination={segmentPagination}
         onAdd={
           creationPlanBlocked
             ? undefined
@@ -726,30 +645,6 @@ export function AutomationContent({
             setNotice(undefined);
             run.open(row);
           }
-        }}
-        onRetry={(automationId, id) => {
-          if (screenLocked || preflight.current) return;
-          const job =
-            !jobsSource.isError &&
-            jobsSource.data?.items.find(
-              (row) => row.id === id && row.automation_id === automationId,
-            );
-          if (!job || !job.retry_available) return;
-          preflight.current = true;
-          pending(true);
-          void automationAt(scope, automationId)
-            .then((before) => {
-              if (before.version !== job.automation_version)
-                throw new Error("AUTOMATION_SOURCE_UNAVAILABLE");
-              if (active.current) setAction({ before, retry: structuredClone(job) });
-            })
-            .catch((cause) => {
-              if (active.current && !accessLost(cause)) setNotice(t(($) => $.automation.readError));
-            })
-            .finally(() => {
-              preflight.current = false;
-              if (active.current) pending(false);
-            });
         }}
         notice={
           <>
@@ -798,23 +693,22 @@ export function AutomationContent({
                 </Alert>
               )}
             </div>
-            {tab !== "automations" &&
-              (!!directory.error || segments.isError || jobsSource.isError) && (
-                <Alert variant="destructive">
-                  <AlertDescription>
-                    {t(($) => $.automation.readError)}
-                    <Button
-                      variant="outline"
-                      isDisabled={screenLocked}
-                      onPress={() => {
-                        void refresh();
-                      }}
-                    >
-                      {t(($) => $.auth.retry)}
-                    </Button>
-                  </AlertDescription>
-                </Alert>
-              )}
+            {tab === "segments" && (!!directory.error || segments.isError) && (
+              <Alert variant="destructive">
+                <AlertDescription>
+                  {t(($) => $.automation.readError)}
+                  <Button
+                    variant="outline"
+                    isDisabled={screenLocked}
+                    onPress={() => {
+                      void refresh();
+                    }}
+                  >
+                    {t(($) => $.auth.retry)}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
           </>
         }
       />
@@ -853,6 +747,57 @@ export function AutomationContent({
           }}
           onLockChange={pending}
           onAccessLost={accessLost}
+        />
+      )}
+      {detail && (
+        <AutomationJobDetails
+          scope={scope}
+          detail={detail}
+          jobs={detailJobs}
+          error={detail.kind === "legacy" ? legacySource.isError : detailSource.isError}
+          retryError={detailRetryError}
+          locked={screenLocked}
+          onClose={() => setDetail(undefined)}
+          onReload={() => {
+            if (detail.kind === "legacy") void legacySource.refetch();
+            else void detailSource.refetch();
+          }}
+          pagination={
+            detailRun && (
+              <AutomationPagination
+                label={t(($) => $.automation.jobDetailTitle)}
+                hasPrevious={detailCursors.length > 1}
+                hasNext={!detailSource.isError && !!detailSource.data?.nextCursor}
+                disabled={screenLocked || detailSource.isFetching}
+                onPrevious={() => setDetailCursors((cursors) => cursors.slice(0, -1))}
+                onNext={() => {
+                  const next = detailSource.data?.nextCursor;
+                  if (next) setDetailCursors((cursors) => [...cursors, next]);
+                }}
+              />
+            )
+          }
+          onRetry={(id) => {
+            if (screenLocked || preflight.current) return;
+            const job = detailJobs?.find((row) => row.id === id);
+            if (!job || job.state !== "failed" || !job.retry_available) return;
+            setDetailRetryError(false);
+            preflight.current = true;
+            pending(true);
+            void automationAt(scope, job.automation_id)
+              .then((before) => {
+                if (before.version !== job.automation_version)
+                  throw new Error("AUTOMATION_SOURCE_UNAVAILABLE");
+                if (active.current) setAction({ before, retry: structuredClone(job) });
+              })
+              .catch((cause) => {
+                if (active.current && !accessLost(cause)) setDetailRetryError(true);
+              })
+              .finally(() => {
+                preflight.current = false;
+                if (active.current) pending(false);
+              });
+          }}
         />
       )}
       {action && (

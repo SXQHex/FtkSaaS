@@ -83,7 +83,7 @@ it("reads only the selected center configuration with native pagination", async 
         operation: "automation_save_v1",
         key: { scope: { kind: "center", center_id: scope.centerId } },
       },
-      page: { limit: 20, cursor: "next" },
+      page: { limit: 10, cursor: "next" },
     }),
   );
 });

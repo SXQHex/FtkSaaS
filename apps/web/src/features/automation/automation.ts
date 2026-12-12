@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import {
+  automationPageSize,
   automationRunSchema,
   readKnownAutomationJob,
   runIsConsistent,
@@ -173,7 +174,7 @@ async function readPage(
     request_id: uuidv7(),
     operation: selector.operation,
     selector,
-    page: { limit: 20, ...(cursor ? { cursor } : {}) },
+    page: { limit: automationPageSize, ...(cursor ? { cursor } : {}) },
   });
 }
 export function segmentPageQuery(scope: ClientScope, cursor?: string) {

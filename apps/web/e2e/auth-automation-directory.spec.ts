@@ -4,11 +4,14 @@ import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
 import { origin, restoreAuthState } from "./auth-fixture.js";
 import {
+  automationNow,
   automationFixtureExpected as expected,
   automationFixtureIds as ids,
+  automationFixtureRunTargets,
   mockAutomation,
   openAutomation,
 } from "./automation-fixture.js";
+import { studioIds } from "./studio-fixture.js";
 
 // Otomasyonlar sekmesi: dizin/sayım okuması, anında anahtar, kurtarma, durumlar, çekmece ve
 // XREQ-089 kontrolleri. Davranış kimlikleri: B01 dizin+sayım, B02 anında anahtar, B03 kayıp
@@ -205,6 +208,10 @@ test("[otomasyon-B04] boş kapsam tablo içinde boş durumu ve sıfır sayımı 
   await expect(page.getByText("0 otomasyon, 0 açık", { exact: true })).toBeVisible();
   await expect(page.getByRole("switch")).toHaveCount(0);
   await expect(page.getByRole("status")).toHaveCount(0);
+  await activate(tabNamed(page, "Son işler"));
+  const history = page.getByRole("grid", { name: "Son işler", exact: true });
+  await expect(history.getByText("Bu kapsamda görünür kayıt yok.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Son işler", exact: true })).toHaveCount(0);
 });
 
 test("[otomasyon-B04] yükleme görünümü okuma bitene kadar tablo ve anahtar çizmez", async ({
@@ -421,8 +428,76 @@ test("[otomasyon-B07] çok sayfalı dizin kesin toplam ve açık sayısı iddia 
   const next = page.getByRole("button", { name: "Sonraki", exact: true });
   await activate(next);
   await expect(rowOf(page, "Borç hatırlatması")).toBeVisible();
+  await activate(page.getByRole("button", { name: "Önceki", exact: true }));
+  await expect(rowOf(page, "Paket bitişi hatırlatması")).toBeVisible();
+  await activate(next);
+  await expect(rowOf(page, "Borç hatırlatması")).toBeVisible();
   expect(readOps(state).some((read) => "cursor" in read)).toBe(true);
   await expect(page.getByText(/\d+ otomasyon, \d+ açık/)).toHaveCount(0);
+  expect(state.writes).toHaveLength(0);
+});
+
+test("Otomasyon tabloları ortak sayfalamada en fazla on kayıt gösterir", async ({ page }) => {
+  const { state } = await mockAutomation(page, { navigate: false });
+  const id = (value: number) => `019ab7c0-0000-7000-8000-${String(value).padStart(12, "0")}`;
+  const automation = state.automations[0]!;
+  const segment = state.segments[0]!;
+  for (let index = 0; index < 7; index++) {
+    state.automations.push({
+      ...automation,
+      id: id(300 + index),
+      definition: { ...automation.definition, name: `Sentetik otomasyon ${index + 1}` },
+    });
+  }
+  for (let index = 0; index < 6; index++) {
+    state.segments.push({ ...segment, id: id(400 + index), name: `Sentetik segment ${index + 1}` });
+  }
+  automation.runs = Array.from({ length: 6 }, (_, index) => ({
+    run_id: id(500 + index),
+    automation_id: automation.id,
+    automation_name: automation.definition.name,
+    automation_version: automation.version,
+    center_id: studioIds.center,
+    initiator_kind: "automation",
+    initiator_person_id: null,
+    initiator_display_name: null,
+    created_at: automationNow,
+    state: "succeeded",
+    job_count: 1,
+    target_count: 1,
+    succeeded_count: 1,
+    failed_count: 0,
+    cancelled_count: 0,
+    in_progress_count: 0,
+    retry_available_count: 0,
+    email_accepted_count: 0,
+    email_delivered_count: 0,
+  }));
+  await restoreAuthState(page);
+  await openAutomation(page);
+
+  for (const [label, lastPageCount, lastRecord] of [
+    ["Otomasyonlar", 1, "Sentetik otomasyon 7"],
+    ["Segmentler", 1, "Sentetik segment 6"],
+    ["Son işler", 2, "Borç hatırlatması"],
+  ] as const) {
+    await activate(tabNamed(page, label));
+    const table = page.getByRole("grid", { name: label, exact: true });
+    const records = table.getByRole("row").filter({ has: page.getByRole("gridcell") });
+    const pager = page.getByRole("navigation", { name: label, exact: true });
+    const next = pager.getByRole("button", { name: "Sonraki", exact: true });
+    const previous = pager.getByRole("button", { name: "Önceki", exact: true });
+    await expect(records).toHaveCount(10);
+    await expect(records.filter({ hasText: lastRecord })).toHaveCount(0);
+    await expect(previous).toBeDisabled();
+    await activate(next);
+    await expect(records).toHaveCount(lastPageCount);
+    await expect(records.filter({ hasText: lastRecord })).toHaveCount(1);
+    await expect(next).toBeDisabled();
+    await activate(previous);
+    await expect(records).toHaveCount(10);
+    await expect(records.filter({ hasText: lastRecord })).toHaveCount(0);
+  }
   expect(state.writes).toHaveLength(0);
 });
 
@@ -476,10 +551,18 @@ test("[segment-S02] liste özeti sayıyı ve kullanan otomasyonları satırda ve
   expect((await scanAccessibility(page, "segment-preview-sheet")).violations).toEqual([]);
 });
 
-test("[son-isler-J02] elle çalıştırma çalışma satırında başlatan adıyla görünür; Ayrıntı yalnız o çalışmanın işlerini okur", async ({
+test("[son-isler-J02] elle çalıştırma çalışma satırında başlatan adıyla görünür; Ayrıntı diyaloğu yalnız o çalışmanın işlerini okur", async ({
   page,
 }) => {
   const { state } = await mockAutomation(page);
+  const visiblePerson = automationFixtureRunTargets[0]!;
+  state.studio.people.push({
+    id: visiblePerson.person_id,
+    display_name: visiblePerson.display_name,
+    version: 1,
+    relationships: [],
+    discipline_relationships: [],
+  });
   await activate(
     rowOf(page, "Hak azalınca takip görevi").getByRole("button", {
       name: "Şimdi çalıştır",
@@ -490,22 +573,90 @@ test("[son-isler-J02] elle çalıştırma çalışma satırında başlatan adıy
   await activate(dialog.getByRole("button", { name: "2 üye için çalıştır", exact: true }));
   await expect(dialog).toHaveCount(0);
   await activate(tabNamed(page, "Son işler"));
-  const runs = page.getByRole("grid", { name: "Çalışmalar", exact: true });
-  const run = runs.getByRole("row").filter({ hasText: "Hak azalınca takip görevi" });
+  const runs = page.getByRole("grid", { name: "Son işler", exact: true });
+  const run = runs
+    .getByRole("row")
+    .filter({ has: page.getByRole("gridcell", { name: "Ayşe Yılmaz, elle", exact: true }) });
   await expect(run).toContainText("Ayşe Yılmaz");
   await expect(run).toContainText("Sürüyor");
   // Takip görevi e-posta göndermez: kabul ve teslim oranı uydurulmaz.
   await expect(run.getByRole("gridcell", { name: "–", exact: true })).toHaveCount(2);
   await activate(run.getByRole("button", { name: /^Ayrıntı, Hak azalınca takip görevi/ }));
-  await expect(page.getByText(/Yalnız bu çalışmanın işleri gösteriliyor/)).toBeVisible();
+  const details = page.getByRole("dialog", { name: "İş ayrıntısı" });
+  await expect(details).toBeVisible();
+  await expect(details.getByText("Ayşe Yılmaz, elle", { exact: false })).toBeVisible();
+  await expect(details.getByRole("listitem")).toHaveCount(2);
+  await expect(details.getByText(visiblePerson.display_name, { exact: true })).toBeVisible();
+  await expect(details.getByText("Üye 2", { exact: true })).toBeVisible();
+  await expect(details.getByRole("button", { name: /yeniden dene/i })).toHaveCount(0);
   const detail = state.reads.filter((read) => read.key.discovery === "jobs").at(-1)!;
   expect(detail.key).toMatchObject({ discovery: "jobs", state: "all" });
   expect(detail.key.run_id).toEqual(expect.any(String));
+  expect(detail.key.run_id).toBe(
+    state.automations.find((record) => record.id === ids.automations.lowFollowup)?.runs?.[0]
+      ?.run_id,
+  );
   expect(
     state.reads.some((read) => read.key.discovery === "runs" && read.key.state === "all"),
   ).toBe(true);
   expect((await scanAccessibility(page, "automation-runs")).violations).toEqual([]);
-  await activate(page.getByRole("button", { name: "Tüm işleri göster", exact: true }));
-  await expect(page.getByText(/Yalnız bu çalışmanın işleri gösteriliyor/)).toHaveCount(0);
+  await activate(details.getByRole("button", { name: "Kapat", exact: true }));
+  await expect(details).toHaveCount(0);
+  await expect(runs).toBeVisible();
+  expect(state.writes).toHaveLength(1);
+});
+
+test("Son işler eski iş araması sürerken çalışmayı gösterir ve bağlı işlerden boş sayfa üretmez", async ({
+  page,
+}) => {
+  const { state } = await mockAutomation(page);
+  await activate(
+    rowOf(page, "Hak azalınca takip görevi").getByRole("button", {
+      name: "Şimdi çalıştır",
+    }),
+  );
+  await activate(
+    page.getByRole("alertdialog").getByRole("button", {
+      name: "2 üye için çalıştır",
+    }),
+  );
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  const run = state.automations.find((item) => item.id === ids.automations.lowFollowup)?.runs?.[0];
+  const nativeJob = state.jobs.find((job) => job.run_id === run?.run_id);
+  if (!run || !nativeJob) throw Error("Missing synthetic run");
+  run.job_count = 25;
+  run.target_count = 25;
+  run.in_progress_count = 25;
+  state.jobs = Array.from({ length: 25 }, (_, index) => ({
+    ...nativeJob,
+    id: `019ab7c0-0000-7000-8000-${String(700 + index).padStart(12, "0")}`,
+  }));
+
+  let releaseScan!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    releaseScan = resolve;
+  });
+  const endpoint = "**/functions/v1/backend-v1/management_state_get_v1";
+  await page.route(endpoint, async (route) => {
+    const request = route.request().postDataJSON();
+    if (request.page?.cursor === "jobs-page-10") await pending;
+    await route.fallback();
+  });
+  const scan = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/management_state_get_v1") &&
+      response.request().postDataJSON().page?.cursor === "jobs-page-10",
+  );
+  await activate(tabNamed(page, "Son işler"));
+  const history = page.getByRole("grid", { name: "Son işler", exact: true });
+  try {
+    await expect(history).toContainText("Hak azalınca takip görevi");
+    await expect(history).toContainText("Sürüyor");
+  } finally {
+    releaseScan();
+  }
+  await scan;
+  await expect(history.getByRole("row").filter({ has: page.getByRole("gridcell") })).toHaveCount(1);
+  await expect(page.getByRole("navigation", { name: "Son işler", exact: true })).toHaveCount(0);
   expect(state.writes).toHaveLength(1);
 });

@@ -524,7 +524,7 @@ export default interface Resources {
       "email": {
         "accepted": "Kabul edildi",
         "delivered": "Teslim edildi",
-        "deliveryWaiting": "Teslim bekleniyor",
+        "deliveryWaiting": "teslim bekleniyor",
         "notAccepted": "Kabul edilmedi",
         "undelivered": "Teslim edilemedi",
         "waiting": "Bekliyor"
@@ -547,8 +547,11 @@ export default interface Resources {
       "initiatorManual": "Elle",
       "invalid": "Alanları, gün eşiğini, kaynağı ve açık işlem onayını kontrol et.",
       "invalidName": "Ad gerekli.",
+      "jobAttempts": "{{count}} deneme" | "{{count}} deneme",
+      "jobDetailTitle": "İş ayrıntısı",
       "jobFilter": "İş durumu",
       "jobHint": "İş durumu, e-posta kabulü ve teslim ayrı izlenir. Yeniden deneme yalnız denenebilir olarak işaretli işler için vardır.",
+      "jobMember": "Üye {{number}}",
       "jobResults": {
         "automation_runs": "Otomasyon çalışma kaydı",
         "crm_activities": "Takip oluşturuldu",
@@ -570,6 +573,7 @@ export default interface Resources {
       "me": "Bana uyarı gönder",
       "moreSegments": "Daha fazla segment göster",
       "name": "Otomasyon adı",
+      "namedManualInitiator": "{{name}}, elle",
       "nativeTriggerHint": "Seçtiğin olayın eşiğini gün olarak yaz.",
       "neverRun": "Henüz çalışmadı",
       "newHint": "Yeni otomasyon kapalı başlar, istersen açarsın.",
@@ -606,6 +610,7 @@ export default interface Resources {
       "removeCondition": "{{name}} koşulunu kaldır",
       "retry": "Yeniden dene",
       "retryBanner": "{{count}} iş yeniden denenebilir. Başarılı olanlar tekrar gönderilmez." | "{{count}} iş yeniden denenebilir. Başarılı olanlar tekrar gönderilmez.",
+      "retryFailedJob": "Başarısız satırı yeniden dene",
       "retryHint": "Yalnız bu işin halen denenebilir sürümü yeniden kuyruğa alınır. Tanım değiştirilmez; worker ve teslim sonucu ayrıca izlenir.",
       "retryable": "Yeniden denenebilir",
       "review": "Tanımı ve etkilerini inceledim, kaydetmeyi onaylıyorum.",
