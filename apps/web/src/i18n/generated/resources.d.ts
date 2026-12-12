@@ -532,6 +532,10 @@ export default interface Resources {
         "waiting": "E-posta bekliyor"
       },
       "emailHint": "Seçilen şablon, e-posta izni ve doğrulanmış adresi olan alıcılara gönderilir.",
+      "emailPermissions": {
+        "disabled": "e-posta izni yok",
+        "unavailable": "e-posta izni doğrulanamıyor"
+      },
       "emailTemplate": "E-posta şablonu",
       "empty": "Bu kapsamda görünür kayıt yok.",
       "enable": "Otomasyonu aç",
@@ -627,7 +631,10 @@ export default interface Resources {
       },
       "queueTitle": "İş özeti",
       "quietHoursHint": "Sessiz saatlerde gönderim, sessiz saatler bitene kadar ertelenir.",
+      "quietUntil": "Sessiz saat bitişi {{until}} ({{timezone}})",
       "readError": "Otomasyon kaynağı okunamadı. Güncel yetkili kaynağı yeniden oku.",
+      "recipientPermission": "{{name}} · {{permission}}",
+      "recipientQuietUntil": "{{name}} için sessiz saat bitişi {{until}} ({{timezone}}).",
       "recipients": "Uyarı alıcıları",
       "reloadJobs": "Güncel işleri oku",
       "remove": "Kaldır",
@@ -635,6 +642,8 @@ export default interface Resources {
       "retry": "Yeniden dene",
       "retryBanner": "{{count}} iş yeniden denenebilir. Başarılı olanlar tekrar gönderilmez." | "{{count}} iş yeniden denenebilir. Başarılı olanlar tekrar gönderilmez.",
       "retryFailedJob": "Başarısız satırı yeniden dene",
+      "retryFailedRun": "Başarısız satırları yeniden dene",
+      "retryFailedRunBody": "Bu çalışmadaki yeniden denenebilir {{count}} başarısız satır kuyruğa alınacak. Başarılı satırlar etkilenmez.",
       "retryHint": "Yalnız bu işin halen denenebilir sürümü yeniden kuyruğa alınır. Tanım değiştirilmez; worker ve teslim sonucu ayrıca izlenir.",
       "retryable": "Yeniden denenebilir",
       "review": "Tanımı ve etkilerini inceledim, kaydetmeyi onaylıyorum.",
@@ -704,6 +713,7 @@ export default interface Resources {
         "matched_count": "Eşleşen",
         "using_automations": "Kullanan otomasyon"
       },
+      "segmentDeleteBody": "«{{name}}» silinecek. Önceki çalışma kayıtları korunur.",
       "segmentDescription": "Koşulları seç, eşleşen üyeleri anında gör.",
       "segmentHint": "Koşulların hepsi birlikte sağlanır. Üye sayısı, açık merkezde şu an eşleşen kişilerdir.",
       "segmentMembersShow": "{{count}} üye, eşleşmeleri göster" | "{{count}} üye, eşleşmeleri göster",

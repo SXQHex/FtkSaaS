@@ -25,6 +25,7 @@ export function AutomationJobDetails({
   jobs,
   error,
   retryError,
+  batchRetry,
   locked,
   onClose,
   onReload,
@@ -36,6 +37,7 @@ export function AutomationJobDetails({
   jobs?: AutomationQueueJob[];
   error: boolean;
   retryError: boolean;
+  batchRetry?: { onPress: () => void };
   locked: boolean;
   onClose: () => void;
   onReload: () => void;
@@ -46,7 +48,7 @@ export function AutomationJobDetails({
   const visibleJobs = error ? undefined : jobs;
   const retryable =
     visibleJobs?.filter((job) => job.state === "failed" && job.retry_available) ?? [];
-  const singleRetry = retryable.length === 1 ? retryable[0] : undefined;
+  const singleRetry = !batchRetry && retryable.length === 1 ? retryable[0] : undefined;
   const personIds = [...new Set(visibleJobs?.map((job) => job.person_id))];
   const names = useQueries({
     queries: personIds.map((id) => ({
@@ -107,7 +109,7 @@ export function AutomationJobDetails({
                   : t(($) => $.automation.jobStates[state]);
               return (
                 <li key={job.id} className="grid gap-2 px-3 py-2.5">
-                  <div className="grid grid-cols-[fit-content(28%)_1fr] items-start gap-3 text-sm">
+                  <div className="grid grid-cols-[fit-content(28%)_1fr] items-start gap-3 text-sm max-sm:grid-cols-[minmax(0,3.8rem)_1fr]">
                     <span>
                       {names.get(job.person_id) ??
                         t(($) => $.automation.jobMember, { number: index + 1 })}
@@ -129,17 +131,20 @@ export function AutomationJobDetails({
                         )}`}
                     </span>
                   </div>
-                  {retryable.length > 1 && job.state === "failed" && job.retry_available && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="justify-self-start"
-                      isDisabled={locked}
-                      onPress={() => onRetry(job.id)}
-                    >
-                      {t(($) => $.automation.retry)}
-                    </Button>
-                  )}
+                  {!batchRetry &&
+                    retryable.length > 1 &&
+                    job.state === "failed" &&
+                    job.retry_available && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="justify-self-start"
+                        isDisabled={locked}
+                        onPress={() => onRetry(job.id)}
+                      >
+                        {t(($) => $.automation.retry)}
+                      </Button>
+                    )}
                 </li>
               );
             })}
@@ -156,14 +161,19 @@ export function AutomationJobDetails({
       </div>
       <DialogFooter
         className={
-          singleRetry
-            ? "items-end gap-2 border-t bg-muted/50 px-5 py-2.5"
+          singleRetry || batchRetry
+            ? "items-end gap-2 border-t max-sm:flex-col bg-muted/50 px-5 py-2.5"
             : "flex-row justify-end border-t bg-muted/50 px-5 py-2.5"
         }
       >
         <DialogClose variant="outline-subtle" isDisabled={locked}>
-          {t(($) => (singleRetry ? $.automation.cancel : $.automation.close))}
+          {t(($) => (singleRetry || batchRetry ? $.automation.cancel : $.automation.close))}
         </DialogClose>
+        {batchRetry && (
+          <Button isDisabled={locked} onPress={batchRetry.onPress}>
+            {t(($) => $.automation.retryFailedRun)}
+          </Button>
+        )}
         {singleRetry && (
           <Button isDisabled={locked} onPress={() => onRetry(singleRetry.id)}>
             {t(($) => $.automation.retryFailedJob)}

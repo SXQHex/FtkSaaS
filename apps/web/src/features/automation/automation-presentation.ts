@@ -364,6 +364,7 @@ export interface AutomationRunPreviewModel {
     name: string;
     outcome: AutomationRunTarget["outcome"];
     skipReason: AutomationRunTarget["skip_reason"];
+    emailEffect?: AutomationRunTarget["email_effect"];
   }[];
 }
 
@@ -398,6 +399,7 @@ export function automationRunPreviewModel(
         name: row.display_name,
         outcome: row.outcome,
         skipReason: row.skip_reason,
+        emailEffect: row.email_effect,
       })),
     ),
   };

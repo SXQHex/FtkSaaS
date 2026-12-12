@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { z } from "zod";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
@@ -36,6 +37,7 @@ import {
 import {
   automationIntent,
   segmentIntent,
+  segmentDeleteIntent,
   writeAutomation,
   readAutomationReceipt,
   readAutomationResult,
@@ -48,6 +50,11 @@ import {
   type AutomationRecord,
   type SegmentRecord,
 } from "./automation";
+import {
+  automationDiscoveryKey,
+  quietHoursEnd,
+  readSegmentDiscovery,
+} from "./automation-discovery";
 import type { AutomationDraft, SegmentDraft } from "./automation-draft";
 export interface AutomationEditorProps {
   scope: ClientScope;
@@ -177,6 +184,22 @@ export function AutomationEditor(props: AutomationEditorProps) {
     action: "email",
     template: emailTemplateRows[0]?.template_key ?? "",
   };
+  const emailAudience = useQuery({
+    queryKey: [...automationDiscoveryKey(scope), "email-audience", auto.segmentId],
+    queryFn: (context) =>
+      readSegmentDiscovery(scope, auto.segmentId, "matches", undefined, context, {
+        includeEmailEffect: true,
+      }),
+    enabled:
+      selection.kind === "automation" &&
+      auto.action === "email" &&
+      z.uuid().safeParse(auto.segmentId).success,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  useEffect(() => {
+    if (emailAudience.error) onAccessLost(emailAudience.error);
+  }, [emailAudience.error, onAccessLost]);
   const segmentTrigger = segmentTriggerKinds.has(auto.trigger as never);
   const legacyTrigger =
     selection.kind === "automation" &&
@@ -296,7 +319,24 @@ export function AutomationEditor(props: AutomationEditorProps) {
   }
   const commandNotice = <EventCommandNotice command={command} onReload={props.onReload} />;
   if (selection.kind === "segment") {
-    const definition = previewDefinition(segment, selection.before);
+    const before = selection.before;
+    const definition = previewDefinition(segment, before);
+    const canDelete = before?.summary?.usingAutomations === 0;
+    async function deleteSegment() {
+      if (!before || !canDelete || locked || running.current) return;
+      running.current = true;
+      setPreparing(true);
+      setError(undefined);
+      try {
+        const intent = await segmentDeleteIntent(scope, before);
+        if (mounted.current) await command.start(intent);
+      } catch (cause) {
+        failure(cause);
+      } finally {
+        running.current = false;
+        if (mounted.current) setPreparing(false);
+      }
+    }
     return (
       <SegmentSheet
         draft={segment}
@@ -322,7 +362,44 @@ export function AutomationEditor(props: AutomationEditorProps) {
             onAccessLost={onAccessLost}
           />
         }
-        notice={commandNotice}
+        notice={
+          <>
+            {commandNotice}
+            {confirmDelete && before && (
+              <AlertDialog
+                isOpen
+                onOpenChange={(open) => {
+                  if (!open) setConfirmDelete(false);
+                }}
+              >
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t(($) => $.automation.deleteSegment)}</AlertDialogTitle>
+                  <Text slot="description" elementType="div">
+                    <AlertDialogDescription>
+                      {t(($) => $.automation.segmentDeleteBody, { name: before.name })}
+                    </AlertDialogDescription>
+                  </Text>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel autoFocus onPress={() => setConfirmDelete(false)}>
+                    {t(($) => $.automation.cancel)}
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    variant="destructive"
+                    onPress={() => {
+                      setConfirmDelete(false);
+                      void deleteSegment();
+                    }}
+                  >
+                    {t(($) => $.automation.deleteSegment)}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialog>
+            )}
+          </>
+        }
+        canDelete={canDelete}
+        onDelete={() => setConfirmDelete(true)}
         error={error}
         nameError={nameError}
         onClose={props.onClose}
@@ -491,7 +568,22 @@ export function AutomationEditor(props: AutomationEditorProps) {
           : auto.action === "email"
             ? t(($) => $.automation.emailHint)
             : t(($) => $.automation.inAppHint),
-        ...(auto.action === "email" ? [t(($) => $.automation.quietHoursHint)] : []),
+        ...(auto.action === "email"
+          ? [
+              t(($) => $.automation.quietHoursHint),
+              ...(emailAudience.isSuccess ? emailAudience.data.items : []).flatMap((row) => {
+                const quiet = quietHoursEnd(row.emailEffect);
+                return quiet
+                  ? [
+                      t(($) => $.automation.recipientQuietUntil, {
+                        name: row.name,
+                        ...quiet,
+                      }),
+                    ]
+                  : [];
+              }),
+            ]
+          : []),
         ...(auto.trigger === "weekly" || auto.trigger === "segment_entry"
           ? [t(($) => $.automation.weeklyEffect)]
           : []),

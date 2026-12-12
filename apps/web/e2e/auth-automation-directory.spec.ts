@@ -719,3 +719,138 @@ test("a historical run keeps its email acceptance and delivery after its definit
   await expect(row.getByRole("gridcell", { name: /1 \/ 2.*teslim bekleniyor/ })).toBeVisible();
   expect(state.writes).toHaveLength(0);
 });
+
+test("WF16 unused segment deletion is confirmed and read back; an in-use segment stays guarded", async ({
+  page,
+}) => {
+  const { state } = await mockAutomation(page, { listSummary: true });
+  await activate(tabNamed(page, "Segmentler"));
+  const segments = page.getByRole("grid", { name: "Segmentler", exact: true });
+  const segmentRow = (name: string) => segments.getByRole("row").filter({ hasText: name });
+  const sheet = page.getByRole("dialog");
+  const remove = sheet.getByRole("button", { name: "Segmenti sil", exact: true });
+  await activate(segmentRow("Hakkı azalanlar").getByRole("button", { name: "Düzenle" }));
+  await expect(remove).toBeDisabled();
+  await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
+  const unused = state.segments.find((item) => item.id === ids.segments.creditLow)!;
+  const before = structuredClone(unused);
+  await activate(segmentRow(unused.name).getByRole("button", { name: "Düzenle" }));
+  await activate(remove);
+  const confirm = page.getByRole("alertdialog", { name: "Segmenti sil" });
+  await expect(confirm).toContainText(before.name);
+  expect(state.writes).toHaveLength(0);
+  await activate(confirm.getByRole("button", { name: "Segmenti sil", exact: true }));
+  await expect(sheet).toHaveCount(0);
+  await expect(segmentRow(before.name)).toHaveCount(0);
+  expect(state.writes).toHaveLength(1);
+  expect(state.writes[0]).toMatchObject({
+    segment_id: before.id,
+    expected_version: before.version,
+    name: before.name,
+    definition: before.definition,
+    delete: true,
+  });
+  expect(
+    state.reads.some(
+      ({ operation, key }) => operation === "segment_save_v1" && key.segment_id === before.id,
+    ),
+  ).toBe(true);
+});
+
+test("WF16 email effect shows distinct permissions and the published local cutoff", async ({
+  page,
+}) => {
+  const { state } = await mockAutomation(page, { listSummary: true, emailEffects: true });
+  await activate(tabNamed(page, "Segmentler"));
+  await activate(page.getByRole("button", { name: "Segment ekle", exact: true }));
+  const segment = page.getByRole("dialog", { name: "Segment ekle" });
+  await expect(segment).toContainText("Sentetik izin kapalı · e-posta izni yok");
+  await expect(segment).toContainText("Sentetik izin belirsiz · e-posta izni doğrulanamıyor");
+  await activate(segment.getByRole("button", { name: "Vazgeç", exact: true }));
+  await activate(tabNamed(page, "Otomasyonlar"));
+  await activate(page.getByRole("button", { name: "Otomasyon ekle", exact: true }));
+  const automation = page.getByRole("dialog", { name: "Otomasyon ekle" });
+  await expect(automation).toContainText(
+    /Sentetik sessiz saat için sessiz saat bitişi.*15:00.*Europe\/Istanbul/,
+  );
+  expect(
+    state.reads.some(({ key }) => key.discovery === "preview" && key.include_email_effect === true),
+  ).toBe(true);
+  expect(
+    state.reads.some(({ key }) => key.discovery === "matches" && key.include_email_effect === true),
+  ).toBe(true);
+  expect(state.writes).toHaveLength(0);
+});
+
+test("WF16 retries all eligible failed run rows once with the server fingerprint", async ({
+  page,
+}) => {
+  const { state } = await mockAutomation(page);
+  await activate(
+    rowOf(page, "Hak azalınca takip görevi").getByRole("button", { name: "Şimdi çalıştır" }),
+  );
+  await activate(
+    page.getByRole("alertdialog").getByRole("button", { name: "2 üye için çalıştır" }),
+  );
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  const automation = state.automations.find((item) => item.id === ids.automations.lowFollowup)!;
+  const run = automation.runs![0]!;
+  const jobs = state.jobs.filter((job) => job.run_id === run.run_id);
+  for (const job of jobs) Object.assign(job, { state: "failed", retry_available: true });
+  const completed = Array.from({ length: 10 }, (_, index) => ({
+    ...jobs[0]!,
+    id: `019ab7c0-0000-7000-8000-${String(903 + index).padStart(12, "0")}`,
+    state: "succeeded" as const,
+    retry_available: false,
+  }));
+  state.jobs = [
+    jobs[0]!,
+    ...completed,
+    jobs[1]!,
+    ...state.jobs.filter((job) => job.run_id !== run.run_id),
+  ];
+  Object.assign(run, {
+    state: "partial",
+    job_count: 12,
+    target_count: 12,
+    succeeded_count: 10,
+    failed_count: 2,
+    retry_available_count: 2,
+    in_progress_count: 0,
+  });
+  await activate(tabNamed(page, "Son işler"));
+  const currentRun = page.getByRole("row").filter({
+    has: page.getByRole("gridcell", { name: "Ayşe Yılmaz, elle", exact: true }),
+  });
+  await activate(currentRun.getByRole("button", { name: /^Ayrıntı, Hak azalınca takip görevi/ }));
+  const details = page.getByRole("dialog", { name: "İş ayrıntısı" });
+  await expect(
+    details.getByRole("list").filter({ hasText: "Başarılı" }).getByRole("listitem"),
+  ).toHaveCount(10);
+  await activate(details.getByRole("button", { name: "Başarısız satırları yeniden dene" }));
+  const confirm = page.getByRole("alertdialog", { name: "Başarısız satırları yeniden dene" });
+  expect(state.writes).toHaveLength(1);
+  await expect(confirm).toContainText("yeniden denenebilir 2 başarısız satır");
+  await activate(confirm.getByRole("checkbox"), "Space");
+  await activate(
+    confirm.getByRole("button", { name: "Başarısız satırları yeniden dene", exact: true }),
+  );
+  await expect(confirm).toContainText("İşlem kaydedildi; güncel kayıt okundu.");
+  expect(state.writes).toHaveLength(2);
+  expect(state.writes[1]).toMatchObject({
+    automation_id: automation.id,
+    expected_version: automation.version,
+    retry_run: { run_id: run.run_id, preview_fingerprint: "b".repeat(64) },
+  });
+  expect(state.writes[1]).not.toHaveProperty("retry_job");
+  expect(jobs.map((job) => job.state)).toEqual(["pending", "pending"]);
+  expect(completed.every((job) => job.state === "succeeded")).toBe(true);
+  expect(
+    state.jobs.filter((job) => job.run_id !== run.run_id && job.state === "failed"),
+  ).not.toHaveLength(0);
+  const reads = state.reads.filter(
+    ({ key }) => key.run_id === run.run_id && key.include_retry_fingerprint,
+  );
+  expect(reads.length).toBeGreaterThan(1);
+  expect(reads.every(({ key }) => !key.interval)).toBe(true);
+});

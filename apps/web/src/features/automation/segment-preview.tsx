@@ -31,7 +31,9 @@ export function SegmentMatchPreview({
   const query = useQuery({
     queryKey: [...automationDiscoveryKey(scope), "preview", settled],
     queryFn: (context) =>
-      readSegmentPreview(scope, JSON.parse(settled!) as SegmentDefinition, context),
+      readSegmentPreview(scope, JSON.parse(settled!) as SegmentDefinition, context, {
+        includeEmailEffect: true,
+      }),
     enabled: !!settled,
     retry: false,
     refetchOnWindowFocus: false,
@@ -46,6 +48,15 @@ export function SegmentMatchPreview({
       condition.operator === "eq" &&
       condition.value === true,
   );
+  function displayMatch(row: { name: string; emailEffect?: { permission: string } }) {
+    const permission = row.emailEffect?.permission;
+    return permission === "disabled" || permission === "unavailable"
+      ? t(($) => $.automation.recipientPermission, {
+          name: row.name,
+          permission: t(($) => $.automation.emailPermissions[permission]),
+        })
+      : row.name;
+  }
   return (
     <div aria-live="polite" className="grid gap-1 text-sm">
       {!wanted ? (
@@ -71,10 +82,10 @@ export function SegmentMatchPreview({
               ? t(($) => $.automation.preview.none)
               : query.data.summary.matched_count > query.data.items.length
                 ? t(($) => $.automation.preview.namesMore, {
-                    names: query.data.items.map((row) => row.name).join(", "),
+                    names: query.data.items.map(displayMatch).join(", "),
                     count: query.data.summary.matched_count - query.data.items.length,
                   })
-                : query.data.items.map((row) => row.name).join(", ")}
+                : query.data.items.map(displayMatch).join(", ")}
           </p>
         </div>
       )}

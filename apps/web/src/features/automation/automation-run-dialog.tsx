@@ -14,6 +14,7 @@ import { Button } from "@ftksaas/ui/components/button";
 import { StateView } from "../states/state-view";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { PlanLimitMessage } from "../states/plan-limit-state";
+import { quietHoursEnd } from "./automation-discovery";
 import type { AutomationRunNow } from "./automation-command";
 import type { AutomationSegmentCell } from "./automation-presentation";
 
@@ -102,23 +103,33 @@ export function AutomationRunDialog({
           <>
             {preview.rows.length ? (
               <ul className="divide-y rounded-[0.625rem] border">
-                {preview.rows.map((row) => (
-                  <li
-                    key={row.personId}
-                    className="flex items-start justify-between gap-3 px-3 py-2.5"
-                  >
-                    <span className="font-medium">{row.name}</span>
-                    <span className={row.outcome === "eligible" ? "" : "text-muted-foreground"}>
-                      {row.outcome === "eligible"
-                        ? t(($) => $.automation.run.eligible[preview.action])
-                        : t(($) => $.automation.run.skipped, {
-                            reason: row.skipReason
-                              ? t(($) => $.automation.run.skipReasons[row.skipReason!])
-                              : t(($) => $.automation.unknown),
-                          })}
-                    </span>
-                  </li>
-                ))}
+                {preview.rows.map((row) => {
+                  const quiet = quietHoursEnd(row.emailEffect);
+                  return (
+                    <li
+                      key={row.personId}
+                      className="flex items-start justify-between gap-3 px-3 py-2.5"
+                    >
+                      <span className="font-medium">
+                        {row.name}
+                        {quiet && (
+                          <span className="block text-xs font-normal text-muted-foreground">
+                            {t(($) => $.automation.quietUntil, quiet)}
+                          </span>
+                        )}
+                      </span>
+                      <span className={row.outcome === "eligible" ? "" : "text-muted-foreground"}>
+                        {row.outcome === "eligible"
+                          ? t(($) => $.automation.run.eligible[preview.action])
+                          : t(($) => $.automation.run.skipped, {
+                              reason: row.skipReason
+                                ? t(($) => $.automation.run.skipReasons[row.skipReason!])
+                                : t(($) => $.automation.unknown),
+                            })}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p className="text-muted-foreground">{t(($) => $.automation.run.noMatch)}</p>

@@ -397,6 +397,8 @@ describe("AutomationView çalışma listesi", () => {
       jobs: [
         {
           kind: "run",
+          automationId: "automation-1",
+          automationVersion: 1,
           id: "r1",
           createdAt: "2026-11-04T08:02:00Z",
           automation: "Yaklaşan dersi olmayan üyeye mesaj",
@@ -464,6 +466,8 @@ describe("AutomationView son işler sekmesi", () => {
         },
         {
           kind: "run",
+          automationId: "automation-1",
+          automationVersion: 1,
           id: "j2",
           createdAt: "2026-11-04T08:00:00Z",
           automation: "Paket bitişi hatırlatması",

@@ -89,8 +89,10 @@ export interface SegmentRow {
   /** XREQ-089 #10 list_summary; null count = not computed for this center, undefined = not sent. */
   summary?: { members: number | null; usedBy: { names: string[]; total: number } };
 }
-export interface AutomationHistoryRow {
-  kind: "run" | "legacy";
+export type AutomationHistoryRow = (
+  | { kind: "run"; automationId: string; automationVersion: number }
+  | { kind: "legacy" }
+) & {
   id: string;
   createdAt: string;
   automation: string;
@@ -102,7 +104,7 @@ export interface AutomationHistoryRow {
   targets: number;
   emailAccepted: string;
   delivery: { value: string; waiting: boolean };
-}
+};
 export function AutomationView({
   tab,
   onTab,

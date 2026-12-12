@@ -4865,6 +4865,16 @@
     "emailHint": "Seçilen şablon, e-posta izni ve doğrulanmış adresi olan alıcılara gönderilir.",
     "inAppHint": "Bildirim seçilen onaylı kaynakla uygulama içinde üretilir. E-posta gönderilmez.",
     "quietHoursHint": "Sessiz saatlerde gönderim, sessiz saatler bitene kadar ertelenir.",
+    "emailPermissions": {
+      "disabled": "e-posta izni yok",
+      "unavailable": "e-posta izni doğrulanamıyor"
+    },
+    "recipientPermission": "{{name}} · {{permission}}",
+    "quietUntil": "Sessiz saat bitişi {{until}} ({{timezone}})",
+    "recipientQuietUntil": "{{name}} için sessiz saat bitişi {{until}} ({{timezone}}).",
+    "segmentDeleteBody": "«{{name}}» silinecek. Önceki çalışma kayıtları korunur.",
+    "retryFailedRun": "Başarısız satırları yeniden dene",
+    "retryFailedRunBody": "Bu çalışmadaki yeniden denenebilir {{count}} başarısız satır kuyruğa alınacak. Başarılı satırlar etkilenmez.",
     "weeklyEffect": "Aynı üyeye 7 gün içinde en çok bir kez işlem yapılır.",
     "automaticRetryHint": "Geçici hatalarda iş otomatik olarak yeniden denenebilir.",
     "invalid": "Alanları, gün eşiğini, kaynağı ve açık işlem onayını kontrol et.",
