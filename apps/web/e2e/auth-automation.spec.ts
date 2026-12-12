@@ -588,6 +588,8 @@ test("automation retry advances only the failed job and keeps the automation ver
     0,
   );
   await activate(detail.getByRole("button", { name: "Kapat", exact: true }));
+  const grid = page.getByRole("grid", { name: "Son işler", exact: true });
+  await expect(grid).toContainText("Bekliyor");
   const resultId = "019ab7b0-0000-7000-8000-000000000205";
   state.jobs[0] = {
     ...state.jobs[0]!,
@@ -603,7 +605,10 @@ test("automation retry advances only the failed job and keeps the automation ver
     await activate(tabNamed(page, "Son işler"));
     await activate(openDetail);
     await expect(detail.getByText(resultId, { exact: true })).toHaveCount(1);
-    await expect(detail.getByText("Takip oluşturuldu", { exact: false })).toBeVisible();
+    await expect(detail.getByRole("listitem").filter({ hasText: resultId })).toContainText(
+      "Takip oluşturuldu",
+    );
+    await expect(detail.getByRole("button", { name: /yeniden dene/i })).toHaveCount(0);
     await activate(detail.getByRole("button", { name: "Kapat", exact: true }));
   }
   expect(state.jobs[0]!.id).toBe(jobId);

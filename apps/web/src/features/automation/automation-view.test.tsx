@@ -487,6 +487,7 @@ describe("AutomationView son işler sekmesi", () => {
     const done = within(grid).getByRole("row", { name: /4 Kas 08:00/ });
     expect(done).toHaveTextContent("Elle");
     expect(done).toHaveTextContent("1 / 1");
+    expect(within(done).getByRole("gridcell", { name: /^0 \/ 1/ })).toBeVisible();
     expect(done).toHaveTextContent("teslim bekleniyor");
     expect(done).not.toHaveTextContent("Yeniden denenebilir");
     expect(within(done).queryByRole("button", { name: "Yeniden dene" })).not.toBeInTheDocument();

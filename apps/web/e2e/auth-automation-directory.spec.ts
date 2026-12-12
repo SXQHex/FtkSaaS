@@ -208,6 +208,10 @@ test("[otomasyon-B04] boş kapsam tablo içinde boş durumu ve sıfır sayımı 
   await expect(page.getByText("0 otomasyon, 0 açık", { exact: true })).toBeVisible();
   await expect(page.getByRole("switch")).toHaveCount(0);
   await expect(page.getByRole("status")).toHaveCount(0);
+  await activate(tabNamed(page, "Son işler"));
+  const history = page.getByRole("grid", { name: "Son işler", exact: true });
+  await expect(history.getByText("Bu kapsamda görünür kayıt yok.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Son işler", exact: true })).toHaveCount(0);
 });
 
 test("[otomasyon-B04] yükleme görünümü okuma bitene kadar tablo ve anahtar çizmez", async ({
@@ -588,6 +592,10 @@ test("[son-isler-J02] elle çalıştırma çalışma satırında başlatan adıy
   const detail = state.reads.filter((read) => read.key.discovery === "jobs").at(-1)!;
   expect(detail.key).toMatchObject({ discovery: "jobs", state: "all" });
   expect(detail.key.run_id).toEqual(expect.any(String));
+  expect(detail.key.run_id).toBe(
+    state.automations.find((record) => record.id === ids.automations.lowFollowup)?.runs?.[0]
+      ?.run_id,
+  );
   expect(
     state.reads.some((read) => read.key.discovery === "runs" && read.key.state === "all"),
   ).toBe(true);
