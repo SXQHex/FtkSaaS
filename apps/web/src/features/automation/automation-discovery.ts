@@ -215,6 +215,7 @@ export async function readAutomationQueue(
   },
   cursor?: string,
   context?: AccountReadContext,
+  limit = automationPageSize,
 ) {
   const page = await (
     await scopedBackend(scope, undefined, context)
@@ -232,10 +233,10 @@ export async function readAutomationQueue(
         ...(filter.runId ? { run_id: z.uuid().parse(filter.runId) } : {}),
       },
     },
-    page: { limit: automationPageSize, sort: "created_at_desc", ...(cursor ? { cursor } : {}) },
+    page: { limit, sort: "created_at_desc", ...(cursor ? { cursor } : {}) },
   });
   instant.parse(page.as_of);
-  if (page.items.length > automationPageSize || (cursor && page.next_cursor === cursor))
+  if (page.items.length > limit || (cursor && page.next_cursor === cursor))
     throw Error("AUTOMATION_QUEUE_UNAVAILABLE");
   const ids = new Set<string>();
   const items = page.items.map((row) => {

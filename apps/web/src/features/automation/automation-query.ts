@@ -93,10 +93,58 @@ export function automationQueueQuery(
 
 /**
  * Scope-wide retryable job count: automation_queue_summary.retry_available of the unfiltered
- * first jobs page. Shares the Son işler default key (all automations, all states, first page).
+ * first jobs page.
  */
 export function automationRetrySummaryQuery(scope: ClientScope) {
   return automationQueueQuery(scope, { automationId: "", state: "all" });
+}
+
+// The native jobs directory has no standalone filter. Scan continuations in its
+// maximum supported batch without changing the ten-row history page size.
+const legacyJobScanLimit = 200;
+
+export function automationLegacyJobsQuery(
+  scope: ClientScope,
+  cursor?: string,
+  visited: readonly (string | undefined)[] = [cursor],
+) {
+  return queryOptions({
+    queryKey: [...automationKeys.all(scope), "legacy-jobs", cursor],
+    queryFn: async ({ client, signal }) => {
+      const seen = new Set(visited);
+      async function findPage(start: string | undefined) {
+        let current = start;
+        for (;;) {
+          signal.throwIfAborted();
+          seen.add(current);
+          const page = current
+            ? await readAutomationQueue(
+                scope,
+                { state: "all" },
+                current,
+                { client, signal },
+                legacyJobScanLimit,
+              )
+            : await client.fetchQuery({ ...automationRetrySummaryQuery(scope), staleTime: 0 });
+          signal.throwIfAborted();
+          const next = page.nextCursor;
+          if (next && seen.has(next)) throw Error("AUTOMATION_CURSOR_UNAVAILABLE");
+          const items = page.items.filter((job) => !job.run_id);
+          if (items.length || !next) return { items, cursor: current, next };
+          current = next;
+        }
+      }
+      const page = await findPage(cursor);
+      // Only expose a continuation after locating another independently visible job.
+      const continuation = page.next ? await findPage(page.next) : undefined;
+      return {
+        items: page.items,
+        nextCursor: continuation?.items.length ? continuation.cursor : null,
+      };
+    },
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
 }
 
 /**

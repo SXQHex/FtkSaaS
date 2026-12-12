@@ -114,23 +114,7 @@ export function AutomationJobDetails({
                     </span>
                   </p>
                 )}
-                {job.email_job && (
-                  <p className="text-[0.8125rem] text-muted-foreground">
-                    {t(
-                      ($) =>
-                        $.automation.email[
-                          job.email_job?.state === "succeeded"
-                            ? "accepted"
-                            : job.email_job?.state === "failed" ||
-                                job.email_job?.state === "cancelled"
-                              ? "notAccepted"
-                              : "waiting"
-                        ],
-                    )}
-                    {job.email_job.email_delivery?.state === "delivered" &&
-                      ` · ${t(($) => $.automation.email.delivered)}`}
-                  </p>
-                )}
+                {job.email_job && <JobEmailStatus email={job.email_job} />}
                 {job.safe_error_code && (
                   <p className="font-mono text-xs wrap-anywhere text-muted-foreground">
                     {job.safe_error_code}
@@ -176,5 +160,32 @@ export function AutomationJobDetails({
         )}
       </DialogFooter>
     </Dialog>
+  );
+}
+
+const deliveryLabels = {
+  delivered: "delivered",
+  bounced: "undelivered",
+  complained: "undelivered",
+  failed: "undelivered",
+  accepted: "deliveryWaiting",
+  delayed: "deliveryWaiting",
+} as const;
+
+function JobEmailStatus({ email }: { email: NonNullable<AutomationQueueJob["email_job"]> }) {
+  const { t } = useTranslation();
+  const accepted = email.state === "succeeded";
+  const acceptance = accepted
+    ? "accepted"
+    : email.state === "failed" || email.state === "cancelled"
+      ? "notAccepted"
+      : "waiting";
+  const evidence = email.email_delivery?.state;
+  const delivery = evidence ? deliveryLabels[evidence] : accepted ? "deliveryWaiting" : null;
+  return (
+    <p className="text-[0.8125rem] text-muted-foreground">
+      {t(($) => $.automation.email[acceptance])}
+      {delivery && ` · ${t(($) => $.automation.email[delivery])}`}
+    </p>
   );
 }

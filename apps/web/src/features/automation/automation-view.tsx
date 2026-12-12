@@ -121,6 +121,7 @@ export function AutomationView({
   notice,
   segmentPagination,
   jobsPagination,
+  jobsPartialError = false,
   jobsError = false,
   onRetryJobs,
   onJobDetail,
@@ -147,6 +148,7 @@ export function AutomationView({
   notice?: ReactNode;
   segmentPagination?: ReactNode;
   jobsPagination?: ReactNode;
+  jobsPartialError?: boolean;
   jobsError?: boolean;
   onRetryJobs: () => void;
   onJobDetail: (row: AutomationHistoryRow) => void;
@@ -525,6 +527,21 @@ export function AutomationView({
                 footer={
                   <AutomationCardFooter>
                     <AutomationCardStatus>{t(($) => $.automation.jobHint)}</AutomationCardStatus>
+                    {jobsPartialError && (
+                      <div role="status" className="flex flex-wrap items-center gap-2">
+                        <AutomationCardStatus>
+                          {t(($) => $.automation.readError)}
+                        </AutomationCardStatus>
+                        <Button
+                          variant="outline-subtle"
+                          size="sm"
+                          isDisabled={locked}
+                          onPress={onRetryJobs}
+                        >
+                          {t(($) => $.auth.retry)}
+                        </Button>
+                      </div>
+                    )}
                     {jobsPagination}
                   </AutomationCardFooter>
                 }

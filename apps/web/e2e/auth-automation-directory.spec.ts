@@ -605,3 +605,58 @@ test("[son-isler-J02] elle çalıştırma çalışma satırında başlatan adıy
   await expect(runs).toBeVisible();
   expect(state.writes).toHaveLength(1);
 });
+
+test("Son işler eski iş araması sürerken çalışmayı gösterir ve bağlı işlerden boş sayfa üretmez", async ({
+  page,
+}) => {
+  const { state } = await mockAutomation(page);
+  await activate(
+    rowOf(page, "Hak azalınca takip görevi").getByRole("button", {
+      name: "Şimdi çalıştır",
+    }),
+  );
+  await activate(
+    page.getByRole("alertdialog").getByRole("button", {
+      name: "2 üye için çalıştır",
+    }),
+  );
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  const run = state.automations.find((item) => item.id === ids.automations.lowFollowup)?.runs?.[0];
+  const nativeJob = state.jobs.find((job) => job.run_id === run?.run_id);
+  if (!run || !nativeJob) throw Error("Missing synthetic run");
+  run.job_count = 25;
+  run.target_count = 25;
+  run.in_progress_count = 25;
+  state.jobs = Array.from({ length: 25 }, (_, index) => ({
+    ...nativeJob,
+    id: `019ab7c0-0000-7000-8000-${String(700 + index).padStart(12, "0")}`,
+  }));
+
+  let releaseScan!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    releaseScan = resolve;
+  });
+  const endpoint = "**/functions/v1/backend-v1/management_state_get_v1";
+  await page.route(endpoint, async (route) => {
+    const request = route.request().postDataJSON();
+    if (request.page?.cursor === "jobs-page-10") await pending;
+    await route.fallback();
+  });
+  const scan = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/management_state_get_v1") &&
+      response.request().postDataJSON().page?.cursor === "jobs-page-10",
+  );
+  await activate(tabNamed(page, "Son işler"));
+  const history = page.getByRole("grid", { name: "Son işler", exact: true });
+  try {
+    await expect(history).toContainText("Hak azalınca takip görevi");
+    await expect(history).toContainText("Sürüyor");
+  } finally {
+    releaseScan();
+  }
+  await scan;
+  await expect(history.getByRole("row").filter({ has: page.getByRole("gridcell") })).toHaveCount(1);
+  await expect(page.getByRole("navigation", { name: "Son işler", exact: true })).toHaveCount(0);
+  expect(state.writes).toHaveLength(1);
+});

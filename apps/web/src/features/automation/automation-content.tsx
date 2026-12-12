@@ -15,7 +15,7 @@ import { scheduleBackendError } from "../schedule/schedule-presentation";
 import { AutomationView, type AutomationHistoryRow, type AutomationTab } from "./automation-view";
 import { AutomationJobDetails } from "./automation-job-details";
 import {
-  automationQueueQuery,
+  automationLegacyJobsQuery,
   readbackAutomationDirectory,
   resolveAutomationCenter,
   useAutomationDirectory,
@@ -173,10 +173,9 @@ export function AutomationContent({
   const nextSegmentCursor = segments.isError ? undefined : segmentCursor;
   const history = historyPages.at(-1) ?? firstHistoryPage;
   const jobsEnabled = !!center && tab === "jobs";
-  const scopeJobsQuery = (cursor?: string, visited?: readonly (string | undefined)[]) =>
-    automationQueueQuery(scope, { automationId: "", state: "all" }, cursor, visited);
   const legacySource = useQuery({
-    ...scopeJobsQuery(
+    ...automationLegacyJobsQuery(
+      scope,
       history.job ?? undefined,
       historyPages.flatMap((page) => (page.job === null ? [] : [page.job])),
     ),
@@ -333,7 +332,7 @@ export function AutomationContent({
         });
       else
         await Promise.all([
-          queries.fetchQuery({ ...scopeJobsQuery(), staleTime: 0 }),
+          queries.fetchQuery({ ...automationLegacyJobsQuery(scope), staleTime: 0 }),
           queries.fetchQuery({ ...runsQuery(), staleTime: 0 }),
           detailRun && queries.fetchQuery({ ...detailQuery(detailRun), staleTime: 0 }),
         ]);
@@ -433,41 +432,48 @@ export function AutomationContent({
       : undefined;
   const legacyRows =
     format && history.job !== null && !legacySource.isError
-      ? legacySource.data?.items
-          .filter((row) => !row.run_id)
-          .map((row): AutomationHistoryRow => ({
-            kind: "legacy",
-            id: row.id,
-            createdAt: row.created_at,
-            automation: row.automation_name,
-            when: format.format(new Date(row.created_at)),
-            initiator: t(($) => $.automation.initiatorAutomation),
-            state: t(($) => $.automation.jobStates[row.state]),
-            tone: automationJobTone[row.state],
-            retryable: row.retry_available && row.state === "failed",
-            targets: 1,
-            emailAccepted: row.email_job
-              ? t(($) => $.automation.runRatio, {
-                  value: Number(row.email_job.state === "succeeded"),
-                  of: 1,
-                })
-              : "–",
-            delivery: row.email_job
-              ? {
-                  value: t(($) => $.automation.runRatio, {
-                    value: Number(row.email_job.email_delivery?.state === "delivered"),
-                    of: Number(row.email_job.state === "succeeded"),
-                  }),
-                  waiting: row.email_job.state === "succeeded" && !row.email_job.email_delivery,
-                }
-              : { value: "–", waiting: false },
-          }))
+      ? legacySource.data?.items.map((row): AutomationHistoryRow => ({
+          kind: "legacy",
+          id: row.id,
+          createdAt: row.created_at,
+          automation: row.automation_name,
+          when: format.format(new Date(row.created_at)),
+          initiator: t(($) => $.automation.initiatorAutomation),
+          state: t(($) => $.automation.jobStates[row.state]),
+          tone: automationJobTone[row.state],
+          retryable: row.retry_available && row.state === "failed",
+          targets: 1,
+          emailAccepted: row.email_job
+            ? t(($) => $.automation.runRatio, {
+                value: Number(row.email_job.state === "succeeded"),
+                of: 1,
+              })
+            : "–",
+          delivery: row.email_job
+            ? {
+                value: t(($) => $.automation.runRatio, {
+                  value: Number(row.email_job.email_delivery?.state === "delivered"),
+                  of: Number(row.email_job.state === "succeeded"),
+                }),
+                waiting: row.email_job.state === "succeeded" && !row.email_job.email_delivery,
+              }
+            : { value: "–", waiting: false },
+        }))
       : [];
+  const hasRunRows = !!runRows?.length;
+  const legacyFailed = history.job !== null && legacySource.isError;
+  const legacyUnavailable =
+    legacyFailed &&
+    legacySource.error instanceof BackendError &&
+    ["SERVICE_UNAVAILABLE", "TEMPORARY_FAILURE", "TRANSPORT_ERROR"].includes(
+      legacySource.error.code,
+    );
   const historyError =
-    (history.run !== null && runsSource.isError) || (history.job !== null && legacySource.isError);
+    (history.run !== null && runsSource.isError) ||
+    (legacyFailed && (!hasRunRows || !legacyUnavailable));
   const historyLoading =
     (history.run !== null && runsSource.isPending) ||
-    (history.job !== null && legacySource.isPending);
+    (history.job !== null && legacySource.isPending && !hasRunRows);
   const historyRows =
     historyError || historyLoading
       ? null
@@ -502,7 +508,11 @@ export function AutomationContent({
     <AutomationPagination
       label={t(($) => $.automation.tabs.jobs)}
       hasPrevious={historyPages.length > 1}
-      hasNext={historyRows !== null && (nextHistory.run !== null || nextHistory.job !== null)}
+      hasNext={
+        !legacyFailed &&
+        historyRows !== null &&
+        (nextHistory.run !== null || nextHistory.job !== null)
+      }
       disabled={screenLocked || runsSource.isFetching || legacySource.isFetching}
       onPrevious={() => setHistoryPages((pages) => pages.slice(0, -1))}
       onNext={() => setHistoryPages((pages) => [...pages, nextHistory])}
@@ -583,6 +593,7 @@ export function AutomationContent({
         }
         jobs={historyRows}
         jobsPagination={historyPagination}
+        jobsPartialError={hasRunRows && legacyUnavailable}
         jobsError={historyError}
         onRetryJobs={() => void refresh().catch(accessLost)}
         onJobDetail={(row) => {

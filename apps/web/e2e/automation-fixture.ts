@@ -516,7 +516,8 @@ export async function mockAutomation(
       if (state.mode === "forbidden") return reject(route, "FORBIDDEN");
       if (state.mode === "error") return reject(route, "SERVICE_UNAVAILABLE", 503);
       if (key.discovery === "jobs") {
-        expect(r.page.limit).toBe(10);
+        const limit = r.page.cursor && !key.run_id && !key.interval ? 200 : 10;
+        expect(r.page.limit).toBe(limit);
         const scoped = state.jobs.filter((job) => {
           const interval = key.interval as { starts_at: string; ends_at: string } | undefined;
           return (
@@ -559,7 +560,12 @@ export async function mockAutomation(
               },
             });
           });
-        return send(route, { ...pageOf(items), automation_queue_summary: summary });
+        const offset = r.page.cursor ? Number(String(r.page.cursor).replace("jobs-page-", "")) : 0;
+        const end = offset + limit;
+        return send(route, {
+          ...pageOf(items.slice(offset, end), end < items.length ? `jobs-page-${end}` : null),
+          automation_queue_summary: summary,
+        });
       }
       // XREQ-089 #10: same truth as the on-demand matches (0) and automations discoveries.
       const listSummary = (segmentId: string) => {

@@ -703,7 +703,7 @@ test("automation history follows the native job cursor and can return to its fir
   const grid = page.getByRole("grid", { name: "Son işler", exact: true });
   await expect(previous).toBeDisabled();
   await expect(grid).toContainText("Örnek takip");
-  const firstRead = state.discoveries.at(-1)!;
+  const firstRead = state.discoveries.find((read) => !("cursor" in (read.page as object)))!;
   expect(firstRead).toMatchObject({
     page: { limit: 10, sort: "created_at_desc" },
     selector: { key: { discovery: "jobs", state: "all" } },
@@ -717,6 +717,37 @@ test("automation history follows the native job cursor and can return to its fir
   await expect(next).toBeEnabled();
   await expect(grid).toContainText("Örnek takip");
   await expect(grid).toContainText("Başarısız");
+  expect(state.writes).toHaveLength(0);
+});
+test("automation job detail distinguishes provider acceptance from failed or pending delivery", async ({
+  page,
+}) => {
+  const state = await fixture(page);
+  const emailJob = {
+    id: "019ab7b0-0000-7000-8000-000000000207",
+    state: "succeeded" as const,
+    progress_count: 1,
+    total_count: 1,
+    result_reference: null,
+    safe_error_code: null,
+  };
+  for (const [delivery, expected] of [
+    ["bounced", "Teslim edilemedi"],
+    ["complained", "Teslim edilemedi"],
+    ["failed", "Teslim edilemedi"],
+    ["delayed", "teslim bekleniyor"],
+    ["delivered", "Teslim edildi"],
+  ] as const) {
+    state.jobs[0] = {
+      ...state.jobs[0]!,
+      email_job: { ...emailJob, email_delivery: { state: delivery, occurred_at: at } },
+    };
+    await page.reload();
+    await activate(tabNamed(page, "Son işler"));
+    await activate(page.getByRole("button", { name: /^Ayrıntı, Örnek takip/ }));
+    const detail = page.getByRole("dialog", { name: "İş ayrıntısı" });
+    await expect(detail.getByText(`Kabul edildi · ${expected}`, { exact: true })).toBeVisible();
+  }
   expect(state.writes).toHaveLength(0);
 });
 test("automation denied insight hides cached members and retries only the read", async ({
