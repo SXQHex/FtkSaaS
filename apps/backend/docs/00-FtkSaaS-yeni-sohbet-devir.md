@@ -1,5 +1,11 @@
 # Güncel kaynak ve kabul
 
+## XREQ-089 — Otomasyon takip desteği
+
+Kullanılmayan segmenti sürümlü silme, seçili çalışmanın uygun başarısız işlerini tek onayla yeniden deneme ve yetkili önizlemede e-posta etkisi [WF16](../../../docs/workflows.md#wf16) üzerinde uygulandı. [Frontend talebi](https://github.com/SXQHex/FtkSaaS/pull/599) · [Migration](../supabase/migrations/20261212181858_automation_management_followup.sql) · [Segment kabulü](../tests/segment-page-acceptance.mjs) · [Otomasyon kabulü](../tests/automation-page-acceptance.mjs).
+
+361 migration ile temiz yerel Supabase kurulumunda 21 ilgili test geçti. Kullanımdaki segmentin korunması, değişen iş sürümünde toplu onayın reddi, aynı makbuzla tekrar, kapsam dışı işlerin korunması ve önizlemedeki sessiz saat sonunun gönderim hesabıyla eşitliği sınandı. Web tipi, veritabanı danışmanları ve kalite denetimi geçti.
+
 ## Supabase CLI — 3.6.0 yükseltme adayı
 
 11 Aralık 2026 kullanıcı kararıyla CLI sürümü [backend manifestinde](../package.json) 3.6.0 olarak sabitlendi; sekiz platform paketi workspace lock dosyasına aynı sürümle işlendi. [Yapılandırma](../supabase/config.toml) yeni `experimental.stack.enabled` biçiminde aynı native stack seçimini korur. Native servis artifact kilitleri ve migration'lar değişmedi. Yerelde CLI `--version` ve `stack --help`, frozen lock doğrulaması, kaynak/belge ve kalite kontrolleri başarılı; CI politika/kalite araçları 49/49 geçti. Taban `b794fa534a7cbfdd382d5e93c812f08013918b41` [main kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/48776671015) başarılı; yeni adayın gerçek full clean ve main/development kanıtı beklenir. Hosted veriye reset/seed uygulanmadı.

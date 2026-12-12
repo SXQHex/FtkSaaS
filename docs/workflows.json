@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "cc6425fc3a6644cb0e0e7348fa6b88e88f5c51521480151c443df9c7f32219de",
-        "reason": "12 Aralık onaylı kalite kaydı gözden geçirildi. Süresi dolmuş iki kayıt kaldırıldı ve Otomasyonun kabul edilen tablo, diyalog, yeniden deneme ve 10 satır davranışlarını doğrulayan test değişiklikleri için 17 süreli dosya ve parmak izi kaydı eklendi. Mevcut kalite denetimi, WF00 rehberi ve API sözleşmesi korunuyor."
+        "fingerprint": "a1c1693b8c33e4005c08a7a989f209d1446a534de8cc5542cf580a5907024ebd",
+        "reason": "Değişen sözleşme, migration ve test envanteri incelendi."
       }
     },
     {
@@ -2133,6 +2133,7 @@
       ],
       "sources": [
         "apps/backend/supabase/migrations/20261209140000_automation_run_directory.sql",
+        "apps/backend/supabase/migrations/20261212181858_automation_management_followup.sql",
         "apps/backend/supabase/migrations/20261209120000_segment_page_parity.sql",
         "apps/backend/supabase/migrations/20261209010000_automation_page_parity.sql",
         "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
@@ -2194,8 +2195,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "be4ea33fc96e61361afe6ee0b89cea62c6f220c13d7ba697916d4fd6a752025b",
-        "reason": "XREQ-089 madde 13: discovery:runs, jobs run_id filtresi ve çalışma özetindeki automation/target_count/initiator_display_name alanları WF16 keşif ve çalışma özeti metnine yazıldı; kaynak ve automation-page-acceptance eşlendi."
+        "fingerprint": "b2db0b6e761bfc8c52e52028a3f5f4a48866cc0bea9408eb9bbd8b47cbd9f272",
+        "reason": "Sürümlü segment silme, çalışma için atomik yeniden deneme ve isteğe bağlı e-posta etkisi mevcut yönetim işlemlerine bağlandı."
       }
     },
     {
@@ -2662,8 +2663,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "7272c6974fdd6d101de5014eb9cec41554039254c9b8a011a0861c978e7c104c",
-        "reason": "Çalışma kaydı ve worker davranışı değişmedi; yalnız okuma tarafında çalışma özeti ortak fonksiyona taşındı ve kapsam geneli liste eklendi."
+        "fingerprint": "285fea0f0b53b6574254ea862f10d5ba55ec8ad0c7aadcc2befd230bcde54edd",
+        "reason": "Toplu yeniden deneme tek işin mevcut kontrolünü ve geçişini kullanır. E-posta sessiz saat kaynağı önizlemeyle ortak."
       }
     }
   ]

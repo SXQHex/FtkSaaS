@@ -15889,6 +15889,10 @@
         },
         "scope": {
           "$ref": "#/$defs/ConfigurationScope"
+        },
+        "delete": {
+          "const": true,
+          "description": "Versioned removal of an unused segment. Referencing automation history is retained."
         }
       },
       "required": [
@@ -15901,7 +15905,30 @@
         "scope"
       ],
       "additionalProperties": false,
-      "x-invariant": "Existing target needs expected_version; create rejects expected_version. No silent upsert."
+      "x-invariant": "Existing target needs expected_version; create rejects expected_version. No silent upsert. Delete repeats the current name and definition and rejects an automation reference.",
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "delete"
+            ]
+          },
+          "then": {
+            "required": [
+              "segment_id",
+              "expected_version"
+            ],
+            "properties": {
+              "segment_id": {
+                "type": "string"
+              },
+              "expected_version": {
+                "$ref": "#/$defs/PositiveInt"
+              }
+            }
+          }
+        }
+      ]
     },
     "Success_segment_save": {
       "type": "object",
@@ -16004,6 +16031,24 @@
         "delete": {
           "const": true,
           "description": "Versioned delete; job history, results and receipts are kept."
+        },
+        "retry_run": {
+          "type": "object",
+          "description": "Retry the entire eligible failed set from the selected run and its versioned preview.",
+          "properties": {
+            "run_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "preview_fingerprint": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "run_id",
+            "preview_fingerprint"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -16015,7 +16060,7 @@
         "scope"
       ],
       "additionalProperties": false,
-      "x-invariant": "Existing target needs expected_version; create rejects expected_version. No silent upsert. retry_job, run_now and delete repeat the current definition and are mutually exclusive.",
+      "x-invariant": "Existing target needs expected_version; create rejects expected_version. No silent upsert. retry_job, retry_run, run_now and delete repeat the current definition and are mutually exclusive.",
       "allOf": [
         {
           "if": {
@@ -16102,6 +16147,46 @@
                 {
                   "required": [
                     "run_now"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "retry_run"
+            ]
+          },
+          "then": {
+            "required": [
+              "automation_id",
+              "expected_version"
+            ],
+            "properties": {
+              "automation_id": {
+                "type": "string"
+              },
+              "expected_version": {
+                "$ref": "#/$defs/PositiveInt"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "retry_job"
+                  ]
+                },
+                {
+                  "required": [
+                    "run_now"
+                  ]
+                },
+                {
+                  "required": [
+                    "delete"
                   ]
                 }
               ]
@@ -24523,7 +24608,11 @@
           "$ref": "#/$defs/SegmentDefinition"
         },
         "state": {
-          "$ref": "#/$defs/RecordState"
+          "enum": [
+            "active",
+            "inactive",
+            "deleted"
+          ]
         }
       },
       "required": [
@@ -43278,6 +43367,9 @@
                 },
                 "execution_center_id": {
                   "$ref": "#/$defs/FtkUuid"
+                },
+                "include_email_effect": {
+                  "$ref": "#/$defs/Bool"
                 }
               },
               "required": [
@@ -43322,6 +43414,9 @@
                 },
                 "definition": {
                   "$ref": "#/$defs/SegmentDefinition"
+                },
+                "include_email_effect": {
+                  "$ref": "#/$defs/Bool"
                 }
               },
               "required": [
@@ -43398,13 +43493,40 @@
                 },
                 "run_id": {
                   "$ref": "#/$defs/FtkUuid"
+                },
+                "include_retry_fingerprint": {
+                  "$ref": "#/$defs/Bool"
                 }
               },
               "required": [
                 "scope",
                 "discovery"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "include_retry_fingerprint": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "include_retry_fingerprint"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "run_id"
+                    ],
+                    "not": {
+                      "required": [
+                        "interval"
+                      ]
+                    }
+                  }
+                }
+              ]
             },
             {
               "type": "object",
@@ -43420,6 +43542,9 @@
                 },
                 "execution_center_id": {
                   "$ref": "#/$defs/FtkUuid"
+                },
+                "include_email_effect": {
+                  "$ref": "#/$defs/Bool"
                 }
               },
               "required": [
@@ -66054,6 +66179,9 @@
         },
         "display_name": {
           "$ref": "#/$defs/Text"
+        },
+        "email_effect": {
+          "$ref": "#/$defs/AutomationEmailEffect"
         }
       },
       "required": [
@@ -66141,6 +66269,17 @@
         },
         "retry_available": {
           "$ref": "#/$defs/Count"
+        },
+        "retry_fingerprint": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -70959,6 +71098,9 @@
               "type": "null"
             }
           ]
+        },
+        "email_effect": {
+          "$ref": "#/$defs/AutomationEmailEffect"
         }
       },
       "required": [
@@ -71245,6 +71387,47 @@
         "matched_count",
         "using_automations",
         "automations"
+      ],
+      "additionalProperties": false
+    },
+    "AutomationEmailEffect": {
+      "type": "object",
+      "description": "Authorized reminder-email preview without recipient address or account identity.",
+      "properties": {
+        "permission": {
+          "enum": [
+            "allowed",
+            "disabled",
+            "unavailable"
+          ]
+        },
+        "quiet_until": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timezone": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "permission",
+        "quiet_until",
+        "timezone"
       ],
       "additionalProperties": false
     }
@@ -86449,6 +86632,7 @@
           "FORBIDDEN",
           "IDEMPOTENCY_PAYLOAD_MISMATCH",
           "INTEGRITY_VIOLATION",
+          "INVALID_STATE_TRANSITION",
           "NOT_FOUND",
           "OPERATION_IN_PROGRESS",
           "OPERATION_RESULT_EXPIRED",
@@ -86510,7 +86694,8 @@
           "version_field": "segment_id",
           "read_operation": "management_state_get_v1",
           "atomic_effects": [
-            "segments.versioned_domain_change"
+            "segments.versioned_domain_change",
+            "segments.versioned_unused_removal"
           ],
           "business_commit": true,
           "read_path_status": "implemented",
@@ -86622,7 +86807,8 @@
           "atomic_effects": [
             "automations.versioned_domain_change",
             "automation_job_runs.jobs_enqueued",
-            "automation_deletions.open_jobs_cancelled"
+            "automation_deletions.open_jobs_cancelled",
+            "automation_job_runs.eligible_jobs_requeued"
           ],
           "business_commit": true,
           "read_path_status": "implemented",
@@ -121164,6 +121350,12 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_automation_save/properties/retry_run/properties/run_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -121674,7 +121866,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 360,
+      "migration_count": 361,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
