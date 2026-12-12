@@ -145,7 +145,7 @@ it("reads the whole authorized configuration scope queue with native summary, no
           state: "all",
         },
       },
-      page: { limit: 20, sort: "created_at_desc", cursor: "cursor" },
+      page: { limit: 10, sort: "created_at_desc", cursor: "cursor" },
     }),
   );
 });
@@ -279,7 +279,7 @@ it("[son-isler-J04] reads scope runs and rejects inconsistent run evidence", asy
           state: "all",
         },
       },
-      page: { limit: 20, sort: "created_at_desc" },
+      page: { limit: 10, sort: "created_at_desc" },
     }),
   );
   for (const broken of [

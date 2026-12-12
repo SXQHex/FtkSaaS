@@ -1,4 +1,4 @@
-import { restoreAuthState } from "./auth-fixture.js";
+import { openWorkspaceNavigation, restoreAuthState } from "./auth-fixture.js";
 import { activate, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
@@ -176,7 +176,8 @@ async function fixture(
           created_at: "2026-11-16T12:00:00.123456Z",
           automation_id: autoId,
           automation_version: state.version,
-          automation_name: state.definition.name,
+          automation_name:
+            r.page.cursor === "queue-next" ? "İkinci sayfa işi" : state.definition.name,
           configuration_creator_person_id: I.self,
           initiator_kind: "automation",
         }));
@@ -211,7 +212,7 @@ async function fixture(
         });
       }
 
-      expect(r.page.limit).toBe(20);
+      expect(r.page.limit).toBe(10);
       const automation = r.operation === "automation_save_v1",
         type = automation ? "automations" : "segments",
         choicePage = mode === "choices" && !automation && !r.selector.key.segment_id,
@@ -369,13 +370,11 @@ test("automation native directory omits unsupported worker actions and reads the
   expect((state.discoveries.at(-1)!.selector as { key: object }).key).not.toHaveProperty(
     "automation_id",
   );
-  await page.getByLabel("Son işleri gösterilecek otomasyon", { exact: true }).selectOption(autoId);
-  await expect(page.getByRole("grid", { name: "Son işler", exact: true })).toContainText(
-    "Başarısız",
-  );
-  await expect(page.getByRole("grid", { name: "Son işler", exact: true })).toContainText(
-    "Uygulanmaz",
-  );
+  const grid = page.getByRole("grid", { name: "Son işler", exact: true });
+  await expect(page.getByRole("tabpanel", { name: /^Son işler/ }).getByRole("grid")).toHaveCount(1);
+  await expect(grid.getByRole("columnheader")).toHaveCount(8);
+  await expect(grid.getByRole("gridcell", { name: "–", exact: true })).toHaveCount(2);
+  await expect(page.getByRole("navigation", { name: "Son işler" })).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
 });
 test("automation creates an explicitly reviewed low-credit segment without invented match totals", async ({
@@ -403,6 +402,8 @@ test("automation creates an explicitly reviewed low-credit segment without inven
   });
   await activate(d.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(page.getByRole("grid", { name: "Segmentler", exact: true })).toContainText("Az hak");
+  const segments = page.getByRole("tabpanel", { name: /^Segmentler/ });
+  await expect(segments.getByRole("button", { name: /^(Önceki|Sonraki)$/ })).toHaveCount(0);
 });
 test("automation saves a native member followup with explicit threshold and leaves it disabled", async ({
   page,
@@ -450,6 +451,19 @@ test("automation segment chooser reads a valid continuation again after a segmen
   expect(state.reads).toBe(readsBeforeClose);
 
   await activate(tabNamed(page, "Segmentler"));
+  const grid = page.getByRole("grid", { name: "Segmentler", exact: true });
+  const pagination = page.getByRole("navigation", { name: "Segmentler", exact: true });
+  const previous = pagination.getByRole("button", { name: "Önceki", exact: true });
+  const next = pagination.getByRole("button", { name: "Sonraki", exact: true });
+  await expect(previous).toBeDisabled();
+  await activate(next);
+  await expect(grid).toContainText("İkinci sentetik segment");
+  await expect(next).toBeDisabled();
+  await activate(previous);
+  await expect(grid).toContainText("Hakkı azalanlar");
+  await activate(next);
+  await expect(grid).toContainText("İkinci sentetik segment");
+  await activate(previous);
   await activate(
     page
       .getByRole("row")
@@ -551,8 +565,12 @@ test("automation retry advances only the failed job and keeps the automation ver
 }) => {
   const state = await fixture(page);
   await activate(tabNamed(page, "Son işler"));
-  await page.getByLabel("Son işleri gösterilecek otomasyon", { exact: true }).selectOption(autoId);
-  await activate(page.getByRole("button", { name: "Yeniden dene", exact: true }));
+  const openDetail = page.getByRole("button", { name: /^Ayrıntı, Örnek takip/ });
+  const detail = page.getByRole("dialog", { name: "İş ayrıntısı" });
+  await activate(openDetail);
+  await activate(
+    detail.getByRole("button", { name: "Başarısız satırı yeniden dene", exact: true }),
+  );
   const d = page.getByRole("alertdialog");
   await activate(d.getByRole("checkbox"), "Space");
   await activate(d.getByRole("button", { name: "Yeniden dene", exact: true }));
@@ -564,9 +582,12 @@ test("automation retry advances only the failed job and keeps the automation ver
     retry_job: { id: jobId, version: 12 },
   });
   await activate(d.getByRole("button", { name: "Vazgeç", exact: true }));
-  const grid = page.getByRole("grid", { name: "Son işler", exact: true });
-  await expect(grid).toContainText("Bekliyor");
-  await expect(grid.getByText("Takip oluşturuldu", { exact: true })).toHaveCount(0);
+  await expect(detail).toContainText("Bekliyor");
+  await expect(detail.getByText("Takip oluşturuldu", { exact: true })).toHaveCount(0);
+  await expect(detail.getByRole("button", { name: "Başarısız satırı yeniden dene" })).toHaveCount(
+    0,
+  );
+  await activate(detail.getByRole("button", { name: "Kapat", exact: true }));
   const resultId = "019ab7b0-0000-7000-8000-000000000205";
   state.jobs[0] = {
     ...state.jobs[0]!,
@@ -576,13 +597,15 @@ test("automation retry advances only the failed job and keeps the automation ver
     safe_error_code: null,
     result_reference: { type: "crm_activities", id: resultId },
   };
+  // Reloading the screen re-reads the existing job. Opening its details never writes.
   for (let read = 0; read < 2; read++) {
-    await activate(page.getByRole("button", { name: "Güncel işleri oku", exact: true }));
-    await expect(grid.getByText(resultId, { exact: true })).toHaveCount(1);
+    await page.reload();
+    await activate(tabNamed(page, "Son işler"));
+    await activate(openDetail);
+    await expect(detail.getByText(resultId, { exact: true })).toHaveCount(1);
+    await expect(detail.getByText("Takip oluşturuldu", { exact: false })).toBeVisible();
+    await activate(detail.getByRole("button", { name: "Kapat", exact: true }));
   }
-  await expect(grid.getByRole("row").filter({ hasText: resultId })).toContainText(
-    "Takip oluşturuldu",
-  );
   expect(state.jobs[0]!.id).toBe(jobId);
   expect(state.writes).toHaveLength(1);
 
@@ -597,8 +620,10 @@ test("automation retry advances only the failed job and keeps the automation ver
       },
     });
   });
-  const reportsLink = page.getByRole("link", { name: "Merkez raporları", exact: true });
-  await expect(reportsLink).toHaveAttribute("href", "/reports");
+  const navigation = await openWorkspaceNavigation(page);
+  const reportsLink = navigation.getByRole("link", { name: "Raporlar", exact: true });
+  const reportsPath = `/o/${I.org}/c/${I.center}/reports`;
+  await expect(reportsLink).toHaveAttribute("href", reportsPath);
   const reportRequest = page.waitForRequest(reportEndpoint);
   await activate(reportsLink, "Enter");
   await expect(page).toHaveURL(`${origin}/reports`);
@@ -662,24 +687,31 @@ test("automation segment insights read saved matches and usage on demand with au
   });
   expect(state.writes).toHaveLength(0);
 });
-test("automation queue keeps native summary and resets cursor on state filter instead of aggregating a page", async ({
+test("automation history follows the native job cursor and can return to its first page", async ({
   page,
 }) => {
   const state = await fixture(page, "paged");
   await activate(tabNamed(page, "Son işler"));
-  await expect(page.getByText("90", { exact: true })).toBeVisible();
-  await activate(page.getByRole("button", { name: "Sonraki", exact: true }));
+  const pagination = page.getByRole("navigation", { name: "Son işler", exact: true });
+  const next = pagination.getByRole("button", { name: "Sonraki", exact: true });
+  const previous = pagination.getByRole("button", { name: "Önceki", exact: true });
+  const grid = page.getByRole("grid", { name: "Son işler", exact: true });
+  await expect(previous).toBeDisabled();
+  await expect(grid).toContainText("Örnek takip");
+  const firstRead = state.discoveries.at(-1)!;
+  expect(firstRead).toMatchObject({
+    page: { limit: 10, sort: "created_at_desc" },
+    selector: { key: { discovery: "jobs", state: "all" } },
+  });
+  expect(firstRead.page).not.toHaveProperty("cursor");
+  await activate(next);
   await expect.poll(() => state.discoveries.at(-1)?.page).toMatchObject({ cursor: "queue-next" });
-  await page.getByLabel("İş durumu", { exact: true }).selectOption("succeeded");
-  await expect
-    .poll(() => (state.discoveries.at(-1)?.selector as { key: { state: string } })?.key.state)
-    .toBe("succeeded");
-  expect(state.discoveries.at(-1)).toMatchObject({ page: { limit: 20, sort: "created_at_desc" } });
-  expect(state.discoveries.at(-1)!.page).not.toHaveProperty("cursor");
-  await expect(page.getByRole("grid", { name: "Son işler", exact: true })).toContainText(
-    "Bu kapsamda görünür kayıt yok.",
-  );
-  await expect(page.getByText("90", { exact: true })).toBeVisible();
+  await expect(grid).toContainText("İkinci sayfa işi");
+  await expect(next).toBeDisabled();
+  await activate(previous);
+  await expect(next).toBeEnabled();
+  await expect(grid).toContainText("Örnek takip");
+  await expect(grid).toContainText("Başarısız");
   expect(state.writes).toHaveLength(0);
 });
 test("automation denied insight hides cached members and retries only the read", async ({
@@ -705,7 +737,11 @@ test("automation retries an older discovered job outside recent twenty with exac
 }) => {
   const state = await fixture(page, "older");
   await activate(tabNamed(page, "Son işler"));
-  await activate(page.getByRole("button", { name: "Yeniden dene", exact: true }));
+  await activate(page.getByRole("button", { name: /^Ayrıntı, Örnek takip/ }));
+  const detail = page.getByRole("dialog", { name: "İş ayrıntısı" });
+  await activate(
+    detail.getByRole("button", { name: "Başarısız satırı yeniden dene", exact: true }),
+  );
   const dialog = page.getByRole("alertdialog");
   await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: "Yeniden dene", exact: true }));

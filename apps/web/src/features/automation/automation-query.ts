@@ -344,7 +344,8 @@ export function useAutomationDirectory(
   const [index, setIndex] = useState(0);
   const cursor = cursors[index];
   const enabled = !!center;
-  const automations = useQuery({ ...automationPageQuery(scope, cursor, cursors), enabled });
+  const visitedCursors = cursors.slice(0, index + 1);
+  const automations = useQuery({ ...automationPageQuery(scope, cursor, visitedCursors), enabled });
   const invalidated = useQueryInvalidated(automationKeys.automations(scope));
   const records = automations.isError ? undefined : automations.data?.items;
   const segmentSource = useQuery({ ...segmentPageQuery(scope), enabled: enabled && active });
@@ -439,7 +440,7 @@ export function useAutomationDirectory(
         if (index > 0) setIndex(index - 1);
         return;
       }
-      if (nextCursor && !cursors.includes(nextCursor)) {
+      if (nextCursor && !cursors.slice(0, index + 1).includes(nextCursor)) {
         setCursors([...cursors.slice(0, index + 1), nextCursor]);
         setIndex(index + 1);
       }
@@ -488,7 +489,7 @@ export function useAutomationDirectory(
     pagination: {
       index,
       hasPrevious: index > 0,
-      hasNext: !!nextCursor && !cursors.includes(nextCursor),
+      hasNext: !!nextCursor && !visitedCursors.includes(nextCursor),
       hasMultiplePages: summary.hasMultiplePages,
       visible: usable && summary.hasMultiplePages,
     },

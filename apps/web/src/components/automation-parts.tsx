@@ -267,10 +267,12 @@ export function AutomationRowActions({ edit, run }: { edit: RowAction; run?: Row
  * (AutomationCardFooter) yuvaları kart sınırında kalır.
  */
 export function AutomationTableCard({
+  contentClassName,
   header,
   footer,
   children,
 }: {
+  contentClassName?: string;
   header?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
@@ -278,7 +280,7 @@ export function AutomationTableCard({
   return (
     <Card className="gap-0 rounded-(--radius-card) py-0 leading-normal **:data-[slot=table]:leading-normal **:data-[slot=table-head]:leading-normal">
       {header}
-      <CardContent className="pb-1">{children}</CardContent>
+      <CardContent className={cn("pb-1", contentClassName)}>{children}</CardContent>
       {footer}
     </Card>
   );

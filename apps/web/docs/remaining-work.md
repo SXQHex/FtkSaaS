@@ -164,6 +164,8 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 - [ ] **[Otomasyon](../design-reference/index.html#otomasyon)** · `automation`.
   - [ ] Otomasyonlar, Segmentler, Son işler sekmelerini ve sayaçlarını karşılaştır. Segment koşulları, üye sayısı, kullanan otomasyon, tetikleyici, şablon ve satır eylemleri ile oluşturma/düzenleme çekmecelerini incele.
+  - [ ] Otomasyonlar, Segmentler ve Son işler tabloları sayfa başına en fazla 10 satır gösterir. Birden çok sayfa varsa Üyeler ile aynı ok kontrolleri kullanılır. İlk ve son sayfada ilgili yön devre dışıdır. [Tarayıcı regresyonu](../e2e/auth-automation-directory.spec.ts)
+  - [ ] Son işler sekmesini hedefteki tek tablo ve İş ayrıntısı diyaloğuyla karşılaştır. Diyalog seçilen çalışmanın işlerini okur. Mevcut yeniden deneme onayı yalnız yetkili kaynağın denenebilir olarak işaretlediği başarısız satırlarda açılır. [Tarayıcı regresyonu](../e2e/auth-automation-directory.spec.ts)
   - [ ] Plan ve yetkiye göre oluşturma, aç/kapat ve silme kararları ile hedef, e-posta kabulü ve teslim bilgisini ayrı doğrula. Son iş durumunu ve sonucu yeniden okumayı test et. [WF16](../../../docs/workflows.md#wf16)
 
 - [ ] **[Paketler](../design-reference/index.html#paketler)** · `products`.

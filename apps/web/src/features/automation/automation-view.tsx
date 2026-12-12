@@ -89,23 +89,10 @@ export interface SegmentRow {
   /** XREQ-089 #10 list_summary; null count = not computed for this center, undefined = not sent. */
   summary?: { members: number | null; usedBy: { names: string[]; total: number } };
 }
-export interface AutomationJobRow {
+export interface AutomationHistoryRow {
+  kind: "run" | "legacy";
   id: string;
-  automationId: string;
-  automation: string;
-  when: string;
-  initiator: string;
-  state: string;
-  tone: AutomationJobTone;
-  result?: { label: string; id: string };
-  targets: string;
-  emailAccepted: string;
-  delivery: string;
-  canRetry: boolean;
-}
-/** XREQ-089 #13: one run (one manual start or one scheduled discovery round in a center). */
-export interface AutomationRunRow {
-  id: string;
+  createdAt: string;
   automation: string;
   when: string;
   initiator: string;
@@ -113,9 +100,7 @@ export interface AutomationRunRow {
   tone: AutomationJobTone;
   retryable: boolean;
   targets: number;
-  /** "kabul / iş" or "–" when the action sends no email. */
   emailAccepted: string;
-  /** "teslim / kabul" or "–"; waiting marks accepted mail without delivery evidence yet. */
   delivery: { value: string; waiting: boolean };
 }
 export function AutomationView({
@@ -127,24 +112,19 @@ export function AutomationView({
   addHidden = false,
   segments,
   jobs,
-  reportsLink,
   onAdd,
   onEdit,
   onSegment,
   onToggle,
   onRunNow,
-  onRetry,
   locked = false,
   notice,
-  pagination,
-  jobsPlaceholder,
+  segmentPagination,
+  jobsPagination,
+  jobsError = false,
+  onRetryJobs,
+  onJobDetail,
   onDiscover,
-  jobSummary,
-  runs = null,
-  runsPagination,
-  runsPlaceholder,
-  onRunDetail,
-  runFilter,
   initialLoading = false,
 }: {
   tab: AutomationTab;
@@ -156,29 +136,21 @@ export function AutomationView({
   retryableJobs: number | null;
   addHidden?: boolean;
   segments: SegmentRow[] | null;
-  jobs: AutomationJobRow[] | null;
-  reportsLink?: ReactNode;
+  jobs: AutomationHistoryRow[] | null;
   onAdd?: () => void;
   onEdit: (id: string) => void;
   onSegment: (id: string) => void;
   onToggle: (id: string, enabled: boolean) => void;
   /** "Şimdi çalıştır": opens the run preview dialog; omitted hides the row button. */
   onRunNow?: (id: string) => void;
-  onRetry: (automationId: string, id: string) => void;
   locked?: boolean;
   notice?: ReactNode;
-  pagination?: ReactNode;
-  jobsPlaceholder?: ReactNode;
+  segmentPagination?: ReactNode;
+  jobsPagination?: ReactNode;
+  jobsError?: boolean;
+  onRetryJobs: () => void;
+  onJobDetail: (row: AutomationHistoryRow) => void;
   onDiscover?: (id: string, mode: "matches" | "automations") => void;
-  jobSummary?: ReactNode;
-  /** XREQ-089 #13 discovery:runs rows; null while unread. */
-  runs?: AutomationRunRow[] | null;
-  runsPagination?: ReactNode;
-  runsPlaceholder?: ReactNode;
-  /** "Ayrıntı": narrows the job list below to this run's person lines (jobs run_id). */
-  onRunDetail?: (id: string) => void;
-  /** Active run filter notice with its clear button, shown above the job list. */
-  runFilter?: ReactNode;
   /** First read of the directory or the scope retry summary is still running (OT-AP01). */
   initialLoading?: boolean;
 }) {
@@ -412,7 +384,7 @@ export function AutomationView({
                     <AutomationCardStatus>
                       {t(($) => $.automation.segmentHint)}
                     </AutomationCardStatus>
-                    {pagination}
+                    {segmentPagination}
                   </AutomationCardFooter>
                 }
               >
@@ -542,103 +514,9 @@ export function AutomationView({
                 )}
               </AutomationTableCard>
             </TabsContent>
-            <TabsContent id="jobs" className="flex flex-col gap-4">
-              {onRunDetail && (
-                <AutomationTableCard
-                  header={
-                    <CardHeader className="sr-only">
-                      <CardTitle>{t(($) => $.automation.runsTitle)}</CardTitle>
-                    </CardHeader>
-                  }
-                  footer={
-                    <AutomationCardFooter>
-                      <AutomationCardStatus>{t(($) => $.automation.runHint)}</AutomationCardStatus>
-                      {runsPagination}
-                    </AutomationCardFooter>
-                  }
-                >
-                  {runs === null ? (
-                    (runsPlaceholder ?? <StateView kind="loading" compact headingLevel={2} />)
-                  ) : (
-                    <Table
-                      aria-label={t(($) => $.automation.runsTitle)}
-                      scrollRegionLabel={t(($) => $.automation.runsTitle)}
-                      className="min-w-200"
-                    >
-                      <TableHeader>
-                        <TableHead isRowHeader>{t(($) => $.automation.columns.time)}</TableHead>
-                        <TableHead>{t(($) => $.automation.columns.automation)}</TableHead>
-                        <TableHead>{t(($) => $.automation.columns.initiator)}</TableHead>
-                        <TableHead>{t(($) => $.automation.columns.jobState)}</TableHead>
-                        <TableHead className="text-right">
-                          {t(($) => $.automation.columns.targets)}
-                        </TableHead>
-                        <TableHead className="text-right">
-                          {t(($) => $.automation.columns.emailAccepted)}
-                        </TableHead>
-                        <TableHead className="text-right">
-                          {t(($) => $.automation.columns.delivery)}
-                        </TableHead>
-                        <TableHead className="text-right">
-                          {t(($) => $.automation.columns.operation)}
-                        </TableHead>
-                      </TableHeader>
-                      <TableBody
-                        renderEmptyState={() => (
-                          <Empty>
-                            <EmptyDescription>{t(($) => $.automation.noRuns)}</EmptyDescription>
-                          </Empty>
-                        )}
-                      >
-                        {runs.map((row) => (
-                          <TableRow key={row.id} id={row.id}>
-                            <TableCell className="tabular-nums">{row.when}</TableCell>
-                            <TableCell>{row.automation}</TableCell>
-                            <TableCell>{row.initiator}</TableCell>
-                            <TableCell>
-                              <AutomationJobStateCell
-                                status={{ label: row.state, tone: jobTone[row.tone] }}
-                                retryable={
-                                  row.retryable ? t(($) => $.automation.retryable) : undefined
-                                }
-                              />
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">{row.targets}</TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {row.emailAccepted}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {row.delivery.value}
-                              {row.delivery.waiting && (
-                                <span className="block text-xs text-muted-foreground">
-                                  {t(($) => $.automation.email.deliveryWaiting)}
-                                </span>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                isDisabled={locked}
-                                aria-label={t(($) => $.automation.runDetailLabel, {
-                                  name: row.automation,
-                                  when: row.when,
-                                })}
-                                onPress={() => onRunDetail(row.id)}
-                              >
-                                {t(($) => $.automation.runDetail)}
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  )}
-                </AutomationTableCard>
-              )}
-              {runFilter}
-              {jobSummary}
+            <TabsContent id="jobs">
               <AutomationTableCard
+                contentClassName="has-[>[data-slot=table-container]]:px-0 [&>[data-slot=table-container]]:px-(--card-spacing)"
                 header={
                   <CardHeader className="sr-only">
                     <CardTitle>{t(($) => $.automation.tabs.jobs)}</CardTitle>
@@ -647,25 +525,26 @@ export function AutomationView({
                 footer={
                   <AutomationCardFooter>
                     <AutomationCardStatus>{t(($) => $.automation.jobHint)}</AutomationCardStatus>
-                    {reportsLink}
-                    {pagination}
+                    {jobsPagination}
                   </AutomationCardFooter>
                 }
               >
                 {jobs === null ? (
-                  (jobsPlaceholder ?? <StateView kind="loading" compact headingLevel={2} />)
+                  <AutomationRowsState
+                    state={jobsError ? "error" : "loading"}
+                    onRetry={onRetryJobs}
+                  />
                 ) : (
                   <Table
                     aria-label={t(($) => $.automation.tabs.jobs)}
                     scrollRegionLabel={t(($) => $.automation.tabs.jobs)}
-                    className="min-w-200"
+                    className="min-w-136 [&_td]:whitespace-normal [&_:is(td,th):last-child]:pr-3"
                   >
                     <TableHeader>
                       <TableHead isRowHeader>{t(($) => $.automation.columns.time)}</TableHead>
                       <TableHead>{t(($) => $.automation.columns.automation)}</TableHead>
                       <TableHead>{t(($) => $.automation.columns.initiator)}</TableHead>
                       <TableHead>{t(($) => $.automation.columns.jobState)}</TableHead>
-                      <TableHead>{t(($) => $.automation.columns.result)}</TableHead>
                       <TableHead className="text-right">
                         {t(($) => $.automation.columns.targets)}
                       </TableHead>
@@ -689,33 +568,34 @@ export function AutomationView({
                             <AutomationJobStateCell
                               status={{ label: row.state, tone: jobTone[row.tone] }}
                               retryable={
-                                row.canRetry ? t(($) => $.automation.retryable) : undefined
+                                row.retryable ? t(($) => $.automation.retryable) : undefined
                               }
                             />
                           </TableCell>
-                          <TableCell className="whitespace-normal">
-                            {row.result ? (
-                              <div className="min-w-40">
-                                <p>{row.result.label}</p>
-                                <p className="font-mono text-xs break-all text-muted-foreground">
-                                  {row.result.id}
-                                </p>
-                              </div>
-                            ) : (
-                              <span className="text-muted-foreground">–</span>
+                          <TableCell className="text-right tabular-nums">{row.targets}</TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {row.emailAccepted}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {row.delivery.value}
+                            {row.delivery.waiting && (
+                              <span className="block text-xs text-muted-foreground">
+                                {t(($) => $.automation.email.deliveryWaiting)}
+                              </span>
                             )}
                           </TableCell>
-                          <TableCell className="text-right tabular-nums">{row.targets}</TableCell>
-                          <TableCell className="text-right">{row.emailAccepted}</TableCell>
-                          <TableCell className="text-right">{row.delivery}</TableCell>
                           <TableCell className="text-right">
                             <Button
-                              variant="outline"
+                              variant="outline-subtle"
                               size="sm"
-                              isDisabled={locked || !row.canRetry}
-                              onPress={() => onRetry(row.automationId, row.id)}
+                              isDisabled={locked}
+                              aria-label={t(($) => $.automation.runDetailLabel, {
+                                name: row.automation,
+                                when: row.when,
+                              })}
+                              onPress={() => onJobDetail(row)}
                             >
-                              {t(($) => $.automation.retry)}
+                              {t(($) => $.automation.runDetail)}
                             </Button>
                           </TableCell>
                         </TableRow>
