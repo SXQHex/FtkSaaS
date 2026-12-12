@@ -6,11 +6,12 @@ Cache doğruluğu ve oturum kapsamı [kabul edildi](remaining-work.md#final-cach
 
 ## Aktif sıra
 
-1. [Ürün yazı tipini (Geist)](remaining-work.md#urun-yazi-tipi) paketle. Font değişince görüntü kilitlerinin referansları `update-snapshots` etiketiyle yeniden üretilir ve PR'de incelenir.
-2. Kalan sayfaların görsel karşılaştırmasını ve kullanıcı onayını [sayfa maddelerine](remaining-work.md#kalan-sayfalar) göre tamamla. [#529 kaynak ve dağıtım kaydı](handover.md#pr-529-kaynak-ve-dagitim)
-3. [Ayarlar](remaining-work.md#kalan-sayfalar) sayfası Ekip alt görünümüyle birlikte en son ele alınır. Kullanıcı kararı, 8 Aralık 2026.
+[Geist kabulü kapandı](remaining-work.md#urun-yazi-tipi).
 
-**Bağımsız test verimliliği işi (11 Aralık kullanıcı kararı):** [Test katmanı ayrımı](remaining-work.md#test-katmani-ayrimi) Otomasyon, Genel Bakış ve Ders Programı pilotlarının ardından Adaylar, Etkinlikler, Hakediş, Finans ve Üye yaşam döngüsü/satış akışlarında genişletilir. Bir tam + üç odaklı profil ve statik build/tek giriş yaklaşımının kaynak bağlı kabulü ve CI süre ölçümü sonraki kontrol noktasıdır. Görsel kabul sırasını değiştirmez.
+1. Kalan sayfaların görsel karşılaştırmasını ve kullanıcı onayını [sayfa maddelerine](remaining-work.md#kalan-sayfalar) göre tamamla. [#529 kaynak ve dağıtım kaydı](handover.md#pr-529-kaynak-ve-dagitim)
+2. [Ayarlar](remaining-work.md#kalan-sayfalar) sayfası Ekip alt görünümüyle birlikte en son ele alınır. Kullanıcı kararı, 8 Aralık 2026.
+
+**Bağımsız test verimliliği işi.** [Test katmanı ayrımı](remaining-work.md#test-katmani-ayrimi) kapsamında kalan özelliklerin tekrarları incelenir ve CI süre hedefi ölçülür.
 
 Her teslim ayrı branch ve Draft PR ile başlar. Kod, test ve kabul aynı kaynak SHA'sına bağlıdır. Merge ve production değişikliği açık yetkiye bağlıdır.
 
