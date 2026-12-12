@@ -767,6 +767,7 @@ test("WF16 email effect shows distinct permissions and the published local cutof
   await expect(segment).toContainText("Sentetik izin kapalı · e-posta izni yok");
   await expect(segment).toContainText("Sentetik izin belirsiz · e-posta izni doğrulanamıyor");
   await activate(segment.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(segment).toHaveCount(0);
   await activate(tabNamed(page, "Otomasyonlar"));
   await activate(page.getByRole("button", { name: "Otomasyon ekle", exact: true }));
   const automation = page.getByRole("dialog", { name: "Otomasyon ekle" });
@@ -779,6 +780,8 @@ test("WF16 email effect shows distinct permissions and the published local cutof
   expect(
     state.reads.some(({ key }) => key.discovery === "matches" && key.include_email_effect === true),
   ).toBe(true);
+  await activate(automation.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(automation).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
 });
 
@@ -853,4 +856,8 @@ test("WF16 retries all eligible failed run rows once with the server fingerprint
   );
   expect(reads.length).toBeGreaterThan(1);
   expect(reads.every(({ key }) => !key.interval)).toBe(true);
+  await activate(confirm.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(confirm).toHaveCount(0);
+  await activate(details.getByRole("button", { name: "Kapat", exact: true }));
+  await expect(details).toHaveCount(0);
 });
