@@ -13,6 +13,37 @@ const preview=(f,definition,center=f.center,scope=f.configScope)=>read(f,{scope,
 const listRow=async(f,segment,scope=f.configScope,extra={})=>(await read(f,{scope,...extra})).items.find(x=>x.entity.id===segment);
 const matched=async(f,definition)=>(await preview(f,definition)).items.map(x=>x.segment_match.person_id).sort();
 
+test('XREQ-089 segment deletion checks scope, version and live references and retains the row',async t=>{
+ const f=await segmentFixture(t),{db,api,denied,managed,configScope,segment,createAutomation,definition}=f;
+ const segmentRow=await listRow(f,segment);
+ const command={scope:configScope,segment_id:segment,expected_version:segmentRow.versions[0].version,
+  name:segmentRow.current.values.name,definition:segmentRow.current.values.definition,delete:true};
+ await denied('segment_save_v1',{...command,expected_version:command.expected_version+1},'VERSION_CONFLICT');
+ await denied('segment_save_v1',{...command,name:'Changed at confirmation'},'VALIDATION_FAILED');
+ await denied('segment_save_v1',{...command,center_id:null,scope:{kind:'organization'}},'NOT_FOUND');
+ const automation=await createAutomation('References segment before delete');
+ const row=(await managed('automation_save_v1',{scope:configScope,automation_id:automation})).items[0];
+ const auto={scope:configScope,automation_id:automation,expected_version:row.versions[0].version,definition:row.current.values.definition};
+ const disabled=await api('automation_save_v1',{...auto,definition:{...auto.definition,enabled:false}});
+ await denied('segment_save_v1',command,'INVALID_STATE_TRANSITION');
+ assert.equal((await listRow(f,segment)).versions[0].version,command.expected_version);
+ await api('automation_save_v1',{...auto,expected_version:disabled.version,definition:{...auto.definition,enabled:false},delete:true});
+
+ const operationKey=id();
+ const result=await api('segment_save_v1',command,operationKey);
+ assert.equal(result.version,command.expected_version+1);
+ assert.equal((await api('segment_save_v1',command,operationKey)).replayed,true);
+ assert.equal(await listRow(f,segment),undefined);
+ assert.equal(await listRow(f,segment,configScope,{segment_id:segment}),undefined);
+ await refused(f,{scope:configScope,segment_id:segment,discovery:'matches',execution_center_id:f.center},'NOT_FOUND');
+ await refused(f,{scope:configScope,segment_id:segment,discovery:'automations'},'NOT_FOUND');
+ await denied('segment_save_v1',{...command,expected_version:result.version},'NOT_FOUND');
+ await denied('segment_save_v1',{scope:configScope,segment_id:segment,expected_version:result.version,name:'Cannot reopen',definition},'NOT_FOUND');
+ await denied('automation_save_v1',{scope:configScope,definition:auto.definition},'NOT_FOUND');
+ assert.deepEqual((await db.query('select state,version::int from core.segments where id=$1',[segment])).rows,[{state:'deleted',version:result.version}]);
+ assert.equal((await db.query('select segment_id from core.automations where id=$1',[automation])).rows[0].segment_id,segment);
+});
+
 test('XREQ-089 segment list rows carry live match count and using automations',async t=>{
  const f=await segmentFixture(t),{db,org,center,api,denied,managed,configScope,segment,createAutomation}=f;
  const fresh=await listRow(f,segment);

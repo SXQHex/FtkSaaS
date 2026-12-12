@@ -1575,6 +1575,35 @@ person_id: string
 })
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_segment_save".
+ */
+export type RequestSegmentSave = {
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+org_id: string
+center_id?: (string | null)
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+operation_key: string
+expected_version?: PositiveInt
+segment_id?: (string | null)
+name: Text
+definition: SegmentDefinition
+scope: ConfigurationScope
+/**
+ * Versioned removal of an unused segment. Referencing automation history is retained.
+ */
+delete?: true
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Request_automation_save".
  */
 export type RequestAutomationSave = {
@@ -1617,6 +1646,16 @@ preview_fingerprint: string
  * Versioned delete; job history, results and receipts are kept.
  */
 delete?: true
+/**
+ * Retry the entire eligible failed set from the selected run and its versioned preview.
+ */
+retry_run?: {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+run_id: string
+preview_fingerprint: string
+}
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -5935,6 +5974,7 @@ AutomationRunPreview?: AutomationRunPreview
 AutomationEmailTemplate?: AutomationEmailTemplate
 AutomationRunSummary?: AutomationRunSummary
 SegmentListSummary?: SegmentListSummary
+AutomationEmailEffect?: AutomationEmailEffect
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -14499,31 +14539,6 @@ assigned_display_name?: Text
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "Request_segment_save".
- */
-export interface RequestSegmentSave {
-client_api_version: 1
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-request_id: string
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-org_id: string
-center_id?: (string | null)
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-operation_key: string
-expected_version?: PositiveInt
-segment_id?: (string | null)
-name: Text
-definition: SegmentDefinition
-scope: ConfigurationScope
-}
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Success_segment_save".
  */
 export interface SuccessSegmentSave {
@@ -18245,7 +18260,7 @@ version?: PositiveInt
 org_id: string
 name: Text
 definition: SegmentDefinition
-state: RecordState
+state: ("active" | "inactive" | "deleted")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -22917,6 +22932,18 @@ export interface SegmentMatchView {
  */
 person_id: string
 display_name: Text
+email_effect?: AutomationEmailEffect
+}
+/**
+ * Authorized reminder-email preview without recipient address or account identity.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AutomationEmailEffect".
+ */
+export interface AutomationEmailEffect {
+permission: ("allowed" | "disabled" | "unavailable")
+quiet_until: (Instant | null)
+timezone: (string | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -23020,6 +23047,7 @@ person_id: string
 display_name: Text
 outcome: ("eligible" | "skipped")
 skip_reason: (("recent_run" | "retry_pending" | "email_not_allowed" | "closure_restricted") | null)
+email_effect?: AutomationEmailEffect
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -24593,6 +24621,7 @@ discovery: "matches"
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 execution_center_id: string
+include_email_effect?: Bool
 } | {
 scope: ConfigurationScope
 /**
@@ -24608,6 +24637,7 @@ discovery: "preview"
  */
 execution_center_id: string
 definition: SegmentDefinition
+include_email_effect?: Bool
 })
 }
 /**
@@ -24632,6 +24662,7 @@ interval?: Interval
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 run_id?: string
+include_retry_fingerprint?: Bool
 } | {
 scope: ConfigurationScope
 /**
@@ -24643,6 +24674,7 @@ discovery: "run_preview"
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 execution_center_id: string
+include_email_effect?: Bool
 } | {
 scope: ConfigurationScope
 discovery: "templates"
@@ -25696,6 +25728,7 @@ notifications_created: Count
 followups_created: Count
 email_delivery: "not_supported"
 retry_available: Count
+retry_fingerprint?: (string | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

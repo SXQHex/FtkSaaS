@@ -1300,4 +1300,6 @@ Bu değerlendirme uygulama, CI veya hosted kabul kanıtı değildir; teslim duru
 
     Frontend alan gelene kadar kişi başına iş satırlarını, gerçek `initiator_kind` ve `email_job` kabul/teslim bilgisiyle gösterir. Çalışma toplamı veya kişi adı uydurmaz.
 
+**Backend uygulaması — 12 Aralık 2026.** [#599’da](https://github.com/SXQHex/FtkSaaS/pull/599) kaydedilen segment silme, çalışma bazında toplu yeniden deneme ve e-posta etkisi sözleşmeleri mevcut [WF16](workflows.md#wf16) yazma ve keşif işlemlerine eklendi. [Backend teslim kaydı](../apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md#xreq-089--otomasyon-takip-desteği)
+
 **Frontend uyarlaması — 9 Aralık 2026 (10–13).** Segment listesi `list_summary` sayısını ve ilk üç kullanan otomasyonu satırda gösterir; tam listeler istenince okunur. Çekmece dört yeni koşulu native alanlarla kaydeder ve "Şu an eşleşen" alanını `discovery:preview` ile okur. Son işler `discovery:runs` ile çalışma satırlarını okur. [#597](https://github.com/SXQHex/FtkSaaS/pull/597) ayrıntıyı seçilen `run_id` ile sınırlar. Kişi adı yalnız yetkili `person_get_v1` okuması izin verdiğinde gösterilir. Çalışma kimliği taşımayan eski işler ve yeniden denemeleri aynı listede kalır. Uygulama main’de yayımlandı. [Sayfa kabulü ve kanıtı](../apps/web/docs/remaining-work.md#otomasyon-kabulu).
