@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "a1c1693b8c33e4005c08a7a989f209d1446a534de8cc5542cf580a5907024ebd",
-        "reason": "Değişen sözleşme, migration ve test envanteri incelendi."
+        "fingerprint": "f6a1f45de58c616dbf91cf72e6a942b0f908e6750dfaef1ab768d33d281ffc67",
+        "reason": "XREQ-089 #599 için kullanıcı onaylı yedi süreli assertion inceleme kaydı doğrulandı. Yerel kalite denetimi ve olumsuz güvenlik testleri çalıştırıldı."
       }
     },
     {
