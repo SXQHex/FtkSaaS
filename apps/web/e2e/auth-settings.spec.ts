@@ -1,3 +1,4 @@
+import { restoreAuthState } from "./auth-fixture.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
@@ -169,10 +170,8 @@ test("settings creates a master and an explicitly selected center relation with 
     }
     return route.fallback();
   });
-  await page.goto(`${origin}/login`);
-  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
-  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
-  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await restoreAuthState(page);
+  await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   const lifetime = await page.evaluate("window.__disciplineLifetime = performance.timeOrigin");
   await clickWorkspaceLink(page, "Ders programı");

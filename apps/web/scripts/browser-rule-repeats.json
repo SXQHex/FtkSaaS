@@ -1,0 +1,170 @@
+[
+  {
+    "file": "auth-automation-directory.spec.ts",
+    "title": "[otomasyon-B01] son iş zamanı yalnız recent_jobs created_at verirse merkez saatinde görünür",
+    "representative": "[otomasyon-B01] dizin satırları, sekme sayaçları, alt bilgi ve uyarı yalnız okunan değerlerden gelir",
+    "evidence": ["src/features/automation/automation-presentation.test.ts"],
+    "reason": "Same directory and cells; native instant formatting and absent job source are data variants."
+  },
+  {
+    "file": "auth-automation-directory.spec.ts",
+    "title": "[otomasyon-B01] retry yapılamayan fikstürde uyarı ve sayaç çizilmez",
+    "representative": "[otomasyon-B01] dizin satırları, sekme sayaçları, alt bilgi ve uyarı yalnız okunan değerlerden gelir",
+    "evidence": [
+      "src/features/automation/automation-presentation.test.ts",
+      "src/features/automation/automation-view.test.tsx"
+    ],
+    "reason": "Zero retry count is a native data variant; component asserts absence of the banner and count."
+  },
+  {
+    "file": "auth-automation-directory.spec.ts",
+    "title": "[otomasyon-B03] yazı onaylandı ama okuma düşerse kayıtlı-okunmadı kilidi okuma bitince açılır",
+    "representative": "[otomasyon-B03] kayıp yanıt aynı işlem anahtarıyla kurtarılır ve ikinci yazma olmaz",
+    "evidence": [
+      "src/features/automation/automation-toggle.test.ts",
+      "src/features/automation/automation-view.test.tsx"
+    ],
+    "reason": "Same toggle, lock and result action; acknowledged read-only branch and component lock directly tested."
+  },
+  {
+    "file": "auth-automation.spec.ts",
+    "title": "automation retries an older discovered job outside recent twenty with exact microsecond reads",
+    "representative": "automation retry advances only the failed job and keeps the automation version",
+    "evidence": [
+      "src/features/automation/automation-discovery.test.ts",
+      "src/features/automation/automation.test.ts"
+    ],
+    "reason": "Same retry approval flow; old job identity and precise microsecond selectors are data-level checks."
+  },
+  {
+    "file": "auth-overview-work.spec.ts",
+    "title": "native leadless followup retry recovers without a new work record",
+    "representative": "native leadless followup receipt recovers without a new work record",
+    "evidence": ["src/features/overview/overview-work.test.ts"],
+    "reason": "Same dark narrow followup dialog; both recoveries use the same frozen intent, and retry, receipt and ACK variants have integration coverage."
+  },
+  {
+    "file": "auth-earnings.spec.ts",
+    "title": "an ACK with unavailable readback stays saved-unread and only rereads after recovery",
+    "representative": "confirmed earnings payment remains saved-unread when mandatory first-page readback fails",
+    "evidence": [
+      "src/features/earnings/use-earnings-command.test.ts",
+      "src/features/earnings/earnings-query.test.ts"
+    ],
+    "reason": "Identical payment recovery dialog with different failing native read; both readback stages are tested below the browser."
+  },
+  {
+    "file": "auth-events.spec.ts",
+    "title": "acknowledged event result failure only rereads the native result",
+    "representative": "unknown event reply freezes the form and recovers the receipt with one writer",
+    "evidence": [
+      "src/features/events/event-command.test.ts",
+      "src/features/member-profile/use-member-command.test.ts",
+      "src/features/events/command-recovery-notices.test.tsx"
+    ],
+    "reason": "Same reviewed event editor and recovery control; one-write acknowledged readback is tested in the command hook and adapter."
+  },
+  {
+    "file": "auth-leads.spec.ts",
+    "title": "acknowledged lead save repeats only reads",
+    "representative": "unknown lead save freezes editing and recovers its receipt with one writer",
+    "evidence": [
+      "src/features/leads/leads-command.test.ts",
+      "src/features/member-profile/use-member-command.test.ts",
+      "src/features/events/command-recovery-notices.test.tsx"
+    ],
+    "reason": "Same lead editor, recovery button and success; ACK read-only behavior has shared hook and domain command tests."
+  },
+  {
+    "file": "auth-member-lifecycle.spec.ts",
+    "title": "ACK with unread rights only rereads the confirmed lifecycle result",
+    "representative": "unknown lifecycle apply recovers its exact receipt without another writer",
+    "evidence": [
+      "src/features/member-profile/sale-lifecycle.test.ts",
+      "src/features/member-profile/use-member-command.test.ts"
+    ],
+    "reason": "Same renewal review and recovery control; native result verification and acknowledged read-only branch are covered independently."
+  },
+  {
+    "file": "auth-member-profile.spec.ts",
+    "title": "an ACK with a failed finance reread recovers without another apply",
+    "representative": "unknown sale preserves the reviewed key/capability after failed receipt read",
+    "evidence": [
+      "src/features/member-profile/sale.test.ts",
+      "src/features/member-profile/use-member-command.test.ts"
+    ],
+    "reason": "Same sale review and recovery action; lower tests pin native right/finance readback and forbid writer replay after ACK."
+  },
+  {
+    "file": "auth-member-profile.spec.ts",
+    "title": "negative limit profileUnread result recovers without changing the reviewed intent",
+    "representative": "negative limit unread result recovers without changing the reviewed intent",
+    "evidence": [
+      "src/features/member-profile/negative-limit.test.ts",
+      "src/features/member-profile/use-member-command.test.ts"
+    ],
+    "reason": "Identical dialog and acknowledgement controls; differences are the failing readResult/onRefresh stages, both integration-tested."
+  },
+  {
+    "file": "auth-event-detail.spec.ts",
+    "title": "event acknowledged write retries result reads and never repeats the command",
+    "representative": "event unknown result keeps the frozen action and recovers its exact receipt without another write",
+    "evidence": [
+      "src/features/events/event-detail-command.test.ts",
+      "src/features/member-profile/use-member-command.test.ts",
+      "src/features/events/command-recovery-notices.test.tsx"
+    ],
+    "reason": "Same completion confirmation and recovery control; ACK read-only behavior and event result validation have lower-layer proof."
+  },
+  {
+    "file": "auth-existing-event-payments.spec.ts",
+    "title": "existing registration ACK recovery repeats only scoped receipt and balance reads",
+    "representative": "existing collection retains its pending frame when the required event read fails after ACK",
+    "evidence": [
+      "src/features/events/registered-event-collection.test.ts",
+      "src/features/member-profile/use-member-command.test.ts",
+      "src/features/events/command-recovery-notices.test.tsx"
+    ],
+    "reason": "The retained ACK recovery also verifies the required upper event read; lower tests enforce exact payment result and no write replay."
+  },
+  {
+    "file": "auth-finance-sale-refund.spec.ts",
+    "title": "acknowledged sale refund permits read recovery only after finance reading fails",
+    "representative": "unknown sale refund preserves its capability and key after receipt failure",
+    "evidence": [
+      "src/features/finance/sale-refund.test.ts",
+      "src/features/member-profile/use-member-command.test.ts"
+    ],
+    "reason": "Same refund review and receipt/result control; acknowledged-only read recovery and native refund identity are directly tested."
+  },
+  {
+    "file": "auth-own-private-lessons.spec.ts",
+    "title": "acknowledged request creation repeats only result reads",
+    "representative": "unknown request creation recovers the receipt with no second writer",
+    "evidence": [
+      "src/features/member-private-lessons/member-private-lessons-command.test.ts",
+      "src/features/member-profile/use-member-command.test.ts"
+    ],
+    "reason": "Same request form and recovery action; lower tests verify original self request and same frozen operation."
+  },
+  {
+    "file": "auth-session-detail.spec.ts",
+    "title": "acknowledged booking with a failed result read permits read recovery only",
+    "representative": "failed upper session read preserves acknowledged booking recovery without stale content",
+    "evidence": [
+      "src/features/session-detail/session-commands.test.ts",
+      "src/features/member-profile/use-member-command.test.ts"
+    ],
+    "reason": "The retained booking ACK failure also checks hiding stale upper content and the same read-only recovery controls."
+  },
+  {
+    "file": "auth-reports-native.spec.ts",
+    "title": "export ACK with failed readback never redispatches the accepted writer",
+    "representative": "export unknown result replays the frozen key, survives summary refresh and uses a private CSV download",
+    "evidence": [
+      "src/features/reports/reports-native.test.ts",
+      "src/features/member-profile/use-member-command.test.ts"
+    ],
+    "reason": "Same export review, job and result action; native job readback and acknowledged no-replay are separate tests."
+  }
+]

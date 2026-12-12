@@ -1,4 +1,5 @@
-import { activate } from "./device-input.js";
+import { restoreAuthState } from "./auth-fixture.js";
+import { activate, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
 import type {
@@ -317,10 +318,8 @@ async function fixture(
       });
     return route.fallback();
   });
-  await page.goto(`${origin}/login`);
-  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
-  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
-  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await restoreAuthState(page);
+  await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
   await page.goto(`${origin}/o/${I.org}/c/${I.center}/automation`);
@@ -527,10 +526,23 @@ test("automation stale preflight rejects the instant toggle without writing", as
     exact: true,
   });
   await expect(toggle).toBeEnabled();
-  await toggle.focus();
+  if (hasTouchInput(page)) {
+    await toggle.focus();
+  } else {
+    // React Aria's grid owns keyboard focus; enter its last cell from the row.
+    const row = page
+      .getByRole("grid", { name: "Otomasyonlar", exact: true })
+      .getByRole("row")
+      .filter({ has: toggle });
+    await row.focus();
+    await expect(row).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+  }
   await expect(toggle).toBeFocused();
-  await activate(toggle, "Space");
+  if (hasTouchInput(page)) await activate(toggle);
+  else await page.keyboard.press("Space");
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect.poll(() => state.version).toBe(8);
   await expect(page.getByText(/^Önizleme veya kaynak değişti\./)).toBeVisible();
   expect(state.writes).toHaveLength(0);
 });

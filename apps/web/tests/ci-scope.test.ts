@@ -23,7 +23,7 @@ test("frontend retains build, coverage, isolation and four browser definitions",
   expect(config.jobs.browsers.strategy.matrix).toBe(
     "${{ fromJSON(needs.scope.outputs.e2e_matrix) }}",
   );
-  expect(browserMatrix).toHaveLength(12);
+  expect(browserMatrix).toHaveLength(13);
   expect(browserMatrix.filter(({ shard }) => shard === 1)).toEqual([
     { profile: "chromium", engine: "chromium", shard: 1 },
     { profile: "mobile-chromium", engine: "chromium", shard: 1 },
@@ -34,6 +34,11 @@ test("frontend retains build, coverage, isolation and four browser definitions",
   expect(commands).toContain(
     "pnpm exec turbo run lint typecheck build test:coverage --filter=@ftksaas/web --filter=@ftksaas/ui",
   );
+  const staticBuild = config.jobs.checks.steps.find(
+    (step: { name?: string }) => step.name === "Build static E2E variants",
+  );
+  expect(staticBuild.if).toBeUndefined();
+  expect(staticBuild.run).toBe("pnpm --filter @ftksaas/web exec node scripts/build-e2e.mjs");
   expect(commands).not.toContain("pnpm check:frontend");
   expect(config.jobs.browsers.needs).toEqual(["scope", "checks"]);
   for (const name of ["scope", "checks", "browsers"])
@@ -62,7 +67,7 @@ test("frontend retains build, coverage, isolation and four browser definitions",
   expect(commands).not.toContain("pnpm test:frontend:coverage");
   expect(commands).toContain("pnpm --filter @ftksaas/web test:isolation");
 });
-test("frontend CI runs two shards per Chromium profile and four per WebKit profile", () => {
+test("frontend CI runs two shards per Chromium profile, five iPhone and four desktop WebKit shards", () => {
   expect(browserMatrix).toEqual([
     { profile: "chromium", engine: "chromium", shard: 1 },
     { profile: "chromium", engine: "chromium", shard: 2 },
@@ -72,12 +77,13 @@ test("frontend CI runs two shards per Chromium profile and four per WebKit profi
     { profile: "mobile-webkit", engine: "webkit", shard: 2 },
     { profile: "mobile-webkit", engine: "webkit", shard: 3 },
     { profile: "mobile-webkit", engine: "webkit", shard: 4 },
+    { profile: "mobile-webkit", engine: "webkit", shard: 5 },
     { profile: "webkit", engine: "webkit", shard: 1 },
     { profile: "webkit", engine: "webkit", shard: 2 },
     { profile: "webkit", engine: "webkit", shard: 3 },
     { profile: "webkit", engine: "webkit", shard: 4 },
   ]);
-  expect(browserMatrix).toHaveLength(12);
+  expect(browserMatrix).toHaveLength(13);
 });
 
 test("affected tests combine feature suites with smoke and expand on uncertain impact", () => {

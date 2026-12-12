@@ -1,7 +1,7 @@
 export const browserProfiles = {
   chromium: { device: "Desktop Chrome", engine: "chromium", shards: 2 },
   "mobile-chromium": { device: "Pixel 7", engine: "chromium", shards: 2 },
-  "mobile-webkit": { device: "iPhone 15", engine: "webkit", shards: 4 },
+  "mobile-webkit": { device: "iPhone 15", engine: "webkit", shards: 5 },
   webkit: {
     device: "Desktop Safari",
     engine: "webkit",

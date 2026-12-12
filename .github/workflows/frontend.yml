@@ -73,6 +73,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Frontend checks, coverage and build
         run: pnpm exec turbo run lint typecheck build test:coverage --filter=@ftksaas/web --filter=@ftksaas/ui
+      - name: Build static E2E variants
+        run: pnpm --filter @ftksaas/web exec node scripts/build-e2e.mjs
       - run: pnpm --filter @ftksaas/web test:isolation
       - name: Verify frontend test and translation checks
         run: pnpm --filter @ftksaas/web test:ci:guards && pnpm --filter @ftksaas/web i18n:check

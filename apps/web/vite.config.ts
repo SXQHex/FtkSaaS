@@ -2,11 +2,46 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { devtools } from "@tanstack/devtools-vite";
 import { coverageConfigDefaults, defineConfig } from "vitest/config";
 import { fileURLToPath, URL } from "node:url";
+import type { ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import tailwindcss from "@tailwindcss/vite";
 
+const installE2eOAuthRedirect = (server: Pick<ViteDevServer, "middlewares">) => {
+  server.middlewares.use((request, response, next) => {
+    if (request.method !== "GET" || request.url?.split("?")[0] !== "/auth/v1/authorize") {
+      return next();
+    }
+    response.writeHead(302, { Location: "/auth/callback?code=fixture-google-code" });
+    response.end();
+  });
+};
+
+const isE2eStaticBuild = (mode: string) =>
+  mode === "e2e" && ["auth", "public"].includes(process.env.FTK_E2E_BUILD ?? "");
+
 export default defineConfig(({ command, mode }) => ({
+  ...(command === "build" && isE2eStaticBuild(mode)
+    ? {
+        build: {
+          manifest: true,
+          // Raw semantic token locks intentionally inspect authored custom properties.
+          cssMinify: false,
+          ...(process.env.FTK_E2E_BUILD === "auth"
+            ? {
+                rolldownOptions: {
+                  input: {
+                    app: fileURLToPath(new URL("./index.html", import.meta.url)),
+                    locale: fileURLToPath(new URL("./src/i18n/index.ts", import.meta.url)),
+                    query: fileURLToPath(new URL("./src/lib/query-client.ts", import.meta.url)),
+                  },
+                  preserveEntrySignatures: "strict" as const,
+                },
+              }
+            : {}),
+        },
+      }
+    : {}),
   cacheDir: command === "serve" ? process.env.FTK_VITE_CACHE_DIR : undefined,
   plugins: [
     ...(command === "serve" && mode === "development" ? [devtools()] : []),
@@ -38,25 +73,18 @@ export default defineConfig(({ command, mode }) => ({
     {
       name: "e2e-oauth-redirect",
       apply: (_config, env) => env.command === "serve" && env.mode === "e2e",
-      configureServer(server) {
-        server.middlewares.use((request, response, next) => {
-          if (request.method !== "GET" || request.url?.split("?")[0] !== "/auth/v1/authorize") {
-            return next();
-          }
-          response.writeHead(302, { Location: "/auth/callback?code=fixture-google-code" });
-          response.end();
-        });
-      },
+      configureServer: installE2eOAuthRedirect,
+      configurePreviewServer: installE2eOAuthRedirect,
     },
     tanstackRouter({
       target: "react",
       autoCodeSplitting: true,
     }),
     react(),
-    tailwindcss(),
+    tailwindcss(command === "build" && isE2eStaticBuild(mode) ? { optimize: false } : {}),
     {
       name: "record-production-modules",
-      apply: "build",
+      apply: (_config, env) => env.command === "build" && !isE2eStaticBuild(env.mode),
       generateBundle(_options, bundle) {
         const modules = Object.values(bundle).flatMap((chunk) =>
           chunk.type === "chunk" ? Object.keys(chunk.modules) : [],

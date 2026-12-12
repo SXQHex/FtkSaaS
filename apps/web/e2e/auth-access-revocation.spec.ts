@@ -14,7 +14,7 @@ async function returnToStaleCrm(page: Page) {
 test("M06: warm Back keeps the CRM hidden until the native center read settles", async ({
   page,
 }) => {
-  const state = await mockLeads(page);
+  const state = await mockLeads(page, { nativeLogin: true });
   await activate(page.getByRole("tab", { name: "Liste", exact: true }));
   const privateRow = page.getByRole("button", { name: "Aday A", exact: true });
   await expect(privateRow).toBeVisible();
@@ -61,7 +61,7 @@ test("M06: warm Back keeps the CRM hidden until the native center read settles",
 test("M06: revoked center access clears live CRM, history and deep-link permissions", async ({
   page,
 }) => {
-  const state = await mockLeads(page);
+  const state = await mockLeads(page, { nativeLogin: true });
   await activate(page.getByRole("tab", { name: "Liste", exact: true }));
   const privateRow = page.getByRole("button", { name: "Aday A", exact: true });
   await expect(privateRow).toBeVisible();
@@ -146,7 +146,7 @@ test("M06: revoked center access clears live CRM, history and deep-link permissi
 test("M06: an independent CRM FORBIDDEN is not a global logout or old-session cache purge", async ({
   page,
 }) => {
-  const state = await mockLeads(page);
+  const state = await mockLeads(page, { nativeLogin: true });
   await activate(page.getByRole("tab", { name: "Liste", exact: true }));
   await expect(page.getByRole("button", { name: "Aday A", exact: true })).toBeVisible();
 

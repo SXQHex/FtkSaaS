@@ -1,3 +1,4 @@
+import { authBuildAsset } from "./static-assets.js";
 import {
   activate,
   attemptOutsideDismissal,
@@ -32,7 +33,7 @@ async function scheduleFixture(
     weekStart = "monday",
     withEvent = false,
     dragCase = false,
-    nativeLogin = false,
+    visitAccount = false,
   }: {
     withSession?: boolean;
     verifiedInstructor?: boolean;
@@ -41,7 +42,7 @@ async function scheduleFixture(
     weekStart?: "monday" | "sunday";
     withEvent?: boolean;
     dragCase?: boolean;
-    nativeLogin?: boolean;
+    visitAccount?: boolean;
   } = {},
 ) {
   const fixture = await mockStudio(page);
@@ -544,16 +545,11 @@ async function scheduleFixture(
     }
     return route.fallback();
   });
-  if (nativeLogin) {
-    // One representative schedule flow retains the real native sign-in transition.
-    await page.goto(`${origin}/login`);
-    await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
-    await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
-    await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await fixture.native.seedSession(scheduleUrl);
+  if (visitAccount) {
+    await page.goto(`${origin}/account`);
     await expect(page).toHaveURL(`${origin}/account`);
     await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
-  } else {
-    await fixture.native.seedSession(scheduleUrl);
   }
   await Promise.all([
     page.waitForResponse(
@@ -589,7 +585,7 @@ test("calendar uses a single visible page and reads exact detail when opening a 
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-11-18T12:00:00Z"));
-  const state = await scheduleFixture(page, { withSession: true, nativeLogin: true });
+  const state = await scheduleFixture(page, { withSession: true, visitAccount: true });
   const session = page.getByText("Sentetik program seansı", { exact: true });
   await expect(session).toBeVisible();
   expect(state.reads).toEqual(["calendar_get_v1"]);
@@ -617,13 +613,12 @@ test("management calendar reads the week defined by the active locale", async ({
       ends_at: "2026-11-22T21:00:00.000Z",
     });
 
-  await page.evaluate(async () => {
-    const modulePath = "/src/i18n/index.ts";
+  await page.evaluate(async (modulePath) => {
     const { i18n } = (await import(modulePath)) as { i18n: I18n };
     if (Array.isArray(i18n.options.supportedLngs)) i18n.options.supportedLngs.push("en-US");
     i18n.addResourceBundle("en-US", "common", { schedule: { title: "Schedule" } });
     await i18n.changeLanguage("en-US");
-  });
+  }, authBuildAsset("src/i18n/index.ts"));
   await expect(page.getByRole("heading", { name: "Schedule", exact: true })).toBeVisible();
   await expect(firstDay.getByText("Sun", { exact: true })).toBeVisible();
   await expect

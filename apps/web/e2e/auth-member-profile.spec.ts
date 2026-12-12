@@ -27,6 +27,7 @@ const versionId = "019a7b00-0000-7000-8000-000000000022",
 async function setup(
   page: Page,
   options: {
+    visitAccount?: boolean;
     timed?: boolean;
     blocked?: boolean;
     unknown?: boolean;
@@ -235,13 +236,14 @@ async function setup(
     if (op === "operation_status_get_v1") return reject("NOT_FOUND");
     return route.fallback();
   });
-  await page.goto(origin + "/login");
-  await page.getByLabel("E-posta", { exact: true }).fill("synthetic@example.invalid");
-  await page.getByLabel("Parola", { exact: true }).fill("synthetic-password");
-  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
-  await expect(page).toHaveURL(origin + "/account");
-  await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
-  await page.goto(`${origin}/o/${I.org}/c/${I.center}/people/${I.instructor}`);
+  const destination = `${origin}/o/${I.org}/c/${I.center}/people/${I.instructor}`;
+  await studio.native.seedSession(destination);
+  if (options.visitAccount) {
+    await page.goto(origin + "/account");
+    await expect(page).toHaveURL(origin + "/account");
+    await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+  }
+  await page.goto(destination);
   await expect(page.getByRole("heading", { name: "Örnek Eğitmen", exact: true })).toBeVisible();
   const panel = page.getByRole("dialog");
   if (options.openSale !== false) {
@@ -283,7 +285,7 @@ test("mobile native sale reviews exact debt/rights even with empty effects then 
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 950 });
-  const { panel, writes, previews } = await setup(page);
+  const { panel, writes, previews } = await setup(page, { visitAccount: true });
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
   await expect(panel.getByText("Uygun bir paket sürümü seç.", { exact: true })).toBeVisible();
   expect(previews).toHaveLength(0);

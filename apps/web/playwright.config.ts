@@ -2,15 +2,16 @@ import { defineConfig } from "@playwright/test";
 import { activeBrowserProfile } from "./scripts/playwright-device.js";
 
 const baseURL = "http://127.0.0.1:4173";
-const { project, device, engine } = activeBrowserProfile();
+const { project, device } = activeBrowserProfile();
 
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/auth.setup.ts",
   fullyParallel: Boolean(process.env.CI),
   forbidOnly: true,
   retries: 0,
-  // Keep shard parallelism, but give WebKit the runner's resources for each test.
-  workers: process.env.GITHUB_ACTIONS === "true" && engine === "chromium" ? 2 : 1,
+  // iPhone 15 needs a dedicated worker per shard; other CI profiles use two.
+  workers: process.env.GITHUB_ACTIONS === "true" && project !== "mobile-webkit" ? 2 : 1,
   outputDir: "./test-results",
   reporter: [
     ["list"],
@@ -39,37 +40,30 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "pnpm dev --host 127.0.0.1 --port 4175 --strictPort --mode e2e",
+      command:
+        "pnpm exec vite preview --host 127.0.0.1 --port 4175 --strictPort --mode e2e --outDir .tmp/e2e-build/auth",
       url: "http://127.0.0.1:4175",
       reuseExistingServer: false,
-      env: {
-        FTK_VITE_CACHE_DIR: "node_modules/.vite-e2e-auth",
-        VITE_SUPABASE_URL: "http://127.0.0.1:4175",
-        VITE_SUPABASE_PUBLISHABLE_KEY: "public-test-key",
-        VITE_APP_ORIGIN: "http://127.0.0.1:4175",
-        VITE_PUBLIC_GATEWAY_URL: "http://127.0.0.1:4175",
-        VITE_TURNSTILE_SITE_KEY: "e2e-provider-stub-key",
-      },
     },
     {
-      command: "pnpm dev --host 127.0.0.1 --port 4173 --strictPort --mode e2e",
+      command:
+        "pnpm exec vite preview --host 127.0.0.1 --port 4173 --strictPort --mode e2e --outDir .tmp/e2e-build/public",
       url: baseURL,
       reuseExistingServer: false,
-      env: {
-        FTK_VITE_CACHE_DIR: "node_modules/.vite-e2e-public",
-        VITE_SUPABASE_URL: "",
-        VITE_SUPABASE_PUBLISHABLE_KEY: "",
-      },
     },
-    {
-      command: "pnpm dev --host 127.0.0.1 --port 4174 --strictPort --mode development",
-      url: "http://127.0.0.1:4174",
-      reuseExistingServer: false,
-      env: {
-        FTK_VITE_CACHE_DIR: "node_modules/.vite-e2e-devtools",
-        VITE_SUPABASE_URL: "",
-        VITE_SUPABASE_PUBLISHABLE_KEY: "",
-      },
-    },
+    ...(process.env.FTK_E2E_DEV_SERVER !== "false"
+      ? [
+          {
+            command: "pnpm dev --host 127.0.0.1 --port 4174 --strictPort --mode development",
+            url: "http://127.0.0.1:4174",
+            reuseExistingServer: false,
+            env: {
+              FTK_VITE_CACHE_DIR: "node_modules/.vite-e2e-devtools",
+              VITE_SUPABASE_URL: "",
+              VITE_SUPABASE_PUBLISHABLE_KEY: "",
+            },
+          },
+        ]
+      : []),
   ],
 });

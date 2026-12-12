@@ -1,3 +1,4 @@
+import { authBuildAsset } from "./static-assets.js";
 import { activate, hasTouchInput, submitWithDevice } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
@@ -1345,7 +1346,7 @@ for (const staffRemoval of ["handover-stale", "empty"] as const) {
         ).toHaveCount(1);
         // A cache refresh during the confirmed write must not reread the now-inactive preview.
         await page.evaluate(
-          "import('/src/lib/query-client.ts').then(({ queryClient }) => queryClient.invalidateQueries({ queryKey: ['settings-team-role-removal'] }))",
+          `import(${JSON.stringify(authBuildAsset("src/lib/query-client.ts"))}).then(({ queryClient }) => queryClient.invalidateQueries({ queryKey: ['settings-team-role-removal'] }))`,
         );
         await expect(
           preview.getByText("Sentetik personel: Personel rolü kaldırılacak.", { exact: true }),

@@ -596,7 +596,12 @@ async function paidRegistration(page: Page) {
   await activate(collect.getByRole("button", { name: "Vazgeç", exact: true }));
   await activate(sheet.getByRole("button", { name: "Devam", exact: true }));
   await activate(sheet.getByRole("checkbox", { name: "Kaydı onaylıyorum", exact: true }), "Space");
+  // Preparation and collection have their own saved notices. Require the new
+  // registration's native readback, not an already visible earlier notice.
+  const savedNotices = sheet.getByText(saved, { exact: true });
+  const priorSavedNotices = await savedNotices.count();
   await activate(sheet.getByRole("button", { name: "Kaydı onayla", exact: true }));
+  await expect(savedNotices).toHaveCount(priorSavedNotices + 1);
   return sheet;
 }
 test("reopening an event payment never offers a warm balance after a failed read", async ({

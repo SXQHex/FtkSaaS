@@ -127,6 +127,7 @@ function requiredSteps(name) {
   if (name === "checks")
     return [
       "Frontend checks, coverage and build",
+      "Build static E2E variants",
       "Run pnpm --filter @ftksaas/web test:isolation",
       "Package verified build",
       "Upload verified build",

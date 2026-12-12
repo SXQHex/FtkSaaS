@@ -22,6 +22,23 @@ test("all Ubuntu x64 browser profiles restore the source-bound build and reject 
   const index = join(dir, "apps/web/dist/index.html");
   const html = '<script src="/assets/app.js"></script>';
   writeFileSync(index, html);
+  for (const variant of ["auth", "public"]) {
+    const build = join(dir, "apps/web/.tmp/e2e-build", variant);
+    mkdirSync(join(build, "assets"), { recursive: true });
+    mkdirSync(join(build, ".vite"), { recursive: true });
+    writeFileSync(join(build, "index.html"), html);
+    writeFileSync(join(build, "assets/app.js"), "fixture module");
+    writeFileSync(
+      join(build, ".vite/manifest.json"),
+      JSON.stringify(
+        Object.fromEntries(
+          ["src/i18n/index.ts", "src/lib/query-client.ts", "src/components/event-calendar.tsx"].map(
+            (source) => [source, { file: "assets/app.js" }],
+          ),
+        ),
+      ),
+    );
+  }
 
   const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim();
   git("init", "--quiet");
@@ -56,6 +73,20 @@ test("all Ubuntu x64 browser profiles restore the source-bound build and reject 
     );
   };
 
+  const publicIndex = join(dir, "apps/web/.tmp/e2e-build/public/index.html");
+  writeFileSync(publicIndex, "not a static build");
+  const missingPublic = run("package", "linux", "x64");
+  assert.equal(missingPublic.status, 1);
+  assert.match(missingPublic.stderr, /STATIC_BUILD_REQUIRED/);
+  writeFileSync(publicIndex, html);
+  const authManifest = join(dir, "apps/web/.tmp/e2e-build/auth/.vite/manifest.json");
+  const savedManifest = readFileSync(authManifest, "utf8");
+  writeFileSync(authManifest, "{}");
+  const missingEntry = run("package", "linux", "x64");
+  assert.equal(missingEntry.status, 1);
+  assert.match(missingEntry.stderr, /E2E_MODULE_REQUIRED/);
+  writeFileSync(authManifest, savedManifest);
+
   const build = run("package", "linux", "x64");
   assert.equal(build.status, 0, build.stderr);
   const binding = JSON.parse(
@@ -68,9 +99,12 @@ test("all Ubuntu x64 browser profiles restore the source-bound build and reject 
   const mobile = { ...expected, FTK_BROWSER_PROJECT: "mobile-webkit" };
 
   writeFileSync(index, "stale build");
+  const authIndex = join(dir, "apps/web/.tmp/e2e-build/auth/index.html");
+  writeFileSync(authIndex, "stale test build");
   const linux = run("restore", "linux", "x64", { ...expected, FTK_BROWSER_PROJECT: "webkit" });
   assert.equal(linux.status, 0, linux.stderr);
   assert.equal(readFileSync(index, "utf8"), html);
+  assert.equal(readFileSync(authIndex, "utf8"), html);
 
   writeFileSync(index, "stale build");
   const mobileOnLinux = run("restore", "linux", "x64", mobile);
