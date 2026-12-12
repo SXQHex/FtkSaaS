@@ -643,7 +643,7 @@ export default interface Resources {
       "retryBanner": "{{count}} iş yeniden denenebilir. Başarılı olanlar tekrar gönderilmez." | "{{count}} iş yeniden denenebilir. Başarılı olanlar tekrar gönderilmez.",
       "retryFailedJob": "Başarısız satırı yeniden dene",
       "retryFailedRun": "Başarısız satırları yeniden dene",
-      "retryFailedRunBody": "Bu çalışmadaki yeniden denenebilir {{count}} başarısız satır kuyruğa alınacak. Başarılı satırlar etkilenmez.",
+      "retryFailedRunBody": "Bu çalışmadaki yeniden denenebilir {{count}} başarısız satır kuyruğa alınacak. Başarılı satırlar etkilenmez." | "Bu çalışmadaki yeniden denenebilir {{count}} başarısız satır kuyruğa alınacak. Başarılı satırlar etkilenmez.",
       "retryHint": "Yalnız bu işin halen denenebilir sürümü yeniden kuyruğa alınır. Tanım değiştirilmez; worker ve teslim sonucu ayrıca izlenir.",
       "retryable": "Yeniden denenebilir",
       "review": "Tanımı ve etkilerini inceledim, kaydetmeyi onaylıyorum.",
