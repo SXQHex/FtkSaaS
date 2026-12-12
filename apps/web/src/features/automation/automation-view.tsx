@@ -250,6 +250,7 @@ export function AutomationView({
           )}
           {notice}
           <Tabs
+            className="gap-4"
             selectedKey={tab}
             onSelectionChange={(key) => {
               if (!locked && ["automations", "segments", "jobs"].includes(String(key)))
@@ -297,7 +298,7 @@ export function AutomationView({
                   <Table
                     aria-label={t(($) => $.automation.tabs.automations)}
                     scrollRegionLabel={t(($) => $.automation.tabs.automations)}
-                    className="min-w-176"
+                    className="min-w-136 [&_td]:whitespace-normal"
                   >
                     <TableHeader>
                       <TableHead isRowHeader>{t(($) => $.automation.columns.automation)}</TableHead>
@@ -396,7 +397,7 @@ export function AutomationView({
                   <Table
                     aria-label={t(($) => $.automation.tabs.segments)}
                     scrollRegionLabel={t(($) => $.automation.tabs.segments)}
-                    className="min-w-176"
+                    className="min-w-136 [&_td]:whitespace-normal"
                   >
                     <TableHeader>
                       <TableHead isRowHeader>{t(($) => $.automation.columns.segment)}</TableHead>

@@ -40,6 +40,12 @@ export function SegmentMatchPreview({
     if (query.error) onAccessLost(query.error);
   }, [query.error, onAccessLost]);
   const current = !!wanted && wanted === settled;
+  const activeMembers = definition?.all?.some(
+    (condition) =>
+      condition.field === "active_student" &&
+      condition.operator === "eq" &&
+      condition.value === true,
+  );
   return (
     <div aria-live="polite" className="grid gap-1 text-sm">
       {!wanted ? (
@@ -49,11 +55,18 @@ export function SegmentMatchPreview({
       ) : query.isError || !query.data.summary ? (
         <p className="text-muted-foreground">{t(($) => $.automation.preview.error)}</p>
       ) : (
-        <>
-          <p className="font-medium">
-            {t(($) => $.automation.preview.count, { count: query.data.summary.matched_count })}
-          </p>
-          <p className="text-muted-foreground">
+        <div className="rounded-lg border px-3 py-2.5">
+          <div className="flex flex-wrap justify-between gap-x-3">
+            <p className="font-medium">
+              {t(($) => $.automation.preview.count, { count: query.data.summary.matched_count })}
+            </p>
+            {activeMembers && (
+              <p className="text-muted-foreground">
+                {t(($) => $.automation.preview.activeMembers)}
+              </p>
+            )}
+          </div>
+          <p className="text-[0.8125rem] text-muted-foreground">
             {query.data.summary.matched_count === 0
               ? t(($) => $.automation.preview.none)
               : query.data.summary.matched_count > query.data.items.length
@@ -63,7 +76,7 @@ export function SegmentMatchPreview({
                   })
                 : query.data.items.map((row) => row.name).join(", ")}
           </p>
-        </>
+        </div>
       )}
     </div>
   );

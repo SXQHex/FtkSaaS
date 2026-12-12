@@ -386,14 +386,12 @@ export function AutomationContent({
   const runRows =
     format && history.run !== null && !runsSource.isError
       ? runsSource.data?.items.map((row): AutomationHistoryRow => {
-          const definition = directory.records?.find(
-            (value) => value.id === row.automation_id,
-          )?.definition;
-          // Email counts mean something only for an email action; a deleted (unlisted) automation
-          // still shows its counts when the run accepted mail.
-          const email = definition
-            ? definition.action.kind === "send_reminder" && definition.action.channel === "email"
-            : row.email_accepted_count > 0;
+          const configuration = directory.records?.find(
+            (value) => value.id === row.automation_id && value.version === row.automation_version,
+          );
+          // A changed or deleted definition cannot classify a historical run with no accepted mail.
+          const email =
+            row.email_accepted_count > 0 || configuration?.definition.action.channel === "email";
           return {
             kind: "run",
             id: row.run_id,
@@ -714,6 +712,7 @@ export function AutomationContent({
       />
       <AutomationRunDialog
         run={run}
+        segment={directory.rows?.find((row) => row.id === run.target?.id)?.segment}
         onReload={() => {
           run.close();
           void refresh().catch(accessLost);
@@ -734,8 +733,11 @@ export function AutomationContent({
           scope={scope}
           selection={selection}
           ownPersonId={workspace.data?.selected?.self_context?.person_id}
-          centerName={center.name}
           onSaved={() => refresh(selection.kind === "segment")}
+          onStandardSaved={() => {
+            setSelection(undefined);
+            setNotice(t(($) => $.events.commandStates.saved));
+          }}
           onDeleted={onDeleted}
           onClose={() => {
             if (!screenLocked) setSelection(undefined);

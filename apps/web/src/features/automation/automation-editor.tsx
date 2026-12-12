@@ -55,8 +55,8 @@ export interface AutomationEditorProps {
     | { kind: "automation"; before?: AutomationRecord }
     | { kind: "segment"; before?: SegmentRecord };
   ownPersonId?: string;
-  centerName: string;
   onSaved: () => Promise<void>;
+  onStandardSaved: () => void;
   /** After a confirmed delete readback: close the drawer and report "Otomasyon silindi". */
   onDeleted?: (name: string) => void;
   onClose: () => void;
@@ -67,8 +67,10 @@ export interface AutomationEditorProps {
 export function AutomationEditor(props: AutomationEditorProps) {
   const { t } = useTranslation(),
     { scope, selection, onAccessLost, onLockChange } = props;
-  const [auto, setAuto] = useState<AutomationDraft>(() =>
-      automationDraft(selection.kind === "automation" ? selection.before : undefined),
+  const [autoOverride, setAuto] = useState<AutomationDraft | undefined>(() =>
+      selection.kind === "automation" && selection.before
+        ? automationDraft(selection.before)
+        : undefined,
     ),
     [segment, setSegment] = useState<SegmentDraft>(
       () =>
@@ -166,6 +168,26 @@ export function AutomationEditor(props: AutomationEditorProps) {
     onAccessLost,
   ]);
   const emailTemplateRows = emailTemplates.isError ? [] : (emailTemplates.data ?? []);
+  const auto = autoOverride ?? {
+    ...automationDraft(),
+    segmentId: firstChoice.isError
+      ? ""
+      : (firstChoice.data?.items.find((row) => row.state === "active")?.id ?? ""),
+    trigger: "weekly",
+    action: "email",
+    template: emailTemplateRows[0]?.template_key ?? "",
+  };
+  const segmentTrigger = segmentTriggerKinds.has(auto.trigger as never);
+  const legacyTrigger =
+    selection.kind === "automation" &&
+    !!selection.before &&
+    !segmentTriggerKinds.has(selection.before.definition.trigger.kind);
+  const showEventTriggers = legacyTrigger || !!prepared;
+  const requiresSeparateReview = showEventTriggers && !segmentTrigger;
+  const { onStandardSaved } = props;
+  useEffect(() => {
+    if (command.state === "saved" && !requiresSeparateReview) onStandardSaved();
+  }, [command.state, onStandardSaved, requiresSeparateReview]);
   const assigneeRows = assignees.isError
     ? []
     : (assignees.data?.pages.flatMap((page) => page.items) ?? []);
@@ -184,7 +206,7 @@ export function AutomationEditor(props: AutomationEditorProps) {
       setNameError(t(($) => $.automation.invalidName));
       return;
     }
-    if (!reviewed) {
+    if (requiresSeparateReview && !reviewed) {
       setError(t(($) => $.automation.reviewRequired));
       return;
     }
@@ -212,14 +234,14 @@ export function AutomationEditor(props: AutomationEditorProps) {
                     : {}),
                 },
               ),
-              reviewed,
+              !requiresSeparateReview || reviewed,
               selection.before,
             )
           : await segmentIntent(
               scope,
               segment.name,
               segmentDefinition(segment, selection.before),
-              reviewed,
+              !requiresSeparateReview || reviewed,
               selection.before,
             );
       if (mounted.current) await command.start(intent);
@@ -248,7 +270,10 @@ export function AutomationEditor(props: AutomationEditorProps) {
       if (!mounted.current) return;
       setPrepared(result);
       setAuto((value) => ({
-        ...value,
+        ...(value ?? auto),
+        ...(workAlertTriggerKinds.has(result.defaults.trigger.kind)
+          ? { segmentId: "__none__" }
+          : {}),
         trigger: result.defaults.trigger.kind,
         offsetDays: String(result.defaults.trigger.offset_days),
         action: result.defaults.action.kind === "create_followup" ? "followup" : "inbox",
@@ -270,7 +295,8 @@ export function AutomationEditor(props: AutomationEditorProps) {
     }
   }
   const commandNotice = <EventCommandNotice command={command} onReload={props.onReload} />;
-  if (selection.kind === "segment")
+  if (selection.kind === "segment") {
+    const definition = previewDefinition(segment, selection.before);
     return (
       <SegmentSheet
         draft={segment}
@@ -282,19 +308,23 @@ export function AutomationEditor(props: AutomationEditorProps) {
           }
         }}
         editing={!!selection.before}
+        validConditions={!!definition}
         supported={["remaining", "ending", "debt", "noNext", "kind"]}
         match={
           <SegmentMatchPreview
             scope={scope}
-            definition={previewDefinition(segment, selection.before)}
+            definition={
+              definition ??
+              (!selection.before && !segment.conditions.length
+                ? { all: [{ field: "active_student", operator: "eq", value: true }] }
+                : undefined)
+            }
             onAccessLost={onAccessLost}
           />
         }
         notice={commandNotice}
         error={error}
         nameError={nameError}
-        reviewed={reviewed}
-        onReviewed={setReviewed}
         onClose={props.onClose}
         onSave={() => {
           void save();
@@ -303,8 +333,8 @@ export function AutomationEditor(props: AutomationEditorProps) {
         readOnly={command.state !== "ready"}
       />
     );
+  }
   const workAlert = workAlertTriggerKinds.has(auto.trigger as never);
-  const segmentTrigger = segmentTriggerKinds.has(auto.trigger as never);
   const segments =
     firstChoice.isError || choices.isError
       ? []
@@ -327,6 +357,8 @@ export function AutomationEditor(props: AutomationEditorProps) {
       name: t(($) => $.automation.existingSegment),
       disabled: workAlert,
     });
+  const segmentMatchCount = segments.find((row) => row.id === auto.segmentId)?.summary
+    ?.matchedCount;
   const recipientIds = [
     ...new Set([
       ...(props.ownPersonId ? [props.ownPersonId] : []),
@@ -342,7 +374,11 @@ export function AutomationEditor(props: AutomationEditorProps) {
       onDraft={(value) => {
         if (!locked) {
           if (value.action !== auto.action) {
-            value = { ...value, text: "", template: "" };
+            value = {
+              ...value,
+              text: "",
+              template: value.action === "email" ? (emailTemplateRows[0]?.template_key ?? "") : "",
+            };
             setPrepared(undefined);
             setPreset("");
           }
@@ -354,15 +390,19 @@ export function AutomationEditor(props: AutomationEditorProps) {
       }}
       editing={!!selection.before}
       segments={options}
-      triggers={(
-        [
-          "entitlement_expiring",
-          "student_inactive",
-          "lead_followup_due",
-          "pending_request",
-          "unclosed_attendance",
-        ] as const
-      ).map((kind) => ({ id: kind, name: t(($) => $.automation.triggers[kind]) }))}
+      triggers={
+        showEventTriggers
+          ? (
+              [
+                "entitlement_expiring",
+                "student_inactive",
+                "lead_followup_due",
+                "pending_request",
+                "unclosed_attendance",
+              ] as const
+            ).map((kind) => ({ id: kind, name: t(($) => $.automation.triggers[kind]) }))
+          : []
+      }
       segmentTrigger={segmentTrigger}
       templates={emailTemplateRows.map((row) => ({ id: row.template_key, name: row.title }))}
       assignees={assigneeRows}
@@ -375,42 +415,48 @@ export function AutomationEditor(props: AutomationEditorProps) {
         disabled: id !== props.ownPersonId,
       }))}
       preparationPicker={
+        (auto.action === "inbox" || !!prepared) && (
+          <>
+            <Field>
+              <FieldLabel htmlFor="automation-preparation">
+                {t(($) => $.automation.preparation)}
+              </FieldLabel>
+              <NativeSelect
+                id="automation-preparation"
+                value={preset}
+                disabled={locked || templates.isFetching || templates.isError}
+                onChange={(event) => {
+                  void choosePreset(event.target.value);
+                }}
+              >
+                <NativeSelectOption value="">{t(($) => $.automation.choose)}</NativeSelectOption>
+                {templates.data?.map((row) => (
+                  <NativeSelectOption
+                    key={`${row.source.scope}:${row.source.key}`}
+                    value={`${row.source.scope}:${row.source.key}`}
+                  >
+                    {row.template.name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+              <FieldDescription>{t(($) => $.automation.preparationHint)}</FieldDescription>
+            </Field>
+            {templates.isError && (
+              <Button
+                variant="outline"
+                isDisabled={locked}
+                onPress={() => {
+                  void templates.refetch();
+                }}
+              >
+                {t(($) => $.auth.retry)}
+              </Button>
+            )}
+          </>
+        )
+      }
+      segmentControls={
         <>
-          <Field>
-            <FieldLabel htmlFor="automation-preparation">
-              {t(($) => $.automation.preparation)}
-            </FieldLabel>
-            <NativeSelect
-              id="automation-preparation"
-              value={preset}
-              disabled={locked || templates.isFetching || templates.isError}
-              onChange={(event) => {
-                void choosePreset(event.target.value);
-              }}
-            >
-              <NativeSelectOption value="">{t(($) => $.automation.choose)}</NativeSelectOption>
-              {templates.data?.map((row) => (
-                <NativeSelectOption
-                  key={`${row.source.scope}:${row.source.key}`}
-                  value={`${row.source.scope}:${row.source.key}`}
-                >
-                  {row.template.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <FieldDescription>{t(($) => $.automation.preparationHint)}</FieldDescription>
-          </Field>
-          {templates.isError && (
-            <Button
-              variant="outline"
-              isDisabled={locked}
-              onPress={() => {
-                void templates.refetch();
-              }}
-            >
-              {t(($) => $.auth.retry)}
-            </Button>
-          )}
           {firstCursor && (!choices.data || choices.hasNextPage) && !choices.isError && (
             <Button
               variant="outline"
@@ -437,13 +483,19 @@ export function AutomationEditor(props: AutomationEditorProps) {
         </>
       }
       effect={[
-        props.centerName,
+        ...(segmentMatchCount == null
+          ? []
+          : [t(($) => $.automation.effectMatchCount, { count: segmentMatchCount })]),
         auto.action === "followup"
           ? t(($) => $.automation.followupHint)
           : auto.action === "email"
             ? t(($) => $.automation.emailHint)
             : t(($) => $.automation.inAppHint),
-        t(($) => $.automation.noWorker),
+        ...(auto.action === "email" ? [t(($) => $.automation.quietHoursHint)] : []),
+        ...(auto.trigger === "weekly" || auto.trigger === "segment_entry"
+          ? [t(($) => $.automation.weeklyEffect)]
+          : []),
+        t(($) => $.automation.automaticRetryHint),
       ]}
       notice={
         <>
@@ -519,8 +571,7 @@ export function AutomationEditor(props: AutomationEditorProps) {
       }
       canDelete={!!selection.before}
       onClose={props.onClose}
-      reviewed={reviewed}
-      onReviewed={setReviewed}
+      review={requiresSeparateReview ? { checked: reviewed, onChange: setReviewed } : undefined}
       locked={locked}
       readOnly={command.state !== "ready"}
     />

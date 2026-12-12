@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { LockIcon } from "lucide-react";
 import { Text } from "react-aria-components";
 import {
   AlertDialog,
@@ -14,6 +15,7 @@ import { StateView } from "../states/state-view";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { PlanLimitMessage } from "../states/plan-limit-state";
 import type { AutomationRunNow } from "./automation-command";
+import type { AutomationSegmentCell } from "./automation-presentation";
 
 /**
  * "Şimdi çalıştır" (WF16 discovery:run_preview → automation_save_v1.run_now). The dialog shows the
@@ -22,9 +24,11 @@ import type { AutomationRunNow } from "./automation-command";
  */
 export function AutomationRunDialog({
   run,
+  segment,
   onReload,
 }: {
   run: AutomationRunNow;
+  segment?: AutomationSegmentCell;
   onReload: () => void;
 }) {
   const { t } = useTranslation();
@@ -37,6 +41,8 @@ export function AutomationRunDialog({
   const busy = run.locked || recovering;
   return (
     <AlertDialog
+      className="max-h-[calc(100dvh-2rem)] gap-3 overflow-y-auto rounded-(--radius-card) border bg-card p-0 text-card-foreground ring-0 data-[size=default]:max-w-[min(26rem,calc(100%-2rem))] data-[size=default]:sm:max-w-[min(26rem,calc(100%-2rem))] dark:ring-0"
+      overlayClassName="bg-black/45 supports-backdrop-filter:backdrop-blur-none"
       isOpen
       isDismissable={!busy}
       isKeyboardDismissDisabled={busy}
@@ -44,17 +50,23 @@ export function AutomationRunDialog({
         if (!open) run.close();
       }}
     >
-      <AlertDialogHeader>
+      <AlertDialogHeader className="place-items-start gap-3 px-5 pt-4 text-left">
         <AlertDialogTitle>
           {blocked ? t(($) => $.automation.run.blockedTitle) : t(($) => $.automation.run.title)}
         </AlertDialogTitle>
         <Text slot="description" elementType="div">
           <AlertDialogDescription>
             {preview && !blocked
-              ? t(($) => $.automation.run.summary, {
-                  name: target.name,
-                  count: preview.counts.targets,
-                })
+              ? segment?.kind === "named"
+                ? t(($) => $.automation.run.segmentSummary, {
+                    name: target.name,
+                    segment: segment.name,
+                    count: preview.counts.targets,
+                  })
+                : t(($) => $.automation.run.summary, {
+                    name: target.name,
+                    count: preview.counts.targets,
+                  })
               : target.name}
           </AlertDialogDescription>
         </Text>
@@ -64,7 +76,7 @@ export function AutomationRunDialog({
         role="region"
         aria-label={target.name}
         tabIndex={0}
-        className="grid max-h-[50vh] gap-3 overflow-y-auto rounded-md text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="grid max-h-[50vh] gap-3 overflow-y-auto px-5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         {previewState === "loading" && <StateView kind="loading" compact headingLevel={3} />}
         {previewState === "forbidden" && <StateView kind="forbidden" compact headingLevel={3} />}
@@ -89,9 +101,12 @@ export function AutomationRunDialog({
         {preview && !blocked && previewState !== "loading" && previewState !== "error" && (
           <>
             {preview.rows.length ? (
-              <ul className="divide-y rounded-md border">
+              <ul className="divide-y rounded-[0.625rem] border">
                 {preview.rows.map((row) => (
-                  <li key={row.personId} className="flex justify-between gap-3 px-3 py-2">
+                  <li
+                    key={row.personId}
+                    className="flex items-start justify-between gap-3 px-3 py-2.5"
+                  >
                     <span className="font-medium">{row.name}</span>
                     <span className={row.outcome === "eligible" ? "" : "text-muted-foreground"}>
                       {row.outcome === "eligible"
@@ -113,7 +128,10 @@ export function AutomationRunDialog({
                 {t(($) => $.automation.run.loadMore)}
               </Button>
             )}
-            <p className="text-muted-foreground">{t(($) => $.automation.run.note)}</p>
+            <p className="flex items-start gap-2 pb-1 text-xs text-muted-foreground">
+              <LockIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+              {t(($) => $.automation.run.note)}
+            </p>
           </>
         )}
         {run.error && (
@@ -137,7 +155,7 @@ export function AutomationRunDialog({
           <EventCommandNotice command={run.command} onReload={onReload} />
         )}
       </div>
-      <AlertDialogFooter>
+      <AlertDialogFooter className="flex-row flex-wrap justify-end border-t bg-muted/50 px-5 py-2.5">
         <AlertDialogCancel isDisabled={busy} onPress={run.close}>
           {t(($) => $.automation.cancel)}
         </AlertDialogCancel>

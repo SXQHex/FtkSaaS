@@ -3,6 +3,7 @@ import {
   automationIntent,
   readAutomations,
   readSegments,
+  segmentIntent,
   readAutomationResult,
   readAutomationReceipt,
   writeAutomation,
@@ -409,7 +410,15 @@ it("preparation resolution rejects a changed immutable source version", async ()
   );
 });
 it("segment readers retain native definitions without losing unsupported conditions", async () => {
-  const value = { all: [{ field: "lead_source", operator: "eq", value: "form" }] };
+  const value = {
+    all: [
+      { field: "lead_source", operator: "eq", value: "form" },
+      { field: "entitlement_days_left", operator: "lte", value: 30 },
+      { field: "has_open_debt", operator: "eq", value: true },
+      { field: "has_upcoming_reservation", operator: "eq", value: false },
+      { field: "entitlement_kind", operator: "eq", value: "timed" },
+    ],
+  };
   call.mockResolvedValueOnce({
     items: [
       {
@@ -433,7 +442,7 @@ it("segment readers retain native definitions without losing unsupported conditi
   });
   expect((await readSegments(scope)).items[0]!.definition).toEqual(value);
 });
-it("[segment-S03] hedefteki dört koşul native alanlara eşlenir ve geri okunur", () => {
+it("[segment-S03] hedefteki dört koşul native alanlara eşlenir ve geri okunur", async () => {
   const draft = {
     name: "Karma",
     conditions: [
@@ -444,6 +453,11 @@ it("[segment-S03] hedefteki dört koşul native alanlara eşlenir ve geri okunur
     ],
   };
   const definition = segmentDefinition(draft);
+  const intent = await segmentIntent(scope, draft.name, definition, true);
+  expect(intent).toMatchObject({
+    operation: "segment_save_v1",
+    request: { name: draft.name, definition },
+  });
   expect(definition.all).toEqual([
     { field: "active_student", operator: "eq", value: true },
     { field: "entitlement_days_left", operator: "lte", value: 30 },

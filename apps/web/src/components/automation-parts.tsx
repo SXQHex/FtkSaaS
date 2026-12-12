@@ -60,7 +60,7 @@ export function AutomationTabsList({ className, ...props }: ComponentProps<typeo
   return (
     <TabsList
       variant="segmented"
-      className={cn("max-w-full overflow-x-auto text-foreground", className)}
+      className={cn("max-w-full justify-start overflow-x-auto text-foreground", className)}
       {...props}
     />
   );
@@ -79,7 +79,11 @@ export function AutomationTabTrigger({
   isDisabled?: boolean;
 }) {
   return (
-    <TabsTrigger id={id} isDisabled={isDisabled} className="leading-normal">
+    <TabsTrigger
+      id={id}
+      isDisabled={isDisabled}
+      className="leading-normal max-sm:whitespace-normal max-sm:group-data-[variant=segmented]/tabs-list:flex-auto max-sm:group-data-[variant=segmented]/tabs-list:px-2.5"
+    >
       {label}
       {count !== undefined && (
         <Badge variant="counter" className="ms-0.5 gap-0 rounded-full font-medium">
@@ -159,7 +163,9 @@ export function AutomationLastJobCell({
   if (!time && !status) return <span className="text-muted-foreground">{emptyLabel}</span>;
   return (
     <div className="grid justify-items-start gap-0.5">
-      {time && <span className="text-xs text-muted-foreground tabular-nums">{time}</span>}
+      {time && (
+        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">{time}</span>
+      )}
       {status && (
         <Badge variant={toneVariant[status.tone]} className="rounded-full py-0 leading-normal">
           {status.label}
@@ -239,7 +245,7 @@ type RowAction = {
 /** "Eylem" hücresi: Düzenle + Şimdi çalıştır (outline sm). `run.unavailable` ile çalıştır etkisiz çizilir. */
 export function AutomationRowActions({ edit, run }: { edit: RowAction; run?: RowAction }) {
   return (
-    <div className="flex justify-end gap-1.5">
+    <div className="ms-auto flex w-max gap-1.5">
       {[edit, run].map(
         (action, index) =>
           action && (
