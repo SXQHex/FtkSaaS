@@ -1301,3 +1301,20 @@ Bu değerlendirme uygulama, CI veya hosted kabul kanıtı değildir; teslim duru
     Frontend alan gelene kadar kişi başına iş satırlarını, gerçek `initiator_kind` ve `email_job` kabul/teslim bilgisiyle gösterir. Çalışma toplamı veya kişi adı uydurmaz.
 
 **Frontend uyarlaması — 9 Aralık 2026 (10–13).** Segment listesi `list_summary` sayısını ve ilk üç kullanan otomasyonu satırda gösterir; tam listeler istenince okunur. Çekmece dört yeni koşulu native alanlarla kaydeder ve "Şu an eşleşen" alanını `discovery:preview` ile okur. Son işler `discovery:runs` ile çalışma satırlarını okur. [#597](https://github.com/SXQHex/FtkSaaS/pull/597) ayrıntıyı seçilen `run_id` ile sınırlar. Kişi adı yalnız yetkili `person_get_v1` okuması izin verdiğinde gösterilir. Çalışma kimliği taşımayan eski işler ve yeniden denemeleri aynı listede kalır. Uygulama main’de yayımlandı. [Sayfa kabulü ve kanıtı](../apps/web/docs/remaining-work.md#otomasyon-kabulu).
+
+
+**Frontend değerlendirmesi · Açık sözleşme farkları.** Kullanıcı 12 Aralık 2026’da hedefteki iki işlem ve aşağıdaki okuma için API desteğini bekleme ve sayfa kabulünü açık tutma kararı verdi. [Segment silme](#xreq-089-segment-silme) · [Çalışmadaki başarısız işleri birlikte yeniden deneme](#xreq-089-toplu-yeniden-deneme) · [E-posta izni ve sessiz saatler](#xreq-089-eposta-izni-ve-sessiz-saatler).
+
+<a id="xreq-089-segment-silme"></a>
+
+**Frontend talebi · Segment silme.** Hedef çekmecede kullanılmayan segment için onaylı «Segmenti sil» eylemi var. Yayımlanmış `segment_save_v1` isteğinde silme işlemi bulunmuyor. Seçili kapsamda güncel sürüm ve kullanım durumuna göre silmeye izin veren native sözleşme gerekiyor. Segmenti bir otomasyon kullanıyorsa veya önizlemeden sonra kullanım değişirse komut reddedilmeli. Önceki çalışma geçmişi korunmalı, başarı sonrasında yetkili segment listesi yeniden okunabilmeli. İşlem biçimi ve yetki kararının sahibi backend. [Frontend kabulü](../apps/web/docs/remaining-work.md#otomasyon-karsilastirmasi)
+
+
+<a id="xreq-089-toplu-yeniden-deneme"></a>
+
+**Frontend talebi · Çalışmadaki başarısız işleri birlikte yeniden deneme.** Hedefte İş ayrıntısı, aynı çalışmadaki birden çok başarısız ve denenebilir satır için tek «Başarısız satırları yeniden dene» onayı sunuyor. Yayımlanmış `automation_save_v1.retry_job` bir iş kimliği ve o işin güncel sürümünü alıyor. Seçili çalışmanın yetkili ve denenebilir başarısız işlerini tek onayla yeniden denemeye bağlayan native sözleşme gerekiyor. Başarılı, denenemez ve kapsam dışı işler etkilenmemeli. Eski sürüm veya değişen uygunluk güvenli biçimde ele alınmalı. Aynı işlem anahtarı tekrarlandığında ikinci etki oluşmamalı. Sonuç, çalışmanın ve etkilenen işlerin güncel durumunda doğrulanabilmeli. İşlem biçimi ve kısmi sonuç kurallarının sahibi backend. [Frontend kabulü](../apps/web/docs/remaining-work.md#otomasyon-karsilastirmasi)
+
+
+<a id="xreq-089-eposta-izni-ve-sessiz-saatler"></a>
+
+**Frontend talebi · Segment önizlemesinde e-posta izni ve sessiz saatler.** Hedefte kişinin yanında «E-posta izni yok» etiketi, otomasyonun Etki bölümünde ise sessiz saatlerin kesin bitişi gösteriliyor. Yayımlanmış `segment_list_v1` `discovery:preview` eşleşen kişi adlarını ve sayıyı döndürüyor. Seçili merkezin yetkili segment ve etki okumaları, kapsam içindeki kişi için e-posta izninin sonucunu ve kesin olarak belirlenebildiğinde uygulanacak sessiz saat bitişini saat dilimiyle sağlamalı. İzni bilinmeyen veya okunamayan kişi, izni kapalı kişiden ayrılmalı. Okuma e-posta adresini açığa çıkarmamalı ve yetkisiz ya da kapsam dışı kişi veya merkez bilgisi döndürmemeli. Frontend mevcut eşleşmeleri ve sessiz saatlerin etkisini gösteriyor. [Frontend kabulü](../apps/web/docs/remaining-work.md#otomasyon-karsilastirmasi)
