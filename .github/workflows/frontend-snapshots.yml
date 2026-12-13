@@ -67,6 +67,9 @@ jobs:
         run: |
           set -euo pipefail
           pnpm --filter @ftksaas/web exec node scripts/playwright.mjs install --with-deps "$BROWSER"
+      - name: Build static E2E variants
+        working-directory: apps/web
+        run: node scripts/build-e2e.mjs
       - name: Capture changed lock snapshots
         working-directory: apps/web
         env:
