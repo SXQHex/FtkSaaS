@@ -4376,6 +4376,7 @@ export default interface Resources {
       "apply": "Onayla ve uygula",
       "cancelScope": "İptal kapsamı",
       "cancelSingleHint": "İptal bu seans için uygulanır; sonraki seanslara otomatik yayılmaz.",
+      "cancelledReadOnly": "Bu seans iptal edildi, kaydı silinmedi.",
       "cancelledShort": "İptal",
       "capacity": "Seans kontenjanı",
       "capacityCategories": {
@@ -4385,6 +4386,7 @@ export default interface Resources {
       "changeScope": "Değişiklik kapsamı",
       "choose": "Seç",
       "classLabel": "Ders türü",
+      "close": "Kapat",
       "createNotice": "Güncel uygunluk, kapasite ve çakışmalar işlem sırasında değerlendirilir. Önizleme tek başına seans oluşturmaz. Seçilen eğitmen açıkça atanır; diğer sınıf varsayılan görevleri otomatik eklenmez.",
       "createSeries": "Seriyi oluştur",
       "createSingle": "Seansı oluştur",
@@ -4447,6 +4449,7 @@ export default interface Resources {
         "group": "Grup dersi",
         "private": "Özel ders"
       },
+      "freeSeats": "{{count}} yer boş" | "{{count}} yer boş",
       "full": "Dolu",
       "instructor": "Eğitmen",
       "invalid": "Gerekli alanları ve tarih/saat seçimlerini kontrol et.",
@@ -4468,6 +4471,7 @@ export default interface Resources {
       "offset": "Açık saat farkı",
       "offsetForDate": "{{date}} için açık saat farkı",
       "offsetHint": "Saat diliminde tekrar eden bir saat seçiyorsan geçerli farkı açıkça seç. Belirsiz veya olmayan saat otomatik düzeltilmez.",
+      "openAttendance": "Yoklamayı aç",
       "openDetail": "Seans sayfasını aç",
       "panelTitles": {
         "cancel": "Seansı iptal et",
@@ -4476,6 +4480,8 @@ export default interface Resources {
         "roster": "Sabit grubu düzenle",
         "view": "Seans ayrıntıları"
       },
+      "past": "Geçmiş",
+      "pastReadOnly": "Geçmiş seans değiştirilemez.",
       "pending": "{{count}} seans değişti" | "{{count}} seans değişti",
       "pendingWithMembers": "{{sessions}} seans değişti, {{members}} üye etkilenecek",
       "periodNavigation": "Takvim dönemleri",
@@ -4497,6 +4503,7 @@ export default interface Resources {
       "resultingSessions": "Oluşacak seanslar",
       "retryWrite": "Aynı isteği yeniden dene",
       "room": "Salon",
+      "roomLimit": "Oda sınırı {{count}}",
       "rosterUnavailable": "Sabit grubun kalıcı üyelik okuma/yazma desteği bekleniyor. Seans rezervasyonları ve eğitmen görevleri bu üyelik yerine geçmez.",
       "saveDraft": "Kaydet",
       "saveTitle": "Değişiklikleri kaydet",

@@ -45,6 +45,7 @@ export function SessionWaitlistController({
   timezone,
   disabled,
   visible,
+  readOnly = false,
   canReadOfferPolicy,
   recoveryOnly = false,
   onLockChange,
@@ -60,6 +61,7 @@ export function SessionWaitlistController({
   timezone?: string;
   disabled: boolean;
   visible: boolean;
+  readOnly?: boolean;
   canReadOfferPolicy: boolean;
   recoveryOnly?: boolean;
   onLockChange: (locked: boolean) => void;
@@ -204,7 +206,7 @@ export function SessionWaitlistController({
       if (failure) onAccessLost(failure);
   }, [entries.error, offers.error, results.error, people.error, offerPolicy.error, onAccessLost]);
   function open(next: NonNullable<typeof target>) {
-    if (locked || disabled) return;
+    if (locked || disabled || readOnly) return;
     command.reset();
     setError(false);
     setDraft((value) => ({ ...value, reviewed: false, personId: "", query: "", category: "" }));
@@ -214,7 +216,8 @@ export function SessionWaitlistController({
     setTarget(next);
   }
   async function submit(draft: SessionBookingDraft) {
-    if (!target || locked || disabled || !draft.reviewed || command.state === "saved") return;
+    if (!target || locked || disabled || readOnly || !draft.reviewed || command.state === "saved")
+      return;
     setBusy(true);
     setError(false);
     try {
@@ -422,9 +425,9 @@ export function SessionWaitlistController({
       name: activeOffer.name,
       time: activeDeadline,
     });
-  } else if (offerCount === 0 && session.state === "planned") {
+  } else if (!readOnly && offerCount === 0 && session.state === "planned") {
     banner = [t(($) => $.sessionDetail.noOpenOffer), ...fullCategories, fifoNote].join(" ");
-  } else if (entries.data && !entries.isError && session.state === "planned") {
+  } else if (!readOnly && entries.data && !entries.isError && session.state === "planned") {
     banner = fifoNote;
   }
   const leaving = target?.action === "leave";
@@ -443,7 +446,9 @@ export function SessionWaitlistController({
             : t(($) => $.sessionDetail.offerNote)
         }
         locked={disabled || locked || Boolean(target)}
-        onAdd={session.state === "planned" ? () => open({ action: "join" }) : undefined}
+        onAdd={
+          !readOnly && session.state === "planned" ? () => open({ action: "join" }) : undefined
+        }
         entriesAvailable={!entries.isError && Boolean(entries.data)}
         offersAvailable={!results.isError && Boolean(results.data)}
         rows={queue.map(({ id, name, entry, booking }, index) => {
@@ -474,7 +479,7 @@ export function SessionWaitlistController({
               entry.state === "waiting" && booking?.offer_block_reason
                 ? t(($) => $.sessionDetail.waitlistBlockReasons[booking.offer_block_reason!])
                 : undefined,
-            action: (
+            action: !readOnly && (
               <Button
                 size="sm"
                 variant="ghost"
@@ -524,23 +529,24 @@ export function SessionWaitlistController({
         offerPagination={pagination(results, resultsPage, setResultsPage, setResultsCursors)}
         notice={
           <>
-            {activeOffers
-              .filter(({ offer }) => offer.person_id === ownPersonId)
-              .map(({ id, name, entry, offer }) => (
-                <div key={id} className="flex flex-wrap gap-2">
-                  {(["accept", "reject"] as const).map((action) => (
-                    <Button
-                      key={action}
-                      size="sm"
-                      variant="outline"
-                      isDisabled={disabled || locked || Boolean(target)}
-                      onPress={() => open({ action, name, entry, offer })}
-                    >
-                      {t(($) => $.sessionDetail.offerActions[action])}
-                    </Button>
-                  ))}
-                </div>
-              ))}
+            {!readOnly &&
+              activeOffers
+                .filter(({ offer }) => offer.person_id === ownPersonId)
+                .map(({ id, name, entry, offer }) => (
+                  <div key={id} className="flex flex-wrap gap-2">
+                    {(["accept", "reject"] as const).map((action) => (
+                      <Button
+                        key={action}
+                        size="sm"
+                        variant="outline"
+                        isDisabled={disabled || locked || Boolean(target)}
+                        onPress={() => open({ action, name, entry, offer })}
+                      >
+                        {t(($) => $.sessionDetail.offerActions[action])}
+                      </Button>
+                    ))}
+                  </div>
+                ))}
             {pagination(offers, offersPage, setOffersPage, setOffersCursors)}
             {error && !target && (
               <Alert>

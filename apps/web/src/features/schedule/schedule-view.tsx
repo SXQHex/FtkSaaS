@@ -63,6 +63,7 @@ export interface ScheduleEvent {
   state: "planned" | "occurred" | "cancelled" | null;
   format: SessionFormat | null;
   canChange: boolean;
+  past?: boolean;
   reserved: number | null;
   capacity: number | null;
   draft?: boolean;
@@ -141,21 +142,22 @@ export function ScheduleView({
               className: cn(
                 event.kind === "event" && "[border-inline-start-style:dashed]",
                 event.format === "private" && "border-s-4 [border-inline-start-style:double]",
-                event.state === "occurred" || event.state === "cancelled"
+                event.past || event.state === "occurred" || event.state === "cancelled"
                   ? "border-s-muted-foreground"
                   : "border-s-primary",
                 event.draft && "border-dashed",
+                event.past && "cursor-default! text-muted-foreground! [box-shadow:none]!",
               ),
               color:
                 event.state === "cancelled"
                   ? "transparent"
-                  : event.state === "occurred"
+                  : event.past || event.state === "occurred"
                     ? "var(--muted)"
                     : event.draft || event.kind === "event"
                       ? "color-mix(in oklab, var(--primary) 6%, var(--card))"
                       : "var(--card)",
               contrastColor:
-                event.state === "occurred" || event.state === "cancelled"
+                event.past || event.state === "occurred" || event.state === "cancelled"
                   ? "var(--muted-foreground)"
                   : "var(--foreground)",
             })),
@@ -188,7 +190,14 @@ export function ScheduleView({
   );
   const change = useCallback(
     (info: EventDropInfo | EventResizeDoneInfo) => {
-      if (locked || !onDraftChange || !info.event.start || !info.event.end) {
+      if (
+        locked ||
+        !onDraftChange ||
+        !info.event.start ||
+        !info.event.end ||
+        Date.parse(lookup.get(info.event.id)?.start ?? "") <= Date.now() ||
+        info.event.start.getTime() <= Date.now()
+      ) {
         info.revert();
         return;
       }
@@ -198,7 +207,7 @@ export function ScheduleView({
         end: info.event.end.toISOString(),
       });
     },
-    [locked, onDraftChange],
+    [locked, onDraftChange, lookup],
   );
   const dayOfMonth = useMemo(
     () => new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: timezone }),

@@ -34,6 +34,7 @@ async function scheduleFixture(
     withEvent = false,
     dragCase = false,
     visitAccount = false,
+    pastSession = false,
   }: {
     withSession?: boolean;
     verifiedInstructor?: boolean;
@@ -43,8 +44,13 @@ async function scheduleFixture(
     withEvent?: boolean;
     dragCase?: boolean;
     visitAccount?: boolean;
+    pastSession?: boolean;
   } = {},
 ) {
+  if (withSession && !withEvent && !dragCase && !series)
+    await page.clock.setFixedTime(
+      new Date(pastSession ? "2026-11-16T08:00:00Z" : "2026-11-16T05:59:00Z"),
+    );
   const fixture = await mockStudio(page);
   fixture.native.weekStart = weekStart;
   if (verifiedInstructor) fixture.roles[0]!.accountAccessGranted = true;
@@ -584,7 +590,6 @@ async function scheduleFixture(
 test("calendar uses a single visible page and reads exact detail when opening a session", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-11-18T12:00:00Z"));
   const state = await scheduleFixture(page, { withSession: true, visitAccount: true });
   const session = page.getByText("Sentetik program seansı", { exact: true });
   await expect(session).toBeVisible();
@@ -592,6 +597,32 @@ test("calendar uses a single visible page and reads exact detail when opening a 
   await activate(session);
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(state.reads).toEqual(["calendar_get_v1", "session_get_v1", "editor-policy-rejection"]);
+});
+
+test("elapsed planned session opens a read-only summary by keyboard or touch", async ({ page }) => {
+  const state = await scheduleFixture(page, { withSession: true, pastSession: true });
+  const card = page.getByRole("button", { name: /Sentetik program seansı/ });
+  await expect(card).toBeVisible();
+  await expect(card).toHaveCSS("box-shadow", "none");
+  await expect(card).toHaveCSS("cursor", "default");
+  await activate(card, "Enter");
+
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByText("Geçmiş", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Geçmiş seans değiştirilemez.", { exact: true })).toBeVisible();
+  await expect(panel.getByText("10 yer boş", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Sabit grup", { exact: true })).toHaveCount(0);
+  await expect(
+    panel.getByRole("button", { name: /Seansı düzenle|Eğitmeni değiştir|Seansı iptal et/ }),
+  ).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Yoklamayı aç", exact: true })).toBeVisible();
+  expect(state.reads).toEqual(["calendar_get_v1", "session_get_v1"]);
+  expect(state.writes).toEqual([]);
+
+  await page.goto(`${scheduleUrl}?session=${state.session!.id}&action=edit`);
+  await expect(panel.getByText("Geçmiş seans değiştirilemez.", { exact: true })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Etkiyi önizle", exact: true })).toHaveCount(0);
+  expect(state.reads).not.toContain("editor-policy-rejection");
 });
 
 test("management calendar reads the week defined by the active locale", async ({ page }) => {
@@ -1091,7 +1122,7 @@ test("a newer detail version does not borrow resources from a stale calendar row
 test("drag review counts paged active bookings and saves only the acknowledged preview", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-11-16T06:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-11-16T05:59:00Z"));
   const fixture = await scheduleFixture(page, {
     withSession: true,
     verifiedInstructor: true,
@@ -1193,7 +1224,7 @@ test("drag review counts paged active bookings and saves only the acknowledged p
 test("time and instructor changes apply an explicitly reviewed future scope and reread both occurrences", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-11-16T06:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-11-16T05:59:00Z"));
   const f = await scheduleFixture(page, {
     withSession: true,
     verifiedInstructor: true,
@@ -1259,7 +1290,7 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
 });
 
 async function verifyNativeScheduleScope(page: Page, scenario: "single" | "this_and_future") {
-  await page.clock.setFixedTime(new Date("2026-11-16T06:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-11-16T05:59:00Z"));
   const f = await scheduleFixture(page, {
     withSession: true,
     verifiedInstructor: true,

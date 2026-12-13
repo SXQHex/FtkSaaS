@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { getTemporal } from "../../lib/temporal";
 import type { Interval, LocalOffsetChoice } from "@ftksaas/api-contracts";
 import type { ScheduleChoice } from "./schedule-view";
@@ -148,4 +149,18 @@ export async function programOffsetChoices(input: {
   }
   if (requests.length) throw new ScheduleTimeError("SCHEDULE_TIME_AMBIGUOUS", requests);
   return choices;
+}
+
+export function useScheduleClock() {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    const timer = window.setInterval(update, 15_000);
+    window.addEventListener("focus", update);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", update);
+    };
+  }, []);
+  return now;
 }

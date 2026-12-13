@@ -60,7 +60,7 @@ export interface ScheduleSessionPanel {
   title: string;
   subtitle: string;
   badges: string[];
-  facts: { label: string; value: string }[];
+  facts: { label: string; value: string; detail?: string }[];
   roster: { id: string; name: string; detail: string }[] | null;
   effects: { id: string; title: string; detail: string }[];
 }
@@ -87,6 +87,8 @@ export function ScheduleSessionSheet({
   recoveryActions,
   onDetail,
   cancelled = false,
+  readOnly = false,
+  past = false,
   onReplacement,
   rosterContent,
   canRoster = true,
@@ -114,6 +116,8 @@ export function ScheduleSessionSheet({
   recoveryActions?: ReactNode;
   onDetail?: () => void;
   cancelled?: boolean;
+  readOnly?: boolean;
+  past?: boolean;
   onReplacement?: () => void;
   rosterContent?: ReactNode;
   canRoster?: boolean;
@@ -140,9 +144,11 @@ export function ScheduleSessionSheet({
       }}
       isDismissable={!locked}
       isKeyboardDismissDisabled={locked}
-      showCloseButton={false}
+      showCloseButton={readOnly && !locked}
+      closeLabel={t(($) => $.schedule.close)}
+      closeButtonStyle="ghost"
     >
-      <SheetHeader>
+      <SheetHeader className={readOnly ? "pe-16" : undefined}>
         <SheetTitle>
           {mode === "view" ? panel.title : t(($) => $.schedule.panelTitles[mode])}
         </SheetTitle>
@@ -165,50 +171,83 @@ export function ScheduleSessionSheet({
                 </Badge>
               ))}
             </div>
-            <ItemGroup className="gap-0">
+            <ItemGroup
+              className={
+                past
+                  ? "gap-0 divide-y divide-border overflow-hidden rounded-[0.625rem] border"
+                  : "gap-0"
+              }
+            >
               {panel.facts.map((fact, index) => (
-                <Item key={index} role="listitem" size="sm" variant="outline">
-                  <ItemContent>
-                    <ItemDescription>{fact.label}</ItemDescription>
-                    <ItemTitle>{fact.value}</ItemTitle>
+                <Item
+                  key={index}
+                  role="listitem"
+                  size="sm"
+                  variant={past ? "default" : "outline"}
+                  className={past ? "rounded-none border-0 px-3 py-2.5" : undefined}
+                >
+                  <ItemContent className={past ? "gap-0.5" : undefined}>
+                    {past ? (
+                      <>
+                        <div className="flex justify-between gap-3">
+                          <span>{fact.label}</span>
+                          <span className="text-end font-semibold tabular-nums">{fact.value}</span>
+                        </div>
+                        {fact.detail && <ItemDescription size="sm">{fact.detail}</ItemDescription>}
+                      </>
+                    ) : (
+                      <>
+                        <ItemDescription>{fact.label}</ItemDescription>
+                        <ItemTitle>{fact.value}</ItemTitle>
+                      </>
+                    )}
                   </ItemContent>
                 </Item>
               ))}
             </ItemGroup>
-            <section className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-medium">{t(($) => $.schedule.fixedGroup)}</h3>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onPress={() => onMode?.("roster")}
-                  isDisabled={locked || !onMode || !canRoster}
-                >
-                  {t(($) => $.schedule.editRoster)}
-                </Button>
-              </div>
-              {rosterContent ??
-                (panel.roster?.length ? (
-                  <ItemGroup>
-                    {panel.roster.map((person) => (
-                      <Item key={person.id} role="listitem" size="sm">
-                        <ItemContent>
-                          <ItemTitle>{person.name}</ItemTitle>
-                          <ItemDescription>{person.detail}</ItemDescription>
-                        </ItemContent>
-                      </Item>
-                    ))}
-                  </ItemGroup>
-                ) : (
-                  <Empty>
-                    <EmptyDescription>
-                      {panel.roster === null
-                        ? t(($) => $.schedule.unknown)
-                        : t(($) => $.schedule.emptyRoster)}
-                    </EmptyDescription>
-                  </Empty>
-                ))}
-            </section>
+            {past && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                {cancelled
+                  ? t(($) => $.schedule.cancelledReadOnly)
+                  : t(($) => $.schedule.pastReadOnly)}
+              </p>
+            )}
+            {!readOnly && (
+              <section className="flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-medium">{t(($) => $.schedule.fixedGroup)}</h3>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onPress={() => onMode?.("roster")}
+                    isDisabled={locked || !onMode || !canRoster}
+                  >
+                    {t(($) => $.schedule.editRoster)}
+                  </Button>
+                </div>
+                {rosterContent ??
+                  (panel.roster?.length ? (
+                    <ItemGroup>
+                      {panel.roster.map((person) => (
+                        <Item key={person.id} role="listitem" size="sm">
+                          <ItemContent>
+                            <ItemTitle>{person.name}</ItemTitle>
+                            <ItemDescription>{person.detail}</ItemDescription>
+                          </ItemContent>
+                        </Item>
+                      ))}
+                    </ItemGroup>
+                  ) : (
+                    <Empty>
+                      <EmptyDescription>
+                        {panel.roster === null
+                          ? t(($) => $.schedule.unknown)
+                          : t(($) => $.schedule.emptyRoster)}
+                      </EmptyDescription>
+                    </Empty>
+                  ))}
+              </section>
+            )}
           </div>
         ) : mode === "roster" && rosterContent ? (
           rosterContent
@@ -597,7 +636,7 @@ export function ScheduleSessionSheet({
           onPress={onClose}
           isDisabled={locked}
         >
-          {t(($) => $.people.cancel)}
+          {readOnly ? t(($) => $.schedule.close) : t(($) => $.people.cancel)}
         </Button>
         {onReplacement && (
           <Button onPress={onReplacement} isDisabled={locked}>
@@ -606,30 +645,34 @@ export function ScheduleSessionSheet({
         )}
         {mode === "view" ? (
           <>
-            <Button
-              variant="outline"
-              onPress={() => onMode?.("instructor")}
-              isDisabled={locked || !onMode || !canEdit}
-            >
-              {t(($) => $.schedule.panelTitles.instructor)}
-            </Button>
-            <Button
-              variant="outline"
-              onPress={() => onMode?.("edit")}
-              isDisabled={locked || !onMode || !canEdit}
-            >
-              {t(($) => $.schedule.panelTitles.edit)}
-            </Button>
-            <Button
-              variant="destructive"
-              onPress={() => onMode?.("cancel")}
-              isDisabled={locked || !onMode}
-            >
-              {t(($) => $.schedule.panelTitles.cancel)}
-            </Button>
+            {!readOnly && (
+              <>
+                <Button
+                  variant="outline"
+                  onPress={() => onMode?.("instructor")}
+                  isDisabled={locked || !onMode || !canEdit}
+                >
+                  {t(($) => $.schedule.panelTitles.instructor)}
+                </Button>
+                <Button
+                  variant="outline"
+                  onPress={() => onMode?.("edit")}
+                  isDisabled={locked || !onMode || !canEdit}
+                >
+                  {t(($) => $.schedule.panelTitles.edit)}
+                </Button>
+                <Button
+                  variant="destructive"
+                  onPress={() => onMode?.("cancel")}
+                  isDisabled={locked || !onMode}
+                >
+                  {t(($) => $.schedule.panelTitles.cancel)}
+                </Button>
+              </>
+            )}
             {onDetail && (
               <Button onPress={onDetail} isDisabled={locked}>
-                {t(($) => $.schedule.openDetail)}
+                {readOnly ? t(($) => $.schedule.openAttendance) : t(($) => $.schedule.openDetail)}
               </Button>
             )}
           </>

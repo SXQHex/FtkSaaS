@@ -111,7 +111,11 @@ export function ScheduleEventLabel({
           </span>
           <span className="sr-only">
             {event.instructor}{" "}
-            {state && state !== "cancelled" ? t(($) => $.schedule.sessionStates[state]) : null}
+            {state && state !== "cancelled"
+              ? event.past
+                ? t(($) => $.schedule.past)
+                : t(($) => $.schedule.sessionStates[state])
+              : null}
             {event.draft ? `, ${t(($) => $.schedule.draft)}` : ""}
           </span>
         </>

@@ -6,7 +6,11 @@ import type { ScheduleEvent } from "./schedule-view";
 import type { ScheduleSessionDraft, ScheduleSessionPanel } from "./schedule-session-sheet";
 
 type Sources = Awaited<ReturnType<typeof readScheduleSources>>;
-export function scheduleEvents(entries: ScheduleReadItem[], sources: Sources): ScheduleEvent[] {
+export function scheduleEvents(
+  entries: ScheduleReadItem[],
+  sources: Sources,
+  now: number,
+): ScheduleEvent[] {
   const rooms = new Map(sources.resources.rooms.map((room) => [room.id, room.name]));
   const instructors = new Map(
     sources.instructors.map((item) => [item.person.id, item.person.display_name]),
@@ -33,7 +37,11 @@ export function scheduleEvents(entries: ScheduleReadItem[], sources: Sources): S
         : null,
     state: entry.type === "session" ? entry.session.state : null,
     format: entry.type === "session" ? entry.session.format : null,
-    canChange: entry.type === "session" && entry.session.state === "planned",
+    past: entry.type === "session" && Date.parse(entry.item.ends_at) <= now,
+    canChange:
+      entry.type === "session" &&
+      entry.session.state === "planned" &&
+      Date.parse(entry.item.starts_at) > now,
     reserved: entry.type === "session" ? entry.session.capacity.held : null,
     capacity: entry.type === "session" ? entry.session.capacity.total : null,
   }));
@@ -72,6 +80,7 @@ export function scheduleSessionPanel(
   sources: Sources,
   t: TFunction,
   title: string,
+  past: boolean,
 ): ScheduleSessionPanel {
   const format = new Intl.DateTimeFormat("tr-TR", {
     timeZone: sources.center.timezone,
@@ -95,7 +104,60 @@ export function scheduleSessionPanel(
     )
     .filter(Boolean)
     .join(" · ");
+  const roomNames = rooms || session.room_labels?.map(({ name }) => name).join(" · ");
   const unknown = t(($) => $.schedule.unknown);
+  if (past) {
+    const day = new Intl.DateTimeFormat("tr-TR", {
+      timeZone: sources.center.timezone,
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    });
+    const time = new Intl.DateTimeFormat("tr-TR", {
+      timeZone: sources.center.timezone,
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    const start = new Date(session.starts_at),
+      end = new Date(session.ends_at);
+    const parts = day.formatToParts(start);
+    const date = ["weekday", "day", "month"]
+      .map((part) => parts.find(({ type }) => type === part)?.value)
+      .join(" ");
+    const endDate = day.format(start) === day.format(end) ? "" : `${day.format(end)} `;
+    return {
+      title,
+      subtitle: `${date}, ${time.format(start)} - ${endDate}${time.format(end)}${roomNames ? ` · ${roomNames}` : ""}`,
+      badges: [
+        session.state === "cancelled"
+          ? t(($) => $.schedule.sessionStates.cancelled)
+          : t(($) => $.schedule.past),
+      ],
+      facts: [
+        {
+          label: t(($) => $.sessionDetail.capacity),
+          value: t(($) => $.schedule.occupancy, {
+            reserved: session.capacity.held,
+            capacity: session.capacity.total,
+          }),
+          detail: session.capacity.remaining
+            ? t(($) => $.schedule.freeSeats, { count: session.capacity.remaining })
+            : t(($) => $.schedule.full),
+        },
+        { label: t(($) => $.schedule.instructor), value: teachers || unknown },
+        {
+          label: t(($) => $.schedule.room),
+          value: roomNames || unknown,
+          detail:
+            session.capacity.room_capacity === null
+              ? undefined
+              : t(($) => $.schedule.roomLimit, { count: session.capacity.room_capacity }),
+        },
+      ],
+      roster: null,
+      effects: [],
+    };
+  }
   return {
     title,
     subtitle: `${format.format(new Date(session.starts_at))} – ${format.format(new Date(session.ends_at))} · ${sources.center.timezone}`,

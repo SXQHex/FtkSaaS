@@ -47,7 +47,12 @@ import {
   scheduleApplyIntent,
   type ScheduleReview,
 } from "./schedule-command";
-import { scheduleInterval, ScheduleTimeError, type ScheduleOffsetRequest } from "./schedule-time";
+import {
+  scheduleInterval,
+  ScheduleTimeError,
+  useScheduleClock,
+  type ScheduleOffsetRequest,
+} from "./schedule-time";
 import { useScheduleCommand } from "./use-schedule-command";
 import { ScheduleRoster } from "./schedule-roster";
 import { ScheduleReplacements } from "./schedule-replacements";
@@ -92,6 +97,7 @@ export function ScheduleContent({
     navigate = useNavigate(),
     queries = useQueryClient();
   const [now] = useState(() => new Date().toISOString());
+  const clock = useScheduleClock();
   const [range, setRange] = useState<Interval>(),
     [room, setRoom] = useState(""),
     [instructor, setInstructor] = useState("");
@@ -230,11 +236,13 @@ export function ScheduleContent({
         setSessionDraft(draft);
         setInitialDraft(draft);
         setSessionTitle(
-          source.resources.classes.find((row) => row.id === editor.session.class_id)?.name ??
+          editor.session.title ??
+            source.resources.classes.find((row) => row.id === editor.session.class_id)?.name ??
             t(($) => $.sessionDetail.title),
         );
         setMode(
           editor.session.state !== "planned" ||
+            Date.parse(editor.session.starts_at) <= Date.now() ||
             (!editor.resources && ["edit", "instructor"].includes(initialMode))
             ? "view"
             : initialMode,
@@ -481,7 +489,7 @@ export function ScheduleContent({
       setSelected(editor);
       setSessionDraft(draft);
       setInitialDraft(draft);
-      setSessionTitle(entry.item.title);
+      setSessionTitle(editor.session.title ?? entry.item.title);
       setMode("view");
     });
   }
@@ -517,7 +525,10 @@ export function ScheduleContent({
         mode === "cancel"
           ? { session: await readScheduleSession(scope, selected.session.id), resources: null }
           : await readScheduleEditor(scope, selected.session.id);
-      if (fresh.session.version !== selected.session.version)
+      if (
+        fresh.session.version !== selected.session.version ||
+        Date.parse(fresh.session.starts_at) <= Date.now()
+      )
         throw new Error("SCHEDULE_PREVIEW_STALE");
       let next: ScheduleReview;
       if (mode === "cancel")
@@ -593,6 +604,8 @@ export function ScheduleContent({
         try {
           const session = await readScheduleSession(draftScope, firstDraft.id, false, context);
           if (
+            Date.parse(session.starts_at) <= Date.now() ||
+            Date.parse(firstDraft.start) <= Date.now() ||
             Date.parse(session.starts_at) !== Date.parse(firstDraft.originalStart) ||
             Date.parse(session.ends_at) !== Date.parse(firstDraft.originalEnd)
           )
@@ -628,6 +641,14 @@ export function ScheduleContent({
   ]);
   async function apply() {
     if (locked || !review) return;
+    if (
+      selected?.session.state === "planned" &&
+      Date.parse(selected.session.starts_at) <= Date.now()
+    ) {
+      resetReview();
+      setMode("view");
+      return;
+    }
     try {
       const intent = scheduleApplyIntent(review);
       command.reset();
@@ -702,7 +723,7 @@ export function ScheduleContent({
         </CardContent>
       </Card>
     );
-  const events = scheduleEvents(calendar.data?.entries ?? [], source).map((event) => {
+  const events = scheduleEvents(calendar.data?.entries ?? [], source, clock).map((event) => {
     const draft = drafts[event.id.replace(/^session:/, "")];
     return draft ? { ...event, start: draft.start, end: draft.end, draft: true } : event;
   });
@@ -777,6 +798,8 @@ export function ScheduleContent({
       entry.session.id === selected?.session.id &&
       entry.session.version === selected.session.version,
   );
+  const past = Boolean(selected && Date.parse(selected.session.ends_at) <= clock);
+  const readOnly = Boolean(selected && Date.parse(selected.session.starts_at) <= clock);
   const panel = selected
     ? scheduleSessionPanel(
         selected.session,
@@ -784,6 +807,7 @@ export function ScheduleContent({
         source,
         t,
         sessionTitle,
+        past,
       )
     : undefined;
   if (panel && review)
@@ -937,20 +961,27 @@ export function ScheduleContent({
       />
       {selected && sessionDraft && panel && (
         <ScheduleSessionSheet
-          onDetail={() => {
-            if (locked) return;
-            void navigate({
-              to: "/o/$orgId/c/$centerId/sessions/$sessionId",
-              params: {
-                orgId: scope.orgId,
-                centerId: scope.centerId,
-                sessionId: selected.session.id,
-              },
-            });
-          }}
+          onDetail={
+            past && selected.session.state === "cancelled"
+              ? undefined
+              : () => {
+                  if (locked) return;
+                  void navigate({
+                    to: "/o/$orgId/c/$centerId/sessions/$sessionId",
+                    params: {
+                      orgId: scope.orgId,
+                      centerId: scope.centerId,
+                      sessionId: selected.session.id,
+                    },
+                    search: readOnly ? { tab: "attendance" } : {},
+                  });
+                }
+          }
           recoveryActions={recovery}
           open
-          mode={mode}
+          mode={readOnly ? "view" : mode}
+          readOnly={readOnly}
+          past={past}
           panel={panel}
           draft={sessionDraft}
           rooms={activeRooms}
@@ -959,11 +990,11 @@ export function ScheduleContent({
           locked={locked}
           notice={
             [
-              selected.session.state === "cancelled"
+              !past && selected.session.state === "cancelled"
                 ? t(($) => $.schedule.sessionStates.cancelled)
                 : null,
               message ??
-                (!selected.resources && mode !== "cancel" && mode !== "roster"
+                (!readOnly && !selected.resources && mode !== "cancel" && mode !== "roster"
                   ? t(($) => $.schedule.editorUnavailable)
                   : null),
             ]
@@ -986,6 +1017,7 @@ export function ScheduleContent({
             )
           }
           rosterContent={
+            !readOnly &&
             selected.session.class_id &&
             range &&
             sources.data && (
@@ -1019,7 +1051,13 @@ export function ScheduleContent({
             }
           }}
           onMode={(value) => {
-            if (locked || (!selected.resources && ["edit", "instructor"].includes(value))) return;
+            if (
+              locked ||
+              (value !== "view" &&
+                (readOnly || Date.parse(selected.session.starts_at) <= Date.now())) ||
+              (!selected.resources && ["edit", "instructor"].includes(value))
+            )
+              return;
             resetReview();
             setMode(value);
           }}
@@ -1039,14 +1077,14 @@ export function ScheduleContent({
               : undefined
           }
           onPreview={
-            mode !== "roster" && selected.session.state === "planned"
+            !readOnly && mode !== "roster" && selected.session.state === "planned"
               ? () => {
                   void previewSession();
                 }
               : undefined
           }
           onApply={
-            canApply
+            !readOnly && canApply
               ? () => {
                   void apply();
                 }
