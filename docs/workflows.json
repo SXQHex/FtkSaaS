@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "f6a1f45de58c616dbf91cf72e6a942b0f908e6750dfaef1ab768d33d281ffc67",
-        "reason": "XREQ-089 #599 için kullanıcı onaylı yedi süreli assertion inceleme kaydı doğrulandı. Yerel kalite denetimi ve olumsuz güvenlik testleri çalıştırıldı."
+        "fingerprint": "d50a797ce921e337cda11a49230b599e5bbcea07ae19b237e8adeafb8bd455d5",
+        "reason": "Migration envanteri, üretilmiş sözleşme ve ilgili test kaynağı incelendi."
       }
     },
     {
@@ -655,6 +655,7 @@
         "apps/backend/database/planned-start-decision-clock.sql",
         "apps/backend/database/program-session-lifecycle-wrappers.sql",
         "apps/backend/database/program-session-lifecycle.sql",
+        "apps/backend/supabase/migrations/20261213063102_session_series_read.sql",
         "apps/backend/database/registry-operations.sql",
         "apps/backend/database/registry-read-versions-wrappers.sql",
         "apps/backend/database/registry-read-versions.sql",
@@ -735,8 +736,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "41c0eb34a1a3298f2f73ce08e57cf5824766ad33807fdb7ee96ee2d58ab1d891",
-        "reason": "Tekil ve seri seans değişikliği mevcut önizleme isteğindeki bildirim tercihine bağlandı."
+        "fingerprint": "43e88825e0e9259758a0f30ebbffb5c5ab3190ad785eb24db9e81d216ac2301a",
+        "reason": "Seans seri bilgisi kesin program sürümüne ve ilk uygulamanın oluşum kaydına bağlandı."
       }
     },
     {
@@ -1041,8 +1042,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "020810b2bbdcda62be9c432b6025f064acf5d6af3f7b32f2cde5f1dbf8b8773f",
-        "reason": "Dondurma günü eşiği ve kararın mevcut yerel gün toplamıyla ilişkisi incelendi."
+        "fingerprint": "b8a2dac697ed4b8e395e647f0cf26c8ea3ebbd1ca757f67ab9168d5eac6a340d",
+        "reason": "Program yaşam döngüsü testinin satış ve hak senaryoları korunuyor."
       }
     },
     {
@@ -1184,8 +1185,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "f502caf38aa666aea1359155f4f166ede95a2cdefeba9546ad0387ad56df665b",
-        "reason": "Rezervasyonun kendi kredi tahsisi gerçek satış bağı ve mevcut hak görünürlüğü altında incelendi."
+        "fingerprint": "7e90808699afe03ffa3df2dc42feaaae40545ea0e6d8bfe067ff50e65994dbea",
+        "reason": "Program yaşam döngüsü testinin rezervasyon ve seans yetkisi kontrolleri korunuyor."
       }
     },
     {

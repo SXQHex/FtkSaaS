@@ -1,5 +1,11 @@
 # Güncel kaynak ve kabul
 
+## XREQ-090 — Geçmiş seansın seri bilgisi
+
+Seans okuması, seçili kaydın gerçek sonlu programından ve ilk uygulamanın oluşturma denetiminden seri sırasını ve yerel zaman bilgisini alır. Tekil ve kaynağı doğrulanamayan eski kayıtlar farklı durumlarla okunur. [Frontend talebi](https://github.com/SXQHex/FtkSaaS/blob/9ef00587fea3028717422b44e4cd54e2bbbb84bd/docs/requests.md#xreq-090) · [WF03](../../../docs/workflows.md#wf03) · [Migration](../supabase/migrations/20261213063102_session_series_read.sql) · [Native kabul](../tests/program-session-lifecycle.test.mjs).
+
+362 migration ile temiz yerel Supabase kurulumunda 93 program ve takvim testi geçti. Kişisel takvim senaryosu yerel test fixture’ı etkinleştirilerek tekrar çalıştırıldı ve 6 test geçti. XREQ-090 için geçmiş oluşum, tekil taşıma, sonraki program sürümü, eksik oluşum kaydı ve yanlış merkez veya organizasyon sınandı. Web tip ve kalite denetimleri ile veritabanı danışmanları geçti.
+
 ## XREQ-089 — Otomasyon takip desteği
 
 Kullanılmayan segmenti sürümlü silme, seçili çalışmanın uygun başarısız işlerini tek onayla yeniden deneme ve yetkili önizlemede e-posta etkisi [WF16](../../../docs/workflows.md#wf16) üzerinde uygulandı. [Frontend talebi](https://github.com/SXQHex/FtkSaaS/pull/599) · [Migration](../supabase/migrations/20261212181858_automation_management_followup.sql) · [Segment kabulü](../tests/segment-page-acceptance.mjs) · [Otomasyon kabulü](../tests/automation-page-acceptance.mjs).

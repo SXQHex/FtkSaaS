@@ -703,15 +703,15 @@
     },
     {
       "path": "apps/backend/tests/program-session-lifecycle.test.mjs",
-      "sha256": "ef8aaadc609e96dcddcd52e8c3e530dbe11a508970958a98e92c12f862edcf20",
+      "sha256": "2700a302c55dd95a522e204a3007c2d633e9e8bf8fd66fddf1769c84770662a2",
       "shared": [
         [
           3,
           9
         ],
         [
-          533,
-          533
+          579,
+          579
         ]
       ],
       "parts": [
@@ -720,7 +720,7 @@
           "ranges": [
             [
               10,
-              532
+              578
             ]
           ]
         },
@@ -728,8 +728,8 @@
           "id": "program-session-lifecycle-root-2",
           "ranges": [
             [
-              534,
-              653
+              580,
+              699
             ]
           ]
         }

@@ -4577,6 +4577,9 @@
           "items": {
             "$ref": "#/$defs/PersonReadLabel"
           }
+        },
+        "series": {
+          "$ref": "#/$defs/SessionSeries"
         }
       },
       "required": [
@@ -11111,6 +11114,10 @@
         "include_person_display_names": {
           "type": "boolean",
           "description": "Include person-reader-authorized names for session instructors and the assigned caller."
+        },
+        "include_series": {
+          "type": "boolean",
+          "description": "Opt in to the authorized session’s verified scheduling origin and finite series details."
         }
       },
       "required": [
@@ -71430,6 +71437,87 @@
         "timezone"
       ],
       "additionalProperties": false
+    },
+    "SessionSeries": {
+      "description": "The original finite program occurrence, a verified standalone creation, or unavailable provenance.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "weekly"
+            },
+            "program_version_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "ordinal": {
+              "$ref": "#/$defs/PositiveInt"
+            },
+            "total": {
+              "$ref": "#/$defs/PositiveInt"
+            },
+            "weekdays": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 7,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              }
+            },
+            "local_start": {
+              "$ref": "#/$defs/LocalTime"
+            },
+            "timezone": {
+              "$ref": "#/$defs/IanaZone"
+            },
+            "scheduled_on": {
+              "$ref": "#/$defs/Date"
+            },
+            "last_session_on": {
+              "$ref": "#/$defs/Date"
+            }
+          },
+          "required": [
+            "kind",
+            "program_version_id",
+            "ordinal",
+            "total",
+            "weekdays",
+            "local_start",
+            "timezone",
+            "scheduled_on",
+            "last_session_on"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "single"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "unknown"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      ]
     }
   },
   "x-contract": {
@@ -121356,6 +121444,12 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/SessionSeries/oneOf/0/properties/program_version_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -121866,7 +121960,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 361,
+      "migration_count": 362,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
