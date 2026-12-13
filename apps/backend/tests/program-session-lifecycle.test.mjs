@@ -69,6 +69,52 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
  let base,sids;
  let discoveredClass,discoveredProgram;
  const management=(op,k={},extra={},u=owner)=>must(u,'management_state_get_v1',scope({operation:op,selector:{operation:op,key:k},page:{},...extra}));
+ await t.test('XREQ-090 session series comes from the exact original finite program',async()=>{
+  const cl=await cls('Historical series');
+  const original=await preview(cl,spec({weekdays:[1,4],starts_on:'2027-10-04',ends_on:'2027-10-18',
+   assignments:[{person_id:i1.p,duty:'instructor'}]}));
+  assert.deepEqual(original.blockers,[]);
+  const {primary_id:program}=await apply(original);
+  const [first,second]=original.sessions.map(x=>x.session_id);
+  const series=async (session_id,u=owner)=>(
+   await must(u,'session_get_v1',scope({session_id,include_series:true}))
+  ).series;
+  const expected={kind:'weekly',program_version_id:program,ordinal:1,total:4,weekdays:[1,4],
+   local_start:'12:00:00',timezone:'Europe/Istanbul',scheduled_on:'2027-10-04',last_session_on:'2027-10-14'};
+  assert.deepEqual(await series(first),expected);
+  assert.deepEqual(await series(second,i1.u),{...expected,ordinal:2,scheduled_on:'2027-10-07'});
+  assert.equal((await get(first)).series,undefined);
+  assert.equal((await must(owner,'session_get_v1',scope({session_id:first,include_series:false}))).series,undefined);
+  await fail('session_get_v1',{session_id:first,center_id:c2,include_series:true},'NOT_FOUND');
+  await fail('session_get_v1',{session_id:first,include_series:true},'NOT_FOUND',outsider);
+
+  // Move the first occurrence after the second one without changing its slot.
+  const moved=await change(first,{interval:interval('2027-10-08T10:00:00Z','2027-10-08T11:00:00Z')});
+  assert.deepEqual(moved.blockers,[]);
+  await applyChange(moved);
+  assert.equal(Date.parse((await get(first)).starts_at),Date.parse('2027-10-08T10:00:00Z'));
+  assert.deepEqual(await series(first),expected);
+
+  const newer=await preview(cl,spec({weekdays:[2],local_start:'16:00:00',starts_on:'2027-11-01',ends_on:'2027-11-10'}));
+  assert.deepEqual(newer.blockers,[]);
+  const {primary_id:newProgram}=await apply(newer);
+  assert.deepEqual(await series(newer.sessions[0].session_id),{...expected,program_version_id:newProgram,ordinal:1,total:2,
+   weekdays:[2],local_start:'16:00:00',scheduled_on:'2027-11-02',last_session_on:'2027-11-09'});
+  assert.deepEqual(await series(first),expected);
+
+  const standalone=(await session(cl,'2027-10-26T09:00:00Z')).primary_id;
+  assert.deepEqual(await series(standalone),{kind:'single'});
+  const legacy=key(),unverifiedOccurrence=key();
+  await db.query(`insert into core.sessions(id,org_id,center_id,class_id,program_id,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state)
+   values($1,$2,$3,$4,null,$5,'group','2026-10-04T09:00Z','2026-10-04T10:00Z',4,4,'planned','open'),
+   ($6,$2,$3,$4,$7,$5,'group','2027-10-04T09:00Z','2027-10-04T10:00Z',4,4,'planned','open')`,
+   [legacy,org,c1,cl,discipline,unverifiedOccurrence,program]);
+  assert.deepEqual(await series(legacy),{kind:'unknown'});
+  assert.deepEqual(await series(unverifiedOccurrence),{kind:'unknown'});
+  await db.query("update core.sessions set starts_at='2026-10-08T10:00Z',ends_at='2026-10-08T11:00Z' where org_id=$1 and id=$2",[org,first]);
+  assert(Date.parse((await get(first)).ends_at)<Date.now());
+  assert.deepEqual(await series(first),expected);
+ });
  await t.test('preview is business-read-only; apply creates finite program, duties, bookings, and existing reads expose it',async()=>{
   await mut('class_assignment_set_v1',{class_id:class1,person_id:i1.p,duty:'instructor'});
   const before=await counts();base=await preview(class1,spec({room_id:room}));assert.deepEqual(base.blockers,[]);assert.deepEqual(await counts(),before);
