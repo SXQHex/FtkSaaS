@@ -31,6 +31,10 @@ export function lockShots(
   lock: {
     /** Ekran verisini kurar, sayfayı açar ve hazır olana kadar bekler. */
     open: (page: Page) => Promise<void>;
+    /** Görüntüden sonra açık katmanı kapatır. */
+    close?: (page: Page) => Promise<void>;
+    /** Çekmece ve diyaloglar için görüntü alanıyla sınırlandırılabilir. */
+    fullPage?: boolean;
     /** Koyu tema yalnız temsilci ekranlarda ayrıca kilitlenir. */
     dark?: boolean;
     /** Kararsız öğeler (canlı saat, rastgele kimlik) maskelenir. */
@@ -46,10 +50,14 @@ export function lockShots(
       await page.emulateMedia({ colorScheme: scheme });
       await lock.open(page);
       await page.evaluate(SETTLE_SCRIPT);
-      await expect(page).toHaveScreenshot(`${screen}-${scheme}.png`, {
-        fullPage: true,
-        mask: lock.mask?.(page) ?? [],
-      });
+      try {
+        await expect(page).toHaveScreenshot(`${screen}-${scheme}.png`, {
+          fullPage: lock.fullPage ?? true,
+          mask: lock.mask?.(page) ?? [],
+        });
+      } finally {
+        await lock.close?.(page);
+      }
     });
   }
 }
