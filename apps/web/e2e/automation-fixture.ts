@@ -365,6 +365,7 @@ export async function mockAutomation(
     runPreview?: "ready" | "blocked";
     /** XREQ-089 #10: segment list rows carry list_summary (default false: on-demand reads). */
     listSummary?: boolean;
+    emailEffects?: boolean;
   } = {},
 ) {
   const studio = await mockStudio(page);
@@ -538,6 +539,15 @@ export async function mockAutomation(
           failed: count("failed"),
           cancelled: count("cancelled"),
           retry_available: scoped.filter((job) => job.retry_available).length,
+          ...(key.include_retry_fingerprint
+            ? {
+                retry_fingerprint: scoped.some(
+                  (job) => job.state === "failed" && job.retry_available,
+                )
+                  ? "b".repeat(64)
+                  : null,
+              }
+            : {}),
           notifications_created: scoped.filter(
             (job) => job.result_reference?.type === "notifications",
           ).length,
@@ -653,6 +663,42 @@ export async function mockAutomation(
           ),
         );
       }
+      if (
+        options.emailEffects &&
+        key.include_email_effect &&
+        (key.discovery === "preview" || key.discovery === "matches")
+      ) {
+        const people = [
+          {
+            display_name: "Sentetik izin kapalı",
+            permission: "disabled",
+            quiet_until: null,
+            timezone: null,
+          },
+          {
+            display_name: "Sentetik izin belirsiz",
+            permission: "unavailable",
+            quiet_until: null,
+            timezone: null,
+          },
+          {
+            display_name: "Sentetik sessiz saat",
+            permission: "allowed",
+            quiet_until: "2026-11-04T12:00:00Z",
+            timezone: "Europe/Istanbul",
+          },
+        ] as const;
+        return send(route, {
+          ...pageOf(
+            people.map(({ display_name, ...email_effect }, index) =>
+              view("people", n(101 + index), 1, null, {
+                segment_match: { person_id: n(101 + index), display_name, email_effect },
+              }),
+            ),
+          ),
+          segment_summary: { audience_count: 3, matched_count: 3, using_automations: 0 },
+        });
+      }
       if (key.discovery === "preview") {
         // XREQ-089 #12: unsaved definition preview; read-only, never counts using automations.
         expect(key.execution_center_id).toBe(I.center);
@@ -732,6 +778,7 @@ export async function mockAutomation(
           Object.assign(row, { name: r.name, definition: r.definition, version: row.version + 1 });
           primary = row.id;
           version = row.version;
+          if (r.delete) state.segments = state.segments.filter((item) => item.id !== row.id);
         } else {
           primary = n(++state.serial);
           version = 1;
@@ -798,6 +845,19 @@ export async function mockAutomation(
           expect(r.expected_version).toBe(row!.version);
           row!.deleted = true;
           row!.version++;
+          primary = row!.id;
+          version = row!.version;
+        } else if (r.retry_run) {
+          expect(row?.version).toBe(r.expected_version);
+          expect(r.retry_run.preview_fingerprint).toBe("b".repeat(64));
+          for (const job of state.jobs) {
+            if (job.run_id === r.retry_run.run_id && job.state === "failed" && job.retry_available)
+              Object.assign(job, {
+                state: "pending",
+                version: job.version + 1,
+                retry_available: false,
+              });
+          }
           primary = row!.id;
           version = row!.version;
         } else if (r.retry_job) {

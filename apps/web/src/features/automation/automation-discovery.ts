@@ -30,6 +30,29 @@ const configScope = (scope: ClientScope) => ({
   kind: "center" as const,
   center_id: scope.centerId,
 });
+export const emailEffectSchema = z.object({
+  permission: z.enum(["allowed", "disabled", "unavailable"]),
+  quiet_until: instant.nullable(),
+  timezone: z.string().min(1).nullable(),
+});
+export type AutomationEmailEffect = z.infer<typeof emailEffectSchema>;
+
+export function quietHoursEnd(effect?: AutomationEmailEffect) {
+  if (effect?.permission !== "allowed" || !effect.quiet_until || !effect.timezone) return;
+  try {
+    return {
+      until: new Intl.DateTimeFormat("tr-TR", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: effect.timezone,
+      }).format(new Date(effect.quiet_until)),
+      timezone: effect.timezone,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 const summarySchema = z.object({
   audience_count: count,
   matched_count: count,
@@ -41,9 +64,10 @@ export async function readSegmentDiscovery(
   mode: "matches" | "automations",
   cursor?: string,
   context?: AccountReadContext,
+  options?: { includeEmailEffect: boolean },
 ) {
   z.uuid().parse(segmentId);
-  return readSegmentPage(scope, { segmentId, mode }, cursor, context);
+  return readSegmentPage(scope, { segmentId, mode }, cursor, context, options?.includeEmailEffect);
 }
 /**
  * XREQ-089 #12 discovery:preview: matches of an unsaved definition in the open center. Read-only:
@@ -53,8 +77,15 @@ export async function readSegmentPreview(
   scope: ClientScope,
   definition: SegmentDefinition,
   context?: AccountReadContext,
+  options?: { includeEmailEffect: boolean },
 ) {
-  return readSegmentPage(scope, { definition, mode: "preview" }, undefined, context);
+  return readSegmentPage(
+    scope,
+    { definition, mode: "preview" },
+    undefined,
+    context,
+    options?.includeEmailEffect,
+  );
 }
 async function readSegmentPage(
   scope: ClientScope,
@@ -63,6 +94,7 @@ async function readSegmentPage(
     | { definition: SegmentDefinition; mode: "preview" },
   cursor?: string,
   context?: AccountReadContext,
+  includeEmailEffect?: boolean,
 ) {
   const mode = target.mode === "automations" ? "automations" : "matches";
   const page = await (
@@ -79,12 +111,17 @@ async function readSegmentPage(
               discovery: "preview",
               execution_center_id: scope.centerId,
               definition: target.definition,
+              ...(includeEmailEffect ? { include_email_effect: true } : {}),
             }
           : {
               scope: configScope(scope),
               segment_id: target.segmentId,
               ...(mode === "matches"
-                ? { discovery: mode, execution_center_id: scope.centerId }
+                ? {
+                    discovery: mode,
+                    execution_center_id: scope.centerId,
+                    ...(includeEmailEffect ? { include_email_effect: true } : {}),
+                  }
                 : { discovery: mode }),
             },
     },
@@ -127,6 +164,7 @@ async function readSegmentPage(
         .min(1)
         .parse(mode === "matches" ? match!.display_name : reference!.name),
       enabled: mode === "automations" ? z.boolean().parse(reference!.enabled) : undefined,
+      emailEffect: emailEffectSchema.optional().parse(match?.email_effect),
     };
   });
   const summary = mode === "matches" ? summarySchema.parse(page.segment_summary) : undefined;
@@ -203,6 +241,10 @@ const queueSchema = z.object({
   email_delivery: z.literal("not_supported"),
   /** Scope-wide live retryable jobs, before the state filter and cursor (WF16). */
   retry_available: count,
+  retry_fingerprint: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .nullish(),
 });
 export async function readAutomationQueue(
   scope: ClientScope,
@@ -210,6 +252,7 @@ export async function readAutomationQueue(
     automationId?: string;
     /** XREQ-089 #13: only the person lines of this run. */
     runId?: string;
+    includeRetryFingerprint?: boolean;
     state: JobState | "all";
     interval?: Interval;
   },
@@ -231,6 +274,7 @@ export async function readAutomationQueue(
         ...(filter.interval ? { interval: filter.interval } : {}),
         ...(filter.automationId ? { automation_id: z.uuid().parse(filter.automationId) } : {}),
         ...(filter.runId ? { run_id: z.uuid().parse(filter.runId) } : {}),
+        ...(filter.includeRetryFingerprint ? { include_retry_fingerprint: true } : {}),
       },
     },
     page: { limit, sort: "created_at_desc", ...(cursor ? { cursor } : {}) },
@@ -318,6 +362,7 @@ const targetSchema = z.object({
   person_id: z.uuid(),
   display_name: z.string().min(1),
   outcome: z.enum(["eligible", "skipped"]),
+  email_effect: emailEffectSchema.optional(),
   skip_reason: z
     .enum(["recent_run", "retry_pending", "email_not_allowed", "closure_restricted"])
     .nullable(),
@@ -375,6 +420,7 @@ export async function readAutomationRunPreview(
         scope: configScope(scope),
         automation_id: automationId,
         discovery: "run_preview",
+        include_email_effect: true,
         execution_center_id: scope.centerId,
       },
     },

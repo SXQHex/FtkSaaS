@@ -42,17 +42,19 @@ function AlertDialogOverlay({
 
 function AlertDialog({
   className,
+  overlayClassName,
   size = "default",
   children,
   ...props
 }: Omit<ModalOverlayPrimitiveProps, "className" | "children"> &
   Pick<React.ComponentProps<typeof ModalPrimitive>, "isDismissable"> & {
     className?: string;
+    overlayClassName?: string;
     size?: "default" | "sm";
     children: React.ReactNode;
   }) {
   return (
-    <AlertDialogOverlay {...props}>
+    <AlertDialogOverlay className={overlayClassName} {...props}>
       <ModalPrimitive
         data-slot="alert-dialog-content"
         data-size={size}

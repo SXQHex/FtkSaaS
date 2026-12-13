@@ -42,12 +42,12 @@ export function AutomationSheet({
   onClose,
   onDelete,
   canDelete = false,
-  reviewed,
-  onReviewed,
+  review,
   locked = false,
   readOnly = false,
   nativeMode = false,
   preparationPicker,
+  segmentControls,
   workAlert = false,
   segmentTrigger = false,
 }: {
@@ -68,8 +68,7 @@ export function AutomationSheet({
   onClose: () => void;
   onDelete?: () => void;
   canDelete?: boolean;
-  reviewed: boolean;
-  onReviewed: (value: boolean) => void;
+  review?: { checked: boolean; onChange: (value: boolean) => void };
   locked?: boolean;
   readOnly?: boolean;
   nativeMode?: boolean;
@@ -77,6 +76,7 @@ export function AutomationSheet({
   /** weekly / segment_entry: segment required, no day offset (WF16). */
   segmentTrigger?: boolean;
   preparationPicker?: ReactNode;
+  segmentControls?: ReactNode;
 }) {
   const { t } = useTranslation(),
     formId = useId(),
@@ -86,9 +86,10 @@ export function AutomationSheet({
     if (nameError) name.current?.focus();
     else if (error) alert.current?.focus();
   }, [error, nameError]);
+  const guidance = !draft.name.trim() ? t(($) => $.automation.nameRequired) : undefined;
   const set = <K extends keyof AutomationDraft>(key: K, value: AutomationDraft[K]) => {
     onDraft({ ...draft, [key]: value });
-    onReviewed(false);
+    review?.onChange(false);
   };
   return (
     <Sheet
@@ -114,10 +115,10 @@ export function AutomationSheet({
           event.preventDefault();
           if (!locked) onSave();
         }}
-        className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5"
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4"
       >
         {notice}
-        <FieldGroup>
+        <FieldGroup className="gap-4 [&>[data-slot=field]]:gap-1 [&_select:not(:focus-visible)]:border-border">
           <Field data-invalid={!!nameError}>
             <FieldLabel htmlFor="automation-name">{t(($) => $.automation.name)}</FieldLabel>
             <Input
@@ -127,6 +128,7 @@ export function AutomationSheet({
               value={draft.name}
               required
               autoComplete="off"
+              placeholder={t(($) => $.automation.namePlaceholder)}
               autoFocus
               disabled={locked || readOnly}
               onChange={(event) => set("name", event.target.value)}
@@ -138,7 +140,6 @@ export function AutomationSheet({
               errors={nameError ? [{ message: nameError }] : []}
             />
           </Field>
-          {preparationPicker}
           <Field>
             <FieldLabel htmlFor="automation-segment">
               {t(($) => $.automation.columns.segment)}
@@ -151,7 +152,7 @@ export function AutomationSheet({
               onChange={(event) => set("segmentId", event.target.value)}
             >
               <NativeSelectOption value="">{t(($) => $.automation.choose)}</NativeSelectOption>
-              {nativeMode && (
+              {nativeMode && triggers.length > 0 && (
                 <NativeSelectOption value="__none__">
                   {t(($) => $.automation.noSegment)}
                 </NativeSelectOption>
@@ -163,6 +164,7 @@ export function AutomationSheet({
               ))}
             </NativeSelect>
           </Field>
+          {segmentControls}
           <Field>
             <FieldLabel htmlFor="automation-trigger">
               {t(($) => $.automation.columns.when)}
@@ -234,29 +236,31 @@ export function AutomationSheet({
               }}
             >
               <NativeSelectOption value="">{t(($) => $.automation.choose)}</NativeSelectOption>
-              {(["email", "task", "inbox"] as const).map((key) => (
+              {(["email", nativeMode ? "followup" : "task", "inbox"] as const).map((key) => (
                 <NativeSelectOption
                   key={key}
                   value={key}
-                  disabled={nativeMode && (key === "task" || (key === "email" && workAlert))}
+                  disabled={workAlert && (key === "email" || key === "followup")}
                 >
-                  {t(($) => $.automation.actions[key])}
+                  {t(($) => $.automation.actions[key === "followup" ? "task" : key])}
                 </NativeSelectOption>
               ))}
-              {nativeMode && (
-                <NativeSelectOption value="followup" disabled={workAlert}>
-                  {t(($) => $.automation.followup)}
-                </NativeSelectOption>
-              )}
             </NativeSelect>
           </Field>
+          {preparationPicker}
           {draft.action === "email" && (
             <Field>
-              <FieldLabel htmlFor="automation-template">
-                {t(($) => $.automation.emailTemplate)}
-              </FieldLabel>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                <FieldLabel htmlFor="automation-template">
+                  {t(($) => $.automation.emailTemplate)}
+                </FieldLabel>
+                <span id="automation-template-hint" className="text-xs text-muted-foreground">
+                  {t(($) => $.automation.templateHint)}
+                </span>
+              </div>
               <NativeSelect
                 id="automation-template"
+                aria-describedby="automation-template-hint"
                 name="template_key"
                 value={draft.template}
                 disabled={locked || readOnly || !templates.length}
@@ -269,7 +273,6 @@ export function AutomationSheet({
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
-              <FieldDescription>{t(($) => $.automation.templateHint)}</FieldDescription>
             </Field>
           )}
           {(draft.action === "task" || (nativeMode && draft.action === "followup")) && (
@@ -345,6 +348,7 @@ export function AutomationSheet({
                 aria-label={t(($) => $.automation.columns.enabled)}
                 id="automation-enabled"
                 size="lg"
+                className="not-data-selected:bg-border data-unchecked:bg-border"
                 isSelected={draft.enabled}
                 isDisabled={locked || readOnly}
                 onChange={(value) => set("enabled", value)}
@@ -352,20 +356,22 @@ export function AutomationSheet({
             }
           />
           <AutomationEffectList heading={t(($) => $.automation.effect)} items={effect} />
-          <Field orientation="horizontal">
-            <Checkbox
-              id="automation-reviewed"
-              isSelected={reviewed}
-              isDisabled={locked || readOnly}
-              onChange={onReviewed}
-            />
-            <FieldLabel htmlFor="automation-reviewed">{t(($) => $.automation.review)}</FieldLabel>
-          </Field>
+          {review && (
+            <Field orientation="horizontal">
+              <Checkbox
+                id="automation-reviewed"
+                isSelected={review.checked}
+                isDisabled={locked || readOnly}
+                onChange={review.onChange}
+              />
+              <FieldLabel htmlFor="automation-reviewed">{t(($) => $.automation.review)}</FieldLabel>
+            </Field>
+          )}
         </FieldGroup>
-        {error && (
+        {(error || guidance) && (
           <Alert ref={alert} tabIndex={-1} variant="inline-destructive">
             <BanIcon aria-hidden="true" />
-            <AlertDescription>{error}</AlertDescription>
+            <AlertDescription>{error || guidance}</AlertDescription>
           </Alert>
         )}
       </form>
@@ -381,10 +387,10 @@ export function AutomationSheet({
             {t(($) => $.automation.deleteAutomation)}
           </Button>
         )}
-        <Button variant="outline" type="button" isDisabled={locked} onPress={onClose}>
+        <Button variant="outline-subtle" type="button" isDisabled={locked} onPress={onClose}>
           {t(($) => $.automation.cancel)}
         </Button>
-        <Button type="submit" form={formId} isDisabled={locked || readOnly}>
+        <Button type="submit" form={formId} isDisabled={locked || readOnly || !draft.name.trim()}>
           {t(($) => $.automation.save)}
         </Button>
       </SheetFooter>

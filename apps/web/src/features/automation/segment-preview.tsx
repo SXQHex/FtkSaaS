@@ -31,7 +31,9 @@ export function SegmentMatchPreview({
   const query = useQuery({
     queryKey: [...automationDiscoveryKey(scope), "preview", settled],
     queryFn: (context) =>
-      readSegmentPreview(scope, JSON.parse(settled!) as SegmentDefinition, context),
+      readSegmentPreview(scope, JSON.parse(settled!) as SegmentDefinition, context, {
+        includeEmailEffect: true,
+      }),
     enabled: !!settled,
     retry: false,
     refetchOnWindowFocus: false,
@@ -40,6 +42,21 @@ export function SegmentMatchPreview({
     if (query.error) onAccessLost(query.error);
   }, [query.error, onAccessLost]);
   const current = !!wanted && wanted === settled;
+  const activeMembers = definition?.all?.some(
+    (condition) =>
+      condition.field === "active_student" &&
+      condition.operator === "eq" &&
+      condition.value === true,
+  );
+  function displayMatch(row: { name: string; emailEffect?: { permission: string } }) {
+    const permission = row.emailEffect?.permission;
+    return permission === "disabled" || permission === "unavailable"
+      ? t(($) => $.automation.recipientPermission, {
+          name: row.name,
+          permission: t(($) => $.automation.emailPermissions[permission]),
+        })
+      : row.name;
+  }
   return (
     <div aria-live="polite" className="grid gap-1 text-sm">
       {!wanted ? (
@@ -49,21 +66,28 @@ export function SegmentMatchPreview({
       ) : query.isError || !query.data.summary ? (
         <p className="text-muted-foreground">{t(($) => $.automation.preview.error)}</p>
       ) : (
-        <>
-          <p className="font-medium">
-            {t(($) => $.automation.preview.count, { count: query.data.summary.matched_count })}
-          </p>
-          <p className="text-muted-foreground">
+        <div className="rounded-lg border px-3 py-2.5">
+          <div className="flex flex-wrap justify-between gap-x-3">
+            <p className="font-medium">
+              {t(($) => $.automation.preview.count, { count: query.data.summary.matched_count })}
+            </p>
+            {activeMembers && (
+              <p className="text-muted-foreground">
+                {t(($) => $.automation.preview.activeMembers)}
+              </p>
+            )}
+          </div>
+          <p className="text-[0.8125rem] text-muted-foreground">
             {query.data.summary.matched_count === 0
               ? t(($) => $.automation.preview.none)
               : query.data.summary.matched_count > query.data.items.length
                 ? t(($) => $.automation.preview.namesMore, {
-                    names: query.data.items.map((row) => row.name).join(", "),
+                    names: query.data.items.map(displayMatch).join(", "),
                     count: query.data.summary.matched_count - query.data.items.length,
                   })
-                : query.data.items.map((row) => row.name).join(", ")}
+                : query.data.items.map(displayMatch).join(", ")}
           </p>
-        </>
+        </div>
       )}
     </div>
   );

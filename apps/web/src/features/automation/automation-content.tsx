@@ -28,6 +28,7 @@ import { AutomationEditor, type AutomationEditorProps } from "./automation-edito
 import {
   automationAt,
   readSegments,
+  automationRetryRunIntent,
   segmentPageQuery,
   automationIntent,
   writeAutomation,
@@ -142,7 +143,7 @@ export function AutomationContent({
     [selection, setSelection] = useState<AutomationEditorProps["selection"]>(),
     [action, setAction] = useState<{
       before: AutomationRecord;
-      retry: AutomationJobView;
+      retry: AutomationJobView | { id: string; fingerprint: string; count: number };
     }>(),
     [locked, setLocked] = useState(false),
     [notice, setNotice] = useState<string>();
@@ -207,7 +208,7 @@ export function AutomationContent({
       queryFn: async (context) => {
         const page = await readAutomationQueue(
           scope,
-          { runId, state: "all" },
+          { runId, state: "all", includeRetryFingerprint: true },
           cursors.at(-1),
           context,
         );
@@ -386,17 +387,17 @@ export function AutomationContent({
   const runRows =
     format && history.run !== null && !runsSource.isError
       ? runsSource.data?.items.map((row): AutomationHistoryRow => {
-          const definition = directory.records?.find(
-            (value) => value.id === row.automation_id,
-          )?.definition;
-          // Email counts mean something only for an email action; a deleted (unlisted) automation
-          // still shows its counts when the run accepted mail.
-          const email = definition
-            ? definition.action.kind === "send_reminder" && definition.action.channel === "email"
-            : row.email_accepted_count > 0;
+          const configuration = directory.records?.find(
+            (value) => value.id === row.automation_id && value.version === row.automation_version,
+          );
+          // A changed or deleted definition cannot classify a historical run with no accepted mail.
+          const email =
+            row.email_accepted_count > 0 || configuration?.definition.action.channel === "email";
           return {
             kind: "run",
             id: row.run_id,
+            automationId: row.automation_id,
+            automationVersion: row.automation_version,
             createdAt: row.created_at,
             automation: row.automation_name,
             when: format.format(new Date(row.created_at)),
@@ -522,6 +523,38 @@ export function AutomationContent({
     detail?.kind === "legacy"
       ? legacySource.data?.items.filter((row) => row.id === detail.id)
       : detailSource.data?.items;
+  const retrySummary =
+    !detailSource.isError && !detailSource.isFetching ? detailSource.data?.summary : undefined;
+  const batchRetry =
+    detail?.kind === "run" && retrySummary?.retry_fingerprint && retrySummary.retry_available > 0
+      ? {
+          id: detail.id,
+          fingerprint: retrySummary.retry_fingerprint,
+          count: retrySummary.retry_available,
+        }
+      : undefined;
+  function prepareRetry(
+    automationId: string,
+    version: number,
+    retry: AutomationJobView | { id: string; fingerprint: string; count: number },
+  ) {
+    if (screenLocked || preflight.current) return;
+    setDetailRetryError(false);
+    preflight.current = true;
+    pending(true);
+    void automationAt(scope, automationId)
+      .then((before) => {
+        if (before.version !== version) throw new Error("AUTOMATION_SOURCE_UNAVAILABLE");
+        if (active.current) setAction({ before, retry: structuredClone(retry) });
+      })
+      .catch((cause) => {
+        if (active.current && !accessLost(cause)) setDetailRetryError(true);
+      })
+      .finally(() => {
+        preflight.current = false;
+        if (active.current) pending(false);
+      });
+  }
   const segmentPagination = (
     <AutomationPagination
       label={t(($) => $.automation.tabs.segments)}
@@ -714,6 +747,7 @@ export function AutomationContent({
       />
       <AutomationRunDialog
         run={run}
+        segment={directory.rows?.find((row) => row.id === run.target?.id)?.segment}
         onReload={() => {
           run.close();
           void refresh().catch(accessLost);
@@ -734,8 +768,11 @@ export function AutomationContent({
           scope={scope}
           selection={selection}
           ownPersonId={workspace.data?.selected?.self_context?.person_id}
-          centerName={center.name}
           onSaved={() => refresh(selection.kind === "segment")}
+          onStandardSaved={() => {
+            setSelection(undefined);
+            setNotice(t(($) => $.events.commandStates.saved));
+          }}
           onDeleted={onDeleted}
           onClose={() => {
             if (!screenLocked) setSelection(undefined);
@@ -756,6 +793,14 @@ export function AutomationContent({
           jobs={detailJobs}
           error={detail.kind === "legacy" ? legacySource.isError : detailSource.isError}
           retryError={detailRetryError}
+          batchRetry={
+            batchRetry && detail.kind === "run"
+              ? {
+                  onPress: () =>
+                    prepareRetry(detail.automationId, detail.automationVersion, batchRetry),
+                }
+              : undefined
+          }
           locked={screenLocked}
           onClose={() => setDetail(undefined)}
           onReload={() => {
@@ -778,25 +823,9 @@ export function AutomationContent({
             )
           }
           onRetry={(id) => {
-            if (screenLocked || preflight.current) return;
             const job = detailJobs?.find((row) => row.id === id);
-            if (!job || job.state !== "failed" || !job.retry_available) return;
-            setDetailRetryError(false);
-            preflight.current = true;
-            pending(true);
-            void automationAt(scope, job.automation_id)
-              .then((before) => {
-                if (before.version !== job.automation_version)
-                  throw new Error("AUTOMATION_SOURCE_UNAVAILABLE");
-                if (active.current) setAction({ before, retry: structuredClone(job) });
-              })
-              .catch((cause) => {
-                if (active.current && !accessLost(cause)) setDetailRetryError(true);
-              })
-              .finally(() => {
-                preflight.current = false;
-                if (active.current) pending(false);
-              });
+            if (job?.state === "failed" && job.retry_available)
+              prepareRetry(job.automation_id, job.automation_version, job);
           }}
         />
       )}
@@ -834,7 +863,7 @@ function AutomationAction({
 }: {
   scope: ClientScope;
   before: AutomationRecord;
-  retryJob: AutomationJobView;
+  retryJob: AutomationJobView | { id: string; fingerprint: string; count: number };
   onSaved: () => Promise<void>;
   onClose: () => void;
   onReload: () => void;
@@ -873,13 +902,16 @@ function AutomationAction({
     setPreparing(true);
     setError(undefined);
     try {
-      const intent = await automationIntent(
-        scope,
-        structuredClone(before.definition),
-        true,
-        before,
-        retryJob,
-      );
+      const intent =
+        "fingerprint" in retryJob
+          ? await automationRetryRunIntent(scope, before, retryJob)
+          : await automationIntent(
+              scope,
+              structuredClone(before.definition),
+              true,
+              before,
+              retryJob,
+            );
       if (mounted.current) await command.start(intent);
     } catch (cause) {
       if (mounted.current && !onAccessLost(cause))
@@ -893,14 +925,21 @@ function AutomationAction({
       if (mounted.current) setPreparing(false);
     }
   }
-  const title = t(($) => $.automation.retry);
+  const title =
+    "fingerprint" in retryJob
+      ? t(($) => $.automation.retryFailedRun)
+      : t(($) => $.automation.retry);
   return (
     <EventActionDialog
       title={title}
       description={
         <>
           {before.definition.name}
-          <span className="mt-2 block">{t(($) => $.automation.retryHint)}</span>
+          <span className="mt-2 block">
+            {"fingerprint" in retryJob
+              ? t(($) => $.automation.retryFailedRunBody, { count: retryJob.count })
+              : t(($) => $.automation.retryHint)}
+          </span>
         </>
       }
       confirmLabel={title}

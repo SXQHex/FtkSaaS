@@ -29,6 +29,7 @@ export function SegmentDiscovery({
         target.mode,
         cursors[index],
         context,
+        { includeEmailEffect: target.mode === "matches" },
       );
       if (page.nextCursor && cursors.includes(page.nextCursor))
         throw Error("AUTOMATION_CURSOR_UNAVAILABLE");
@@ -51,11 +52,15 @@ export function SegmentDiscovery({
           ? (query.data?.items.map((row) => ({
               ...row,
               status:
-                row.enabled === undefined
-                  ? undefined
-                  : row.enabled
-                    ? t(($) => $.automation.enabledState)
-                    : t(($) => $.automation.disabledState),
+                row.emailEffect?.permission === "disabled"
+                  ? t(($) => $.automation.emailPermissions.disabled)
+                  : row.emailEffect?.permission === "unavailable"
+                    ? t(($) => $.automation.emailPermissions.unavailable)
+                    : row.enabled === undefined
+                      ? undefined
+                      : row.enabled
+                        ? t(($) => $.automation.enabledState)
+                        : t(($) => $.automation.disabledState),
             })) ?? null)
           : null
       }

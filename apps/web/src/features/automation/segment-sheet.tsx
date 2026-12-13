@@ -8,16 +8,9 @@ import {
   SheetDescription,
   SheetFooter,
 } from "@ftksaas/ui/components/sheet";
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldDescription,
-  FieldError,
-} from "@ftksaas/ui/components/field";
+import { Field, FieldGroup, FieldLabel, FieldError } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
-import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { XIcon } from "lucide-react";
@@ -43,10 +36,9 @@ export function SegmentSheet({
   onDelete,
   canDelete = false,
   supported,
+  validConditions,
   locked = false,
   readOnly = false,
-  reviewed,
-  onReviewed,
 }: {
   draft: SegmentDraft;
   onDraft: (value: SegmentDraft) => void;
@@ -60,10 +52,9 @@ export function SegmentSheet({
   onDelete?: () => void;
   canDelete?: boolean;
   supported: SegmentConditionKind[];
+  validConditions: boolean;
   locked?: boolean;
   readOnly?: boolean;
-  reviewed: boolean;
-  onReviewed: (value: boolean) => void;
 }) {
   const { t } = useTranslation(),
     formId = useId(),
@@ -73,11 +64,13 @@ export function SegmentSheet({
     if (nameError) name.current?.focus();
     else if (error) alert.current?.focus();
   }, [nameError, error]);
+  const guidance = !draft.name.trim()
+    ? t(($) => $.automation.segmentNameRequired)
+    : !draft.conditions.length
+      ? t(($) => $.automation.segmentConditionRequired)
+      : undefined;
   const change = (value: SegmentDraft) => {
-    if (!locked) {
-      onDraft(value);
-      onReviewed(false);
-    }
+    if (!locked) onDraft(value);
   };
   return (
     <Sheet
@@ -105,10 +98,10 @@ export function SegmentSheet({
           event.preventDefault();
           if (!locked) onSave();
         }}
-        className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5"
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4"
       >
         {notice}
-        <FieldGroup>
+        <FieldGroup className="gap-4 [&>[data-slot=field]]:gap-1 [&_select:not(:focus-visible)]:border-border">
           <Field data-invalid={!!nameError}>
             <FieldLabel htmlFor="segment-name">{t(($) => $.automation.segmentName)}</FieldLabel>
             <Input
@@ -118,6 +111,7 @@ export function SegmentSheet({
               value={draft.name}
               required
               autoComplete="off"
+              placeholder={t(($) => $.automation.segmentNamePlaceholder)}
               autoFocus
               disabled={locked || readOnly}
               onChange={(event) => change({ ...draft, name: event.target.value })}
@@ -130,58 +124,41 @@ export function SegmentSheet({
             />
           </Field>
           <Field>
-            <FieldLabel>{t(($) => $.automation.columns.conditions)}</FieldLabel>
-            <FieldDescription>{t(($) => $.automation.allConditions)}</FieldDescription>
-            <FieldGroup>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+              <FieldLabel>{t(($) => $.automation.columns.conditions)}</FieldLabel>
+              <span className="text-xs text-muted-foreground">
+                {t(($) => $.automation.allConditions)}
+              </span>
+            </div>
+            <FieldGroup className="gap-2">
               {draft.conditions.length === 0 && (
                 <p className="text-[0.8125rem] text-muted-foreground">
                   {t(($) => $.automation.noConditions)}
                 </p>
               )}
               {draft.conditions.map((condition) => (
-                <Field key={condition.id} orientation="horizontal" className="flex-wrap">
+                <div key={condition.id} className="flex items-center gap-2">
                   {condition.kind === "remaining" ||
                   condition.kind === "ending" ||
                   condition.kind === "kind" ? (
-                    <FieldLabel className="flex-1" htmlFor={`segment-condition-${condition.id}`}>
+                    <FieldLabel
+                      className="min-w-0 flex-1 font-normal"
+                      htmlFor={`segment-condition-${condition.id}`}
+                    >
                       {t(($) => $.automation.conditions[condition.kind])}
                     </FieldLabel>
                   ) : (
-                    <p className="flex-1 text-sm font-medium">
+                    <p className="min-w-0 flex-1 text-sm">
                       {t(($) => $.automation.conditions[condition.kind])}
                     </p>
                   )}
-                  <div className="flex min-w-0 flex-[1.4] flex-wrap items-center gap-2">
-                    {condition.kind === "remaining" || condition.kind === "ending" ? (
-                      <>
-                        <Input
-                          className="h-8 w-18 tabular-nums"
-                          id={`segment-condition-${condition.id}`}
-                          name={`condition_${condition.id}`}
-                          inputMode="numeric"
-                          value={condition.value}
-                          disabled={locked || readOnly || !supported.includes(condition.kind)}
-                          onChange={(event) =>
-                            change({
-                              ...draft,
-                              conditions: draft.conditions.map((row) =>
-                                row.id === condition.id
-                                  ? { ...row, value: event.target.value }
-                                  : row,
-                              ),
-                            })
-                          }
-                        />
-                        <span className="text-sm text-muted-foreground">
-                          {condition.kind === "remaining"
-                            ? t(($) => $.automation.creditsOrLess)
-                            : t(($) => $.automation.daysOrLess)}
-                        </span>
-                      </>
-                    ) : condition.kind === "kind" ? (
-                      <NativeSelect
+                  {condition.kind === "remaining" || condition.kind === "ending" ? (
+                    <>
+                      <Input
+                        className="h-8 w-18 shrink-0 border-border tabular-nums"
                         id={`segment-condition-${condition.id}`}
                         name={`condition_${condition.id}`}
+                        inputMode="numeric"
                         value={condition.value}
                         disabled={locked || readOnly || !supported.includes(condition.kind)}
                         onChange={(event) =>
@@ -192,42 +169,64 @@ export function SegmentSheet({
                             ),
                           })
                         }
-                      >
-                        <NativeSelectOption value="">
-                          {t(($) => $.automation.choose)}
-                        </NativeSelectOption>
-                        <NativeSelectOption value="credits">
-                          {t(($) => $.automation.credits)}
-                        </NativeSelectOption>
-                        <NativeSelectOption value="timed">
-                          {t(($) => $.automation.timed)}
-                        </NativeSelectOption>
-                      </NativeSelect>
-                    ) : null}
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      type="button"
-                      className="ms-auto"
-                      isDisabled={locked || readOnly}
-                      onPress={() =>
+                      />
+                      <span className="min-w-0 flex-[1.4] text-[0.8125rem] text-muted-foreground">
+                        {condition.kind === "remaining"
+                          ? t(($) => $.automation.creditsOrLess)
+                          : t(($) => $.automation.daysOrLess)}
+                      </span>
+                    </>
+                  ) : condition.kind === "kind" ? (
+                    <NativeSelect
+                      className="w-auto"
+                      id={`segment-condition-${condition.id}`}
+                      name={`condition_${condition.id}`}
+                      value={condition.value}
+                      disabled={locked || readOnly || !supported.includes(condition.kind)}
+                      onChange={(event) =>
                         change({
                           ...draft,
-                          conditions: draft.conditions.filter((row) => row.id !== condition.id),
+                          conditions: draft.conditions.map((row) =>
+                            row.id === condition.id ? { ...row, value: event.target.value } : row,
+                          ),
                         })
                       }
-                      aria-label={t(($) => $.automation.removeCondition, {
-                        name: t(($) => $.automation.conditions[condition.kind]),
-                      })}
                     >
-                      <XIcon aria-hidden />
-                    </Button>
-                  </div>
-                </Field>
+                      <NativeSelectOption value="">
+                        {t(($) => $.automation.choose)}
+                      </NativeSelectOption>
+                      <NativeSelectOption value="credits">
+                        {t(($) => $.automation.credits)}
+                      </NativeSelectOption>
+                      <NativeSelectOption value="timed">
+                        {t(($) => $.automation.timed)}
+                      </NativeSelectOption>
+                    </NativeSelect>
+                  ) : null}
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    type="button"
+                    className="ms-auto shrink-0"
+                    isDisabled={locked || readOnly}
+                    onPress={() =>
+                      change({
+                        ...draft,
+                        conditions: draft.conditions.filter((row) => row.id !== condition.id),
+                      })
+                    }
+                    aria-label={t(($) => $.automation.removeCondition, {
+                      name: t(($) => $.automation.conditions[condition.kind]),
+                    })}
+                  >
+                    <XIcon aria-hidden />
+                  </Button>
+                </div>
               ))}
             </FieldGroup>
             <NativeSelect
               aria-label={t(($) => $.automation.addCondition)}
+              className="mt-1"
               value=""
               disabled={locked || readOnly}
               onChange={(event) => {
@@ -246,36 +245,26 @@ export function SegmentSheet({
               <NativeSelectOption value="">
                 {t(($) => $.automation.addCondition)}
               </NativeSelectOption>
-              {(["remaining", "ending", "debt", "noNext", "kind"] as const).map((key) => (
-                <NativeSelectOption
-                  key={key}
-                  value={key}
-                  disabled={
-                    !supported.includes(key) || draft.conditions.some((row) => row.kind === key)
-                  }
-                >
-                  {t(($) => $.automation.conditions[key])}
-                </NativeSelectOption>
-              ))}
+              {(["remaining", "ending", "debt", "noNext", "kind"] as const)
+                .filter(
+                  (key) =>
+                    supported.includes(key) && !draft.conditions.some((row) => row.kind === key),
+                )
+                .map((key) => (
+                  <NativeSelectOption key={key} value={key}>
+                    {t(($) => $.automation.conditions[key])}
+                  </NativeSelectOption>
+                ))}
             </NativeSelect>
           </Field>
           <Field>
             <FieldLabel>{t(($) => $.automation.matches)}</FieldLabel>
             {match}
           </Field>
-          <Field orientation="horizontal">
-            <Checkbox
-              id="segment-reviewed"
-              isSelected={reviewed}
-              isDisabled={locked || readOnly}
-              onChange={onReviewed}
-            />
-            <FieldLabel htmlFor="segment-reviewed">{t(($) => $.automation.review)}</FieldLabel>
-          </Field>
         </FieldGroup>
-        {error && (
-          <Alert ref={alert} tabIndex={-1} variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
+        {(error || guidance) && (
+          <Alert ref={alert} tabIndex={-1} variant="inline-destructive">
+            <AlertDescription>{error || guidance}</AlertDescription>
           </Alert>
         )}
       </form>
@@ -291,10 +280,14 @@ export function SegmentSheet({
             {t(($) => $.automation.deleteSegment)}
           </Button>
         )}
-        <Button variant="outline" type="button" isDisabled={locked} onPress={onClose}>
+        <Button variant="outline-subtle" type="button" isDisabled={locked} onPress={onClose}>
           {t(($) => $.automation.cancel)}
         </Button>
-        <Button type="submit" form={formId} isDisabled={locked || readOnly}>
+        <Button
+          type="submit"
+          form={formId}
+          isDisabled={locked || readOnly || !draft.name.trim() || !validConditions}
+        >
           {t(($) => $.automation.save)}
         </Button>
       </SheetFooter>

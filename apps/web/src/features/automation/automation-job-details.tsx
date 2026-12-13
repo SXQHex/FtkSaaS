@@ -15,6 +15,9 @@ import type { ClientScope } from "../../lib/scoped-backend";
 import { readPerson } from "../people/people";
 import { automationDiscoveryKey, type AutomationQueueJob } from "./automation-discovery";
 import type { AutomationHistoryRow } from "./automation-view";
+import type common from "../../locales/tr/common.json";
+
+type JobReason = keyof typeof common.automation.jobReasons;
 
 export function AutomationJobDetails({
   scope,
@@ -22,6 +25,7 @@ export function AutomationJobDetails({
   jobs,
   error,
   retryError,
+  batchRetry,
   locked,
   onClose,
   onReload,
@@ -33,6 +37,7 @@ export function AutomationJobDetails({
   jobs?: AutomationQueueJob[];
   error: boolean;
   retryError: boolean;
+  batchRetry?: { onPress: () => void };
   locked: boolean;
   onClose: () => void;
   onReload: () => void;
@@ -43,7 +48,7 @@ export function AutomationJobDetails({
   const visibleJobs = error ? undefined : jobs;
   const retryable =
     visibleJobs?.filter((job) => job.state === "failed" && job.retry_available) ?? [];
-  const singleRetry = retryable.length === 1 ? retryable[0] : undefined;
+  const singleRetry = !batchRetry && retryable.length === 1 ? retryable[0] : undefined;
   const personIds = [...new Set(visibleJobs?.map((job) => job.person_id))];
   const names = useQueries({
     queries: personIds.map((id) => ({
@@ -69,13 +74,13 @@ export function AutomationJobDetails({
       isDismissable={!locked}
       isKeyboardDismissDisabled={locked}
       showCloseButton={false}
-      overlayClassName="bg-black/45 backdrop-blur-none"
+      overlayClassName="bg-black/45 supports-backdrop-filter:backdrop-blur-none"
       className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto rounded-(--radius-card) border bg-card p-0 text-card-foreground ring-0 sm:max-w-104 dark:ring-0"
     >
       <DialogHeader className="px-5 pt-4">
         <DialogTitle>{t(($) => $.automation.jobDetailTitle)}</DialogTitle>
       </DialogHeader>
-      <div className="grid gap-3 px-5 pt-3.5 pb-4">
+      <div className="grid gap-5 px-5 pt-3.5 pb-4">
         <DialogDescription>
           {detail.automation} · {detail.when} · {detail.initiator}
         </DialogDescription>
@@ -95,49 +100,54 @@ export function AutomationJobDetails({
           <StateView kind="loading" compact headingLevel={3} />
         ) : jobs.length ? (
           <ul className="divide-y rounded-[0.625rem] border">
-            {jobs.map((job, index) => (
-              <li key={job.id} className="grid gap-0.5 px-3 py-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                  <span>
-                    {names.get(job.person_id) ??
-                      t(($) => $.automation.jobMember, { number: index + 1 })}
-                  </span>
-                  <span className="text-muted-foreground">
-                    {t(($) => $.automation.jobStates[job.state])}
-                  </span>
-                </div>
-                {job.result_reference && (
-                  <p className="text-[0.8125rem] text-muted-foreground">
-                    {t(($) => $.automation.jobResults[job.result_reference!.type])}
-                    <span className="block font-mono text-xs wrap-anywhere">
-                      {job.result_reference.id}
+            {jobs.map((job, index) => {
+              const reason = job.safe_error_code ?? job.email_job?.safe_error_code;
+              const state = job.state;
+              const detailState =
+                state === "succeeded" || state === "failed"
+                  ? t(($) => $.automation.jobDetailStates[state])
+                  : t(($) => $.automation.jobStates[state]);
+              return (
+                <li key={job.id} className="grid gap-2 px-3 py-2.5">
+                  <div className="grid grid-cols-[fit-content(28%)_1fr] items-start gap-3 text-sm max-sm:grid-cols-[minmax(0,3.8rem)_1fr]">
+                    <span>
+                      {names.get(job.person_id) ??
+                        t(($) => $.automation.jobMember, { number: index + 1 })}
                     </span>
-                  </p>
-                )}
-                {job.email_job && <JobEmailStatus email={job.email_job} />}
-                {job.safe_error_code && (
-                  <p className="font-mono text-xs wrap-anywhere text-muted-foreground">
-                    {job.safe_error_code}
-                  </p>
-                )}
-                {job.attempts > 1 && (
-                  <p className="text-[0.8125rem] text-muted-foreground">
-                    {t(($) => $.automation.jobAttempts, { count: job.attempts })}
-                  </p>
-                )}
-                {retryable.length > 1 && job.state === "failed" && job.retry_available && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-1 justify-self-start"
-                    isDisabled={locked}
-                    onPress={() => onRetry(job.id)}
-                  >
-                    {t(($) => $.automation.retry)}
-                  </Button>
-                )}
-              </li>
-            ))}
+                    <span
+                      className={state === "failed" ? "min-w-0" : "min-w-0 text-muted-foreground"}
+                    >
+                      {detailState}
+                      {job.email_job ? (
+                        <>
+                          : <JobEmailStatus email={job.email_job} />
+                        </>
+                      ) : job.result_reference ? (
+                        `: ${t(($) => $.automation.jobResults[job.result_reference!.type])}`
+                      ) : null}
+                      {reason &&
+                        `${job.email_job || job.result_reference ? " · " : ": "}${t(
+                          ($) => $.automation.jobReasons[jobReason(reason)],
+                        )}`}
+                    </span>
+                  </div>
+                  {!batchRetry &&
+                    retryable.length > 1 &&
+                    job.state === "failed" &&
+                    job.retry_available && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="justify-self-start"
+                        isDisabled={locked}
+                        onPress={() => onRetry(job.id)}
+                      >
+                        {t(($) => $.automation.retry)}
+                      </Button>
+                    )}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="text-muted-foreground">{t(($) => $.automation.empty)}</p>
@@ -149,10 +159,21 @@ export function AutomationJobDetails({
           </p>
         )}
       </div>
-      <DialogFooter className="flex-row flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t bg-muted/50 px-5 py-2.5">
+      <DialogFooter
+        className={
+          singleRetry || batchRetry
+            ? "items-end gap-2 border-t max-sm:flex-col bg-muted/50 px-5 py-2.5"
+            : "flex-row justify-end border-t bg-muted/50 px-5 py-2.5"
+        }
+      >
         <DialogClose variant="outline-subtle" isDisabled={locked}>
-          {t(($) => $.automation.close)}
+          {t(($) => (singleRetry || batchRetry ? $.automation.cancel : $.automation.close))}
         </DialogClose>
+        {batchRetry && (
+          <Button isDisabled={locked} onPress={batchRetry.onPress}>
+            {t(($) => $.automation.retryFailedRun)}
+          </Button>
+        )}
         {singleRetry && (
           <Button isDisabled={locked} onPress={() => onRetry(singleRetry.id)}>
             {t(($) => $.automation.retryFailedJob)}
@@ -161,6 +182,29 @@ export function AutomationJobDetails({
       </DialogFooter>
     </Dialog>
   );
+}
+
+const jobReasons = new Map<string, JobReason>([
+  ["SERVICE_UNAVAILABLE", "temporary"],
+  ["TEMPORARY_FAILURE", "temporary"],
+  ["FORBIDDEN", "forbidden"],
+  ["NOT_FOUND", "sourceMissing"],
+  ["VALIDATION_FAILED", "invalid"],
+  ["POLICY_NOT_CONFIGURED", "settingsMissing"],
+  ["PLAN_FEATURE_UNAVAILABLE", "planUnavailable"],
+  ["PLAN_LIMIT_REACHED", "planLimit"],
+  ["BILLING_OPERATION_RESTRICTED", "subscription"],
+  ["SUBSCRIPTION_NOT_STARTED", "subscription"],
+  ["INVALID_STATE_TRANSITION", "sourceChanged"],
+  ["AUTOMATION_DELETED", "deleted"],
+  ["NOTIFICATION_UNAVAILABLE", "notificationUnavailable"],
+  ["EMAIL_REJECTED", "emailRejected"],
+  ["DELIVERY_OUTCOME_UNKNOWN", "emailOutcomeUnknown"],
+]);
+
+function jobReason(code: string | null | undefined) {
+  // Worker reasons can expand independently of the application.
+  return jobReasons.get(code ?? "") ?? "unknown";
 }
 
 const deliveryLabels = {
@@ -183,9 +227,9 @@ function JobEmailStatus({ email }: { email: NonNullable<AutomationQueueJob["emai
   const evidence = email.email_delivery?.state;
   const delivery = evidence ? deliveryLabels[evidence] : accepted ? "deliveryWaiting" : null;
   return (
-    <p className="text-[0.8125rem] text-muted-foreground">
+    <span>
       {t(($) => $.automation.email[acceptance])}
-      {delivery && ` · ${t(($) => $.automation.email[delivery])}`}
-    </p>
+      {delivery && `, ${t(($) => $.automation.email[delivery])}`}
+    </span>
   );
 }

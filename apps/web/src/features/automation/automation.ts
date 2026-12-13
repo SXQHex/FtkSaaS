@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import {
   automationPageSize,
   automationRunSchema,
+  readAutomationQueue,
   readKnownAutomationJob,
   runIsConsistent,
 } from "./automation-discovery";
@@ -32,6 +33,10 @@ const condition = z.object({
     "lead_interest",
     "active_student",
     "center_id",
+    "entitlement_days_left",
+    "has_open_debt",
+    "has_upcoming_reservation",
+    "entitlement_kind",
   ]),
   operator: z.enum(["eq", "neq", "lt", "lte", "gt", "gte", "in", "is_null"]),
   value: z.union([z.string(), z.number().finite(), z.boolean(), z.array(z.string())]).optional(),
@@ -352,6 +357,7 @@ export type AutomationIntent =
       request: Omit<RequestAutomationSave, "request_id">;
       before?: AutomationRecord;
       retry?: AutomationJobView;
+      retryRun?: { id: string; fingerprint: string };
     }
   | {
       operation: "segment_save_v1";
@@ -393,6 +399,55 @@ export async function segmentIntent(
     },
   };
 }
+export async function segmentDeleteIntent(
+  scope: ClientScope,
+  before: SegmentRecord,
+): Promise<AutomationIntent> {
+  const current = await segmentAt(scope, before.id);
+  if (current.version !== before.version) throw conflict();
+  return {
+    operation: "segment_save_v1",
+    scope: { ...scope },
+    before: current,
+    request: {
+      ...common(scope),
+      operation_key: uuidv7(),
+      scope: configurationScope(scope),
+      segment_id: current.id,
+      expected_version: current.version,
+      name: current.name,
+      definition: current.definition,
+      delete: true,
+    },
+  };
+}
+
+export async function automationRetryRunIntent(
+  scope: ClientScope,
+  before: AutomationRecord,
+  retryRun: { id: string; fingerprint: string },
+): Promise<AutomationIntent> {
+  const current = await automationAt(scope, before.id);
+  if (current.version !== before.version) throw conflict();
+  z.uuid().parse(retryRun.id);
+  fingerprint.parse(retryRun.fingerprint);
+  return {
+    operation: "automation_save_v1",
+    scope: { ...scope },
+    before: current,
+    retryRun,
+    request: {
+      ...common(scope),
+      operation_key: uuidv7(),
+      scope: configurationScope(scope),
+      automation_id: current.id,
+      expected_version: current.version,
+      definition: current.definition,
+      retry_run: { run_id: retryRun.id, preview_fingerprint: retryRun.fingerprint },
+    },
+  };
+}
+
 export async function automationIntent(
   scope: ClientScope,
   value: AutomationDefinition,
@@ -529,6 +584,11 @@ export async function readAutomationResult(intent: AutomationIntent, id?: string
     throw Error("AUTOMATION_RESULT_UNREAD");
   if (intent.before && target !== intent.before.id) throw Error("AUTOMATION_RESULT_UNREAD");
   if (intent.operation === "segment_save_v1") {
+    if (intent.request.delete) {
+      const page = await readSegments(intent.scope, target);
+      if (page.items.length || page.next_cursor) throw Error("AUTOMATION_RESULT_UNREAD");
+      return { id: target };
+    }
     const value = await segmentAt(intent.scope, target);
     if (
       (intent.before && value.version <= intent.before.version) ||
@@ -537,6 +597,20 @@ export async function readAutomationResult(intent: AutomationIntent, id?: string
     )
       throw Error("AUTOMATION_RESULT_UNREAD");
     return value;
+  }
+  if (intent.retryRun) {
+    const current = await readAutomationQueue(intent.scope, {
+      automationId: target,
+      runId: intent.retryRun.id,
+      state: "all",
+      includeRetryFingerprint: true,
+    });
+    if (
+      current.summary.retry_fingerprint === undefined ||
+      current.summary.retry_fingerprint === intent.retryRun.fingerprint
+    )
+      throw Error("AUTOMATION_RESULT_UNREAD");
+    return { id: target };
   }
   const value = await automationAt(intent.scope, target);
   if (!sameDefinition(value.definition, intent.request.definition))

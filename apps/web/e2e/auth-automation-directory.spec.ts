@@ -69,6 +69,18 @@ test("[otomasyon-B01] dizin satırları, sekme sayaçları, alt bilgi ve uyarı 
     `Otomasyonlar${expected.counts.automations}`,
   );
   await expect(tabNamed(page, "Segmentler")).toHaveText(`Segmentler${expected.counts.segments}`);
+  const tabList = page.getByRole("tablist", { name: "Otomasyon bölümleri" });
+  await expect
+    .poll(() =>
+      tabList.evaluate((list) => {
+        const bounds = list.getBoundingClientRect();
+        return [...list.querySelectorAll("[role=tab]")].map((tab) => {
+          const rect = tab.getBoundingClientRect();
+          return Math.max(bounds.left - rect.left, rect.right - bounds.right, 0);
+        });
+      }),
+    )
+    .toEqual([0, 0, 0]);
   await expect(
     page.getByText(`${expected.counts.automations} otomasyon, ${expected.counts.enabled} açık`, {
       exact: true,
@@ -311,18 +323,18 @@ test("[otomasyon-B05] yeni otomasyon incelemeyle kapalı kaydedilir ve dizin yen
   await activate(page.getByRole("button", { name: "Otomasyon ekle", exact: true }));
   const sheet = page.getByRole("dialog");
   await sheet.getByLabel("Otomasyon adı", { exact: true }).fill("Yeni takip");
-  await sheet.getByLabel("Segment", { exact: true }).selectOption("__none__");
-  await sheet.getByLabel("Ne zaman", { exact: true }).selectOption("entitlement_expiring");
-  await sheet.getByLabel("Gün eşiği", { exact: true }).fill("5");
-  await sheet.getByLabel("Ne yapar", { exact: true }).selectOption("followup");
+  await sheet.getByLabel("Segment", { exact: true }).selectOption(ids.segments.low);
+  await sheet.getByLabel("Ne zaman", { exact: true }).selectOption("weekly");
+  await expect(sheet.getByLabel("Gün eşiği", { exact: true })).toHaveCount(0);
+  await expect(sheet.getByLabel("Hazırlık şablonu", { exact: true })).toHaveCount(0);
+  const action = sheet.getByLabel("Ne yapar", { exact: true });
+  await expect(
+    action.getByRole("option", { name: "Yönetici için takip görevi oluştur", exact: true }),
+  ).toBeEnabled();
+  await action.selectOption({ label: "Yönetici için takip görevi oluştur" });
   await sheet.getByLabel("Görev metni", { exact: true }).fill("Üyeyle görüş");
-  await activate(
-    sheet.getByRole("checkbox", {
-      name: "Tanımı ve etkilerini inceledim, kaydetmeyi onaylıyorum.",
-      exact: true,
-    }),
-    "Space",
-  );
+  await expect(sheet.getByRole("checkbox", { name: /Tanımı ve etkilerini/ })).toHaveCount(0);
+  expect(state.writes).toHaveLength(0);
   await activate(sheet.getByRole("button", { name: "Kaydet", exact: true }));
   await expect(
     page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
@@ -332,12 +344,13 @@ test("[otomasyon-B05] yeni otomasyon incelemeyle kapalı kaydedilir ve dizin yen
     definition: {
       name: "Yeni takip",
       enabled: false,
-      trigger: { kind: "entitlement_expiring", offset_days: 5 },
+      segment_id: ids.segments.low,
+      trigger: { kind: "weekly" },
       action: { kind: "create_followup", template_key: "Üyeyle görüş" },
     },
   });
   expect(state.writes[0]).not.toHaveProperty("expected_version");
-  await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(sheet).toHaveCount(0);
   await expect(rowOf(page, "Yeni takip")).toContainText("Görev: Üyeyle görüş");
   await expect(switchOf(page, "Yeni takip")).not.toBeChecked();
 });
@@ -532,10 +545,14 @@ test("[segment-S02] liste özeti sayıyı ve kullanan otomasyonları satırda ve
   ).toHaveLength(0);
   await activate(page.getByRole("button", { name: "Segment ekle", exact: true }));
   const sheet = page.getByRole("dialog");
-  await expect(sheet).toContainText("Koşulları tamamla, eşleşen üyeleri gör.");
+  await expect(sheet).toContainText("yalnız aktif üyeler");
+  await expect(sheet.getByRole("button", { name: "Kaydet", exact: true })).toBeDisabled();
   await sheet.getByLabel("Koşul ekle", { exact: true }).selectOption("debt");
   await expect(sheet).toContainText("0 üye");
-  const preview = state.reads.find((read) => read.key.discovery === "preview")!;
+  await expect
+    .poll(() => state.reads.filter((read) => read.key.discovery === "preview").length)
+    .toBeGreaterThan(1);
+  const preview = state.reads.filter((read) => read.key.discovery === "preview").at(-1)!;
   expect(preview.key).toMatchObject({
     discovery: "preview",
     // Fikstür açık merkezi ayrıca doğrular.
@@ -659,4 +676,235 @@ test("Son işler eski iş araması sürerken çalışmayı gösterir ve bağlı 
   await expect(history.getByRole("row").filter({ has: page.getByRole("gridcell") })).toHaveCount(1);
   await expect(page.getByRole("navigation", { name: "Son işler", exact: true })).toHaveCount(0);
   expect(state.writes).toHaveLength(1);
+});
+
+test("a historical run keeps its email acceptance and delivery after its definition changes", async ({
+  page,
+}) => {
+  const { state } = await mockAutomation(page, { navigate: false });
+  const task = state.automations.find(
+    (automation) => automation.id === ids.automations.lowFollowup,
+  )!;
+  const run = {
+    run_id: "019ab7c0-0000-7000-8000-000000000910",
+    automation_id: task.id,
+    automation_name: task.definition.name,
+    automation_version: task.version - 1,
+    center_id: studioIds.center,
+    initiator_kind: "automation" as const,
+    initiator_person_id: null,
+    initiator_display_name: null,
+    created_at: automationNow,
+    state: "succeeded" as const,
+    job_count: 2,
+    target_count: 2,
+    succeeded_count: 2,
+    failed_count: 0,
+    cancelled_count: 0,
+    in_progress_count: 0,
+    retry_available_count: 0,
+    email_accepted_count: 2,
+    email_delivered_count: 1,
+  };
+  task.runs = [run];
+  await restoreAuthState(page);
+  await openAutomation(page);
+  await activate(tabNamed(page, "Son işler"));
+  const row = page
+    .getByRole("grid", { name: "Son işler", exact: true })
+    .getByRole("row")
+    .filter({ hasText: task.definition.name })
+    .filter({ hasText: "teslim bekleniyor" });
+  await expect(row.getByRole("gridcell", { name: "2 / 2", exact: true })).toBeVisible();
+  await expect(row.getByRole("gridcell", { name: /1 \/ 2.*teslim bekleniyor/ })).toBeVisible();
+  expect(state.writes).toHaveLength(0);
+});
+
+test("WF16 unused segment deletion is confirmed and read back; an in-use segment stays guarded", async ({
+  page,
+}) => {
+  const { state } = await mockAutomation(page, { listSummary: true });
+  await activate(tabNamed(page, "Segmentler"));
+  const segments = page.getByRole("grid", { name: "Segmentler", exact: true });
+  const segmentRow = (name: string) => segments.getByRole("row").filter({ hasText: name });
+  const sheet = page.getByRole("dialog");
+  const remove = sheet.getByRole("button", { name: "Segmenti sil", exact: true });
+  await activate(segmentRow("Hakkı azalanlar").getByRole("button", { name: "Düzenle" }));
+  await expect(remove).toBeDisabled();
+  await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
+  const unused = state.segments.find((item) => item.id === ids.segments.creditLow)!;
+  const before = structuredClone(unused);
+  await activate(segmentRow(unused.name).getByRole("button", { name: "Düzenle" }));
+  await activate(remove);
+  const confirm = page.getByRole("alertdialog", { name: "Segmenti sil" });
+  await expect(confirm).toContainText(before.name);
+  expect(state.writes).toHaveLength(0);
+  await activate(confirm.getByRole("button", { name: "Segmenti sil", exact: true }));
+  await expect(sheet).toHaveCount(0);
+  await expect(segmentRow(before.name)).toHaveCount(0);
+  expect(state.writes).toHaveLength(1);
+  expect(state.writes[0]).toMatchObject({
+    segment_id: before.id,
+    expected_version: before.version,
+    name: before.name,
+    definition: before.definition,
+    delete: true,
+  });
+  expect(
+    state.reads.some(
+      ({ operation, key }) => operation === "segment_save_v1" && key.segment_id === before.id,
+    ),
+  ).toBe(true);
+});
+
+test("WF16 email effect shows distinct permissions and the published local cutoff", async ({
+  page,
+}) => {
+  const { state } = await mockAutomation(page, { listSummary: true, emailEffects: true });
+  await activate(tabNamed(page, "Segmentler"));
+  await activate(page.getByRole("button", { name: "Segment ekle", exact: true }));
+  const segment = page.getByRole("dialog", { name: "Segment ekle" });
+  await expect(segment).toContainText("Sentetik izin kapalı · e-posta izni yok");
+  await expect(segment).toContainText("Sentetik izin belirsiz · e-posta izni doğrulanamıyor");
+  await activate(segment.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(segment).toHaveCount(0);
+  await activate(tabNamed(page, "Otomasyonlar"));
+  await activate(page.getByRole("button", { name: "Otomasyon ekle", exact: true }));
+  const automation = page.getByRole("dialog", { name: "Otomasyon ekle" });
+  await expect(automation).toContainText(
+    /Sentetik sessiz saat için sessiz saat bitişi.*15:00.*Europe\/Istanbul/,
+  );
+  expect(
+    state.reads.some(({ key }) => key.discovery === "preview" && key.include_email_effect === true),
+  ).toBe(true);
+  expect(
+    state.reads.some(({ key }) => key.discovery === "matches" && key.include_email_effect === true),
+  ).toBe(true);
+  await activate(automation.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(automation).toHaveCount(0);
+  expect(state.writes).toHaveLength(0);
+});
+
+test("WF16 retries all eligible failed run rows once with the server fingerprint", async ({
+  page,
+}) => {
+  const { state } = await mockAutomation(page);
+  await activate(
+    rowOf(page, "Hak azalınca takip görevi").getByRole("button", { name: "Şimdi çalıştır" }),
+  );
+  await activate(
+    page.getByRole("alertdialog").getByRole("button", { name: "2 üye için çalıştır" }),
+  );
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  const automation = state.automations.find((item) => item.id === ids.automations.lowFollowup)!;
+  const run = automation.runs![0]!;
+  const jobs = state.jobs.filter((job) => job.run_id === run.run_id);
+  for (const job of jobs) Object.assign(job, { state: "failed", retry_available: true });
+  const completed = Array.from({ length: 10 }, (_, index) => ({
+    ...jobs[0]!,
+    id: `019ab7c0-0000-7000-8000-${String(903 + index).padStart(12, "0")}`,
+    state: "succeeded" as const,
+    retry_available: false,
+  }));
+  state.jobs = [
+    jobs[0]!,
+    ...completed,
+    jobs[1]!,
+    ...state.jobs.filter((job) => job.run_id !== run.run_id),
+  ];
+  Object.assign(run, {
+    state: "partial",
+    job_count: 12,
+    target_count: 12,
+    succeeded_count: 10,
+    failed_count: 2,
+    retry_available_count: 2,
+    in_progress_count: 0,
+  });
+  await activate(tabNamed(page, "Son işler"));
+  const currentRun = page.getByRole("row").filter({
+    has: page.getByRole("gridcell", { name: "Ayşe Yılmaz, elle", exact: true }),
+  });
+  await activate(currentRun.getByRole("button", { name: /^Ayrıntı, Hak azalınca takip görevi/ }));
+  const details = page.getByRole("dialog", { name: "İş ayrıntısı" });
+  await expect(
+    details.getByRole("list").filter({ hasText: "Başarılı" }).getByRole("listitem"),
+  ).toHaveCount(10);
+  await activate(details.getByRole("button", { name: "Başarısız satırları yeniden dene" }));
+  const confirm = page.getByRole("alertdialog", { name: "Başarısız satırları yeniden dene" });
+  expect(state.writes).toHaveLength(1);
+  await expect(confirm).toContainText("yeniden denenebilir 2 başarısız satır");
+  await activate(confirm.getByRole("checkbox"), "Space");
+  await activate(
+    confirm.getByRole("button", { name: "Başarısız satırları yeniden dene", exact: true }),
+  );
+  await expect(confirm).toContainText("İşlem kaydedildi; güncel kayıt okundu.");
+  expect(state.writes).toHaveLength(2);
+  expect(state.writes[1]).toMatchObject({
+    automation_id: automation.id,
+    expected_version: automation.version,
+    retry_run: { run_id: run.run_id, preview_fingerprint: "b".repeat(64) },
+  });
+  expect(state.writes[1]).not.toHaveProperty("retry_job");
+  expect(jobs.map((job) => job.state)).toEqual(["pending", "pending"]);
+  expect(completed.every((job) => job.state === "succeeded")).toBe(true);
+  expect(
+    state.jobs.filter((job) => job.run_id !== run.run_id && job.state === "failed"),
+  ).not.toHaveLength(0);
+  const reads = state.reads.filter(
+    ({ key }) => key.run_id === run.run_id && key.include_retry_fingerprint,
+  );
+  expect(reads.length).toBeGreaterThan(1);
+  expect(reads.every(({ key }) => !key.interval)).toBe(true);
+  await activate(confirm.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(confirm).toHaveCount(0);
+  await activate(details.getByRole("button", { name: "Kapat", exact: true }));
+  await expect(details).toHaveCount(0);
+});
+
+test("prepared automation keeps its event trigger and requires fresh approval after changing action", async ({
+  page,
+}) => {
+  const { state } = await mockAutomation(page, { listSummary: true });
+  await activate(page.getByRole("button", { name: "Otomasyon ekle", exact: true }));
+  const drawer = page.getByRole("dialog", { name: "Otomasyon ekle" });
+  const action = drawer.getByLabel("Ne yapar", { exact: true });
+  const trigger = drawer.getByLabel("Ne zaman", { exact: true });
+  const approval = drawer.getByRole("checkbox", {
+    name: "Tanımı ve etkilerini inceledim, kaydetmeyi onaylıyorum.",
+    exact: true,
+  });
+  const save = drawer.getByRole("button", { name: "Kaydet", exact: true });
+
+  await drawer.getByLabel("Otomasyon adı", { exact: true }).fill("Hazırlanmış takip");
+  await action.selectOption("inbox");
+  await drawer
+    .getByLabel("Hazırlık şablonu", { exact: true })
+    .selectOption("center:package-ending-reminder");
+  await expect(trigger).toHaveValue("entitlement_expiring");
+  await activate(approval, "Space");
+  await expect(approval).toBeChecked();
+
+  await action.selectOption("followup");
+  await expect(trigger).toHaveValue("entitlement_expiring");
+  await expect(drawer.getByLabel("Gün eşiği", { exact: true })).toHaveValue("7");
+  await expect(approval).not.toBeChecked();
+  await drawer.getByLabel("Görev metni", { exact: true }).fill("Üyeyle görüş");
+  await activate(save);
+  await expect(drawer).toContainText("Kaydetmeden önce tanımı ve etkilerini inceleyip onayla.");
+  expect(state.writes).toHaveLength(0);
+
+  await activate(approval, "Space");
+  await activate(save);
+  await expect(drawer).toContainText("İşlem kaydedildi; güncel kayıt okundu.");
+  expect(state.writes).toHaveLength(1);
+  expect(state.writes[0]).toMatchObject({
+    definition: {
+      enabled: false,
+      trigger: { kind: "entitlement_expiring", offset_days: 7 },
+      action: { kind: "create_followup", channel: "in_app", template_key: "Üyeyle görüş" },
+    },
+  });
+  await activate(drawer.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(drawer).toHaveCount(0);
 });
