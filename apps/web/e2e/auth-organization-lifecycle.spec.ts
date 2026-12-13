@@ -169,9 +169,15 @@ test("deletion ACK retains its native job ID before failed readback and reload r
   const f = await mockOrganizationLifecycle(page, { ackUnreadDelete: true });
   await preview(page, "delete");
   await apply(page);
+  const deletionJobReads = () =>
+    f.requests.filter((request) => request.op === "job_status_get_v1").map(({ r }) => r.job_id);
   await expect(
     page.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }),
+  ).toBeEnabled();
+  expect(deletionJobReads()).toEqual([f.job.id]);
   page.on("dialog", (dialog) => void dialog.accept());
   await page.reload();
   await page
@@ -180,5 +186,6 @@ test("deletion ACK retains its native job ID before failed readback and reload r
   await activate(page.getByRole("tab", { name: "Plan", exact: true }));
   await activate(page.getByRole("button", { name: "Durumu yenile", exact: true }));
   await expect(page.getByText("Silme süreci kısmen tamamlandı.", { exact: true })).toBeVisible();
+  expect(deletionJobReads()).toEqual([f.job.id, f.job.id]);
   expect(f.writes).toHaveLength(1);
 });
