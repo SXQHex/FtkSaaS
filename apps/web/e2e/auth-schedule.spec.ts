@@ -885,14 +885,25 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   state.group.paged = true;
   await activate(page.getByText("Sentetik program seansı", { exact: true }));
   const panel = page.getByRole("dialog");
+  const rosterPagination = panel.getByRole("navigation", { name: "Sabit grup sayfaları" });
   await expect(panel.getByRole("button", { name: "Seansı düzenle", exact: true })).toBeEnabled();
   await expect(panel.getByText("Diğer üyeleri düzenleme ekranında görebilirsin.")).toBeVisible();
   await expect(panel.getByRole("button", { name: /^(Önceki|Sonraki)$/ })).toHaveCount(0);
+  await expect(rosterPagination).toHaveCount(0);
   await expect(panel.getByText(/aralığındaki seanslara öncelikli rezervasyon/)).toHaveCount(0);
   await activate(panel.getByRole("button", { name: "Üyeleri düzenle", exact: true }));
   await expect(panel.getByText(/aralığındaki seanslara öncelikli rezervasyon/)).toBeVisible();
-  const nextRosterPage = panel.getByRole("button", { name: "Sonraki", exact: true }).first();
-  const previousRosterPage = panel.getByRole("button", { name: "Önceki", exact: true }).first();
+  const nextRosterPage = rosterPagination.getByRole("button", {
+    name: "Sonraki sayfa",
+    exact: true,
+  });
+  const previousRosterPage = rosterPagination.getByRole("button", {
+    name: "Önceki sayfa",
+    exact: true,
+  });
+  await expect(rosterPagination).toHaveAttribute("data-slot", "pagination");
+  await expect(rosterPagination).toHaveText("");
+  await expect(previousRosterPage).toHaveCount(0);
   await activate(nextRosterPage);
   await expect
     .poll(() => state.group.rosterReads.at(-1))
@@ -900,10 +911,12 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
       cursor: "group-students-next",
       active: false,
     });
+  await expect(nextRosterPage).toHaveCount(0);
   await activate(previousRosterPage);
   await activate(panel.getByRole("button", { name: "Kişileri ara", exact: true }));
   await panel.locator("#group-person").selectOption(I.self);
   await expect(panel.getByRole("group", { name: "Üye sayfaları" })).toHaveCount(0);
+  await expect(panel.getByRole("navigation", { name: "Üye sayfaları" })).toHaveCount(0);
   await panel.locator("#group-sale").selectOption(state.saleId);
   await panel.locator("#group-session").selectOption(state.session!.id);
   const beforeCapacity = { ...state.session!.capacity };
@@ -1329,7 +1342,9 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
   const future = f.future!;
   const nextInstructor = "019a7b00-0000-7000-8000-000000000096";
   const preservedAssistant = { person_id: I.self, duty: "assistant" };
-  await activate(page.getByText("Sentetik program seansı", { exact: true }));
+  const anchorCard = page.getByRole("button", { name: /Sentetik program seansı/ });
+  await anchorCard.scrollIntoViewIfNeeded();
+  await activate(anchorCard);
   let panel = page.getByRole("dialog");
   await activate(panel.getByRole("button", { name: "Seansı düzenle", exact: true }));
   await panel.locator("#schedule-session-time").fill("15:20");

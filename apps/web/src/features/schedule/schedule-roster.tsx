@@ -21,6 +21,7 @@ import {
 } from "@ftksaas/ui/components/item";
 import { readPeoplePage } from "../people/people";
 import { readProfileRights } from "../member-profile/profile-read";
+import { SessionCursorButtons } from "@/components/session-detail-view";
 import { CancelReservation } from "../member-profile/cancel-reservation";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { readScheduleSession } from "./schedule-read";
@@ -228,6 +229,13 @@ export function ScheduleRoster({
       setBusy(false);
     }
   }
+  const groupNext = group.isError ? undefined : group.data?.next_cursor;
+  const peopleNext = people.isError ? undefined : people.data?.next_cursor;
+  function clearPersonSelection() {
+    reset();
+    setPersonId("");
+    setSaleId("");
+  }
   const statusText =
     command.state === "ready" ? undefined : t(($) => $.scheduleRoster.states[command.state]);
   return (
@@ -312,37 +320,20 @@ export function ScheduleRoster({
         {!editing && !group.isError && group.data?.next_cursor && (
           <p className="text-xs text-muted-foreground">{t(($) => $.scheduleRoster.moreMembers)}</p>
         )}
-        {editing && (page > 0 || Boolean(group.data?.next_cursor)) && (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              isDisabled={locked || Boolean(prepared) || page === 0 || group.isFetching}
-              onPress={() => setPage((value) => value - 1)}
-            >
-              {t(($) => $.people.previous)}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              isDisabled={
-                locked ||
-                Boolean(prepared) ||
-                group.isError ||
-                group.isFetching ||
-                !group.data?.next_cursor
-              }
-              onPress={() => {
-                const next = group.data?.next_cursor;
-                if (next) {
-                  setCursors((values) => [...values.slice(0, page + 1), next]);
-                  setPage((value) => value + 1);
-                }
-              }}
-            >
-              {t(($) => $.people.next)}
-            </Button>
-          </div>
+        {editing && (
+          <SessionCursorButtons
+            label={t(($) => $.scheduleRoster.pagination)}
+            disabled={locked || Boolean(prepared) || group.isFetching}
+            previous={page > 0 ? () => setPage((value) => value - 1) : undefined}
+            next={
+              groupNext
+                ? () => {
+                    setCursors((values) => [...values.slice(0, page + 1), groupNext]);
+                    setPage((value) => value + 1);
+                  }
+                : undefined
+            }
+          />
         )}
         {editing && (
           <>
@@ -400,52 +391,30 @@ export function ScheduleRoster({
                 </NativeSelect>
                 <FieldDescription>{t(($) => $.scheduleRoster.searchHint)}</FieldDescription>
               </Field>
-              {(peoplePage > 0 || Boolean(people.data?.next_cursor)) && (
-                <div
-                  role="group"
-                  aria-label={t(($) => $.people.pagination)}
-                  className="flex flex-wrap gap-2"
-                >
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    isDisabled={
-                      locked || Boolean(prepared) || peoplePage === 0 || people.isFetching
-                    }
-                    onPress={() => {
-                      reset();
-                      setPersonId("");
-                      setSaleId("");
-                      setPeoplePage((value) => value - 1);
-                    }}
-                  >
-                    {t(($) => $.people.previous)}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    isDisabled={
-                      locked ||
-                      Boolean(prepared) ||
-                      people.isError ||
-                      people.isFetching ||
-                      !people.data?.next_cursor
-                    }
-                    onPress={() => {
-                      const next = people.data?.next_cursor;
-                      if (next) {
-                        reset();
-                        setPersonId("");
-                        setSaleId("");
-                        setPeopleCursors((values) => [...values.slice(0, peoplePage + 1), next]);
+              <SessionCursorButtons
+                label={t(($) => $.people.pagination)}
+                disabled={locked || Boolean(prepared) || people.isFetching}
+                previous={
+                  peoplePage > 0
+                    ? () => {
+                        clearPersonSelection();
+                        setPeoplePage((value) => value - 1);
+                      }
+                    : undefined
+                }
+                next={
+                  peopleNext
+                    ? () => {
+                        clearPersonSelection();
+                        setPeopleCursors((values) => [
+                          ...values.slice(0, peoplePage + 1),
+                          peopleNext,
+                        ]);
                         setPeoplePage((value) => value + 1);
                       }
-                    }}
-                  >
-                    {t(($) => $.people.next)}
-                  </Button>
-                </div>
-              )}
+                    : undefined
+                }
+              />
               <Field>
                 <FieldLabel htmlFor="group-sale">{t(($) => $.scheduleRoster.sale)}</FieldLabel>
                 <NativeSelect

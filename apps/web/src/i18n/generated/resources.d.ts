@@ -4568,6 +4568,7 @@ export default interface Resources {
       "member": "Üye",
       "moreMembers": "Diğer üyeleri düzenleme ekranında görebilirsin.",
       "newAction": "Yeni açık işlem",
+      "pagination": "Sabit grup sayfaları",
       "readError": "Grup kaynakları okunamadı. Güncel bilgileri yeniden yükle.",
       "remove": "Bu dersten çıkar",
       "removeLabel": "Bu dersten çıkar — {{name}} — {{date}}",

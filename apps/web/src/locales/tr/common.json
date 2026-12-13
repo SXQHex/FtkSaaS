@@ -2960,6 +2960,7 @@
     "saleRecheckDocuments": "Belge onayını kontrol et"
   },
   "scheduleRoster": {
+    "pagination": "Sabit grup sayfaları",
     "scope": "{{interval}} aralığındaki seanslara öncelikli rezervasyon ekleyebilirsin.",
     "moreMembers": "Diğer üyeleri düzenleme ekranında görebilirsin.",
     "readError": "Grup kaynakları okunamadı. Güncel bilgileri yeniden yükle.",

@@ -95,16 +95,18 @@ export function SessionCursorButtons({
   previous,
   next,
   disabled,
+  label,
 }: {
   previous?: () => void;
   next?: () => void;
   disabled?: boolean;
+  label?: string;
 }) {
   const { t } = useTranslation();
   if (!previous && !next) return null;
   return (
     <Pagination
-      aria-label={t(($) => $.sessionDetail.pagination)}
+      aria-label={label ?? t(($) => $.sessionDetail.pagination)}
       className="m-0 w-auto justify-start"
     >
       <PaginationContent>
