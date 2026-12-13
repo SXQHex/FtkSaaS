@@ -382,7 +382,7 @@ export function ScheduleSessionSheet({
                   </NativeSelect>
                 </Field>
               )}
-              {(mode === "edit" || mode === "instructor" || mode === "cancel") && (
+              {(mode === "cancel" || (canFuture && (mode === "edit" || mode === "instructor"))) && (
                 <FieldSet>
                   <FieldLegend variant="label">
                     {mode === "cancel"

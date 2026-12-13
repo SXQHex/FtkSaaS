@@ -369,7 +369,12 @@ export function ScheduleContent({
       if (selected && completed.has(selected.session.id)) {
         const next =
           intent.operation === "session_cancel_apply_v1"
-            ? { ...selected, session: await readScheduleSession(scope, selected.session.id) }
+            ? {
+                ...selected,
+                session: await readScheduleSession(scope, selected.session.id, false, undefined, {
+                  include_series: true,
+                }),
+              }
             : await readScheduleEditor(scope, selected.session.id);
         if (mounted.current) {
           setSelected(next);
@@ -802,6 +807,12 @@ export function ScheduleContent({
   const readOnly = Boolean(selected && Date.parse(selected.session.starts_at) <= clock);
   const upcoming = !readOnly && selected?.session.state === "planned";
   const pendingMove = Boolean(upcoming && selected && drafts[selected.session.id]);
+  const canRoster = Boolean(
+    selected?.session.class_id &&
+    selected.session.format === "group" &&
+    selected.session.series?.kind !== "single" &&
+    range,
+  );
   const panel = selected
     ? scheduleSessionPanel(
         selected.session,
@@ -1008,12 +1019,10 @@ export function ScheduleContent({
               .join(" · ") || undefined
           }
           error={previewError}
-          canFuture
+          canFuture={selected.session.series?.kind !== "single"}
           canEdit={Boolean(selected.resources)}
           pendingMove={pendingMove}
-          canRoster={Boolean(
-            selected.session.class_id && selected.session.format === "group" && range,
-          )}
+          canRoster={canRoster}
           historyContent={
             selected.session.state === "cancelled" &&
             sources.data && (
@@ -1027,7 +1036,7 @@ export function ScheduleContent({
           }
           rosterContent={
             !readOnly &&
-            selected.session.format === "group" &&
+            canRoster &&
             selected.session.class_id &&
             range &&
             sources.data && (
@@ -1066,6 +1075,7 @@ export function ScheduleContent({
               (value !== "view" &&
                 (readOnly || Date.parse(selected.session.starts_at) <= Date.now())) ||
               (value === "instructor" && pendingMove) ||
+              (value === "roster" && !canRoster) ||
               (!selected.resources && ["edit", "instructor"].includes(value))
             )
               return;

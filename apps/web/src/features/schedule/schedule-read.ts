@@ -35,7 +35,11 @@ export async function readScheduleSession(
   id: string,
   includeRoomLabels = false,
   readContext?: AccountReadContext,
-  projections?: { include_title?: boolean; include_person_display_names?: boolean },
+  projections?: {
+    include_title?: boolean;
+    include_person_display_names?: boolean;
+    include_series?: boolean;
+  },
 ) {
   const backend = await scopedBackend(scope, undefined, readContext);
   return sessionIdentity(
@@ -287,6 +291,7 @@ export async function readScheduleEditor(
       session_id: sessionId,
       include_room_labels: true,
       include_title: true,
+      include_series: true,
     }),
     sessionId,
   );

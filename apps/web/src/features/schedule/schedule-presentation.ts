@@ -5,6 +5,16 @@ import type { ScheduleReadItem, readScheduleSources } from "./schedule-read";
 import type { ScheduleEvent } from "./schedule-view";
 import type { ScheduleSessionDraft, ScheduleSessionPanel } from "./schedule-session-sheet";
 
+const weekdays = [
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+] as const;
+
 type Sources = Awaited<ReturnType<typeof readScheduleSources>>;
 export function scheduleEvents(
   entries: ScheduleReadItem[],
@@ -107,6 +117,35 @@ export function scheduleSessionPanel(
     .filter(Boolean)
     .join(" · ");
   const roomNames = rooms || session.room_labels?.map(({ name }) => name).join(" · ");
+  const series = session.series;
+  const seriesBadge =
+    series?.kind === "weekly"
+      ? t(($) => $.schedule.weeklySeriesBadge, { position: series.ordinal, total: series.total })
+      : series?.kind === "single"
+        ? t(($) => $.schedule.singleSeriesBadge)
+        : undefined;
+  const seriesFact =
+    series?.kind === "weekly"
+      ? {
+          label: t(($) => $.schedule.seriesFact),
+          value:
+            t(($) => $.schedule.seriesPattern, {
+              days: series.weekdays
+                .map((weekday) => weekdays[weekday - 1])
+                .filter((weekday) => weekday !== undefined)
+                .map((weekday) => t(($) => $.schedule.weekdays[weekday]))
+                .join(", "),
+              time: series.local_start.slice(0, 5),
+            }) + (series.timezone !== sources.center.timezone ? ` · ${series.timezone}` : ""),
+          detail: t(($) => $.schedule.seriesLastSession, {
+            date: new Intl.DateTimeFormat("tr-TR", {
+              day: "numeric",
+              month: "short",
+              timeZone: "UTC",
+            }).format(new Date(`${series.last_session_on}T00:00:00Z`)),
+          }),
+        }
+      : undefined;
   const unknown = t(($) => $.schedule.unknown);
   const discipline =
     sources.resources.disciplines.find((item) => item.id === session.discipline_id)?.name ??
@@ -137,6 +176,7 @@ export function scheduleSessionPanel(
         past && session.state !== "cancelled"
           ? t(($) => $.schedule.past)
           : t(($) => $.schedule.sessionStates[session.state]),
+        ...(seriesBadge ? [seriesBadge] : []),
       ],
       facts: [
         {
@@ -162,6 +202,7 @@ export function scheduleSessionPanel(
               ? undefined
               : t(($) => $.schedule.roomLimit, { capacity: session.capacity.room_capacity }),
         },
+        ...(seriesFact ? [seriesFact] : []),
         ...(upcoming && !editorAvailable
           ? [{ label: t(($) => $.studio.discipline), value: discipline }]
           : []),
@@ -175,7 +216,7 @@ export function scheduleSessionPanel(
     subtitle: `${format.format(new Date(session.starts_at))} – ${format.format(new Date(session.ends_at))} · ${sources.center.timezone}`,
     badges: [
       t(($) => $.schedule.sessionStates[session.state]),
-      t(($) => $.schedule.formats[session.format]),
+      ...(seriesBadge ? [seriesBadge] : []),
     ],
     facts: [
       {
@@ -191,6 +232,7 @@ export function scheduleSessionPanel(
           capacity: session.capacity.total,
         }),
       },
+      ...(seriesFact ? [seriesFact] : []),
     ],
     roster: null,
     effects: [],

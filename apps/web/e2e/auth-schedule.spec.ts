@@ -15,6 +15,7 @@ import type {
   RequestSessionChangePreview,
   SchedulePreviewItem,
   SessionView,
+  SessionSeries,
 } from "@ftksaas/api-contracts";
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
@@ -22,6 +23,18 @@ import { scanAccessibility } from "./accessibility.js";
 import { event } from "./events-fixture.js";
 
 const scheduleUrl = `${origin}/o/${I.org}/c/${I.center}/schedule`;
+
+const weeklySeries = {
+  kind: "weekly",
+  program_version_id: "019a7b00-0000-7000-8000-000000000098",
+  ordinal: 2,
+  total: 4,
+  weekdays: [1],
+  local_start: "09:00:00",
+  timezone: "Europe/Istanbul",
+  scheduled_on: "2026-11-16",
+  last_session_on: "2026-11-30",
+} satisfies SessionSeries;
 
 async function scheduleFixture(
   page: Page,
@@ -282,7 +295,13 @@ async function scheduleFixture(
     }
     if (operation === "session_get_v1") {
       reads.push(operation);
-      return send(request.session_id === future?.id ? future : session);
+      const row = request.session_id === future?.id ? future : session;
+      if (row?.series && !request.include_series) {
+        const projection = { ...row };
+        delete projection.series;
+        return send(projection);
+      }
+      return send(row);
     }
     if (
       operation === "management_state_get_v1" &&
@@ -603,12 +622,16 @@ test("upcoming session keeps target summary actions and supports keyboard draft 
   page,
 }) => {
   const state = await scheduleFixture(page, { withSession: true, managed: true });
+  state.session!.series = weeklySeries;
   const card = page.getByRole("button", { name: /Sentetik program seansı/ });
   await expect(card).toHaveCSS("cursor", "grab");
   await activate(card, "Enter");
 
   const panel = page.getByRole("dialog");
   await expect(panel.getByText("Planlandı", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Haftalık seri · 2 / 4", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Her Pzt 09:00", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Son seans 30 Kas", { exact: true })).toBeVisible();
   await expect(panel.getByText(/Pzt 16 Kas, 09:00 - 10:00/)).toBeVisible();
   await expect(panel.getByText("10 yer boş", { exact: true })).toBeVisible();
   await expect(panel.getByText("Oda sınırı 20", { exact: true })).toBeVisible();
@@ -642,8 +665,31 @@ test("upcoming session keeps target summary actions and supports keyboard draft 
   expect(state.writes).toHaveLength(0);
 });
 
+test("verified single and unknown scheduling origins stay distinct", async ({ page }) => {
+  const state = await scheduleFixture(page, { withSession: true, managed: true });
+  state.session!.series = { kind: "single" };
+  const card = page.getByRole("button", { name: /Sentetik program seansı/ });
+  const panel = page.getByRole("dialog");
+
+  await activate(card, "Enter");
+  await expect(panel.getByText("Tek seans", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Sabit grup", { exact: true })).toHaveCount(0);
+  await activate(panel.getByRole("button", { name: "Seansı düzenle", exact: true }));
+  await expect(panel.getByRole("radiogroup", { name: "Değişiklik kapsamı" })).toHaveCount(0);
+
+  state.session!.series = { kind: "unknown" };
+  await page.reload();
+  await activate(card, "Enter");
+  await expect(panel.getByText("Planlandı", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Tek seans", { exact: true })).toHaveCount(0);
+  await expect(panel.getByText(/Haftalık seri/)).toHaveCount(0);
+  expect(state.previews).toHaveLength(0);
+  expect(state.writes).toHaveLength(0);
+});
+
 test("elapsed planned session opens a read-only summary by keyboard or touch", async ({ page }) => {
   const state = await scheduleFixture(page, { withSession: true, pastSession: true });
+  state.session!.series = weeklySeries;
   const card = page.getByRole("button", { name: /Sentetik program seansı/ });
   await expect(card).toBeVisible();
   await expect(card).toHaveCSS("box-shadow", "none");
@@ -652,6 +698,7 @@ test("elapsed planned session opens a read-only summary by keyboard or touch", a
 
   const panel = page.getByRole("dialog");
   await expect(panel.getByText("Geçmiş", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Haftalık seri · 2 / 4", { exact: true })).toBeVisible();
   await expect(panel.getByText("Geçmiş seans değiştirilemez.", { exact: true })).toBeVisible();
   await expect(panel.getByText("10 yer boş", { exact: true })).toBeVisible();
   await expect(panel.getByText("Sabit grup", { exact: true })).toHaveCount(0);

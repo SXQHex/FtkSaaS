@@ -4519,8 +4519,11 @@ export default interface Resources {
         "this_and_future": "Bu ve sonraki uygun seanslar"
       },
       "seriesDurationHint": "Dakika. Boş bırakırsanız merkezin program süresi kullanılır.",
+      "seriesFact": "Seri",
       "seriesHint": "Her hafta seçilen günlerde, sonlu bir program oluştur.",
+      "seriesLastSession": "Son seans {{date}}",
       "seriesLength": "Seri uzunluğu",
+      "seriesPattern": "Her {{days}} {{time}}",
       "seriesTitle": "Seri oluştur",
       "sessionMode": "Seans türü",
       "sessionStates": {
@@ -4530,6 +4533,7 @@ export default interface Resources {
       },
       "single": "Tek seans",
       "singleHint": "Programda yalnız bir kez görünür.",
+      "singleSeriesBadge": "Tek seans",
       "singleTitle": "Tek seans ekle",
       "sourceUnavailable": "Merkez veya program kaynakları okunamadı.",
       "stale": "Önizleme veya kaynak değişti. Güncel bilgileri okuyup yeniden onayla.",
@@ -4554,6 +4558,7 @@ export default interface Resources {
         "wednesday": "Çar"
       },
       "weekly": "Haftalık seri",
+      "weeklySeriesBadge": "Haftalık seri · {{position}} / {{total}}",
       "weeks": "Hafta",
       "whichDays": "Hangi günler",
       "writeUnknown": "İşlem sonucu bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku."
