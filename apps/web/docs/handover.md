@@ -4,7 +4,11 @@
 
 ## Kaynak ve kontrol noktası
 
-- **13 Aralık · Otomasyon sayfası adayı.** [#599](https://github.com/SXQHex/FtkSaaS/pull/599) tabanı `50d9d4d40cf9ee7088c304e7c11b973bfa9b1e17`. [#600](https://github.com/SXQHex/FtkSaaS/pull/600) için aynı kaynağın [main kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/49015769107) ve [development teslimi](https://github.com/SXQHex/FtkSaaS/actions/runs/49015829321) geçti. Adayda yedi test beklentisi için kullanıcı onaylı, 14 günlük kalite kaydı var. Son adayın CI, ortak politika incelemesi ve frontend yayını bekleniyor. [Sayfa kabulü](remaining-work.md#otomasyon-kabulu)
+<a id="pr-599-otomasyon-kapanisi"></a>
+
+- **13 Aralık · Otomasyon kabulü.** [PR #599](https://github.com/SXQHex/FtkSaaS/pull/599) aday head `7fcb72b0b9a73bde5ddf5f201b73543e01069328`, taban `50d9d4d40cf9ee7088c304e7c11b973bfa9b1e17`, test birleşimi `06f555b6011053e873f5179989c63985d9c93750`, main `ce2e7f7f96bf3049d48f77ab4636a7cb3ac3eef3`. Test birleşimi ve main aynı parent’lara ve `55319872f589145f527cfe321e8279bd0840e560` Git ağacına sahip. [Frontend CI ikinci denemede](https://github.com/SXQHex/FtkSaaS/actions/runs/49040663603/attempts/2) 13 tarayıcı işiyle geçti. [Backend CI](https://github.com/SXQHex/FtkSaaS/actions/runs/49040663567) ve [main kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/49044997405) başarılı.
+  - [Cloudflare yayını](https://github.com/SXQHex/FtkSaaS/actions/runs/49045043339) aynı main kaynağını doğrulayıp yayımladı. [Development kaynak doğrulaması](https://github.com/SXQHex/FtkSaaS/actions/runs/49045043355) geçti ve Supabase deploy işi atlandı. WF16 sözleşmesini yayımlayan [#600’ın development teslimi](https://github.com/SXQHex/FtkSaaS/actions/runs/49015829321) başarılı.
+  - Adayın `ftksaas/merge-clean` kaydı incelenmiş politika kurulumu gerektiğini bildirdi ve başarısız kaldı. [Aday kontrolleri](https://github.com/SXQHex/FtkSaaS/pull/599/checks) · [Sayfa kabulü](remaining-work.md#otomasyon-kabulu)
 
 <a id="otomasyon-gelistirme-gonderimi"></a>
 
