@@ -24,7 +24,7 @@ import {
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 
-const automationUrl = `${origin}/o/${I.org}/c/${I.center}/automation`;
+export const automationUrl = `${origin}/o/${I.org}/c/${I.center}/automation`;
 
 // Deterministic native counterpart of the design-reference Otomasyon demo (app.js AUTO/SEG/JOBS).
 // Synthetic names only. Clock: 4 Kas 2026 14:20 Europe/Istanbul; locale tr-TR comes from the
