@@ -87,6 +87,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-087 | Frontend · Herkese açık üst bant | Backend | [Organizasyon, merkez ve yayımlanan telefon](#xreq-087) · [WF09](workflows.md#wf09) | Anonim üst bant, izin verilen adı ve kapsamın açıkça yayımlanan işletme telefonunu güncel kaynaktan okur. | Backend kaynakta uygulandı · Frontend kabulü tamamlandı | [Frontend kapanışı](../apps/web/docs/remaining-work.md#yayinda-olmayan-sayfa-kabulu) |
 | XREQ-088 | Frontend · Claude Code ajan araçları | Backend | [Ajan araçlarının CI kapsamı](#xreq-088) · [CI kaynak sınırı](ci-policy.md#ci-split--frontendbackend-kaynak-sınırı) | Kök `CLAUDE.md` ve `.claude/` altındaki izlenen dosyalar `agents` kapsamına sınıflanır; `.claude/settings.json` ve `.claude/hooks/**` trusted inceleme kapısından geçer; `.claude/settings.local.json` izlenirse sınıflandırma hata verir; `CLAUDE.md` yalnız içe aktarım satırı taşır. | Backend teslimi doğrulandı · frontend kabulü açık | [Backend değerlendirmesi](#xreq-088) |
 | XREQ-089 | Frontend · Otomasyon sayfası hedef eşitliği | Backend | [Otomasyon sayfası toplu talebi](#xreq-089) · [WF16](workflows.md#wf16) | Hedefteki Şimdi çalıştır, Otomasyonu sil, haftalık ve segmente giriş tetikleyicileri, e-posta eylemi ve görev sorumlusu native yazma/okuma yoluyla desteklenir. | Kapalı · Backend #588 ve #600, frontend #599 main’de | [Frontend kabulü](../apps/web/docs/remaining-work.md#otomasyon-kabulu) |
+| XREQ-091 | Frontend · Paketler sayfası | Backend | [Paket tanımı ve geçmişi için native destek](#xreq-091) · [WF05](workflows.md#wf05) | Paket koşulları, taslaklar, gerçek yayımlanan ve satın alınan sürüm ile arşivsiz liste aynı yetki ve cursor sınırlarında okunur. | Açık · Backend değerlendirmesi bekleniyor | [Paketler kabulü](../apps/web/docs/remaining-work.md#paketler-kabulu) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1320,3 +1321,16 @@ Bu değerlendirme uygulama, CI veya hosted kabul kanıtı değildir; teslim duru
 <a id="xreq-089-eposta-izni-ve-sessiz-saatler"></a>
 
 **Frontend talebi · Segment önizlemesinde e-posta izni ve sessiz saatler.** Hedefte kişinin yanında «E-posta izni yok» etiketi, otomasyonun Etki bölümünde ise sessiz saatlerin kesin bitişi gösteriliyor. Yayımlanmış `segment_list_v1` `discovery:preview` eşleşen kişi adlarını ve sayıyı döndürüyor. Seçili merkezin yetkili segment ve etki okumaları, kapsam içindeki kişi için e-posta izninin sonucunu ve kesin olarak belirlenebildiğinde uygulanacak sessiz saat bitişini saat dilimiyle sağlamalı. İzni bilinmeyen veya okunamayan kişi, izni kapalı kişiden ayrılmalı. Okuma e-posta adresini açığa çıkarmamalı ve yetkisiz ya da kapsam dışı kişi veya merkez bilgisi döndürmemeli. Frontend mevcut eşleşmeleri ve sessiz saatlerin etkisini gösteriyor. [Frontend kabulü](../apps/web/docs/remaining-work.md#otomasyon-karsilastirmasi)
+
+
+<a id="xreq-091"></a>
+## XREQ-091
+
+**Frontend ihtiyacı.** Paketler çizimi geçerlilik gününü, paket bazlı negatif ders değerini, yayımlanmamış taslağı, sürüm notunu ve Grup / Özel / Atölye kapsam ayrımını paket tanımında kullanıyor. Yayımlanmış `ProductTerms` ve `product_publish_v1` bunları taşıyan bir paket yönetim sözleşmesi sunmuyor. Geçerlilik satışın gerçek tarihleriyle belirleniyor. Ürün ekranı mevcut kapsamı koruyor ve ders ile etkinlik hedeflerini native kapsamdan okuyor. Ürün üzerindeki gün değerinin yeni satış tarihlerine etkisini ve ürün değerinin WF05 negatif ders değerleme önceliğiyle ilişkisini backend değerlendirsin.
+
+- Paket yöneticisi düzenleme taslağını kaydedebilsin, geri açabilsin ve silebilsin. Taslak yetkili okuma ile ayırt edilebilsin ve yayımlanana kadar satıştaki sürümü etkilemesin.
+- Yeni sürüme gerçek paket koşulları ve sürüm notu bağlansın. Ders kapsamı, Grup/Özel/Atölye ayrımını ve izinli kapsam değişikliğini native olarak ifade etsin. Satılmış haklar, satın alındığı sürüm ve şartlarla devam etsin.
+- `products_management_list_v1` için arşiv dışı Tümü seçicisi arama ve opaque cursor ile birlikte çalışsın. Merkez KPI toplamlarının kapsamı sürsün.
+- Yönetim listesi güncel yayımlanan sürüm numarasını, satış geçmişi satın alınan sürümün gerçek numarasını versin. Ürün yaşam döngüsü ve satış satırı versiyonları bu etiketler yerine kullanılmasın. Sürümler/Son satışlar için en yeni kayıtların önce geldiği kaynak sırası, aynı yetki sınırında kararlı biçimde sayfalansın.
+
+**Frontend kabul ölçütü.** Yazma, yetkili exact readback ve satış geçmişi üzerinde doğrulanır. Yeni fiyat/koşul yayını önceki hakları ve satılan sürümü değiştirmez. Başka merkez veya yetersiz rol için yeni alanlar görünmez. Ürün/API tasarımı ve uygulama kararı backend değerlendirmesine açıktır.

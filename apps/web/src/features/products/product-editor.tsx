@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArchiveIcon, LockKeyholeIcon, XIcon } from "lucide-react";
 import { Button } from "@ftksaas/ui/components/button";
@@ -24,7 +24,6 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 import { Switch } from "@ftksaas/ui/components/switch";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
-import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import {
   Item,
   ItemGroup,
@@ -52,7 +51,6 @@ export interface ProductDraft {
   usageCenterIds?: string[];
   disciplineId: string;
   credits: string;
-  validityDays: string;
   price: string;
   currency: string;
   scopes: string[];
@@ -60,33 +58,49 @@ export interface ProductDraft {
   quotaLimit: string;
   freeze: boolean;
   freezeDays: string;
-  negativeValue: string;
   onSale: boolean;
-  versionNote: string;
 }
 export interface ProductHistoryRow {
   id: string;
   title: string;
   detail: string;
 }
-export interface ProductEditorSupport {
-  validity: boolean;
-  saleState: boolean;
-  negativeValue: boolean;
-  versionNote: boolean;
+function currencyDigits(currency: string) {
+  return /^[A-Z]{3}$/.test(currency)
+    ? (new Intl.NumberFormat("tr-TR", { style: "currency", currency }).resolvedOptions()
+        .maximumFractionDigits ?? 0)
+    : undefined;
+}
+
+function minorFromPrice(input: string, currency: string) {
+  const digits = currencyDigits(currency);
+  const parts = /^(\d+)(?:,(\d*))?$/.exec(input.trim());
+  if (!parts || digits === undefined || (parts[2]?.length ?? 0) > digits) return "";
+  return BigInt(parts[1]! + (parts[2] ?? "").padEnd(digits, "0")).toString();
+}
+
+function priceFromMinor(minor: string, currency: string) {
+  const digits = currencyDigits(currency);
+  if (!minor || digits === undefined || digits === 0) return minor;
+  const value = BigInt(minor);
+  const divisor = 10n ** BigInt(digits);
+  const fraction = value % divisor;
+  return fraction === 0n
+    ? (value / divisor).toString()
+    : `${value / divisor},${fraction.toString().padStart(digits, "0")}`;
 }
 
 // Field values and capabilities are supplied by the reader/controller, never demo defaults.
 export function ProductEditor({
   open,
   editing,
+  productName,
+  activeRightHolders,
+  archived = false,
   stage,
   draft,
-  support,
+  saleStateEditable,
   unitPrice,
-  draftLoaded = false,
-  versions,
-  sales,
   historyControls,
   confirmation,
   changes,
@@ -95,30 +109,31 @@ export function ProductEditor({
   notice,
   pending = false,
   readOnly = false,
+  hasChanges,
   onClose,
   onDraft,
   onStage,
   onAccepted,
   onPublish,
-  onSaveDraft,
-  onDeleteDraft,
   onArchive,
   disciplines = [],
   usageCenters = [],
   scopesEditable = true,
+  publishedScopes,
 }: {
   disciplines?: { id: string; name: string }[];
   usageCenters?: { id: string; name: string }[];
   scopesEditable?: boolean;
+  publishedScopes?: string[];
   open: boolean;
   editing: boolean;
+  productName?: string;
+  activeRightHolders?: number;
+  archived?: boolean;
   stage: "edit" | "review";
   draft: ProductDraft;
-  support: ProductEditorSupport;
+  saleStateEditable: boolean;
   unitPrice: string | null;
-  draftLoaded?: boolean;
-  versions: ProductHistoryRow[] | null;
-  sales: ProductHistoryRow[] | null;
   historyControls?: ReactNode;
   confirmation?: ReactNode;
   changes: ProductHistoryRow[];
@@ -127,16 +142,16 @@ export function ProductEditor({
   notice?: ReactNode;
   pending?: boolean;
   readOnly?: boolean;
+  hasChanges: boolean;
   onClose: () => void;
   onDraft: (draft: ProductDraft) => void;
   onStage: (stage: "edit" | "review") => void;
   onAccepted: (accepted: boolean) => void;
   onPublish?: () => void;
-  onSaveDraft?: () => void;
-  onDeleteDraft?: () => void;
   onArchive?: () => void;
 }) {
   const { t } = useTranslation();
+  const [priceText, setPriceText] = useState(() => priceFromMinor(draft.price, draft.currency));
   const set = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) =>
     onDraft({ ...draft, [key]: value });
   const history = (label: string, rows: ProductHistoryRow[] | null) => (
@@ -159,6 +174,19 @@ export function ProductEditor({
       )}
     </section>
   );
+  if (!open) return confirmation ?? null;
+  const title =
+    stage === "review"
+      ? t(($) => $.products.publishVersion)
+      : (productName ?? t(($) => $.products.new));
+  const description =
+    stage === "review"
+      ? (productName ?? draft.name)
+      : editing
+        ? activeRightHolders
+          ? t(($) => $.products.currentRightsHint, { count: activeRightHolders })
+          : t(($) => $.products.noCurrentRights)
+        : t(($) => $.products.editorDescription);
   return (
     <Sheet
       isOpen={open}
@@ -170,8 +198,8 @@ export function ProductEditor({
       showCloseButton={false}
     >
       <SheetHeader className="relative pe-14">
-        <SheetTitle>{t(($) => (editing ? $.products.edit : $.products.new))}</SheetTitle>
-        <SheetDescription>{t(($) => $.products.editorDescription)}</SheetDescription>
+        <SheetTitle>{title}</SheetTitle>
+        <SheetDescription>{description}</SheetDescription>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -183,25 +211,28 @@ export function ProductEditor({
           <XIcon />
         </Button>
       </SheetHeader>
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5 [scrollbar-gutter:stable] [overscroll-behavior:contain]">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4 [overscroll-behavior:contain]">
         {notice}
         {stage === "edit" ? (
           <>
-            <FieldGroup>
+            <FieldGroup className="gap-4 [&_[data-slot=field]]:gap-1 [&_input:not(:focus-visible)]:border-border [&_select:not(:focus-visible)]:border-border">
               <Field>
                 <FieldLabel htmlFor="product-name">{t(($) => $.products.name)}</FieldLabel>
                 <Input
                   id="product-name"
                   name="productName"
                   autoComplete="off"
+                  autoFocus
                   value={draft.name}
                   placeholder={t(($) => $.products.namePlaceholder)}
                   onChange={(e) => set("name", e.target.value)}
                   disabled={pending || readOnly}
                 />
               </Field>
-              <FieldSet>
-                <FieldLegend>{t(($) => $.products.kind)}</FieldLegend>
+              <FieldSet className="gap-1">
+                <FieldLegend className="mb-0 text-sm font-medium">
+                  {t(($) => $.products.kind)}
+                </FieldLegend>
                 <ToggleGroup
                   variant="segmented"
                   size="segmented"
@@ -209,7 +240,7 @@ export function ProductEditor({
                   disallowEmptySelection
                   selectedKeys={new Set([draft.kind])}
                   isDisabled={pending || readOnly}
-                  className="max-w-full flex-wrap"
+                  className="w-full flex-wrap"
                   aria-label={t(($) => $.products.kind)}
                   onSelectionChange={(keys) =>
                     set("kind", [...keys][0] === "timed" ? "timed" : "credit")
@@ -235,40 +266,30 @@ export function ProductEditor({
                     />
                   </Field>
                 )}
-                <Field data-disabled={!support.validity}>
+                <Field>
                   <FieldLabel htmlFor="product-validity">{t(($) => $.products.days)}</FieldLabel>
                   <Input
                     id="product-validity"
-                    name="validityDays"
-                    inputMode="numeric"
-                    value={draft.validityDays}
-                    onChange={(e) => set("validityDays", e.target.value)}
-                    disabled={pending || readOnly || !support.validity}
+                    className="text-muted-foreground disabled:opacity-100"
+                    value={t(($) => $.products.validityAtSale)}
+                    disabled
                   />
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="product-price">{t(($) => $.products.priceMinor)}</FieldLabel>
+                  <FieldLabel htmlFor="product-price">{t(($) => $.products.price)}</FieldLabel>
                   <Input
                     id="product-price"
                     name="price"
-                    inputMode="numeric"
+                    maxLength={21}
+                    inputMode="decimal"
                     aria-describedby="product-money-hint"
-                    value={draft.price}
-                    onChange={(e) => set("price", e.target.value)}
+                    value={priceText}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setPriceText(value);
+                      set("price", minorFromPrice(value, draft.currency));
+                    }}
                     disabled={pending || readOnly}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="product-currency">
-                    {t(($) => $.products.currency)}
-                  </FieldLabel>
-                  <Input
-                    id="product-currency"
-                    name="currency"
-                    value={draft.currency}
-                    onChange={(e) => set("currency", e.target.value)}
-                    disabled={pending || readOnly}
-                    autoComplete="off"
                   />
                 </Field>
                 {draft.kind === "credit" && (
@@ -283,160 +304,121 @@ export function ProductEditor({
                   </Field>
                 )}
               </FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="product-currency">{t(($) => $.products.currency)}</FieldLabel>
+                <Input
+                  id="product-currency"
+                  name="currency"
+                  value={draft.currency}
+                  onChange={(event) => {
+                    const currency = event.target.value.trim().toUpperCase();
+                    onDraft({ ...draft, currency, price: minorFromPrice(priceText, currency) });
+                  }}
+                  disabled={pending || readOnly}
+                  autoComplete="off"
+                />
+              </Field>
               <p id="product-money-hint" className="text-xs text-muted-foreground">
-                {t(($) => $.products.moneyHint)}
+                {t(($) => $.products.majorPriceHint)}
               </p>
-              <FieldGroup className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="product-booking">{t(($) => $.products.booking)}</FieldLabel>
-                  <NativeSelect
-                    id="product-booking"
-                    name="bookingMode"
-                    value={draft.bookingMode}
-                    disabled={pending || readOnly}
-                    onChange={(e) =>
-                      set("bookingMode", e.target.value as ProductDraft["bookingMode"])
-                    }
-                  >
-                    <NativeSelectOption value="">{t(($) => $.products.choose)}</NativeSelectOption>
-                    <NativeSelectOption value="priority">
-                      {t(($) => $.products.priority)}
-                    </NativeSelectOption>
-                    <NativeSelectOption value="flexible">
-                      {t(($) => $.products.flexible)}
-                    </NativeSelectOption>
-                  </NativeSelect>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="product-refund">{t(($) => $.products.refund)}</FieldLabel>
-                  <NativeSelect
-                    id="product-refund"
-                    name="refundMethod"
-                    value={draft.refundMethod}
-                    disabled={pending || readOnly}
-                    onChange={(e) =>
-                      set("refundMethod", e.target.value as ProductDraft["refundMethod"])
-                    }
-                  >
-                    <NativeSelectOption value="">{t(($) => $.products.choose)}</NativeSelectOption>
-                    <NativeSelectOption value="none">
-                      {t(($) => $.products.refundNone)}
-                    </NativeSelectOption>
-                    <NativeSelectOption value="credit_ratio">
-                      {t(($) => $.products.creditRatio)}
-                    </NativeSelectOption>
-                    <NativeSelectOption value="used_at_unit_price">
-                      {t(($) => $.products.usedUnit)}
-                    </NativeSelectOption>
-                    <NativeSelectOption value="time_ratio">
-                      {t(($) => $.products.timeRatio)}
-                    </NativeSelectOption>
-                  </NativeSelect>
-                </Field>
-                {draft.refundMethod === "used_at_unit_price" && (
-                  <Field>
-                    <FieldLabel htmlFor="product-refund-unit">
-                      {t(($) => $.products.refundUnit)}
-                    </FieldLabel>
-                    <Input
-                      id="product-refund-unit"
-                      name="refundUnit"
-                      inputMode="numeric"
-                      value={draft.refundUnit}
-                      disabled={pending || readOnly}
-                      onChange={(e) => set("refundUnit", e.target.value)}
-                    />
-                  </Field>
-                )}
-              </FieldGroup>
               <FieldSet>
                 <FieldLegend>{t(($) => $.products.scopes)}</FieldLegend>
-                <FieldGroup>
-                  <Field>
-                    <FieldLabel htmlFor="product-scope-kind">
-                      {t(($) => $.products.scopeBoundary)}
-                    </FieldLabel>
-                    <NativeSelect
-                      id="product-scope-kind"
-                      name="scopeKind"
-                      value={draft.scopeKind}
-                      disabled={pending || readOnly || !scopesEditable}
-                      onChange={(e) =>
-                        set("scopeKind", e.target.value as ProductDraft["scopeKind"])
-                      }
-                    >
-                      <NativeSelectOption value="">
-                        {t(($) => $.products.choose)}
-                      </NativeSelectOption>
-                      <NativeSelectOption value="center_all_disciplines">
-                        {t(($) => $.products.centerAll)}
-                      </NativeSelectOption>
-                      <NativeSelectOption value="center_discipline">
-                        {t(($) => $.products.centerDiscipline)}
-                      </NativeSelectOption>
-                      {usageCenters.length > 1 && (
-                        <NativeSelectOption value="selected_centers">
-                          {t(($) => $.businessCenters.usageCenters)}
-                        </NativeSelectOption>
-                      )}
-                    </NativeSelect>
-                  </Field>
-                  {draft.scopeKind === "center_discipline" && (
-                    <Field>
-                      <FieldLabel htmlFor="product-discipline">
-                        {t(($) => $.products.discipline)}
-                      </FieldLabel>
-                      <NativeSelect
-                        id="product-discipline"
-                        name="disciplineId"
-                        value={draft.disciplineId}
-                        disabled={pending || readOnly || !scopesEditable}
-                        onChange={(e) => set("disciplineId", e.target.value)}
-                      >
-                        <NativeSelectOption value="">
-                          {t(($) => $.products.choose)}
-                        </NativeSelectOption>
-                        {disciplines.map((row) => (
-                          <NativeSelectOption key={row.id} value={row.id}>
-                            {row.name}
-                          </NativeSelectOption>
-                        ))}
-                      </NativeSelect>
-                    </Field>
-                  )}
-                </FieldGroup>
-                {draft.scopeKind === "selected_centers" && (
-                  <FieldSet>
-                    <FieldLegend>{t(($) => $.businessCenters.usageCenters)}</FieldLegend>
-                    {usageCenters.map((center) => (
-                      <Field key={center.id} orientation="horizontal">
-                        <Checkbox
-                          id={"product-usage-" + center.id}
-                          aria-labelledby={"product-usage-label-" + center.id}
-                          isSelected={(draft.usageCenterIds ?? []).includes(center.id)}
-                          isDisabled={pending || readOnly || !scopesEditable}
-                          onChange={(selected) =>
-                            set(
-                              "usageCenterIds",
-                              selected
-                                ? [...(draft.usageCenterIds ?? []), center.id]
-                                : (draft.usageCenterIds ?? []).filter(
-                                    (value) => value !== center.id,
-                                  ),
-                            )
-                          }
-                        />
-                        <FieldLabel
-                          id={"product-usage-label-" + center.id}
-                          htmlFor={"product-usage-" + center.id}
-                        >
-                          {center.name}
-                        </FieldLabel>
-                      </Field>
+                {editing ? (
+                  <ul className="space-y-1 text-xs text-muted-foreground">
+                    {publishedScopes?.map((scope) => (
+                      <li key={scope}>{scope}</li>
                     ))}
-                  </FieldSet>
+                  </ul>
+                ) : (
+                  <>
+                    <FieldGroup>
+                      <Field>
+                        <FieldLabel htmlFor="product-scope-kind">
+                          {t(($) => $.products.scopeBoundary)}
+                        </FieldLabel>
+                        <NativeSelect
+                          id="product-scope-kind"
+                          name="scopeKind"
+                          value={draft.scopeKind}
+                          disabled={pending || readOnly || !scopesEditable}
+                          onChange={(e) =>
+                            set("scopeKind", e.target.value as ProductDraft["scopeKind"])
+                          }
+                        >
+                          <NativeSelectOption value="">
+                            {t(($) => $.products.choose)}
+                          </NativeSelectOption>
+                          <NativeSelectOption value="center_all_disciplines">
+                            {t(($) => $.products.centerAll)}
+                          </NativeSelectOption>
+                          <NativeSelectOption value="center_discipline">
+                            {t(($) => $.products.centerDiscipline)}
+                          </NativeSelectOption>
+                          {usageCenters.length > 1 && (
+                            <NativeSelectOption value="selected_centers">
+                              {t(($) => $.businessCenters.usageCenters)}
+                            </NativeSelectOption>
+                          )}
+                        </NativeSelect>
+                      </Field>
+                      {draft.scopeKind === "center_discipline" && (
+                        <Field>
+                          <FieldLabel htmlFor="product-discipline">
+                            {t(($) => $.products.discipline)}
+                          </FieldLabel>
+                          <NativeSelect
+                            id="product-discipline"
+                            name="disciplineId"
+                            value={draft.disciplineId}
+                            disabled={pending || readOnly || !scopesEditable}
+                            onChange={(e) => set("disciplineId", e.target.value)}
+                          >
+                            <NativeSelectOption value="">
+                              {t(($) => $.products.choose)}
+                            </NativeSelectOption>
+                            {disciplines.map((row) => (
+                              <NativeSelectOption key={row.id} value={row.id}>
+                                {row.name}
+                              </NativeSelectOption>
+                            ))}
+                          </NativeSelect>
+                        </Field>
+                      )}
+                    </FieldGroup>
+                    {draft.scopeKind === "selected_centers" && (
+                      <FieldSet>
+                        <FieldLegend>{t(($) => $.businessCenters.usageCenters)}</FieldLegend>
+                        {usageCenters.map((center) => (
+                          <Field key={center.id} orientation="horizontal">
+                            <Checkbox
+                              id={"product-usage-" + center.id}
+                              aria-labelledby={"product-usage-label-" + center.id}
+                              isSelected={(draft.usageCenterIds ?? []).includes(center.id)}
+                              isDisabled={pending || readOnly || !scopesEditable}
+                              onChange={(selected) =>
+                                set(
+                                  "usageCenterIds",
+                                  selected
+                                    ? [...(draft.usageCenterIds ?? []), center.id]
+                                    : (draft.usageCenterIds ?? []).filter(
+                                        (value) => value !== center.id,
+                                      ),
+                                )
+                              }
+                            />
+                            <FieldLabel
+                              id={"product-usage-label-" + center.id}
+                              htmlFor={"product-usage-" + center.id}
+                            >
+                              {center.name}
+                            </FieldLabel>
+                          </Field>
+                        ))}
+                      </FieldSet>
+                    )}
+                  </>
                 )}
-                <FieldGroup className="gap-3">
+                <FieldGroup className="gap-2">
                   {[
                     {
                       id: "lesson",
@@ -449,7 +431,11 @@ export function ProductEditor({
                       hint: t(($) => $.products.eventHint),
                     },
                   ].map((scope) => (
-                    <Field key={scope.id} orientation="horizontal">
+                    <Field
+                      key={scope.id}
+                      orientation="horizontal"
+                      className="items-start rounded-lg border border-border p-3.5 has-data-selected:border-foreground"
+                    >
                       <Checkbox
                         id={`product-scope-${scope.id}`}
                         name="scopes"
@@ -535,7 +521,7 @@ export function ProductEditor({
                   aria-labelledby="product-freeze-label"
                   isSelected={draft.freeze}
                   onChange={(value) => set("freeze", value)}
-                  isDisabled={pending}
+                  isDisabled={pending || readOnly}
                 />
               </Field>
               {draft.freeze && (
@@ -569,27 +555,14 @@ export function ProductEditor({
                   />
                 </Field>
               )}
-              <Field data-disabled={!support.negativeValue}>
-                <FieldLabel htmlFor="product-negative">
-                  {t(($) => $.products.negativeValue)}
-                </FieldLabel>
-                <Input
-                  id="product-negative"
-                  name="negativeValue"
-                  inputMode="decimal"
-                  className="max-w-40"
-                  value={draft.negativeValue}
-                  disabled={pending || readOnly || !support.negativeValue}
-                  onChange={(e) => set("negativeValue", e.target.value)}
-                />
-                <FieldDescription>{t(($) => $.products.negativeHint)}</FieldDescription>
-              </Field>
-              <Field orientation="horizontal" data-disabled={!support.saleState}>
+              <Field orientation="horizontal" data-disabled={!saleStateEditable}>
                 <FieldContent>
                   <FieldLabel id="product-on-label" htmlFor="product-on">
                     {t(($) => $.products.onSale)}
                   </FieldLabel>
-                  <FieldDescription>{t(($) => $.products.saleStateHint)}</FieldDescription>
+                  <FieldDescription>
+                    {t(($) => (editing ? $.products.saleStateHint : $.products.opensOnPublish))}
+                  </FieldDescription>
                 </FieldContent>
                 <Switch
                   id="product-on"
@@ -597,43 +570,80 @@ export function ProductEditor({
                   aria-labelledby="product-on-label"
                   isSelected={draft.onSale}
                   onChange={(value) => set("onSale", value)}
-                  isDisabled={pending || readOnly || !support.saleState}
+                  isDisabled={pending || readOnly || !saleStateEditable}
                 />
               </Field>
-            </FieldGroup>
-            <Alert>
-              <LockKeyholeIcon />
-              <AlertDescription>{t(($) => $.products.versionHint)}</AlertDescription>
-            </Alert>
-            {draftLoaded && (
-              <Alert>
-                <AlertDescription>
-                  {t(($) => $.products.draftHint)}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    isDisabled={!onDeleteDraft || pending}
-                    onPress={onDeleteDraft}
+              <FieldGroup className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
+                <Field>
+                  <FieldLabel htmlFor="product-booking">{t(($) => $.products.booking)}</FieldLabel>
+                  <NativeSelect
+                    id="product-booking"
+                    name="bookingMode"
+                    value={draft.bookingMode}
+                    disabled={pending || readOnly}
+                    onChange={(e) =>
+                      set("bookingMode", e.target.value as ProductDraft["bookingMode"])
+                    }
                   >
-                    {t(($) => $.products.deleteDraft)}
-                  </Button>
-                </AlertDescription>
-              </Alert>
-            )}
+                    <NativeSelectOption value="">{t(($) => $.products.choose)}</NativeSelectOption>
+                    <NativeSelectOption value="priority">
+                      {t(($) => $.products.priority)}
+                    </NativeSelectOption>
+                    <NativeSelectOption value="flexible">
+                      {t(($) => $.products.flexible)}
+                    </NativeSelectOption>
+                  </NativeSelect>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="product-refund">{t(($) => $.products.refund)}</FieldLabel>
+                  <NativeSelect
+                    id="product-refund"
+                    name="refundMethod"
+                    value={draft.refundMethod}
+                    disabled={pending || readOnly}
+                    onChange={(e) =>
+                      set("refundMethod", e.target.value as ProductDraft["refundMethod"])
+                    }
+                  >
+                    <NativeSelectOption value="">{t(($) => $.products.choose)}</NativeSelectOption>
+                    <NativeSelectOption value="none">
+                      {t(($) => $.products.refundNone)}
+                    </NativeSelectOption>
+                    <NativeSelectOption value="credit_ratio">
+                      {t(($) => $.products.creditRatio)}
+                    </NativeSelectOption>
+                    <NativeSelectOption value="used_at_unit_price">
+                      {t(($) => $.products.usedUnit)}
+                    </NativeSelectOption>
+                    <NativeSelectOption value="time_ratio">
+                      {t(($) => $.products.timeRatio)}
+                    </NativeSelectOption>
+                  </NativeSelect>
+                </Field>
+                {draft.refundMethod === "used_at_unit_price" && (
+                  <Field>
+                    <FieldLabel htmlFor="product-refund-unit">
+                      {t(($) => $.products.refundUnit)}
+                    </FieldLabel>
+                    <Input
+                      id="product-refund-unit"
+                      name="refundUnit"
+                      inputMode="numeric"
+                      value={draft.refundUnit}
+                      disabled={pending || readOnly}
+                      onChange={(e) => set("refundUnit", e.target.value)}
+                    />
+                  </Field>
+                )}
+              </FieldGroup>
+            </FieldGroup>
             {editing && (
               <>
-                {historyControls ?? (
-                  <>
-                    {history(
-                      t(($) => $.products.versions),
-                      versions,
-                    )}
-                    {history(
-                      t(($) => $.products.recentPurchases),
-                      sales,
-                    )}
-                  </>
-                )}
+                <p className="flex items-start gap-2 text-xs text-muted-foreground">
+                  <LockKeyholeIcon className="size-3.5 shrink-0" />
+                  {t(($) => $.products.versionHint)}
+                </p>
+                {historyControls}
               </>
             )}
           </>
@@ -648,19 +658,6 @@ export function ProductEditor({
               effects,
             )}
             <FieldGroup>
-              <Field data-disabled={!support.versionNote}>
-                <FieldLabel htmlFor="product-version-note">
-                  {t(($) => $.products.versionNote)}
-                </FieldLabel>
-                <Input
-                  id="product-version-note"
-                  name="versionNote"
-                  value={draft.versionNote}
-                  disabled={pending || readOnly || !support.versionNote}
-                  onChange={(e) => set("versionNote", e.target.value)}
-                />
-                <FieldDescription>{t(($) => $.products.versionNoteHint)}</FieldDescription>
-              </Field>
               <Field orientation="horizontal">
                 <Checkbox
                   id="product-effect"
@@ -684,19 +681,25 @@ export function ProductEditor({
       <SheetFooter className="flex-wrap justify-between">
         {stage === "edit" ? (
           <>
-            <Button
-              variant="ghost"
-              isDisabled={!editing || !onArchive || pending}
-              onPress={onArchive}
-            >
-              <ArchiveIcon data-icon="inline-start" />
-              {t(($) => $.products.archive)}
-            </Button>
-            <div className="flex flex-wrap gap-2">
+            {editing && (
+              <Button
+                variant="ghost"
+                className={archived ? undefined : "text-destructive"}
+                isDisabled={!onArchive || pending}
+                onPress={onArchive}
+              >
+                <ArchiveIcon data-icon="inline-start" />
+                {t(($) => (archived ? $.products.restoreArchive : $.products.archive))}
+              </Button>
+            )}
+            <div className="ms-auto flex flex-wrap gap-2">
               <Button variant="outline" onPress={onClose} isDisabled={pending}>
                 {t(($) => $.products.cancel)}
               </Button>
-              <Button onPress={() => onStage("review")} isDisabled={pending || readOnly}>
+              <Button
+                onPress={() => onStage("review")}
+                isDisabled={pending || readOnly || !hasChanges}
+              >
                 {t(($) => $.products.review)}
               </Button>
             </div>
@@ -707,9 +710,6 @@ export function ProductEditor({
               {t(($) => $.products.back)}
             </Button>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onPress={onSaveDraft} isDisabled={!onSaveDraft || pending}>
-                {t(($) => $.products.saveDraft)}
-              </Button>
               <Button onPress={onPublish} isDisabled={!accepted || !onPublish || pending}>
                 {t(($) => $.products.publish)}
               </Button>

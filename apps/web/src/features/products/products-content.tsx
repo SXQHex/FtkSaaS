@@ -15,6 +15,7 @@ import { ProductHistory } from "./product-history";
 import {
   productDraft,
   productIntent,
+  pricePerLesson,
   productStateIntent,
   readProductsManagementPage,
   type ProductPublishIntent,
@@ -23,7 +24,7 @@ import { useProductCommand, type ProductReadback } from "./use-product-command";
 import { readDisciplineCatalog } from "../settings/discipline-reader";
 import { workspaceRoles } from "../workspace/workspace";
 import type { ClientScope } from "../../lib/scoped-backend";
-import type { ProductManagementEntry } from "@ftksaas/api-contracts";
+import type { ProductManagementEntry, ProductTerms } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import { formatMinorAmount } from "../../lib/money";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -43,7 +44,10 @@ export function ProductsContent({
     queries = useQueryClient();
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]),
     [pageIndex, setPageIndex] = useState(0);
-  const [editor, setEditor] = useState<{ base?: ProductManagementEntry } | null>(null);
+  const [editor, setEditor] = useState<{
+    base?: ProductManagementEntry;
+    saleAction?: "open" | "close";
+  } | null>(null);
   const [search, setSearch] = useState(""),
     [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<ProductFilter>("all");
@@ -89,38 +93,71 @@ export function ProductsContent({
     enabled: Boolean(current),
     retry: false,
   });
+  const scopeLabels = (row: ProductManagementEntry) =>
+    row.terms.scopes.map((item) =>
+      [
+        item.scope_kind.startsWith("organization_")
+          ? t(($) => $.products.organizationScope)
+          : (current?.centers.find((center) => center.id === item.center_id)?.name ??
+            t(($) => $.products.centerScope)),
+        item.discipline_id
+          ? t(($) => $.products.disciplineScope)
+          : t(($) => $.products.allDisciplines),
+        ...(item.class_id ? [t(($) => $.products.classRestricted)] : []),
+        ...(item.event_id ? [t(($) => $.products.eventRestricted)] : []),
+      ].join(" · "),
+    );
   const rows: ProductRow[] =
     !query.isError && query.data
-      ? query.data.items.map((row) => ({
-          id: row.id,
-          name: row.terms.name,
-          kind:
-            row.terms.kind === "timed"
-              ? t(($) => $.products.timedKind)
-              : `${row.terms.credits} · ${t(($) => $.products.creditKind)}`,
-          scope: row.terms.scopes
-            .map((item) =>
-              [
-                item.scope_kind.startsWith("organization_")
-                  ? t(($) => $.products.organizationScope)
-                  : (current?.centers.find((center) => center.id === item.center_id)?.name ??
-                    t(($) => $.products.centerScope)),
-                item.discipline_id
-                  ? t(($) => $.products.disciplineScope)
-                  : t(($) => $.products.allDisciplines),
-                ...item.usage_targets.map((target) =>
-                  target === "lesson" ? t(($) => $.products.lessons) : t(($) => $.products.event),
-                ),
-                ...(item.class_id ? [t(($) => $.products.classRestricted)] : []),
-                ...(item.event_id ? [t(($) => $.products.eventRestricted)] : []),
-              ].join(" · "),
-            )
-            .join("; "),
-          validity: null,
-          price: formatMinorAmount(row.terms.price_minor, row.terms.currency),
-          activeRights: row.active_right_holders.toLocaleString("tr-TR"),
-          salesState: row.state === "active" ? "on" : row.state === "inactive" ? "off" : "archived",
-        }))
+      ? query.data.items.map((row) => {
+          const terms = row.terms;
+          const unitMinor = pricePerLesson(terms.price_minor, terms.credits);
+          return {
+            id: row.id,
+            name: row.terms.name,
+            kind:
+              row.terms.kind === "timed"
+                ? t(($) => $.products.timed)
+                : t(($) => $.products.creditKind),
+            scope: scopeLabels(row).join("; "),
+            usage: [...new Set(terms.scopes.flatMap((item) => item.usage_targets))].map((target) =>
+              target === "lesson"
+                ? t(($) => $.products.lessonScopeBadge)
+                : t(($) => $.products.eventScopeBadge),
+            ),
+            allowance:
+              terms.kind === "credits"
+                ? typeof terms.credits !== "number"
+                  ? t(($) => $.products.unknown)
+                  : t(($) => $.products.creditAllowance, { count: terms.credits })
+                : terms.quota
+                  ? t(($) => $.products.timed)
+                  : t(($) => $.products.unlimitedLessons),
+            conditions: [
+              t(($) => $.products.validityAtSale),
+              ...(terms.quota
+                ? [
+                    t(($) => $.products.quotaDisplay, {
+                      period:
+                        terms.quota.period === "week"
+                          ? t(($) => $.products.week)
+                          : t(($) => $.products.month),
+                      count: terms.quota.limit,
+                    }),
+                  ]
+                : []),
+              ...(!terms.freeze.enabled ? [t(($) => $.products.noFreeze)] : []),
+            ].join(" · "),
+            price: formatMinorAmount(terms.price_minor, terms.currency, { trimZeroFraction: true }),
+            unitPrice:
+              unitMinor === null
+                ? null
+                : formatMinorAmount(unitMinor, terms.currency, { trimZeroFraction: true }),
+            activeRights: row.active_right_holders,
+            salesState:
+              row.state === "active" ? "on" : row.state === "inactive" ? "off" : "archived",
+          };
+        })
       : [];
   const accessLost = useCallback(
     (error: unknown) => {
@@ -146,7 +183,8 @@ export function ProductsContent({
         summary={
           !query.isError && query.data
             ? {
-                onSale: query.data.totals.on_sale.toLocaleString("tr-TR"),
+                onSale: query.data.totals.on_sale,
+                live: query.data.totals.on_sale + query.data.totals.closed,
                 activeHolders: query.data.totals.active_right_holders.toLocaleString("tr-TR"),
                 recentSales: query.data.totals.last_30_days
                   .reduce((sum, row) => sum + BigInt(row.sales), 0n)
@@ -156,7 +194,13 @@ export function ProductsContent({
                     .map((row) => formatMinorAmount(row.net_minor, row.currency))
                     .join(" · ") || null,
               }
-            : { onSale: null, recentSales: null, recentRevenue: null, activeHolders: null }
+            : {
+                onSale: null,
+                live: null,
+                recentSales: null,
+                recentRevenue: null,
+                activeHolders: null,
+              }
         }
         state={query.isError ? "error" : query.isPending ? "loading" : "ready"}
         search={search}
@@ -168,12 +212,19 @@ export function ProductsContent({
           setCursors([undefined]);
           setPageIndex(0);
         }}
-        count={t(($) => $.products.count, { count: rows.length })}
+        count={
+          query.data && !query.isError
+            ? t(($) => $.products.listCount, {
+                count: rows.length,
+                active: query.data.totals.on_sale + query.data.totals.closed,
+              })
+            : ""
+        }
         notice={
-          <Alert>
-            <AlertDescription>
-              {t(($) => $.products.catalogOnly)}
-              {query.isError && (
+          query.isError && (
+            <Alert variant="destructive">
+              <AlertDescription>
+                {t(($) => $.products.readError)}
                 <Button
                   variant="outline"
                   onPress={() => {
@@ -182,40 +233,51 @@ export function ProductsContent({
                 >
                   {t(($) => $.products.retry)}
                 </Button>
-              )}
-            </AlertDescription>
-          </Alert>
+              </AlertDescription>
+            </Alert>
+          )
         }
         onAdd={canWrite && !query.isError ? () => setEditor({}) : undefined}
         onSelect={(id) => {
           const base = query.data?.items.find((row) => row.id === id);
           if (base) setEditor({ base: structuredClone(base) });
         }}
+        onSaleChange={
+          canWrite
+            ? (id, onSale) => {
+                const base = query.data?.items.find((row) => row.id === id);
+                if (base && !query.isError)
+                  setEditor({ base: structuredClone(base), saleAction: onSale ? "open" : "close" });
+              }
+            : undefined
+        }
         pagination={
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              isDisabled={pageIndex === 0 || query.isFetching}
-              onPress={() => setPageIndex((index) => index - 1)}
-            >
-              {t(($) => $.products.previous)}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              isDisabled={!query.data?.next_cursor || query.isFetching || query.isError}
-              onPress={() => {
-                const next = query.data?.next_cursor;
-                if (next) {
-                  setCursors((old) => [...old.slice(0, pageIndex + 1), next]);
-                  setPageIndex((index) => index + 1);
-                }
-              }}
-            >
-              {t(($) => $.products.next)}
-            </Button>
-          </div>
+          (pageIndex > 0 || Boolean(query.data?.next_cursor)) && (
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                isDisabled={pageIndex === 0 || query.isFetching}
+                onPress={() => setPageIndex((index) => index - 1)}
+              >
+                {t(($) => $.products.previous)}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                isDisabled={!query.data?.next_cursor || query.isFetching || query.isError}
+                onPress={() => {
+                  const next = query.data?.next_cursor;
+                  if (next) {
+                    setCursors((old) => [...old.slice(0, pageIndex + 1), next]);
+                    setPageIndex((index) => index + 1);
+                  }
+                }}
+              >
+                {t(($) => $.products.next)}
+              </Button>
+            </div>
+          )
         }
       />
       {editor && (
@@ -223,6 +285,9 @@ export function ProductsContent({
           key={editor.base?.version_id ?? "new"}
           scope={scope}
           base={editor.base}
+          saleAction={editor.saleAction}
+          publishedScopes={editor.base ? scopeLabels(editor.base) : undefined}
+          timeZone={current?.centers.find((center) => center.id === scope.centerId)?.timezone}
           canWrite={canWrite && !workspace.isError}
           usageCenters={
             workspaceRoles(current, scope.centerId).some(
@@ -284,6 +349,9 @@ export function ProductsContent({
 function ProductEditorController({
   scope,
   base,
+  saleAction,
+  publishedScopes,
+  timeZone,
   canWrite,
   usageCenters,
   onClose,
@@ -293,6 +361,9 @@ function ProductEditorController({
 }: {
   scope: ClientScope;
   base?: ProductManagementEntry;
+  saleAction?: "open" | "close";
+  publishedScopes?: string[];
+  timeZone?: string;
   canWrite: boolean;
   usageCenters: { id: string; name: string }[];
   onClose: () => void;
@@ -307,9 +378,12 @@ function ProductEditorController({
     [accepted, setAccepted] = useState(false),
     [review, setReview] = useState<ProductPublishIntent>(),
     [invalid, setInvalid] = useState(false);
-  const [stateAction, setStateAction] = useState<"open" | "close" | "archive">();
+  const [stateAction, setStateAction] = useState<"open" | "close" | "archive" | undefined>(
+    saleAction,
+  );
   const [reason, setReason] = useState("");
   const [historyRevision, setHistoryRevision] = useState(0);
+  const [currentVersionId, setCurrentVersionId] = useState(base?.version_id);
   const disciplines = useQuery({
     queryKey: ["product-disciplines", scope.accountId, scope.orgId, scope.centerId],
     queryFn: (context) => readDisciplineCatalog(scope, "center", context),
@@ -321,6 +395,7 @@ function ProductEditorController({
     onRefresh: async (result, historyPage, assertCurrent) => {
       await onRefresh(result, historyPage, assertCurrent);
       assertCurrent();
+      if (result) setCurrentVersionId(result.version_id);
       setHistoryRevision((value) => value + 1);
     },
   });
@@ -369,7 +444,9 @@ function ProductEditorController({
     stateAction === "open"
       ? t(($) => $.products.openAction)
       : stateAction === "close"
-        ? t(($) => $.products.closeAction)
+        ? base?.state === "archived"
+          ? t(($) => $.products.restoreArchive)
+          : t(($) => $.products.closeAction)
         : t(($) => $.products.archive);
   const message =
     status === "saved"
@@ -387,40 +464,113 @@ function ProductEditorController({
             : ["stale", "rejected"].includes(status)
               ? t(($) => $.products.rejected)
               : undefined;
+  function reviewTerms(terms: ProductTerms) {
+    const refund = {
+      none: "refundNone",
+      credit_ratio: "creditRatio",
+      used_at_unit_price: "usedUnit",
+      time_ratio: "timeRatio",
+    } as const;
+    return [
+      { id: "name", title: t(($) => $.products.name), detail: terms.name },
+      {
+        id: "allowance",
+        title: t(($) => $.products.kind),
+        detail:
+          typeof terms.credits !== "number"
+            ? t(($) => (terms.quota ? $.products.timed : $.products.timedKind))
+            : t(($) => $.products.creditAllowance, { count: terms.credits }),
+      },
+      {
+        id: "price",
+        title: t(($) => $.products.price),
+        detail: formatMinorAmount(terms.price_minor, terms.currency),
+      },
+      {
+        id: "quota",
+        title: t(($) => $.products.quota),
+        detail: terms.quota
+          ? t(($) => $.products.quotaDisplay, {
+              period:
+                terms.quota.period === "week"
+                  ? t(($) => $.products.week)
+                  : t(($) => $.products.month),
+              count: terms.quota.limit,
+            })
+          : t(($) => $.products.none),
+      },
+      {
+        id: "freeze",
+        title: t(($) => $.products.allowFreeze),
+        detail: terms.freeze.enabled
+          ? [
+              typeof terms.freeze.max_days !== "number"
+                ? t(($) => $.products.allowFreeze)
+                : t(($) => $.products.freezeMaximum, { count: terms.freeze.max_days }),
+              ...(terms.freeze.extends_validity ? [t(($) => $.products.extendsValidity)] : []),
+            ].join(" · ")
+          : t(($) => $.products.noFreeze),
+      },
+      {
+        id: "booking",
+        title: t(($) => $.products.booking),
+        detail: t(($) =>
+          terms.booking_mode === "priority" ? $.products.priority : $.products.flexible,
+        ),
+      },
+      {
+        id: "refund",
+        title: t(($) => $.products.refund),
+        detail:
+          terms.refund.method === "used_at_unit_price" && terms.refund.used_unit_minor
+            ? `${t(($) => $.products.usedUnit)} · ${formatMinorAmount(terms.refund.used_unit_minor, terms.currency)}`
+            : t(($) => $.products[refund[terms.refund.method]]),
+      },
+    ];
+  }
+  const previousTerms = base ? reviewTerms(base.terms) : [];
+  const changedTerms = review
+    ? reviewTerms(review.request.terms).flatMap((row) => {
+        const previous = previousTerms.find((term) => term.id === row.id)?.detail;
+        return previous === row.detail
+          ? []
+          : [
+              {
+                ...row,
+                detail: previous ? `${previous} → ${row.detail}` : row.detail,
+              },
+            ];
+      })
+    : [];
+  const lessonMinor =
+    draft.kind === "credit" ? pricePerLesson(draft.price, Number(draft.credits)) : null;
   return (
     <>
       <ProductEditor
-        open
+        open={!saleAction}
         editing={Boolean(base)}
+        productName={base?.name}
+        activeRightHolders={base?.active_right_holders}
+        archived={base?.state === "archived"}
         stage={stage}
-        draft={{ ...draft, onSale: base?.state === "active" }}
-        support={{
-          validity: false,
-          saleState: Boolean(base && canWrite),
-          negativeValue: false,
-          versionNote: false,
-        }}
+        draft={{ ...draft, onSale: !base || base.state === "active" }}
+        saleStateEditable={Boolean(base && canWrite && base.state !== "archived")}
         scopesEditable={!base && canWrite}
+        publishedScopes={publishedScopes}
         usageCenters={base ? [] : usageCenters}
-        unitPrice={null}
-        versions={
-          base
-            ? [
-                {
-                  id: base.version_id,
-                  title: t(($) => $.products.versions),
-                  detail: base.terms.name,
-                },
-              ]
+        unitPrice={
+          lessonMinor !== null && /^[A-Z]{3}$/.test(draft.currency)
+            ? formatMinorAmount(lessonMinor, draft.currency, { trimZeroFraction: true })
             : null
         }
-        sales={null}
         historyControls={
           base && (
             <ProductHistory
               key={historyRevision}
               scope={scope}
               productId={base.id}
+              currentVersionId={currentVersionId}
+              timeZone={timeZone}
               onAccessLost={onAccessLost}
             />
           )
@@ -428,11 +578,7 @@ function ProductEditorController({
         changes={
           review
             ? [
-                {
-                  id: "terms",
-                  title: t(($) => $.products.reviewChanges),
-                  detail: `${review.request.terms.name} · ${formatMinorAmount(review.request.terms.price_minor, review.request.terms.currency)}`,
-                },
+                ...changedTerms,
                 ...(draft.scopeKind === "selected_centers"
                   ? [
                       {
@@ -463,14 +609,9 @@ function ProductEditorController({
         disciplines={activeDisciplines.map((row) => ({ id: row.id, name: row.name }))}
         pending={command.locked || Boolean(stateAction)}
         readOnly={!canWrite || status === "saved"}
+        hasChanges={!base || JSON.stringify(draft) !== JSON.stringify(productDraft(base))}
         notice={
           <>
-            <Alert>
-              <AlertDescription>
-                {t(($) => $.products.unsupportedFields)}
-                {base && <p>{t(($) => $.products.scopesPreserved)}</p>}
-              </AlertDescription>
-            </Alert>
             {invalid && (
               <Alert variant="destructive">
                 <AlertDescription>{t(($) => $.products.invalid)}</AlertDescription>
@@ -535,10 +676,10 @@ function ProductEditorController({
         onStage={changeStage}
         onAccepted={setAccepted}
         onArchive={
-          base && base.state !== "archived" && canWrite && status === "ready"
+          base && canWrite && status === "ready"
             ? () => {
                 setReason("");
-                setStateAction("archive");
+                setStateAction(base.state === "archived" ? "close" : "archive");
               }
             : undefined
         }
@@ -603,7 +744,7 @@ function ProductEditorController({
               onClose={() => {
                 if (!command.locked) {
                   setStateAction(undefined);
-                  if (status === "saved") onClose();
+                  if (status === "saved" || saleAction) onClose();
                 }
               }}
               onConfirm={

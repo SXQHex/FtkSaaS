@@ -1,5 +1,5 @@
 import { restoreAuthState } from "./auth-fixture.js";
-import { activate, attemptOutsideDismissal } from "./device-input.js";
+import { activate, attemptOutsideDismissal, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
 import type { ProductView, ProductLifecycleState } from "@ftksaas/api-contracts";
@@ -216,7 +216,7 @@ async function fillProduct(page: Page, timed = false) {
   await dialog.getByLabel("Paket adı", { exact: true }).fill("Sentetik kabul paketi");
   if (timed) await activate(dialog.getByRole("radio", { name: "Süreli, sınırsız", exact: true }));
   else await dialog.getByLabel("Ders sayısı", { exact: true }).fill("8");
-  await dialog.getByLabel("Fiyat (para biriminin alt birimi)", { exact: true }).fill("120000");
+  await dialog.getByLabel("Fiyat", { exact: true }).fill("1200");
   await dialog.getByLabel("Para birimi", { exact: true }).fill("TRY");
   await dialog.getByLabel("Rezervasyon biçimi", { exact: true }).selectOption("flexible");
   await dialog
@@ -348,6 +348,45 @@ test("unknown publish survives a failed receipt read and retries the same frozen
   expect(state.writes[0]!.operation_key).toBe(state.writes[1]!.operation_key);
   expect(state.writes[0]!.terms).toEqual(state.writes[1]!.terms);
   await activate(dialog.getByRole("button", { name: "Kapat", exact: true }).first());
+});
+
+test("package list sale switch waits for a reason and reflects confirmed native state", async ({
+  page,
+}) => {
+  const fixture = await productsFixture(page, false, true);
+  const control = page.getByRole("switch", {
+    name: `${seedProduct.terms.name} satışta`,
+    exact: true,
+  });
+  await expect(control).toBeChecked();
+  if (hasTouchInput(page)) {
+    await activate(control);
+  } else {
+    const row = page.getByRole("row").filter({ has: control });
+    await row.focus();
+    await expect(row).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(control).toBeFocused();
+    await page.keyboard.press("Space");
+  }
+  const confirmation = page.getByRole("alertdialog", { name: "Satışa kapat", exact: true });
+  await expect(confirmation).toBeVisible();
+  await expect(
+    confirmation.getByRole("button", { name: "Satışa kapat", exact: true }),
+  ).toBeDisabled();
+  expect(fixture.stateWrites).toHaveLength(0);
+  await confirmation.getByLabel("İşlem gerekçesi").fill("Yeni satışlar durduruldu.");
+  await activate(confirmation.getByRole("button", { name: "Satışa kapat", exact: true }));
+  await expect(confirmation).toContainText("Satış durumu kaydedildi ve güncel ürün okundu.");
+  expect(fixture.stateWrites).toHaveLength(1);
+  expect(fixture.stateWrites[0]).toMatchObject({
+    action: "close",
+    expected_version: 1,
+    product_id: seedProduct.id,
+  });
+  await activate(confirmation.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(confirmation).toHaveCount(0);
+  await expect(control).not.toBeChecked();
 });
 
 test("product lifecycle keeps history and recovers one close effect, then opens and archives with fresh versions", async ({
