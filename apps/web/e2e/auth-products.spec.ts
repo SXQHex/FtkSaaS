@@ -459,6 +459,17 @@ test("product lifecycle keeps history and recovers one close effect, then opens 
   expect(state.lifecycle.effects).toBe(3);
   expect(state.stateWrites.map((write) => write.expected_version)).toEqual([1, 1, 2, 3]);
   expect(state.lifecycle.state).toBe("archived");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await activate(page.getByText(seedProduct.terms.name, { exact: true }));
+  await activate(page.getByRole("button", { name: "Arşivden çıkar", exact: true }));
+  const restore = page.getByRole("alertdialog", { name: "Arşivden çıkar", exact: true });
+  await restore.getByLabel("İşlem gerekçesi").fill("Satışa kapalı kataloğa geri al.");
+  await activate(restore.getByRole("button", { name: "Arşivden çıkar", exact: true }));
+  await expect(restore).toContainText("Satış durumu kaydedildi ve güncel ürün okundu.");
+  expect(state.stateWrites.at(-1)).toMatchObject({ action: "close", expected_version: 4 });
+  expect(state.lifecycle.state).toBe("inactive");
+  await activate(restore.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
   expect(await page.evaluate<boolean>("document.documentElement.scrollWidth > innerWidth")).toBe(
     false,
