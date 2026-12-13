@@ -22,22 +22,24 @@ async function openTab(page: Page, tab: Tab) {
     emailEffects: true,
   });
   for (const segment of state.segments) {
+    const { all } = segment.definition;
+    if (!all) continue;
     const { ending, debt, noLesson, creditLow } = automationFixtureIds.segments;
     if (segment.id === ending) {
-      segment.definition.all[1] = { field: "entitlement_days_left", operator: "lte", value: 30 };
+      all[1] = { field: "entitlement_days_left", operator: "lte", value: 30 };
     }
     if (segment.id === debt) {
-      segment.definition.all.push({ field: "has_open_debt", operator: "eq", value: true });
+      all.push({ field: "has_open_debt", operator: "eq", value: true });
     }
     if (segment.id === noLesson) {
-      segment.definition.all[1] = {
+      all[1] = {
         field: "has_upcoming_reservation",
         operator: "eq",
         value: false,
       };
     }
     if (segment.id === creditLow) {
-      segment.definition.all.push({ field: "entitlement_kind", operator: "eq", value: "credits" });
+      all.push({ field: "entitlement_kind", operator: "eq", value: "credits" });
     }
   }
   const emailTemplate = automationFixtureEmailTemplates[0]!.template_key;
