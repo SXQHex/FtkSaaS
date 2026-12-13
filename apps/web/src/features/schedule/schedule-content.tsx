@@ -800,6 +800,8 @@ export function ScheduleContent({
   );
   const past = Boolean(selected && Date.parse(selected.session.ends_at) <= clock);
   const readOnly = Boolean(selected && Date.parse(selected.session.starts_at) <= clock);
+  const upcoming = !readOnly && selected?.session.state === "planned";
+  const pendingMove = Boolean(upcoming && selected && drafts[selected.session.id]);
   const panel = selected
     ? scheduleSessionPanel(
         selected.session,
@@ -808,6 +810,8 @@ export function ScheduleContent({
         t,
         sessionTitle,
         past,
+        upcoming,
+        Boolean(selected.resources),
       )
     : undefined;
   if (panel && review)
@@ -882,6 +886,7 @@ export function ScheduleContent({
         onEvent={(id) => {
           void openSession(id);
         }}
+        onDraftMoveRejected={() => setError(t(($) => $.schedule.invalidMove))}
         onDraftChange={(change) => {
           const entry = calendar.data?.entries.find(
             (x) => x.type === "session" && `session:${x.item.id}` === change.id,
@@ -982,6 +987,7 @@ export function ScheduleContent({
           mode={readOnly ? "view" : mode}
           readOnly={readOnly}
           past={past}
+          upcoming={upcoming}
           panel={panel}
           draft={sessionDraft}
           rooms={activeRooms}
@@ -1004,7 +1010,10 @@ export function ScheduleContent({
           error={previewError}
           canFuture
           canEdit={Boolean(selected.resources)}
-          canRoster={Boolean(selected.session.class_id && range)}
+          pendingMove={pendingMove}
+          canRoster={Boolean(
+            selected.session.class_id && selected.session.format === "group" && range,
+          )}
           historyContent={
             selected.session.state === "cancelled" &&
             sources.data && (
@@ -1018,6 +1027,7 @@ export function ScheduleContent({
           }
           rosterContent={
             !readOnly &&
+            selected.session.format === "group" &&
             selected.session.class_id &&
             range &&
             sources.data && (
@@ -1055,10 +1065,12 @@ export function ScheduleContent({
               locked ||
               (value !== "view" &&
                 (readOnly || Date.parse(selected.session.starts_at) <= Date.now())) ||
+              (value === "instructor" && pendingMove) ||
               (!selected.resources && ["edit", "instructor"].includes(value))
             )
               return;
             resetReview();
+            if (value === "view") setSessionDraft(initialDraft ?? sessionDraft);
             setMode(value);
           }}
           onDraft={

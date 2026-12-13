@@ -81,6 +81,8 @@ export function scheduleSessionPanel(
   t: TFunction,
   title: string,
   past: boolean,
+  upcoming: boolean,
+  editorAvailable: boolean,
 ): ScheduleSessionPanel {
   const format = new Intl.DateTimeFormat("tr-TR", {
     timeZone: sources.center.timezone,
@@ -106,7 +108,10 @@ export function scheduleSessionPanel(
     .join(" · ");
   const roomNames = rooms || session.room_labels?.map(({ name }) => name).join(" · ");
   const unknown = t(($) => $.schedule.unknown);
-  if (past) {
+  const discipline =
+    sources.resources.disciplines.find((item) => item.id === session.discipline_id)?.name ??
+    unknown;
+  if (past || upcoming) {
     const day = new Intl.DateTimeFormat("tr-TR", {
       timeZone: sources.center.timezone,
       weekday: "short",
@@ -129,9 +134,9 @@ export function scheduleSessionPanel(
       title,
       subtitle: `${date}, ${time.format(start)} - ${endDate}${time.format(end)}${roomNames ? ` · ${roomNames}` : ""}`,
       badges: [
-        session.state === "cancelled"
-          ? t(($) => $.schedule.sessionStates.cancelled)
-          : t(($) => $.schedule.past),
+        past && session.state !== "cancelled"
+          ? t(($) => $.schedule.past)
+          : t(($) => $.schedule.sessionStates[session.state]),
       ],
       facts: [
         {
@@ -144,15 +149,22 @@ export function scheduleSessionPanel(
             ? t(($) => $.schedule.freeSeats, { count: session.capacity.remaining })
             : t(($) => $.schedule.full),
         },
-        { label: t(($) => $.schedule.instructor), value: teachers || unknown },
+        {
+          label: t(($) => $.schedule.instructor),
+          value: teachers || unknown,
+          detail: upcoming && teachers ? t(($) => $.schedule.assignedInstructor) : undefined,
+        },
         {
           label: t(($) => $.schedule.room),
           value: roomNames || unknown,
           detail:
             session.capacity.room_capacity === null
               ? undefined
-              : t(($) => $.schedule.roomLimit, { count: session.capacity.room_capacity }),
+              : t(($) => $.schedule.roomLimit, { capacity: session.capacity.room_capacity }),
         },
+        ...(upcoming && !editorAvailable
+          ? [{ label: t(($) => $.studio.discipline), value: discipline }]
+          : []),
       ],
       roster: null,
       effects: [],
@@ -168,9 +180,7 @@ export function scheduleSessionPanel(
     facts: [
       {
         label: t(($) => $.studio.discipline),
-        value:
-          sources.resources.disciplines.find((item) => item.id === session.discipline_id)?.name ??
-          unknown,
+        value: discipline,
       },
       { label: t(($) => $.schedule.room), value: rooms || unknown },
       { label: t(($) => $.schedule.instructor), value: teachers || unknown },

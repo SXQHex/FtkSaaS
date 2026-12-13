@@ -599,6 +599,49 @@ test("calendar uses a single visible page and reads exact detail when opening a 
   expect(state.reads).toEqual(["calendar_get_v1", "session_get_v1", "editor-policy-rejection"]);
 });
 
+test("upcoming session keeps target summary actions and supports keyboard draft moves", async ({
+  page,
+}) => {
+  const state = await scheduleFixture(page, { withSession: true, managed: true });
+  const card = page.getByRole("button", { name: /Sentetik program seansı/ });
+  await expect(card).toHaveCSS("cursor", "grab");
+  await activate(card, "Enter");
+
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByText("Planlandı", { exact: true })).toBeVisible();
+  await expect(panel.getByText(/Pzt 16 Kas, 09:00 - 10:00/)).toBeVisible();
+  await expect(panel.getByText("10 yer boş", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Oda sınırı 20", { exact: true })).toBeVisible();
+  const footer = panel.locator('[data-slot="sheet-footer"]');
+  await expect(footer.getByRole("button")).toHaveText([
+    "Seansı iptal et",
+    "Eğitmeni değiştir",
+    "Düzenle",
+  ]);
+  await expect(
+    panel.getByRole("button", { name: "Seans sayfasını aç", exact: true }),
+  ).toBeVisible();
+  await activate(footer.getByRole("button", { name: "Seansı düzenle", exact: true }));
+  await expect(panel.getByRole("button", { name: "Etkiyi önizle", exact: true })).toBeVisible();
+  await activate(panel.getByRole("button", { name: "Geri", exact: true }));
+  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
+  await expect(panel).toHaveCount(0);
+
+  await card.press("Shift+ArrowUp");
+  await expect(page.getByRole("alert")).toHaveText("Seans buraya taşınamaz.");
+  await expect(card).toContainText("09:00 - 10:00");
+  await card.press("Shift+ArrowDown");
+  await expect(card).toContainText("09:15 - 10:15");
+  await expect(card).toBeFocused();
+  await activate(card, "Enter");
+  await expect(panel.getByText(/Bu seansta kaydedilmemiş bir taşıma var/)).toBeVisible();
+  await expect(
+    footer.getByRole("button", { name: "Eğitmeni değiştir", exact: true }),
+  ).toBeDisabled();
+  expect(state.previews).toHaveLength(0);
+  expect(state.writes).toHaveLength(0);
+});
+
 test("elapsed planned session opens a read-only summary by keyboard or touch", async ({ page }) => {
   const state = await scheduleFixture(page, { withSession: true, pastSession: true });
   const card = page.getByRole("button", { name: /Sentetik program seansı/ });
@@ -796,7 +839,11 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   await activate(page.getByText("Sentetik program seansı", { exact: true }));
   const panel = page.getByRole("dialog");
   await expect(panel.getByRole("button", { name: "Seansı düzenle", exact: true })).toBeEnabled();
+  await expect(panel.getByText("Diğer üyeleri düzenleme ekranında görebilirsin.")).toBeVisible();
+  await expect(panel.getByRole("button", { name: /^(Önceki|Sonraki)$/ })).toHaveCount(0);
+  await expect(panel.getByText(/aralığındaki seanslara öncelikli rezervasyon/)).toHaveCount(0);
   await activate(panel.getByRole("button", { name: "Üyeleri düzenle", exact: true }));
+  await expect(panel.getByText(/aralığındaki seanslara öncelikli rezervasyon/)).toBeVisible();
   const nextRosterPage = panel.getByRole("button", { name: "Sonraki", exact: true }).first();
   const previousRosterPage = panel.getByRole("button", { name: "Önceki", exact: true }).first();
   await activate(nextRosterPage);
@@ -809,6 +856,7 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   await activate(previousRosterPage);
   await activate(panel.getByRole("button", { name: "Kişileri ara", exact: true }));
   await panel.locator("#group-person").selectOption(I.self);
+  await expect(panel.getByRole("group", { name: "Üye sayfaları" })).toHaveCount(0);
   await panel.locator("#group-sale").selectOption(state.saleId);
   await panel.locator("#group-session").selectOption(state.session!.id);
   const beforeCapacity = { ...state.session!.capacity };
@@ -869,7 +917,7 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   await activate(cancel.getByRole("button", { name: "Kapat", exact: true }));
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(panel.getByRole("button", { name: /Bu dersten çıkar —/ })).toHaveCount(0);
-  await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
+  await activate(panel.getByRole("button", { name: "Geri", exact: true }));
 });
 
 test("managed session edits invalidate the old review and apply the newly reviewed capacity", async ({
@@ -910,7 +958,7 @@ test("managed session edits invalidate the old review and apply the newly review
   expect(state.session!.version).toBe(4);
   expect(state.session!.capacity.total).toBe(14);
   await expect(panel.getByText("2 / 14", { exact: true })).toBeVisible();
-  await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
+  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
 });
 
 test("cancelled session shows its native durable replacement relation", async ({ page }) => {
@@ -1278,7 +1326,7 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
     scope: "this_and_future",
     patch: { assignments: [preservedAssistant, { person_id: nextInstructor, duty: "instructor" }] },
   });
-  await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
+  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
   await page.reload();
   await activate(page.getByText("İleri program seansı", { exact: true }));
   panel = page.getByRole("dialog");
@@ -1286,7 +1334,7 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
   await expect(panel).toContainText("İkinci sentetik eğitmen");
   expect(f.changes).toHaveLength(2);
   expect(f.writes).toEqual([]);
-  await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
+  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
 });
 
 async function verifyNativeScheduleScope(page: Page, scenario: "single" | "this_and_future") {

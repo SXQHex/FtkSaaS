@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useMemo } from "react";
+import { lazy, Suspense, useCallback, useMemo, useRef, type KeyboardEvent } from "react";
+import { getTemporal } from "../../lib/temporal";
 import { useTranslation } from "react-i18next";
 import { PlusIcon } from "lucide-react";
 import { cn } from "@ftksaas/ui/lib/utils";
@@ -94,6 +95,7 @@ export function ScheduleView({
   onEvent,
   onRange,
   onDraftChange,
+  onDraftMoveRejected,
   onUndo,
   onSave,
   onRetry,
@@ -121,12 +123,14 @@ export function ScheduleView({
   onEvent?: (id: string) => void;
   onRange?: (range: { start: string; end: string; timezone: string }) => void;
   onDraftChange?: (change: ScheduleDraftChange) => void;
+  onDraftMoveRejected?: () => void;
   onUndo?: () => void;
   onSave?: () => void;
   onRetry?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
+  const visibleRange = useRef<DatesSetInfo>(null);
   const lookup = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
   const calendarEvents = useMemo<EventInput[]>(
     () =>
@@ -146,6 +150,7 @@ export function ScheduleView({
                   ? "border-s-muted-foreground"
                   : "border-s-primary",
                 event.draft && "border-dashed",
+                event.canChange && "cursor-grab! hover:bg-accent! active:cursor-grabbing!",
                 event.past && "cursor-default! text-muted-foreground! [box-shadow:none]!",
               ),
               color:
@@ -174,12 +179,14 @@ export function ScheduleView({
     [events, state, availability],
   );
   const datesSet = useCallback(
-    (info: DatesSetInfo) =>
+    (info: DatesSetInfo) => {
+      visibleRange.current = info;
       onRange?.({
         start: info.start.toISOString(),
         end: info.end.toISOString(),
         timezone: info.timeZone,
-      }),
+      });
+    },
     [onRange],
   );
   const select = useCallback(
@@ -209,6 +216,60 @@ export function ScheduleView({
     },
     [locked, onDraftChange, lookup],
   );
+  async function moveWithKeyboard(keyboard: KeyboardEvent<HTMLDivElement>) {
+    const key = keyboard.key;
+    if (
+      !keyboard.shiftKey ||
+      keyboard.altKey ||
+      keyboard.ctrlKey ||
+      keyboard.metaKey ||
+      !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key) ||
+      !(keyboard.target instanceof HTMLElement)
+    )
+      return;
+
+    const card = keyboard.target.closest('[role="button"]');
+    const label = card?.querySelector<HTMLElement>("[data-schedule-event-id]");
+    const event = lookup.get(label?.dataset.scheduleEventId ?? "");
+    const range = visibleRange.current;
+    if (!card || !event?.canChange || !range || !onDraftChange || locked) return;
+    keyboard.preventDefault();
+    const dayShift = key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0;
+    if (dayShift && range.view.type !== "timeGridWeek") {
+      onDraftMoveRejected?.();
+      return;
+    }
+    const container = keyboard.currentTarget;
+    const originalStart = Date.parse(event.start),
+      duration = Date.parse(event.end) - originalStart;
+    const start = dayShift
+      ? (await getTemporal()).Instant.from(event.start)
+          .toZonedDateTimeISO(timezone)
+          .add({ days: dayShift }).epochMilliseconds
+      : originalStart + (key === "ArrowUp" ? -15 : 15) * 60_000;
+    if (visibleRange.current !== range || document.activeElement !== card) return;
+    if (
+      originalStart <= Date.now() ||
+      start <= Date.now() ||
+      start < range.start.getTime() ||
+      start + duration > range.end.getTime()
+    ) {
+      onDraftMoveRejected?.();
+      return;
+    }
+    onDraftChange({
+      id: event.id,
+      start: new Date(start).toISOString(),
+      end: new Date(start + duration).toISOString(),
+    });
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body && document.activeElement !== card) return;
+      container
+        .querySelector<HTMLElement>(`[data-schedule-event-id="${CSS.escape(event.id)}"]`)
+        ?.closest<HTMLElement>('[role="button"]')
+        ?.focus({ preventScroll: true });
+    });
+  }
   const dayOfMonth = useMemo(
     () => new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: timezone }),
     [locale, timezone],
@@ -234,7 +295,12 @@ export function ScheduleView({
     [lookup],
   );
   return (
-    <div className="schedule-page flex w-full min-w-0 max-w-304 flex-col gap-4">
+    <div
+      className="schedule-page flex w-full min-w-0 max-w-304 flex-col gap-4"
+      onKeyDownCapture={(event) => {
+        void moveWithKeyboard(event).catch(() => onDraftMoveRejected?.());
+      }}
+    >
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance">
