@@ -824,6 +824,34 @@ export type EventDisciplineIds = string[]
  */
 export type SettingsVersion = number
 /**
+ * The original finite program occurrence, a verified standalone creation, or unavailable provenance.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "SessionSeries".
+ */
+export type SessionSeries = ({
+kind: "weekly"
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+program_version_id: string
+ordinal: PositiveInt
+total: PositiveInt
+/**
+ * @minItems 1
+ * @maxItems 7
+ */
+weekdays: [number]|[number, number]|[number, number, number]|[number, number, number, number]|[number, number, number, number, number]|[number, number, number, number, number, number]|[number, number, number, number, number, number, number]
+local_start: LocalTime
+timezone: IanaZone
+scheduled_on: Date
+last_session_on: Date
+} | {
+kind: "single"
+} | {
+kind: "unknown"
+})
+/**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "BookingCategory".
  */
@@ -5975,6 +6003,7 @@ AutomationEmailTemplate?: AutomationEmailTemplate
 AutomationRunSummary?: AutomationRunSummary
 SegmentListSummary?: SegmentListSummary
 AutomationEmailEffect?: AutomationEmailEffect
+SessionSeries?: SessionSeries
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -8911,6 +8940,7 @@ work_calendar_exception?: (WorkCalendarExceptionRecord | null)
 room_labels?: SessionRoomLabel[]
 title?: Text
 person_labels?: PersonReadLabel[]
+series?: SessionSeries
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -12245,6 +12275,10 @@ include_title?: boolean
  * Include person-reader-authorized names for session instructors and the assigned caller.
  */
 include_person_display_names?: boolean
+/**
+ * Opt in to the authorized session’s verified scheduling origin and finite series details.
+ */
+include_series?: boolean
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
