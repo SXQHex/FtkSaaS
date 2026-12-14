@@ -361,5 +361,6 @@
   "20261212181858_automation_management_followup.sql": "39585d3b2c06ffcc0dda1aea214bb47b09b189ae85993b273c2cd8859a48a2df",
   "20261213063102_session_series_read.sql": "ee86fa394f3c8c0c9691376bfdad874e3497a0547f17db41531fcee6c6f7f09f",
   "20261209140000_automation_run_directory.sql": "d7e0e8b7c796265783a84d8ab36bcce3e8229df3c0adef2be2857d949279d77c",
-  "20261214110000_cron_history_one_day_retention.sql": "04466673d9314b34ab28a5e4ce4e85d202c1662a5415c046799fed183d3bef2a"
+  "20261214110000_cron_history_one_day_retention.sql": "04466673d9314b34ab28a5e4ce4e85d202c1662a5415c046799fed183d3bef2a",
+  "20261214130000_ops_tick_budget_and_intervals.sql": "99bb312e9e6f115b66bb97eb5c1fc01c60ae7bd053a8c85edd6da592a112395c"
 }
