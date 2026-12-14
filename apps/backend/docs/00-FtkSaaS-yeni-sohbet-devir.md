@@ -6,6 +6,12 @@
 
 #608 yanlışlıkla squash ile main'e alındı; iki parent'lı merge şartı nedeniyle `d0c29e3` main kanıtı başarısız oldu ve o commit için development CD çalışmadı. Migration, sonraki normal merge [#610](https://github.com/SXQHex/FtkSaaS/pull/610) main kabulünden sonra development CD ile hosted DB'ye uygulandı; budama fonksiyonları canlıda doğrulandı.
 
+## XREQ-091 — Paket yönetimi, taslak ve ücretli pratik
+
+Yönetim listesinde gerçek yayın sırası ve satın alınan sürüm numarası, arşiv dışı ürün filtresi ve yeni önce kararlı geçmiş sırası; 14 Aralık kullanıcı kararlarıyla ayrı paket taslağı, değişmez sürüm notu, öneri geçerlilik günü ve isteğe bağlı Grup/Özel ders sınırı. Ücretli `eligibility_only` etkinlikte uygun paket sahibi ücretsiz ve kredisiz katılır, diğerleri ücret öder. Paket bazlı negatif ders değeri eklenmedi; satılmış haklar değişmez. [Frontend talebi](../../../docs/requests.md#xreq-091) · [WF05](../../../docs/workflows.md#wf05) · [Migration](../supabase/migrations/20261214170000_product_package_management.sql) · [Kabul fixture'ı](../tests/fixtures/product-class-management-acceptance.sql)
+
+Bulut ortamında Docker olmadığından DB/API kabulü kullanıcının yerel izole Supabase'inde ve aday CI'da doğrulanır; sözleşme/yönetişim testleri ve kalite kontrolü bu ortamda çalıştırıldı. [Etkinlik kabulü](../tests/event-capacity-package-acceptance.mjs) ücretli pratiğin iki yolunu sınar.
+
 ## XREQ-090 — Geçmiş seansın seri bilgisi
 
 Seans okuması, seçili kaydın gerçek sonlu programından ve ilk uygulamanın oluşturma denetiminden seri sırasını ve yerel zaman bilgisini alır. Tekil ve kaynağı doğrulanamayan eski kayıtlar farklı durumlarla okunur. [Frontend talebi](https://github.com/SXQHex/FtkSaaS/blob/9ef00587fea3028717422b44e4cd54e2bbbb84bd/docs/requests.md#xreq-090) · [WF03](../../../docs/workflows.md#wf03) · [Migration](../supabase/migrations/20261213063102_session_series_read.sql) · [Native kabul](../tests/program-session-lifecycle.test.mjs).

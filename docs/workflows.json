@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "a3310741502741d1d62d5d1157e073dfee472460118313dfe46ddcd67e70e957",
-        "reason": "Sözleşme runtime migration_count 364'ten 365'e çıktı (ops cron budama saat kapısı); API yüzeyi değişmedi."
+        "fingerprint": "e5bc43298c37e44046e5f0b82c9ab754912f6aa7a62dd4961bf53523cf2a52dd",
+        "reason": "api-suites.json yalnız event-capacity-package-acceptance kaynak hash'ini yeniledi; parça, satır ve runner yapısı değişmedi."
       }
     },
     {
@@ -596,8 +596,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "d2dfb2a6739e6bfbcb8164ea8535b02139b6c90195dc1b5c5122a6ea5b967af1",
-        "reason": "Ortak workflows.md ve registry importu değişti; WF02 kurulum/yetki akışı ve testleri değişmedi."
+        "fingerprint": "313d9efe8fd1f499c8cf9950bcf7618abc20bd70068eb6794c6e4ccfe22db64f",
+        "reason": "Etkinlik kabulündeki P13 düzeltmesi Starter/yetki satırlarına dokunmuyor."
       }
     },
     {
@@ -736,8 +736,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "43e88825e0e9259758a0f30ebbffb5c5ab3190ad785eb24db9e81d216ac2301a",
-        "reason": "Seans seri bilgisi kesin program sürümüne ve ilk uygulamanın oluşum kaydına bağlandı."
+        "fingerprint": "5010cc57fc0c9b9d02f9146438116b307c49c73ba91e37a4840e57a278eb0d5f",
+        "reason": "Fixture'daki deneme seansı artık geçerli merkez disiplinine bağlı; seans yaşam döngüsü davranışı değişmedi."
       }
     },
     {
@@ -888,8 +888,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "c152c875abbeef9c2604dadde578415b480456cf9a338cd108760119452bfe1d",
-        "reason": "Yalnız registry.test.mjs'e segment testi importu eklendi; kişi/öğrencilik akışı değişmedi."
+        "fingerprint": "87eefdccef4bc79ccdb5146180c4296a22753b08a5a279b2c7a944fba32c0ae6",
+        "reason": "Yalnız taslak bloğunda fixture hazırlığı/temizliği değişti; kişi ve öğrencilik senaryoları aynı."
       }
     },
     {
@@ -992,6 +992,7 @@
         "apps/backend/database/member-self-discovery.sql",
         "apps/backend/supabase/migrations/20261116223700_member_self_discovery.sql",
         "apps/backend/supabase/migrations/20261124150021_share_product_list_read_lock.sql",
+        "apps/backend/supabase/migrations/20261214170000_product_package_management.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql",
         "apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql",
@@ -1042,8 +1043,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "b8a2dac697ed4b8e395e647f0cf26c8ea3ebbd1ca757f67ab9168d5eac6a340d",
-        "reason": "Program yaşam döngüsü testinin satış ve hak senaryoları korunuyor."
+        "fingerprint": "83205bc279fa4165af56535fa8b588f816b1a473a92c9b2cd05fb0351f44d7ee",
+        "reason": "Paylaşılan etkinlik kabulünde yalnız P13 ücretli pratik kurulumu (kapasite ve tam ödemeli hazırlık etkinliği) düzeltildi; ürün/paket davranışı ve taslak fixture'ı yerelde geçti."
       }
     },
     {
@@ -1185,8 +1186,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "7e90808699afe03ffa3df2dc42feaaae40545ea0e6d8bfe067ff50e65994dbea",
-        "reason": "Program yaşam döngüsü testinin rezervasyon ve seans yetkisi kontrolleri korunuyor."
+        "fingerprint": "de9bcef7e000cd574f0e0250714644358064342171736d9e1cfaed676c95782d",
+        "reason": "P13 düzeltmesi rezervasyon yolunu değiştirmiyor; p01 katalog/rezervasyon kabulü yerelde 22/22 geçti."
       }
     },
     {
@@ -1273,8 +1274,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "1a7b2aaee41ec6a8b2041303af987650bffe7d989843de4acf4356d8e2c3cfb1",
-        "reason": "Paket adı bağının canlı uygunluk ve yoklama gözleminden ayrılığı incelendi."
+        "fingerprint": "b842f141f59011d9583c315ba227bb9bf6663ec0d644cf5d2b42f228fd557758",
+        "reason": "P13 düzeltmesi yoklama/hak tüketimine dokunmuyor; paket sahibinin kredisi değişmiyor assertion'ı korunuyor."
       }
     },
     {
@@ -1696,8 +1697,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "1e8e83d7741f6d07b4955c49ad8f66cc2b5a15186088a48f74ec7b4000e418e0",
-        "reason": "P14 e-posta hattı değişmedi; çalışma özetindeki e-posta kabul/teslim sayıları aynı job item'dan okunuyor."
+        "fingerprint": "1b47a11948db654e23a80b0f1b879947da271c28152d5af8df14c534778bea13",
+        "reason": "P13 düzeltmesi belge/inbox akışına dokunmuyor."
       }
     },
     {
@@ -2102,8 +2103,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "b28bd9ab534b11d0716157571b67c1ea509d567926ab9cbb25cbfc717d7f2868",
-        "reason": "Etkinlik tahsilatını profil satırında doğrulayan test yalnız gerçek borç tahsisindeki payın gösterildiğini ölçüyor."
+        "fingerprint": "32df7797079c113a2f2628926de7e34d5693d121f015202c90d1ba4ab1fa9af0",
+        "reason": "P13 ücretli pratik senaryosu kapasite 5 olan etkinlikle çalışıyor (varsayılan 2 kişilik kapasite üçüncü kayıtta CAPACITY_FULL veriyordu); ödeme hazırlığı event_payment_prepare_v1 kuralı gereği full_payment_required ücretli ayrı etkinlikte sınanıyor. Yerel izole Supabase'te P13 pro/business geçti."
       }
     },
     {

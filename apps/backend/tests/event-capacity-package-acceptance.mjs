@@ -152,6 +152,30 @@ for(const planName of ['pro','business']){
    await sellSecond(single);
    const automatic=await api('event_register_v1',{event_id:autoEvent,person_id:single});
    assert.equal((await labelledRow(autoEvent,automatic.primary_id)).package_name,secondTerms.name);
+   // A paid practice is free for current allowed-package holders and charges others its fee.
+   const paidPractice=await event({capacity:{nominal:5,maximum:5},terms:{...f.terms,fee_minor:'200',package_usage:'eligibility_only',allowed_product_version_ids:[product]}});
+   const holder=await student(),holderSale=await sell(holder),walkIn=await student(),prepared=await student();
+   const holderCredit=async()=>(await db.query('select private.credit_available($1,$2)::text n',[org,holderSale])).rows[0].n;
+   const creditBefore=await holderCredit();
+   const free=await api('event_register_v1',{event_id:paidPractice,person_id:holder});
+   const charged=await api('event_register_v1',{event_id:paidPractice,person_id:walkIn});
+   assert.equal(free.outcome,'registered');assert.equal(charged.outcome,'registered');
+   const paidRows=(await db.query("select person_id,amount_minor::text amount,terms_snapshot->>'package_usage' usage,package_sale_id from core.event_registrations where org_id=$1 and event_id=$2",[org,paidPractice])).rows;
+   const holderRow=paidRows.find(x=>x.person_id===holder),walkInRow=paidRows.find(x=>x.person_id===walkIn);
+   assert.equal(holderRow.amount,'0');assert.equal(holderRow.usage,'eligibility_only');assert.equal(holderRow.package_sale_id,holderSale);
+   assert.equal(walkInRow.amount,'200');assert.equal(walkInRow.usage,null);assert.equal(walkInRow.package_sale_id,null);
+   const eventDebts=(await db.query('select d.person_id,d.amount_minor::text amount from core.debts d join core.event_registrations r on r.org_id=d.org_id and r.id=d.event_registration_id where r.org_id=$1 and r.event_id=$2',[org,paidPractice])).rows;
+   assert.deepEqual(eventDebts,[{person_id:walkIn,amount:'200'}]);
+   assert.equal(await holderCredit(),creditBefore);
+   assert.equal((await read(paidPractice)).registrations.find(x=>x.person_id===holder).package_eligible,true);
+   await fail('event_register_v1',{event_id:paidPractice,person_id:prepared,sale_id:holderSale},'ENTITLEMENT_UNAVAILABLE');
+   // With full payment required, a person without an allowed package prepares the fee payment.
+   const fullPaid=await event({capacity:{nominal:5,maximum:5},terms:{...f.terms,fee_minor:'200',full_payment_required:true,package_usage:'eligibility_only',allowed_product_version_ids:[product]}});
+   const preparation=await api('event_payment_prepare_v1',{event_id:fullPaid,person_id:prepared});
+   assert.ok(preparation.id??preparation.primary_id);
+   const zeroFee=await event({terms:{...f.terms,package_usage:'eligibility_only',allowed_product_version_ids:[product]}});
+   await fail('event_payment_prepare_v1',{event_id:zeroFee,person_id:prepared},'VALIDATION_FAILED');
+   await fail('event_register_v1',{event_id:zeroFee,person_id:prepared},'ENTITLEMENT_UNAVAILABLE');
    await db.query("update core.saas_plan_versions set name='starter' where id=$1",[f.plan]);
    await fail('event_save_v1',f.input(),'PLAN_FEATURE_UNAVAILABLE');
   }finally{await db.end();}

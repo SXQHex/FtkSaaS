@@ -620,6 +620,8 @@ test('P13 package eligibility mode and factual ineligible attendance are closed 
  const terms={fee_minor:'0',currency:'TRY',full_payment_required:false,allowed_product_version_ids:[id],cancellation:{before_cutoff:'release',after_cutoff:'release',no_show:'release'},refund:{method:'none'},package_usage:'eligibility_only'};
  assert(valid('EventTerms',terms));
  assert(!valid('EventTerms',{...terms,package_usage:'unknown'}));
+ assert(valid('EventTerms',{...terms,fee_minor:'750'}));
+ assert(!valid('EventTerms',{...terms,allowed_product_version_ids:[]}));
  const r={client_api_version:1,request_id:id,org_id:id,center_id:id,operation_key:id,registration_id:id,expected_version:1,result:'attended',record_ineligible_attendance:true,reason:'Observed actual attendance'};
  assert(valid('Request_event_attendance_mark',r));
  assert(!valid('Request_event_attendance_mark',{...r,reason:undefined}));
