@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "044d93b8d4bea709113800eac99be753ad14851630567950c4a9fce38244dd5d",
-        "reason": "Kalite istisnaları kaydında kullanıcı tarafından açıkça yetkilendirilen, süresi 20 Aralık 2026 veya öncesinde dolan 337 kayıt silindi; kalan 54 kayıt, denetim kuralları, eşikler, workflow ve WF00 API/istemci protokolü değişmedi. Fark yalnız silmedir."
+        "fingerprint": "2b8d09d92d0c498e7d7e0f68084946c2a32b4b8bd46c2cbceaaa0f0fef6048a9",
+        "reason": "Sözleşme runtime migration_count 362'den 363'e çıktı (cron geçmiş saklama migration'ı); API yüzeyi değişmedi."
       }
     },
     {
@@ -2553,6 +2553,7 @@
         "apps/backend/scripts/ops-cron-health.sql",
         "apps/backend/scripts/ops-cron-install.sql",
         "apps/backend/supabase/migrations/20261204140118_ops_cron_transaction_phases.sql",
+        "apps/backend/supabase/migrations/20261214110000_cron_history_one_day_retention.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
         "apps/backend/scripts/p06-worker.mjs",
@@ -2664,8 +2665,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "285fea0f0b53b6574254ea862f10d5ba55ec8ad0c7aadcc2befd230bcde54edd",
-        "reason": "Toplu yeniden deneme tek işin mevcut kontrolünü ve geçişini kullanır. E-posta sessiz saat kaynağı önizlemeyle ortak."
+        "fingerprint": "3e1310b8e7902fdeba80291728554d00fd9670e23bb4a88bebf69f8f1d46f1c1",
+        "reason": "Cron teknik geçmiş saklaması 7 günden 1 güne indi; davet Cron'una kendi job satırları için saatlik sınırlı budama eklendi (Free plan DB boyutu)."
       }
     }
   ]
