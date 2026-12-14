@@ -147,6 +147,7 @@ begin
   or private.catalog_terms(c.org,open_product,(select id from core.product_versions where product_id=open_product))#>'{scopes,0}' ? 'session_formats' then raise exception 'PRODUCT_TERMS_SHAPE_CHANGED';end if;
  -- The Group limit admits group sessions and rejects private sessions.
  insert into core.disciplines(id,org_id,name,state) values(dis,c.org,'Draft format discipline','active');
+ insert into core.center_disciplines(id,org_id,center_id,discipline_id,state) values((pg_temp.bank(1))[1],c.org,c.center,dis,'active');
  insert into core.sessions(id,org_id,center_id,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state) values
   (grp,c.org,c.center,dis,'group',now()+interval '1 day',now()+interval '25 hours',10,10,'planned','open'),(priv,c.org,c.center,dis,'private',now()+interval '2 days',now()+interval '49 hours',1,1,'planned','open');
  if not private.lesson_scope_matches(c.org,grp,version_id) or private.lesson_scope_matches(c.org,priv,version_id)
@@ -163,6 +164,9 @@ begin
  select version into v from core.products where id=open_product;
  r:=pg_temp.pcm_must('product_publish_v1',jsonb_build_object('product_id',open_product,'terms',terms,'draft',jsonb_build_object('action','discard','id',draft->>'primary_id','expected_version',1)));
  if exists(select 1 from private.product_drafts where id=(draft->>'primary_id')::uuid) or (select version from core.products where id=open_product)<>v then raise exception 'PRODUCT_DRAFT_DISCARD_WRONG';end if;
+ -- Later blocks read the live catalog without the package published here.
+ select version into v from core.products where id=product;
+ perform pg_temp.pcm_must('product_state_set_v1',jsonb_build_object('product_id',product,'expected_version',v,'action','archive','reason','Draft probe cleanup'));
 end$product_drafts$;
 do $conditional_product_features$
 declare c pg_temp.pcm_context;terms jsonb;version_id uuid;product uuid;request jsonb;r jsonb;read jsonb;

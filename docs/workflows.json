@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "d166876127bbc65bc60496adcad1eac6a38888bdbf0902725972ce4d638036a8",
-        "reason": "api-suites.json yalnız değişen event-capacity-package-acceptance import kaynak hash'ini yeniledi (satır aralığı/parça/runner değişmedi); üretilmiş sözleşme dosyaları önceki WF00 incelemesindeki taslak, sürüm notu, session_formats ve ücretli eligibility_only alanlarıyla aynı."
+        "fingerprint": "e5bc43298c37e44046e5f0b82c9ab754912f6aa7a62dd4961bf53523cf2a52dd",
+        "reason": "api-suites.json yalnız event-capacity-package-acceptance kaynak hash'ini yeniledi; parça, satır ve runner yapısı değişmedi."
       }
     },
     {
@@ -596,8 +596,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "e79d3b78c9929a4ec4125bb0886572ba663152b7cefc1dce3aa2079b1259c022",
-        "reason": "Paylaşılan etkinlik kabulünde Starter satırlarından önce ücretli pratik senaryosu eklendi; Starter/yetki assertion'ları ve WF02 metni değişmedi."
+        "fingerprint": "313d9efe8fd1f499c8cf9950bcf7618abc20bd70068eb6794c6e4ccfe22db64f",
+        "reason": "Etkinlik kabulündeki P13 düzeltmesi Starter/yetki satırlarına dokunmuyor."
       }
     },
     {
@@ -736,8 +736,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "917ab4dee56e56df1a3cf1c6e9c509f7a80db5f8b7201934c80c7e4d4a8865d4",
-        "reason": "Ürün fixture'ı test seansı oluşturup session_formats eşleşmesini sınıyor; program/seans yaşam döngüsü davranışı ve WF03 metni değişmedi, workflows.md farkı WF05/WF06/WF15 bölümlerinde."
+        "fingerprint": "5010cc57fc0c9b9d02f9146438116b307c49c73ba91e37a4840e57a278eb0d5f",
+        "reason": "Fixture'daki deneme seansı artık geçerli merkez disiplinine bağlı; seans yaşam döngüsü davranışı değişmedi."
       }
     },
     {
@@ -888,8 +888,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "3d620279beab3fd3b566e8fc5d2a4654667cad1862cd5e5b290147c43ea083b4",
-        "reason": "Paylaşılan ürün/sınıf kabul fixture'ına yalnız ayrı product_drafts DO bloğu eklendi (taslak, sürüm notu, session_formats); kişi ve öğrencilik senaryoları değişmedi."
+        "fingerprint": "87eefdccef4bc79ccdb5146180c4296a22753b08a5a279b2c7a944fba32c0ae6",
+        "reason": "Yalnız taslak bloğunda fixture hazırlığı/temizliği değişti; kişi ve öğrencilik senaryoları aynı."
       }
     },
     {
@@ -1043,8 +1043,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "eeecd6f5a89551c57d54acc297cde9774496f84f37cce375beb736e51ccb6e57",
-        "reason": "Migration yalnız ALTER biçimini add column if not exists olarak böldü (audit fiziksel sütun kapsamı); sütunlar, kısıtlar ve WF05 davranışı aynı kaldı."
+        "fingerprint": "83205bc279fa4165af56535fa8b588f816b1a473a92c9b2cd05fb0351f44d7ee",
+        "reason": "Paylaşılan etkinlik kabulünde yalnız P13 ücretli pratik kurulumu (kapasite ve tam ödemeli hazırlık etkinliği) düzeltildi; ürün/paket davranışı ve taslak fixture'ı yerelde geçti."
       }
     },
     {
@@ -1186,8 +1186,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "4e4da1788e3b584d7ef7b557d348ab0667ea57e31af7e0e4384d30fe5026571a",
-        "reason": "Rezervasyon açık satış seçimi kapsam denetimine paket session_formats Grup/Özel sınırı eklendi (lesson_scope_matches yaması); WF06 metni WF05 sahibine bağlanarak güncellendi. Paylaşılan etkinlik testindeki yeni ücretli pratik senaryosu rezervasyon yolunu değiştirmiyor."
+        "fingerprint": "de9bcef7e000cd574f0e0250714644358064342171736d9e1cfaed676c95782d",
+        "reason": "P13 düzeltmesi rezervasyon yolunu değiştirmiyor; p01 katalog/rezervasyon kabulü yerelde 22/22 geçti."
       }
     },
     {
@@ -1274,8 +1274,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "49b991275d0afecc647f804f9f16cfa57017b241d86d094230eeadc8627c6eeb",
-        "reason": "Ücretli pratikte paket sahibi kaydı ders hakkı ayırmıyor/tüketmiyor; etkinlik kabulü kredinin değişmediğini sınıyor. Yoklama ve ders hakkı tüketim akışı ile WF07 metni değişmedi."
+        "fingerprint": "b842f141f59011d9583c315ba227bb9bf6663ec0d644cf5d2b42f228fd557758",
+        "reason": "P13 düzeltmesi yoklama/hak tüketimine dokunmuyor; paket sahibinin kredisi değişmiyor assertion'ı korunuyor."
       }
     },
     {
@@ -1697,8 +1697,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "b60ead388d549a2d48747bd8d0d66e65cbc422b4331798f2a5649c79db4a27a2",
-        "reason": "Etkinlik kabulündeki yeni senaryo yalnız borç ve kayıt tutarını sınıyor; belge/inbox akışı ve WF11 metni değişmedi."
+        "fingerprint": "1b47a11948db654e23a80b0f1b879947da271c28152d5af8df14c534778bea13",
+        "reason": "P13 düzeltmesi belge/inbox akışına dokunmuyor."
       }
     },
     {
@@ -2103,8 +2103,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "6efa30319063cf1d3b91f6f64ae657c7f2c1035b76252da9fa5d0d52ad21594b",
-        "reason": "eligibility_only artık ücretli etkinlikte de seçilebilir: uygun paket sahibi amount 0 ve kredisiz, diğerleri/ödeme hazırlığı ücretli yol; event_capacity_request, event_eligibility, preparation_eligibility ve kayıt yaması ile P13 kabul senaryosu ve WF15 metni karşılaştırıldı."
+        "fingerprint": "32df7797079c113a2f2628926de7e34d5693d121f015202c90d1ba4ab1fa9af0",
+        "reason": "P13 ücretli pratik senaryosu kapasite 5 olan etkinlikle çalışıyor (varsayılan 2 kişilik kapasite üçüncü kayıtta CAPACITY_FULL veriyordu); ödeme hazırlığı event_payment_prepare_v1 kuralı gereği full_payment_required ücretli ayrı etkinlikte sınanıyor. Yerel izole Supabase'te P13 pro/business geçti."
       }
     },
     {
