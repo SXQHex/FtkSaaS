@@ -42,6 +42,7 @@ export function ScheduleEventLabel({
     event && state !== "cancelled" && event.reserved !== null && event.capacity !== null
       ? { reserved: event.reserved, capacity: event.capacity }
       : undefined;
+  const compact = event?.canChange && Date.parse(event.end) - Date.parse(event.start) < 45 * 60_000;
   const initials = event?.instructor
     ?.split(" · ")
     .map((name) =>
@@ -55,7 +56,10 @@ export function ScheduleEventLabel({
     .join(" · ");
 
   return (
-    <span className="flex min-w-0 flex-col overflow-hidden px-1 pt-1 text-left min-[901px]:px-1.5">
+    <span
+      data-schedule-event-id={event?.id}
+      className="flex min-w-0 flex-col overflow-hidden px-1 pt-1 text-left min-[901px]:px-1.5"
+    >
       <span className="flex min-w-0 shrink-0 items-baseline gap-0.5 text-muted-foreground">
         <span className="min-w-0 flex-1 truncate text-xs/[1.3] tabular-nums">
           {timeText.replace(/\s*–\s*/g, " - ")}
@@ -80,7 +84,12 @@ export function ScheduleEventLabel({
       </span>
       {event && (
         <>
-          <span className="flex min-w-0 shrink-0 items-center gap-1.5 text-xs/[1.3] text-muted-foreground tabular-nums">
+          <span
+            className={cn(
+              "flex min-w-0 shrink-0 items-center gap-1.5 text-xs/[1.3] text-muted-foreground tabular-nums",
+              compact && "sr-only",
+            )}
+          >
             {event.kind === "event" && (
               <Badge aria-hidden variant="outline" className="px-1.5">
                 {t(($) => $.schedule.eventLabel)}
@@ -111,7 +120,11 @@ export function ScheduleEventLabel({
           </span>
           <span className="sr-only">
             {event.instructor}{" "}
-            {state && state !== "cancelled" ? t(($) => $.schedule.sessionStates[state]) : null}
+            {state && state !== "cancelled"
+              ? event.past
+                ? t(($) => $.schedule.past)
+                : t(($) => $.schedule.sessionStates[state])
+              : null}
             {event.draft ? `, ${t(($) => $.schedule.draft)}` : ""}
           </span>
         </>

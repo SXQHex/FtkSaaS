@@ -92,6 +92,10 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
 
 - [x] **Ders Programı.** Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. XREQ-082 için tekil ve seri seans değişikliklerinde bildirim tercihi, önizleme, onay ve yeniden okuma akışları doğrulandı. [Kapanış kanıtı](handover.md#pr-547-ders-programi-kabulu) · [XREQ-082](../../../docs/requests.md#xreq-082) · [Tarayıcı regresyonu](../e2e/auth-schedule.spec.ts)
 
+- [ ] **Ders Programı · Geçmiş seans.** Bitiş saati geçen seans hedefteki soluk kart ve salt okunur özetle açılır. Program değişiklikleri başlangıçtan itibaren kapanır. Bekleme listesi ve katılımcılar eski kayıtta okunabilir. Özetteki **Yoklamayı aç** geçişi, gerçek yoklama sonuçları ve yetkili düzeltme için mevcut seans sayfasını açar. Yoklama satırları yetkili adları kendi kaynağından alır, böylece katılımcı filtresi ve sayfası listeyi etkilemez. Saatin geçmesi yoklamanın kapandığı anlamına gelmez. Canlı yoklama penceresi, yetkili kapanış ve gerekçeli düzeltme akışı korunur. Seri rozeti ve ayrıntısı [XREQ-090](../../../docs/requests.md#xreq-090) kapsamındaki yetkili seans okumasından gelir. [WF03](../../../docs/workflows.md#wf03) · [WF07](../../../docs/workflows.md#wf07) · [Tarayıcı regresyonu](../e2e/auth-schedule.spec.ts) · [Yoklama geçişi](../e2e/auth-session-detail.spec.ts)
+
+- [ ] **Ders Programı · Yaklaşan seans.** Başlangıçtan önce kart hedefteki taşıma imlecini ve kısa seans görünümünü kullanır. Enter özeti açar. Shift+ok, kaydetmeden önce takvim taslağını taşır. Özet yerel tarih/saat, kontenjan, eğitmen ve salonu gösterir. İptal, eğitmen değişikliği ve Düzenle hedef sırasındadır. Sabit grubun özetinde üyeler görünür. Üye düzenleme panelinde sayfa geçişi varsa ortak Pagination kullanılabilir yönleri ok simgesiyle gösterir. Rezervasyon kapsamı düzenleme panelinde gösterilir. Katılımcı, bekleme listesi ve seans ayrıntısı için mevcut sayfa bağlantısı özet gövdesinde kalır. Yazma işlemleri yetkili önizleme, onay ve yeniden okumayı kullanır. Tekil seans ve sonlu haftalık seri [XREQ-090](../../../docs/requests.md#xreq-090) okumasıyla ayrılır. [WF03](../../../docs/workflows.md#wf03) · [Tarayıcı regresyonu](../e2e/auth-schedule.spec.ts)
+
 <a id="seans-detayi-cizim-uyumu"></a>
 
 - [x] **Seans Detayı.** Açık ve koyu temada masaüstü ve mobil önizlemeler onaylandı. Bekleme listesi yayımlanan XREQ-080 alanlarını kullanır. Sayfa kabulü kaynak ve dağıtım kanıtıyla kapandı. [Kapanış kanıtı](handover.md#genel-bakis-seans-detayi-kapanisi) · [Karşılaştırma ve fark kaydı](https://github.com/SXQHex/FtkSaaS/blob/cc75f2b2e940d0bf9ca5b803ee5f6f5d3ebef032/apps/web/docs/remaining-work.md#seans-detayi-cizim-uyumu) · [XREQ-080](../../../docs/requests.md#xreq-080)
@@ -122,7 +126,7 @@ Fark kaydında sayfa, sekme veya panel, durum, tema, genişlik, öğe, hedef de�
   - [x] Altı grup ve 27 soruda arama, eşleşen ve boş sonuç, destek kartı ve dört kısayol hedefle karşılaştırıldı. Kart, onaylı destek adresini, çalışma saatlerini ve **1 iş günü içinde** yanıt süresini gösterir. Kısayollar Windows ve Mac sütunlarındadır.
   - [x] Destek adresinin kopyalanması, panoya yazılamadığında adresin seçilmesi ve geri bildirim doğrulandı. Yanıt bağlantıları doğrulanmış merkezin rotalarını açar. Bağlantılar klavye ve dokunmayla çalışır. [Yardım regresyonu](../e2e/auth-help.spec.ts)
   - Durum ekranları bağlantısı `/help?view=states` yolunu açar. [Bağlantının kapanış kaydı](#durum-ekranlari-uretim-kabulu)
-  - Hedefteki Shift+ok seans taşıma kısayolu [Ders Programı kapsamında](#ders-programi-cizim-uyumu) açık kalır.
+  - Shift+ok seans taşıma kısayolunun kabulü [Ders Programı kapsamında](#ders-programi-cizim-uyumu) izlenir.
 
 <a id="kalan-sayfalar"></a>
 
