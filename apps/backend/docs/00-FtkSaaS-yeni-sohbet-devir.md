@@ -4,7 +4,7 @@
 
 14 Aralık 2026'da hosted geliştirme DB'si Free plan sınırını aştı (673 MB). 592 MB `cron.job_run_details` idi: beş ops lane'i beş saniyede bir çalışıyor ve geçmiş yedi gün tutuluyordu; davet Cron'unun budaması yoktu. Kullanıcı onayıyla bir günden eski başarılı satırlar silinip tablo `VACUUM FULL` ile sıkıştırıldı (DB 134 MB). Kalıcı sınır [#608](https://github.com/SXQHex/FtkSaaS/pull/608) ile geldi: ops budama penceresi bir gün, davet Cron'u kendi satırlarını saatte bir sınırlı partide budar ([WF20](../../../docs/workflows.md#wf20)). 363 migration ile full clean geçti.
 
-#608 yanlışlıkla squash ile main'e alındı; iki parent'lı merge şartı nedeniyle o commit'in main kanıtı başarısızdır ve development CD çalışmadı. Migration hosted DB'ye bir sonraki normal merge'ün main kabulü ve CD'si ile uygulanır.
+#608 yanlışlıkla squash ile main'e alındı; iki parent'lı merge şartı nedeniyle `d0c29e3` main kanıtı başarısız oldu ve o commit için development CD çalışmadı. Migration, sonraki normal merge [#610](https://github.com/SXQHex/FtkSaaS/pull/610) main kabulünden sonra development CD ile hosted DB'ye uygulandı; budama fonksiyonları canlıda doğrulandı.
 
 ## XREQ-090 — Geçmiş seansın seri bilgisi
 
