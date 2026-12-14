@@ -1,6 +1,6 @@
 # Güvenlik kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `b3a9b183c51a6fbb7aa4ec2c172c357842416bb62177620e7a22cfee1b3be1d0`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `e6fc96f4581f008e178ab375cb5ef8e28970409cc5d6bc37cf29848df83dcbab`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 İnsan istemci native Auth ile JWT doğrulanan Edge yolunu, düz merkez listesi ise [istemci protokolündeki](client-integration.md) Data API yolunu kullanır. Canlı oturum/MFA/tenant/rol/plan denetlenir. İstemci erişimi core/private ve service-only RPC dışında kalır. Worker ve public credential transport ayrı yetki yollarıdır. [Teknik sözleşme](contracts/02-FtkSaaS-teknik-sozlesme.md) ve [iş akışları](workflows.md#wf00) normatif ayrıntıyı taşır.
 
@@ -270,8 +270,8 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [transactional-email.sql](../apps/backend/database/transactional-email.sql) | `a4a044188761eeb96ea0231399ea27a31bde0b5dc2be91b24363f24ec7ac2257` |
 | [user-settings-context.sql](../apps/backend/database/user-settings-context.sql) | `5e8db303c5e326ca40e18a7dd232b4c27cbbf4007eef0dcbbf987ac95784f183` |
 | [wrappers.sql](../apps/backend/database/wrappers.sql) | `ff1b4e487ff5aba58483f7f1e2c8c6a3412ab4fd6d3916e51caa5fd6c766b592` |
-| [invitation-cron-install.sql](../apps/backend/scripts/invitation-cron-install.sql) | `44f8a1915d5c645ddcffc181ca15051493bdf47e95bc0ff54e8bf95426e96090` |
-| [ops-cron-install.sql](../apps/backend/scripts/ops-cron-install.sql) | `d42f40583dcff0abb92a36f81f6f7c322e7f5be41f36f591433f4ad8ef633f71` |
+| [invitation-cron-install.sql](../apps/backend/scripts/invitation-cron-install.sql) | `6498d974223dd8aec06158cf4df28976cec1470a0e71ff07d35976b8b8d7e743` |
+| [ops-cron-install.sql](../apps/backend/scripts/ops-cron-install.sql) | `946c61c214281bc2ffd4613bbe6ab20301a07cc7f93a8d661520b04d86fa9538` |
 | [20261015152146_discipline_uuidv7_baseline.sql](../apps/backend/supabase/migrations/20261015152146_discipline_uuidv7_baseline.sql) | `4b6353fa9c5052f8fe597edce6f0b81ff2d8320c60822dae24e2044241504874` |
 | [20261015160836_event_discipline_scope.sql](../apps/backend/supabase/migrations/20261015160836_event_discipline_scope.sql) | `ab684d302c508eba33ec665bf2c3e91bf7034073b2b21884add7412f3de4794c` |
 | [20261015172815_runtime_foundation.sql](../apps/backend/supabase/migrations/20261015172815_runtime_foundation.sql) | `215115eb7e66f8ea23cfd33dffd15b0155f4511dd3fea62107000fbf201fec06` |
@@ -563,6 +563,7 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [20261209140000_automation_run_directory.sql](../apps/backend/supabase/migrations/20261209140000_automation_run_directory.sql) | `d7e0e8b7c796265783a84d8ab36bcce3e8229df3c0adef2be2857d949279d77c` |
 | [20261212181858_automation_management_followup.sql](../apps/backend/supabase/migrations/20261212181858_automation_management_followup.sql) | `39585d3b2c06ffcc0dda1aea214bb47b09b189ae85993b273c2cd8859a48a2df` |
 | [20261213063102_session_series_read.sql](../apps/backend/supabase/migrations/20261213063102_session_series_read.sql) | `ee86fa394f3c8c0c9691376bfdad874e3497a0547f17db41531fcee6c6f7f09f` |
+| [20261214130000_ops_tick_budget_and_intervals.sql](../apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql) | `99bb312e9e6f115b66bb97eb5c1fc01c60ae7bd053a8c85edd6da592a112395c` |
 | [member-profile-lifecycle.sql](../apps/backend/tests/fixtures/member-profile-lifecycle.sql) | `1cac25c1610482b03cb7e594e4c28a61903bd047ae86ff724623c600dbf858d0` |
 | [product-class-management-acceptance.sql](../apps/backend/tests/fixtures/product-class-management-acceptance.sql) | `52141944d8ff08008a71d20be6b69d79e55480fad3e387f4ad377ace15a274d1` |
 | [sale-discount-acceptance.sql](../apps/backend/tests/fixtures/sale-discount-acceptance.sql) | `aa10a2d25d56b1f6dd2d0540f0b4ca93746932b5bed1a14294280190bf0d0d8c` |

@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "2b8d09d92d0c498e7d7e0f68084946c2a32b4b8bd46c2cbceaaa0f0fef6048a9",
-        "reason": "Sözleşme runtime migration_count 362'den 363'e çıktı (cron geçmiş saklama migration'ı); API yüzeyi değişmedi."
+        "fingerprint": "aaa592d7bf734dd5ce93c17c7a9781091dbc84959005079927ed6e15b7055ce3",
+        "reason": "Sözleşme runtime migration_count 363'ten 364'e çıktı (ops tick bütçesi ve aralık migration'ı); API yüzeyi değişmedi."
       }
     },
     {
@@ -1931,8 +1931,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "e3702a7b9d951a3dfdd94e34e508b8d993cf85dfb4821c50760d00030fc2b0b9",
-        "reason": "Ret ayrıntısı abonelik sınırını uygulayan aynı karardan geliyor. Yetki ve tutulacak kaynak seçimi incelendi."
+        "fingerprint": "63d3f00263a98b3e6500046a7b3924dd65d356917ca16d0efe78e9e162b3b6fd",
+        "reason": "Yalnız p07-lifecycle testindeki privacy lane tick beklentisi değişti: tek bütçeli tick global ve tenant kapsamını birlikte işler. Abonelik erişim modu zamana göre canlı hesaplanır; p07 sınır işinin 5 dakikalık aralığı erişim kuralını değiştirmez, rehber doğru."
       }
     },
     {
@@ -2384,8 +2384,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "f5784cf068223b743204d1d089de636be2939b94034352593150b675af80166c",
-        "reason": "Anonim kabul, mevcut organizasyon askıya alma ve yeniden açma denetimlerini korur."
+        "fingerprint": "8c9ac885a986ab35ba756d6552af1d02b790f9b879aa336a50a96621e4368d26",
+        "reason": "Yalnız p07-lifecycle testindeki privacy lane tick beklentisi değişti: tek tick global ve tenant silme işini birlikte claim eder; aşama arası 5 dakikalık bekleme ve imha kuralları değişmedi, rehber doğru."
       }
     },
     {
@@ -2554,6 +2554,7 @@
         "apps/backend/scripts/ops-cron-install.sql",
         "apps/backend/supabase/migrations/20261204140118_ops_cron_transaction_phases.sql",
         "apps/backend/supabase/migrations/20261214110000_cron_history_one_day_retention.sql",
+        "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
         "apps/backend/scripts/p06-worker.mjs",
@@ -2665,8 +2666,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "3e1310b8e7902fdeba80291728554d00fd9670e23bb4a88bebf69f8f1d46f1c1",
-        "reason": "Cron teknik geçmiş saklaması 7 günden 1 güne indi; davet Cron'una kendi job satırları için saatlik sınırlı budama eklendi (Free plan DB boyutu)."
+        "fingerprint": "5d1d2024062c3f6bbfc104c62359b37ae5bb7cf2a4f280e8c0442827a1493989",
+        "reason": "Ops tick'i lane süre bütçesi içinde (p01 3 sn, diğerleri 10 sn) birden fazla işi ve yetkili kapsamı işler; organizasyon ziyareti başına 25 iş sınırı ve işsiz turda durma eklendi. Aralıklar p01 5 sn, p05 15 sn, p06 30 sn, p07/privacy 5 dk, davet dakikada bir; p07 lane stale sınırı 15 dk. Hosted job komut/aralık geçişi sahip rolle yapılır; WF20 rehberi ve işletim rehberi güncellendi."
       }
     }
   ]
