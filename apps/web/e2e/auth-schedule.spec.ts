@@ -881,6 +881,7 @@ test("missing editor policy keeps session details and independent cancellation a
 test("fixed group uses explicit priority sale and lesson, recovers its ACK, and cancels the reservation root", async ({
   page,
 }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
   const state = await scheduleFixture(page, { withSession: true, managed: true });
   state.group.paged = true;
   await activate(page.getByText("Sentetik program seansı", { exact: true }));
@@ -956,7 +957,9 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
     remaining: beforeCapacity.remaining - 1,
   });
   await page.setViewportSize({ width: 320, height: 900 });
-  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(
+    panel.getByRole("button", { name: /Bu dersten çıkar — Grup öğrencisi/ }),
+  ).toBeVisible();
   expect(await page.evaluate<boolean>("document.documentElement.scrollWidth > innerWidth")).toBe(
     false,
   );
