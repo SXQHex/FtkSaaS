@@ -17,6 +17,10 @@ import {
   productIntent,
   pricePerLesson,
   productStateIntent,
+  productUsage,
+  productScopesEditable,
+  productDraftIntent,
+  readProductDraft,
   readProductsManagementPage,
   type ProductPublishIntent,
 } from "./products";
@@ -120,10 +124,12 @@ export function ProductsContent({
                 ? t(($) => $.products.timed)
                 : t(($) => $.products.creditKind),
             scope: scopeLabels(row).join("; "),
-            usage: [...new Set(terms.scopes.flatMap((item) => item.usage_targets))].map((target) =>
-              target === "lesson"
-                ? t(($) => $.products.lessonScopeBadge)
-                : t(($) => $.products.eventScopeBadge),
+            usage: productUsage(terms.scopes).map((usage) =>
+              usage === "group"
+                ? t(($) => $.products.groupBadge)
+                : usage === "private"
+                  ? t(($) => $.products.privateBadge)
+                  : t(($) => $.products.eventBadge),
             ),
             allowance:
               terms.kind === "credits"
@@ -134,7 +140,9 @@ export function ProductsContent({
                   ? t(($) => $.products.timed)
                   : t(($) => $.products.unlimitedLessons),
             conditions: [
-              t(($) => $.products.validityAtSale),
+              typeof terms.suggested_validity_days === "number"
+                ? t(($) => $.products.validityDays, { count: terms.suggested_validity_days })
+                : t(($) => $.products.validityAtSale),
               ...(terms.quota
                 ? [
                     t(($) => $.products.quotaDisplay, {
@@ -156,6 +164,8 @@ export function ProductsContent({
             activeRights: row.active_right_holders,
             salesState:
               row.state === "active" ? "on" : row.state === "inactive" ? "off" : "archived",
+            versionNumber: row.version_number,
+            hasDraft: Boolean(row.draft),
           };
         })
       : [];
@@ -384,6 +394,30 @@ function ProductEditorController({
   const [reason, setReason] = useState("");
   const [historyRevision, setHistoryRevision] = useState(0);
   const [currentVersionId, setCurrentVersionId] = useState(base?.version_id);
+  // The row's draft reference pins the exact unpublished draft this editor reviews.
+  const [savedDraft, setSavedDraft] = useState(base?.draft ?? null),
+    [draftApplied, setDraftApplied] = useState(false),
+    [lastAction, setLastAction] = useState<"publish" | "save" | "discard" | "state">();
+  const draftQuery = useQuery({
+    queryKey: [
+      ...productsKeys.history(scope, base?.id ?? "new"),
+      "draft",
+      savedDraft?.id,
+      savedDraft?.version,
+    ],
+    queryFn: (context) => readProductDraft(scope, base!.id, savedDraft!, context),
+    enabled: Boolean(base && savedDraft),
+    retry: false,
+  });
+  useEffect(() => {
+    if (draftQuery.error) onAccessLost(draftQuery.error);
+  }, [draftQuery.error, onAccessLost]);
+  // Render-phase adjustment: the loaded draft replaces the published terms once.
+  if (draftQuery.data && savedDraft && !draftApplied) {
+    setDraft(productDraft(draftQuery.data, draftQuery.data.version_note));
+    setDraftApplied(true);
+  }
+  const draftLoading = Boolean(savedDraft) && !draftApplied && !draftQuery.isError;
   const disciplines = useQuery({
     queryKey: ["product-disciplines", scope.accountId, scope.orgId, scope.centerId],
     queryFn: (context) => readDisciplineCatalog(scope, "center", context),
@@ -403,6 +437,14 @@ function ProductEditorController({
     onLockChange(command.locked);
     return () => onLockChange(false);
   }, [command.locked, onLockChange]);
+  // A deleted draft returns the editor to the published version without closing it.
+  if (lastAction === "discard" && command.state === "saved" && base) {
+    command.reset();
+    setSavedDraft(null);
+    setDraftApplied(false);
+    setDraft(productDraft(base));
+    setLastAction(undefined);
+  }
   const activeDisciplines =
     disciplines.data?.filter(
       (row) => row.state === "active" && row.presentation.center?.state === "active",
@@ -421,6 +463,7 @@ function ProductEditorController({
             base,
             activeDisciplines.map((row) => row.id),
             usageCenters.map((row) => row.id),
+            draftApplied && savedDraft ? savedDraft : undefined,
           ),
         );
         setStage(next);
@@ -452,7 +495,9 @@ function ProductEditorController({
     status === "saved"
       ? stateAction
         ? t(($) => $.products.stateSaved)
-        : t(($) => $.products.saved)
+        : lastAction === "save"
+          ? t(($) => $.products.draftSaved, { version: base?.version_number ?? 1 })
+          : t(($) => $.products.saved)
       : status === "saved-unread"
         ? stateAction
           ? t(($) => $.products.stateUnread)
@@ -512,6 +557,27 @@ function ProductEditorController({
           : t(($) => $.products.noFreeze),
       },
       {
+        id: "validity",
+        title: t(($) => $.products.days),
+        detail:
+          typeof terms.suggested_validity_days === "number"
+            ? t(($) => $.products.validityDays, { count: terms.suggested_validity_days })
+            : t(($) => $.products.validityAtSale),
+      },
+      {
+        id: "scope",
+        title: t(($) => $.products.scope),
+        detail: productUsage(terms.scopes)
+          .map((usage) =>
+            usage === "group"
+              ? t(($) => $.products.groupBadge)
+              : usage === "private"
+                ? t(($) => $.products.privateBadge)
+                : t(($) => $.products.eventBadge),
+          )
+          .join(", "),
+      },
+      {
         id: "booking",
         title: t(($) => $.products.booking),
         detail: t(($) =>
@@ -547,6 +613,8 @@ function ProductEditorController({
   return (
     <>
       <ProductEditor
+        // Field text such as the formatted price is local to the form; a loaded or deleted draft remounts it.
+        key={draftApplied ? `draft-${savedDraft?.id}` : "published"}
         open={!saleAction}
         editing={Boolean(base)}
         productName={base?.name}
@@ -555,7 +623,38 @@ function ProductEditorController({
         stage={stage}
         draft={{ ...draft, onSale: !base || base.state === "active" }}
         saleStateEditable={Boolean(base && canWrite && base.state !== "archived")}
-        scopesEditable={!base && canWrite}
+        scopesEditable={canWrite && (!base || productScopesEditable(base.terms.scopes))}
+        versionNumber={base?.version_number}
+        draftLoaded={draftApplied}
+        onDiscardDraft={
+          base && savedDraft && draftApplied && canWrite && status === "ready"
+            ? () => {
+                setLastAction("discard");
+                void command.start(
+                  productDraftIntent(scope, draft, base, "discard", {
+                    ...savedDraft,
+                    terms: draftQuery.data?.terms,
+                  }),
+                );
+              }
+            : undefined
+        }
+        onSaveDraft={
+          base && review && canWrite && status === "ready"
+            ? () => {
+                setLastAction("save");
+                void command.start(
+                  productDraftIntent(
+                    scope,
+                    draft,
+                    base,
+                    "save",
+                    draftApplied && savedDraft ? savedDraft : undefined,
+                  ),
+                );
+              }
+            : undefined
+        }
         publishedScopes={publishedScopes}
         usageCenters={base ? [] : usageCenters}
         unitPrice={
@@ -602,8 +701,15 @@ function ProductEditorController({
           {
             id: "new",
             title: t(($) => $.products.newVersionEffect),
-            value: "",
-            detail: t(($) => $.products.newVersionEffectHint),
+            value: base
+              ? t(($) => $.products.versionStep, {
+                  from: base.version_number,
+                  to: base.version_number + 1,
+                })
+              : "",
+            detail: base
+              ? t(($) => $.products.newVersionSales, { version: base.version_number + 1 })
+              : t(($) => $.products.newVersionEffectHint),
           },
           ...(base
             ? [
@@ -614,7 +720,9 @@ function ProductEditorController({
                     count: base.active_right_holders,
                   }),
                   detail: base.active_right_holders
-                    ? t(($) => $.products.currentRightsEffectHint)
+                    ? t(($) => $.products.currentRightsKeepVersion, {
+                        version: base.version_number,
+                      })
                     : t(($) => $.products.noRightsEffectHint),
                 },
               ]
@@ -622,11 +730,29 @@ function ProductEditorController({
         ]}
         accepted={accepted}
         disciplines={activeDisciplines.map((row) => ({ id: row.id, name: row.name }))}
-        pending={command.locked || Boolean(stateAction)}
+        pending={command.locked || Boolean(stateAction) || draftLoading}
         readOnly={!canWrite || status === "saved"}
-        hasChanges={!base || JSON.stringify(draft) !== JSON.stringify(productDraft(base))}
+        hasChanges={
+          !base || draftApplied || JSON.stringify(draft) !== JSON.stringify(productDraft(base))
+        }
         notice={
           <>
+            {draftQuery.isError && (
+              <Alert variant="destructive">
+                <AlertDescription>
+                  {t(($) => $.products.draftReadError)}
+                  <Button
+                    variant="outline"
+                    isDisabled={draftQuery.isFetching}
+                    onPress={() => {
+                      void draftQuery.refetch();
+                    }}
+                  >
+                    {t(($) => $.products.retry)}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
             {invalid && (
               <Alert variant="destructive">
                 <AlertDescription>{t(($) => $.products.invalid)}</AlertDescription>
@@ -683,6 +809,8 @@ function ProductEditorController({
               return;
             }
             setDraft(value);
+            // Only the version note is editable on the review step; it keeps the reviewed terms.
+            if (stage === "review") return;
             setReview(undefined);
             setAccepted(false);
             setInvalid(false);
@@ -701,7 +829,16 @@ function ProductEditorController({
         onPublish={
           review && canWrite && status === "ready"
             ? () => {
-                if (accepted) void command.start(review);
+                if (accepted) {
+                  setLastAction("publish");
+                  // The note is written on the review step, after the reviewed terms were frozen.
+                  const note = draft.versionNote.trim();
+                  const { version_note: _previous, ...request } = review.request;
+                  void command.start({
+                    ...review,
+                    request: { ...request, ...(note ? { version_note: note } : {}) },
+                  });
+                }
               }
             : undefined
         }
@@ -765,6 +902,7 @@ function ProductEditorController({
               onConfirm={
                 canWrite && status === "ready" && reason.trim()
                   ? () => {
+                      setLastAction("state");
                       void command.start(productStateIntent(scope, base, stateAction, reason));
                     }
                   : undefined

@@ -2412,8 +2412,6 @@
     "memberUnit": "üye",
     "timed": "Süreli",
     "unlimitedLessons": "Sınırsız ders",
-    "lessonScopeBadge": "Grup/özel",
-    "eventScopeBadge": "Atölye/etkinlik",
     "creditAllowance_one": "{{count}} ders",
     "creditAllowance_other": "{{count}} ders",
     "quotaDisplay_one": "{{period}} en fazla {{count}} ders",
@@ -2432,7 +2430,22 @@
     "currentRightsHint_other": "{{count}} üyenin aktif hakkı var. Mevcut haklar değişmez.",
     "noCurrentRights": "Henüz aktif hak sahibi yok.",
     "versionLabel": "v{{version}}",
-    "currentVersion": "yayında"
+    "currentVersion": "yayında",
+    "groupBadge": "Grup",
+    "privateBadge": "Özel",
+    "eventBadge": "Atölye",
+    "inArchive": "Arşivde",
+    "draftBadge": "Taslak var",
+    "validityDays_one": "{{count}} gün",
+    "validityDays_other": "{{count}} gün",
+    "validityHint": "Geçerlilik satışta bitiş tarihini önerir; satış tarihleri yine açıkça girilir.",
+    "versionNotePlaceholder": "Örn. Kasım fiyat güncellemesi",
+    "versionTransition": "{{name}} · v{{from}} → v{{to}}",
+    "versionStep": "v{{from}} → v{{to}}",
+    "newVersionSales": "Bundan sonraki satışlar v{{version}} ile yapılır.",
+    "currentRightsKeepVersion": "Eski sürümle (v{{version}}) sürer, değişmez.",
+    "draftSaved": "Taslak saklandı, satışta v{{version}} sürüyor.",
+    "draftReadError": "Taslak okunamadı. Yayınlanan sürüm gösterilmiyor; yeniden dene."
   },
   "finance": {
     "title": "Finans",
@@ -6080,16 +6093,34 @@
     },
     "planLimit": {
       "resources": {
-        "active_students": { "title": "Aktif üye limiti doldu", "label": "aktif üye" },
-        "instructors": { "title": "Eğitmen limiti doldu", "label": "eğitmen" },
-        "centers": { "title": "Aktif merkez limiti doldu", "label": "aktif merkez" },
-        "rooms": { "title": "Salon limiti doldu", "label": "salon" },
-        "disciplines": { "title": "Disiplin limiti doldu", "label": "disiplin" },
+        "active_students": {
+          "title": "Aktif üye limiti doldu",
+          "label": "aktif üye"
+        },
+        "instructors": {
+          "title": "Eğitmen limiti doldu",
+          "label": "eğitmen"
+        },
+        "centers": {
+          "title": "Aktif merkez limiti doldu",
+          "label": "aktif merkez"
+        },
+        "rooms": {
+          "title": "Salon limiti doldu",
+          "label": "salon"
+        },
+        "disciplines": {
+          "title": "Disiplin limiti doldu",
+          "label": "disiplin"
+        },
         "max_export_bytes": {
           "title": "Dışa aktarma boyutu sınırı aşıldı",
           "label": "dışa aktarma boyutu"
         },
-        "freeze_days": { "title": "Dondurma süresi sınırı aşıldı", "label": "dondurma süresi" },
+        "freeze_days": {
+          "title": "Dondurma süresi sınırı aşıldı",
+          "label": "dondurma süresi"
+        },
         "retained_resources": {
           "title": "Tutulacak kaynaklar seçilmeli",
           "label": "tutulacak kaynaklar"

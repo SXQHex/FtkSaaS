@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { LockKeyholeIcon, XIcon } from "lucide-react";
+import { LockKeyholeIcon, PencilIcon, XIcon } from "lucide-react";
 import { Button } from "@ftksaas/ui/components/button";
 import {
   Sheet,
@@ -46,7 +46,10 @@ export interface ProductDraft {
   credits: string;
   price: string;
   currency: string;
-  scopes: string[];
+  scopes: ("group" | "private" | "event")[];
+  /** Advisory sale length; the sale still takes explicit dates. */
+  validityDays: string;
+  versionNote: string;
   quotaPeriod: "none" | "week" | "month";
   quotaLimit: string;
   freeze: boolean;
@@ -119,6 +122,10 @@ export function ProductEditor({
   onAccepted,
   onPublish,
   onArchive,
+  onDiscardDraft,
+  draftLoaded = false,
+  onSaveDraft,
+  versionNumber,
   disciplines = [],
   usageCenters = [],
   scopesEditable = true,
@@ -152,6 +159,12 @@ export function ProductEditor({
   onAccepted: (accepted: boolean) => void;
   onPublish?: () => void;
   onArchive?: () => void;
+  /** Present when the loaded package has an unpublished draft that can be deleted. */
+  onDiscardDraft?: () => void;
+  draftLoaded?: boolean;
+  onSaveDraft?: () => void;
+  /** Published ordinal of the version on sale. */
+  versionNumber?: number;
 }) {
   const { t } = useTranslation();
   const [priceText, setPriceText] = useState(() => priceFromMinor(draft.price, draft.currency));
@@ -192,7 +205,13 @@ export function ProductEditor({
       : (productName ?? t(($) => $.products.new));
   const description =
     stage === "review"
-      ? (productName ?? draft.name)
+      ? versionNumber
+        ? t(($) => $.products.versionTransition, {
+            name: productName ?? draft.name,
+            from: versionNumber,
+            to: versionNumber + 1,
+          })
+        : (productName ?? draft.name)
       : editing
         ? activeRightHolders
           ? t(($) => $.products.currentRightsHint, { count: activeRightHolders })
@@ -286,10 +305,13 @@ export function ProductEditor({
                   </div>
                   <Input
                     id="product-validity"
+                    name="validityDays"
                     aria-label={`${t(($) => $.products.days)} (${t(($) => $.products.dayUnit)})`}
-                    className="text-muted-foreground disabled:opacity-100"
-                    value={t(($) => $.products.validityAtSale)}
-                    disabled
+                    aria-describedby="product-validity-hint"
+                    inputMode="numeric"
+                    value={draft.validityDays}
+                    onChange={(event) => set("validityDays", event.target.value)}
+                    disabled={pending || readOnly}
                   />
                 </Field>
                 <Field>
@@ -342,6 +364,9 @@ export function ProductEditor({
               </Field>
               <p id="product-money-hint" className="text-xs text-muted-foreground">
                 {t(($) => $.products.majorPriceHint)}
+              </p>
+              <p id="product-validity-hint" className="text-xs text-muted-foreground">
+                {t(($) => $.products.validityHint)}
               </p>
               <FieldSet className="gap-2">
                 <FieldLegend variant="label" className="mb-2">
@@ -443,18 +468,25 @@ export function ProductEditor({
                   </>
                 )}
                 <FieldGroup className="gap-2">
-                  {[
-                    {
-                      id: "lesson",
-                      label: t(($) => $.products.lessons),
-                      hint: t(($) => $.products.lessonHint),
-                    },
-                    {
-                      id: "event",
-                      label: t(($) => $.products.event),
-                      hint: t(($) => $.products.eventHint),
-                    },
-                  ].map((scope) => (
+                  {(
+                    [
+                      {
+                        id: "group",
+                        label: t(($) => $.products.group),
+                        hint: t(($) => $.products.groupHint),
+                      },
+                      {
+                        id: "private",
+                        label: t(($) => $.products.private),
+                        hint: t(($) => $.products.privateHint),
+                      },
+                      {
+                        id: "event",
+                        label: t(($) => $.products.event),
+                        hint: t(($) => $.products.eventHint),
+                      },
+                    ] as const
+                  ).map((scope) => (
                     <Field
                       key={scope.id}
                       orientation="horizontal"
@@ -679,6 +711,21 @@ export function ProductEditor({
                   <LockKeyholeIcon className="size-3.5 shrink-0" />
                   {t(($) => $.products.versionHint)}
                 </p>
+                {draftLoaded && (
+                  <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <PencilIcon className="size-3.5 shrink-0" />
+                    <span>{t(($) => $.products.draftHint)}</span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="ms-auto"
+                      isDisabled={!onDiscardDraft || pending}
+                      onPress={onDiscardDraft}
+                    >
+                      {t(($) => $.products.deleteDraft)}
+                    </Button>
+                  </p>
+                )}
                 {historyControls}
               </>
             )}
@@ -693,6 +740,26 @@ export function ProductEditor({
               t(($) => $.products.effects),
               effects,
             )}
+            <Field>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor="product-version-note">
+                  {t(($) => $.products.versionNote)}
+                </FieldLabel>
+                <span className="text-xs font-normal text-muted-foreground">
+                  {t(($) => $.products.versionNoteHint)}
+                </span>
+              </div>
+              <Input
+                id="product-version-note"
+                name="versionNote"
+                maxLength={2000}
+                autoComplete="off"
+                placeholder={t(($) => $.products.versionNotePlaceholder)}
+                value={draft.versionNote}
+                onChange={(event) => set("versionNote", event.target.value)}
+                disabled={pending || readOnly}
+              />
+            </Field>
             <FieldGroup>
               <Field
                 orientation="horizontal"
@@ -751,6 +818,15 @@ export function ProductEditor({
               {t(($) => $.products.back)}
             </Button>
             <div className="flex flex-wrap gap-2">
+              {editing && (
+                <Button
+                  variant="outline"
+                  onPress={onSaveDraft}
+                  isDisabled={!onSaveDraft || pending || readOnly}
+                >
+                  {t(($) => $.products.saveDraft)}
+                </Button>
+              )}
               <Button onPress={onPublish} isDisabled={!accepted || !onPublish || pending}>
                 {t(($) => $.products.publish)}
               </Button>
