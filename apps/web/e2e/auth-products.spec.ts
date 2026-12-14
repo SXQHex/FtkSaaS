@@ -282,7 +282,6 @@ async function fillProduct(page: Page, timed = false) {
   if (timed) await activate(dialog.getByRole("radio", { name: "Süreli, sınırsız", exact: true }));
   else await dialog.getByLabel("Ders sayısı", { exact: true }).fill("8");
   await dialog.getByLabel("Fiyat", { exact: true }).fill("1200");
-  await dialog.getByLabel("Para birimi", { exact: true }).fill("TRY");
   await dialog.getByLabel("Rezervasyon biçimi", { exact: true }).selectOption("flexible");
   await dialog
     .getByLabel("İade hesabı", { exact: true })
@@ -358,9 +357,10 @@ test("mobile product composition reviews explicit terms, publishes, and rereads 
   expect(state.writes).toHaveLength(0);
   expect((await scanAccessibility(page, "product-review")).violations).toEqual([]);
   await activate(dialog.getByRole("button", { name: "Yayınla", exact: true }));
-  await expect(
-    dialog.getByText("Paket yayınlandı ve güncel sürümü okundu.", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveText(
+    "Sentetik kabul paketi v1 olarak yayınlandı. Mevcut haklar satın alındıkları sürümle sürer.",
+  );
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]!.terms).toMatchObject({
     kind: "timed",
@@ -381,7 +381,6 @@ test("mobile product composition reviews explicit terms, publishes, and rereads 
   expect((state.writes[0]!.terms as ProductView["terms"]).scopes[0]).not.toHaveProperty(
     "session_formats",
   );
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }).first());
   await expect(page.getByText("Sentetik kabul paketi", { exact: true })).toBeVisible();
   const productRow = grid.getByRole("row").filter({ hasText: "Sentetik kabul paketi" });
   await expect(productRow.getByRole("rowheader")).toContainText("Sentetik kabul paketi");
@@ -407,13 +406,11 @@ test("unknown publish survives a failed receipt read and retries the same frozen
   await attemptOutsideDismissal(dialog);
   await expect(dialog).toBeVisible();
   await activate(dialog.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true }));
-  await expect(
-    dialog.getByText("Paket yayınlandı ve güncel sürümü okundu.", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText("v1 olarak yayınlandı.");
   expect(state.writes).toHaveLength(2);
   expect(state.writes[0]!.operation_key).toBe(state.writes[1]!.operation_key);
   expect(state.writes[0]!.terms).toEqual(state.writes[1]!.terms);
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }).first());
 });
 
 test("package list sale switch waits for a reason and reflects confirmed native state", async ({
@@ -569,9 +566,10 @@ test("a closed product publishes a renamed immutable version and rereads history
   await editor.getByLabel("Sürüm notu", { exact: true }).fill("Kasım fiyat güncellemesi");
   await activate(editor.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(editor.getByRole("button", { name: "Yayınla", exact: true }));
-  await expect(
-    editor.getByText("Paket yayınlandı ve güncel sürümü okundu.", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveText(
+    "Yeni sürüm adı v3 olarak yayınlandı. Mevcut haklar satın alındıkları sürümle sürer.",
+  );
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]).toMatchObject({
     expected_version: 1,
@@ -582,7 +580,6 @@ test("a closed product publishes a renamed immutable version and rereads history
   expect(historyReads()).toHaveLength(previousReads + 2);
   expect(state.lifecycle.state).toBe("inactive");
   expect(state.stateWrites).toHaveLength(0);
-  await activate(editor.getByRole("button", { name: "Kapat", exact: true }).first());
   await activate(page.getByText("Yeni sürüm adı", { exact: true }));
   await expect(versions.getByText("Kasım fiyat güncellemesi", { exact: true })).toBeVisible();
   await expect(versions.getByText("v3", { exact: true })).toBeVisible();
@@ -657,4 +654,67 @@ test("an edited package version is kept as a draft, reloads with its note, and i
   expect(state.lifecycle.draft).toBeNull();
   expect(state.lifecycle.versionNumber).toBe(2);
   await activate(editor.getByRole("button", { name: "Kapat", exact: true }).first());
+});
+
+test("package form shows each problem under its field after leaving it or submitting, then focuses the first", async ({
+  page,
+}) => {
+  const state = await productsFixture(page);
+  const documentScan = await scanAccessibility(page, "products-validation-list");
+  expect(documentScan.violations).toEqual([]);
+  await activate(page.getByRole("button", { name: "Paket ekle", exact: true }));
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Para birimi", { exact: true })).toHaveCount(0);
+  await expect(dialog.getByText("Kullanım sınırı", { exact: true })).toHaveCount(0);
+  const name = dialog.getByLabel("Paket adı", { exact: true });
+  await expect(name).not.toHaveAttribute("aria-invalid");
+  const price = dialog.getByLabel("Fiyat", { exact: true });
+  await price.fill("12x");
+  await expect(price).not.toHaveAttribute("aria-invalid");
+  await dialog.getByLabel("Ders sayısı", { exact: true }).focus();
+  await expect(price).toHaveAttribute("aria-invalid", "true");
+  const priceError = dialog.getByText(
+    "Fiyatı rakamla yaz; kuruş için virgül kullan, örneğin 1200 veya 1200,50.",
+    { exact: true },
+  );
+  await expect(priceError).toBeVisible();
+  await expect(price).toHaveAccessibleDescription(/Fiyatı rakamla yaz/);
+  await activate(dialog.getByRole("button", { name: "Değişiklikleri incele", exact: true }));
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(name).toHaveAccessibleDescription("Paket adını yaz.");
+  await expect(dialog.getByText("Rezervasyon biçimini seç.", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Zorunlu alanları ve tutarları kontrol et.")).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page
+        .locator("main")
+        .evaluate((element) => Boolean(element.closest('[inert], [aria-hidden="true"]'))),
+    )
+    .toBe(true);
+  expect(
+    (
+      await scanAccessibility(page, "product-validation", {
+        selector: '[data-slot="sheet"]',
+        documentScan,
+      })
+    ).violations,
+  ).toEqual([]);
+  await name.fill("Sentetik paket");
+  await expect(name).not.toHaveAttribute("aria-invalid");
+  await expect(dialog.getByText("Paket adını yaz.", { exact: true })).toHaveCount(0);
+  await price.fill("1200");
+  await expect(priceError).toHaveCount(0);
+  await activate(dialog.getByRole("radio", { name: "Süreli, sınırsız", exact: true }));
+  const period = dialog.getByLabel("Dönem", { exact: true });
+  await period.selectOption("week");
+  const limit = dialog.getByLabel("Dönemde en fazla ders", { exact: true });
+  const [periodBox, limitBox] = [await period.boundingBox(), await limit.boundingBox()];
+  expect(periodBox && limitBox && Math.abs(periodBox.y - limitBox.y)).toBeLessThanOrEqual(1);
+  const freeze = dialog.getByRole("switch", { name: "Dondurulabilir", exact: true });
+  await activate(freeze, "Space");
+  await expect(freeze).toBeChecked();
+  await expect(dialog.getByLabel("Dondurma süresi (en fazla gün)", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Dondurma geçerliliği uzatsın")).toHaveCount(0);
+  expect(state.writes).toHaveLength(0);
 });
