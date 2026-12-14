@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "e5bc43298c37e44046e5f0b82c9ab754912f6aa7a62dd4961bf53523cf2a52dd",
-        "reason": "api-suites.json yalnız event-capacity-package-acceptance kaynak hash'ini yeniledi; parça, satır ve runner yapısı değişmedi."
+        "fingerprint": "2610878d70e08afa7f61f7d44ffa666e870095d50340b6834fd34f46f94ac0bd",
+        "reason": "PR612 yalnız auth-products.spec.ts için kullanıcı onaylı 5 süreli assertion-changed istisnası ekler; WF00 davranışı ve kalite kapısı değişmez."
       }
     },
     {
