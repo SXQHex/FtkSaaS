@@ -615,6 +615,8 @@ test("an edited package version is kept as a draft, reloads with its note, and i
   expect(state.lifecycle.versionNumber).toBe(2);
   await activate(editor.getByRole("button", { name: "Kapat", exact: true }).first());
   await expect(page.getByText(/Ders sayılı · v2 · Taslak var/)).toBeVisible();
+  const documentScan = await scanAccessibility(page, "product-draft-list");
+  expect(documentScan.violations).toEqual([]);
   await activate(page.getByText(seedProduct.terms.name, { exact: true }));
   editor = page.getByRole("dialog");
   await expect(
@@ -624,7 +626,22 @@ test("an edited package version is kept as a draft, reloads with its note, and i
   ).toBeVisible();
   await expect(editor.getByLabel("Fiyat", { exact: true })).toHaveValue("1500");
   await expect(editor.getByLabel("Geçerlilik (gün)", { exact: true })).toHaveValue("60");
-  expect((await scanAccessibility(page, "product-draft-loaded")).violations).toEqual([]);
+  // The modal hides the document landmarks. Check the modal and its owning page separately.
+  await expect
+    .poll(() =>
+      page
+        .locator("main")
+        .evaluate((element) => Boolean(element.closest('[inert], [aria-hidden="true"]'))),
+    )
+    .toBe(true);
+  expect(
+    (
+      await scanAccessibility(page, "product-draft-loaded", {
+        selector: '[data-slot="sheet"]',
+        documentScan,
+      })
+    ).violations,
+  ).toEqual([]);
   await activate(editor.getByRole("button", { name: "Taslağı sil", exact: true }));
   await expect(editor.getByRole("button", { name: "Taslağı sil", exact: true })).toHaveCount(0);
   await expect(editor.getByLabel("Fiyat", { exact: true })).toHaveValue("1200");
