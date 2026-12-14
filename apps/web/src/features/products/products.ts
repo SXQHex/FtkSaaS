@@ -126,6 +126,125 @@ export function productDraft(base?: Pick<ProductView, "terms">, note?: string): 
     onSale: false,
   };
 }
+/** Form fields that can carry an inline validation message, in screen order. */
+export const productDraftFields = [
+  "name",
+  "credits",
+  "validityDays",
+  "price",
+  "scopeKind",
+  "disciplineId",
+  "usageCenterIds",
+  "scopes",
+  "quotaLimit",
+  "freezeDays",
+  "bookingMode",
+  "refundMethod",
+  "refundUnit",
+] as const;
+export type ProductDraftField = (typeof productDraftFields)[number];
+export type ProductDraftError =
+  | "nameRequired"
+  | "nameTooLong"
+  | "creditsInvalid"
+  | "validityInvalid"
+  | "priceRequired"
+  | "priceInvalid"
+  | "scopeRequired"
+  | "disciplineRequired"
+  | "usageCentersRequired"
+  | "usageRequired"
+  | "quotaLimitInvalid"
+  | "freezeDaysInvalid"
+  | "bookingRequired"
+  | "refundRequired"
+  | "refundTimedCreditRatio"
+  | "refundUnitInvalid";
+const wholeNumber = (value: string, maximum: number) => {
+  const trimmed = value.trim();
+  return /^[1-9]\d*$/.test(trimmed) && Number(trimmed) <= maximum;
+};
+const minorAmount = (value: string) =>
+  /^(0|[1-9][0-9]{0,18})$/.test(value) && BigInt(value) <= 9223372036854775807n;
+/**
+ * Field-level checks for the package form. They mirror {@link productTerms}, which stays the
+ * boundary that builds the request; messages are locale keys under `products.errors`.
+ */
+export function productDraftErrors(
+  draft: ProductDraft,
+  context: { editing: boolean; disciplineIds: string[]; usageCenterIds: string[] },
+): Partial<Record<ProductDraftField, ProductDraftError>> {
+  const issue = (field: ProductDraftField, message: ProductDraftError) => ({
+    code: "custom" as const,
+    path: [field],
+    message,
+    input: draft[field as keyof ProductDraft],
+  });
+  // Required fields carry their message in the rule; dependent rules run even when they fail.
+  const fields = z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "nameRequired" satisfies ProductDraftError)
+      .max(2000, "nameTooLong" satisfies ProductDraftError),
+    price: z
+      .string()
+      .min(1, "priceRequired" satisfies ProductDraftError)
+      .refine(minorAmount, "priceInvalid" satisfies ProductDraftError),
+    bookingMode: z.enum(["priority", "flexible"], "bookingRequired" satisfies ProductDraftError),
+    refundMethod: z.enum(
+      ["none", "credit_ratio", "used_at_unit_price", "time_ratio"],
+      "refundRequired" satisfies ProductDraftError,
+    ),
+    scopes: z
+      .array(z.enum(["group", "private", "event"]))
+      .min(1, "usageRequired" satisfies ProductDraftError),
+  });
+  const dependent = z.unknown().superRefine((_, ctx) => {
+    if (draft.kind === "credit" && !wholeNumber(draft.credits, 2147483647))
+      ctx.addIssue(issue("credits", "creditsInvalid"));
+    if (draft.validityDays.trim() && !wholeNumber(draft.validityDays, 3650))
+      ctx.addIssue(issue("validityDays", "validityInvalid"));
+    if (
+      draft.kind === "timed" &&
+      draft.quotaPeriod !== "none" &&
+      !wholeNumber(draft.quotaLimit, Number.MAX_SAFE_INTEGER)
+    )
+      ctx.addIssue(issue("quotaLimit", "quotaLimitInvalid"));
+    if (draft.freeze && !wholeNumber(draft.freezeDays, Number.MAX_SAFE_INTEGER))
+      ctx.addIssue(issue("freezeDays", "freezeDaysInvalid"));
+    if (draft.kind === "timed" && draft.refundMethod === "credit_ratio")
+      ctx.addIssue(issue("refundMethod", "refundTimedCreditRatio"));
+    if (draft.refundMethod === "used_at_unit_price" && !minorAmount(draft.refundUnit))
+      ctx.addIssue(issue("refundUnit", "refundUnitInvalid"));
+    if (context.editing) return;
+    if (!draft.scopeKind) ctx.addIssue(issue("scopeKind", "scopeRequired"));
+    else if (
+      draft.scopeKind === "center_discipline" &&
+      !context.disciplineIds.includes(draft.disciplineId)
+    )
+      ctx.addIssue(issue("disciplineId", "disciplineRequired"));
+    else if (draft.scopeKind === "selected_centers") {
+      const chosen = [...new Set(draft.usageCenterIds ?? [])];
+      if (
+        chosen.length === 0 ||
+        context.usageCenterIds.length < 2 ||
+        chosen.some((id) => !context.usageCenterIds.includes(id))
+      )
+        ctx.addIssue(issue("usageCenterIds", "usageCentersRequired"));
+    }
+  });
+  const errors: Partial<Record<ProductDraftField, ProductDraftError>> = {};
+  for (const result of [fields.safeParse(draft), dependent.safeParse(draft)]) {
+    if (result.success) continue;
+    const { fieldErrors } = z.flattenError(result.error);
+    for (const field of productDraftFields) {
+      const message = (fieldErrors as Partial<Record<string, string[]>>)[field]?.[0];
+      if (message && !errors[field]) errors[field] = message as ProductDraftError;
+    }
+  }
+  return errors;
+}
 const amount = z
   .string()
   .regex(/^(0|[1-9][0-9]{0,18})$/)

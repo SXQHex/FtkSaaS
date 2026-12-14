@@ -14,6 +14,7 @@ import {
   readProductReceipt,
   productTermsEqual,
   productDraftIntent,
+  productDraftErrors,
 } from "./products";
 
 const managedBase = () => ({
@@ -385,4 +386,55 @@ it("publishes a reviewed draft by consuming its exact version", () => {
     expected_version: 4,
     draft: { action: "publish", id: "019a7b00-0000-7000-8000-000000000031", expected_version: 2 },
   });
+});
+it("maps each package form problem to its own field with a user-facing message key", () => {
+  const context = { editing: false, disciplineIds: ["d1"], usageCenterIds: [] };
+  expect(productDraftErrors(productDraft(), context)).toEqual({
+    name: "nameRequired",
+    credits: "creditsInvalid",
+    price: "priceRequired",
+    scopeKind: "scopeRequired",
+    scopes: "usageRequired",
+    bookingMode: "bookingRequired",
+    refundMethod: "refundRequired",
+  });
+  const draft = {
+    ...productDraft(),
+    name: "Yeni",
+    kind: "timed" as const,
+    price: "0",
+    validityDays: "3651",
+    scopeKind: "center_discipline" as const,
+    disciplineId: "other",
+    scopes: ["group" as const],
+    quotaPeriod: "week" as const,
+    freeze: true,
+    bookingMode: "flexible" as const,
+    refundMethod: "credit_ratio" as const,
+  };
+  expect(productDraftErrors(draft, context)).toEqual({
+    validityDays: "validityInvalid",
+    disciplineId: "disciplineRequired",
+    quotaLimit: "quotaLimitInvalid",
+    freezeDays: "freezeDaysInvalid",
+    refundMethod: "refundTimedCreditRatio",
+  });
+  const fixed = {
+    ...draft,
+    validityDays: "30",
+    disciplineId: "d1",
+    quotaLimit: "2",
+    freezeDays: "14",
+    refundMethod: "used_at_unit_price" as const,
+    refundUnit: "15,5",
+  };
+  expect(productDraftErrors(fixed, context)).toEqual({ refundUnit: "refundUnitInvalid" });
+  expect(productDraftErrors({ ...fixed, refundUnit: "1550" }, context)).toEqual({});
+  // An existing package keeps its published scope, so only its own terms are checked.
+  expect(
+    productDraftErrors(
+      { ...fixed, refundUnit: "1550", scopeKind: "" },
+      { ...context, editing: true },
+    ),
+  ).toEqual({});
 });

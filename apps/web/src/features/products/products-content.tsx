@@ -14,6 +14,9 @@ import { ProductEditor, ProductArchiveDialog, type ProductDraft } from "./produc
 import { ProductHistory } from "./product-history";
 import {
   productDraft,
+  productDraftErrors,
+  productDraftFields,
+  type ProductDraftField,
   productIntent,
   pricePerLesson,
   productStateIntent,
@@ -33,6 +36,7 @@ import { BackendError } from "../../lib/backend";
 import { formatMinorAmount } from "../../lib/money";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
+import { CircleCheckIcon } from "lucide-react";
 
 export function ProductsContent({
   scope,
@@ -52,6 +56,11 @@ export function ProductsContent({
     base?: ProductManagementEntry;
     saleAction?: "open" | "close";
   } | null>(null);
+  const [publishedNotice, setPublishedNotice] = useState<string>();
+  const onPublished = useCallback((message: string) => {
+    setEditor(null);
+    setPublishedNotice(message);
+  }, []);
   const [search, setSearch] = useState(""),
     [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<ProductFilter>("all");
@@ -231,26 +240,46 @@ export function ProductsContent({
             : ""
         }
         notice={
-          query.isError && (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {t(($) => $.products.readError)}
-                <Button
-                  variant="outline"
-                  onPress={() => {
-                    void query.refetch();
-                  }}
-                >
-                  {t(($) => $.products.retry)}
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )
+          <>
+            <div aria-live="polite" className="empty:hidden">
+              {publishedNotice && (
+                <Alert role="status">
+                  <CircleCheckIcon />
+                  <AlertDescription>{publishedNotice}</AlertDescription>
+                </Alert>
+              )}
+            </div>
+            {query.isError && (
+              <Alert variant="destructive">
+                <AlertDescription>
+                  {t(($) => $.products.readError)}
+                  <Button
+                    variant="outline"
+                    onPress={() => {
+                      void query.refetch();
+                    }}
+                  >
+                    {t(($) => $.products.retry)}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+          </>
         }
-        onAdd={canWrite && !query.isError ? () => setEditor({}) : undefined}
+        onAdd={
+          canWrite && !query.isError
+            ? () => {
+                setPublishedNotice(undefined);
+                setEditor({});
+              }
+            : undefined
+        }
         onSelect={(id) => {
           const base = query.data?.items.find((row) => row.id === id);
-          if (base) setEditor({ base: structuredClone(base) });
+          if (base) {
+            setPublishedNotice(undefined);
+            setEditor({ base: structuredClone(base) });
+          }
         }}
         onSaleChange={
           canWrite
@@ -307,6 +336,7 @@ export function ProductsContent({
               : []
           }
           onClose={() => setEditor(null)}
+          onPublished={onPublished}
           onLockChange={onLockChange}
           onAccessLost={accessLost}
           onRefresh={async (result, historyPage, assertCurrent) => {
@@ -365,6 +395,7 @@ function ProductEditorController({
   canWrite,
   usageCenters,
   onClose,
+  onPublished,
   onRefresh,
   onAccessLost,
   onLockChange,
@@ -380,14 +411,21 @@ function ProductEditorController({
   onRefresh: ProductReadback;
   onAccessLost: (error: unknown) => boolean;
   onLockChange: (locked: boolean) => void;
+  /** A confirmed publish closes the editor; the page shows the result. */
+  onPublished: (message: string) => void;
 }) {
   const { t } = useTranslation();
   const queries = useQueryClient();
-  const [draft, setDraft] = useState<ProductDraft>(() => productDraft(base)),
+  // A new package is sold in TRY and freezing extends its validity, as the user decided.
+  const [draft, setDraft] = useState<ProductDraft>(() =>
+      base ? productDraft(base) : { ...productDraft(), currency: "TRY", extendsValidity: true },
+    ),
     [stage, setStage] = useState<"edit" | "review">("edit"),
     [accepted, setAccepted] = useState(false),
     [review, setReview] = useState<ProductPublishIntent>(),
-    [invalid, setInvalid] = useState(false);
+    [invalid, setInvalid] = useState(false),
+    [submitCount, setSubmitCount] = useState(0),
+    [focusField, setFocusField] = useState<ProductDraftField>();
   const [stateAction, setStateAction] = useState<"open" | "close" | "archive" | undefined>(
     saleAction,
   );
@@ -449,12 +487,23 @@ function ProductEditorController({
     disciplines.data?.filter(
       (row) => row.state === "active" && row.presentation.center?.state === "active",
     ) ?? [];
+  const fieldErrors = productDraftErrors(draft, {
+    editing: Boolean(base),
+    disciplineIds: activeDisciplines.map((row) => row.id),
+    usageCenterIds: usageCenters.map((row) => row.id),
+  });
   function changeStage(next: "edit" | "review") {
     if (command.locked) return;
     command.reset();
     setInvalid(false);
     setAccepted(false);
     if (next === "review") {
+      const first = productDraftFields.find((field) => fieldErrors[field]);
+      if (first) {
+        setFocusField(first);
+        setSubmitCount((count) => count + 1);
+        return;
+      }
       try {
         setReview(
           productIntent(
@@ -476,6 +525,16 @@ function ProductEditorController({
     }
   }
   const status = command.state;
+  const published = lastAction === "publish" && status === "saved";
+  useEffect(() => {
+    if (published)
+      onPublished(
+        t(($) => $.products.publishedResult, {
+          name: review?.request.terms.name ?? draft.name,
+          version: (base?.version_number ?? 0) + 1,
+        }),
+      );
+  }, [published, onPublished, review, draft.name, base?.version_number, t]);
   function reloadSource() {
     void onRefresh(undefined, undefined, capturePrivateReadback(queries))
       .then(onClose)
@@ -552,7 +611,6 @@ function ProductEditorController({
               typeof terms.freeze.max_days !== "number"
                 ? t(($) => $.products.allowFreeze)
                 : t(($) => $.products.freezeMaximum, { count: terms.freeze.max_days }),
-              ...(terms.freeze.extends_validity ? [t(($) => $.products.extendsValidity)] : []),
             ].join(" · ")
           : t(($) => $.products.noFreeze),
       },
@@ -626,6 +684,9 @@ function ProductEditorController({
         scopesEditable={canWrite && (!base || productScopesEditable(base.terms.scopes))}
         versionNumber={base?.version_number}
         draftLoaded={draftApplied}
+        errors={fieldErrors}
+        submitCount={submitCount}
+        focusField={focusField}
         onDiscardDraft={
           base && savedDraft && draftApplied && canWrite && status === "ready"
             ? () => {

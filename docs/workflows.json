@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "f42482a76f56d68be8bb9f5934133731f58fa9f7ade52983abada1a3db976ce7",
-        "reason": "api-suites.json yalnız event-capacity-package-acceptance kaynak hash'ini yeniledi; parça/satır/runner yapısı aynı. Daldaki kalite istisnası incelemesi değişmedi."
+        "fingerprint": "6833035dc1094f74acee6f60ef2e383be347540c8133189563b86998ee57be55",
+        "reason": "floor-exceptions.json: PR 615 için auth-products.spec.ts yayın sonucu kontrollerinin sayfa uyarısına taşınmasına ait tek dar assertion-changed istisnası (bitiş 2026-12-28); checker ve eşikler değişmedi."
       }
     },
     {
