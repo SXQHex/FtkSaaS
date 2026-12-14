@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "2610878d70e08afa7f61f7d44ffa666e870095d50340b6834fd34f46f94ac0bd",
-        "reason": "PR612 yalnız auth-products.spec.ts için kullanıcı onaylı 5 süreli assertion-changed istisnası ekler; WF00 davranışı ve kalite kapısı değişmez."
+        "fingerprint": "f42482a76f56d68be8bb9f5934133731f58fa9f7ade52983abada1a3db976ce7",
+        "reason": "api-suites.json yalnız event-capacity-package-acceptance kaynak hash'ini yeniledi; parça/satır/runner yapısı aynı. Daldaki kalite istisnası incelemesi değişmedi."
       }
     },
     {
@@ -596,8 +596,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "313d9efe8fd1f499c8cf9950bcf7618abc20bd70068eb6794c6e4ccfe22db64f",
-        "reason": "Etkinlik kabulündeki P13 düzeltmesi Starter/yetki satırlarına dokunmuyor."
+        "fingerprint": "8cd79a6011b03b05ea8b3464b2c4740e00ec5dd2c0fecf5537c3d35a1926c8c9",
+        "reason": "P13 saat sabitlemesi Starter/yetki satırlarına dokunmuyor."
       }
     },
     {
@@ -1043,8 +1043,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "83205bc279fa4165af56535fa8b588f816b1a473a92c9b2cd05fb0351f44d7ee",
-        "reason": "Paylaşılan etkinlik kabulünde yalnız P13 ücretli pratik kurulumu (kapasite ve tam ödemeli hazırlık etkinliği) düzeltildi; ürün/paket davranışı ve taslak fixture'ı yerelde geçti."
+        "fingerprint": "25b85d808b0598c3e5c7fce4fe55d2dbc4fb42ae2c0cf8bc381e6f818b85deb6",
+        "reason": "Paylaşılan etkinlik kabulünde yalnız P13 etkinlik saatleri sabitlendi; ürün/paket davranışı değişmedi."
       }
     },
     {
@@ -1186,8 +1186,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "de9bcef7e000cd574f0e0250714644358064342171736d9e1cfaed676c95782d",
-        "reason": "P13 düzeltmesi rezervasyon yolunu değiştirmiyor; p01 katalog/rezervasyon kabulü yerelde 22/22 geçti."
+        "fingerprint": "a15efdbc96ee3e05814c031cf9cefc0d8fac0799f3cdef3caf85e5665e4f7b09",
+        "reason": "P13 saat sabitlemesi rezervasyon akışına dokunmuyor."
       }
     },
     {
@@ -1274,8 +1274,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "b842f141f59011d9583c315ba227bb9bf6663ec0d644cf5d2b42f228fd557758",
-        "reason": "P13 düzeltmesi yoklama/hak tüketimine dokunmuyor; paket sahibinin kredisi değişmiyor assertion'ı korunuyor."
+        "fingerprint": "b860e14521393793b045461a2b61fa570b9d1e3e27f4826defa08d330794c391",
+        "reason": "P13 saat sabitlemesi yoklama/hak tüketimine dokunmuyor; kredi assertion'ı aynı."
       }
     },
     {
@@ -1697,8 +1697,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "1b47a11948db654e23a80b0f1b879947da271c28152d5af8df14c534778bea13",
-        "reason": "P13 düzeltmesi belge/inbox akışına dokunmuyor."
+        "fingerprint": "295856c2a66108383d21fffd71a8d3b8ae1d0e12ce5668a13bab0f3b6d4b7ec1",
+        "reason": "P13 saat sabitlemesi belge/inbox akışına dokunmuyor."
       }
     },
     {
@@ -2103,8 +2103,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "32df7797079c113a2f2628926de7e34d5693d121f015202c90d1ba4ab1fa9af0",
-        "reason": "P13 ücretli pratik senaryosu kapasite 5 olan etkinlikle çalışıyor (varsayılan 2 kişilik kapasite üçüncü kayıtta CAPACITY_FULL veriyordu); ödeme hazırlığı event_payment_prepare_v1 kuralı gereği full_payment_required ücretli ayrı etkinlikte sınanıyor. Yerel izole Supabase'te P13 pro/business geçti."
+        "fingerprint": "d490b91117cfdd5def2d278a0429d4e0278b1542a5b8d22bbe5c9b3abb666cf7",
+        "reason": "P13 ücretli pratik etkinlikleri date(6) üzerinde sabit saatlerde; Date.now tabanlı slotlar date(2) 10:00Z sabit etkinliğiyle aynı eğitmen kaydında çakışıp saate bağlı RESOURCE_CONFLICT veriyordu. Assertion'lar değişmedi; yerel izole Supabase'te P13 2/2 geçti."
       }
     },
     {

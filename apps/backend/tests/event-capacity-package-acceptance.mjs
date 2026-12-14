@@ -153,7 +153,9 @@ for(const planName of ['pro','business']){
    const automatic=await api('event_register_v1',{event_id:autoEvent,person_id:single});
    assert.equal((await labelledRow(autoEvent,automatic.primary_id)).package_name,secondTerms.name);
    // A paid practice is free for current allowed-package holders and charges others its fee.
-   const paidPractice=await event({capacity:{nominal:5,maximum:5},terms:{...f.terms,fee_minor:'200',package_usage:'eligibility_only',allowed_product_version_ids:[product]}});
+   // Fixed later slots keep the instructor clear of the date(2) 10:00Z event whatever the run time.
+   const fixedSlot=h=>({starts_at:date(6)+'T'+h+':00:00Z',ends_at:date(6)+'T'+String(Number(h)+1).padStart(2,'0')+':00:00Z'});
+   const paidPractice=await event({interval:fixedSlot('08'),capacity:{nominal:5,maximum:5},terms:{...f.terms,fee_minor:'200',package_usage:'eligibility_only',allowed_product_version_ids:[product]}});
    const holder=await student(),holderSale=await sell(holder),walkIn=await student(),prepared=await student();
    const holderCredit=async()=>(await db.query('select private.credit_available($1,$2)::text n',[org,holderSale])).rows[0].n;
    const creditBefore=await holderCredit();
@@ -170,10 +172,10 @@ for(const planName of ['pro','business']){
    assert.equal((await read(paidPractice)).registrations.find(x=>x.person_id===holder).package_eligible,true);
    await fail('event_register_v1',{event_id:paidPractice,person_id:prepared,sale_id:holderSale},'ENTITLEMENT_UNAVAILABLE');
    // With full payment required, a person without an allowed package prepares the fee payment.
-   const fullPaid=await event({capacity:{nominal:5,maximum:5},terms:{...f.terms,fee_minor:'200',full_payment_required:true,package_usage:'eligibility_only',allowed_product_version_ids:[product]}});
+   const fullPaid=await event({interval:fixedSlot('10'),capacity:{nominal:5,maximum:5},terms:{...f.terms,fee_minor:'200',full_payment_required:true,package_usage:'eligibility_only',allowed_product_version_ids:[product]}});
    const preparation=await api('event_payment_prepare_v1',{event_id:fullPaid,person_id:prepared});
    assert.ok(preparation.id??preparation.primary_id);
-   const zeroFee=await event({terms:{...f.terms,package_usage:'eligibility_only',allowed_product_version_ids:[product]}});
+   const zeroFee=await event({interval:fixedSlot('12'),terms:{...f.terms,package_usage:'eligibility_only',allowed_product_version_ids:[product]}});
    await fail('event_payment_prepare_v1',{event_id:zeroFee,person_id:prepared},'VALIDATION_FAILED');
    await fail('event_register_v1',{event_id:zeroFee,person_id:prepared},'ENTITLEMENT_UNAVAILABLE');
    await db.query("update core.saas_plan_versions set name='starter' where id=$1",[f.plan]);
