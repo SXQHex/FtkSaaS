@@ -5,14 +5,6 @@ import type { ClientScope } from "../../lib/scoped-backend";
 import { formatMinorAmount } from "../../lib/money";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import {
-  Item,
-  ItemGroup,
-  ItemContent,
-  ItemTitle,
-  ItemDescription,
-  ItemActions,
-} from "@ftksaas/ui/components/item";
 import { productsKeys } from "./products-query";
 import { readProductHistory } from "./products";
 
@@ -61,7 +53,7 @@ function HistoryPage({
   const rows = query.isError ? [] : (query.data?.items ?? []);
   return (
     <section className="flex min-w-0 flex-col gap-2" aria-label={title}>
-      <h3 className="text-sm font-semibold">{title}</h3>
+      <h3 className="text-[0.8125rem] font-medium">{title}</h3>
       {query.isError ? (
         <Alert variant="destructive">
           <AlertDescription>
@@ -82,45 +74,62 @@ function HistoryPage({
       ) : rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t(($) => $.products.historyEmpty)}</p>
       ) : (
-        <ItemGroup>
+        <ul className="divide-y overflow-hidden rounded-[0.625rem] border">
           {rows.map((row) => {
+            const created = new Date(row.created_at);
+            // Matches the reference's short date; the year stays when it differs from the read time.
+            const year = (date: Date) =>
+              new Intl.DateTimeFormat("tr-TR", { year: "numeric", timeZone }).format(date);
+            const sameYear =
+              query.data !== undefined && year(created) === year(new Date(query.data.as_of));
             const when = new Intl.DateTimeFormat("tr-TR", {
               day: "numeric",
               month: "short",
-              year: "numeric",
+              ...(sameYear ? {} : { year: "numeric" }),
               timeZone,
-            }).format(new Date(row.created_at));
+            }).format(created);
             const version = "terms" in row;
+            const current = version && row.id === currentVersionId;
             return (
-              <Item key={row.id} role="listitem" variant="outline" size="sm" className="gap-2">
-                <ItemContent>
-                  <ItemTitle>
-                    {version ? (
-                      <>
-                        {t(($) => $.products.versionLabel, { version: row.version })}
-                        {row.id === currentVersionId && ` · ${t(($) => $.products.currentVersion)}`}
-                      </>
-                    ) : (
-                      (row.display_name ?? row.product_name)
-                    )}
-                  </ItemTitle>
-                  <ItemDescription>
-                    <span>{version ? row.terms.name : row.product_name}</span>
-                    {version
-                      ? ` · ${formatMinorAmount(row.terms.price_minor, row.terms.currency)}`
-                      : ` · ${t(($) => $.products.saleStates[row.state])}`}
-                  </ItemDescription>
-                  <p className="text-xs text-muted-foreground tabular-nums">{when}</p>
-                </ItemContent>
-                {!version && (
-                  <ItemActions className="text-sm tabular-nums">
-                    {formatMinorAmount(row.net_minor, row.currency)}
-                  </ItemActions>
-                )}
-              </Item>
+              <li key={row.id} className="grid gap-0.5 px-3 py-2.5">
+                <span className="flex justify-between gap-3">
+                  {version ? (
+                    <span>
+                      {current ? (
+                        <b className="font-semibold">
+                          {t(($) => $.products.versionLabel, { version: row.version })}
+                        </b>
+                      ) : (
+                        t(($) => $.products.versionLabel, { version: row.version })
+                      )}
+                      {current && ` · ${t(($) => $.products.currentVersion)}`}
+                    </span>
+                  ) : (
+                    <span>{row.display_name ?? row.product_name}</span>
+                  )}
+                  <span className={version ? "text-muted-foreground tabular-nums" : "tabular-nums"}>
+                    {version ? when : formatMinorAmount(row.net_minor, row.currency)}
+                  </span>
+                </span>
+                <span className="text-[0.8125rem] text-muted-foreground">
+                  {version ? (
+                    <>
+                      <span>{row.terms.name}</span>
+                      {` · ${formatMinorAmount(row.terms.price_minor, row.terms.currency, { trimZeroFraction: true })}`}
+                    </>
+                  ) : (
+                    <>
+                      <span className="tabular-nums">{when}</span>
+                      {` · `}
+                      <span>{row.product_name}</span>
+                      {row.state !== "active" && ` · ${t(($) => $.products.saleStates[row.state])}`}
+                    </>
+                  )}
+                </span>
+              </li>
             );
           })}
-        </ItemGroup>
+        </ul>
       )}
       {(index > 0 || Boolean(query.data?.next_cursor)) && (
         <div role="group" className="flex flex-wrap gap-2" aria-label={title}>

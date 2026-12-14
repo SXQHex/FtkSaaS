@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ArchiveIcon, LockKeyholeIcon, XIcon } from "lucide-react";
+import { LockKeyholeIcon, XIcon } from "lucide-react";
 import { Button } from "@ftksaas/ui/components/button";
 import {
   Sheet,
@@ -24,13 +24,6 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 import { Switch } from "@ftksaas/ui/components/switch";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
-import {
-  Item,
-  ItemGroup,
-  ItemContent,
-  ItemTitle,
-  ItemDescription,
-} from "@ftksaas/ui/components/item";
 import {
   AlertDialog,
   AlertDialogHeader,
@@ -64,11 +57,21 @@ export interface ProductHistoryRow {
   id: string;
   title: string;
   detail: string;
+  /** Effect rows show a right-aligned value; change rows read as "title: detail". */
+  value?: string;
 }
 function currencyDigits(currency: string) {
   return /^[A-Z]{3}$/.test(currency)
     ? (new Intl.NumberFormat("tr-TR", { style: "currency", currency }).resolvedOptions()
         .maximumFractionDigits ?? 0)
+    : undefined;
+}
+
+function currencySymbol(currency: string) {
+  return /^[A-Z]{3}$/.test(currency)
+    ? new Intl.NumberFormat("tr-TR", { style: "currency", currency })
+        .formatToParts(0)
+        .find((part) => part.type === "currency")?.value
     : undefined;
 }
 
@@ -156,24 +159,32 @@ export function ProductEditor({
     onDraft({ ...draft, [key]: value });
   const history = (label: string, rows: ProductHistoryRow[] | null) => (
     <section className="flex min-w-0 flex-col gap-2" aria-label={label}>
-      <h3 className="text-sm font-semibold">{label}</h3>
+      <h3 className="text-[0.8125rem] font-medium">{label}</h3>
       {rows && rows.length > 0 && (
-        <ItemGroup>
+        <ul className="divide-y overflow-hidden rounded-[0.625rem] border">
           {rows.map((row) => (
-            <Item key={row.id} role="listitem" variant="outline" size="sm">
-              <ItemContent>
-                <ItemTitle>{row.title}</ItemTitle>
-                <ItemDescription>{row.detail}</ItemDescription>
-              </ItemContent>
-            </Item>
+            <li key={row.id} className="grid gap-0.5 px-3 py-2.5">
+              {row.value === undefined ? (
+                <span className="text-[0.8125rem]">{`${row.title}: ${row.detail}`}</span>
+              ) : (
+                <>
+                  <span className="flex justify-between gap-3">
+                    <span>{row.title}</span>
+                    <b className="font-semibold tabular-nums">{row.value}</b>
+                  </span>
+                  <span className="text-[0.8125rem] text-muted-foreground">{row.detail}</span>
+                </>
+              )}
+            </li>
           ))}
-        </ItemGroup>
+        </ul>
       )}
       {(!rows || rows.length === 0) && (
         <p className="text-sm text-muted-foreground">{t(($) => $.products.unavailable)}</p>
       )}
     </section>
   );
+  const symbol = currencySymbol(draft.currency);
   if (!open) return confirmation ?? null;
   const title =
     stage === "review"
@@ -230,7 +241,7 @@ export function ProductEditor({
                 />
               </Field>
               <FieldSet className="gap-1">
-                <FieldLegend className="mb-0 text-sm font-medium">
+                <FieldLegend variant="label" className="mb-0">
                   {t(($) => $.products.kind)}
                 </FieldLegend>
                 <ToggleGroup
@@ -267,16 +278,27 @@ export function ProductEditor({
                   </Field>
                 )}
                 <Field>
-                  <FieldLabel htmlFor="product-validity">{t(($) => $.products.days)}</FieldLabel>
+                  <div className="flex items-center justify-between gap-2">
+                    <FieldLabel htmlFor="product-validity">{t(($) => $.products.days)}</FieldLabel>
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {t(($) => $.products.dayUnit)}
+                    </span>
+                  </div>
                   <Input
                     id="product-validity"
+                    aria-label={`${t(($) => $.products.days)} (${t(($) => $.products.dayUnit)})`}
                     className="text-muted-foreground disabled:opacity-100"
                     value={t(($) => $.products.validityAtSale)}
                     disabled
                   />
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="product-price">{t(($) => $.products.price)}</FieldLabel>
+                  <div className="flex items-center justify-between gap-2">
+                    <FieldLabel htmlFor="product-price">{t(($) => $.products.price)}</FieldLabel>
+                    {symbol && (
+                      <span className="text-xs font-normal text-muted-foreground">{symbol}</span>
+                    )}
+                  </div>
                   <Input
                     id="product-price"
                     name="price"
@@ -321,8 +343,10 @@ export function ProductEditor({
               <p id="product-money-hint" className="text-xs text-muted-foreground">
                 {t(($) => $.products.majorPriceHint)}
               </p>
-              <FieldSet>
-                <FieldLegend>{t(($) => $.products.scopes)}</FieldLegend>
+              <FieldSet className="gap-2">
+                <FieldLegend variant="label" className="mb-2">
+                  {t(($) => $.products.scopes)}
+                </FieldLegend>
                 {editing ? (
                   <ul className="space-y-1 text-xs text-muted-foreground">
                     {publishedScopes?.map((scope) => (
@@ -434,7 +458,7 @@ export function ProductEditor({
                     <Field
                       key={scope.id}
                       orientation="horizontal"
-                      className="items-start rounded-lg border border-border p-3.5 has-data-selected:border-foreground"
+                      className="items-start gap-2.5 rounded-lg border border-border px-3 py-2.5 has-data-selected:border-foreground"
                     >
                       <Checkbox
                         id={`product-scope-${scope.id}`}
@@ -459,17 +483,21 @@ export function ProductEditor({
                         >
                           {scope.label}
                         </FieldLabel>
-                        <FieldDescription>{scope.hint}</FieldDescription>
+                        <FieldDescription variant="hint">{scope.hint}</FieldDescription>
                       </FieldContent>
                     </Field>
                   ))}
                 </FieldGroup>
               </FieldSet>
-              <FieldSet>
-                <FieldLegend>{t(($) => $.products.quota)}</FieldLegend>
+              <FieldSet className="gap-1">
+                <FieldLegend variant="label" className="mb-0">
+                  {t(($) => $.products.quota)}
+                </FieldLegend>
                 <FieldGroup className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
                   <Field>
-                    <FieldLabel htmlFor="product-period">{t(($) => $.products.period)}</FieldLabel>
+                    <FieldLabel htmlFor="product-period" className="sr-only">
+                      {t(($) => $.products.period)}
+                    </FieldLabel>
                     <NativeSelect
                       id="product-period"
                       name="quotaPeriod"
@@ -506,14 +534,16 @@ export function ProductEditor({
                     </Field>
                   )}
                 </FieldGroup>
-                <FieldDescription>{t(($) => $.products.quotaHint)}</FieldDescription>
+                <FieldDescription variant="hint">{t(($) => $.products.quotaHint)}</FieldDescription>
               </FieldSet>
               <Field orientation="horizontal">
                 <FieldContent>
                   <FieldLabel id="product-freeze-label" htmlFor="product-freeze">
                     {t(($) => $.products.allowFreeze)}
                   </FieldLabel>
-                  <FieldDescription>{t(($) => $.products.freezeHint)}</FieldDescription>
+                  <FieldDescription className="text-[0.8125rem]">
+                    {t(($) => $.products.freezeHint)}
+                  </FieldDescription>
                 </FieldContent>
                 <Switch
                   id="product-freeze"
@@ -541,11 +571,17 @@ export function ProductEditor({
               )}
               {draft.freeze && (
                 <Field>
-                  <FieldLabel htmlFor="product-freeze-days">
-                    {t(($) => $.products.freezeDays)}
-                  </FieldLabel>
+                  <div className="flex items-center justify-between gap-2">
+                    <FieldLabel htmlFor="product-freeze-days">
+                      {t(($) => $.products.freezeDays)}
+                    </FieldLabel>
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {t(($) => $.products.freezeDaysUnit)}
+                    </span>
+                  </div>
                   <Input
                     id="product-freeze-days"
+                    aria-label={`${t(($) => $.products.freezeDays)} (${t(($) => $.products.freezeDaysUnit)})`}
                     name="freezeDays"
                     inputMode="numeric"
                     className="max-w-32"
@@ -560,7 +596,7 @@ export function ProductEditor({
                   <FieldLabel id="product-on-label" htmlFor="product-on">
                     {t(($) => $.products.onSale)}
                   </FieldLabel>
-                  <FieldDescription>
+                  <FieldDescription className="text-[0.8125rem]">
                     {t(($) => (editing ? $.products.saleStateHint : $.products.opensOnPublish))}
                   </FieldDescription>
                 </FieldContent>
@@ -658,7 +694,10 @@ export function ProductEditor({
               effects,
             )}
             <FieldGroup>
-              <Field orientation="horizontal">
+              <Field
+                orientation="horizontal"
+                className="items-start gap-2.5 rounded-lg border border-border px-3 py-2.5 has-data-selected:border-foreground"
+              >
                 <Checkbox
                   id="product-effect"
                   name="effectAccepted"
@@ -671,7 +710,9 @@ export function ProductEditor({
                   <FieldLabel id="product-effect-label" htmlFor="product-effect">
                     {t(($) => $.products.effectAccepted)}
                   </FieldLabel>
-                  <FieldDescription>{t(($) => $.products.effectHint)}</FieldDescription>
+                  <FieldDescription variant="hint">
+                    {t(($) => $.products.effectHint)}
+                  </FieldDescription>
                 </FieldContent>
               </Field>
             </FieldGroup>
@@ -688,11 +729,11 @@ export function ProductEditor({
                 isDisabled={!onArchive || pending}
                 onPress={onArchive}
               >
-                <ArchiveIcon data-icon="inline-start" />
                 {t(($) => (archived ? $.products.restoreArchive : $.products.archive))}
               </Button>
             )}
-            <div className="ms-auto flex flex-wrap gap-2">
+            {/* The reference keeps the space-between row, so a new package's actions start left. */}
+            <div className="flex flex-wrap gap-2">
               <Button variant="outline" onPress={onClose} isDisabled={pending}>
                 {t(($) => $.products.cancel)}
               </Button>
@@ -700,7 +741,7 @@ export function ProductEditor({
                 onPress={() => onStage("review")}
                 isDisabled={pending || readOnly || !hasChanges}
               >
-                {t(($) => $.products.review)}
+                {t(($) => (editing ? $.products.prepareVersion : $.products.review))}
               </Button>
             </div>
           </>

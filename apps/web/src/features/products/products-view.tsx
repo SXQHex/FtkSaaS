@@ -100,7 +100,9 @@ export function ProductsView({
     <div className="flex min-w-0 flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{t(($) => $.products.title)}</h1>
+          <h1 className="text-2xl leading-tight font-semibold tracking-tight">
+            {t(($) => $.products.title)}
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">{t(($) => $.products.description)}</p>
         </div>
         <Button className="px-4" onPress={onAdd} isDisabled={!onAdd}>
@@ -113,7 +115,7 @@ export function ProductsView({
           <article key={stat.label} className="min-w-0">
             <Card className="grid min-h-[95px] h-full gap-0.5 px-4 py-3">
               <p className="text-xs text-muted-foreground">{stat.label}</p>
-              <div className="text-[1.375rem]/[1.3] font-semibold wrap-break-word tabular-nums">
+              <div className="text-[1.375rem]/[1.3] font-semibold wrap-anywhere tabular-nums">
                 {stat.value ?? unknown}
                 {stat.total && (
                   <small className="ms-1 text-sm font-normal text-muted-foreground">
@@ -128,8 +130,8 @@ export function ProductsView({
       </div>
       {notice}
       <Card className="min-w-0 gap-0 pt-3" aria-busy={state === "loading"}>
-        <CardHeader className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-2.5">
-          <InputGroup className="w-full rounded-lg border border-border bg-background shadow-xs min-[560px]:max-w-56">
+        <CardHeader className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3">
+          <InputGroup className="h-8 w-full rounded-lg border border-border bg-background shadow-xs min-[560px]:max-w-56">
             <InputGroupAddon>
               <SearchIcon />
             </InputGroupAddon>
@@ -146,6 +148,7 @@ export function ProductsView({
           <ToggleGroup
             variant="segmented"
             size="segmented"
+            spacing={0.5}
             selectionMode="single"
             disallowEmptySelection
             className="max-w-full flex-wrap [&_[data-slot=toggle-group-item]]:px-3"
@@ -169,7 +172,7 @@ export function ProductsView({
           <Table
             aria-label={t(($) => $.products.title)}
             aria-busy={state === "loading"}
-            className="min-w-[34rem] table-fixed [&_td]:px-0 [&_th]:px-0 [&_td+td]:ps-3 [&_th+th]:ps-3 [&_th:last-child]:text-left [&_td:last-child]:text-left min-[901px]:[&_tbody_tr]:h-16"
+            className="min-w-[34rem] table-fixed [&_td]:px-0 [&_td]:whitespace-normal [&_th]:px-0 [&_td+td]:ps-3 [&_th+th]:ps-3 [&_th:last-child]:text-left [&_td:last-child]:text-left min-[901px]:[&_tbody_tr]:h-16"
             onRowAction={(key) => onSelect(String(key))}
           >
             <TableHeader>
@@ -212,7 +215,7 @@ export function ProductsView({
                   <TableCell>
                     <div className="flex flex-wrap gap-1" title={row.scope}>
                       {row.usage.map((label) => (
-                        <Badge key={label} variant="secondary" className="font-normal">
+                        <Badge key={label} variant="secondary" className="h-5 text-[0.6875rem]">
                           {label}
                         </Badge>
                       ))}
@@ -257,7 +260,7 @@ export function ProductsView({
             </TableBody>
           </Table>
         </CardContent>
-        <CardFooter className="flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+        <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 px-5 text-[0.8125rem] text-muted-foreground [.border-t]:pt-2.5">
           <span>{count}</span>
           <span>{t(($) => $.products.saleNote)}</span>
           {pagination}

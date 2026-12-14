@@ -484,7 +484,7 @@ function ProductEditorController({
       {
         id: "price",
         title: t(($) => $.products.price),
-        detail: formatMinorAmount(terms.price_minor, terms.currency),
+        detail: formatMinorAmount(terms.price_minor, terms.currency, { trimZeroFraction: true }),
       },
       {
         id: "quota",
@@ -601,9 +601,24 @@ function ProductEditorController({
         effects={[
           {
             id: "new",
-            title: t(($) => $.products.effects),
-            detail: t(($) => $.products.reviewEffects),
+            title: t(($) => $.products.newVersionEffect),
+            value: "",
+            detail: t(($) => $.products.newVersionEffectHint),
           },
+          ...(base
+            ? [
+                {
+                  id: "rights",
+                  title: t(($) => $.products.currentRightsEffect),
+                  value: t(($) => $.products.currentRightsEffectValue, {
+                    count: base.active_right_holders,
+                  }),
+                  detail: base.active_right_holders
+                    ? t(($) => $.products.currentRightsEffectHint)
+                    : t(($) => $.products.noRightsEffectHint),
+                },
+              ]
+            : []),
         ]}
         accepted={accepted}
         disciplines={activeDisciplines.map((row) => ({ id: row.id, name: row.name }))}

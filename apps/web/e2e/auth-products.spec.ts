@@ -488,7 +488,7 @@ test("a closed product publishes a renamed immutable version and rereads history
   await expect(versions.getByText(seedProduct.terms.name, { exact: true })).toBeVisible();
   expect(historyReads()).toHaveLength(previousReads + 1);
   await editor.getByLabel("Paket adı", { exact: true }).fill("Yeni sürüm adı");
-  await activate(editor.getByRole("button", { name: "Değişiklikleri incele", exact: true }));
+  await activate(editor.getByRole("button", { name: "Sürümü hazırla", exact: true }));
   await activate(editor.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(editor.getByRole("button", { name: "Yayınla", exact: true }));
   await expect(
