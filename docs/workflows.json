@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "390a35c86f7ef4c6b011bb679d023bb2fb99cd35be54ebd007fa2e0e6f1e224b",
-        "reason": "Sözleşme runtime migration_count 364'e çıktı; api-suites envanterinde değişen ops/p07 kabul testlerinin hash'leri yenilendi; kullanıcı onayıyla p07 testindeki eski tick sırası beklentisi için 3 süreli kalite istisnası eklendi. API yüzeyi ve CI politikası değişmedi."
+        "fingerprint": "a3310741502741d1d62d5d1157e073dfee472460118313dfe46ddcd67e70e957",
+        "reason": "Sözleşme runtime migration_count 364'ten 365'e çıktı (ops cron budama saat kapısı); API yüzeyi değişmedi."
       }
     },
     {
@@ -2554,6 +2554,7 @@
         "apps/backend/scripts/ops-cron-install.sql",
         "apps/backend/supabase/migrations/20261204140118_ops_cron_transaction_phases.sql",
         "apps/backend/supabase/migrations/20261214110000_cron_history_one_day_retention.sql",
+        "apps/backend/supabase/migrations/20261214150000_ops_cron_prune_hourly.sql",
         "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
@@ -2666,8 +2667,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "5d1d2024062c3f6bbfc104c62359b37ae5bb7cf2a4f280e8c0442827a1493989",
-        "reason": "Ops tick'i lane süre bütçesi içinde (p01 3 sn, diğerleri 10 sn) birden fazla işi ve yetkili kapsamı işler; organizasyon ziyareti başına 25 iş sınırı ve işsiz turda durma eklendi. Aralıklar p01 5 sn, p05 15 sn, p06 30 sn, p07/privacy 5 dk, davet dakikada bir; p07 lane stale sınırı 15 dk. Hosted job komut/aralık geçişi sahip rolle yapılır; WF20 rehberi ve işletim rehberi güncellendi."
+        "fingerprint": "3ef3015c7eb4bda8760b95179496434496ec3f5b72f65edecc2de2adca4540c1",
+        "reason": "Ops cron geçmiş budaması 720 tick yerine saat başı (dakika 0) tetiklenir; genişletilen lane aralıklarında da bir günlük pencere korunur."
       }
     }
   ]
