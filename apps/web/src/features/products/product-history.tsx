@@ -88,6 +88,8 @@ function HistoryPage({
               ...(sameYear ? {} : { year: "numeric" }),
               timeZone,
             }).format(created);
+            // The history reader only returns version or sale rows for these views.
+            if ("target_product_id" in row || "active_right_holders" in row) return null;
             const version = "terms" in row;
             const current = version && row.id === currentVersionId;
             return (
@@ -97,10 +99,10 @@ function HistoryPage({
                     <span>
                       {current ? (
                         <b className="font-semibold">
-                          {t(($) => $.products.versionLabel, { version: row.version })}
+                          {t(($) => $.products.versionLabel, { version: row.version_number })}
                         </b>
                       ) : (
-                        t(($) => $.products.versionLabel, { version: row.version })
+                        t(($) => $.products.versionLabel, { version: row.version_number })
                       )}
                       {current && ` · ${t(($) => $.products.currentVersion)}`}
                     </span>
@@ -113,15 +115,13 @@ function HistoryPage({
                 </span>
                 <span className="text-[0.8125rem] text-muted-foreground">
                   {version ? (
-                    <>
-                      <span>{row.terms.name}</span>
-                      {` · ${formatMinorAmount(row.terms.price_minor, row.terms.currency, { trimZeroFraction: true })}`}
-                    </>
+                    // The reference shows the immutable version note, or a dash without one.
+                    <span>{row.version_note ?? "-"}</span>
                   ) : (
                     <>
-                      <span className="tabular-nums">{when}</span>
-                      {` · `}
-                      <span>{row.product_name}</span>
+                      <span className="tabular-nums">
+                        {`${when} · ${t(($) => $.products.versionLabel, { version: row.product_version_number })}`}
+                      </span>
                       {row.state !== "active" && ` · ${t(($) => $.products.saleStates[row.state])}`}
                     </>
                   )}

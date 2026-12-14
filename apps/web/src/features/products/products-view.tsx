@@ -30,6 +30,8 @@ export interface ProductRow {
   unitPrice: string | null;
   activeRights: number;
   salesState: ProductFilter | null;
+  versionNumber: number;
+  hasDraft: boolean;
 }
 export interface ProductSummary {
   onSale: number | null;
@@ -209,7 +211,9 @@ export function ProductsView({
                     <span>{row.name}</span>
                     <p className="text-xs text-muted-foreground">
                       {row.kind}
-                      {row.salesState === "archived" && ` · ${t(($) => $.products.archived)}`}
+                      {` · ${t(($) => $.products.versionLabel, { version: row.versionNumber })}`}
+                      {row.salesState === "archived" && ` · ${t(($) => $.products.inArchive)}`}
+                      {row.hasDraft && ` · ${t(($) => $.products.draftBadge)}`}
                     </p>
                   </TableCell>
                   <TableCell>

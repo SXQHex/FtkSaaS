@@ -28,7 +28,7 @@ Object.assign(draft, {
   price: "120000",
   currency: "TRY",
   scopeKind: "center_all_disciplines",
-  scopes: ["lesson"],
+  scopes: ["group", "private"],
 });
 const value = productIntent(
   { accountId: "fixture-account", orgId: "fixture-org", centerId: "fixture-center" },

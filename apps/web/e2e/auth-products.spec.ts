@@ -46,6 +46,14 @@ async function productsFixture(
     failResult: 0,
     effects: 0,
     conflict: false,
+    versionNumber: 2,
+    note: "",
+    draft: null as null | {
+      id: string;
+      version: number;
+      terms: ProductView["terms"];
+      version_note?: string;
+    },
   };
   const stateWrites: Record<string, unknown>[] = [],
     keys = new Set<string>();
@@ -71,6 +79,12 @@ async function productsFixture(
                   id: req.page.cursor ? "019a7b00-0000-7000-8000-000000000020" : product.version_id,
                   product_id: product.id,
                   version: 1,
+                  version_number: req.page.cursor ? 1 : lifecycle.versionNumber,
+                  ...(req.page.cursor
+                    ? { version_note: "Önceki sürüm notu" }
+                    : lifecycle.note
+                      ? { version_note: lifecycle.note }
+                      : {}),
                   created_at: "2026-11-15T00:00:00Z",
                   terms: req.page.cursor
                     ? { ...seedProduct.terms, name: "Önceki sürüm", price_minor: "100000" }
@@ -93,6 +107,7 @@ async function productsFixture(
               person_id: I.self,
               display_name: "Sentetik kişi",
               product_version_id: seedProduct.version_id,
+              product_version_number: 1,
               product_name: "Geçmiş satış",
               net_minor: "9007199254740993",
               currency: "TRY",
@@ -101,6 +116,25 @@ async function productsFixture(
           ],
           totals: { on_sale: 0, closed: 0, archived: 0, active_right_holders: 3, last_30_days: [] },
         });
+      if (req.view === "drafts") {
+        expect(req.product_id).toBe(product?.id);
+        return send({
+          view: "drafts",
+          as_of: "2026-11-16T00:00:00Z",
+          next_cursor: null,
+          items: lifecycle.draft
+            ? [
+                {
+                  ...lifecycle.draft,
+                  created_at: "2026-11-16T00:00:00Z",
+                  updated_at: "2026-11-16T00:00:00Z",
+                  target_product_id: product!.id,
+                },
+              ]
+            : [],
+          totals: { on_sale: 0, closed: 0, archived: 0, active_right_holders: 3, last_30_days: [] },
+        });
+      }
       if (req.product_id && lifecycle.failResult > 0) {
         lifecycle.failResult--;
         return route.abort();
@@ -117,7 +151,9 @@ async function productsFixture(
         next_cursor: null,
         items:
           product &&
-          ["all", status].includes(req.status) &&
+          (req.status === status ||
+            req.status === "all" ||
+            (req.status === "not_archived" && status !== "archived")) &&
           (!req.query || product.terms.name.includes(req.query))
             ? [
                 {
@@ -127,6 +163,10 @@ async function productsFixture(
                   created_at: "2026-11-15T00:00:00Z",
                   state: lifecycle.state,
                   active_right_holders: 3,
+                  version_number: lifecycle.versionNumber,
+                  draft: lifecycle.draft
+                    ? { id: lifecycle.draft.id, version: lifecycle.draft.version }
+                    : null,
                 },
               ]
             : [],
@@ -179,10 +219,35 @@ async function productsFixture(
     }
     if (op === "product_publish_v1") {
       writes.push(req);
+      if (req.draft?.action === "save" || req.draft?.action === "discard") {
+        // Drafts never carry the product's concurrency version or change the product.
+        expect(req).not.toHaveProperty("expected_version");
+        if (req.draft.id) {
+          expect(req.draft.id).toBe(lifecycle.draft?.id);
+          expect(req.draft.expected_version).toBe(lifecycle.draft?.version);
+        }
+        lifecycle.draft =
+          req.draft.action === "discard"
+            ? null
+            : {
+                id: "019a7b00-0000-7000-8000-000000000031",
+                version: (lifecycle.draft?.version ?? 0) + 1,
+                terms: req.terms,
+                ...(req.version_note ? { version_note: req.version_note } : {}),
+              };
+        return send({
+          primary_id: "019a7b00-0000-7000-8000-000000000031",
+          changed: [],
+          jobs: [],
+        });
+      }
+      if (req.draft?.action === "publish") lifecycle.draft = null;
       if (unknown && writes.length === 1) return route.abort();
       if (withProduct) {
         expect(req.expected_version).toBe(lifecycle.version);
         lifecycle.version++;
+        lifecycle.versionNumber++;
+        lifecycle.note = req.version_note ?? "";
       }
       product = {
         id: "019a7b00-0000-7000-8000-000000000021",
@@ -224,13 +289,10 @@ async function fillProduct(page: Page, timed = false) {
     .selectOption(timed ? "time_ratio" : "credit_ratio");
   await dialog.getByLabel("Geçerli olduğu alan", { exact: true }).selectOption("center_discipline");
   await dialog.getByLabel("Disiplin", { exact: true }).selectOption(I.discipline);
-  await activate(
-    dialog.getByRole("checkbox", { name: "Grup ve özel dersler", exact: true }),
-    "Space",
-  );
-  await expect(
-    dialog.getByRole("checkbox", { name: "Grup ve özel dersler", exact: true }),
-  ).toBeChecked();
+  for (const name of ["Grup dersleri", "Özel ders"]) {
+    await activate(dialog.getByRole("checkbox", { name, exact: true }), "Space");
+    await expect(dialog.getByRole("checkbox", { name, exact: true })).toBeChecked();
+  }
   return dialog;
 }
 
@@ -287,7 +349,7 @@ test("mobile product composition reviews explicit terms, publishes, and rereads 
   const dialog = await fillProduct(page, true);
   await dialog.getByLabel("Dönem", { exact: true }).selectOption("week");
   await dialog.getByLabel("Dönemde en fazla ders", { exact: true }).fill("2");
-  await expect(dialog.getByLabel("Geçerlilik (gün)", { exact: true })).toBeDisabled();
+  await dialog.getByLabel("Geçerlilik (gün)", { exact: true }).fill("30");
   expect((await scanAccessibility(page, "product-editor")).violations).toEqual([]);
   await activate(dialog.getByRole("button", { name: "Değişiklikleri incele", exact: true }));
   await expect(dialog.getByRole("button", { name: "Yayınla", exact: true })).toBeDisabled();
@@ -306,6 +368,7 @@ test("mobile product composition reviews explicit terms, publishes, and rereads 
     price_minor: "120000",
     currency: "TRY",
     quota: { period: "week", limit: 2 },
+    suggested_validity_days: 30,
     scopes: [
       {
         scope_kind: "center_discipline",
@@ -315,6 +378,9 @@ test("mobile product composition reviews explicit terms, publishes, and rereads 
       },
     ],
   });
+  expect((state.writes[0]!.terms as ProductView["terms"]).scopes[0]).not.toHaveProperty(
+    "session_formats",
+  );
   await activate(dialog.getByRole("button", { name: "Kapat", exact: true }).first());
   await expect(page.getByText("Sentetik kabul paketi", { exact: true })).toBeVisible();
   const productRow = grid.getByRole("row").filter({ hasText: "Sentetik kabul paketi" });
@@ -396,17 +462,19 @@ test("product lifecycle keeps history and recovers one close effect, then opens 
   await activate(page.getByText(seedProduct.terms.name, { exact: true }));
   let editor = page.getByRole("dialog");
   const versions = editor.getByRole("region", { name: "Sürümler", exact: true });
-  await expect(versions.getByText(seedProduct.terms.name, { exact: true })).toBeVisible();
+  await expect(versions.getByText("v2", { exact: true })).toBeVisible();
   await activate(versions.getByRole("button", { name: "Sonraki sayfa", exact: true }));
-  await expect(versions.getByText("Önceki sürüm", { exact: true })).toBeVisible();
+  await expect(versions.getByText("Önceki sürüm notu", { exact: true })).toBeVisible();
   expect(state.managementReads.at(-1)).toMatchObject({
     product_id: seedProduct.id,
     view: "versions",
+    order: "newest_first",
     page: { limit: 20, cursor: "older-versions" },
   });
   await activate(versions.getByRole("button", { name: "Önceki sayfa", exact: true }));
-  await expect(versions.getByText(seedProduct.terms.name, { exact: true })).toBeVisible();
-  await expect(editor.getByText("Geçmiş satış", { exact: true })).toBeVisible();
+  await expect(versions.getByText("v2", { exact: true })).toBeVisible();
+  await expect(editor.getByText("Sentetik kişi", { exact: true })).toBeVisible();
+  await expect(editor.getByText(/· v1$/)).toBeVisible();
   await activate(editor.getByRole("switch", { name: "Satışta", exact: true }), "Space");
   let confirm = page.getByRole("alertdialog");
   await expect(confirm.getByRole("button", { name: "Vazgeç", exact: true })).toBeFocused();
@@ -439,7 +507,7 @@ test("product lifecycle keeps history and recovers one close effect, then opens 
   for (const action of ["open", "archive"] as const) {
     await activate(page.getByText(seedProduct.terms.name, { exact: true }));
     editor = page.getByRole("dialog");
-    await expect(editor.getByText("Geçmiş satış", { exact: true })).toBeVisible();
+    await expect(editor.getByText("Sentetik kişi", { exact: true })).toBeVisible();
     if (action === "open")
       await activate(editor.getByRole("switch", { name: "Satışta", exact: true }), "Space");
     else await activate(editor.getByRole("button", { name: "Arşivle", exact: true }));
@@ -460,6 +528,14 @@ test("product lifecycle keeps history and recovers one close effect, then opens 
   expect(state.stateWrites.map((write) => write.expected_version)).toEqual([1, 1, 2, 3]);
   expect(state.lifecycle.state).toBe("archived");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  // "Tümü" is the reference's unarchived list; archived packages live under "Arşiv".
+  await expect(page.getByText(seedProduct.terms.name, { exact: true })).toHaveCount(0);
+  await activate(
+    page
+      .getByRole("radiogroup", { name: "Durum", exact: true })
+      .getByRole("radio", { name: "Arşiv", exact: true }),
+  );
+  await expect(page.getByText(/Ders sayılı · v2 · Arşivde/)).toBeVisible();
   await activate(page.getByText(seedProduct.terms.name, { exact: true }));
   await activate(page.getByRole("button", { name: "Arşivden çıkar", exact: true }));
   const restore = page.getByRole("alertdialog", { name: "Arşivden çıkar", exact: true });
@@ -485,10 +561,12 @@ test("a closed product publishes a renamed immutable version and rereads history
   await activate(page.getByText(seedProduct.terms.name, { exact: true }));
   const editor = page.getByRole("dialog");
   const versions = editor.getByRole("region", { name: "Sürümler", exact: true });
-  await expect(versions.getByText(seedProduct.terms.name, { exact: true })).toBeVisible();
+  await expect(versions.getByText("v2", { exact: true })).toBeVisible();
   expect(historyReads()).toHaveLength(previousReads + 1);
   await editor.getByLabel("Paket adı", { exact: true }).fill("Yeni sürüm adı");
   await activate(editor.getByRole("button", { name: "Sürümü hazırla", exact: true }));
+  await expect(editor.getByText("v2 → v3", { exact: true })).toBeVisible();
+  await editor.getByLabel("Sürüm notu", { exact: true }).fill("Kasım fiyat güncellemesi");
   await activate(editor.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(editor.getByRole("button", { name: "Yayınla", exact: true }));
   await expect(
@@ -499,13 +577,67 @@ test("a closed product publishes a renamed immutable version and rereads history
     expected_version: 1,
     product_id: seedProduct.id,
     terms: { name: "Yeni sürüm adı" },
+    version_note: "Kasım fiyat güncellemesi",
   });
   expect(historyReads()).toHaveLength(previousReads + 2);
   expect(state.lifecycle.state).toBe("inactive");
   expect(state.stateWrites).toHaveLength(0);
   await activate(editor.getByRole("button", { name: "Kapat", exact: true }).first());
   await activate(page.getByText("Yeni sürüm adı", { exact: true }));
-  await expect(versions.getByText("Yeni sürüm adı", { exact: true })).toBeVisible();
+  await expect(versions.getByText("Kasım fiyat güncellemesi", { exact: true })).toBeVisible();
+  await expect(versions.getByText("v3", { exact: true })).toBeVisible();
   expect(historyReads()).toHaveLength(previousReads + 2);
+  await activate(editor.getByRole("button", { name: "Kapat", exact: true }).first());
+});
+
+test("an edited package version is kept as a draft, reloads with its note, and is deleted without a new version", async ({
+  page,
+}) => {
+  const state = await productsFixture(page, false, true);
+  await activate(page.getByText(seedProduct.terms.name, { exact: true }));
+  let editor = page.getByRole("dialog");
+  await editor.getByLabel("Fiyat", { exact: true }).fill("1500");
+  await editor.getByLabel("Geçerlilik (gün)", { exact: true }).fill("60");
+  await activate(editor.getByRole("button", { name: "Sürümü hazırla", exact: true }));
+  await expect(editor.getByText(/Geçerlilik: Süre satışta belirlenir → 60 gün/)).toBeVisible();
+  await editor.getByLabel("Sürüm notu", { exact: true }).fill("Aralık fiyatı");
+  await activate(editor.getByRole("button", { name: "Taslak olarak sakla", exact: true }));
+  await expect(
+    editor.getByText("Taslak saklandı, satışta v2 sürüyor.", { exact: true }),
+  ).toBeVisible();
+  expect(state.writes).toHaveLength(1);
+  expect(state.writes[0]).toMatchObject({
+    product_id: seedProduct.id,
+    draft: { action: "save" },
+    version_note: "Aralık fiyatı",
+    terms: { price_minor: "150000", suggested_validity_days: 60 },
+  });
+  expect(state.lifecycle.versionNumber).toBe(2);
+  await activate(editor.getByRole("button", { name: "Kapat", exact: true }).first());
+  await expect(page.getByText(/Ders sayılı · v2 · Taslak var/)).toBeVisible();
+  await activate(page.getByText(seedProduct.terms.name, { exact: true }));
+  editor = page.getByRole("dialog");
+  await expect(
+    editor.getByText("Yayınlanmamış taslak yüklendi. Satışta yayınlanan sürüm sürüyor.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(editor.getByLabel("Fiyat", { exact: true })).toHaveValue("1500");
+  await expect(editor.getByLabel("Geçerlilik (gün)", { exact: true })).toHaveValue("60");
+  expect((await scanAccessibility(page, "product-draft-loaded")).violations).toEqual([]);
+  await activate(editor.getByRole("button", { name: "Taslağı sil", exact: true }));
+  await expect(editor.getByRole("button", { name: "Taslağı sil", exact: true })).toHaveCount(0);
+  await expect(editor.getByLabel("Fiyat", { exact: true })).toHaveValue("1200");
+  expect(state.writes).toHaveLength(2);
+  expect(state.writes[1]).toMatchObject({
+    product_id: seedProduct.id,
+    draft: {
+      action: "discard",
+      id: "019a7b00-0000-7000-8000-000000000031",
+      expected_version: 1,
+    },
+  });
+  expect(state.lifecycle.draft).toBeNull();
+  expect(state.lifecycle.versionNumber).toBe(2);
   await activate(editor.getByRole("button", { name: "Kapat", exact: true }).first());
 });

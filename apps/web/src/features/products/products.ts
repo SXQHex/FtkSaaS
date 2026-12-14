@@ -25,7 +25,15 @@ export async function readProductsManagementPage(
     org_id: scope.orgId,
     center_id: scope.centerId,
     view: "products",
-    status: filter === "on" ? "on_sale" : filter === "off" ? "closed" : filter,
+    // The reference's "Tümü" lists every package that is not archived.
+    status:
+      filter === "on"
+        ? "on_sale"
+        : filter === "off"
+          ? "closed"
+          : filter === "all"
+            ? "not_archived"
+            : filter,
     include_timed_products: true,
     ...(query.trim() ? { query: query.trim() } : {}),
     page: { limit: 20, ...(cursor ? { cursor } : {}) },
@@ -37,6 +45,7 @@ export async function readProductsManagementPage(
     z.uuid().parse(row.id);
     z.uuid().parse(row.version_id);
     z.number().int().positive().parse(row.version);
+    z.number().int().positive().parse(row.version_number);
     z.enum(["active", "inactive", "archived"]).parse(row.state);
     if (ids.has(row.id)) throw new Error("PRODUCT_SOURCE_UNAVAILABLE");
     ids.add(row.id);
@@ -75,7 +84,21 @@ export function pricePerLesson(priceMinor: string, credits?: number | null) {
   return ((BigInt(priceMinor) + lessons / 2n) / lessons).toString();
 }
 
-export function productDraft(base?: ProductView): ProductDraft {
+export type ProductUsage = "group" | "private" | "event";
+export function productUsage(scopes: ProductTerms["scopes"]): ProductUsage[] {
+  const usage = new Set<ProductUsage>();
+  for (const row of scopes) {
+    if (row.usage_targets.includes("lesson"))
+      for (const format of row.session_formats ?? ["group", "private"]) usage.add(format);
+    if (row.usage_targets.includes("event")) usage.add("event");
+  }
+  return (["group", "private", "event"] as const).filter((value) => usage.has(value));
+}
+// Class or event restricted scopes keep their published usage; only open scopes can be narrowed.
+export function productScopesEditable(scopes: ProductTerms["scopes"]) {
+  return scopes.every((row) => !row.class_id && !row.event_id);
+}
+export function productDraft(base?: Pick<ProductView, "terms">, note?: string): ProductDraft {
   const terms = base?.terms,
     first = terms?.scopes[0];
   return {
@@ -93,7 +116,9 @@ export function productDraft(base?: ProductView): ProductDraft {
     credits: String(terms?.credits ?? ""),
     price: terms?.price_minor ?? "",
     currency: terms?.currency ?? "",
-    scopes: terms ? [...new Set(terms.scopes.flatMap((row) => row.usage_targets))] : [],
+    scopes: terms ? productUsage(terms.scopes) : [],
+    validityDays: String(terms?.suggested_validity_days ?? ""),
+    versionNote: note ?? "",
     quotaPeriod: terms?.quota?.period ?? "none",
     quotaLimit: String(terms?.quota?.limit ?? ""),
     freeze: terms?.freeze.enabled ?? false,
@@ -117,6 +142,12 @@ export interface ProductPublishIntent {
   operation: "product_publish_v1";
   request: Omit<RequestProductPublish, "request_id">;
   base?: ProductView & { version?: number };
+  /** Draft save/discard keeps the package unpublished; omitted publishes a version. */
+  draftAction?: "save" | "discard";
+}
+export interface ProductDraftReference {
+  id: string;
+  version: number;
 }
 export interface ProductStateIntent {
   scope: ClientScope;
@@ -163,6 +194,8 @@ export async function readProductHistory(
     view,
     product_id: productId,
     include_timed_products: true,
+    // The reference lists the newest version and sale first.
+    order: "newest_first",
     page: { limit: 20, ...(cursor ? { cursor } : {}) },
   });
   if (result.view !== view) throw new Error("PRODUCT_SOURCE_UNAVAILABLE");
@@ -178,13 +211,13 @@ export async function readProductHistory(
   }
   return result;
 }
-export function productIntent(
+function productTerms(
   scope: ClientScope,
   draft: ProductDraft,
-  base?: ProductView & { version?: number },
+  base?: Pick<ProductView, "terms">,
   disciplineIds: string[] = [],
   usageCenterIds: string[] = [],
-): ProductPublishIntent {
+): ProductTerms {
   const name = z.string().trim().min(1).max(2000).parse(draft.name);
   const booking_mode = z.enum(["priority", "flexible"]).parse(draft.bookingMode);
   const method = z
@@ -195,14 +228,29 @@ export function productIntent(
     (draft.kind === "timed" && method === "credit_ratio")
   )
     throw new Error("PRODUCT_INVALID");
+  const usage = z
+    .array(z.enum(["group", "private", "event"]))
+    .min(1)
+    .refine((values) => new Set(values).size === values.length)
+    .parse(draft.scopes);
+  const lesson = usage.includes("group") || usage.includes("private");
+  const usage_targets = [
+    ...(lesson ? (["lesson"] as const) : []),
+    ...(usage.includes("event") ? (["event"] as const) : []),
+  ] as ["lesson" | "event", ...("lesson" | "event")[]];
+  // Both lesson formats is the native default, so the narrowing member is omitted.
+  const formats = (["group", "private"] as const).filter((format) => usage.includes(format));
+  const narrowing =
+    formats.length === 1 ? { session_formats: [formats[0]!] as ["group"] | ["private"] } : {};
   let scopes: ProductTerms["scopes"];
-  if (base) scopes = structuredClone(base.terms.scopes);
-  else {
-    const usage_targets = z
-      .array(z.enum(["lesson", "event"]))
-      .min(1)
-      .refine((values) => new Set(values).size === values.length)
-      .parse(draft.scopes) as ["lesson" | "event", ...("lesson" | "event")[]];
+  if (base) {
+    scopes = structuredClone(base.terms.scopes);
+    if (productScopesEditable(scopes))
+      scopes = scopes.map((row) => {
+        const { session_formats: _previous, ...rest } = row;
+        return { ...rest, usage_targets, ...narrowing };
+      }) as ProductTerms["scopes"];
+  } else {
     if (draft.scopeKind === "selected_centers") {
       const [first, ...remaining] = [...new Set(draft.usageCenterIds ?? [])];
       if (
@@ -216,6 +264,7 @@ export function productIntent(
         center_id: z.uuid().parse(id),
         discipline_id: null,
         usage_targets,
+        ...narrowing,
       });
       scopes = [centerScope(first), ...remaining.map(centerScope)];
     } else if (draft.scopeKind === "center_all_disciplines")
@@ -225,6 +274,7 @@ export function productIntent(
           center_id: scope.centerId,
           discipline_id: null,
           usage_targets,
+          ...narrowing,
         },
       ];
     else if (draft.scopeKind === "center_discipline" && disciplineIds.includes(draft.disciplineId))
@@ -234,11 +284,12 @@ export function productIntent(
           center_id: scope.centerId,
           discipline_id: z.uuid().parse(draft.disciplineId),
           usage_targets,
+          ...narrowing,
         },
       ];
     else throw new Error("PRODUCT_SCOPE_REQUIRED");
   }
-  const terms: ProductTerms = {
+  return {
     name,
     kind: draft.kind === "timed" ? "timed" : "credits",
     booking_mode,
@@ -264,7 +315,24 @@ export function productIntent(
         ? { period: draft.quotaPeriod, limit: positive(draft.quotaLimit) }
         : null,
     scopes,
+    ...(draft.validityDays.trim()
+      ? { suggested_validity_days: positive(draft.validityDays.trim(), 3650) }
+      : {}),
   };
+}
+function versionNote(draft: ProductDraft) {
+  const note = draft.versionNote.trim();
+  return note ? { version_note: z.string().max(2000).parse(note) } : {};
+}
+export function productIntent(
+  scope: ClientScope,
+  draft: ProductDraft,
+  base?: ProductView & { version?: number },
+  disciplineIds: string[] = [],
+  usageCenterIds: string[] = [],
+  reviewedDraft?: ProductDraftReference,
+): ProductPublishIntent {
+  const terms = productTerms(scope, draft, base, disciplineIds, usageCenterIds);
   return {
     scope: { ...scope },
     operation: "product_publish_v1",
@@ -278,8 +346,88 @@ export function productIntent(
         ? { product_id: base.id, ...(base.version ? { expected_version: base.version } : {}) }
         : {}),
       terms,
+      ...versionNote(draft),
+      // Publishing the reviewed draft consumes it in the same native write.
+      ...(reviewedDraft
+        ? {
+            draft: {
+              action: "publish" as const,
+              id: z.uuid().parse(reviewedDraft.id),
+              expected_version: z.number().int().positive().parse(reviewedDraft.version),
+            },
+          }
+        : {}),
     },
   };
+}
+// Unpublished package drafts never carry the product's concurrency version.
+export function productDraftIntent(
+  scope: ClientScope,
+  draft: ProductDraft,
+  base: ProductView,
+  action: "save" | "discard",
+  saved?: ProductDraftReference & { terms?: ProductTerms },
+): ProductPublishIntent {
+  if (action === "discard" && !saved) throw new Error("PRODUCT_INVALID");
+  const terms =
+    action === "discard" && saved?.terms
+      ? structuredClone(saved.terms)
+      : productTerms(scope, draft, base);
+  const reference = saved
+    ? {
+        id: z.uuid().parse(saved.id),
+        expected_version: z.number().int().positive().parse(saved.version),
+      }
+    : {};
+  return {
+    scope: { ...scope },
+    operation: "product_publish_v1",
+    draftAction: action,
+    base: structuredClone(base),
+    request: {
+      client_api_version: 1,
+      org_id: scope.orgId,
+      center_id: scope.centerId,
+      operation_key: uuidv7(),
+      product_id: z.uuid().parse(base.id),
+      terms,
+      ...(action === "save" ? versionNote(draft) : {}),
+      draft:
+        action === "save"
+          ? { action, ...reference }
+          : { action, ...(reference as { id: string; expected_version: number }) },
+    },
+  };
+}
+export async function readProductDraft(
+  scope: ClientScope,
+  productId: string,
+  expected: ProductDraftReference,
+  context?: AccountReadContext,
+) {
+  const backend = await scopedBackend(scope, undefined, context);
+  const result = await backend.call("products_management_list_v1", {
+    client_api_version: 1,
+    request_id: uuidv7(),
+    org_id: scope.orgId,
+    center_id: scope.centerId,
+    view: "drafts",
+    product_id: productId,
+    include_timed_products: true,
+    page: { limit: 1 },
+  });
+  const row = result.items[0];
+  if (
+    result.view !== "drafts" ||
+    result.items.length !== 1 ||
+    !row ||
+    !("target_product_id" in row) ||
+    row.target_product_id !== productId ||
+    row.id !== expected.id ||
+    row.version !== expected.version
+  )
+    throw new Error("PRODUCT_SOURCE_UNAVAILABLE");
+  return row;
 }
 export async function writeProduct(intent: ProductIntent) {
   const backend = await scopedBackend(intent.scope);
@@ -302,7 +450,10 @@ export async function readProductReceipt(intent: ProductIntent) {
   if (
     receipt.operation !== intent.operation ||
     receipt.key !== intent.request.operation_key ||
+    // Draft receipts name the draft, which the published entity enum does not list;
+    // the exact draft readback below verifies it instead.
     (receipt.result_reference &&
+      !(intent.operation === "product_publish_v1" && intent.draftAction) &&
       receipt.result_reference.type !==
         (intent.operation === "product_publish_v1" ? "product_versions" : "products"))
   )
@@ -333,7 +484,9 @@ export function productTermsEqual(left: ProductTerms, right: ProductTerms) {
       class_id: row.class_id ?? null,
       event_id: row.event_id ?? null,
       usage_targets: row.usage_targets,
+      session_formats: row.session_formats ? [...row.session_formats].sort() : null,
     })),
+    suggested_validity_days: terms.suggested_validity_days ?? null,
   });
   return JSON.stringify(normalize(left)) === JSON.stringify(normalize(right));
 }
@@ -374,6 +527,38 @@ export async function readProductResult(
     )
       throw new Error("PRODUCT_RESULT_UNAVAILABLE");
     return row;
+  }
+  if (intent.draftAction) {
+    // Draft writes change no product or sale; the draft reader is the exact readback.
+    const productId = z.uuid().parse(intent.request.product_id);
+    const backend = await scopedBackend(intent.scope);
+    const result = await backend.call("products_management_list_v1", {
+      client_api_version: 1,
+      request_id: uuidv7(),
+      org_id: intent.scope.orgId,
+      center_id: intent.scope.centerId,
+      view: "drafts",
+      product_id: productId,
+      include_timed_products: true,
+      page: { limit: 1 },
+    });
+    const row = result.items[0];
+    if (result.view !== "drafts") throw new Error("PRODUCT_RESULT_UNAVAILABLE");
+    if (intent.draftAction === "discard") {
+      if (result.items.length !== 0) throw new Error("PRODUCT_RESULT_UNAVAILABLE");
+      return undefined;
+    }
+    if (
+      result.items.length !== 1 ||
+      !row ||
+      !("target_product_id" in row) ||
+      row.id !== z.uuid().parse(versionId) ||
+      row.target_product_id !== productId ||
+      !productTermsEqual(row.terms, intent.request.terms) ||
+      (row.version_note ?? "") !== (intent.request.version_note ?? "")
+    )
+      throw new Error("PRODUCT_RESULT_UNAVAILABLE");
+    return undefined;
   }
   z.uuid().parse(versionId);
   const seen = new Set<string>();

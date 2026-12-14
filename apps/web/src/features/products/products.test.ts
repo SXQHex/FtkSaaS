@@ -13,6 +13,7 @@ import {
   productStateIntent,
   readProductReceipt,
   productTermsEqual,
+  productDraftIntent,
 } from "./products";
 
 const managedBase = () => ({
@@ -22,6 +23,7 @@ const managedBase = () => ({
   state: "active" as const,
   created_at: "2026-11-15T00:00:00Z",
   active_right_holders: 3,
+  version_number: 4,
 });
 
 it("pins lifecycle version and reason without publishing terms or mutating the source", async () => {
@@ -204,7 +206,7 @@ it("requires explicit new terms and a native scope and never copies drawing defa
     currency: "TRY",
     scopeKind: "center_discipline",
     disciplineId: base.terms.scopes[0]!.discipline_id,
-    scopes: ["lesson"],
+    scopes: ["group", "private"],
     quotaPeriod: "week",
     quotaLimit: "2",
   });
@@ -293,4 +295,94 @@ it("compares quota values independently of JSON object member order", () => {
   expect(productTermsEqual(left, right)).toBe(true);
   right.quota.limit = 3;
   expect(productTermsEqual(left, right)).toBe(false);
+});
+
+it("maps Grup/Özel/Atölye to native usage targets and narrows a single lesson format", () => {
+  const open = structuredClone(base);
+  delete open.terms.scopes[0]!.class_id;
+  const draft = productDraft(open);
+  expect(draft.scopes).toEqual(["group", "private"]);
+  draft.scopes = ["private", "event"];
+  draft.validityDays = "45";
+  const narrowed = productIntent(scope, draft, open).request.terms;
+  expect(narrowed.scopes[0]).toMatchObject({
+    usage_targets: ["lesson", "event"],
+    session_formats: ["private"],
+  });
+  expect(narrowed.suggested_validity_days).toBe(45);
+  expect(productDraft({ terms: narrowed }).scopes).toEqual(["private", "event"]);
+  draft.scopes = ["group", "private"];
+  draft.validityDays = "";
+  const both = productIntent(scope, draft, open).request.terms;
+  expect(both.scopes[0]).not.toHaveProperty("session_formats");
+  expect(both).not.toHaveProperty("suggested_validity_days");
+  draft.validityDays = "3651";
+  expect(() => productIntent(scope, draft, open)).toThrow();
+});
+
+it("reads the unarchived list for Tümü and asks history for newest rows first", async () => {
+  const totals = { on_sale: 0, closed: 0, archived: 0, active_right_holders: 0, last_30_days: [] };
+  call.mockResolvedValueOnce({ view: "products", items: [], next_cursor: null, totals });
+  await readProductsManagementPage(scope, "all", "");
+  expect(call.mock.calls[0]![1]).toMatchObject({ status: "not_archived" });
+  call.mockResolvedValueOnce({ view: "sales", items: [], next_cursor: null, totals });
+  await readProductHistory(scope, base.id, "sales");
+  expect(call.mock.calls[1]![1]).toMatchObject({ view: "sales", order: "newest_first" });
+});
+
+it("saves and discards a package draft without the product version and rereads the draft", async () => {
+  const source = managedBase();
+  const draft = productDraft(source);
+  draft.price = "150000";
+  draft.versionNote = "  Aralık fiyatı ";
+  const save = productDraftIntent(scope, draft, source, "save");
+  expect(save.request).toMatchObject({
+    product_id: base.id,
+    draft: { action: "save" },
+    version_note: "Aralık fiyatı",
+    terms: { price_minor: "150000" },
+  });
+  expect(save.request).not.toHaveProperty("expected_version");
+  const draftId = "019a7b00-0000-7000-8000-000000000031";
+  call.mockResolvedValueOnce({
+    view: "drafts",
+    items: [
+      {
+        id: draftId,
+        version: 1,
+        target_product_id: base.id,
+        terms: save.request.terms,
+        version_note: "Aralık fiyatı",
+      },
+    ],
+  });
+  expect(await readProductResult(save, draftId)).toBeUndefined();
+  call.mockResolvedValueOnce({
+    view: "drafts",
+    items: [{ id: draftId, version: 1, target_product_id: base.id, terms: base.terms }],
+  });
+  await expect(readProductResult(save, draftId)).rejects.toThrow("PRODUCT_RESULT_UNAVAILABLE");
+  const discard = productDraftIntent(scope, draft, source, "discard", { id: draftId, version: 1 });
+  expect(discard.request.draft).toEqual({ action: "discard", id: draftId, expected_version: 1 });
+  expect(discard.request).not.toHaveProperty("version_note");
+  call.mockResolvedValueOnce({ view: "drafts", items: [] });
+  expect(await readProductResult(discard, draftId)).toBeUndefined();
+  call.mockResolvedValueOnce({
+    view: "drafts",
+    items: [{ id: draftId, version: 1, target_product_id: base.id, terms: base.terms }],
+  });
+  await expect(readProductResult(discard, draftId)).rejects.toThrow("PRODUCT_RESULT_UNAVAILABLE");
+  expect(() => productDraftIntent(scope, draft, source, "discard")).toThrow("PRODUCT_INVALID");
+});
+
+it("publishes a reviewed draft by consuming its exact version", () => {
+  const source = managedBase();
+  const intent = productIntent(scope, productDraft(source), source, [], [], {
+    id: "019a7b00-0000-7000-8000-000000000031",
+    version: 2,
+  });
+  expect(intent.request).toMatchObject({
+    expected_version: 4,
+    draft: { action: "publish", id: "019a7b00-0000-7000-8000-000000000031", expected_version: 2 },
+  });
 });
