@@ -150,16 +150,34 @@ test('OPS-W01 native scheduler identity, bounded heartbeat and committed lease r
    await db.query("update core.outbox_jobs set lease_until=clock_timestamp()-interval '1 second' where id=$1",[job]);worker=await login('p06');await runOpsTick(worker,'p06');assert.equal((await q('select state from core.outbox_jobs where id=$1',[job]))[0].state,'succeeded');assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=$1',[job]))[0].n,1);const status=await must(owner,'job_status_get_v1',{org_id:org,center_id:center,job_id:job});assert.equal(status.state,'succeeded');await runOpsTick(worker,'p06');assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=$1',[job]))[0].n,1);
   });
   const startReport=async()=> (await must(owner,'report_export_start_v1',{org_id:org,center_id:center,report:'collections_debts',filters,format:'csv'},key())).job_id;
-  await t.test('bounded real report backlog drains once across native worker sessions',async()=>{
+  await t.test('one budgeted tick drains a real report backlog once, and later sessions add nothing',async()=>{
    const jobs=[];for(let i=0;i<3;i++)jobs.push(await startReport());
    await worker.end();worker=null;
-   for(let i=0;i<jobs.length;i++){const c=await login('p06');await runOpsTick(c,'p06');await c.end();}
+   const before=(await q("select ticks,claimed from private.ops_worker_health where lane='p06'"))[0];
+   {const c=await login('p06');await runOpsTick(c,'p06');await c.end();}
+   const after=(await q("select ticks,claimed,last_status from private.ops_worker_health where lane='p06'"))[0];
+   assert.equal(Number(after.ticks),Number(before.ticks)+1);assert.equal(Number(after.claimed)-Number(before.claimed),3);assert.equal(after.last_status,'succeeded');
+   for(let i=0;i<2;i++){const c=await login('p06');await runOpsTick(c,'p06');await c.end();}
    const rows=await q('select id,state,attempts from core.outbox_jobs where id=any($1::uuid[])',[jobs]);assert.equal(rows.length,3);
    for(const row of rows){assert.equal(row.state,'succeeded');assert.equal(Number(row.attempts),1);}
    const files=await q('select job_id,count(*)::int n from private.p06_export_files where job_id=any($1::uuid[]) group by job_id',[jobs]);assert.equal(files.length,3);for(const row of files)assert.equal(row.n,1);
    for(const id of jobs)assert.equal((await must(owner,'job_status_get_v1',{org_id:org,center_id:center,job_id:id})).state,'succeeded');
    worker=await login('p06');await runOpsTick(worker,'p06');
    assert.equal((await q('select count(*)::int n from private.p06_export_files where job_id=any($1::uuid[])',[jobs]))[0].n,3);
+  });
+  await t.test('an exhausted tick budget stops claiming and leaves remaining work for the next tick',async()=>{
+   const jobs=[await startReport(),await startReport()];
+   const step=async(name,ctx)=>(await worker.query('select private.ops_tick_step($1,$2,$3) ctx',['p06',name,ctx])).rows[0].ctx;
+   let ctx=await step('start',null);assert(ctx);
+   // A tick that started before the budget window claims one job, then must finish.
+   ctx={...ctx,started:0};
+   for(const name of ['claim','execute','expire','maintain','advance'])ctx=await step(name,ctx);
+   assert.equal(ctx.next,'finish');assert.equal(ctx.claims,1);
+   ctx=await step('finish',ctx);assert.equal(await step('unlock',ctx),null);
+   const states=(await q('select state from core.outbox_jobs where id=any($1::uuid[]) order by state',[jobs])).map(r=>r.state);
+   assert.deepEqual(states,['pending','succeeded']);
+   await runOpsTick(worker,'p06');
+   assert.deepEqual((await q('select distinct state from core.outbox_jobs where id=any($1::uuid[])',[jobs])).map(r=>r.state),['succeeded']);
   });
   await t.test('failed domain execution retries after reconnect without leaking a partial report',async()=>{
    const id=await startReport();trigger='ops_retry_'+key().replaceAll('-','');
@@ -265,6 +283,18 @@ test('O02 stale worker alarms after two minutes, with equality still healthy',()
  const result=evaluateMonitor(null,stale);assert.deepEqual(keys(result),[['alarm','worker:p01']]);
  assert.equal(result.events[0].reason,'stale');
  assert.deepEqual(keys(evaluateMonitor(result.state,snapshot(4))),[['recovery','worker:p01']]);
+});
+test('O02 five-minute p07 lanes alarm only after fifteen minutes without a heartbeat',()=>{
+ for(const lane of ['p07','p07_privacy']){
+  const index=lanes.indexOf(lane);
+  const boundary=snapshot(15);boundary.workers[index].lastFinishedAt=new Date(start).toISOString();
+  assert.deepEqual(evaluateMonitor(null,boundary).events,[]);
+  const stale=snapshot(16);stale.workers[index].lastFinishedAt=new Date(start).toISOString();
+  const result=evaluateMonitor(null,stale);assert.deepEqual(keys(result),[['alarm','worker:'+lane]]);assert.equal(result.events[0].reason,'stale');
+ }
+ // Faster lanes keep the two-minute limit.
+ const fast=snapshot(3);fast.workers[lanes.indexOf('p06')].lastFinishedAt=new Date(start).toISOString();
+ assert.deepEqual(keys(evaluateMonitor(null,fast)),[['alarm','worker:p06']]);
 });
 test('O02 disabling a failed worker produces suppression, never a recovery claim',()=>{
  const failed=snapshot();failed.workers[0].lastStatus='claim_error';

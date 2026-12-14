@@ -228,15 +228,19 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    assert.deepEqual(await operationalProof(),[{invitation_rows:1,activity_rows:0},{invitation_rows:0,activity_rows:1}]);
    await assert.rejects(c.query('select * from private.organization_operational_erasures'),/permission denied/);
   });
-  await t.test('P07 hosted lanes use separate native identities, rotate global/tenant privacy fairly and stop when disabled',async()=>{
+  await t.test('P07 hosted lanes use separate native identities, serve global and tenant privacy in one tick and stop when disabled',async()=>{
    const login=async lane=>{const role='ftk_ops_'+lane,password=randomBytes(24).toString('hex');hostedRoles.push(role);await db.query(`alter role ${role} password '${password}'`);const u=new URL(context().env.DB_URL);u.username=role;u.password=password;const c=await guard.connect(u.href);clients.push(c);return c;};
    await db.query("insert into private.p07_worker_scopes values('ftk_ops_p07',$1)",[org]);await db.query("insert into private.p07_privacy_worker_scopes values('ftk_ops_p07_privacy',null),('ftk_ops_p07_privacy',$1)",[org]);await db.query("update private.ops_worker_health set enabled=true where lane in ('p07','p07_privacy')");
    const billing=await login('p07'),privacy=await login('p07_privacy');await assert.rejects(billing.query("select private.ops_tick_step('p07_privacy','start',null)"),/FORBIDDEN/);await assert.rejects(privacy.query('select * from private.ops_worker_health'),/permission denied/);
    await runOpsTick(billing,'p07');assert.equal((await q("select last_status from private.ops_worker_health where lane='p07'"))[0].last_status,'idle');
    await db.query("update private.p07_privacy_jobs set next_attempt_at=clock_timestamp()-interval '1 second' where id=$1 or org_id=$2",[globalJob,org]);
-   await runOpsTick(privacy,'p07_privacy');const first=(await q("select last_org,last_status from private.ops_worker_health where lane='p07_privacy'"))[0];assert.deepEqual(first,{last_org:null,last_status:'succeeded'});
-   await runOpsTick(privacy,'p07_privacy');const second=(await q("select last_org,last_status,claimed,failed from private.ops_worker_health where lane='p07_privacy'"))[0];assert.equal(second.last_org,org);assert.equal(second.last_status,'succeeded');assert.equal(Number(second.claimed),2);assert.equal(Number(second.failed),0);
-   await runOpsTick(privacy,'p07_privacy');assert.equal((await q("select last_org from private.ops_worker_health where lane='p07_privacy'"))[0].last_org,null);
+   // One budgeted tick serves the global grant and the tenant grant in the same pass.
+   const before=(await q("select ticks,claimed from private.ops_worker_health where lane='p07_privacy'"))[0];
+   await runOpsTick(privacy,'p07_privacy');const first=(await q("select last_org,last_status,ticks,claimed,failed from private.ops_worker_health where lane='p07_privacy'"))[0];
+   assert.equal(first.last_status,'succeeded');assert.equal(Number(first.ticks),Number(before.ticks)+1);assert.equal(Number(first.claimed)-Number(before.claimed),2);assert.equal(Number(first.failed),0);assert([null,org].includes(first.last_org));
+   assert.deepEqual(await q("select org_id,state from private.p07_privacy_jobs where id=$1 or org_id=$2 order by org_id nulls first",[globalJob,org]),[{org_id:null,state:'retry_wait'},{org_id:org,state:'retry_wait'}]);
+   // Both jobs now wait for their own retry time; the next tick visits both scopes and stays idle.
+   await runOpsTick(privacy,'p07_privacy');const second=(await q("select last_status,claimed from private.ops_worker_health where lane='p07_privacy'"))[0];assert.equal(second.last_status,'idle');assert.equal(Number(second.claimed),Number(first.claimed));
    await db.query("update private.ops_worker_health set enabled=false where lane='p07_privacy'");const ticks=(await q("select ticks from private.ops_worker_health where lane='p07_privacy'"))[0].ticks;await runOpsTick(privacy,'p07_privacy');assert.equal((await q("select ticks from private.ops_worker_health where lane='p07_privacy'"))[0].ticks,ticks);
   });
   await t.test('bound account profile erasure honors non-expiring holds, rolls back late failures and preserves tenant evidence',async()=>{
