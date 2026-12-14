@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "e7114dada266e312645252728bda41646411986e8e3d5000abbb3165807b4f6c",
-        "reason": "Sözleşme runtime migration_count 363'ten 364'e çıktı (ops tick bütçesi ve aralık migration'ı); api-suites envanterinde yalnız değişen ops/p07 kabul testlerinin kaynak hash'leri yenilendi. API yüzeyi ve CI politikası değişmedi."
+        "fingerprint": "390a35c86f7ef4c6b011bb679d023bb2fb99cd35be54ebd007fa2e0e6f1e224b",
+        "reason": "Sözleşme runtime migration_count 364'e çıktı; api-suites envanterinde değişen ops/p07 kabul testlerinin hash'leri yenilendi; kullanıcı onayıyla p07 testindeki eski tick sırası beklentisi için 3 süreli kalite istisnası eklendi. API yüzeyi ve CI politikası değişmedi."
       }
     },
     {
