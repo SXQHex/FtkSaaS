@@ -173,9 +173,13 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 [1.440 ve 390 CSS pikselde hedef karşılaştırması ve onaylı davranış kararları](https://github.com/SXQHex/FtkSaaS/blob/ce2e7f7f96bf3049d48f77ab4636a7cb3ac3eef3/apps/web/docs/remaining-work.md#otomasyon-karsilastirmasi).
 
+<a id="paketler-kabulu"></a>
+
 - [ ] **[Paketler](../design-reference/index.html#paketler)** · `products`.
-  - [ ] Göstergeleri, Paket ekle eylemini, aramayı, Tümü/Satışta/Kapalı/Arşiv filtrelerini ve Paket, Kapsam, Geçerlilik, Fiyat, Aktif hak, Satışta sütunlarını karşılaştır.
-  - [ ] Ders sayılı ve süreli paket formunu, hak kapsamı ve dondurma alanlarını, taslak/yayın/arşiv ve yeni sürüm etki onayını test et. Mevcut satışların kayıtlı sürümünü ve yetkili aktif hak bilgisini doğrula. [WF05](../../../docs/workflows.md#wf05)
+  - [ ] Liste, ders sayılı/süreli ekleme, düzenleme ve sürüm/satış ayrıntısını açık ve koyu temada masaüstü ve mobilde hedefle karşılaştır ve görsel kabulü kaydet. Kullanıcı net ciro ve tekilleştirilmiş hak sahibi göstergesini, native filtreyi, gerekçeli durum değişimini, rezervasyon/iade ve yayın onayını, mevcut kapsamın korunmasını onayladı.
+  - [ ] [WF05](../../../docs/workflows.md#wf05) ile satışa açma/kapama, arşiv ve arşivden satışa kapalı çıkarma, yeni sürüm ve yazma sonrası okumayı doğrula. Önceki satışın kayıtlı sürümü ve yetkili aktif hak sahibi sayısı korunur. [Tarayıcı regresyonu](../e2e/auth-products.spec.ts)
+  - [ ] [XREQ-091](../../../docs/requests.md#xreq-091) ile paket tanımı, taslak, sürüm notu, kapsam ayrımı, arşivsiz Tümü ve geçmiş projeksiyonu açık.
+  - Açık karşılaştırma farkları: Satırda, yayın başlığında ve satış geçmişinde sürüm numarası, ürün üzerinde geçerlilik günü, negatif ders değeri, sürüm notu ve taslak yayımlanmış sözleşmede yok. Kapsam native merkez ve disiplin seçimiyle, ders hedefi Grup/Özel birlikte gösterilir. Para birimi, rezervasyon biçimi, iade hesabı ve dondurmanın geçerliliği uzatması zorunlu paket koşullarıdır. Yeni paket de yayından önce etki onayından geçer. Geçmiş sayfalanır. Varsayılan dondurma kapalıdır, politika değeri uydurulmaz.
 
 - [ ] **[Finans](../design-reference/index.html#finans)** · `finance`.
   - [ ] Hareketler, Açık borçlar ve Alacaklar sekmelerini, sayaçları, tarih/tür/yöntem filtrelerini, üye aramayı ve her tablonun tutar, yöntem ve durum alanlarını karşılaştır.

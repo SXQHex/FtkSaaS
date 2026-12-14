@@ -68,6 +68,13 @@ export async function readProductsPage(
   }
   return result;
 }
+export function pricePerLesson(priceMinor: string, credits?: number | null) {
+  if (!credits || !Number.isSafeInteger(credits) || credits < 0 || !/^\d+$/.test(priceMinor))
+    return null;
+  const lessons = BigInt(credits);
+  return ((BigInt(priceMinor) + lessons / 2n) / lessons).toString();
+}
+
 export function productDraft(base?: ProductView): ProductDraft {
   const terms = base?.terms,
     first = terms?.scopes[0];
@@ -84,7 +91,6 @@ export function productDraft(base?: ProductView): ProductDraft {
         : "",
     disciplineId: first?.discipline_id ?? "",
     credits: String(terms?.credits ?? ""),
-    validityDays: "",
     price: terms?.price_minor ?? "",
     currency: terms?.currency ?? "",
     scopes: terms ? [...new Set(terms.scopes.flatMap((row) => row.usage_targets))] : [],
@@ -92,9 +98,7 @@ export function productDraft(base?: ProductView): ProductDraft {
     quotaLimit: String(terms?.quota?.limit ?? ""),
     freeze: terms?.freeze.enabled ?? false,
     freezeDays: String(terms?.freeze.max_days ?? ""),
-    negativeValue: "",
     onSale: false,
-    versionNote: "",
   };
 }
 const amount = z
