@@ -1,5 +1,11 @@
 # Güncel kaynak ve kabul
 
+## Cron teknik geçmiş saklaması
+
+14 Aralık 2026'da hosted geliştirme DB'si Free plan sınırını aştı (673 MB). 592 MB `cron.job_run_details` idi: beş ops lane'i beş saniyede bir çalışıyor ve geçmiş yedi gün tutuluyordu; davet Cron'unun budaması yoktu. Kullanıcı onayıyla bir günden eski başarılı satırlar silinip tablo `VACUUM FULL` ile sıkıştırıldı (DB 134 MB). Kalıcı sınır [#608](https://github.com/SXQHex/FtkSaaS/pull/608) ile geldi: ops budama penceresi bir gün, davet Cron'u kendi satırlarını saatte bir sınırlı partide budar ([WF20](../../../docs/workflows.md#wf20)). 363 migration ile full clean geçti.
+
+#608 yanlışlıkla squash ile main'e alındı; iki parent'lı merge şartı nedeniyle o commit'in main kanıtı başarısızdır ve development CD çalışmadı. Migration hosted DB'ye bir sonraki normal merge'ün main kabulü ve CD'si ile uygulanır.
+
 ## XREQ-090 — Geçmiş seansın seri bilgisi
 
 Seans okuması, seçili kaydın gerçek sonlu programından ve ilk uygulamanın oluşturma denetiminden seri sırasını ve yerel zaman bilgisini alır. Tekil ve kaynağı doğrulanamayan eski kayıtlar farklı durumlarla okunur. [Frontend talebi](https://github.com/SXQHex/FtkSaaS/blob/9ef00587fea3028717422b44e4cd54e2bbbb84bd/docs/requests.md#xreq-090) · [WF03](../../../docs/workflows.md#wf03) · [Migration](../supabase/migrations/20261213063102_session_series_read.sql) · [Native kabul](../tests/program-session-lifecycle.test.mjs).
