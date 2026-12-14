@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "044d93b8d4bea709113800eac99be753ad14851630567950c4a9fce38244dd5d",
-        "reason": "Kalite istisnaları kaydında kullanıcı tarafından açıkça yetkilendirilen, süresi 20 Aralık 2026 veya öncesinde dolan 337 kayıt silindi; kalan 54 kayıt, denetim kuralları, eşikler, workflow ve WF00 API/istemci protokolü değişmedi. Fark yalnız silmedir."
+        "fingerprint": "2b8d09d92d0c498e7d7e0f68084946c2a32b4b8bd46c2cbceaaa0f0fef6048a9",
+        "reason": "Sözleşme runtime migration_count 362'den 363'e çıktı (cron geçmiş saklama migration'ı); API yüzeyi değişmedi."
       }
     },
     {
