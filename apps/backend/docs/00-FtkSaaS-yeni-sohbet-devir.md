@@ -6,6 +6,12 @@
 
 #608 yanlışlıkla squash ile main'e alındı; iki parent'lı merge şartı nedeniyle `d0c29e3` main kanıtı başarısız oldu ve o commit için development CD çalışmadı. Migration, sonraki normal merge [#610](https://github.com/SXQHex/FtkSaaS/pull/610) main kabulünden sonra development CD ile hosted DB'ye uygulandı; budama fonksiyonları canlıda doğrulandı.
 
+## XREQ-091 — Paket yönetimi sürüm ve geçmiş dilimi
+
+Karar gerektirmeyen dilim: yönetim listesinde gerçek yayın sırası ve satın alınan sürüm numarası, arşiv dışı ürün filtresi ve sürüm/satış geçmişi için yeni önce kararlı sıra. Yazarlar ve hak/satış davranışı değişmez. [Frontend talebi](../../../docs/requests.md#xreq-091) · [WF05](../../../docs/workflows.md#wf05) · [Migration](../supabase/migrations/20261214170000_product_management_history.sql) · [Kabul fixture'ı](../tests/fixtures/product-class-management-acceptance.sql)
+
+Yerel ortamda Docker çalışmadığından DB/API kabulü aday CI'a bırakıldı; sözleşme/yönetişim testleri, web tip denetimi ve kalite kontrolü (0 bulgu) geçti. Taslak, sürüm notu, geçerlilik günü, Grup/Özel kapsamı ve paket bazlı negatif ders değeri kullanıcı kararını bekler.
+
 ## XREQ-090 — Geçmiş seansın seri bilgisi
 
 Seans okuması, seçili kaydın gerçek sonlu programından ve ilk uygulamanın oluşturma denetiminden seri sırasını ve yerel zaman bilgisini alır. Tekil ve kaynağı doğrulanamayan eski kayıtlar farklı durumlarla okunur. [Frontend talebi](https://github.com/SXQHex/FtkSaaS/blob/9ef00587fea3028717422b44e4cd54e2bbbb84bd/docs/requests.md#xreq-090) · [WF03](../../../docs/workflows.md#wf03) · [Migration](../supabase/migrations/20261213063102_session_series_read.sql) · [Native kabul](../tests/program-session-lifecycle.test.mjs).

@@ -4108,8 +4108,15 @@ view?: ("products" | "versions" | "sales")
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 product_id?: string
-status?: ("all" | "on_sale" | "closed" | "archived")
+/**
+ * not_archived returns on-sale and closed products; the center totals are never narrowed.
+ */
+status?: ("all" | "not_archived" | "on_sale" | "closed" | "archived")
 query?: string
+/**
+ * Source order for versions and sales views; products view keeps creation order.
+ */
+order?: ("oldest_first" | "newest_first")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -32200,6 +32207,10 @@ name: Text
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 version_id: string
+/**
+ * Publication ordinal of the product version within its product (1 = first).
+ */
+version_number: number
 terms: ProductTerms
 active_right_holders: Count
 }
@@ -32213,6 +32224,10 @@ export interface ProductVersionHistoryEntry {
  */
 id: string
 version: PositiveInt
+/**
+ * Publication ordinal of the product version within its product (1 = first).
+ */
+version_number: number
 created_at: Instant
 /**
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
@@ -32240,6 +32255,10 @@ display_name: (Text | null)
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 product_version_id: string
+/**
+ * Publication ordinal of the purchased immutable product version.
+ */
+product_version_number: number
 product_name: Text
 net_minor: Money
 currency: Currency

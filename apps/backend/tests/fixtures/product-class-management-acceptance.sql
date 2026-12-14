@@ -68,10 +68,19 @@ begin
  r:=pg_temp.pcm_call('products_management_list_v1',request||jsonb_build_object('query','Renamed','page',jsonb_build_object('limit',1,'cursor',cursor_value)));if r#>>'{error,code}' is distinct from 'VALIDATION_FAILED' then raise exception 'PRODUCT_CURSOR_REBOUND %',r;end if;
  read:=pg_temp.pcm_must('products_management_list_v1',request||jsonb_build_object('query','Renamed','page',jsonb_build_object('limit',100)));
  if jsonb_array_length(read->'items')<>1 or read#>>'{items,0,id}'<>product::text or read#>>'{items,0,active_right_holders}'<>'1' then raise exception 'PRODUCT_CURRENT_VIEW_WRONG %',read;end if;
+ if read#>>'{items,0,version_number}' is distinct from '2' or read#>>'{items,0,version_id}'<>new_version::text then raise exception 'PRODUCT_CURRENT_VERSION_NUMBER_WRONG %',read;end if;
+ read:=pg_temp.pcm_must('products_management_list_v1',jsonb_build_object('view','products','status','not_archived','page',jsonb_build_object('limit',100)));
+ if jsonb_array_length(read->'items')<>2 then raise exception 'PRODUCT_NOT_ARCHIVED_VIEW_WRONG %',read;end if;
+ r:=pg_temp.pcm_call('products_management_list_v1',jsonb_build_object('view','versions','product_id',product,'order','latest','page',jsonb_build_object('limit',100)));if r#>>'{error,code}' is distinct from 'VALIDATION_FAILED' then raise exception 'PRODUCT_HISTORY_ORDER_UNCHECKED %',r;end if;
+ read:=pg_temp.pcm_must('products_management_list_v1',jsonb_build_object('view','versions','product_id',product,'order','newest_first','page',jsonb_build_object('limit',1)));
+ if read#>>'{items,0,id}'<>new_version::text or read#>>'{items,0,version_number}' is distinct from '2' or read->'next_cursor'='null'::jsonb then raise exception 'PRODUCT_VERSION_NEWEST_FIRST_WRONG %',read;end if;
+ read:=pg_temp.pcm_must('products_management_list_v1',jsonb_build_object('view','versions','product_id',product,'order','newest_first','page',jsonb_build_object('limit',1,'cursor',read->'next_cursor')));
+ if read#>>'{items,0,id}'<>first_version::text or read#>>'{items,0,version_number}' is distinct from '1' or read->'next_cursor'<>'null'::jsonb then raise exception 'PRODUCT_VERSION_NEWEST_FIRST_PAGE_WRONG %',read;end if;
  read:=pg_temp.pcm_must('products_management_list_v1',jsonb_build_object('view','versions','product_id',product,'page',jsonb_build_object('limit',100)));
  if jsonb_array_length(read->'items')<>2 or not exists(select 1 from jsonb_array_elements(read->'items') x where x->>'id'=first_version::text and x#>>'{terms,name}'='Original synthetic product') then raise exception 'PRODUCT_VERSION_VIEW_WRONG %',read;end if;
  read:=pg_temp.pcm_must('products_management_list_v1',jsonb_build_object('view','sales','product_id',product,'page',jsonb_build_object('limit',100)));
  if jsonb_array_length(read->'items')<>1 or read#>>'{items,0,id}'<>sold->>'primary_id' or read#>>'{items,0,product_name}'<>'Original synthetic product' then raise exception 'PRODUCT_SALE_HISTORY_NAME_CHANGED %',read;end if;
+ if read#>>'{items,0,product_version_id}'<>first_version::text or read#>>'{items,0,product_version_number}' is distinct from '1' then raise exception 'PRODUCT_SALE_PURCHASED_VERSION_NUMBER_WRONG %',read;end if;
  r:=pg_temp.pcm_call('products_management_list_v1',jsonb_build_object('view','versions','page',jsonb_build_object('limit',100)));if r#>>'{error,code}' is distinct from 'VALIDATION_FAILED' then raise exception 'UNSCOPED_PRODUCT_HISTORY_ALLOWED';end if;
  select z.request into sale_request from pg_temp.pcm_responses z where operation='sale_apply_v1' and response#>>'{data,primary_id}'=sold->>'primary_id' limit 1;
  pending_quote:=pg_temp.pcm_must('sale_preview_v1',jsonb_build_object('person_id',c.target,'product_version_id',new_version,'start_date',current_date::text,'end_date',(current_date+30)::text));
@@ -93,6 +102,8 @@ begin
  perform pg_temp.pcm_must('product_state_set_v1',jsonb_build_object('product_id',product,'expected_version',v,'action','archive','reason','Explicit archive'));
  read:=pg_temp.pcm_must('products_management_list_v1',jsonb_build_object('view','products','status','archived','page',jsonb_build_object('limit',100)));
  if jsonb_array_length(read->'items')<>1 or read#>>'{items,0,id}'<>product::text then raise exception 'PRODUCT_ARCHIVE_VIEW_WRONG';end if;
+ read:=pg_temp.pcm_must('products_management_list_v1',jsonb_build_object('view','products','status','not_archived','page',jsonb_build_object('limit',100)));
+ if exists(select 1 from jsonb_array_elements(read->'items') x where x->>'id'=product::text or x->>'state'='archived') or read#>>'{totals,archived}' is distinct from '1' then raise exception 'PRODUCT_NOT_ARCHIVED_INCLUDES_ARCHIVE %',read;end if;
  if (select count(*) from core.product_versions where product_id=product)<>version_count
   or (select to_jsonb(s) from core.sales s where id=(sold->>'primary_id')::uuid) is distinct from original_sale
   or (select jsonb_agg(to_jsonb(m) order by id) from core.entitlement_movements m where m.sale_id=(sold->>'primary_id')::uuid) is distinct from original_movements

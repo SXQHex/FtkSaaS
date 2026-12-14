@@ -63835,6 +63835,10 @@
         "version_id": {
           "$ref": "#/$defs/FtkUuid"
         },
+        "version_number": {
+          "$ref": "#/$defs/PositiveInt",
+          "description": "Publication ordinal of the product version within its product (1 = first)."
+        },
         "terms": {
           "$ref": "#/$defs/ProductTerms"
         },
@@ -63849,6 +63853,7 @@
         "state",
         "name",
         "version_id",
+        "version_number",
         "terms",
         "active_right_holders"
       ],
@@ -63863,6 +63868,10 @@
         "version": {
           "$ref": "#/$defs/PositiveInt"
         },
+        "version_number": {
+          "$ref": "#/$defs/PositiveInt",
+          "description": "Publication ordinal of the product version within its product (1 = first)."
+        },
         "created_at": {
           "$ref": "#/$defs/Instant"
         },
@@ -63876,6 +63885,7 @@
       "required": [
         "id",
         "version",
+        "version_number",
         "created_at",
         "product_id",
         "terms"
@@ -63910,6 +63920,10 @@
         "product_version_id": {
           "$ref": "#/$defs/FtkUuid"
         },
+        "product_version_number": {
+          "$ref": "#/$defs/PositiveInt",
+          "description": "Publication ordinal of the purchased immutable product version."
+        },
         "product_name": {
           "$ref": "#/$defs/Text"
         },
@@ -63930,6 +63944,7 @@
         "person_id",
         "display_name",
         "product_version_id",
+        "product_version_number",
         "product_name",
         "net_minor",
         "currency",
@@ -64158,15 +64173,25 @@
         "status": {
           "enum": [
             "all",
+            "not_archived",
             "on_sale",
             "closed",
             "archived"
-          ]
+          ],
+          "description": "not_archived returns on-sale and closed products; the center totals are never narrowed."
         },
         "query": {
           "type": "string",
           "minLength": 1,
           "maxLength": 160
+        },
+        "order": {
+          "enum": [
+            "oldest_first",
+            "newest_first"
+          ],
+          "default": "oldest_first",
+          "description": "Source order for versions and sales views; products view keeps creation order."
         }
       },
       "required": [
@@ -121960,7 +121985,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 365,
+      "migration_count": 366,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {

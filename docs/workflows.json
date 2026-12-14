@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "a3310741502741d1d62d5d1157e073dfee472460118313dfe46ddcd67e70e957",
-        "reason": "Sözleşme runtime migration_count 364'ten 365'e çıktı (ops cron budama saat kapısı); API yüzeyi değişmedi."
+        "fingerprint": "4753f40aee7c937aef66e99e2745daa2180def3ea14ea3d89b4939e7cdfc8540",
+        "reason": "Üretilmiş sözleşme, Edge sözleşmesi ve tipler yalnız products_management_list_v1 için not_archived/order isteği ile version_number/product_version_number yanıt alanlarını ve migration sayısını ekliyor; WF00 operasyonları değişmedi."
       }
     },
     {
@@ -736,8 +736,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "43e88825e0e9259758a0f30ebbffb5c5ab3190ad785eb24db9e81d216ac2301a",
-        "reason": "Seans seri bilgisi kesin program sürümüne ve ilk uygulamanın oluşum kaydına bağlandı."
+        "fingerprint": "ceaa012601ac4c9fe3ff9e2c7703d9bf87e9bbf1779161cea40848f81cbc254c",
+        "reason": "Ortak ürün/sınıf fixture'ına yalnız products_management_list_v1 sürüm numarası/sıralama/not_archived assertion'ları eklendi; sınıf ve program senaryoları ile workflows.md WF03 bölümü değişmedi."
       }
     },
     {
@@ -888,8 +888,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "c152c875abbeef9c2604dadde578415b480456cf9a338cd108760119452bfe1d",
-        "reason": "Yalnız registry.test.mjs'e segment testi importu eklendi; kişi/öğrencilik akışı değişmedi."
+        "fingerprint": "b2b6ef7c26b2036c7374c3459d82d8f726b46e6f5f7985ae264157d0dd1447f6",
+        "reason": "Ortak ürün/sınıf fixture'ına yalnız WF05 paket yönetimi assertion'ları eklendi; kişi/öğrencilik senaryoları değişmedi."
       }
     },
     {
@@ -992,6 +992,7 @@
         "apps/backend/database/member-self-discovery.sql",
         "apps/backend/supabase/migrations/20261116223700_member_self_discovery.sql",
         "apps/backend/supabase/migrations/20261124150021_share_product_list_read_lock.sql",
+        "apps/backend/supabase/migrations/20261214170000_product_management_history.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql",
         "apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql",
@@ -1042,8 +1043,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "b8a2dac697ed4b8e395e647f0cf26c8ea3ebbd1ca757f67ab9168d5eac6a340d",
-        "reason": "Program yaşam döngüsü testinin satış ve hak senaryoları korunuyor."
+        "fingerprint": "a86a9b362a5b9d7e39154968bf5a4b9324978edbafc43ae3024e63ef7eca1a1b",
+        "reason": "XREQ-091 karar gerektirmeyen dilimi incelendi: products_management_list_v1 gerçek yayın sırası (version_number), satın alınan sürüm numarası (product_version_number), arşiv dışı not_archived filtresi ve versions/sales için order:newest_first kararlı sıralaması; yazarlar, hak/satış ve merkez özeti değişmedi, fixture yeni assertion'ları kapsıyor."
       }
     },
     {
