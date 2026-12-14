@@ -6,6 +6,7 @@ import type { ProductView, ProductLifecycleState } from "@ftksaas/api-contracts"
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
+import { lockShots } from "./lock-shot.js";
 const seedProduct: ProductView = {
   id: "019a7b00-0000-7000-8000-000000000021",
   version_id: "019a7b00-0000-7000-8000-000000000022",
@@ -717,4 +718,92 @@ test("package form shows each problem under its field after leaving it or submit
   await expect(dialog.getByLabel("Dondurma süresi (en fazla gün)", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Dondurma geçerliliği uzatsın")).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
+});
+
+// Kabul kilidi (lock-shot.ts): Paketler, bu dosyanın ürün fixture'ı ve tek yayımlı paketle.
+const lockNow = new Date("2026-11-16T08:00:00Z");
+async function openLockedProducts(page: Page, draft = false) {
+  await page.clock.setFixedTime(lockNow);
+  const state = await productsFixture(page, false, true);
+  if (draft) {
+    state.lifecycle.draft = {
+      id: "019a7b00-0000-7000-8000-000000000031",
+      version: 1,
+      terms: { ...seedProduct.terms, price_minor: "150000", suggested_validity_days: 60 },
+      version_note: "Aralık fiyatı",
+    };
+    await page.reload();
+  }
+  await expect(page.getByText(seedProduct.terms.name, { exact: true })).toBeVisible();
+  return state;
+}
+async function sheetSettled(page: Page) {
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCSS("opacity", "1");
+  await expect(page.locator('[data-slot="sheet-content"]')).toHaveCSS("clip-path", "none");
+}
+async function closeSheet(page: Page) {
+  await activate(
+    page.getByRole("dialog").getByRole("button", { name: "Kapat", exact: true }).first(),
+  );
+  await expect(page.locator('[data-slot="sheet-content"]')).toHaveCount(0);
+}
+
+lockShots("paketler", { dark: true, open: (page) => openLockedProducts(page).then(() => {}) });
+
+lockShots("paket-ekle", {
+  dark: true,
+  fullPage: false,
+  open: async (page) => {
+    await openLockedProducts(page);
+    await activate(page.getByRole("button", { name: "Paket ekle", exact: true }));
+    await sheetSettled(page);
+    await expect(page.getByLabel("Paket adı", { exact: true })).toBeFocused();
+  },
+  close: closeSheet,
+});
+
+lockShots("paket-duzenle", {
+  dark: true,
+  fullPage: false,
+  open: async (page) => {
+    await openLockedProducts(page);
+    await activate(page.getByText(seedProduct.terms.name, { exact: true }));
+    await sheetSettled(page);
+    const versions = page.getByRole("region", { name: "Sürümler", exact: true });
+    await expect(versions.getByText("v2", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Sentetik kişi/)).toBeVisible();
+  },
+  close: closeSheet,
+});
+
+lockShots("paket-taslak", {
+  dark: true,
+  fullPage: false,
+  open: async (page) => {
+    await openLockedProducts(page, true);
+    await activate(page.getByText(seedProduct.terms.name, { exact: true }));
+    await sheetSettled(page);
+    await expect(
+      page.getByText("Yayınlanmamış taslak yüklendi. Satışta yayınlanan sürüm sürüyor.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Geçerlilik (gün)", { exact: true })).toHaveValue("60");
+  },
+  close: closeSheet,
+});
+
+lockShots("paket-yayin-inceleme", {
+  dark: true,
+  fullPage: false,
+  open: async (page) => {
+    await openLockedProducts(page);
+    await activate(page.getByText(seedProduct.terms.name, { exact: true }));
+    await sheetSettled(page);
+    await page.getByLabel("Fiyat", { exact: true }).fill("1500");
+    await activate(page.getByRole("button", { name: "Sürümü hazırla", exact: true }));
+    await expect(page.getByText("v2 → v3", { exact: true })).toBeVisible();
+  },
+  close: closeSheet,
 });
