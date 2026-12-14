@@ -474,6 +474,13 @@ event_id?: (string | null)
  * @minItems 1
  */
 usage_targets: [UsageTarget, ...(UsageTarget)[]]
+/**
+ * Lesson-only narrowing to group and/or private sessions; omitted means both. Requires usage_targets to contain lesson and no event_id.
+ *
+ * @minItems 1
+ * @maxItems 2
+ */
+session_formats?: [SessionFormat]|[SessionFormat, SessionFormat]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -497,6 +504,13 @@ event_id?: (string | null)
  * @minItems 1
  */
 usage_targets: [UsageTarget, ...(UsageTarget)[]]
+/**
+ * Lesson-only narrowing to group and/or private sessions; omitted means both. Requires usage_targets to contain lesson and no event_id.
+ *
+ * @minItems 1
+ * @maxItems 2
+ */
+session_formats?: [SessionFormat]|[SessionFormat, SessionFormat]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -515,6 +529,13 @@ event_id?: (string | null)
  * @minItems 1
  */
 usage_targets: [UsageTarget, ...(UsageTarget)[]]
+/**
+ * Lesson-only narrowing to group and/or private sessions; omitted means both. Requires usage_targets to contain lesson and no event_id.
+ *
+ * @minItems 1
+ * @maxItems 2
+ */
+session_formats?: [SessionFormat]|[SessionFormat, SessionFormat]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -530,6 +551,13 @@ event_id?: (string | null)
  * @minItems 1
  */
 usage_targets: [UsageTarget, ...(UsageTarget)[]]
+/**
+ * Lesson-only narrowing to group and/or private sessions; omitted means both. Requires usage_targets to contain lesson and no event_id.
+ *
+ * @minItems 1
+ * @maxItems 2
+ */
+session_formats?: [SessionFormat]|[SessionFormat, SessionFormat]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -546,7 +574,7 @@ allowed_product_version_ids: string[]
 cancellation: CancellationTerms
 refund: RefundTerms
 /**
- * Omitted means existing credit-consuming event. Eligibility-only requires a current applicable lesson right and never allocates or consumes it.
+ * Omitted means existing credit-consuming event. Eligibility-only admits a current allowed lesson-and-event package holder free without allocating or consuming a right; when fee_minor is positive, people without such a package (or registering with a payment preparation) pay the fee.
  */
 package_usage?: ("consume" | "eligibility_only")
 }
@@ -1413,6 +1441,35 @@ operation_key: string
 product_id?: (string | null)
 terms: ProductTerms
 expected_version?: PositiveInt
+/**
+ * save/discard keep an unpublished per-center draft that never affects sales; publish publishes the given terms and consumes the reviewed draft atomically. Omitted keeps the direct publication. The shared request keeps terms required; discard ignores them.
+ */
+draft?: ({
+action: "save"
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+id?: string
+expected_version?: PositiveInt
+} | {
+action: "discard"
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+id: string
+expected_version: PositiveInt
+} | {
+action: "publish"
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+id: string
+expected_version: PositiveInt
+})
+/**
+ * Immutable note stored on the published version, or the draft's pending note.
+ */
+version_note?: string
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -2276,6 +2333,7 @@ event_id?: (string | null)
  * @minItems 1
  */
 usage_targets: [UsageTarget, ...(UsageTarget)[]]
+session_formats?: (SessionFormat[] | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -4103,7 +4161,7 @@ org_id: string
 center_id: string
 page: Page
 include_timed_products?: boolean
-view?: ("products" | "versions" | "sales")
+view?: ("products" | "versions" | "sales" | "drafts")
 /**
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
@@ -4114,7 +4172,7 @@ product_id?: string
 status?: ("all" | "not_archived" | "on_sale" | "closed" | "archived")
 query?: string
 /**
- * Source order for versions and sales views; products view keeps creation order.
+ * Source order for versions, sales and drafts views; products view keeps creation order.
  */
 order?: ("oldest_first" | "newest_first")
 }
@@ -6011,6 +6069,7 @@ AutomationRunSummary?: AutomationRunSummary
 SegmentListSummary?: SegmentListSummary
 AutomationEmailEffect?: AutomationEmailEffect
 SessionSeries?: SessionSeries
+ProductDraftEntry?: ProductDraftEntry
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -6310,6 +6369,10 @@ quota?: (QuotaSpec | null)
  * @minItems 1
  */
 scopes: [ProductScope, ...(ProductScope)[]]
+/**
+ * Advisory validity length for prefilling a sale end date; sales still carry explicit dates and the backend never derives them.
+ */
+suggested_validity_days?: number
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -17703,6 +17766,8 @@ quota?: (QuotaSpec | null)
 effective_at: Instant
 refund_terms?: RefundTerms
 published_name: Text
+version_note?: (Text | null)
+suggested_validity_days?: (number | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -32213,6 +32278,16 @@ version_id: string
 version_number: number
 terms: ProductTerms
 active_right_holders: Count
+/**
+ * The product's unpublished edit draft, when one exists.
+ */
+draft?: ({
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+id: string
+version: PositiveInt
+} | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -32234,6 +32309,10 @@ created_at: Instant
  */
 product_id: string
 terms: ProductTerms
+/**
+ * Present only when the published version carries a note.
+ */
+version_note?: string
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -32289,11 +32368,29 @@ last_30_days: ProductPeriodTotal[]
  * via the `definition` "ProductManagementView".
  */
 export interface ProductManagementView {
-items: (ProductManagementEntry | ProductVersionHistoryEntry | ProductSaleHistoryEntry)[]
+items: (ProductManagementEntry | ProductVersionHistoryEntry | ProductSaleHistoryEntry | ProductDraftEntry)[]
 next_cursor: (OpaqueToken | null)
 as_of: Instant
-view: ("products" | "versions" | "sales")
+view: ("products" | "versions" | "sales" | "drafts")
 totals: ProductManagementTotals
+}
+/**
+ * Unpublished product draft; null target_product_id is a new package. Never a sale source.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "ProductDraftEntry".
+ */
+export interface ProductDraftEntry {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+id: string
+version: PositiveInt
+created_at: Instant
+updated_at: Instant
+target_product_id: (string | null)
+terms: ProductTerms
+version_note?: Text
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

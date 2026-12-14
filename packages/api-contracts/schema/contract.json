@@ -1705,6 +1705,12 @@
             "$ref": "#/$defs/ProductScope"
           },
           "minItems": 1
+        },
+        "suggested_validity_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650,
+          "description": "Advisory validity length for prefilling a sale end date; sales still carry explicit dates and the backend never derives them."
         }
       },
       "required": [
@@ -2056,7 +2062,7 @@
             "consume",
             "eligibility_only"
           ],
-          "description": "Omitted means existing credit-consuming event. Eligibility-only requires a current applicable lesson right and never allocates or consumes it."
+          "description": "Omitted means existing credit-consuming event. Eligibility-only admits a current allowed lesson-and-event package holder free without allocating or consuming a right; when fee_minor is positive, people without such a package (or registering with a payment preparation) pay the fee."
         }
       },
       "required": [
@@ -2082,9 +2088,6 @@
           },
           "then": {
             "properties": {
-              "fee_minor": {
-                "const": "0"
-              },
               "allowed_product_version_ids": {
                 "minItems": 1
               }
@@ -13078,6 +13081,96 @@
         },
         "expected_version": {
           "$ref": "#/$defs/PositiveInt"
+        },
+        "draft": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "save"
+                },
+                "id": {
+                  "$ref": "#/$defs/FtkUuid"
+                },
+                "expected_version": {
+                  "$ref": "#/$defs/PositiveInt"
+                }
+              },
+              "required": [
+                "action"
+              ],
+              "additionalProperties": false,
+              "allOf": [
+                {
+                  "if": {
+                    "required": [
+                      "id"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "expected_version"
+                    ]
+                  },
+                  "else": {
+                    "not": {
+                      "required": [
+                        "expected_version"
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "discard"
+                },
+                "id": {
+                  "$ref": "#/$defs/FtkUuid"
+                },
+                "expected_version": {
+                  "$ref": "#/$defs/PositiveInt"
+                }
+              },
+              "required": [
+                "action",
+                "id",
+                "expected_version"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "publish"
+                },
+                "id": {
+                  "$ref": "#/$defs/FtkUuid"
+                },
+                "expected_version": {
+                  "$ref": "#/$defs/PositiveInt"
+                }
+              },
+              "required": [
+                "action",
+                "id",
+                "expected_version"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "description": "save/discard keep an unpublished per-center draft that never affects sales; publish publishes the given terms and consumes the reviewed draft atomically. Omitted keeps the direct publication. The shared request keeps terms required; discard ignores them."
+        },
+        "version_note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Immutable note stored on the published version, or the draft's pending note."
         }
       },
       "required": [
@@ -13104,6 +13197,41 @@
             "required": [
               "product_id"
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "draft": {
+                "properties": {
+                  "action": {
+                    "const": "discard"
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              }
+            },
+            "required": [
+              "draft"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "version_note"
+                  ]
+                },
+                {
+                  "required": [
+                    "expected_version"
+                  ]
+                }
+              ]
+            }
           }
         }
       ]
@@ -22895,6 +23023,28 @@
         },
         "published_name": {
           "$ref": "#/$defs/Text"
+        },
+        "version_note": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "suggested_validity_days": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -22982,6 +23132,19 @@
           },
           "minItems": 1,
           "uniqueItems": true
+        },
+        "session_formats": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/SessionFormat"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -27181,6 +27344,16 @@
           },
           "minItems": 1,
           "uniqueItems": true
+        },
+        "session_formats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SessionFormat"
+          },
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "description": "Lesson-only narrowing to group and/or private sessions; omitted means both. Requires usage_targets to contain lesson and no event_id."
         }
       },
       "required": [
@@ -27281,6 +27454,16 @@
           },
           "minItems": 1,
           "uniqueItems": true
+        },
+        "session_formats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SessionFormat"
+          },
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "description": "Lesson-only narrowing to group and/or private sessions; omitted means both. Requires usage_targets to contain lesson and no event_id."
         }
       },
       "required": [
@@ -27381,6 +27564,16 @@
           },
           "minItems": 1,
           "uniqueItems": true
+        },
+        "session_formats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SessionFormat"
+          },
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "description": "Lesson-only narrowing to group and/or private sessions; omitted means both. Requires usage_targets to contain lesson and no event_id."
         }
       },
       "required": [
@@ -27481,6 +27674,16 @@
           },
           "minItems": 1,
           "uniqueItems": true
+        },
+        "session_formats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SessionFormat"
+          },
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "description": "Lesson-only narrowing to group and/or private sessions; omitted means both. Requires usage_targets to contain lesson and no event_id."
         }
       },
       "required": [
@@ -63844,6 +64047,30 @@
         },
         "active_right_holders": {
           "$ref": "#/$defs/Count"
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/FtkUuid"
+                },
+                "version": {
+                  "$ref": "#/$defs/PositiveInt"
+                }
+              },
+              "required": [
+                "id",
+                "version"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The product's unpublished edit draft, when one exists."
         }
       },
       "required": [
@@ -63880,6 +64107,10 @@
         },
         "terms": {
           "$ref": "#/$defs/ProductTerms"
+        },
+        "version_note": {
+          "$ref": "#/$defs/Text",
+          "description": "Present only when the published version carries a note."
         }
       },
       "required": [
@@ -64018,6 +64249,9 @@
               },
               {
                 "$ref": "#/$defs/ProductSaleHistoryEntry"
+              },
+              {
+                "$ref": "#/$defs/ProductDraftEntry"
               }
             ]
           }
@@ -64039,7 +64273,8 @@
           "enum": [
             "products",
             "versions",
-            "sales"
+            "sales",
+            "drafts"
           ]
         },
         "totals": {
@@ -64164,7 +64399,8 @@
           "enum": [
             "products",
             "versions",
-            "sales"
+            "sales",
+            "drafts"
           ]
         },
         "product_id": {
@@ -64191,7 +64427,7 @@
             "newest_first"
           ],
           "default": "oldest_first",
-          "description": "Source order for versions and sales views; products view keeps creation order."
+          "description": "Source order for versions, sales and drafts views; products view keeps creation order."
         }
       },
       "required": [
@@ -71543,6 +71779,49 @@
           "additionalProperties": false
         }
       ]
+    },
+    "ProductDraftEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "version": {
+          "$ref": "#/$defs/PositiveInt"
+        },
+        "created_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "updated_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "target_product_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terms": {
+          "$ref": "#/$defs/ProductTerms"
+        },
+        "version_note": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "created_at",
+        "updated_at",
+        "target_product_id",
+        "terms"
+      ],
+      "additionalProperties": false,
+      "description": "Unpublished product draft; null target_product_id is a new package. Never a sale source."
     }
   },
   "x-contract": {
@@ -121472,6 +121751,42 @@
       },
       {
         "path": "#/$defs/SessionSeries/oneOf/0/properties/program_version_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_product_publish/properties/draft/oneOf/0/properties/id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_product_publish/properties/draft/oneOf/1/properties/id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_product_publish/properties/draft/oneOf/2/properties/id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ProductManagementEntry/properties/draft/anyOf/0/properties/id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ProductDraftEntry/properties/id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ProductDraftEntry/properties/target_product_id/anyOf/0",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"

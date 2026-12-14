@@ -117,6 +117,53 @@ begin
  update core.saas_plan_versions set features=array_append(features,'F15') where id=(select plan_version_id from core.saas_subscriptions where org_id=c.org);
 
 end$product_management_acceptance$;
+do $product_drafts$
+declare c pg_temp.pcm_context;terms jsonb;draft jsonb;r jsonb;read jsonb;version_id uuid;product uuid;archived uuid;open_product uuid;dis uuid:=(pg_temp.bank(1))[1];grp uuid:=(pg_temp.bank(1))[1];priv uuid:=(pg_temp.bank(1))[1];v bigint;
+begin
+ select * into c from pg_temp.pcm_context;
+ select product_id into archived from core.product_versions where org_id=c.org and published_name='Renamed synthetic product';
+ select product_id into open_product from core.product_versions where org_id=c.org and published_name='Second synthetic product';
+ terms:='{"name":"Draft group package","kind":"credits","booking_mode":"flexible","credits":8,"price_minor":"90000","currency":"TRY","suggested_validity_days":60,"freeze":{"enabled":false,"extends_validity":false},"refund":{"method":"none"},"scopes":[{"scope_kind":"organization_all","center_id":null,"discipline_id":null,"usage_targets":["lesson"],"session_formats":["group"]}]}';
+ -- A new-package draft is stored apart from the catalog and never creates a product.
+ draft:=pg_temp.pcm_must('product_publish_v1',jsonb_build_object('terms',terms,'version_note','Hazırlık','draft',jsonb_build_object('action','save')));
+ if draft->>'version' is distinct from '1' or exists(select 1 from core.products where org_id=c.org and name='Draft group package') then raise exception 'PRODUCT_DRAFT_SAVE_WRONG %',draft;end if;
+ r:=pg_temp.pcm_call('product_publish_v1',jsonb_build_object('terms',terms,'draft',jsonb_build_object('action','save','id',draft->>'primary_id','expected_version',2)));if r#>>'{error,code}' is distinct from 'VERSION_CONFLICT' then raise exception 'PRODUCT_DRAFT_STALE_SAVE_ALLOWED %',r;end if;
+ draft:=pg_temp.pcm_must('product_publish_v1',jsonb_build_object('terms',terms,'version_note','İlk sürüm','draft',jsonb_build_object('action','save','id',draft->>'primary_id','expected_version',1)));
+ if draft->>'version' is distinct from '2' then raise exception 'PRODUCT_DRAFT_RESAVE_WRONG %',draft;end if;
+ read:=pg_temp.pcm_must('products_management_list_v1',jsonb_build_object('view','drafts','page',jsonb_build_object('limit',100)));
+ if jsonb_array_length(read->'items')<>1 or read#>>'{items,0,id}'<>draft->>'primary_id' or read#>>'{items,0,version}'<>'2' or read#>'{items,0,target_product_id}'<>'null'::jsonb
+  or read#>>'{items,0,version_note}' is distinct from 'İlk sürüm' or read#>>'{items,0,terms,name}'<>'Draft group package' then raise exception 'PRODUCT_DRAFT_VIEW_WRONG %',read;end if;
+ -- Publishing consumes exactly the reviewed draft version with the version it became.
+ r:=pg_temp.pcm_call('product_publish_v1',jsonb_build_object('terms',terms,'draft',jsonb_build_object('action','publish','id',draft->>'primary_id','expected_version',1)));if r#>>'{error,code}' is distinct from 'VERSION_CONFLICT' then raise exception 'PRODUCT_DRAFT_STALE_PUBLISH_ALLOWED %',r;end if;
+ version_id:=(pg_temp.pcm_must('product_publish_v1',jsonb_build_object('terms',terms,'version_note','İlk sürüm','draft',jsonb_build_object('action','publish','id',draft->>'primary_id','expected_version',2)))->>'primary_id')::uuid;
+ select product_id into product from core.product_versions where id=version_id;
+ if exists(select 1 from private.product_drafts where id=(draft->>'primary_id')::uuid) then raise exception 'PRODUCT_DRAFT_NOT_CONSUMED';end if;
+ r:=pg_temp.pcm_call('product_publish_v1',jsonb_build_object('terms',terms,'draft',jsonb_build_object('action','publish','id',draft->>'primary_id','expected_version',2)));if r#>>'{error,code}' is distinct from 'NOT_FOUND' then raise exception 'PRODUCT_DRAFT_DOUBLE_PUBLISH %',r;end if;
+ read:=pg_temp.pcm_must('products_management_list_v1',jsonb_build_object('view','versions','product_id',product,'page',jsonb_build_object('limit',100)));
+ if read#>>'{items,0,version_note}' is distinct from 'İlk sürüm' or read#>>'{items,0,version_number}' is distinct from '1'
+  or read#>>'{items,0,terms,suggested_validity_days}' is distinct from '60' or read#>'{items,0,terms,scopes,0,session_formats}' is distinct from '["group"]'::jsonb then raise exception 'PRODUCT_PUBLISHED_DRAFT_TERMS_WRONG %',read;end if;
+ -- Terms without the optional keys keep their previous shape.
+ if private.catalog_terms(c.org,open_product,(select id from core.product_versions where product_id=open_product)) ?| array['suggested_validity_days']
+  or private.catalog_terms(c.org,open_product,(select id from core.product_versions where product_id=open_product))#>'{scopes,0}' ? 'session_formats' then raise exception 'PRODUCT_TERMS_SHAPE_CHANGED';end if;
+ -- The Group limit admits group sessions and rejects private sessions.
+ insert into core.disciplines(id,org_id,name,state) values(dis,c.org,'Draft format discipline','active');
+ insert into core.sessions(id,org_id,center_id,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state) values
+  (grp,c.org,c.center,dis,'group',now()+interval '1 day',now()+interval '25 hours',10,10,'planned','open'),(priv,c.org,c.center,dis,'private',now()+interval '2 days',now()+interval '49 hours',1,1,'planned','open');
+ if not private.lesson_scope_matches(c.org,grp,version_id) or private.lesson_scope_matches(c.org,priv,version_id)
+  or not private.lesson_scope_matches(c.org,priv,(select id from core.product_versions where product_id=open_product)) then raise exception 'PRODUCT_SESSION_FORMAT_SCOPE_WRONG';end if;
+ -- An existing package has at most one draft; archived packages take none.
+ draft:=pg_temp.pcm_must('product_publish_v1',jsonb_build_object('product_id',open_product,'terms',terms,'draft',jsonb_build_object('action','save')));
+ read:=pg_temp.pcm_must('products_management_list_v1',jsonb_build_object('view','products','status','not_archived','page',jsonb_build_object('limit',100)));
+ if not exists(select 1 from jsonb_array_elements(read->'items') x where x->>'id'=open_product::text and x#>>'{draft,id}'=draft->>'primary_id' and x#>>'{draft,version}'='1')
+  or not exists(select 1 from jsonb_array_elements(read->'items') x where x->>'id'=product::text and x->'draft'='null'::jsonb) then raise exception 'PRODUCT_ROW_DRAFT_WRONG %',read;end if;
+ read:=pg_temp.pcm_must('products_management_list_v1',jsonb_build_object('view','drafts','product_id',open_product,'page',jsonb_build_object('limit',100)));
+ if jsonb_array_length(read->'items')<>1 or read#>>'{items,0,target_product_id}'<>open_product::text then raise exception 'PRODUCT_DRAFT_FILTER_WRONG %',read;end if;
+ r:=pg_temp.pcm_call('product_publish_v1',jsonb_build_object('product_id',open_product,'terms',terms,'draft',jsonb_build_object('action','save')));if r#>>'{error,code}' is distinct from 'VERSION_CONFLICT' then raise exception 'PRODUCT_SECOND_DRAFT_ALLOWED %',r;end if;
+ r:=pg_temp.pcm_call('product_publish_v1',jsonb_build_object('product_id',archived,'terms',terms,'draft',jsonb_build_object('action','save')));if r#>>'{error,code}' is distinct from 'INVALID_STATE_TRANSITION' then raise exception 'PRODUCT_ARCHIVED_DRAFT_ALLOWED %',r;end if;
+ select version into v from core.products where id=open_product;
+ r:=pg_temp.pcm_must('product_publish_v1',jsonb_build_object('product_id',open_product,'terms',terms,'draft',jsonb_build_object('action','discard','id',draft->>'primary_id','expected_version',1)));
+ if exists(select 1 from private.product_drafts where id=(draft->>'primary_id')::uuid) or (select version from core.products where id=open_product)<>v then raise exception 'PRODUCT_DRAFT_DISCARD_WRONG';end if;
+end$product_drafts$;
 do $conditional_product_features$
 declare c pg_temp.pcm_context;terms jsonb;version_id uuid;product uuid;request jsonb;r jsonb;read jsonb;
 begin

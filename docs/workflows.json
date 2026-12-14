@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "4753f40aee7c937aef66e99e2745daa2180def3ea14ea3d89b4939e7cdfc8540",
-        "reason": "Üretilmiş sözleşme, Edge sözleşmesi ve tipler yalnız products_management_list_v1 için not_archived/order isteği ile version_number/product_version_number yanıt alanlarını ve migration sayısını ekliyor; WF00 operasyonları değişmedi."
+        "fingerprint": "d166876127bbc65bc60496adcad1eac6a38888bdbf0902725972ce4d638036a8",
+        "reason": "api-suites.json yalnız değişen event-capacity-package-acceptance import kaynak hash'ini yeniledi (satır aralığı/parça/runner değişmedi); üretilmiş sözleşme dosyaları önceki WF00 incelemesindeki taslak, sürüm notu, session_formats ve ücretli eligibility_only alanlarıyla aynı."
       }
     },
     {
@@ -596,8 +596,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "d2dfb2a6739e6bfbcb8164ea8535b02139b6c90195dc1b5c5122a6ea5b967af1",
-        "reason": "Ortak workflows.md ve registry importu değişti; WF02 kurulum/yetki akışı ve testleri değişmedi."
+        "fingerprint": "e79d3b78c9929a4ec4125bb0886572ba663152b7cefc1dce3aa2079b1259c022",
+        "reason": "Paylaşılan etkinlik kabulünde Starter satırlarından önce ücretli pratik senaryosu eklendi; Starter/yetki assertion'ları ve WF02 metni değişmedi."
       }
     },
     {
@@ -736,8 +736,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "ceaa012601ac4c9fe3ff9e2c7703d9bf87e9bbf1779161cea40848f81cbc254c",
-        "reason": "Ortak ürün/sınıf fixture'ına yalnız products_management_list_v1 sürüm numarası/sıralama/not_archived assertion'ları eklendi; sınıf ve program senaryoları ile workflows.md WF03 bölümü değişmedi."
+        "fingerprint": "917ab4dee56e56df1a3cf1c6e9c509f7a80db5f8b7201934c80c7e4d4a8865d4",
+        "reason": "Ürün fixture'ı test seansı oluşturup session_formats eşleşmesini sınıyor; program/seans yaşam döngüsü davranışı ve WF03 metni değişmedi, workflows.md farkı WF05/WF06/WF15 bölümlerinde."
       }
     },
     {
@@ -888,8 +888,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "b2b6ef7c26b2036c7374c3459d82d8f726b46e6f5f7985ae264157d0dd1447f6",
-        "reason": "Ortak ürün/sınıf fixture'ına yalnız WF05 paket yönetimi assertion'ları eklendi; kişi/öğrencilik senaryoları değişmedi."
+        "fingerprint": "3d620279beab3fd3b566e8fc5d2a4654667cad1862cd5e5b290147c43ea083b4",
+        "reason": "Paylaşılan ürün/sınıf kabul fixture'ına yalnız ayrı product_drafts DO bloğu eklendi (taslak, sürüm notu, session_formats); kişi ve öğrencilik senaryoları değişmedi."
       }
     },
     {
@@ -992,7 +992,7 @@
         "apps/backend/database/member-self-discovery.sql",
         "apps/backend/supabase/migrations/20261116223700_member_self_discovery.sql",
         "apps/backend/supabase/migrations/20261124150021_share_product_list_read_lock.sql",
-        "apps/backend/supabase/migrations/20261214170000_product_management_history.sql",
+        "apps/backend/supabase/migrations/20261214170000_product_package_management.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql",
         "apps/backend/supabase/migrations/20261129114433_sale_scope_continuation.sql",
@@ -1043,8 +1043,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "a86a9b362a5b9d7e39154968bf5a4b9324978edbafc43ae3024e63ef7eca1a1b",
-        "reason": "XREQ-091 karar gerektirmeyen dilimi incelendi: products_management_list_v1 gerçek yayın sırası (version_number), satın alınan sürüm numarası (product_version_number), arşiv dışı not_archived filtresi ve versions/sales için order:newest_first kararlı sıralaması; yazarlar, hak/satış ve merkez özeti değişmedi, fixture yeni assertion'ları kapsıyor."
+        "fingerprint": "eeecd6f5a89551c57d54acc297cde9774496f84f37cce375beb736e51ccb6e57",
+        "reason": "Migration yalnız ALTER biçimini add column if not exists olarak böldü (audit fiziksel sütun kapsamı); sütunlar, kısıtlar ve WF05 davranışı aynı kaldı."
       }
     },
     {
@@ -1186,8 +1186,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "7e90808699afe03ffa3df2dc42feaaae40545ea0e6d8bfe067ff50e65994dbea",
-        "reason": "Program yaşam döngüsü testinin rezervasyon ve seans yetkisi kontrolleri korunuyor."
+        "fingerprint": "4e4da1788e3b584d7ef7b557d348ab0667ea57e31af7e0e4384d30fe5026571a",
+        "reason": "Rezervasyon açık satış seçimi kapsam denetimine paket session_formats Grup/Özel sınırı eklendi (lesson_scope_matches yaması); WF06 metni WF05 sahibine bağlanarak güncellendi. Paylaşılan etkinlik testindeki yeni ücretli pratik senaryosu rezervasyon yolunu değiştirmiyor."
       }
     },
     {
@@ -1274,8 +1274,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "1a7b2aaee41ec6a8b2041303af987650bffe7d989843de4acf4356d8e2c3cfb1",
-        "reason": "Paket adı bağının canlı uygunluk ve yoklama gözleminden ayrılığı incelendi."
+        "fingerprint": "49b991275d0afecc647f804f9f16cfa57017b241d86d094230eeadc8627c6eeb",
+        "reason": "Ücretli pratikte paket sahibi kaydı ders hakkı ayırmıyor/tüketmiyor; etkinlik kabulü kredinin değişmediğini sınıyor. Yoklama ve ders hakkı tüketim akışı ile WF07 metni değişmedi."
       }
     },
     {
@@ -1697,8 +1697,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "1e8e83d7741f6d07b4955c49ad8f66cc2b5a15186088a48f74ec7b4000e418e0",
-        "reason": "P14 e-posta hattı değişmedi; çalışma özetindeki e-posta kabul/teslim sayıları aynı job item'dan okunuyor."
+        "fingerprint": "b60ead388d549a2d48747bd8d0d66e65cbc422b4331798f2a5649c79db4a27a2",
+        "reason": "Etkinlik kabulündeki yeni senaryo yalnız borç ve kayıt tutarını sınıyor; belge/inbox akışı ve WF11 metni değişmedi."
       }
     },
     {
@@ -2103,8 +2103,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "b28bd9ab534b11d0716157571b67c1ea509d567926ab9cbb25cbfc717d7f2868",
-        "reason": "Etkinlik tahsilatını profil satırında doğrulayan test yalnız gerçek borç tahsisindeki payın gösterildiğini ölçüyor."
+        "fingerprint": "6efa30319063cf1d3b91f6f64ae657c7f2c1035b76252da9fa5d0d52ad21594b",
+        "reason": "eligibility_only artık ücretli etkinlikte de seçilebilir: uygun paket sahibi amount 0 ve kredisiz, diğerleri/ödeme hazırlığı ücretli yol; event_capacity_request, event_eligibility, preparation_eligibility ve kayıt yaması ile P13 kabul senaryosu ve WF15 metni karşılaştırıldı."
       }
     },
     {
