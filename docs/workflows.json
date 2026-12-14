@@ -2554,7 +2554,7 @@
         "apps/backend/scripts/ops-cron-install.sql",
         "apps/backend/supabase/migrations/20261204140118_ops_cron_transaction_phases.sql",
         "apps/backend/supabase/migrations/20261214110000_cron_history_one_day_retention.sql",
-        "apps/backend/supabase/migrations/20261214150000_ops_cron_prune_hourly.sql",
+        "apps/backend/supabase/migrations/20261214150000_cron_history_retention_windows.sql",
         "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
@@ -2667,8 +2667,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "3ef3015c7eb4bda8760b95179496434496ec3f5b72f65edecc2de2adca4540c1",
-        "reason": "Ops cron geçmiş budaması 720 tick yerine saat başı (dakika 0) tetiklenir; genişletilen lane aralıklarında da bir günlük pencere korunur."
+        "fingerprint": "67adf42fd16d2222ecddc3f754ebdeafac71e2b5628b22d96e3ecff32cd2135c",
+        "reason": "Cron geçmişi: budama saat başı; başarılı çalışmalar 3 gün, diğerleri 14 gün (kullanıcı kararı); ops ve davet Cron'u aynı pencere."
       }
     }
   ]
