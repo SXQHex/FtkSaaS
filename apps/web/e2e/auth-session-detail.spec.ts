@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { mockSessionDetail, sessionIds as S } from "./session-detail-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
+import { origin } from "./auth-fixture.js";
 async function booking(page: Page, options: Parameters<typeof mockSessionDetail>[1] = {}) {
   const state = await mockSessionDetail(page, options);
   await activate(page.getByRole("button", { name: "Katılımcı ekle", exact: true }));
@@ -331,6 +332,52 @@ test("schedule detail opens the protected session route without requiring editin
   await activate(panel.getByRole("button", { name: "Seans sayfasını aç", exact: true }));
   await expect(page).toHaveURL(new RegExp(`/sessions/${S.session}$`));
   await expect(page.getByRole("heading", { name: "Sentetik seans", exact: true })).toBeVisible();
+  expect(state.writes).toHaveLength(0);
+});
+
+test("elapsed session summary opens the closed attendance roster and authorized correction", async ({
+  page,
+}) => {
+  const now = new Date("2026-11-18T07:00:00Z");
+  await page.clock.setFixedTime(new Date("2026-11-18T09:00:00Z"));
+  const state = await mockSessionDetail(page, {
+    now,
+    existing: true,
+    centerManager: true,
+    openDetail: false,
+  });
+  state.session.state = "occurred";
+  state.session.attendance_state = "closed";
+  state.attendance.closure_state = "closed";
+  state.attendance.revision = 1;
+  state.attendance.actual_started_at = state.session.starts_at;
+  state.attendance.entries[0]!.result = "attended";
+  state.attendance.entries.push({
+    ...state.attendance.entries[0]!,
+    reservation_id: "019a7b00-0000-7000-8000-000000000093",
+    person_id: "019a7b00-0000-7000-8000-000000000094",
+    person_display_name: "Yoklama kaynağındaki öğrenci",
+    result: "no_show",
+  });
+
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/schedule`);
+  await activate(page.getByRole("button", { name: /Sentetik seans/ }).filter({ visible: true }));
+  const summary = page.getByRole("dialog");
+  await expect(summary.getByText("Geçmiş", { exact: true })).toBeVisible();
+  await activate(summary.getByRole("button", { name: "Yoklamayı aç", exact: true }));
+  await expect(page).toHaveURL(new RegExp(`/sessions/${S.session}\\?tab=attendance$`));
+  const panel = page.getByRole("tabpanel", { name: "Yoklama", exact: true });
+  await expect(panel.getByText("Örnek öğrenci", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Yoklama kaynağındaki öğrenci", { exact: true })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Yoklamayı düzenle", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Seansı düzenle", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Seansı iptal et", exact: true })).toBeDisabled();
+
+  await activate(page.getByRole("tab", { name: "Katılımcılar", exact: true }));
+  await expect(page.getByRole("grid", { name: "Katılımcılar", exact: true })).toContainText(
+    "Örnek öğrenci",
+  );
+  await expect(page.getByRole("button", { name: "Katılımcı ekle", exact: true })).toBeDisabled();
   expect(state.writes).toHaveLength(0);
 });
 

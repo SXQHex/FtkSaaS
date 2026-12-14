@@ -264,9 +264,28 @@ it("offers future scope only when a later actual planned occurrence is discovere
 });
 
 describe("session detail and independent editor prerequisite", () => {
+  const upcoming = () => ({
+    ...session(),
+    starts_at: "2099-01-01T09:00:00Z",
+    ends_at: "2099-01-01T10:00:00Z",
+  });
+
+  it("reads an elapsed session without requesting editing prerequisites", async () => {
+    call.mockResolvedValueOnce({
+      ...session(),
+      starts_at: "2000-01-01T09:00:00Z",
+      ends_at: "2000-01-01T10:00:00Z",
+    });
+    await expect(readScheduleEditor(scope, "fixture-session")).resolves.toMatchObject({
+      session: { state: "planned" },
+      resources: null,
+    });
+    expect(call.mock.calls.map(([operation]) => operation)).toEqual(["session_get_v1"]);
+  });
+
   it("keeps a readable session visible when native scheduling policy is missing, without inventing resources", async () => {
     call.mockImplementation(async (operation) => {
-      if (operation === "session_get_v1") return session();
+      if (operation === "session_get_v1") return upcoming();
       throw new BackendError({
         code: "POLICY_NOT_CONFIGURED",
         retryable: false,
@@ -274,14 +293,14 @@ describe("session detail and independent editor prerequisite", () => {
       });
     });
     await expect(readScheduleEditor(scope, "fixture-session")).resolves.toEqual({
-      session: session(),
+      session: upcoming(),
       resources: null,
     });
   });
 
   it("does not convert permission loss into a read-only fallback", async () => {
     call.mockImplementation(async (operation) => {
-      if (operation === "session_get_v1") return session();
+      if (operation === "session_get_v1") return upcoming();
       throw new BackendError({ code: "FORBIDDEN", retryable: false, trace_id: "synthetic-trace" });
     });
     await expect(readScheduleEditor(scope, "fixture-session")).rejects.toMatchObject({
@@ -291,7 +310,7 @@ describe("session detail and independent editor prerequisite", () => {
 
   it("rejects an absent management projection rather than treating it as an empty replacement list", async () => {
     call.mockImplementation(async (operation) =>
-      operation === "session_get_v1" ? session() : { items: [] },
+      operation === "session_get_v1" ? upcoming() : { items: [] },
     );
     await expect(readScheduleEditor(scope, "fixture-session")).rejects.toThrow(
       "SCHEDULE_EDITOR_UNAVAILABLE",

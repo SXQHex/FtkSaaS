@@ -321,7 +321,14 @@ export async function mockSessionDetail(
       if (options.attendanceDenied) return reject("FORBIDDEN");
       expect(req.include_correction_requests).toBe(true);
       attendance.session_version = session.version;
-      return send(attendance);
+      return send({
+        ...attendance,
+        entries: attendance.entries.map(({ person_display_name, ...entry }) =>
+          req.include_person_display_names && person_display_name
+            ? { ...entry, person_display_name }
+            : entry,
+        ),
+      });
     }
     if (
       operation === "management_state_get_v1" &&

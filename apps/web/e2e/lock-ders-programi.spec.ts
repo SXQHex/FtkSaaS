@@ -76,7 +76,7 @@ const FACTS: Record<string, FactLock> = {
       "21",
       "22 Kasım 2026 Paz 22",
       "22",
-      "09:00 - 10:00 ÖE Sentetik program seansı Ana salon · 1/12 Örnek Eğitmen Planlandı",
+      "09:00 - 10:00 ÖE Sentetik program seansı Ana salon · 1/12 Örnek Eğitmen Geçmiş",
       "18:00 - 19:00 Etkinlik Tango atölyesi Etkinlik Ana salon",
       "Etkinlik",
       "",
@@ -110,7 +110,7 @@ const FACTS: Record<string, FactLock> = {
       {
         tag: "div",
         role: "button",
-        name: "09:00 - 10:00 ÖE Sentetik program seansı Ana salon · 1/12 Örnek Eğitmen Planlandı",
+        name: "09:00 - 10:00 ÖE Sentetik program seansı Ana salon · 1/12 Örnek Eğitmen Geçmiş",
         href: null,
         disabled: false,
         checked: null,
@@ -181,7 +181,7 @@ const FACTS: Record<string, FactLock> = {
   events: [
     "takvim öğeleri (seans ve etkinlik)",
     [
-      "09:00 - 10:00 ÖE Sentetik program seansı Ana salon · 1/12 Örnek Eğitmen Planlandı",
+      "09:00 - 10:00 ÖE Sentetik program seansı Ana salon · 1/12 Örnek Eğitmen Geçmiş",
       "18:00 - 19:00 Etkinlik Tango atölyesi Etkinlik Ana salon",
     ],
   ],
@@ -534,7 +534,7 @@ const COLORS: Record<keyof typeof L, ColorLock> = {
   axis09: { fg: "token:muted-foreground", bg: "transparent" },
   axis15: { fg: "token:muted-foreground", bg: "transparent" },
   sessionItem: { fg: "token:foreground", bg: "transparent" },
-  sessionCard: { fg: "token:foreground", bg: "token:card", bd: "transparent" },
+  sessionCard: { fg: "token:muted-foreground", bg: "token:muted", bd: "transparent" },
   sessionProgress: { fg: "token:muted-foreground", bg: "transparent" },
   eventItem: { fg: "token:foreground", bg: "transparent" },
   eventCard: {

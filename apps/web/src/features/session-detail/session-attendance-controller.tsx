@@ -360,6 +360,7 @@ export function SessionAttendanceController({
         attendance?.entries.map((entry) => ({
           id: entry.reservation_id,
           name:
+            entry.person_display_name ??
             names.get(entry.person_id) ??
             `${t(($) => $.sessionDetail.unknown)} · ${entry.reservation_id.slice(-8)}`,
           result: results[entry.reservation_id] ?? entry.result,

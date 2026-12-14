@@ -35,7 +35,11 @@ export async function readScheduleSession(
   id: string,
   includeRoomLabels = false,
   readContext?: AccountReadContext,
-  projections?: { include_title?: boolean; include_person_display_names?: boolean },
+  projections?: {
+    include_title?: boolean;
+    include_person_display_names?: boolean;
+    include_series?: boolean;
+  },
 ) {
   const backend = await scopedBackend(scope, undefined, readContext);
   return sessionIdentity(
@@ -278,35 +282,38 @@ export async function readScheduleEditor(
   signal?: AbortSignal,
 ) {
   const backend = await scopedBackend(scope, signal);
-  const [session, page] = await Promise.all([
-    backend.call("session_get_v1", {
+  const session = sessionIdentity(
+    await backend.call("session_get_v1", {
       client_api_version: 1,
       request_id: uuidv7(),
       org_id: scope.orgId,
       center_id: scope.centerId,
       session_id: sessionId,
+      include_room_labels: true,
+      include_title: true,
+      include_series: true,
     }),
-    backend
-      .call("management_state_get_v1", {
-        client_api_version: 1,
-        request_id: uuidv7(),
-        org_id: scope.orgId,
-        center_id: scope.centerId,
+    sessionId,
+  );
+  if (Date.parse(session.starts_at) <= Date.now()) return { session, resources: null };
+  const page = await backend
+    .call("management_state_get_v1", {
+      client_api_version: 1,
+      request_id: uuidv7(),
+      org_id: scope.orgId,
+      center_id: scope.centerId,
+      operation: "session_change_preview_v1",
+      selector: {
         operation: "session_change_preview_v1",
-        selector: {
-          operation: "session_change_preview_v1",
-          key: { session_id: sessionId, scope: "single" },
-        },
-        page: { limit: 1 },
-      })
-      .catch((error: unknown) => {
-        // Missing scheduling policy must not hide an independently readable session.
-        // No empty resource list or writable editor is inferred from that failure.
-        if (error instanceof BackendError && error.code === "POLICY_NOT_CONFIGURED") return null;
-        throw error;
-      }),
-  ]);
-  sessionIdentity(session, sessionId);
+        key: { session_id: sessionId, scope: "single" },
+      },
+      page: { limit: 1 },
+    })
+    .catch((error: unknown) => {
+      // Missing scheduling policy must not hide an independently readable session.
+      if (error instanceof BackendError && error.code === "POLICY_NOT_CONFIGURED") return null;
+      throw error;
+    });
   if (!page) return { session, resources: null };
   const item = page.items[0];
   const versions = item?.versions.filter(

@@ -60,7 +60,7 @@ export interface ScheduleSessionPanel {
   title: string;
   subtitle: string;
   badges: string[];
-  facts: { label: string; value: string }[];
+  facts: { label: string; value: string; detail?: string }[];
   roster: { id: string; name: string; detail: string }[] | null;
   effects: { id: string; title: string; detail: string }[];
 }
@@ -87,6 +87,10 @@ export function ScheduleSessionSheet({
   recoveryActions,
   onDetail,
   cancelled = false,
+  readOnly = false,
+  past = false,
+  upcoming = false,
+  pendingMove = false,
   onReplacement,
   rosterContent,
   canRoster = true,
@@ -114,6 +118,10 @@ export function ScheduleSessionSheet({
   recoveryActions?: ReactNode;
   onDetail?: () => void;
   cancelled?: boolean;
+  readOnly?: boolean;
+  past?: boolean;
+  upcoming?: boolean;
+  pendingMove?: boolean;
   onReplacement?: () => void;
   rosterContent?: ReactNode;
   canRoster?: boolean;
@@ -122,14 +130,17 @@ export function ScheduleSessionSheet({
   const { t } = useTranslation();
   const set = <K extends keyof ScheduleSessionDraft>(key: K, value: ScheduleSessionDraft[K]) =>
     onDraft?.({ ...draft, [key]: value });
+  const compactFacts = past || upcoming;
   const canChooseNotification = mode === "edit" || mode === "instructor";
+  const changeScopes: readonly ScheduleSessionDraft["scope"][] =
+    canFuture && mode !== "cancel" ? ["single", "this_and_future"] : ["single"];
   const inputFields =
     mode === "edit"
       ? ([
           { key: "date", type: "date", label: t(($) => $.schedule.date) },
           { key: "time", type: "time", label: t(($) => $.schedule.start) },
           { key: "duration", type: "number", label: t(($) => $.schedule.duration) },
-          { key: "capacity", type: "number", label: t(($) => $.schedule.capacity) },
+          { key: "capacity", type: "number", label: t(($) => $.sessionDetail.capacity) },
         ] as const)
       : [];
   return (
@@ -140,14 +151,19 @@ export function ScheduleSessionSheet({
       }}
       isDismissable={!locked}
       isKeyboardDismissDisabled={locked}
-      showCloseButton={false}
+      showCloseButton={(readOnly || upcoming) && !locked}
+      closeLabel={t(($) => $.schedule.close)}
+      closeButtonStyle="ghost"
     >
-      <SheetHeader>
+      <SheetHeader className={readOnly || upcoming ? "pe-16" : undefined}>
         <SheetTitle>
           {mode === "view" ? panel.title : t(($) => $.schedule.panelTitles[mode])}
         </SheetTitle>
         <Text slot="description" elementType="div">
-          <SheetDescription>{panel.subtitle}</SheetDescription>
+          <SheetDescription>
+            {upcoming && mode !== "view" && `${panel.title} · `}
+            {panel.subtitle}
+          </SheetDescription>
         </Text>
       </SheetHeader>
       <div
@@ -160,55 +176,104 @@ export function ScheduleSessionSheet({
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-2">
               {panel.badges.map((badge, index) => (
-                <Badge key={index} variant="secondary">
+                <Badge key={index} variant={upcoming && index === 0 ? "default" : "secondary"}>
                   {badge}
                 </Badge>
               ))}
             </div>
-            <ItemGroup className="gap-0">
+            <ItemGroup
+              className={compactFacts ? "gap-0 overflow-hidden rounded-[0.625rem] border" : "gap-0"}
+            >
               {panel.facts.map((fact, index) => (
-                <Item key={index} role="listitem" size="sm" variant="outline">
-                  <ItemContent>
-                    <ItemDescription>{fact.label}</ItemDescription>
-                    <ItemTitle>{fact.value}</ItemTitle>
+                <Item
+                  key={index}
+                  role="listitem"
+                  size="sm"
+                  variant={compactFacts ? "default" : "outline"}
+                  className={
+                    compactFacts
+                      ? "rounded-none border-0 border-t border-border px-3 py-2.5 first:border-t-0"
+                      : undefined
+                  }
+                >
+                  <ItemContent className={compactFacts ? "gap-0.5" : undefined}>
+                    {compactFacts ? (
+                      <>
+                        <div className="flex justify-between gap-3">
+                          <span>{fact.label}</span>
+                          <span className="text-end font-semibold tabular-nums">{fact.value}</span>
+                        </div>
+                        {fact.detail && <ItemDescription size="sm">{fact.detail}</ItemDescription>}
+                      </>
+                    ) : (
+                      <>
+                        <ItemDescription>{fact.label}</ItemDescription>
+                        <ItemTitle>{fact.value}</ItemTitle>
+                      </>
+                    )}
                   </ItemContent>
                 </Item>
               ))}
             </ItemGroup>
-            <section className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-medium">{t(($) => $.schedule.fixedGroup)}</h3>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onPress={() => onMode?.("roster")}
-                  isDisabled={locked || !onMode || !canRoster}
-                >
-                  {t(($) => $.schedule.editRoster)}
-                </Button>
-              </div>
-              {rosterContent ??
-                (panel.roster?.length ? (
-                  <ItemGroup>
-                    {panel.roster.map((person) => (
-                      <Item key={person.id} role="listitem" size="sm">
-                        <ItemContent>
-                          <ItemTitle>{person.name}</ItemTitle>
-                          <ItemDescription>{person.detail}</ItemDescription>
-                        </ItemContent>
-                      </Item>
-                    ))}
-                  </ItemGroup>
-                ) : (
-                  <Empty>
-                    <EmptyDescription>
-                      {panel.roster === null
-                        ? t(($) => $.schedule.unknown)
-                        : t(($) => $.schedule.emptyRoster)}
-                    </EmptyDescription>
-                  </Empty>
-                ))}
-            </section>
+            {past && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                {cancelled
+                  ? t(($) => $.schedule.cancelledReadOnly)
+                  : t(($) => $.schedule.pastReadOnly)}
+              </p>
+            )}
+            {pendingMove && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                {t(($) => $.schedule.pendingInstructorMove)}
+              </p>
+            )}
+            {!readOnly && (!upcoming || canRoster) && (
+              <section className="flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-medium">{t(($) => $.schedule.fixedGroup)}</h3>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onPress={() => onMode?.("roster")}
+                    isDisabled={locked || !onMode || !canRoster}
+                  >
+                    {t(($) => $.schedule.editRoster)}
+                  </Button>
+                </div>
+                {rosterContent ??
+                  (panel.roster?.length ? (
+                    <ItemGroup>
+                      {panel.roster.map((person) => (
+                        <Item key={person.id} role="listitem" size="sm">
+                          <ItemContent>
+                            <ItemTitle>{person.name}</ItemTitle>
+                            <ItemDescription>{person.detail}</ItemDescription>
+                          </ItemContent>
+                        </Item>
+                      ))}
+                    </ItemGroup>
+                  ) : (
+                    <Empty>
+                      <EmptyDescription>
+                        {panel.roster === null
+                          ? t(($) => $.schedule.unknown)
+                          : t(($) => $.schedule.emptyRoster)}
+                      </EmptyDescription>
+                    </Empty>
+                  ))}
+              </section>
+            )}
+            {upcoming && onDetail && (
+              <Button
+                variant="muted-link"
+                size="sm"
+                className="self-start px-0"
+                onPress={onDetail}
+                isDisabled={locked}
+              >
+                {t(($) => $.schedule.openDetail)}
+              </Button>
+            )}
           </div>
         ) : mode === "roster" && rosterContent ? (
           rosterContent
@@ -317,7 +382,7 @@ export function ScheduleSessionSheet({
                   </NativeSelect>
                 </Field>
               )}
-              {(mode === "edit" || mode === "instructor" || mode === "cancel") && (
+              {(mode === "cancel" || (canFuture && (mode === "edit" || mode === "instructor"))) && (
                 <FieldSet>
                   <FieldLegend variant="label">
                     {mode === "cancel"
@@ -326,21 +391,22 @@ export function ScheduleSessionSheet({
                   </FieldLegend>
                   <RadioGroup
                     value={mode === "cancel" ? "single" : draft.scope}
-                    aria-label={t(($) => $.schedule.changeScope)}
+                    aria-label={t(($) =>
+                      mode === "cancel" ? $.schedule.cancelScope : $.schedule.changeScope,
+                    )}
+                    className="gap-2"
                     isDisabled={locked || !onDraft}
                     onChange={(value) => {
                       if (value === "single" || value === "this_and_future") set("scope", value);
                     }}
                   >
-                    {(["single", "this_and_future"] as const).map((scope) => (
-                      <Field orientation="horizontal" key={scope}>
-                        <RadioGroupItem
-                          value={scope}
-                          id={`schedule-session-scope-${scope}`}
-                          isDisabled={
-                            scope === "this_and_future" && (!canFuture || mode === "cancel")
-                          }
-                        />
+                    {changeScopes.map((scope) => (
+                      <Field
+                        orientation="horizontal"
+                        className="min-h-11 gap-3 rounded-lg border border-border px-3 py-1 has-[[data-selected]]:border-foreground"
+                        key={scope}
+                      >
+                        <RadioGroupItem value={scope} id={`schedule-session-scope-${scope}`} />
                         <FieldLabel
                           htmlFor={`schedule-session-scope-${scope}`}
                           className="py-2 whitespace-normal"
@@ -591,14 +657,20 @@ export function ScheduleSessionSheet({
         )}
       </div>
       <SheetFooter className="flex-row flex-wrap gap-2">
-        <Button
-          variant="outline"
-          autoFocus={mode === "cancel"}
-          onPress={onClose}
-          isDisabled={locked}
-        >
-          {t(($) => $.people.cancel)}
-        </Button>
+        {(!upcoming || mode !== "view") && (
+          <Button
+            variant="outline"
+            autoFocus={mode === "cancel"}
+            onPress={upcoming ? () => onMode?.("view") : onClose}
+            isDisabled={locked}
+          >
+            {upcoming
+              ? t(($) => $.schedule.back)
+              : readOnly
+                ? t(($) => $.schedule.close)
+                : t(($) => $.people.cancel)}
+          </Button>
+        )}
         {onReplacement && (
           <Button onPress={onReplacement} isDisabled={locked}>
             {t(($) => $.schedule.replacementAction)}
@@ -606,30 +678,40 @@ export function ScheduleSessionSheet({
         )}
         {mode === "view" ? (
           <>
-            <Button
-              variant="outline"
-              onPress={() => onMode?.("instructor")}
-              isDisabled={locked || !onMode || !canEdit}
-            >
-              {t(($) => $.schedule.panelTitles.instructor)}
-            </Button>
-            <Button
-              variant="outline"
-              onPress={() => onMode?.("edit")}
-              isDisabled={locked || !onMode || !canEdit}
-            >
-              {t(($) => $.schedule.panelTitles.edit)}
-            </Button>
-            <Button
-              variant="destructive"
-              onPress={() => onMode?.("cancel")}
-              isDisabled={locked || !onMode}
-            >
-              {t(($) => $.schedule.panelTitles.cancel)}
-            </Button>
-            {onDetail && (
+            {!readOnly && (
+              <>
+                <Button
+                  variant={upcoming ? "ghost" : "destructive"}
+                  className={
+                    upcoming ? "me-auto px-2.5 text-destructive hover:text-destructive" : undefined
+                  }
+                  onPress={() => onMode?.("cancel")}
+                  isDisabled={locked || !onMode}
+                >
+                  {t(($) => $.schedule.panelTitles.cancel)}
+                </Button>
+                <Button
+                  variant="outline"
+                  onPress={() => onMode?.("instructor")}
+                  isDisabled={locked || !onMode || !canEdit || pendingMove}
+                >
+                  {t(($) => $.schedule.panelTitles.instructor)}
+                </Button>
+                <Button
+                  variant={upcoming ? "default" : "outline"}
+                  aria-label={t(($) => $.schedule.panelTitles.edit)}
+                  onPress={() => onMode?.("edit")}
+                  isDisabled={locked || !onMode || !canEdit}
+                >
+                  {upcoming
+                    ? t(($) => $.schedule.editAction)
+                    : t(($) => $.schedule.panelTitles.edit)}
+                </Button>
+              </>
+            )}
+            {onDetail && !upcoming && (
               <Button onPress={onDetail} isDisabled={locked}>
-                {t(($) => $.schedule.openDetail)}
+                {readOnly ? t(($) => $.schedule.openAttendance) : t(($) => $.schedule.openDetail)}
               </Button>
             )}
           </>
