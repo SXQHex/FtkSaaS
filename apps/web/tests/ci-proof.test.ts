@@ -271,6 +271,98 @@ test.each(["success", "attempt-race", "late-artifact", "old-then-current", "expi
   },
 );
 
+test.each(["retained", "retained-failed-source"])(
+  "main reads kept job steps from the attempt that ran them (%s)",
+  async (scenario) => {
+    const { binding: original, proof } = fixture("frontend", 3);
+    const binding = { ...original, source_attempt: 2 };
+    const rerun = "browsers (webkit, 1)";
+    const executed = fixture("frontend", 2).proof.jobs.map((job) =>
+      job.name === rerun || (scenario === "retained-failed-source" && job.name === "scope")
+        ? { ...job, conclusion: "failure" }
+        : job,
+    );
+    const current = proof.jobs.map((job) => (job.name === rerun ? job : { ...job, steps: [] }));
+    const calls: number[] = [];
+    const endpoints = {
+      prs: "prs",
+      runs: "runs",
+      jobs: "jobs",
+      artifacts: "artifacts",
+    };
+    const github = {
+      rest: {
+        git: {
+          getCommit: async ({ commit_sha }: { commit_sha: string }) => ({
+            data: commit_sha === "main" ? proof.commit : proof.candidate,
+          }),
+        },
+        repos: { listPullRequestsAssociatedWithCommit: endpoints.prs },
+        pulls: { get: async () => ({ data: proof.pr }) },
+        actions: {
+          listWorkflowRuns: endpoints.runs,
+          listJobsForWorkflowRunAttempt: endpoints.jobs,
+          listWorkflowRunArtifacts: endpoints.artifacts,
+          downloadArtifact: async () => ({ data: archive(binding) }),
+          getWorkflowRun: async () => ({ data: proof.run }),
+        },
+      },
+      paginate: async (endpoint: string, params: { attempt_number?: number }) => {
+        if (endpoint === endpoints.prs) return [{ ...proof.pr, merged_at: "now" }];
+        if (endpoint === endpoints.runs) return [proof.run];
+        if (endpoint === endpoints.jobs) {
+          calls.push(params.attempt_number ?? 0);
+          return params.attempt_number === 3 ? current : executed;
+        }
+        if (endpoint === endpoints.artifacts)
+          return [
+            {
+              id: 1,
+              expired: false,
+              name: "frontend-source-frontend-2",
+              size_in_bytes: 1000,
+              created_at: "2026-11-01T01:00:01Z",
+            },
+          ];
+        throw Error("Unexpected API");
+      },
+    };
+    const outcome = await verifyMain({
+      github,
+      kind: "frontend",
+      readScope: () => ({ frontend: true, compatibility: false, paths: [] }),
+      context: {
+        eventName: "push",
+        sha: "main",
+        repo: { owner: "owner", repo: "repo" },
+        payload: { ref: "refs/heads/main", before: "b", after: "main" },
+      },
+    }).then(
+      (value) => ({ value, error: null }),
+      (error: Error) => ({ value: null, error: error.message }),
+    );
+    expect(outcome).toEqual(
+      scenario === "retained"
+        ? {
+            value: {
+              pr: 108,
+              head: "h",
+              base: "b",
+              merge: "candidate",
+              tree: "tree",
+              run: 10,
+              attempt: 3,
+              source_attempt: 2,
+              e2e_specs: [],
+            },
+            error: null,
+          }
+        : { value: null, error: "NO_EXACT_SOURCE_FRONTEND_PROOF" },
+    );
+    expect(calls).toEqual([3, 2]);
+  },
+);
+
 test("candidate receipt records the event merge and rejects changed checkout", () => {
   const dir = mkdtempSync(join(tmpdir(), "frontend-source-test-"));
   const script = resolve("scripts/ci-proof.mjs");

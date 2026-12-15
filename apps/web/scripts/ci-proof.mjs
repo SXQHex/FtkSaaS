@@ -156,6 +156,50 @@ export function readBinding(archive) {
   }
 }
 
+// "Re-run failed jobs" lists each kept job as a new current-attempt record
+// without steps. Its steps stay on the attempt that actually executed it, so
+// read them from the nearest earlier attempt where the same job succeeded.
+async function withRetainedSteps(github, repo, run, jobs) {
+  const attempts = new Map();
+  const attemptJobs = async (attempt) => {
+    if (!attempts.has(attempt))
+      attempts.set(
+        attempt,
+        await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt, {
+          ...repo,
+          run_id: run.id,
+          attempt_number: attempt,
+          per_page: 100,
+        }),
+      );
+    return attempts.get(attempt);
+  };
+  const resolved = [];
+  for (const job of jobs) {
+    if (job.steps?.length || job.status !== "completed" || job.conclusion !== "success") {
+      resolved.push(job);
+      continue;
+    }
+    let steps;
+    for (let attempt = run.run_attempt - 1; attempt >= 1 && !steps; attempt--) {
+      const matches = (await attemptJobs(attempt)).filter((j) => j.name === job.name);
+      const source = matches[0];
+      if (
+        matches.length !== 1 ||
+        source.run_id !== run.id ||
+        source.run_attempt !== attempt ||
+        source.head_sha !== job.head_sha ||
+        source.status !== "completed" ||
+        source.conclusion !== "success"
+      )
+        break;
+      if (source.steps?.length) steps = source.steps;
+    }
+    resolved.push(steps ? { ...job, steps } : job);
+  }
+  return resolved;
+}
+
 // Main executes only this verifier, never candidate code or artifact executables.
 export async function verifyMain({ github, context, kind, readScope = selectScope }) {
   const spec = workflows[kind];
@@ -197,12 +241,17 @@ export async function verifyMain({ github, context, kind, readScope = selectScop
   for (const run of runs) {
     if (run.status !== "completed" || run.conclusion !== "success") continue;
     try {
-      const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt, {
-        ...repo,
-        run_id: run.id,
-        attempt_number: run.run_attempt,
-        per_page: 100,
-      });
+      const jobs = await withRetainedSteps(
+        github,
+        repo,
+        run,
+        await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt, {
+          ...repo,
+          run_id: run.id,
+          attempt_number: run.run_attempt,
+          per_page: 100,
+        }),
+      );
       // Failed-job reruns may retain the original scope artifact; bind it to that
       // actual source attempt, while validating all jobs in the current attempt.
       const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
