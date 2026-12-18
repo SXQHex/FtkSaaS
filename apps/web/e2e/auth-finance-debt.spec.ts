@@ -101,19 +101,26 @@ async function setup(
   await expect(page).toHaveURL(origin + "/account");
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
   await page.goto(`${origin}/o/${I.org}/c/${I.center}/finance`);
-  await activate(page.getByRole("button", { name: "Üye bazlı finans", exact: true }));
+  await activate(page.getByRole("button", { name: "Tahsilat al", exact: true }));
   await page.getByLabel("Üye", { exact: true }).selectOption(I.instructor);
   await page.getByLabel("Para birimi", { exact: true }).fill("TRY");
   await activate(page.getByRole("button", { name: "Finansı getir", exact: true }));
+  await activate(
+    page
+      .getByRole("dialog", { name: "Tahsilat al" })
+      .getByRole("button", { name: "Vazgeç", exact: true }),
+  );
   await activate(page.getByRole("tab", { name: /Açık borçlar/ }));
   await activate(
     page.getByRole("button", {
-      name: action === "offset" ? "Borca mahsup" : "Borç düzelt",
+      name: action === "offset" ? "Üye alacağını kullan" : "Borç düzelt",
       exact: true,
     }),
   );
   const panel = page.getByRole("dialog");
-  await expect(panel).toHaveAccessibleName(action === "offset" ? "Borca mahsup" : "Borcu düzelt");
+  await expect(panel).toHaveAccessibleName(
+    action === "offset" ? "Üye alacağını kullan" : "Borcu düzelt",
+  );
   await panel.getByLabel("Tutar (para biriminin alt birimi)", { exact: true }).fill("10000");
   if (action === "adjust")
     await panel.getByLabel("Gerekçe", { exact: true }).fill("Synthetic debt correction");

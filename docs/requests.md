@@ -1350,3 +1350,13 @@ Bu değerlendirme uygulama, CI veya hosted kabul kanıtı değildir; teslim duru
 Satışa kapatma mevcut `product_state_set_v1(action:'close')` ile yapılır; satışa kapalı yeni paket bu yolla temsil edilebilir.
 
 **Kullanıcı kararları ve uygulama (14 Aralık 2026).** (1) Yayımlanmamış düzenleme ayrı taslak kaydıdır: `product_publish_v1.draft` save/discard/publish modları ve `view:'drafts'` okuması; taslak satıştaki sürümü, satışı ve kataloğu etkilemez, publish incelenen taslak sürümünü aynı işlemde tüketir. Yayınlanan sürüm değişmez `version_note` taşır. (2) `terms.suggested_validity_days` yalnız arayüzün satış tarihini önceden doldurduğu öneridir; satış tarihleri açık girilir, backend tarih türetmez. (3) Ders kapsamında isteğe bağlı `session_formats` Grup/Özel sınırını rezervasyon uygunluğunda uygular; alan yoksa iki biçim geçerlidir. Atölye ayrı ders biçimi değil etkinliktir ve etkinliğin izinli ürün listesiyle yönetilir. (4) Paket bazlı negatif ders değeri eklenmez; merkez/ders türü değeri geçerlidir. Ek karar: ücretli `eligibility_only` pratik/atölyede uygun paket sahibi ücretsiz ve kredi düşmeden katılır, diğerleri etkinlik ücretini öder. Kesin davranış [WF05](workflows.md#wf05) ve [Q-D01](contracts/02-FtkSaaS-teknik-sozlesme.md#q-d01--etkinlik-kapsamı) sahibindedir.
+
+<a id="xreq-092"></a>
+
+## XREQ-092
+
+**Frontend kabul ölçütü.** “İade ve düzeltme” seçimi, `finance_directory_get_v1(kind:refund_and_correction)` üzerinden iade ile iki yönlü düzeltmeyi aynı sıralama ve cursor ile okur. Üye araması ve yöntem filtresi aynı sorgu kapsamını korur.
+
+**Tahsilat iptali.** `collection_correct_preview_v1(action:cancel)` güncel kalan etkiyi ve engelleri hesaplar. Onaylanan tam ters hareket asıl tahsilatla bağını korur. İstemci yazımdan sonra yetkili finansı ve dizini yeniden okur.
+
+**Ödeme yöntemini düzeltme.** `collection_correct_preview_v1(action:change_method)` yeni yöntemi ve gereken referansı alır. İki nakit hareketi tek onayla uygulanır. İade, borç tahsisi ve üye alacağı farkları sunucu önizlemesinden, güncel yöntem işlem sonrası yetkili okumadan gösterilir.

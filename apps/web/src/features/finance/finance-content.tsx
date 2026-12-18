@@ -1,7 +1,7 @@
 import { cacheVerifiedReadback } from "../../lib/cache-invalidation";
 import { financeKeys, invalidateFinanceViews } from "./finance-query";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { z } from "zod";
@@ -12,12 +12,14 @@ import type { DebtAction } from "./debt-command";
 import { CreditRefundEditor } from "./credit-refund-editor";
 import { CorrectionEditor } from "./correction-editor";
 import { FinanceActionSheet } from "@/components/finance-action-sheet";
+import { ProfilePagination } from "@/components/profile-pagination";
 import { PreparationPicker } from "../settings/preparation-picker";
 import {
   readFinancePage,
   readCollectionAuthority,
   collectionIntent,
   collectionAmountInMinorUnits,
+  collectionAmountForInput,
   financeDraft,
   type FinanceSelection,
   type CollectionIntent,
@@ -45,8 +47,9 @@ import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 export interface FinanceInitialContext {
   selection?: FinanceSelection;
   label: string;
-  action?: "collect" | "correct" | "credit-refund" | "offset" | "adjust";
+  action?: "collect" | "correct" | "cancel" | "credit-refund" | "offset" | "adjust";
   entityId?: string;
+  debtAmountMinor?: string;
 }
 export function FinanceContent({
   scope,
@@ -54,12 +57,18 @@ export function FinanceContent({
   preservePending = false,
   initialContext,
   onDirectoryReadback,
+  onExitAction,
+  onCancelResult,
+  cancelAlert,
 }: {
   scope: ClientScope;
   onLockChange: (locked: boolean) => void;
   preservePending?: boolean;
   initialContext?: FinanceInitialContext;
   onDirectoryReadback?: () => Promise<void>;
+  onExitAction?: () => void;
+  onCancelResult: (saved: boolean) => void;
+  cancelAlert?: ReactNode;
 }) {
   const { t } = useTranslation(),
     router = useRouter(),
@@ -69,7 +78,7 @@ export function FinanceContent({
     [draftSelection, setDraftSelection] = useState<FinanceSelection>(
       initialContext?.selection ?? {
         personId: "",
-        currency: "",
+        currency: "TRY",
       },
     ),
     [search, setSearch] = useState(""),
@@ -78,8 +87,16 @@ export function FinanceContent({
     [cursors, setCursors] = useState<(string | undefined)[]>([undefined]),
     [pageIndex, setPageIndex] = useState(0),
     [collect, setCollect] = useState(initialContext?.action === "collect"),
-    [correctionId, setCorrectionId] = useState<string | undefined>(
-      initialContext?.action === "correct" ? initialContext.entityId : undefined,
+    [collectDebt, setCollectDebt] = useState(
+      initialContext?.action === "collect" && initialContext.entityId
+        ? { id: initialContext.entityId, amount: initialContext.debtAmountMinor }
+        : undefined,
+    ),
+    [correction, setCorrection] = useState<{ id: string; cancel: boolean } | undefined>(
+      initialContext?.entityId &&
+        (initialContext.action === "correct" || initialContext.action === "cancel")
+        ? { id: initialContext.entityId, cancel: initialContext.action === "cancel" }
+        : undefined,
     ),
     [creditRefund, setCreditRefund] = useState(initialContext?.action === "credit-refund"),
     [debtAction, setDebtAction] = useState<
@@ -109,7 +126,7 @@ export function FinanceContent({
         client,
         signal,
       }),
-    enabled: Boolean(center) && !locked,
+    enabled: Boolean(center) && !locked && !onExitAction,
     retry: false,
   });
   const selfContext = current?.selected?.self_context;
@@ -166,6 +183,9 @@ export function FinanceContent({
     finance.data.currency === selection?.currency
       ? finance.data
       : undefined;
+  const canCollect = !workspace.isError && !authority.isError && authority.data === true;
+  const nextMovementCursor = source?.movements.next_cursor;
+  const nextPersonCursor = people.isError ? undefined : people.data?.next_cursor;
   const accessLost = useCallback(
     (error: unknown) => {
       if (
@@ -211,20 +231,26 @@ export function FinanceContent({
       timeZone: center?.timezone,
     }).format(new Date(value));
   const movementRows: FinanceMovementRow[] = source
-    ? source.movements.items.map((row) => ({
-        id: row.id,
-        date: formatDate(row.occurred_at),
-        person: personLabel,
-        kind: t(($) => $.finance.movementKinds[row.kind]),
-        detail: row.payment
-          ? `${t(($) => (row.payment!.method === "cash" ? $.finance.cash : row.payment!.method === "card_pos" ? $.finance.card : $.finance.bank))}${row.payment.reference ? ` · ${row.payment.reference}` : ""}`
-          : t(($) => $.finance.unknown),
-        amount: formatMinorAmount(row.amount_minor, row.currency),
-        actions:
-          row.kind === "collection" && !workspace.isError && !locked
-            ? [{ kind: "correct" as const, onPress: () => setCorrectionId(row.id) }]
-            : [],
-      }))
+    ? source.movements.items.map((row) => {
+        const payment = row.current_payment === undefined ? row.payment : row.current_payment;
+        return {
+          id: row.id,
+          date: formatDate(row.occurred_at),
+          person: personLabel,
+          kind: t(($) => $.finance.movementKinds[row.kind]),
+          detail: payment
+            ? `${t(($) => (payment.method === "cash" ? $.finance.cash : payment.method === "card_pos" ? $.finance.card : $.finance.bank))}${payment.reference ? ` · ${payment.reference}` : ""}`
+            : t(($) => $.finance.unknown),
+          amount: formatMinorAmount(row.amount_minor, row.currency),
+          actions:
+            row.kind === "collection" && !workspace.isError && !locked
+              ? (["correct", "cancel"] as const).map((kind) => ({
+                  kind,
+                  onPress: () => setCorrection({ id: row.id, cancel: kind === "cancel" }),
+                }))
+              : [],
+        };
+      })
     : [];
   const context = (
     <Card className="mx-4 mt-4 sm:mx-6 sm:mt-6">
@@ -316,28 +342,32 @@ export function FinanceContent({
           {invalid && <FieldError>{t(($) => $.finance.invalid)}</FieldError>}
         </form>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            isDisabled={locked || personPage === 0 || people.isFetching}
-            onPress={() => setPersonPage((index) => index - 1)}
-          >
-            {t(($) => $.finance.previousPeople)}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            isDisabled={locked || !people.data?.next_cursor || people.isFetching || people.isError}
-            onPress={() => {
-              const next = people.data?.next_cursor;
-              if (next) {
-                setPersonCursors((old) => [...old.slice(0, personPage + 1), next]);
-                setPersonPage((index) => index + 1);
-              }
-            }}
-          >
-            {t(($) => $.finance.nextPeople)}
-          </Button>
+          <ProfilePagination
+            label={t(($) => $.finance.context)}
+            busy={locked || people.isFetching}
+            previous={
+              personPage > 0
+                ? {
+                    label: t(($) => $.finance.previousPeople),
+                    onPress: () => setPersonPage((index) => index - 1),
+                  }
+                : undefined
+            }
+            next={
+              nextPersonCursor
+                ? {
+                    label: t(($) => $.finance.nextPeople),
+                    onPress: () => {
+                      setPersonCursors((old) => [
+                        ...old.slice(0, personPage + 1),
+                        nextPersonCursor,
+                      ]);
+                      setPersonPage((index) => index + 1);
+                    },
+                  }
+                : undefined
+            }
+          />
           {people.isError && (
             <Button
               variant="outline"
@@ -355,142 +385,168 @@ export function FinanceContent({
   );
   return (
     <>
-      {context}
-      <FinanceView
-        tab={tab}
-        onTab={setTab}
-        summary={{
-          periodLabel: t(($) => $.finance.selectedScope),
-          sales: null,
-          collections: null,
-          debt: null,
-          credit: null,
-          debtCount: null,
-          creditCount: null,
-        }}
-        movements={movementRows}
-        debts={
-          source
-            ? source.debts.map((row) => ({
-                id: row.id,
-                person: personLabel,
-                lastSale: null,
-                amount: formatMinorAmount(row.remaining_minor, source.currency),
-                actions:
-                  !workspace.isError && !locked
-                    ? (["offset", "adjust"] as const).map((action) => ({
-                        kind: action,
-                        onPress: () =>
-                          setDebtAction({
-                            id: row.id,
-                            action,
-                            label: `${personLabel} · ${formatDate(row.due_at)}`,
-                          }),
-                      }))
-                    : [],
-              }))
-            : []
-        }
-        credits={
-          source
-            ? [
-                {
-                  id: source.person_id,
-                  person: personLabel,
-                  amount: formatMinorAmount(source.credit_available_minor, source.currency),
-                  debt: formatMinorAmount(
-                    source.debts
-                      .reduce((sum, row) => sum + BigInt(row.remaining_minor), 0n)
-                      .toString(),
-                    source.currency,
-                  ),
-                  actions:
-                    !workspace.isError && !locked && BigInt(source.credit_available_minor) > 0n
-                      ? [{ kind: "credit-refund" as const, onPress: () => setCreditRefund(true) }]
-                      : [],
-                },
-              ]
-            : []
-        }
-        state={finance.isError ? "error" : selection && finance.isPending ? "loading" : "ready"}
-        search=""
-        filter="all"
-        method=""
-        counts={{
-          movements: t(($) => $.finance.count, { count: movementRows.length }),
-          debts: t(($) => $.finance.count, { count: source?.debts.length ?? 0 }),
-          credits: source
-            ? t(($) => $.finance.personContext, { currency: source.currency })
-            : t(($) => $.finance.readRequired),
-        }}
-        onCollect={
-          source &&
-          center &&
-          authority.data === true &&
-          !authority.isError &&
-          !finance.isError &&
-          !workspace.isError
-            ? () => setCollect(true)
-            : undefined
-        }
-        notice={
-          <Alert>
-            <AlertDescription>
-              {selection ? t(($) => $.finance.sourceScope) : t(($) => $.finance.readRequired)}
-              <p className="mt-1">{t(($) => $.finance.unavailable)}</p>
-              {selection && (authority.data === false || authority.isError) && (
-                <p className="mt-1">{t(($) => $.finance.authorityUnavailable)}</p>
-              )}
-              {authority.isError && (
-                <Button
-                  variant="outline"
-                  onPress={() => {
-                    void authority.refetch();
-                  }}
-                >
-                  {t(($) => $.finance.retry)}
-                </Button>
-              )}
-              {finance.isError && (
-                <Button
-                  variant="outline"
-                  onPress={() => {
-                    void finance.refetch();
-                  }}
-                >
-                  {t(($) => $.finance.retry)}
-                </Button>
-              )}
-            </AlertDescription>
-          </Alert>
-        }
-        pagination={
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              isDisabled={pageIndex === 0 || finance.isFetching || locked}
-              onPress={() => setPageIndex((index) => index - 1)}
-            >
-              {t(($) => $.finance.previous)}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              isDisabled={!source?.movements.next_cursor || finance.isFetching || locked}
-              onPress={() => {
-                const next = source?.movements.next_cursor;
-                if (next) {
-                  setCursors((old) => [...old.slice(0, pageIndex + 1), next]);
-                  setPageIndex((index) => index + 1);
-                }
-              }}
-            >
-              {t(($) => $.finance.next)}
-            </Button>
-          </div>
-        }
-      />
+      {!onExitAction && (
+        <>
+          {context}
+          <FinanceView
+            tab={tab}
+            onTab={setTab}
+            summary={{
+              periodLabel: t(($) => $.finance.selectedScope),
+              sales: null,
+              collections: null,
+              debt: null,
+              credit: null,
+              debtCount: null,
+              creditCount: null,
+            }}
+            movements={movementRows}
+            debts={
+              source
+                ? source.debts.map((row) => ({
+                    id: row.id,
+                    person: personLabel,
+                    lastSale: null,
+                    amount: formatMinorAmount(row.remaining_minor, source.currency),
+                    actions:
+                      !workspace.isError && !locked
+                        ? [
+                            ...(canCollect
+                              ? [
+                                  {
+                                    kind: "collect" as const,
+                                    onPress: () => {
+                                      setCollectDebt({ id: row.id, amount: row.remaining_minor });
+                                      setCollect(true);
+                                    },
+                                  },
+                                ]
+                              : []),
+                            ...(
+                              (BigInt(source.credit_available_minor) > 0n
+                                ? ["offset", "adjust"]
+                                : ["adjust"]) as DebtAction[]
+                            ).map((action) => ({
+                              kind: action,
+                              onPress: () =>
+                                setDebtAction({
+                                  id: row.id,
+                                  action,
+                                  label: `${personLabel} · ${formatDate(row.due_at)}`,
+                                }),
+                            })),
+                          ]
+                        : [],
+                  }))
+                : []
+            }
+            credits={
+              source
+                ? [
+                    {
+                      id: source.person_id,
+                      person: personLabel,
+                      amount: formatMinorAmount(source.credit_available_minor, source.currency),
+                      debt: formatMinorAmount(
+                        source.debts
+                          .reduce((sum, row) => sum + BigInt(row.remaining_minor), 0n)
+                          .toString(),
+                        source.currency,
+                      ),
+                      actions:
+                        !workspace.isError && !locked && BigInt(source.credit_available_minor) > 0n
+                          ? [
+                              {
+                                kind: "credit-refund" as const,
+                                onPress: () => setCreditRefund(true),
+                              },
+                            ]
+                          : [],
+                    },
+                  ]
+                : []
+            }
+            state={finance.isError ? "error" : selection && finance.isPending ? "loading" : "ready"}
+            search=""
+            filter="all"
+            method=""
+            counts={{
+              movements: t(($) => $.finance.count, { count: movementRows.length }),
+              debts: t(($) => $.finance.count, { count: source?.debts.length ?? 0 }),
+              credits: source
+                ? t(($) => $.finance.personContext, { currency: source.currency })
+                : t(($) => $.finance.readRequired),
+            }}
+            onCollect={
+              source && center && canCollect && !locked ? () => setCollect(true) : undefined
+            }
+            notice={
+              <div className="flex min-w-0 flex-col gap-3">
+                {cancelAlert}
+                <Alert>
+                  <AlertDescription>
+                    {selection ? t(($) => $.finance.sourceScope) : t(($) => $.finance.readRequired)}
+                    <p className="mt-1">{t(($) => $.finance.unavailable)}</p>
+                    {selection && (authority.data === false || authority.isError) && (
+                      <p className="mt-1">{t(($) => $.finance.authorityUnavailable)}</p>
+                    )}
+                    {authority.isError && (
+                      <Button
+                        variant="outline"
+                        onPress={() => {
+                          void authority.refetch();
+                        }}
+                      >
+                        {t(($) => $.finance.retry)}
+                      </Button>
+                    )}
+                    {finance.isError && (
+                      <Button
+                        variant="outline"
+                        onPress={() => {
+                          void finance.refetch();
+                        }}
+                      >
+                        {t(($) => $.finance.retry)}
+                      </Button>
+                    )}
+                  </AlertDescription>
+                </Alert>
+              </div>
+            }
+            pagination={
+              tab === "movements" && (
+                <ProfilePagination
+                  label={t(($) => $.finance.movements)}
+                  busy={finance.isFetching || locked}
+                  previous={
+                    pageIndex > 0
+                      ? {
+                          label: t(($) => $.finance.previous),
+                          onPress: () => setPageIndex((index) => index - 1),
+                        }
+                      : undefined
+                  }
+                  next={
+                    nextMovementCursor
+                      ? {
+                          label: t(($) => $.finance.next),
+                          onPress: () => {
+                            setCursors((old) => [
+                              ...old.slice(0, pageIndex + 1),
+                              nextMovementCursor,
+                            ]);
+                            setPageIndex((index) => index + 1);
+                          },
+                        }
+                      : undefined
+                  }
+                />
+              )
+            }
+          />
+        </>
+      )}
       {debtAction && selection && center && (
         <DebtEditor
           key={`${selection.personId}:${selection.currency}:${debtAction.id}:${debtAction.action}`}
@@ -501,7 +557,7 @@ export function FinanceContent({
           debtLabel={debtAction.label}
           personLabel={personLabel}
           sourceAvailable={!workspace.isError}
-          onClose={() => setDebtAction(undefined)}
+          onClose={onExitAction ?? (() => setDebtAction(undefined))}
           onRefresh={refreshFinance}
           onLockChange={changeLock}
           onAccessLost={accessLost}
@@ -515,22 +571,24 @@ export function FinanceContent({
           timezone={center.timezone}
           personLabel={personLabel}
           sourceAvailable={!workspace.isError}
-          onClose={() => setCreditRefund(false)}
+          onClose={onExitAction ?? (() => setCreditRefund(false))}
           onRefresh={refreshFinance}
           onLockChange={changeLock}
           onAccessLost={accessLost}
         />
       )}
-      {correctionId && selection && center && (
+      {correction && selection && center && (
         <CorrectionEditor
-          key={`${selection.personId}:${selection.currency}:${correctionId}`}
+          key={`${selection.personId}:${selection.currency}:${correction.id}:${correction.cancel}`}
           scope={scope}
           selection={selection}
           timezone={center.timezone}
-          id={correctionId}
+          id={correction.id}
+          cancel={correction.cancel}
           personLabel={personLabel}
           sourceAvailable={!workspace.isError}
-          onClose={() => setCorrectionId(undefined)}
+          onClose={onExitAction ?? (() => setCorrection(undefined))}
+          onCancelResult={onCancelResult}
           onRefresh={refreshFinance}
           onLockChange={changeLock}
           onAccessLost={accessLost}
@@ -543,8 +601,16 @@ export function FinanceContent({
           selection={selection}
           timezone={center.timezone}
           personLabel={personLabel}
-          onClose={() => setCollect(false)}
-          canWrite={!workspace.isError && !authority.isError && authority.data === true}
+          debtId={collectDebt?.id}
+          debtAmountMinor={collectDebt?.amount}
+          onClose={
+            onExitAction ??
+            (() => {
+              setCollect(false);
+              setCollectDebt(undefined);
+            })
+          }
+          canWrite={canCollect}
           onRefresh={refreshFinance}
           onAccessLost={accessLost}
           onLockChange={changeLock}
@@ -562,6 +628,8 @@ export function CollectionEditor({
   onClose,
   onRefresh,
   profileDescription,
+  debtId,
+  debtAmountMinor,
   onAccessLost,
   onLockChange,
 }: {
@@ -575,11 +643,15 @@ export function CollectionEditor({
   onAccessLost: (error: unknown) => boolean;
   onLockChange: (locked: boolean) => void;
   profileDescription?: string;
+  debtId?: string;
+  debtAmountMinor?: string;
 }) {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState(() => ({
+  const [draft, setDraft] = useState<ReturnType<typeof financeDraft>>(() => ({
       ...financeDraft(selection),
-      ...(profileDescription ? { method: "cash" as const } : {}),
+      ...(debtId ? { debtId } : {}),
+      method: "cash" as const,
+      amount: debtAmountMinor ? collectionAmountForInput(debtAmountMinor, selection.currency) : "",
     })),
     [review, setReview] = useState<CollectionIntent>(),
     [accepted, setAccepted] = useState(false),
@@ -605,9 +677,10 @@ export function CollectionEditor({
     try {
       if (!(await readCollectionAuthority(scope, selection.personId)))
         throw new Error("FINANCE_AUTHORITY_UNAVAILABLE");
-      const input = profileDescription
-        ? { ...draft, amount: collectionAmountInMinorUnits(draft.amount, selection.currency) }
-        : draft;
+      const input = {
+        ...draft,
+        amount: collectionAmountInMinorUnits(draft.amount, selection.currency),
+      };
       setReview(await collectionIntent(scope, selection, timezone, input));
       setAccepted(false);
     } catch (error) {
@@ -632,7 +705,10 @@ export function CollectionEditor({
               field === "reference" ||
               field === "occurredAt"
             )
-              next[field] = t(($) => $.finance.fieldErrors[field]);
+              next[field] =
+                field === "amount"
+                  ? t(($) => $.finance.collectionAmountInvalid)
+                  : t(($) => $.finance.fieldErrors[field]);
           }
           setErrors(next);
         } else if (error instanceof Error && error.message === "FINANCE_TIME_INVALID")
@@ -665,21 +741,26 @@ export function CollectionEditor({
       draft={draft}
       errors={errors}
       pinnedSelection
-      profileCollection={
-        profileDescription
-          ? {
-              description: profileDescription,
-              amountSymbol:
-                new Intl.NumberFormat("tr-TR", {
-                  style: "currency",
-                  currency: selection.currency,
-                  currencyDisplay: "narrowSymbol",
-                })
-                  .formatToParts(0)
-                  .find(({ type }) => type === "currency")?.value ?? selection.currency,
-            }
-          : undefined
-      }
+      collectionDisplay={{
+        description: profileDescription ?? t(($) => $.finance.collectDescription),
+        showMember: !profileDescription,
+        debtLabel: debtAmountMinor
+          ? t(($) => $.finance.collectionOpenDebt, {
+              amount: formatMinorAmount(debtAmountMinor, selection.currency, {
+                trimZeroFraction: true,
+              }),
+            })
+          : undefined,
+        timezoneHint: t(($) => $.finance.timezone, { timezone }),
+        amountSymbol:
+          new Intl.NumberFormat("tr-TR", {
+            style: "currency",
+            currency: selection.currency,
+            currencyDisplay: "narrowSymbol",
+          })
+            .formatToParts(0)
+            .find(({ type }) => type === "currency")?.value ?? selection.currency,
+      }}
       people={[{ id: selection.personId, label: personLabel }]}
       debts={[]}
       effects={
@@ -704,9 +785,6 @@ export function CollectionEditor({
       readOnly={!canWrite || status === "saved"}
       notice={
         <>
-          <p className="text-sm text-muted-foreground">
-            {t(($) => $.finance.timezone, { timezone })}
-          </p>
           {!profileDescription && !review && canWrite && status === "ready" && (
             <PreparationPicker
               scope={scope}

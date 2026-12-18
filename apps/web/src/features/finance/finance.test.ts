@@ -6,6 +6,7 @@ const { call } = vi.hoisted(() => ({ call: vi.fn() }));
 vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: vi.fn(async () => ({ call })) }));
 import {
   financeDraft,
+  collectionAmountForInput,
   collectionAmountInMinorUnits,
   collectionIntent,
   readFinancePage,
@@ -21,6 +22,10 @@ it("converts the profile's currency input to exact native minor units", () => {
   expect(collectionAmountInMinorUnits("450", "JPY")).toBe("450");
   expect(() => collectionAmountInMinorUnits("450,5", "JPY")).toThrow();
   expect(() => collectionAmountInMinorUnits("1.450,99", "TRY")).toThrow();
+  expect(collectionAmountForInput("45000", "TRY")).toBe("450");
+  expect(collectionAmountForInput("5", "TRY")).toBe("0,05");
+  expect(collectionAmountForInput("9007199254740993", "TRY")).toBe("90071992547409,93");
+  expect(collectionAmountForInput("450", "JPY")).toBe("450");
 });
 const scope = {
     accountId: "019a7b00-0000-7000-8000-000000000002",
@@ -165,6 +170,17 @@ it("retries the exact same collection key/payload with a fresh request ID and no
   expect(first.payment).toEqual(second.payment);
   expect(first).not.toHaveProperty("preview");
   expect(first).not.toHaveProperty("debt_ids");
+});
+it("allocates a collection started from a debt row to that exact debt", async () => {
+  const debtId = source().debts[0]!.id;
+  const intent = await collectionIntent(scope, selection, "Europe/Istanbul", {
+    ...draft(),
+    debtId,
+  });
+  expect(intent.request.debt_ids).toEqual([debtId]);
+  await expect(
+    collectionIntent(scope, selection, "Europe/Istanbul", { ...draft(), debtId: "invalid" }),
+  ).rejects.toThrow();
 });
 it("rereads the exact acknowledged root movement across native cursors and verifies its amount", async () => {
   const intent = await collectionIntent(scope, selection, "Europe/Istanbul", draft());

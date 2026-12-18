@@ -5,6 +5,7 @@ vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: vi.fn(async () => ({
 import {
   readCorrectionBase,
   previewCorrection,
+  previewCollectionAction,
   correctionIntent,
   writeCorrection,
   readCorrectionResult,
@@ -32,7 +33,13 @@ const cash: CashSummary = {
   version: 1,
   center_id: scope.centerId,
 };
-const base: CorrectionBase = { scope, selection, movement: cash, version: 1 };
+const base: CorrectionBase = {
+  scope,
+  selection,
+  movement: cash,
+  version: 1,
+  asOf: "2026-11-15T12:00:00Z",
+};
 const draft = () => ({
   ...financeDraft(selection),
   amount: "10000",
@@ -76,6 +83,48 @@ function data(rows: CashSummary[]): FinanceView {
 }
 beforeEach(() => {
   call.mockReset();
+});
+it("binds a method change quote and readback to the root and the effective payment", async () => {
+  const newPayment = { method: "bank_transfer", reference: "M-01" } as const;
+  const quote: Preview = {
+    ...preview(),
+    collection_action: {
+      action: "change_method",
+      cash_movement_id: root,
+      currency: "TRY",
+      remaining_minor: "30000",
+      current_payment: cash.payment!,
+      new_payment: newPayment,
+      refund_delta_minor: "0",
+      debt_allocation_delta_minor: "0",
+      member_credit_delta_minor: "0",
+    },
+  };
+  const input = { ...draft(), ...newPayment };
+  call.mockResolvedValueOnce(quote);
+  const review = await previewCollectionAction(base, "Europe/Istanbul", input, "change_method");
+  const intent = correctionIntent(review);
+  const outward: CashSummary = {
+    ...cash,
+    id: child,
+    kind: "correction_out",
+    amount_minor: "30000",
+    occurred_at: "2026-11-15T12:00:00Z",
+    previous_id: root,
+  };
+  call.mockResolvedValueOnce(data([cash, outward]));
+  await expect(readCorrectionResult(intent, child)).rejects.toThrow("FINANCE_RESULT_UNAVAILABLE");
+  call.mockResolvedValueOnce(data([{ ...cash, current_payment: newPayment }, outward]));
+  await expect(readCorrectionResult(intent, child)).resolves.toMatchObject({
+    person_id: selection.personId,
+  });
+  call.mockResolvedValueOnce({
+    ...quote,
+    collection_action: { ...quote.collection_action, cash_movement_id: child },
+  });
+  await expect(
+    previewCollectionAction(base, "Europe/Istanbul", input, "change_method"),
+  ).rejects.toThrow("FINANCE_PREVIEW_UNAVAILABLE");
 });
 it("requires exact native correction authority before loading the root collection", async () => {
   const state = {

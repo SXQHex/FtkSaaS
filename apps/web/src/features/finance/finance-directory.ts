@@ -91,6 +91,11 @@ export async function readFinanceDirectory(
     z.iso.datetime({ offset: true }).parse(row.occurred_at);
     if (row.source_sale_id) z.uuid().parse(row.source_sale_id);
     if (row.due_at) z.iso.datetime({ offset: true }).parse(row.due_at);
+    if (row.collection_id) z.uuid().parse(row.collection_id);
+    const matchedKind =
+      filters.kind === "refund_and_correction"
+        ? row.kind === "refund" || row.kind === "correction_in" || row.kind === "correction_out"
+        : !filters.kind || row.kind === filters.kind;
     const type =
       row.kind === "sale"
         ? "sales"
@@ -107,7 +112,7 @@ export async function readFinanceDirectory(
       (view === "debts" && row.kind !== "debt") ||
       (view === "credits" && row.kind !== "credit") ||
       (view === "movements" && ["debt", "credit"].includes(row.kind)) ||
-      (filters.kind && row.kind !== filters.kind) ||
+      !matchedKind ||
       (filters.method && row.method !== filters.method)
     )
       throw new Error("FINANCE_DIRECTORY_UNAVAILABLE");
@@ -142,13 +147,15 @@ export async function readFinanceDirectory(
   signal?.throwIfAborted();
   return data;
 }
+export function formatFinanceDirectoryAmount(minor: string, currency: string) {
+  const amount = formatMinorAmount(minor, currency, { trimZeroFraction: currency === "TRY" });
+  return currency === "TRY" ? amount : `${currency} ${amount}`;
+}
 export function financeDirectoryTotal(
   totals: FinanceDirectoryTotal[],
   field: "sales_minor" | "collections_minor" | "debt_minor" | "credit_minor",
 ) {
   return totals.length
-    ? totals
-        .map((row) => `${row.currency} ${formatMinorAmount(row[field], row.currency)}`)
-        .join(" · ")
+    ? totals.map((row) => formatFinanceDirectoryAmount(row[field], row.currency)).join(" · ")
     : null;
 }

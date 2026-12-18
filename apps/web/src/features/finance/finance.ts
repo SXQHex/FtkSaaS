@@ -14,6 +14,10 @@ const money = z
 const currency = z.string().regex(/^[A-Z]{3}$/);
 const instant = z.iso.datetime({ offset: true });
 const version = z.number().int().positive().optional();
+export const collectionPaymentSchema = z.looseObject({
+  method: z.enum(["cash", "bank_transfer", "card_pos"]),
+  reference: z.string().nullish(),
+});
 const financeView = z.looseObject({
   person_id: z.uuid(),
   currency,
@@ -42,12 +46,8 @@ const financeView = z.looseObject({
         center_id: z.guid().optional(),
         version,
         previous_id: z.guid().nullish(),
-        payment: z
-          .looseObject({
-            method: z.enum(["cash", "bank_transfer", "card_pos"]),
-            reference: z.string().nullish(),
-          })
-          .nullish(),
+        payment: collectionPaymentSchema.nullish(),
+        current_payment: collectionPaymentSchema.nullish(),
       }),
     ),
     as_of: instant,
@@ -166,10 +166,24 @@ export interface CollectionIntent {
   request: Omit<RequestCollectionRecord, "request_id">;
 }
 
+function collectionCurrencyDigits(currency: string) {
+  return (
+    new Intl.NumberFormat("tr-TR", { style: "currency", currency }).resolvedOptions()
+      .maximumFractionDigits ?? 0
+  );
+}
+
+export function collectionAmountForInput(minor: string, currency: string) {
+  const digits = collectionCurrencyDigits(currency);
+  if (digits === 0) return minor;
+  const padded = minor.padStart(digits + 1, "0");
+  const whole = padded.slice(0, -digits);
+  const fraction = padded.slice(-digits).replace(/0+$/, "");
+  return fraction ? `${whole},${fraction}` : whole;
+}
+
 export function collectionAmountInMinorUnits(amount: string, code: string) {
-  const digits =
-    new Intl.NumberFormat("tr-TR", { style: "currency", currency: code }).resolvedOptions()
-      .maximumFractionDigits ?? 0;
+  const digits = collectionCurrencyDigits(code);
   const [, fraction = ""] = amount.trim().split(",");
   const checked = z
     .object({
@@ -202,6 +216,7 @@ export async function collectionIntent(
       reference: z.string(),
       occurredAt: z.string().min(1),
       note: z.string(),
+      debtId: z.union([z.literal(""), z.uuid()]),
     })
     .superRefine((value, context) => {
       if (value.method !== "cash" && !value.reference.trim())
@@ -241,6 +256,7 @@ export async function collectionIntent(
       amount_minor: amount,
       occurred_at: occurred,
       payment: { method, ...(draft.reference.trim() ? { reference: draft.reference.trim() } : {}) },
+      ...(value.debtId ? { debt_ids: [value.debtId] } : {}),
       ...(draft.note.trim() ? { note: draft.note.trim() } : {}),
     },
   };

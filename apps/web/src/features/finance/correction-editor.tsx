@@ -1,9 +1,15 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { FinanceActionSheet, type FinanceDraft } from "@/components/finance-action-sheet";
+import {
+  FinanceActionSheet,
+  FinanceCancelDialog,
+  type FinanceDraft,
+  type FinanceEffect,
+} from "@/components/finance-action-sheet";
 import {
   readCorrectionBase,
+  previewCollectionAction,
   previewCorrection,
   correctionIntent,
   type CorrectionBase,
@@ -15,15 +21,18 @@ import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { formatMinorAmount } from "../../lib/money";
 export function CorrectionEditor({
   scope,
   selection,
   id,
+  cancel = false,
   timezone,
   personLabel,
   sourceAvailable,
   onClose,
+  onCancelResult,
   onRefresh,
   onLockChange,
   onAccessLost,
@@ -31,16 +40,19 @@ export function CorrectionEditor({
   scope: ClientScope;
   selection: FinanceSelection;
   id: string;
+  cancel?: boolean;
   timezone: string;
   personLabel: string;
   sourceAvailable: boolean;
   onClose: () => void;
+  onCancelResult: (saved: boolean) => void;
   onRefresh: FinanceReadback;
   onLockChange: (locked: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
 }) {
   const { t } = useTranslation();
   const [base, setBase] = useState<CorrectionBase>(),
+    [changeMethod, setChangeMethod] = useState(false),
     [draft, setDraft] = useState(() => financeDraft(selection)),
     [review, setReview] = useState<CorrectionReview>(),
     [reading, setReading] = useState(true),
@@ -79,7 +91,11 @@ export function CorrectionEditor({
         setBase(value);
         setDraft({
           ...financeDraft(value.selection),
-          method: value.movement.payment?.method ?? "",
+          method:
+            (value.movement.current_payment === undefined
+              ? value.movement.payment
+              : value.movement.current_payment
+            )?.method ?? "",
         });
       })
       .catch((failure) => {
@@ -101,7 +117,15 @@ export function CorrectionEditor({
     setErrors({});
     try {
       const current = await readCorrectionBase(scope, selection, id);
-      const next = await previewCorrection(current, timezone, draft);
+      const next =
+        cancel || changeMethod
+          ? await previewCollectionAction(
+              current,
+              timezone,
+              draft,
+              cancel ? "cancel" : "change_method",
+            )
+          : await previewCorrection(current, timezone, draft);
       if (mounted.current) {
         setBase(current);
         setReview(next);
@@ -119,7 +143,9 @@ export function CorrectionEditor({
             field === "personId" ||
             field === "occurredAt" ||
             field === "reason" ||
-            field === "direction"
+            field === "direction" ||
+            field === "method" ||
+            field === "reference"
           )
             next[field] = t(($) => $.finance.fieldErrors[field]);
         }
@@ -149,11 +175,13 @@ export function CorrectionEditor({
   const blockerMessage = (code: string) =>
     code === "INSUFFICIENT_STUDENT_CREDIT"
       ? t(($) => $.finance.creditInsufficient)
-      : code === "CURRENCY_MISMATCH"
-        ? t(($) => $.finance.currencyMismatch)
-        : ["PLAN_FEATURE_UNAVAILABLE", "BILLING_OPERATION_RESTRICTED"].includes(code)
-          ? t(($) => $.finance.planRestricted)
-          : t(($) => $.finance.conditionsRejected);
+      : code === "INVALID_STATE_TRANSITION"
+        ? t(($) => $.finance.collectionActionUnavailable)
+        : code === "CURRENCY_MISMATCH"
+          ? t(($) => $.finance.currencyMismatch)
+          : ["PLAN_FEATURE_UNAVAILABLE", "BILLING_OPERATION_RESTRICTED"].includes(code)
+            ? t(($) => $.finance.planRestricted)
+            : t(($) => $.finance.conditionsRejected);
   const status = command.state,
     message =
       status === "writing"
@@ -171,48 +199,255 @@ export function CorrectionEditor({
                   : status === "rejected"
                     ? t(($) => $.finance.correctionRejected)
                     : undefined;
+  const methodLabel = (method: FinanceDraft["method"] | undefined) =>
+    t(($) =>
+      method === "cash"
+        ? $.finance.cash
+        : method === "card_pos"
+          ? $.finance.card
+          : method === "bank_transfer"
+            ? $.finance.bank
+            : $.finance.unknown,
+    );
+  const finishCancel = useEffectEvent((saved: boolean) => {
+    onCancelResult(saved);
+    onClose();
+  });
+  useEffect(() => {
+    if (cancel && (status === "saved" || status === "rejected")) finishCancel(status === "saved");
+  }, [cancel, status]);
+  const impact = review?.collectionAction;
+  const effects: FinanceEffect[] = impact
+    ? [
+        {
+          id: "remaining",
+          label: t(($) => $.finance.effectiveCollectionAmount),
+          detail: formatMinorAmount(impact.remaining_minor, impact.currency),
+        },
+        {
+          id: "current",
+          label: t(($) => $.finance.effectivePaymentMethod),
+          detail: [methodLabel(impact.current_payment?.method), impact.current_payment?.reference]
+            .filter(Boolean)
+            .join(" · "),
+        },
+        ...(impact.new_payment
+          ? [
+              {
+                id: "new",
+                label: t(($) => $.finance.newPaymentMethod),
+                detail: [methodLabel(impact.new_payment.method), impact.new_payment.reference]
+                  .filter(Boolean)
+                  .join(" · "),
+              },
+            ]
+          : []),
+        {
+          id: "refund",
+          label: t(($) => $.finance.refundEffect),
+          detail: formatMinorAmount(impact.refund_delta_minor, impact.currency),
+        },
+        {
+          id: "debt",
+          label: t(($) => $.finance.debtAllocationEffect),
+          detail: formatMinorAmount(impact.debt_allocation_delta_minor, impact.currency),
+        },
+        {
+          id: "credit",
+          label: t(($) => $.finance.memberCredit),
+          detail: formatMinorAmount(impact.member_credit_delta_minor, impact.currency),
+        },
+      ]
+    : review
+      ? review.preview.effects.map((effect, index) => ({
+          id: String(index),
+          label:
+            effect.entity.type === "cash_movements"
+              ? t(($) =>
+                  review.correction.direction === "increase"
+                    ? $.finance.increase
+                    : $.finance.decrease,
+                )
+              : effect.entity.type === "people"
+                ? t(($) => $.finance.memberCredit)
+                : t(($) =>
+                    effect.action === "reverse"
+                      ? $.finance.reverseAllocation
+                      : $.finance.allocateCorrection,
+                  ),
+          detail: formatMinorAmount(effect.amount_minor!, effect.currency!),
+        }))
+      : [];
+  const notices = (
+    <>
+      {review && review.preview.blockers.length > 0 && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            <p>{t(($) => $.finance.previewBlocked)}</p>
+            {review.preview.blockers.map((blocker, index) => (
+              <p key={index}>{blockerMessage(blocker.code)}</p>
+            ))}
+          </AlertDescription>
+        </Alert>
+      )}
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+      {message && (!cancel || (status !== "saved" && status !== "rejected")) && (
+        <Alert>
+          <AlertDescription>{message}</AlertDescription>
+        </Alert>
+      )}
+      {["unknown", "pending", "saved-unread"].includes(status) && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            isDisabled={command.busy}
+            onPress={() => {
+              void command.readReceipt();
+            }}
+          >
+            {t(($) => $.finance.readResult)}
+          </Button>
+          {status === "unknown" && (
+            <Button
+              variant="outline"
+              isDisabled={command.busy}
+              onPress={() => {
+                void command.retry();
+              }}
+            >
+              {t(($) => $.finance.retrySame)}
+            </Button>
+          )}
+        </div>
+      )}
+    </>
+  );
+  const canReview = Boolean(base && sourceAvailable);
+  const canConfirm =
+    review && !review.preview.blockers.length && status === "ready" && sourceAvailable;
+  const readOnly = reading || preparing || !base || !sourceAvailable || status === "saved";
+  function backToEdit() {
+    if (locked) return;
+    command.reset();
+    setReview(undefined);
+    setAccepted(false);
+    setError(undefined);
+  }
+  function updateDraft(value: FinanceDraft) {
+    if (locked) return;
+    setDraft(value);
+    setReview(undefined);
+    setAccepted(false);
+    setError(undefined);
+    setErrors({});
+  }
+  function close() {
+    if (!command.locked) onClose();
+  }
+  function reviewEffect() {
+    void prepare();
+  }
+  if (cancel) {
+    const movement = base?.movement;
+    const payment =
+      movement?.current_payment === undefined ? movement?.payment : movement.current_payment;
+    const sourceLabel = movement
+      ? [
+          personLabel,
+          new Intl.DateTimeFormat("tr-TR", {
+            day: "numeric",
+            month: "short",
+            timeZone: timezone,
+          }).format(new Date(movement.occurred_at)),
+          methodLabel(payment?.method),
+          formatMinorAmount(movement.amount_minor, movement.currency, { trimZeroFraction: true }),
+        ].join(" · ")
+      : personLabel;
+    return (
+      <FinanceCancelDialog
+        sourceLabel={sourceLabel}
+        reason={draft.reason}
+        reasonError={errors.reason}
+        pending={preparing || command.locked}
+        readOnly={readOnly}
+        review={
+          review && {
+            effects,
+            accepted,
+            onAccepted: setAccepted,
+            onConfirm: canConfirm ? apply : undefined,
+            onBack: backToEdit,
+          }
+        }
+        onReason={(reason) => updateDraft({ ...draft, reason })}
+        onClose={close}
+        onReview={canReview ? reviewEffect : undefined}
+        notice={
+          <>
+            {reading && <p role="status">{t(($) => $.finance.loading)}</p>}
+            {notices}
+          </>
+        }
+      />
+    );
+  }
   return (
     <FinanceActionSheet
       open
-      action="correct"
+      action={changeMethod ? "change-method" : "correct"}
       sourceLabel={personLabel}
       draft={draft}
       people={[]}
       debts={[]}
-      effects={
-        review
-          ? review.preview.effects.map((effect, index) => ({
-              id: String(index),
-              label:
-                effect.entity.type === "cash_movements"
-                  ? t(($) =>
-                      review.correction.direction === "increase"
-                        ? $.finance.increase
-                        : $.finance.decrease,
-                    )
-                  : effect.entity.type === "people"
-                    ? t(($) => $.finance.memberCredit)
-                    : t(($) =>
-                        effect.action === "reverse"
-                          ? $.finance.reverseAllocation
-                          : $.finance.allocateCorrection,
-                      ),
-              detail: formatMinorAmount(effect.amount_minor!, effect.currency!),
-            }))
-          : []
-      }
+      effects={effects}
       stage={review ? "review" : "edit"}
       accepted={accepted}
       errors={errors}
       pending={command.locked}
-      readOnly={reading || preparing || !base || !sourceAvailable || status === "saved"}
+      readOnly={readOnly}
       pinnedSelection
       notice={
         <>
           <p className="text-sm text-muted-foreground">
             {t(($) => $.finance.timezone, { timezone })}
           </p>
-          <p className="text-sm text-muted-foreground">{t(($) => $.finance.methodImmutable)}</p>
+          {!review && (
+            <ToggleGroup
+              variant="segmented"
+              size="segmented"
+              selectionMode="single"
+              disallowEmptySelection
+              className="max-w-full flex-wrap"
+              aria-label={t(($) => $.finance.correctionType)}
+              selectedKeys={new Set([changeMethod ? "method" : "amount"])}
+              isDisabled={locked || !base || !sourceAvailable}
+              onSelectionChange={(keys) => {
+                const change = keys.has("method");
+                setChangeMethod(change);
+                setDraft((current) => ({
+                  ...current,
+                  reference: "",
+                  method: change
+                    ? ""
+                    : ((base?.movement.current_payment === undefined
+                        ? base?.movement.payment
+                        : base.movement.current_payment
+                      )?.method ?? ""),
+                }));
+                setErrors({});
+                setError(undefined);
+              }}
+            >
+              <ToggleGroupItem id="amount">{t(($) => $.finance.correctAmount)}</ToggleGroupItem>
+              <ToggleGroupItem id="method">
+                {t(($) => $.finance.actions["change-method"])}
+              </ToggleGroupItem>
+            </ToggleGroup>
+          )}
           {reading && <p role="status">{t(($) => $.finance.loading)}</p>}
           {base && (
             <p className="text-sm">
@@ -228,84 +463,14 @@ export function CorrectionEditor({
               </p>
             </>
           )}
-          {review && review.preview.blockers.length > 0 && (
-            <Alert variant="destructive">
-              <AlertDescription>
-                <p>{t(($) => $.finance.previewBlocked)}</p>
-                {review.preview.blockers.map((blocker, index) => (
-                  <p key={index}>{blockerMessage(blocker.code)}</p>
-                ))}
-              </AlertDescription>
-            </Alert>
-          )}
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          {message && (
-            <Alert>
-              <AlertDescription>{message}</AlertDescription>
-            </Alert>
-          )}
-          {["unknown", "pending", "saved-unread"].includes(status) && (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                isDisabled={command.busy}
-                onPress={() => {
-                  void command.readReceipt();
-                }}
-              >
-                {t(($) => $.finance.readResult)}
-              </Button>
-              {status === "unknown" && (
-                <Button
-                  variant="outline"
-                  isDisabled={command.busy}
-                  onPress={() => {
-                    void command.retry();
-                  }}
-                >
-                  {t(($) => $.finance.retrySame)}
-                </Button>
-              )}
-            </div>
-          )}
+          {notices}
         </>
       }
-      onClose={() => {
-        if (!command.locked) onClose();
-      }}
-      onDraft={(value) => {
-        if (!locked) {
-          setDraft(value);
-          setReview(undefined);
-          setAccepted(false);
-          setError(undefined);
-          setErrors({});
-        }
-      }}
-      onReview={
-        base && sourceAvailable
-          ? () => {
-              void prepare();
-            }
-          : undefined
-      }
-      onConfirm={
-        review && !review.preview.blockers.length && status === "ready" && sourceAvailable
-          ? apply
-          : undefined
-      }
-      onBack={() => {
-        if (!locked) {
-          command.reset();
-          setReview(undefined);
-          setAccepted(false);
-          setError(undefined);
-        }
-      }}
+      onClose={close}
+      onDraft={updateDraft}
+      onReview={canReview ? reviewEffect : undefined}
+      onConfirm={canConfirm ? apply : undefined}
+      onBack={backToEdit}
       onAccepted={setAccepted}
     />
   );

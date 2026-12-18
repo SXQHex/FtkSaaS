@@ -7,19 +7,23 @@ import type {
   Preview,
   RequestCollectionCorrectApply,
   CashCorrection,
+  CollectionActionImpact,
+  ManualCollectionPayment,
 } from "@ftksaas/api-contracts";
 import { getTemporal } from "../../lib/temporal";
-import { readFinancePage, type FinanceSelection } from "./finance";
+import { collectionPaymentSchema, readFinancePage, type FinanceSelection } from "./finance";
 import type { FinanceDraft } from "@/components/finance-action-sheet";
 export interface CorrectionBase {
   scope: ClientScope;
   selection: FinanceSelection;
   movement: CashSummary;
   version: number;
+  asOf: string;
 }
 export interface CorrectionReview {
   base: CorrectionBase;
   correction: CashCorrection;
+  collectionAction?: CollectionActionImpact;
   reason: string;
   preview: Preview;
 }
@@ -29,6 +33,7 @@ export interface CorrectionIntent {
   operation: "collection_correct_apply_v1";
   base: CorrectionBase;
   correction: CashCorrection;
+  collectionAction?: CollectionActionImpact;
   request: Omit<RequestCollectionCorrectApply, "request_id">;
 }
 async function movement(
@@ -87,7 +92,7 @@ export async function readCorrectionBase(
     versions[0]!.version < 1
   )
     throw new Error("FINANCE_AUTHORITY_UNAVAILABLE");
-  const { row } = await movement(scope, selection, id, undefined, undefined, signal);
+  const { data, row } = await movement(scope, selection, id, undefined, undefined, signal);
   if (row.kind !== "collection" || row.previous_id || row.currency !== selection.currency)
     throw new Error("FINANCE_SOURCE_UNAVAILABLE");
   return {
@@ -95,8 +100,125 @@ export async function readCorrectionBase(
     selection: { ...selection },
     movement: structuredClone(row),
     version: versions[0]!.version,
+    asOf: data.movements.as_of,
   };
 }
+export type CollectionAction = CollectionActionImpact["action"];
+type Payment = ManualCollectionPayment | null | undefined;
+
+function samePayment(left: Payment, right: Payment) {
+  return (
+    (left?.method ?? null) === (right?.method ?? null) &&
+    (left?.reference ?? null) === (right?.reference ?? null)
+  );
+}
+
+const signedMoney = z.string().regex(/^(?:0|-?[1-9][0-9]{0,18})$/);
+const collectionImpactSchema = z.object({
+  action: z.enum(["cancel", "change_method"]),
+  cash_movement_id: z.uuid(),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  remaining_minor: signedMoney.refine((value) => {
+    const amount = BigInt(value);
+    return amount >= 0n && amount <= 9223372036854775807n;
+  }),
+  current_payment: collectionPaymentSchema.nullable(),
+  new_payment: collectionPaymentSchema.nullable(),
+  refund_delta_minor: signedMoney,
+  debt_allocation_delta_minor: signedMoney,
+  member_credit_delta_minor: signedMoney,
+});
+
+async function correctionTime(occurredAt: string, timezone: string) {
+  const temporal = await getTemporal();
+  try {
+    return temporal.PlainDateTime.from(occurredAt)
+      .toZonedDateTime(timezone, { disambiguation: "reject" })
+      .toInstant()
+      .toString();
+  } catch {
+    throw new Error("FINANCE_TIME_INVALID");
+  }
+}
+
+function validatePreview(preview: Preview) {
+  z.uuid().parse(preview.id);
+  z.string().min(1).parse(preview.token);
+  z.iso.datetime({ offset: true }).parse(preview.expires_at);
+}
+
+export async function previewCollectionAction(
+  base: CorrectionBase,
+  timezone: string,
+  draft: FinanceDraft,
+  action: CollectionAction,
+): Promise<CorrectionReview> {
+  const { reason } = z.object({ reason: z.string().trim().min(1) }).parse(draft);
+  const payment =
+    action === "change_method"
+      ? z
+          .object({
+            method: collectionPaymentSchema.shape.method,
+            reference: z.string().trim(),
+          })
+          .refine((value) => value.method === "cash" || value.reference.length > 0, {
+            path: ["reference"],
+          })
+          .parse(draft)
+      : undefined;
+  const newPayment = payment && {
+    method: payment.method,
+    ...(payment.method !== "cash" ? { reference: payment.reference } : {}),
+  };
+  const occurred_at =
+    action === "cancel"
+      ? base.asOf
+      : await correctionTime(
+          z.object({ occurredAt: z.string().min(1) }).parse(draft).occurredAt,
+          timezone,
+        );
+  const backend = await scopedBackend(base.scope);
+  const preview = await backend.call("collection_correct_preview_v1", {
+    client_api_version: 1,
+    request_id: uuidv7(),
+    org_id: base.scope.orgId,
+    center_id: base.scope.centerId,
+    cash_movement_id: base.movement.id,
+    reason,
+    action,
+    occurred_at,
+    ...(newPayment ? { payment: newPayment } : {}),
+  });
+  validatePreview(preview);
+  const impact = collectionImpactSchema.parse(preview.collection_action);
+  if (
+    impact.action !== action ||
+    impact.cash_movement_id !== base.movement.id ||
+    impact.currency !== base.selection.currency ||
+    !samePayment(impact.new_payment, newPayment) ||
+    (action === "change_method" &&
+      [
+        impact.refund_delta_minor,
+        impact.debt_allocation_delta_minor,
+        impact.member_credit_delta_minor,
+      ].some((delta) => delta !== "0")) ||
+    (!preview.blockers.length && impact.remaining_minor === "0")
+  )
+    throw new Error("FINANCE_PREVIEW_UNAVAILABLE");
+  return {
+    base: structuredClone(base),
+    correction: {
+      amount_minor: impact.remaining_minor,
+      currency: impact.currency,
+      direction: "decrease",
+      occurred_at,
+    },
+    collectionAction: impact,
+    reason,
+    preview,
+  };
+}
+
 export async function previewCorrection(
   base: CorrectionBase,
   timezone: string,
@@ -121,16 +243,7 @@ export async function previewCorrection(
     value.currency !== base.movement.currency
   )
     throw new Error("FINANCE_SCOPE_CHANGED");
-  const temporal = await getTemporal();
-  let occurred_at: string;
-  try {
-    occurred_at = temporal.PlainDateTime.from(value.occurredAt)
-      .toZonedDateTime(timezone, { disambiguation: "reject" })
-      .toInstant()
-      .toString();
-  } catch {
-    throw new Error("FINANCE_TIME_INVALID");
-  }
+  const occurred_at = await correctionTime(value.occurredAt, timezone);
   const correction: CashCorrection = {
       amount_minor: value.amount,
       currency: value.currency,
@@ -147,9 +260,7 @@ export async function previewCorrection(
     correction,
     reason: value.reason,
   });
-  z.uuid().parse(preview.id);
-  z.string().min(1).parse(preview.token);
-  z.iso.datetime({ offset: true }).parse(preview.expires_at);
+  validatePreview(preview);
   // Show every native effect. Bind the root and person effects to the reviewed
   // scope; debt allocation deltas come from the server, never client arithmetic.
   const cashEffects = preview.effects.filter((effect) => effect.entity.type === "cash_movements");
@@ -188,6 +299,7 @@ export function correctionIntent(review: CorrectionReview): CorrectionIntent {
     selection: { ...review.base.selection },
     base: structuredClone(review.base),
     correction: { ...review.correction },
+    collectionAction: review.collectionAction && structuredClone(review.collectionAction),
     operation: "collection_correct_apply_v1",
     request: {
       client_api_version: 1,
@@ -225,7 +337,8 @@ export async function readCorrectionResult(
       (intent.correction.direction === "increase" ? "correction_in" : "correction_out") ||
     row.amount_minor !== intent.correction.amount_minor ||
     row.currency !== intent.correction.currency ||
-    Date.parse(row.occurred_at) !== Date.parse(intent.correction.occurred_at)
+    Date.parse(row.occurred_at) !== Date.parse(intent.correction.occurred_at) ||
+    (intent.collectionAction && !samePayment(row.payment, intent.collectionAction.current_payment))
   )
     throw new Error("FINANCE_RESULT_UNAVAILABLE");
   const original = (
@@ -236,8 +349,9 @@ export async function readCorrectionResult(
     original.amount_minor !== intent.base.movement.amount_minor ||
     original.currency !== intent.base.movement.currency ||
     Date.parse(original.occurred_at) !== Date.parse(intent.base.movement.occurred_at) ||
-    (original.payment?.method ?? null) !== (intent.base.movement.payment?.method ?? null) ||
-    (original.payment?.reference ?? null) !== (intent.base.movement.payment?.reference ?? null)
+    !samePayment(original.payment, intent.base.movement.payment) ||
+    (intent.collectionAction?.action === "change_method" &&
+      !samePayment(original.current_payment, intent.collectionAction.new_payment))
   )
     throw new Error("FINANCE_RESULT_UNAVAILABLE");
   return data;

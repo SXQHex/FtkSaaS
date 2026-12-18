@@ -171,7 +171,7 @@ test("mobile sale refund uses the actual sale and provider amount, then reads fi
   expect(state.previews).toHaveLength(1);
   expect(await page.evaluate("document.documentElement.scrollWidth>innerWidth")).toBe(false);
   await activate(state.panel.getByRole("button", { name: copy.close, exact: true }));
-  await expect(page.getByText("TRY ₺500,00 · EUR €100,00", { exact: true })).toBeVisible();
+  await expect(page.getByText("₺500 · EUR €100,00", { exact: true })).toBeVisible();
   await expect(
     page
       .getByRole("grid", { name: "Hareketler", exact: true })
@@ -252,7 +252,7 @@ test("M05 sale refund reads current first page, then reopens an old cursor witho
   expect(duringRefresh.filter((row) => row.view === "movements")).toHaveLength(1);
   expect(state.writes).toHaveLength(1);
   await activate(state.panel.getByRole("button", { name: copy.close, exact: true }));
-  await expect(page.getByText("TRY ₺500,00 · EUR €100,00", { exact: true })).toBeVisible();
+  await expect(page.getByText("₺500 · EUR €100,00", { exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: "Sonraki sayfa", exact: true }));
   await expect(
     page.getByRole("grid", { name: "Hareketler", exact: true }).getByText("İkinci sayfa üyesi", {
