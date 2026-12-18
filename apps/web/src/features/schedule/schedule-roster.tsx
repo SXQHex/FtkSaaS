@@ -248,7 +248,7 @@ export function ScheduleRoster({
             })}
           </p>
         )}
-        {group.isPending && <p>{t(($) => $.products.historyLoading)}</p>}
+        {group.isPending && <p>{t(($) => $.scheduleRoster.loading)}</p>}
         {(group.isError || people.isError || rights.isError || sessions.isError) && (
           <Alert variant="destructive">
             <AlertDescription>
@@ -271,11 +271,32 @@ export function ScheduleRoster({
         {!group.isError &&
           page === 0 &&
           group.data?.items.length === 0 &&
-          !group.data.next_cursor && <p>{t(($) => $.schedule.emptyRoster)}</p>}
+          !group.data.next_cursor && (
+            <p
+              className={
+                editing
+                  ? undefined
+                  : "rounded-[0.625rem] border px-3 py-2.5 text-[0.8125rem] text-muted-foreground"
+              }
+            >
+              {t(($) => $.schedule.emptyRoster)}
+            </p>
+          )}
         {!group.isError && Boolean(group.data?.items.length) && (
-          <ItemGroup>
+          <ItemGroup
+            className={editing ? undefined : "gap-0 overflow-hidden rounded-[0.625rem] border"}
+          >
             {group.data?.items.map((student) => (
-              <Item key={student.person_id} role="listitem" variant="outline">
+              <Item
+                key={student.person_id}
+                role="listitem"
+                variant={editing ? "outline" : "default"}
+                className={
+                  editing
+                    ? undefined
+                    : "rounded-none border-0 border-t border-border px-3 py-2.5 first:border-t-0"
+                }
+              >
                 <ItemContent>
                   <ItemTitle>{student.display_name}</ItemTitle>
                   {student.reservations.map((reservation) => (

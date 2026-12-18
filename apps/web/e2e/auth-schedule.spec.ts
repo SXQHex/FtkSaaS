@@ -892,7 +892,7 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   await expect(panel.getByRole("button", { name: /^(Önceki|Sonraki)$/ })).toHaveCount(0);
   await expect(rosterPagination).toHaveCount(0);
   await expect(panel.getByText(/aralığındaki seanslara öncelikli rezervasyon/)).toHaveCount(0);
-  await activate(panel.getByRole("button", { name: "Üyeleri düzenle", exact: true }));
+  await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
   await expect(panel.getByText(/aralığındaki seanslara öncelikli rezervasyon/)).toBeVisible();
   const nextRosterPage = rosterPagination.getByRole("button", {
     name: "Sonraki sayfa",
@@ -1350,8 +1350,17 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
   await activate(anchorCard);
   let panel = page.getByRole("dialog");
   await activate(panel.getByRole("button", { name: "Seansı düzenle", exact: true }));
+  const day = panel.getByLabel("Gün", { exact: true });
+  await expect(day).toHaveValue("2026-11-16");
+  await day.selectOption("2026-11-17");
+  await day.selectOption("custom");
+  await expect(panel.getByLabel("Tarih", { exact: true })).toHaveValue("2026-11-17");
+  await day.selectOption("2026-11-16");
   await panel.locator("#schedule-session-time").fill("15:20");
-  await panel.locator("#schedule-session-duration").fill("45");
+  const duration = panel.locator("#schedule-session-duration");
+  await duration.selectOption("custom");
+  await expect(panel.getByLabel("Dakika", { exact: true })).toHaveValue("60");
+  await duration.selectOption("45");
   await activate(panel.locator('input[value="this_and_future"]'), "Space");
   await panel.locator("#schedule-session-reason").fill("Kontrollü ileri oluşum saat düzenlemesi");
   await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));

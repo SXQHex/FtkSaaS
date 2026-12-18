@@ -73,7 +73,6 @@ export async function scheduleSessionDraft(
     instructorId: session.assignments.find((item) => item.duty === "instructor")?.person_id ?? "",
     scope: "single",
     reason: "",
-    note: "",
     notify: true,
     replacement: false,
     replacementDate: "",
@@ -171,6 +170,13 @@ export function scheduleSessionPanel(
     const endDate = day.format(start) === day.format(end) ? "" : `${day.format(end)} `;
     return {
       title,
+      currentInstructor: teachers || undefined,
+      scopeHint:
+        series?.kind === "weekly"
+          ? t(($) => $.schedule.weeklyScopeHint)
+          : series?.kind === "single"
+            ? t(($) => $.schedule.singleScopeHint)
+            : undefined,
       subtitle: `${date}, ${time.format(start)} - ${endDate}${time.format(end)}${roomNames ? ` · ${roomNames}` : ""}`,
       badges: [
         past && session.state !== "cancelled"
@@ -192,7 +198,7 @@ export function scheduleSessionPanel(
         {
           label: t(($) => $.schedule.instructor),
           value: teachers || unknown,
-          detail: upcoming && teachers ? t(($) => $.schedule.assignedInstructor) : undefined,
+          detail: teachers ? t(($) => $.schedule.assignedInstructor) : undefined,
         },
         {
           label: t(($) => $.schedule.room),

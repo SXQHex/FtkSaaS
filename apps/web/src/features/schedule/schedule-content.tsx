@@ -1001,6 +1001,7 @@ export function ScheduleContent({
           upcoming={upcoming}
           panel={panel}
           draft={sessionDraft}
+          originalDate={initialDraft?.date ?? sessionDraft.date}
           rooms={activeRooms}
           instructors={activeTeachers}
           offsetChoices={offsetRequests[0]?.choices}

@@ -4439,6 +4439,7 @@ export default interface Resources {
       "back": "Geri",
       "cancelScope": "İptal kapsamı",
       "cancelSingleHint": "İptal bu seans için uygulanır; sonraki seanslara otomatik yayılmaz.",
+      "cancellationEffect": "İptal edince",
       "cancelledReadOnly": "Bu seans iptal edildi, kaydı silinmedi.",
       "cancelledShort": "İptal",
       "capacity": "Seans kontenjanı",
@@ -4453,6 +4454,7 @@ export default interface Resources {
       "createNotice": "Güncel uygunluk, kapasite ve çakışmalar işlem sırasında değerlendirilir. Önizleme tek başına seans oluşturmaz. Seçilen eğitmen açıkça atanır; diğer sınıf varsayılan görevleri otomatik eklenmez.",
       "createSeries": "Seriyi oluştur",
       "createSingle": "Seansı oluştur",
+      "currentInstructor": "Şu an: {{name}}. Yalnız aktif eğitmenler listelenir.",
       "date": "Tarih",
       "day": "Gün",
       "daysScroll": "Program günleri",
@@ -4477,8 +4479,8 @@ export default interface Resources {
         "this_and_future": "Bu ve sonraki haftalar"
       },
       "duration": "Süre",
+      "durationMinutes": "{{count}} dk" | "{{count}} dk",
       "editAction": "Düzenle",
-      "editRoster": "Üyeleri düzenle",
       "editorUnavailable": "Seans ayrıntıları okunabiliyor; düzenleme için gereken güncel kaynak şu anda alınamıyor.",
       "effect": "Etki",
       "effects": {
@@ -4526,10 +4528,7 @@ export default interface Resources {
       "newInstructor": "Yeni eğitmen",
       "next": "Sonraki dönem",
       "noReplacements": "Bu seansa bağlı telafi kaydı yok.",
-      "note": "Not (isteğe bağlı)",
-      "noteUnavailable": "Ek not için ayrı bir native kayıt alanı yoktur; işlem açıklamasını gerekçeye yaz.",
       "notificationDescription": "Değişiklik uygulama içi bildirimle iletilir.",
-      "notificationUnavailable": "Bildirim tercihi bu işlemde değiştirilemiyor.",
       "notify": "Üyelere bildirim gönder",
       "occupancy": "{{reserved}} / {{capacity}}",
       "occupancyCompact": "{{reserved}}/{{capacity}}",
@@ -4538,6 +4537,8 @@ export default interface Resources {
       "offsetHint": "Saat diliminde tekrar eden bir saat seçiyorsan geçerli farkı açıkça seç. Belirsiz veya olmayan saat otomatik düzeltilmez.",
       "openAttendance": "Yoklamayı aç",
       "openDetail": "Seans sayfasını aç",
+      "otherDate": "Başka tarih…",
+      "otherDuration": "Başka süre…",
       "panelTitles": {
         "cancel": "Seansı iptal et",
         "edit": "Seansı düzenle",
@@ -4575,6 +4576,16 @@ export default interface Resources {
       "saveTitle": "Değişiklikleri kaydet",
       "saved": "İşlem kaydedildi ve güncel kaynak okundu.",
       "savedUnread": "İşlem kaydedildi; güncel sonuç okunamadı. Yalnız sonucu yeniden oku.",
+      "scopeHints": {
+        "edit": {
+          "single": "Seri aynı kalır.",
+          "this_and_future": "Serinin bu seans ve sonrasındaki uygun seansları değişir."
+        },
+        "instructor": {
+          "single": "Serinin eğitmeni aynı kalır.",
+          "this_and_future": "Serinin bu seans ve sonrasındaki uygun seanslarına yeni eğitmen atanır."
+        }
+      },
       "scopes": {
         "single": "Yalnız bu seans",
         "this_and_future": "Bu ve sonraki uygun seanslar"
@@ -4594,6 +4605,7 @@ export default interface Resources {
       },
       "single": "Tek seans",
       "singleHint": "Programda yalnız bir kez görünür.",
+      "singleScopeHint": "Tek seans. Düzenleme yalnız bu seansı etkiler.",
       "singleSeriesBadge": "Tek seans",
       "singleTitle": "Tek seans ekle",
       "sourceUnavailable": "Merkez veya program kaynakları okunamadı.",
@@ -4619,6 +4631,7 @@ export default interface Resources {
         "wednesday": "Çar"
       },
       "weekly": "Haftalık seri",
+      "weeklyScopeHint": "Yalnız bu seansı ya da bu seanstan sonraki uygun seansları değiştirebilirsin.",
       "weeklySeriesBadge": "Haftalık seri · {{position}} / {{total}}",
       "weeks": "Hafta",
       "whichDays": "Hangi günler",
@@ -4626,6 +4639,7 @@ export default interface Resources {
     },
     "scheduleRoster": {
       "accepted": "Bu kişi, satış kaynağı ve somut ders için öncelikli rezervasyon oluşturmayı onaylıyorum.",
+      "loading": "Sabit grup yükleniyor…",
       "member": "Üye",
       "moreMembers": "Diğer üyeleri düzenleme ekranında görebilirsin.",
       "newAction": "Yeni açık işlem",
