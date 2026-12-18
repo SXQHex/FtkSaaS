@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FieldLabel } from "@ftksaas/ui/components/field";
+import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { firstWeekday } from "../../i18n/week";
-import { SchedulePanelField as Field } from "./schedule-panel-field";
 
 interface TimingFieldProps {
   value: string;

@@ -13,6 +13,7 @@ import {
 import { Button } from "@ftksaas/ui/components/button";
 import { Badge } from "@ftksaas/ui/components/badge";
 import {
+  Field,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -37,7 +38,6 @@ import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 import type { ScheduleChoice } from "./schedule-view";
 import { ScheduleEditDay, ScheduleEditDuration } from "./schedule-edit-timing";
-import { SchedulePanelField as Field } from "./schedule-panel-field";
 import { schedulePanelSchema } from "./schedule-panel-validation";
 
 type ValidatedField =
@@ -293,7 +293,7 @@ export function ScheduleSessionSheet({
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-2">
               {panel.badges.map((badge, index) => (
-                <Badge key={index} variant={upcoming && index === 0 ? "default" : "secondary"}>
+                <Badge key={index} variant={upcoming && index === 0 ? "outline" : "secondary"}>
                   {badge}
                 </Badge>
               ))}
@@ -411,9 +411,9 @@ export function ScheduleSessionSheet({
               if (!locked && (onPreview || onReplacement)) void form.handleSubmit();
             }}
           >
-            <div className="flex flex-col gap-4">
+            <FieldGroup className="gap-4">
               {mode === "edit" && (
-                <FieldGroup className="grid grid-cols-1 gap-x-4 gap-y-3 min-[380px]:grid-cols-2">
+                <FieldGroup className="grid grid-cols-1 min-[380px]:grid-cols-2">
                   <div className="flex min-w-0 flex-col gap-1">
                     {validatedField("date", (props) => (
                       <ScheduleEditDay
@@ -559,9 +559,7 @@ export function ScheduleSessionSheet({
               {(mode === "instructor" || mode === "cancel") && reasonField}
               {canFuture && (mode === "edit" || mode === "instructor") && (
                 <FieldSet>
-                  <FieldLegend variant="label" className="mb-2">
-                    {t(($) => $.schedule.changeScope)}
-                  </FieldLegend>
+                  <FieldLegend variant="label">{t(($) => $.schedule.changeScope)}</FieldLegend>
                   <RadioGroup
                     value={draft.scope}
                     aria-label={t(($) => $.schedule.changeScope)}
@@ -606,18 +604,14 @@ export function ScheduleSessionSheet({
               )}
               {mode === "cancel" && (
                 <FieldSet>
-                  <FieldLegend variant="label" className="mb-2">
-                    {t(($) => $.schedule.cancelScope)}
-                  </FieldLegend>
+                  <FieldLegend variant="label">{t(($) => $.schedule.cancelScope)}</FieldLegend>
                   <p className="text-sm">{t(($) => $.schedule.scopes.single)}</p>
                   <FieldDescription>{t(($) => $.schedule.cancelSingleHint)}</FieldDescription>
                 </FieldSet>
               )}
               {mode === "roster" && (
                 <FieldSet>
-                  <FieldLegend variant="label" className="mb-2">
-                    {t(($) => $.schedule.fixedGroup)}
-                  </FieldLegend>
+                  <FieldLegend variant="label">{t(($) => $.schedule.fixedGroup)}</FieldLegend>
                   <Field>
                     <FieldLabel htmlFor="schedule-roster-add">
                       {t(($) => $.schedule.addMember)}
@@ -692,7 +686,7 @@ export function ScheduleSessionSheet({
                     />
                   </Field>
                   {draft.replacement && (
-                    <FieldGroup className="grid grid-cols-1 gap-x-4 gap-y-3 min-[380px]:grid-cols-2">
+                    <FieldGroup className="grid grid-cols-1 min-[380px]:grid-cols-2">
                       <Field>
                         <FieldLabel htmlFor="schedule-replacement-date">
                           {t(($) => $.schedule.date)}
@@ -806,7 +800,7 @@ export function ScheduleSessionSheet({
                   />
                 </Field>
               )}
-            </div>
+            </FieldGroup>
           </form>
         )}
         {historyContent}

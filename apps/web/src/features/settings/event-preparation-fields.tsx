@@ -67,7 +67,7 @@ export function EventPreparationFields({
         </FieldLabel>
       </Field>
       {!draft.unlimited && (
-        <FieldGroup className="grid gap-4 sm:grid-cols-2">
+        <FieldGroup className="grid sm:grid-cols-2">
           {(["nominal", "maximum"] as const).map((field) => (
             <Field key={field}>
               <FieldLabel htmlFor={`preparation-event-${field}`}>

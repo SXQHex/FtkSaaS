@@ -168,7 +168,7 @@ export function DocumentSheet({
             )}
           </FieldSet>
         )}
-        <FieldGroup className="gap-4">
+        <FieldGroup>
           <Field data-invalid={Boolean(errors?.name)}>
             <FieldLabel htmlFor={`${id}-name`}>{t(($) => $.documents.name)}</FieldLabel>
             <Input

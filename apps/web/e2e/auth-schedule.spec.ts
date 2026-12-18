@@ -646,6 +646,12 @@ test("upcoming session keeps target summary actions and supports keyboard draft 
   ).toBeVisible();
   await activate(footer.getByRole("button", { name: "Seansı düzenle", exact: true }));
   await expect(panel.getByRole("button", { name: "Etkiyi önizle", exact: true })).toBeVisible();
+  const dayField = panel.locator('[data-slot="field"]:has(#schedule-session-day)');
+  await expect(dayField).toHaveCSS("row-gap", "4px");
+  const timingGrid = panel.locator('[data-slot="field-group"].grid:has(#schedule-session-time)');
+  await expect(timingGrid).toHaveCSS("row-gap", "12px");
+  await expect(timingGrid).toHaveCSS("column-gap", "16px");
+  expect((await scanAccessibility(page, "schedule-upcoming-edit")).violations).toEqual([]);
   await activate(panel.getByRole("button", { name: "Geri", exact: true }));
   await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
   await expect(panel).toHaveCount(0);
@@ -706,6 +712,7 @@ test("elapsed planned session opens a read-only summary by keyboard or touch", a
     panel.getByRole("button", { name: /Seansı düzenle|Eğitmeni değiştir|Seansı iptal et/ }),
   ).toHaveCount(0);
   await expect(panel.getByRole("button", { name: "Yoklamayı aç", exact: true })).toBeVisible();
+  expect((await scanAccessibility(page, "schedule-elapsed-summary")).violations).toEqual([]);
   expect(state.reads).toEqual(["calendar_get_v1", "session_get_v1"]);
   expect(state.writes).toEqual([]);
 

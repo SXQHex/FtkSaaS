@@ -340,7 +340,7 @@ export function ProductEditor({
                   <ToggleGroupItem id="timed">{t(($) => $.products.timedKind)}</ToggleGroupItem>
                 </ToggleGroup>
               </FieldSet>
-              <FieldGroup className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
+              <FieldGroup className="grid grid-cols-1 min-[360px]:grid-cols-2">
                 {draft.kind === "credit" && (
                   <Field data-invalid={Boolean(shown("credits"))}>
                     <FieldLabel htmlFor="product-credits">
@@ -597,7 +597,7 @@ export function ProductEditor({
                   <FieldLegend variant="label" className="mb-0">
                     {t(($) => $.products.quota)}
                   </FieldLegend>
-                  <FieldGroup className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
+                  <FieldGroup className="grid grid-cols-1 min-[360px]:grid-cols-2">
                     <Field>
                       <FieldLabel htmlFor="product-period" className="sr-only">
                         {t(($) => $.products.period)}
@@ -713,7 +713,7 @@ export function ProductEditor({
                   isDisabled={pending || readOnly || !saleStateEditable}
                 />
               </Field>
-              <FieldGroup className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
+              <FieldGroup className="grid grid-cols-1 min-[360px]:grid-cols-2">
                 <Field data-invalid={Boolean(shown("bookingMode"))}>
                   <FieldLabel htmlFor="product-booking">{t(($) => $.products.booking)}</FieldLabel>
                   <NativeSelect

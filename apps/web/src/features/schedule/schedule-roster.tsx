@@ -1,4 +1,3 @@
-import { SchedulePanelField as Field } from "./schedule-panel-field";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -11,7 +10,7 @@ import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import { FieldGroup, FieldLabel, FieldDescription } from "@ftksaas/ui/components/field";
+import { Field, FieldGroup, FieldLabel, FieldDescription } from "@ftksaas/ui/components/field";
 import {
   Item,
   ItemGroup,
@@ -373,7 +372,7 @@ export function ScheduleRoster({
                 }
               }}
             >
-              <FieldGroup className="gap-3">
+              <FieldGroup>
                 <Field>
                   <FieldLabel htmlFor="group-person-search">{t(($) => $.people.search)}</FieldLabel>
                   <Input
@@ -390,7 +389,7 @@ export function ScheduleRoster({
                 </Button>
               </FieldGroup>
             </form>
-            <FieldGroup className="gap-3">
+            <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="group-person">{t(($) => $.scheduleRoster.member)}</FieldLabel>
                 <NativeSelect

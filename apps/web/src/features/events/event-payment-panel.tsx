@@ -92,7 +92,7 @@ export function EventPaymentPanel({
         </ToggleGroup>
       </Field>
       {draft.choice === "now" && (
-        <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <FieldGroup className="grid grid-cols-1 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="event-collection-amount">
               {t(($) => $.eventDetail.registration.amount)}

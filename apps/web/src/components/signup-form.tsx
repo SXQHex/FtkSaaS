@@ -185,7 +185,7 @@ export function SignupForm({
           void form.handleSubmit();
         }}
       >
-        <FieldGroup className="gap-4">
+        <FieldGroup>
           {fields.map(({ name, id, label, type, autoComplete }) => (
             <form.Field key={name} name={name}>
               {(field) => {

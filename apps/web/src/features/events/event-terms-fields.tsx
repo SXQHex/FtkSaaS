@@ -40,7 +40,7 @@ export function EventTermsFields({
   }
   return (
     <>
-      <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <FieldGroup className="grid grid-cols-1 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="event-fee">{t(($) => $.events.editor.fee)}</FieldLabel>
           <Input
@@ -123,7 +123,7 @@ export function EventTermsFields({
             onChange={(event) => set("cutoff", event.target.value)}
           />
         </Field>
-        <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <FieldGroup className="grid grid-cols-1 sm:grid-cols-3">
           {(["before", "after", "noShow"] as const).map((key) => (
             <Field key={key}>
               <FieldLabel htmlFor={`event-${key}`}>{t(($) => $.events.editor[key])}</FieldLabel>
@@ -225,7 +225,7 @@ export function EventTermsFields({
                     <FieldLabel htmlFor={`event-duty-${person.id}`}>{person.name}</FieldLabel>
                   </Field>
                   {duty && (
-                    <FieldGroup className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <FieldGroup className="grid grid-cols-1 sm:grid-cols-3">
                       <Field>
                         <FieldLabel htmlFor={`event-duty-role-${person.id}`}>
                           {t(($) => $.events.editor.duty)}
