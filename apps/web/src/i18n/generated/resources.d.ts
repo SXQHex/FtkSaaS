@@ -4508,6 +4508,13 @@ export default interface Resources {
         "reservation": "Mevcut rezervasyonlar bu değişikliği engelliyor. Güncel etkiyi incele."
       },
       "eventLabel": "Etkinlik",
+      "fieldErrors": {
+        "capacity": "Kontenjan sıfır veya pozitif bir tam sayı olmalı.",
+        "date": "Geçerli bir tarih seç.",
+        "duration": "Süre en az 1 dakika ve tam sayı olmalı.",
+        "required": "Bu alanı doldur.",
+        "time": "Geçerli bir başlangıç saati gir."
+      },
       "firstDate": "İlk seans",
       "fixedGroup": "Sabit grup",
       "format": "Ders formatı",

@@ -1463,6 +1463,13 @@
     "readReceipt": "İşlem durumunu oku",
     "readResult": "Sonucu yeniden oku",
     "invalid": "Gerekli alanları ve tarih/saat seçimlerini kontrol et.",
+    "fieldErrors": {
+      "required": "Bu alanı doldur.",
+      "date": "Geçerli bir tarih seç.",
+      "time": "Geçerli bir başlangıç saati gir.",
+      "duration": "Süre en az 1 dakika ve tam sayı olmalı.",
+      "capacity": "Kontenjan sıfır veya pozitif bir tam sayı olmalı."
+    },
     "timeGap": "Seçilen yerel saat bu zaman diliminde oluşmuyor. Başka bir saat seç.",
     "timeAmbiguous": "Bu saat iki kez oluşuyor. Her tarih için açık saat farkını seç.",
     "replacementAction": "Telafi seansını ayrıca oluştur",

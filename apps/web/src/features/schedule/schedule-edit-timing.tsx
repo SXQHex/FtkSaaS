@@ -1,14 +1,18 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, FieldLabel } from "@ftksaas/ui/components/field";
+import { FieldLabel } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { firstWeekday } from "../../i18n/week";
+import { SchedulePanelField as Field } from "./schedule-panel-field";
 
 interface TimingFieldProps {
   value: string;
   disabled: boolean;
   onChange: (value: string) => void;
+  onBlur: () => void;
+  "aria-invalid": boolean;
+  "aria-describedby": string | undefined;
 }
 
 const durations = ["30", "45", "60", "75", "90", "120"];
@@ -18,6 +22,7 @@ export function ScheduleEditDay({
   value,
   disabled,
   onChange,
+  ...validation
 }: TimingFieldProps & { originalDate: string }) {
   const { t, i18n } = useTranslation();
   const [custom, setCustom] = useState(false);
@@ -35,10 +40,11 @@ export function ScheduleEditDay({
   });
   const showCustom = custom || !days.some(({ date }) => date === value);
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-1">
       <Field>
         <FieldLabel htmlFor="schedule-session-day">{t(($) => $.schedule.day)}</FieldLabel>
         <NativeSelect
+          {...(!showCustom ? validation : {})}
           id="schedule-session-day"
           value={showCustom ? "custom" : value}
           disabled={disabled}
@@ -60,6 +66,7 @@ export function ScheduleEditDay({
         <Field>
           <FieldLabel htmlFor="schedule-session-date">{t(($) => $.schedule.date)}</FieldLabel>
           <Input
+            {...validation}
             id="schedule-session-date"
             name="date"
             type="date"
@@ -74,15 +81,21 @@ export function ScheduleEditDay({
   );
 }
 
-export function ScheduleEditDuration({ value, disabled, onChange }: TimingFieldProps) {
+export function ScheduleEditDuration({
+  value,
+  disabled,
+  onChange,
+  ...validation
+}: TimingFieldProps) {
   const { t } = useTranslation();
   const [custom, setCustom] = useState(false);
   const showCustom = custom || !durations.includes(value);
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-1">
       <Field>
         <FieldLabel htmlFor="schedule-session-duration">{t(($) => $.schedule.duration)}</FieldLabel>
         <NativeSelect
+          {...(!showCustom ? validation : {})}
           id="schedule-session-duration"
           value={showCustom ? "custom" : value}
           disabled={disabled}
@@ -108,6 +121,7 @@ export function ScheduleEditDuration({ value, disabled, onChange }: TimingFieldP
             {t(($) => $.schedule.minutes)}
           </FieldLabel>
           <Input
+            {...validation}
             id="schedule-session-duration-custom"
             name="duration"
             type="number"

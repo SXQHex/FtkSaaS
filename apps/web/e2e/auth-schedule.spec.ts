@@ -992,8 +992,23 @@ test("managed session edits invalidate the old review and apply the newly review
   await activate(panel.getByRole("button", { name: "Seansı düzenle", exact: true }));
   const notify = panel.getByRole("switch", { name: "Üyelere bildirim gönder", exact: true });
   await expect(notify).toBeChecked();
+  const preview = panel.getByRole("button", { name: "Etkiyi önizle", exact: true });
+  const capacity = panel.locator("#schedule-session-capacity");
+  const reason = panel.locator("#schedule-session-reason");
+  await expect(preview).toBeDisabled();
+  await capacity.fill("-1");
+  await capacity.blur();
+  await reason.fill("   ");
+  await reason.blur();
+  await expect(capacity).toHaveAccessibleDescription(
+    "Kontenjan sıfır veya pozitif bir tam sayı olmalı.",
+  );
+  await expect(reason).toHaveAccessibleDescription("Bu alanı doldur.");
+  await expect(preview).toBeDisabled();
+  expect(state.previews).toHaveLength(0);
   await panel.locator("#schedule-session-capacity").fill("13");
   await panel.locator("#schedule-session-reason").fill("Kontrollü kapasite düzenlemesi");
+  await expect(preview).toBeEnabled();
   await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
   await expect(panel.getByRole("button", { name: "Onayla ve uygula", exact: true })).toBeVisible();
   expect(state.changes).toHaveLength(0);

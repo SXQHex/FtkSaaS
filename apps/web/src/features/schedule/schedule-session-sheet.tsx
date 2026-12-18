@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useEffect, useEffectEvent, type ReactNode } from "react";
+import { useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
 import { Text } from "react-aria-components";
 import { UserPlusIcon } from "lucide-react";
@@ -12,7 +13,7 @@ import {
 import { Button } from "@ftksaas/ui/components/button";
 import { Badge } from "@ftksaas/ui/components/badge";
 import {
-  Field,
+  FieldError,
   FieldGroup,
   FieldLabel,
   FieldDescription,
@@ -36,6 +37,29 @@ import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 import type { ScheduleChoice } from "./schedule-view";
 import { ScheduleEditDay, ScheduleEditDuration } from "./schedule-edit-timing";
+import { SchedulePanelField as Field } from "./schedule-panel-field";
+import { schedulePanelSchema } from "./schedule-panel-validation";
+
+type ValidatedField =
+  | "date"
+  | "time"
+  | "duration"
+  | "capacity"
+  | "roomId"
+  | "instructorId"
+  | "reason"
+  | "offset"
+  | "replacementDate"
+  | "replacementTime"
+  | "replacementRoomId"
+  | "replacementOffset";
+
+interface ValidatedControl {
+  value: string;
+  onBlur: () => void;
+  "aria-invalid": boolean;
+  "aria-describedby": string | undefined;
+}
 
 export type SchedulePanelMode = "view" | "edit" | "instructor" | "roster" | "cancel";
 export interface ScheduleSessionDraft {
@@ -118,7 +142,7 @@ export function ScheduleSessionSheet({
   onClose: () => void;
   onMode?: (mode: SchedulePanelMode) => void;
   onDraft?: (draft: ScheduleSessionDraft) => void;
-  onPreview?: () => void;
+  onPreview?: (value: ScheduleSessionDraft) => Promise<void>;
   onApply?: () => void;
   recoveryActions?: ReactNode;
   onDetail?: () => void;
@@ -127,32 +151,96 @@ export function ScheduleSessionSheet({
   past?: boolean;
   upcoming?: boolean;
   pendingMove?: boolean;
-  onReplacement?: () => void;
+  onReplacement?: (value: ScheduleSessionDraft) => Promise<void>;
   rosterContent?: ReactNode;
   canRoster?: boolean;
   historyContent?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const set = <K extends keyof ScheduleSessionDraft>(key: K, value: ScheduleSessionDraft[K]) =>
-    onDraft?.({ ...draft, [key]: value });
+  const schema = schedulePanelSchema(
+    mode,
+    cancelled,
+    offsetChoices.map(({ id }) => id),
+    t,
+  );
+  const form = useForm({
+    defaultValues: { draft },
+    validators: { onChange: schema, onSubmit: schema },
+    onSubmit: async ({ value }) => {
+      if (locked) return;
+      if (onReplacement) await onReplacement(value.draft);
+      else await onPreview?.(value.draft);
+    },
+  });
+  const resetEditor = useEffectEvent(() => {
+    form.reset({ draft });
+  });
+  useEffect(() => {
+    resetEditor();
+  }, [mode]);
+
+  const offsetKey = offsetChoices.map(({ id }) => id).join(",");
+  const validateOffsets = useEffectEvent(() => {
+    void form.validate("change");
+  });
+  useEffect(() => {
+    validateOffsets();
+  }, [offsetKey]);
+
+  const set = <K extends keyof ScheduleSessionDraft>(key: K, value: ScheduleSessionDraft[K]) => {
+    const next = { ...form.getFieldValue("draft"), [key]: value };
+    if (key === "date" || key === "time") next.offset = "";
+    if (key === "replacementDate" || key === "replacementTime") next.replacementOffset = "";
+    form.setFieldValue("draft", next);
+    onDraft?.(next);
+  };
   const compactFacts = past || upcoming;
   const canChooseNotification = mode === "edit" || mode === "instructor";
   const fieldsDisabled = locked || !onDraft;
+
+  const validatedField = (
+    name: ValidatedField,
+    control: (props: ValidatedControl) => ReactNode,
+  ) => (
+    <form.Field name={`draft.${name}`}>
+      {(field) => {
+        const errors = field.state.meta.isTouched ? field.state.meta.errors : [];
+        const errorId = `schedule-panel-error-${name}`;
+        return (
+          <>
+            {control({
+              value: field.state.value ?? "",
+              onBlur: () => {
+                field.handleBlur();
+                void form.validate("change");
+              },
+              "aria-invalid": errors.length > 0,
+              "aria-describedby": errors.length ? errorId : undefined,
+            })}
+            <FieldError id={errorId} errors={errors} />
+          </>
+        );
+      }}
+    </form.Field>
+  );
   const reasonField = (
     <Field>
       <FieldLabel htmlFor="schedule-session-reason">
-        {t(($) => $.schedule.reason)} <span aria-hidden="true">*</span>
+        {t(($) => $.schedule.reason)} {!cancelled && <span aria-hidden="true">*</span>}
       </FieldLabel>
-      <Textarea
-        id="schedule-session-reason"
-        name="reason"
-        readOnly={cancelled}
-        required
-        value={draft.reason}
-        disabled={fieldsDisabled}
-        onChange={(event) => set("reason", event.target.value)}
-        className="max-h-48 resize-y! rounded-md border-input! bg-transparent!"
-      />
+      {validatedField("reason", (props) => (
+        <Textarea
+          {...props}
+          id="schedule-session-reason"
+          name="reason"
+          readOnly={cancelled}
+          required={!cancelled}
+          rows={2}
+          disabled={fieldsDisabled}
+          onChange={(event) => set("reason", event.target.value)}
+          className="max-h-48 min-h-14 resize-y! rounded-md border-input! bg-transparent!"
+        />
+      ))}
     </Field>
   );
   const effects = panel.effects.length > 0 && (
@@ -225,14 +313,18 @@ export function ScheduleSessionSheet({
                       : undefined
                   }
                 >
-                  <ItemContent className={compactFacts ? "gap-0.5" : undefined}>
+                  <ItemContent className={compactFacts ? "gap-0.5 leading-tight" : undefined}>
                     {compactFacts ? (
                       <>
                         <div className="flex justify-between gap-3">
                           <span>{fact.label}</span>
                           <span className="text-end font-semibold tabular-nums">{fact.value}</span>
                         </div>
-                        {fact.detail && <ItemDescription size="sm">{fact.detail}</ItemDescription>}
+                        {fact.detail && (
+                          <ItemDescription size="sm" className="leading-tight">
+                            {fact.detail}
+                          </ItemDescription>
+                        )}
                       </>
                     ) : (
                       <>
@@ -311,101 +403,122 @@ export function ScheduleSessionSheet({
           <form
             id="schedule-session"
             method="post"
+            noValidate
             aria-label={t(($) => $.schedule.panelTitles[mode])}
             aria-busy={locked}
             onSubmit={(event) => {
               event.preventDefault();
-              if (!locked) onPreview?.();
+              if (!locked && (onPreview || onReplacement)) void form.handleSubmit();
             }}
           >
-            <FieldGroup className="gap-4">
+            <div className="flex flex-col gap-4">
               {mode === "edit" && (
-                <FieldGroup className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
-                  <ScheduleEditDay
-                    originalDate={originalDate}
-                    value={draft.date}
-                    disabled={fieldsDisabled}
-                    onChange={(date) => set("date", date)}
-                  />
+                <FieldGroup className="grid grid-cols-1 gap-x-4 gap-y-3 min-[380px]:grid-cols-2">
+                  <div className="flex min-w-0 flex-col gap-1">
+                    {validatedField("date", (props) => (
+                      <ScheduleEditDay
+                        {...props}
+                        originalDate={originalDate}
+                        disabled={fieldsDisabled}
+                        onChange={(date) => set("date", date)}
+                      />
+                    ))}
+                  </div>
                   <Field>
                     <FieldLabel htmlFor="schedule-session-time">
                       {t(($) => $.schedule.start)}
                     </FieldLabel>
-                    <Input
-                      id="schedule-session-time"
-                      name="time"
-                      type="time"
-                      step={60}
-                      required
-                      value={draft.time}
-                      disabled={fieldsDisabled}
-                      onChange={(event) => set("time", event.target.value)}
-                    />
+                    {validatedField("time", (props) => (
+                      <Input
+                        {...props}
+                        id="schedule-session-time"
+                        name="time"
+                        type="time"
+                        step={60}
+                        required
+
+                        disabled={fieldsDisabled}
+                        onChange={(event) => set("time", event.target.value)}
+                      />
+                    ))}
                   </Field>
-                  <ScheduleEditDuration
-                    value={draft.duration}
-                    disabled={fieldsDisabled}
-                    onChange={(duration) => set("duration", duration)}
-                  />
+                  <div className="flex min-w-0 flex-col gap-1">
+                    {validatedField("duration", (props) => (
+                      <ScheduleEditDuration
+                        {...props}
+                        disabled={fieldsDisabled}
+                        onChange={(duration) => set("duration", duration)}
+                      />
+                    ))}
+                  </div>
                   <Field>
                     <FieldLabel htmlFor="schedule-session-capacity">
                       {t(($) => $.sessionDetail.capacity)}
                     </FieldLabel>
-                    <Input
-                      id="schedule-session-capacity"
-                      name="capacity"
-                      type="number"
-                      min={0}
-                      required
-                      value={draft.capacity}
-                      disabled={fieldsDisabled}
-                      onChange={(event) => set("capacity", event.target.value)}
-                    />
+                    {validatedField("capacity", (props) => (
+                      <Input
+                        {...props}
+                        id="schedule-session-capacity"
+                        name="capacity"
+                        type="number"
+                        min={0}
+                        required
+
+                        disabled={fieldsDisabled}
+                        onChange={(event) => set("capacity", event.target.value)}
+                      />
+                    ))}
                   </Field>
                   <Field className="min-[380px]:col-span-2">
                     <FieldLabel htmlFor="schedule-session-room">
                       {t(($) => $.schedule.room)}
                     </FieldLabel>
-                    <NativeSelect
-                      id="schedule-session-room"
-                      name="room"
-                      required
-                      value={draft.roomId}
-                      disabled={locked || !onDraft}
-                      onChange={(event) => set("roomId", event.target.value)}
-                    >
-                      <NativeSelectOption value="">
-                        {t(($) => $.schedule.choose)}
-                      </NativeSelectOption>
-                      {rooms.map((room) => (
-                        <NativeSelectOption key={room.id} value={room.id}>
-                          {room.label}
+                    {validatedField("roomId", (props) => (
+                      <NativeSelect
+                        {...props}
+                        id="schedule-session-room"
+                        name="room"
+                        required
+
+                        disabled={locked || !onDraft}
+                        onChange={(event) => set("roomId", event.target.value)}
+                      >
+                        <NativeSelectOption value="">
+                          {t(($) => $.schedule.choose)}
                         </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
+                        {rooms.map((room) => (
+                          <NativeSelectOption key={room.id} value={room.id}>
+                            {room.label}
+                          </NativeSelectOption>
+                        ))}
+                      </NativeSelect>
+                    ))}
                   </Field>
                   {offsetChoices.length > 0 && (
                     <Field className="min-[380px]:col-span-2">
                       <FieldLabel htmlFor="schedule-session-offset">
                         {t(($) => $.schedule.offset)}
                       </FieldLabel>
-                      <NativeSelect
-                        id="schedule-session-offset"
-                        name="offset"
-                        required
-                        value={draft.offset}
-                        disabled={locked || !onDraft}
-                        onChange={(event) => set("offset", event.target.value)}
-                      >
-                        <NativeSelectOption value="">
-                          {t(($) => $.schedule.choose)}
-                        </NativeSelectOption>
-                        {offsetChoices.map((offset) => (
-                          <NativeSelectOption key={offset.id} value={offset.id}>
-                            {offset.label}
+                      {validatedField("offset", (props) => (
+                        <NativeSelect
+                          {...props}
+                          id="schedule-session-offset"
+                          name="offset"
+                          required
+
+                          disabled={locked || !onDraft}
+                          onChange={(event) => set("offset", event.target.value)}
+                        >
+                          <NativeSelectOption value="">
+                            {t(($) => $.schedule.choose)}
                           </NativeSelectOption>
-                        ))}
-                      </NativeSelect>
+                          {offsetChoices.map((offset) => (
+                            <NativeSelectOption key={offset.id} value={offset.id}>
+                              {offset.label}
+                            </NativeSelectOption>
+                          ))}
+                        </NativeSelect>
+                      ))}
                       <FieldDescription>{t(($) => $.schedule.offsetHint)}</FieldDescription>
                     </Field>
                   )}
@@ -416,21 +529,26 @@ export function ScheduleSessionSheet({
                   <FieldLabel htmlFor="schedule-session-instructor">
                     {t(($) => $.schedule.newInstructor)}
                   </FieldLabel>
-                  <NativeSelect
-                    id="schedule-session-instructor"
-                    name="instructor"
-                    required
-                    value={draft.instructorId}
-                    disabled={locked || !onDraft}
-                    onChange={(event) => set("instructorId", event.target.value)}
-                  >
-                    <NativeSelectOption value="">{t(($) => $.schedule.choose)}</NativeSelectOption>
-                    {instructors.map((person) => (
-                      <NativeSelectOption key={person.id} value={person.id}>
-                        {person.label}
+                  {validatedField("instructorId", (props) => (
+                    <NativeSelect
+                      {...props}
+                      id="schedule-session-instructor"
+                      name="instructor"
+                      required
+
+                      disabled={locked || !onDraft}
+                      onChange={(event) => set("instructorId", event.target.value)}
+                    >
+                      <NativeSelectOption value="">
+                        {t(($) => $.schedule.choose)}
                       </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
+                      {instructors.map((person) => (
+                        <NativeSelectOption key={person.id} value={person.id}>
+                          {person.label}
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  ))}
                   {panel.currentInstructor && (
                     <FieldDescription>
                       {t(($) => $.schedule.currentInstructor, { name: panel.currentInstructor })}
@@ -441,7 +559,9 @@ export function ScheduleSessionSheet({
               {(mode === "instructor" || mode === "cancel") && reasonField}
               {canFuture && (mode === "edit" || mode === "instructor") && (
                 <FieldSet>
-                  <FieldLegend variant="label">{t(($) => $.schedule.changeScope)}</FieldLegend>
+                  <FieldLegend variant="label" className="mb-2">
+                    {t(($) => $.schedule.changeScope)}
+                  </FieldLegend>
                   <RadioGroup
                     value={draft.scope}
                     aria-label={t(($) => $.schedule.changeScope)}
@@ -454,22 +574,26 @@ export function ScheduleSessionSheet({
                     {(["single", "this_and_future"] as const).map((scope) => (
                       <Field
                         orientation="horizontal"
-                        className="min-h-11 gap-3 rounded-lg border border-border px-3 py-1 has-[[data-selected]]:border-foreground"
+                        className="min-h-11 items-start gap-2.5 rounded-lg border border-border px-3 py-2 has-[[data-selected]]:border-foreground"
                         key={scope}
                       >
                         <RadioGroupItem
                           value={scope}
+                          className="mt-0.5"
                           id={`schedule-session-scope-${scope}`}
                           aria-describedby={`schedule-session-scope-hint-${scope}`}
                         />
-                        <div className="min-w-0 flex-1 py-2">
+                        <div className="min-w-0 flex-1">
                           <FieldLabel
                             htmlFor={`schedule-session-scope-${scope}`}
                             className="whitespace-normal"
                           >
                             {t(($) => $.schedule.scopes[scope])}
                           </FieldLabel>
-                          <FieldDescription id={`schedule-session-scope-hint-${scope}`}>
+                          <FieldDescription
+                            id={`schedule-session-scope-hint-${scope}`}
+                            variant="hint"
+                          >
                             {mode === "instructor"
                               ? t(($) => $.schedule.scopeHints.instructor[scope])
                               : t(($) => $.schedule.scopeHints.edit[scope])}
@@ -482,14 +606,18 @@ export function ScheduleSessionSheet({
               )}
               {mode === "cancel" && (
                 <FieldSet>
-                  <FieldLegend variant="label">{t(($) => $.schedule.cancelScope)}</FieldLegend>
+                  <FieldLegend variant="label" className="mb-2">
+                    {t(($) => $.schedule.cancelScope)}
+                  </FieldLegend>
                   <p className="text-sm">{t(($) => $.schedule.scopes.single)}</p>
                   <FieldDescription>{t(($) => $.schedule.cancelSingleHint)}</FieldDescription>
                 </FieldSet>
               )}
               {mode === "roster" && (
                 <FieldSet>
-                  <FieldLegend variant="label">{t(($) => $.schedule.fixedGroup)}</FieldLegend>
+                  <FieldLegend variant="label" className="mb-2">
+                    {t(($) => $.schedule.fixedGroup)}
+                  </FieldLegend>
                   <Field>
                     <FieldLabel htmlFor="schedule-roster-add">
                       {t(($) => $.schedule.addMember)}
@@ -564,54 +692,63 @@ export function ScheduleSessionSheet({
                     />
                   </Field>
                   {draft.replacement && (
-                    <FieldGroup className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
+                    <FieldGroup className="grid grid-cols-1 gap-x-4 gap-y-3 min-[380px]:grid-cols-2">
                       <Field>
                         <FieldLabel htmlFor="schedule-replacement-date">
                           {t(($) => $.schedule.date)}
                         </FieldLabel>
-                        <Input
-                          id="schedule-replacement-date"
-                          name="replacement-date"
-                          type="date"
-                          required
-                          value={draft.replacementDate}
-                          disabled={locked || !onDraft}
-                          onChange={(event) => set("replacementDate", event.target.value)}
-                        />
+                        {validatedField("replacementDate", (props) => (
+                          <Input
+                            {...props}
+                            id="schedule-replacement-date"
+                            name="replacement-date"
+                            type="date"
+                            required
+
+                            disabled={locked || !onDraft}
+                            onChange={(event) => set("replacementDate", event.target.value)}
+                          />
+                        ))}
                       </Field>
                       <Field>
                         <FieldLabel htmlFor="schedule-replacement-time">
                           {t(($) => $.schedule.start)}
                         </FieldLabel>
-                        <Input
-                          id="schedule-replacement-time"
-                          name="replacement-time"
-                          type="time"
-                          required
-                          step={60}
-                          value={draft.replacementTime}
-                          disabled={locked || !onDraft}
-                          onChange={(event) => set("replacementTime", event.target.value)}
-                        />
+                        {validatedField("replacementTime", (props) => (
+                          <Input
+                            {...props}
+                            id="schedule-replacement-time"
+                            name="replacement-time"
+                            type="time"
+                            required
+                            step={60}
+
+                            disabled={locked || !onDraft}
+                            onChange={(event) => set("replacementTime", event.target.value)}
+                          />
+                        ))}
                       </Field>
                       <Field className="min-[380px]:col-span-2">
                         <FieldLabel htmlFor="schedule-replacement-room">
                           {t(($) => $.schedule.room)}
                         </FieldLabel>
-                        <NativeSelect
-                          id="schedule-replacement-room"
-                          name="replacement-room"
-                          required
-                          value={draft.replacementRoomId}
-                          disabled={locked || !onDraft}
-                          onChange={(event) => set("replacementRoomId", event.target.value)}
-                        >
-                          {rooms.map((room) => (
-                            <NativeSelectOption key={room.id} value={room.id}>
-                              {room.label}
-                            </NativeSelectOption>
-                          ))}
-                        </NativeSelect>
+                        {validatedField("replacementRoomId", (props) => (
+                          <NativeSelect
+                            {...props}
+                            id="schedule-replacement-room"
+                            name="replacement-room"
+                            required
+
+                            disabled={locked || !onDraft}
+                            onChange={(event) => set("replacementRoomId", event.target.value)}
+                          >
+                            {rooms.map((room) => (
+                              <NativeSelectOption key={room.id} value={room.id}>
+                                {room.label}
+                              </NativeSelectOption>
+                            ))}
+                          </NativeSelect>
+                        ))}
                       </Field>
                     </FieldGroup>
                   )}
@@ -620,22 +757,25 @@ export function ScheduleSessionSheet({
                       <FieldLabel htmlFor="schedule-replacement-offset">
                         {t(($) => $.schedule.offset)}
                       </FieldLabel>
-                      <NativeSelect
-                        id="schedule-replacement-offset"
-                        required
-                        value={draft.replacementOffset ?? ""}
-                        disabled={locked || !onDraft}
-                        onChange={(event) => set("replacementOffset", event.target.value)}
-                      >
-                        <NativeSelectOption value="">
-                          {t(($) => $.schedule.choose)}
-                        </NativeSelectOption>
-                        {offsetChoices.map((offset) => (
-                          <NativeSelectOption key={offset.id} value={offset.id}>
-                            {offset.label}
+                      {validatedField("replacementOffset", (props) => (
+                        <NativeSelect
+                          {...props}
+                          id="schedule-replacement-offset"
+                          required
+
+                          disabled={locked || !onDraft}
+                          onChange={(event) => set("replacementOffset", event.target.value)}
+                        >
+                          <NativeSelectOption value="">
+                            {t(($) => $.schedule.choose)}
                           </NativeSelectOption>
-                        ))}
-                      </NativeSelect>
+                          {offsetChoices.map((offset) => (
+                            <NativeSelectOption key={offset.id} value={offset.id}>
+                              {offset.label}
+                            </NativeSelectOption>
+                          ))}
+                        </NativeSelect>
+                      ))}
                       <FieldDescription>{t(($) => $.schedule.offsetHint)}</FieldDescription>
                     </Field>
                   )}
@@ -666,7 +806,7 @@ export function ScheduleSessionSheet({
                   />
                 </Field>
               )}
-            </FieldGroup>
+            </div>
           </form>
         )}
         {historyContent}
@@ -706,11 +846,6 @@ export function ScheduleSessionSheet({
               : readOnly
                 ? t(($) => $.schedule.close)
                 : t(($) => $.people.cancel)}
-          </Button>
-        )}
-        {onReplacement && (
-          <Button onPress={onReplacement} isDisabled={locked}>
-            {t(($) => $.schedule.replacementAction)}
           </Button>
         )}
         {mode === "view" ? (
@@ -753,20 +888,42 @@ export function ScheduleSessionSheet({
             )}
           </>
         ) : mode !== "roster" ? (
-          <>
-            <Button type="submit" form="schedule-session" isDisabled={locked || !onPreview}>
-              {t(($) => $.schedule.previewEffect)}
-            </Button>
-            {onApply && (
-              <Button
-                onPress={onApply}
-                variant={mode === "cancel" ? "destructive" : "default"}
-                isDisabled={locked}
-              >
-                {t(($) => $.schedule.apply)}
-              </Button>
-            )}
-          </>
+          <form.Subscribe
+            selector={({ canSubmit, isSubmitting, values }) => ({
+              canSubmit: canSubmit && schema.safeParse(values).success,
+              isSubmitting,
+            })}
+          >
+            {({ canSubmit, isSubmitting }) => {
+              const disabled = locked || !canSubmit || isSubmitting;
+              return (
+                <>
+                  {onReplacement ? (
+                    <Button type="submit" form="schedule-session" isDisabled={disabled}>
+                      {t(($) => $.schedule.replacementAction)}
+                    </Button>
+                  ) : (
+                    <Button
+                      type="submit"
+                      form="schedule-session"
+                      isDisabled={disabled || !onPreview}
+                    >
+                      {t(($) => $.schedule.previewEffect)}
+                    </Button>
+                  )}
+                  {onApply && (
+                    <Button
+                      onPress={onApply}
+                      variant={mode === "cancel" ? "destructive" : "default"}
+                      isDisabled={disabled}
+                    >
+                      {t(($) => $.schedule.apply)}
+                    </Button>
+                  )}
+                </>
+              );
+            }}
+          </form.Subscribe>
         ) : null}
       </SheetFooter>
     </Sheet>

@@ -523,9 +523,9 @@ export function ScheduleContent({
       }
     });
   }
-  async function previewSession() {
+  async function previewSession(sessionDraft: ScheduleSessionDraft) {
     await perform(async () => {
-      if (!selected || !sessionDraft || !initialDraft || !sources.data) return;
+      if (!selected || !initialDraft || !sources.data) return;
       const fresh =
         mode === "cancel"
           ? { session: await readScheduleSession(scope, selected.session.id), resources: null }
@@ -662,9 +662,9 @@ export function ScheduleContent({
       handle(failure);
     }
   }
-  async function replacement() {
+  async function replacement(sessionDraft: ScheduleSessionDraft) {
     await perform(async () => {
-      if (!selected || !sessionDraft || !sources.data) return;
+      if (!selected || !sources.data) return;
       if (
         !sources.data.resources.rooms.some(
           (x) => x.id === sessionDraft.replacementRoomId && x.active,
@@ -1092,18 +1092,14 @@ export function ScheduleContent({
                     draft.time !== sessionDraft.time ||
                     draft.replacementDate !== sessionDraft.replacementDate ||
                     draft.replacementTime !== sessionDraft.replacementTime;
-                  setSessionDraft(
-                    changed ? { ...draft, offset: "", replacementOffset: "" } : draft,
-                  );
+                  setSessionDraft(draft);
                   resetReview(changed);
                 }
               : undefined
           }
           onPreview={
             !readOnly && mode !== "roster" && selected.session.state === "planned"
-              ? () => {
-                  void previewSession();
-                }
+              ? previewSession
               : undefined
           }
           onApply={
@@ -1115,9 +1111,7 @@ export function ScheduleContent({
           }
           onReplacement={
             selected.session.state === "cancelled" && sessionDraft.replacement
-              ? () => {
-                  void replacement();
-                }
+              ? replacement
               : undefined
           }
         />
