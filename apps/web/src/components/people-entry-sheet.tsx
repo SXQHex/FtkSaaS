@@ -97,7 +97,7 @@ export function PeopleEntrySheet({
           if (!personCreated && !busy && !locked) onSubmit?.();
         }}
       >
-        <FieldGroup className="gap-4">
+        <FieldGroup>
           {personCreated && (
             <Alert role="status">
               <AlertDescription>{t(($) => $.people.personCreated)}</AlertDescription>

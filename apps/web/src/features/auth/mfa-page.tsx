@@ -101,7 +101,7 @@ export function MfaPage() {
               void form.handleSubmit();
             }}
           >
-            <FieldGroup className="gap-4">
+            <FieldGroup>
               {factors.length > 1 && (
                 <form.Field
                   name="factorId"

@@ -353,7 +353,7 @@ function StudioSheetForm({
                     </NativeSelect>
                   </Field>
                 )}
-                <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-4">
+                <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
                   <Field className="gap-1.5">
                     <FieldLabel htmlFor="closure-from">{t(($) => $.studio.start)}</FieldLabel>
                     <Input type="date" id="closure-from" name="from" required />
@@ -529,7 +529,7 @@ function StudioSheetForm({
                   {t(($) => $.studio.hourlyUnavailable)}
                 </FieldDescription>
               </Field>
-              <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-4">
+              <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
                 <Field className="gap-1.5">
                   <FieldLabel htmlFor="agreement-fee">{t(($) => $.studio.feeAmount)}</FieldLabel>
                   <Input id="agreement-fee" name="fee" inputMode="decimal" required />

@@ -82,7 +82,7 @@ export function LoginForm({
         void form.handleSubmit();
       }}
     >
-      <FieldGroup className="gap-4">
+      <FieldGroup>
         <div>
           <h1>{t(($) => $.auth.loginTitle)}</h1>
           <p className="mt-1 text-muted-foreground">{t(($) => $.auth.loginDescription)}</p>

@@ -161,7 +161,7 @@ export function StudioResourceForm({
           </form.Field>
           {kind === "room" ? (
             <>
-              <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-4">
+              <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
                 <form.Field name="capacity">
                   {(field) => (
                     <Field
@@ -239,7 +239,7 @@ export function StudioResourceForm({
             </>
           ) : (
             <>
-              <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-4">
+              <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
                 <Field className="gap-1.5">
                   <FieldLabel htmlFor="class-duration">{t(($) => $.studio.duration)}</FieldLabel>
                   <NativeSelect

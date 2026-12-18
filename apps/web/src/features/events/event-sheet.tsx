@@ -163,7 +163,7 @@ export function EventSheet({
               </Field>
             ))}
           </FieldSet>
-          <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <FieldGroup className="grid grid-cols-1 sm:grid-cols-2">
             {(["starts", "ends"] as const).map((key) => (
               <Field key={key}>
                 <FieldLabel htmlFor={`event-${key}`}>{t(($) => $.events.editor[key])}</FieldLabel>
@@ -325,7 +325,7 @@ export function EventSheet({
             </>
           )}
           {!draft.unlimited && (
-            <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FieldGroup className="grid grid-cols-1 sm:grid-cols-2">
               {(["nominal", "maximum"] as const).map((key) => (
                 <Field key={key}>
                   <FieldLabel htmlFor={`event-${key}`}>{t(($) => $.events.editor[key])}</FieldLabel>

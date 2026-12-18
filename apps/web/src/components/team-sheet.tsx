@@ -116,7 +116,7 @@ export function TeamSheet({
           if (!invite && canSubmit) onReview();
         }}
       >
-        <FieldGroup className="gap-4">
+        <FieldGroup>
           {recipientPicker}
           <Field>
             <FieldLabel htmlFor={`${id}-name`}>{t(($) => $.settings.teamEditor.name)}</FieldLabel>

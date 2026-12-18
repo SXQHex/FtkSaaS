@@ -78,7 +78,7 @@ function InvitationContent({
             </div>
           ) : (
             <>
-              <FieldGroup className="gap-4">
+              <FieldGroup>
                 <Field>
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                     <FieldLabel htmlFor="invite-email">{t(($) => $.invitation.email)}</FieldLabel>

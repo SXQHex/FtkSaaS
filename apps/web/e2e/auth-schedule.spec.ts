@@ -646,6 +646,12 @@ test("upcoming session keeps target summary actions and supports keyboard draft 
   ).toBeVisible();
   await activate(footer.getByRole("button", { name: "Seansı düzenle", exact: true }));
   await expect(panel.getByRole("button", { name: "Etkiyi önizle", exact: true })).toBeVisible();
+  const dayField = panel.locator('[data-slot="field"]:has(#schedule-session-day)');
+  await expect(dayField).toHaveCSS("row-gap", "4px");
+  const timingGrid = panel.locator('[data-slot="field-group"].grid:has(#schedule-session-time)');
+  await expect(timingGrid).toHaveCSS("row-gap", "12px");
+  await expect(timingGrid).toHaveCSS("column-gap", "16px");
+  expect((await scanAccessibility(page, "schedule-upcoming-edit")).violations).toEqual([]);
   await activate(panel.getByRole("button", { name: "Geri", exact: true }));
   await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
   await expect(panel).toHaveCount(0);
@@ -706,6 +712,7 @@ test("elapsed planned session opens a read-only summary by keyboard or touch", a
     panel.getByRole("button", { name: /Seansı düzenle|Eğitmeni değiştir|Seansı iptal et/ }),
   ).toHaveCount(0);
   await expect(panel.getByRole("button", { name: "Yoklamayı aç", exact: true })).toBeVisible();
+  expect((await scanAccessibility(page, "schedule-elapsed-summary")).violations).toEqual([]);
   expect(state.reads).toEqual(["calendar_get_v1", "session_get_v1"]);
   expect(state.writes).toEqual([]);
 
@@ -892,7 +899,7 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   await expect(panel.getByRole("button", { name: /^(Önceki|Sonraki)$/ })).toHaveCount(0);
   await expect(rosterPagination).toHaveCount(0);
   await expect(panel.getByText(/aralığındaki seanslara öncelikli rezervasyon/)).toHaveCount(0);
-  await activate(panel.getByRole("button", { name: "Üyeleri düzenle", exact: true }));
+  await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
   await expect(panel.getByText(/aralığındaki seanslara öncelikli rezervasyon/)).toBeVisible();
   const nextRosterPage = rosterPagination.getByRole("button", {
     name: "Sonraki sayfa",
@@ -992,8 +999,23 @@ test("managed session edits invalidate the old review and apply the newly review
   await activate(panel.getByRole("button", { name: "Seansı düzenle", exact: true }));
   const notify = panel.getByRole("switch", { name: "Üyelere bildirim gönder", exact: true });
   await expect(notify).toBeChecked();
+  const preview = panel.getByRole("button", { name: "Etkiyi önizle", exact: true });
+  const capacity = panel.locator("#schedule-session-capacity");
+  const reason = panel.locator("#schedule-session-reason");
+  await expect(preview).toBeDisabled();
+  await capacity.fill("-1");
+  await capacity.blur();
+  await reason.fill("   ");
+  await reason.blur();
+  await expect(capacity).toHaveAccessibleDescription(
+    "Kontenjan sıfır veya pozitif bir tam sayı olmalı.",
+  );
+  await expect(reason).toHaveAccessibleDescription("Bu alanı doldur.");
+  await expect(preview).toBeDisabled();
+  expect(state.previews).toHaveLength(0);
   await panel.locator("#schedule-session-capacity").fill("13");
   await panel.locator("#schedule-session-reason").fill("Kontrollü kapasite düzenlemesi");
+  await expect(preview).toBeEnabled();
   await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
   await expect(panel.getByRole("button", { name: "Onayla ve uygula", exact: true })).toBeVisible();
   expect(state.changes).toHaveLength(0);
@@ -1350,8 +1372,17 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
   await activate(anchorCard);
   let panel = page.getByRole("dialog");
   await activate(panel.getByRole("button", { name: "Seansı düzenle", exact: true }));
+  const day = panel.getByLabel("Gün", { exact: true });
+  await expect(day).toHaveValue("2026-11-16");
+  await day.selectOption("2026-11-17");
+  await day.selectOption("custom");
+  await expect(panel.getByLabel("Tarih", { exact: true })).toHaveValue("2026-11-17");
+  await day.selectOption("2026-11-16");
   await panel.locator("#schedule-session-time").fill("15:20");
-  await panel.locator("#schedule-session-duration").fill("45");
+  const duration = panel.locator("#schedule-session-duration");
+  await duration.selectOption("custom");
+  await expect(panel.getByLabel("Dakika", { exact: true })).toHaveValue("60");
+  await duration.selectOption("45");
   await activate(panel.locator('input[value="this_and_future"]'), "Space");
   await panel.locator("#schedule-session-reason").fill("Kontrollü ileri oluşum saat düzenlemesi");
   await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));

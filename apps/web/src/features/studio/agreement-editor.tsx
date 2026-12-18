@@ -550,7 +550,7 @@ export function StudioAgreementEditor({
                     void loadProducts();
                   }}
                 />
-                <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-4">
+                <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
                   <Field className="gap-1.5">
                     <FieldLabel htmlFor="agreement-from">
                       {t(($) => $.studio.effectiveDate)}

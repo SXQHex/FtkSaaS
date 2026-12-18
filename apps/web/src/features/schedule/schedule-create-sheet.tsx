@@ -175,7 +175,7 @@ export function ScheduleCreateSheet({
                 }}
               />
             )}
-            <FieldGroup className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
+            <FieldGroup className="grid grid-cols-1 min-[380px]:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="schedule-create-class">
                   {t(($) => $.schedule.classLabel)}

@@ -1382,15 +1382,28 @@
       "single": "Seriyi bozmaz, yalnız bu seansı taşır",
       "this_and_future": "Seri bu seanstan itibaren yeni gün ve saatte devam eder"
     },
+    "otherDate": "Başka tarih…",
+    "otherDuration": "Başka süre…",
+    "durationMinutes_one": "{{count}} dk",
+    "durationMinutes_other": "{{count}} dk",
     "changeScope": "Değişiklik kapsamı",
     "scopes": {
       "single": "Yalnız bu seans",
       "this_and_future": "Bu ve sonraki uygun seanslar"
     },
+    "scopeHints": {
+      "edit": {
+        "single": "Seri aynı kalır.",
+        "this_and_future": "Serinin bu seans ve sonrasındaki uygun seansları değişir."
+      },
+      "instructor": {
+        "single": "Serinin eğitmeni aynı kalır.",
+        "this_and_future": "Serinin bu seans ve sonrasındaki uygun seanslarına yeni eğitmen atanır."
+      }
+    },
     "reason": "Gerekçe",
     "notify": "Üyelere bildirim gönder",
     "notificationDescription": "Değişiklik uygulama içi bildirimle iletilir.",
-    "notificationUnavailable": "Bildirim tercihi bu işlemde değiştirilemiyor.",
     "panelTitles": {
       "view": "Seans ayrıntıları",
       "edit": "Seansı düzenle",
@@ -1399,22 +1412,24 @@
       "cancel": "Seansı iptal et"
     },
     "fixedGroup": "Sabit grup",
-    "editRoster": "Üyeleri düzenle",
     "unknown": "Bilgi okunamadı",
     "emptyRoster": "Sabit grup üyesi yok.",
     "newInstructor": "Yeni eğitmen",
+    "currentInstructor": "Şu an: {{name}}. Yalnız aktif eğitmenler listelenir.",
     "cancelScope": "İptal kapsamı",
     "cancelSingleHint": "İptal bu seans için uygulanır; sonraki seanslara otomatik yayılmaz.",
-    "note": "Not (isteğe bağlı)",
     "planReplacement": "Telafi seansı planla",
     "replacementHint": "İptal işlemi telafi oluşturmaz. İptal doğrulandıktan sonra telafi için ayrı açık onay gerekir.",
     "effect": "Etki",
+    "cancellationEffect": "İptal edince",
     "openDetail": "Seans sayfasını aç",
     "openAttendance": "Yoklamayı aç",
     "invalidMove": "Seans buraya taşınamaz.",
     "pendingInstructorMove": "Bu seansta kaydedilmemiş bir taşıma var. Eğitmeni değiştirmeden önce kaydet ya da geri al.",
     "past": "Geçmiş",
     "pastReadOnly": "Geçmiş seans değiştirilemez.",
+    "weeklyScopeHint": "Yalnız bu seansı ya da bu seanstan sonraki uygun seansları değiştirebilirsin.",
+    "singleScopeHint": "Tek seans. Düzenleme yalnız bu seansı etkiler.",
     "cancelledReadOnly": "Bu seans iptal edildi, kaydı silinmedi.",
     "close": "Kapat",
     "freeSeats_one": "{{count}} yer boş",
@@ -1448,6 +1463,13 @@
     "readReceipt": "İşlem durumunu oku",
     "readResult": "Sonucu yeniden oku",
     "invalid": "Gerekli alanları ve tarih/saat seçimlerini kontrol et.",
+    "fieldErrors": {
+      "required": "Bu alanı doldur.",
+      "date": "Geçerli bir tarih seç.",
+      "time": "Geçerli bir başlangıç saati gir.",
+      "duration": "Süre en az 1 dakika ve tam sayı olmalı.",
+      "capacity": "Kontenjan sıfır veya pozitif bir tam sayı olmalı."
+    },
     "timeGap": "Seçilen yerel saat bu zaman diliminde oluşmuyor. Başka bir saat seç.",
     "timeAmbiguous": "Bu saat iki kez oluşuyor. Her tarih için açık saat farkını seç.",
     "replacementAction": "Telafi seansını ayrıca oluştur",
@@ -1476,7 +1498,6 @@
       "document": "Gerekli belge koşulu karşılanmıyor.",
       "entitlement": "Hak veya kredi koşulu bu işleme izin vermiyor."
     },
-    "noteUnavailable": "Ek not için ayrı bir native kayıt alanı yoktur; işlem açıklamasını gerekçeye yaz.",
     "receiptPending": "İşlemin güncel durumunu oku. Yeni bir yazı gönderilmez.",
     "replacementHistory": "Bağlı telafi seansları",
     "noReplacements": "Bu seansa bağlı telafi kaydı yok."
@@ -3028,6 +3049,7 @@
     "saleRecheckDocuments": "Belge onayını kontrol et"
   },
   "scheduleRoster": {
+    "loading": "Sabit grup yükleniyor…",
     "pagination": "Sabit grup sayfaları",
     "scope": "{{interval}} aralığındaki seanslara öncelikli rezervasyon ekleyebilirsin.",
     "moreMembers": "Diğer üyeleri düzenleme ekranında görebilirsin.",

@@ -146,7 +146,7 @@ export function RevokeOthers({ onRefresh }: { onRefresh: () => Promise<void> }) 
               void form.handleSubmit();
             }}
           >
-            <FieldGroup className="gap-4">
+            <FieldGroup>
               <form.Field
                 name="password"
                 validators={{

@@ -77,7 +77,7 @@ function PendingVerification() {
               void form.handleSubmit();
             }}
           >
-            <FieldGroup className="gap-4">
+            <FieldGroup>
               <form.Field
                 name="email"
                 validators={{ onDynamic: z.email(t(($) => $.auth.invalidEmail)) }}

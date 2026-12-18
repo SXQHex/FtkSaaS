@@ -116,7 +116,7 @@ export function DisciplineSheet({
             {recoveryActions}
           </Empty>
         ) : (
-          <FieldGroup className="gap-5">
+          <FieldGroup>
             <Field>
               <FieldLabel htmlFor={`${id}-name`}>
                 {t(($) => $.settings.disciplineEditor.name)}
