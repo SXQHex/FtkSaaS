@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "1f45162502d8a2d9d4acb3113823e9318cbd9328578e52831a257da110e1f4d7",
-        "reason": "İstemci sözleşmesinde eski yönlü fark alanları, yeni önizleme seçicileri, yetki ve işlem anahtarı bağlantısı incelendi."
+        "fingerprint": "68e8fa98d868e437b7df4130323099c1bef481003887fa8ea7fe2867e960b0cf",
+        "reason": "Migration doğrulaması kişi alanı politikasını ilk migration ile birebir karşılaştırıyor. Seçim dosya sırasından bağımsız."
       }
     },
     {
