@@ -302,3 +302,156 @@ test('W1-BE-34 center audit keeps per-subject financial gates and tracking reche
  assert.equal((await tryExport(staff,{center_id:second})).result.ok,false);
  const noSecret=JSON.stringify(own);for(const field of ['token','operation_key','payload_hash','lease_hash','account_id','request'])assert(!noSecret.includes('"'+field+'"'));
 });
+
+test('XREQ-092 native finance groups refunds and corrections and applies the approved collection action once',async t=>{
+ const f=await preparationFixture({schedule:true,studentUser:true,studentMembership:true});
+ const {db,org,center,api,scoped,student,studentPerson,owner}=f;
+ t.after(()=>db.end());
+ await db.query("update core.saas_plan_versions set name='business',features=(select array_agg(distinct x) from unnest(features||array['F06','F19','F33']) x) where id=$1",[f.plan]);
+ const product=(await api('product_publish_v1',{terms:{
+  name:'Finance acceptance package',kind:'credits',booking_mode:'flexible',credits:1,price_minor:'100',currency:'TRY',
+  freeze:{enabled:false,extends_validity:false},refund:{method:'none'},
+  scopes:[{scope_kind:'center_discipline',center_id:center,discipline_id:f.discipline,usage_targets:['lesson']}]
+ }})).primary_id;
+ const occurred_at=new Date().toISOString(),sale=key(),debt=key();
+ await db.query(`insert into core.sales(id,org_id,center_id,person_id,product_version_id,net_minor,currency,
+  valid_from,state,terms_hash,start_date,end_date,timezone,paid_days)
+  values($1,$2,$3,$4,$5,100,'TRY',$6::date,'active',$7,$6::date,$6::date+30,'UTC',31)`,
+  [sale,org,center,studentPerson,product,occurred_at.slice(0,10),'a'.repeat(64)]);
+ await db.query(`insert into core.debts(id,org_id,center_id,person_id,sale_id,amount_minor,currency,due_at,state)
+  values($1,$2,$3,$4,$5,100,'TRY',$6,'open')`,[debt,org,center,studentPerson,sale,occurred_at]);
+ const collect=async (amount_minor,payment)=>api('collection_record_v1',{
+  person_id:studentPerson,amount_minor,currency:'TRY',occurred_at,...(payment?{payment}:{})
+ });
+ const manual=(cash_movement_id,direction,amount_minor)=>api('collection_correct_preview_v1',{
+  cash_movement_id,correction:{direction,amount_minor,currency:'TRY',occurred_at},reason:'Amount verification'
+ });
+ const request=(id,action,payment)=>({
+  cash_movement_id:id,action,occurred_at,reason:'Collection verification',...(payment?{payment}:{})
+ });
+ const preview=async (id,action,payment)=>{
+  const result=await api('collection_correct_preview_v1',request(id,action,payment));
+  assert(validators.success_collection_correct_preview_v1({ok:true,data:result,trace_id:key()}),
+   JSON.stringify(validators.success_collection_correct_preview_v1.errors));
+  return result;
+ };
+ const applyBody=p=>({preview:{id:p.id,token:p.token}});
+ const apply=(p,operationKey=key())=>api('collection_correct_apply_v1',applyBody(p),owner,operationKey);
+ const denied=async (user,op,body,operationKey)=>{
+  const {result}=await call(user,op,scoped(body),operationKey);
+  assert.equal(result.ok,false,JSON.stringify(result));
+  return result.error.code;
+ };
+ const finance=()=>api('finance_get_v1',{person_id:studentPerson,currency:'TRY',page:{limit:100}});
+ const originalPayment={method:'cash',reference:'Recorded cash'};
+ const bankPayment={method:'bank_transfer',reference:'Recorded transfer'};
+ const cardPayment={method:'card_pos',reference:'Recorded terminal'};
+ const root=(await collect('150',originalPayment)).primary_id;
+ const decrease=await apply(await manual(root,'decrease','10'));
+ const increase=await apply(await manual(root,'increase','5'));
+ assert.equal((await finance()).credit_available_minor,'45');
+ const shaped={client_api_version:1,request_id:key(),org_id:org,center_id:center,...request(root,'cancel')};
+ assert(validators.request_collection_correct_preview_v1(shaped));
+ assert.equal(validators.request_collection_correct_preview_v1({...shaped,correction:{direction:'decrease',currency:'TRY',amount_minor:'10',occurred_at}}),false);
+ assert.equal(validators.request_collection_correct_preview_v1({...shaped,action:'change_method',payment:{method:'card_pos',reference:' '}}),false);
+ assert.equal(await denied(student,'collection_correct_preview_v1',request(root,'cancel')),'FORBIDDEN');
+ const otherCenter=(await must(owner,'center_create_v1',{org_id:org,name:'Other finance center',timezone:'UTC'},key())).primary_id;
+ assert.equal(await denied(owner,'collection_correct_preview_v1',{...request(root,'cancel'),center_id:otherCenter}),'NOT_FOUND');
+
+ const cancelQuote=await preview(root,'cancel');
+ assert.deepEqual(cancelQuote.collection_action,{
+  action:'cancel',cash_movement_id:root,currency:'TRY',remaining_minor:'145',current_payment:originalPayment,new_payment:null,
+  refund_delta_minor:'0',debt_allocation_delta_minor:'-100',member_credit_delta_minor:'-45'
+ });
+ const changeQuote=await preview(root,'change_method',bankPayment);
+ const concurrentQuote=await preview(root,'change_method',cardPayment);
+ assert.deepEqual(changeQuote.blockers,[]);
+ assert.deepEqual(changeQuote.collection_action,{
+  action:'change_method',cash_movement_id:root,currency:'TRY',remaining_minor:'145',current_payment:originalPayment,new_payment:bankPayment,
+  refund_delta_minor:'0',debt_allocation_delta_minor:'0',member_credit_delta_minor:'0'
+ });
+ assert.deepEqual(changeQuote.effects.map(e=>[e.action,e.amount_minor]),[['reverse','145'],['create','145']]);
+ const changeKey=key(),changed=await apply(changeQuote,changeKey);
+ assert.deepEqual(changed.related.map(r=>r.type),['cash_movements','cash_movements']);
+ assert.equal(changed.related[0].id,root);
+ assert.equal((await apply(changeQuote,changeKey)).replayed,true);
+ assert.equal(await denied(owner,'collection_correct_apply_v1',applyBody(concurrentQuote),key()),'PREVIEW_STALE');
+ assert.equal(await denied(owner,'collection_correct_apply_v1',applyBody(cancelQuote),key()),'PREVIEW_STALE');
+ const afterChange=await finance();
+ assert.deepEqual(afterChange.debts.map(d=>d.remaining_minor),['0']);
+ assert.equal(afterChange.credit_available_minor,'45');
+ assert.deepEqual(afterChange.movements.items.find(m=>m.id===root).payment,originalPayment);
+ assert.deepEqual(afterChange.movements.items.find(m=>m.id===root).current_payment,bankPayment);
+ assert.deepEqual(afterChange.movements.items.filter(m=>[changed.primary_id,changed.related[1].id].includes(m.id)).map(
+  m=>[m.id,m.kind,m.amount_minor,m.previous_id,m.payment]
+ ),[
+  [changed.primary_id,'correction_out','145',root,originalPayment],
+  [changed.related[1].id,'correction_in','145',root,bankPayment],
+ ]);
+ const sameMethod=await preview(root,'change_method',{method:'bank_transfer',reference:'Different reference'});
+ assert.deepEqual(sameMethod.blockers.map(b=>b.code),['INVALID_STATE_TRANSITION']);
+
+ const nowCancelable=await preview(root,'cancel');
+ const refund=await api('student_credit_refund_v1',{
+  person_id:studentPerson,amount_minor:'1',currency:'TRY',occurred_at,reason:'Credit used before confirmation'
+ });
+ assert.equal(await denied(owner,'collection_correct_apply_v1',applyBody(nowCancelable),key()),'PREVIEW_STALE');
+ const blocked=await preview(root,'cancel');
+ assert.deepEqual(blocked.blockers.map(b=>b.code),['INSUFFICIENT_STUDENT_CREDIT']);
+ assert.equal(await denied(owner,'collection_correct_apply_v1',applyBody(blocked),key()),'INSUFFICIENT_STUDENT_CREDIT');
+ assert.equal((await finance()).credit_available_minor,'44');
+
+ const older=(await collect('1')).primary_id;
+ assert.equal((await finance()).movements.items.find(m=>m.id===older).current_payment,null);
+ const cancelKey=key(),done=await apply(await preview(root,'cancel'),cancelKey);
+ assert.deepEqual(done.related,[{type:'cash_movements',id:root}]);
+ assert.equal((await finance()).credit_available_minor,'0');
+ assert.deepEqual((await finance()).debts.map(d=>d.remaining_minor),['100']);
+ const emptied=await preview(root,'cancel');
+ assert.equal(emptied.collection_action.remaining_minor,'0');
+ assert.deepEqual(emptied.blockers.map(b=>b.code),['INVALID_STATE_TRANSITION']);
+
+ const interval={starts_at:new Date(Date.now()-86400000).toISOString(),ends_at:new Date(Date.now()+86400000).toISOString()};
+ const [{display_name}]=await f.rows('select display_name from core.people where org_id=$1 and id=$2',[org,studentPerson]);
+ const list={view:'movements',interval,kind:'refund_and_correction',query:display_name.toUpperCase()};
+ const directory=async page=>{
+  const result=await api('finance_directory_get_v1',{...list,...page});
+  assert(validators.success_finance_directory_get_v1({ok:true,data:result,trace_id:key()}),
+   JSON.stringify(validators.success_finance_directory_get_v1.errors));
+  return result;
+ };
+ const first=await directory({page:{limit:1}});
+ assert(first.next_cursor);
+ assert.deepEqual(first.items.map(m=>m.id),[decrease.primary_id]);
+ assert.equal(await denied(owner,'finance_directory_get_v1',{...list,method:'cash',page:{limit:1,cursor:first.next_cursor}}),'VALIDATION_FAILED');
+ const rest=await directory({page:{limit:200,cursor:first.next_cursor}});
+ assert.deepEqual(rest.items.map(m=>[m.id,m.kind,m.method,m.collection_id]),[
+  [increase.primary_id,'correction_in','cash',root],
+  [changed.primary_id,'correction_out','cash',root],
+  [changed.related[1].id,'correction_in','bank_transfer',root],
+  [refund.primary_id,'refund',null,undefined],
+  [done.primary_id,'correction_out','bank_transfer',root]
+ ]);
+ const onlyBankFirst=await directory({method:'bank_transfer',page:{limit:1}});
+ assert.deepEqual(onlyBankFirst.items.map(m=>m.id),[changed.related[1].id]);
+ assert.deepEqual((await directory({method:'bank_transfer',page:{limit:1,cursor:onlyBankFirst.next_cursor}})).items.map(m=>m.id),[done.primary_id]);
+ assert.deepEqual((await directory({query:'missing member',page:{limit:1}})).items,[]);
+
+ const competing=await Promise.all([preview(older,'change_method',bankPayment),preview(older,'change_method',cardPayment)]);
+ const results=await Promise.all(competing.map(p=>call(owner,'collection_correct_apply_v1',scoped(applyBody(p)),key())));
+ const [winner]=results.filter(r=>r.result.ok);
+ assert.equal(results.filter(r=>r.result.ok).length,1);
+ assert.deepEqual(results.filter(r=>!r.result.ok).map(r=>r.result.error.code),['PREVIEW_STALE']);
+ const [outgoing,incoming]=(await db.query(
+  'select kind,amount_minor,payment,operation_id from core.cash_movements where org_id=$1 and previous_id=$2 order by created_at,id',
+  [org,older]
+ )).rows;
+ assert.equal(outgoing.kind,'correction_out');
+ assert.equal(outgoing.payment,null);
+ assert.equal(incoming.kind,'correction_in');
+ assert.equal(incoming.amount_minor,outgoing.amount_minor);
+ assert.equal(outgoing.operation_id,winner.result.data.operation_id);
+ assert.equal(incoming.operation_id,winner.result.data.operation_id);
+ assert.deepEqual((await finance()).movements.items.find(m=>m.id===older).current_payment,incoming.payment);
+
+});

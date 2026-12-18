@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `d299df35b9c611351bc8ad29f2092c464f4612ba55de814d0bae12d7b15df86c`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `dc3655adb25e3602f88f740c202b834b5ef207a271817aac33cee1cfbfaadf04`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 366. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 367. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -374,3 +374,4 @@ Sıralı migration: 366. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261214130000_ops_tick_budget_and_intervals.sql](../apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql) | `99bb312e9e6f115b66bb97eb5c1fc01c60ae7bd053a8c85edd6da592a112395c` |
 | [20261214150000_cron_history_retention_windows.sql](../apps/backend/supabase/migrations/20261214150000_cron_history_retention_windows.sql) | `beebadf7b53eea7f9844bcb9dc01a2b0c66f008d63e8551e9ab5ec4d34d26242` |
 | [20261214170000_product_package_management.sql](../apps/backend/supabase/migrations/20261214170000_product_package_management.sql) | `07a5acfb259ac2abb4236bcd499552ac33b6a804f4db4bca6356dec543969cd6` |
+| [20261218181335_collection_actions.sql](../apps/backend/supabase/migrations/20261218181335_collection_actions.sql) | `a0e0533e1bf25fb36fdcb589c5dc43f00c85acf1f93d0704e126071e14a72cf7` |

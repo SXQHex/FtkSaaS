@@ -3570,6 +3570,9 @@
         },
         "freeze_cancellation": {
           "$ref": "#/$defs/FreezeCancellationImpact"
+        },
+        "collection_action": {
+          "$ref": "#/$defs/CollectionActionImpact"
         }
       },
       "required": [
@@ -5006,6 +5009,16 @@
           ]
         },
         "payment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ManualCollectionPayment"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current_payment": {
           "anyOf": [
             {
               "$ref": "#/$defs/ManualCollectionPayment"
@@ -14727,6 +14740,18 @@
         },
         "reason": {
           "$ref": "#/$defs/Text"
+        },
+        "action": {
+          "enum": [
+            "cancel",
+            "change_method"
+          ]
+        },
+        "occurred_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "payment": {
+          "$ref": "#/$defs/ManualCollectionPayment"
         }
       },
       "required": [
@@ -14734,10 +14759,70 @@
         "request_id",
         "org_id",
         "cash_movement_id",
-        "correction",
         "reason"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "occurred_at"
+            ],
+            "not": {
+              "required": [
+                "correction"
+              ]
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "action": {
+                      "const": "change_method"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "payment"
+                  ]
+                },
+                "else": {
+                  "not": {
+                    "required": [
+                      "payment"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "else": {
+            "required": [
+              "correction"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "occurred_at"
+                  ]
+                },
+                {
+                  "required": [
+                    "payment"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
     },
     "Success_collection_correct_preview": {
       "type": "object",
@@ -63830,6 +63915,9 @@
               "type": "null"
             }
           ]
+        },
+        "collection_id": {
+          "$ref": "#/$defs/FtkUuid"
         }
       },
       "required": [
@@ -64331,7 +64419,8 @@
             "correction_in",
             "correction_out",
             "debt",
-            "credit"
+            "credit",
+            "refund_and_correction"
           ]
         },
         "method": {
@@ -71822,6 +71911,67 @@
       ],
       "additionalProperties": false,
       "description": "Unpublished product draft; null target_product_id is a new package. Never a sale source."
+    },
+    "CollectionActionImpact": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "enum": [
+            "cancel",
+            "change_method"
+          ]
+        },
+        "cash_movement_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "currency": {
+          "$ref": "#/$defs/Currency"
+        },
+        "remaining_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "current_payment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ManualCollectionPayment"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "new_payment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ManualCollectionPayment"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "refund_delta_minor": {
+          "$ref": "#/$defs/SignedMoney"
+        },
+        "debt_allocation_delta_minor": {
+          "$ref": "#/$defs/SignedMoney"
+        },
+        "member_credit_delta_minor": {
+          "$ref": "#/$defs/SignedMoney"
+        }
+      },
+      "required": [
+        "action",
+        "cash_movement_id",
+        "currency",
+        "remaining_minor",
+        "current_payment",
+        "new_payment",
+        "refund_delta_minor",
+        "debt_allocation_delta_minor",
+        "member_credit_delta_minor"
+      ],
+      "additionalProperties": false
     }
   },
   "x-contract": {
@@ -85258,7 +85408,7 @@
           "VERSION_CONFLICT"
         ],
         "transaction_class": "preview",
-        "transaction_guarantee": "Compute collection_correct_preview impact and dependency-bound technical preview only; no business mutation.",
+        "transaction_guarantee": "Preview a signed amount correction, cancellation of the current collection balance, or an equal-value payment method reclassification. The preview binds the authorized scope and current effects.",
         "transition": {
           "effect": "technical_preview_only",
           "from": [],
@@ -85352,6 +85502,7 @@
           "IDEMPOTENCY_PAYLOAD_MISMATCH",
           "INSUFFICIENT_STUDENT_CREDIT",
           "INTEGRITY_VIOLATION",
+          "INVALID_STATE_TRANSITION",
           "NOT_FOUND",
           "OPERATION_IN_PROGRESS",
           "OPERATION_RESULT_EXPIRED",
@@ -85367,7 +85518,7 @@
           "VERSION_CONFLICT"
         ],
         "transaction_class": "money",
-        "transaction_guarantee": "Atomic cash_movements.linked_correction, debt_allocations.reverse_adjust, student_credit_if_overpaid; audit + in-app outbox + receipt. External delivery never determines domain commit.",
+        "transaction_guarantee": "Atomically apply the approved collection correction. Cancellation reverses the linked cash, debt allocation and credit impact. Method change posts both cash legs in one transaction and retains debt allocations and credit balances.",
         "transition": {
           "effect": "collection_correct_apply_append_or_explicit_update",
           "from": [],
@@ -100540,7 +100691,7 @@
           "VERSION_CONFLICT"
         ],
         "transaction_class": "read",
-        "transaction_guarantee": "Read-only live-authorized center projection; no business or receipt mutation.",
+        "transaction_guarantee": "Read-only live-authorized center projection. refund_and_correction selects refunds and both correction directions before pagination using the same search, method and cursor scope.",
         "transition": {
           "effect": "read_only_business",
           "from": [],
@@ -119632,6 +119783,12 @@
         "generation": "uuidv7"
       },
       {
+        "path": "#/$defs/FinanceDirectoryEntry/properties/collection_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
         "path": "#/$defs/GroupStudentReservation/properties/id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
@@ -121790,6 +121947,12 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/CollectionActionImpact/properties/cash_movement_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -122300,7 +122463,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 366,
+      "migration_count": 367,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
