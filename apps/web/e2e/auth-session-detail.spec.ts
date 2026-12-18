@@ -395,6 +395,13 @@ for (const [action, trigger, heading] of [
     const panel = page.getByRole("dialog");
     await expect(panel.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     await expect(panel.getByRole("button", { name: "Etkiyi önizle", exact: true })).toBeVisible();
+    if (action === "edit") {
+      const weekday = panel.getByLabel("Gün", { exact: true });
+      await expect(weekday).toBeVisible();
+      const originalDate = await weekday.inputValue();
+      await weekday.selectOption("custom");
+      await expect(panel.getByLabel("Tarih", { exact: true })).toHaveValue(originalDate);
+    }
     if (action === "edit") await expect(panel.getByLabel("Tarih", { exact: true })).toBeVisible();
     expect(state.writes).toHaveLength(0);
   });
