@@ -1,5 +1,11 @@
 # Güncel kaynak ve kabul
 
+## XREQ-092 — Finans dizini ve tahsilat düzeltmesi
+
+Yetkili hareket dizini iadeleri ve iki yönlü düzeltmeleri birlikte sayfalar. İptal önizlemesi bağlı tahsilatın kalan etkisini, yöntem değişikliği önizlemesi iki nakit kaydını gösterir. Aynı tahsilattaki eşzamanlı onaylar ve kullanılmış alacak uygulama anında yeniden denetlenir. [WF08](../../../docs/workflows.md#wf08) · [Migration](../supabase/migrations/20261218181335_collection_actions.sql) · [Native kabul testi](../tests/report-finance-tracking-acceptance.mjs)
+
+Temiz yerel Supabase kurulumunda XREQ-092 kabulü, veritabanı danışmanları ve web tip kontrolü geçti. Yerel macOS test gözlemcisi ile üretim test kancası aynı hatayı aday ve `03118ee8` tabanında verdi. Aday CI ve development kanıtı bekleniyor.
+
 ## Cron teknik geçmiş saklaması
 
 14 Aralık 2026'da hosted geliştirme DB'si Free plan sınırını aştı (673 MB). 592 MB `cron.job_run_details` idi: beş ops lane'i beş saniyede bir çalışıyor ve geçmiş yedi gün tutuluyordu; davet Cron'unun budaması yoktu. Kullanıcı onayıyla bir günden eski başarılı satırlar silinip tablo `VACUUM FULL` ile sıkıştırıldı (DB 134 MB). Kalıcı sınır [#608](https://github.com/SXQHex/FtkSaaS/pull/608) ile geldi: ops budama penceresi bir gün, davet Cron'u kendi satırlarını saatte bir sınırlı partide budar ([WF20](../../../docs/workflows.md#wf20)). 363 migration ile full clean geçti. [#610](https://github.com/SXQHex/FtkSaaS/pull/610) lane aralıklarını genişletince 720 tick'lik budama kapısı p07 lane'lerinde 60 saate çıktı. `20261214150000_cron_history_retention_windows.sql` budamayı saat başına bağlar ve kullanıcı kararıyla başarılı çalışmaları üç, diğerlerini on dört gün tutar (beklenen cron tablosu ~70 MB).

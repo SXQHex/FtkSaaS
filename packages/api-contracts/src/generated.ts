@@ -684,6 +684,7 @@ decision?: ("merge" | "not_duplicate")
 lifecycle_impact?: LifecycleImpact
 configuration_requirement?: ScheduleConfigurationRequirement
 freeze_cancellation?: FreezeCancellationImpact
+collection_action?: CollectionActionImpact
 }
 /**
  * Organization-scoped immutable student number, starting at 1001. Decimal string preserves bigint precision; never an authentication proof.
@@ -697,6 +698,19 @@ export type SubscriberNumber = string
  * via the `definition` "ReviewReason".
  */
 export type ReviewReason = string
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "ManualCollectionPayment".
+ */
+export type ManualCollectionPayment = {
+method: ("cash" | "bank_transfer" | "card_pos")
+reference?: (string | null)
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "SignedMoney".
+ */
+export type SignedMoney = string
 /**
  * Current controlling source and intrinsic person_update_v1 field mutability. Not actor authorization, historical provenance, verification proof or login status. No identity/credentials. Account-owned fields are always false; writes recheck live authority.
  *
@@ -803,14 +817,6 @@ currencies: Currency[]
 next_cursor: (OpaqueToken | null)
 as_of: Instant
 })
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "ManualCollectionPayment".
- */
-export type ManualCollectionPayment = {
-method: ("cash" | "bank_transfer" | "card_pos")
-reference?: (string | null)
-}
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "CalendarItem".
@@ -929,11 +935,6 @@ export type EarningDirection = ("add" | "subtract")
  * via the `definition` "CrmLossReason".
  */
 export type CrmLossReason = ("unreachable" | "timing" | "price" | "alternative" | "other")
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "SignedMoney".
- */
-export type SignedMoney = string
 /**
  * Utilization basis points may exceed 10000 when occupancy exceeds nominal capacity.
  *
@@ -1577,6 +1578,31 @@ booking_mode?: BookingMode
 ledger_sale_id?: string
 ledger_page?: Page
 include_purchase_summary?: boolean
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_collection_correct_preview".
+ */
+export type RequestCollectionCorrectPreview = {
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+org_id: string
+center_id?: (string | null)
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+cash_movement_id: string
+correction?: CashCorrection
+reason: Text
+action?: ("cancel" | "change_method")
+occurred_at?: Instant
+payment?: ManualCollectionPayment
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -6070,6 +6096,7 @@ SegmentListSummary?: SegmentListSummary
 AutomationEmailEffect?: AutomationEmailEffect
 SessionSeries?: SessionSeries
 ProductDraftEntry?: ProductDraftEntry
+CollectionActionImpact?: CollectionActionImpact
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -6937,6 +6964,24 @@ person_id: string
 discipline_id: string
 format: SessionFormat
 starts_at: Instant
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "CollectionActionImpact".
+ */
+export interface CollectionActionImpact {
+action: ("cancel" | "change_method")
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+cash_movement_id: string
+currency: Currency
+remaining_minor: Money
+current_payment: (ManualCollectionPayment | null)
+new_payment: (ManualCollectionPayment | null)
+refund_delta_minor: SignedMoney
+debt_allocation_delta_minor: SignedMoney
+member_credit_delta_minor: SignedMoney
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -9379,6 +9424,7 @@ center_id?: string
 version?: PositiveInt
 previous_id?: (string | null)
 payment?: (ManualCollectionPayment | null)
+current_payment?: (ManualCollectionPayment | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -14032,28 +14078,6 @@ data: Mutation
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 trace_id: string
-}
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "Request_collection_correct_preview".
- */
-export interface RequestCollectionCorrectPreview {
-client_api_version: 1
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-request_id: string
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-org_id: string
-center_id?: (string | null)
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-cash_movement_id: string
-correction: CashCorrection
-reason: Text
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -32229,6 +32253,10 @@ source_sale_id: (string | null)
 product_name: (Text | null)
 method: ("cash" | "bank_transfer" | "card_pos" | null)
 due_at: (Instant | null)
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+collection_id?: string
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -32414,7 +32442,7 @@ view: ("movements" | "debts" | "credits")
 interval: Interval
 page: Page
 query?: string
-kind?: ("sale" | "collection" | "refund" | "correction_in" | "correction_out" | "debt" | "credit")
+kind?: ("sale" | "collection" | "refund" | "correction_in" | "correction_out" | "debt" | "credit" | "refund_and_correction")
 method?: ("cash" | "bank_transfer" | "card_pos")
 }
 /**

@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "6833035dc1094f74acee6f60ef2e383be347540c8133189563b86998ee57be55",
-        "reason": "floor-exceptions.json: PR 615 için auth-products.spec.ts yayın sonucu kontrollerinin sayfa uyarısına taşınmasına ait tek dar assertion-changed istisnası (bitiş 2026-12-28); checker ve eşikler değişmedi."
+        "fingerprint": "68e8fa98d868e437b7df4130323099c1bef481003887fa8ea7fe2867e960b0cf",
+        "reason": "Migration doğrulaması kişi alanı politikasını ilk migration ile birebir karşılaştırıyor. Seçim dosya sırasından bağımsız."
       }
     },
     {
@@ -1296,7 +1296,8 @@
         "apps/backend/tests/fixtures/sale-discount-acceptance.sql",
         "apps/backend/tests/member-self-discovery-unit.mjs",
         "apps/backend/tests/member-self-discovery-acceptance.mjs",
-        "apps/backend/tests/collection-allocation-acceptance.mjs"
+        "apps/backend/tests/collection-allocation-acceptance.mjs",
+        "apps/backend/tests/report-finance-tracking-acceptance.mjs"
       ],
       "sources": [
         "apps/backend/database/active-discipline-projection-wrappers.sql",
@@ -1351,7 +1352,8 @@
         "apps/backend/supabase/migrations/20261130230452_read_scoped_ledger_components_once.sql",
         "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
-        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql"
+        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
+        "apps/backend/supabase/migrations/20261218181335_collection_actions.sql"
       ],
       "operations": [
         "finance_get_v1",
@@ -1365,8 +1367,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "507e1b8f506ae3a5d6fcae8d917839aada428808373978a15113d0d986925758",
-        "reason": "Profil finans sayfasının kişi ve merkez kapsamı, cursor bağı ve tahsilatın etkinlik tahsisine ayrılan gerçek payı incelendi."
+        "fingerprint": "44efd09b82e9d44829cfb0ff54e06a5cee30431c997739f97ae85ab7cddace27",
+        "reason": "İptal etkisi, yöntem çiftinin tutar eşitliği, borç ve alacak kilitleri ile birleşik dizin kapsamı incelendi."
       }
     },
     {
@@ -1594,8 +1596,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "f435b582ac39fd45defba1ec0351884f2d21e98cbb91613c826ef074a0ad8e4a",
-        "reason": "Mevcut CSV reddi ve aynı kapsamda ölçülen bayt eşiği ile yetkili rapor işi incelendi."
+        "fingerprint": "58284e4eaec5911f30bc742532287d43c0f8837ba179c214a21a10c85d9fd61a",
+        "reason": "Rapor borç ve tahsilat kaynağını kullanmayı sürdürüyor. Yöntem düzeltmesi net tahsilatı değiştirmeyen eşit işaretli kayıtlar üretir."
       }
     },
     {
@@ -2009,8 +2011,8 @@
         "instructor_finance_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "341b869f27b80c1fbb0c88f6d20f1045e223e8cf0b2cd8a9d7dd70bae4fe3208",
-        "reason": "Ortak rapor testindeki ek CSV bayt sınırı kontrolü incelendi. Eğitmen finans akışı aynı."
+        "fingerprint": "b879c95435bb0b0f482c7128cdd191f7e84d7794622dde912663b82293cfae2d",
+        "reason": "Eğitmen ödeme yöntemi, yönlü fark ve kaynak kapsamı yeniden incelendi. Ortak test dosyası üye tahsilat senaryosunu da sınar."
       }
     },
     {
