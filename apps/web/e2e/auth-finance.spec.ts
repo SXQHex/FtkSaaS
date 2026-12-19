@@ -5,12 +5,14 @@ import type { Page } from "@playwright/test";
 import type {
   CashSummary,
   CollectionActionImpact,
+  FinanceDirectoryEntry,
   FinanceView,
   MemberPageSummary,
 } from "@ftksaas/api-contracts";
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
 import { clickWorkspaceLink, origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
+import { lockShots } from "./lock-shot.js";
 const cashId = "019a7b00-0000-7000-8000-000000000061",
   debtId = "019a7b00-0000-7000-8000-000000000062",
   correctionId = "019a7b00-0000-7000-8000-000000000063",
@@ -22,6 +24,7 @@ async function setup(
     unknown?: boolean;
     allowed?: boolean;
     withCollection?: boolean;
+    withDirectory?: boolean;
     correctionUnknown?: boolean;
     correctionRejected?: boolean;
     openProfileFirst?: boolean;
@@ -58,27 +61,73 @@ async function setup(
         BigInt(movement?.amount_minor ?? 0) +
         BigInt(replacement ? 0 : (correction?.amount_minor ?? 0)),
     );
+  const cashEntries = (): FinanceDirectoryEntry[] =>
+    [movement, correction, replacement].flatMap((row) =>
+      row?.version !== undefined
+        ? [
+            {
+              id: row.id,
+              entity: { type: "cash_movements", id: row.id },
+              person_id: I.instructor,
+              display_name: "Örnek Eğitmen",
+              created_at: row.occurred_at,
+              occurred_at: row.occurred_at,
+              version: row.version,
+              kind: row.kind,
+              amount_minor: row.amount_minor,
+              currency: row.currency,
+              source_sale_id: null,
+              product_name: null,
+              method: (row.current_payment ?? row.payment)?.method ?? null,
+              due_at: null,
+              ...(row.previous_id ? { collection_id: row.previous_id } : {}),
+            },
+          ]
+        : [],
+    );
   await page.route("**/functions/v1/backend-v1/*", async (route) => {
     const op = new URL(route.request().url()).pathname.split("/").at(-1),
       req = route.request().postDataJSON(),
       send = (data: unknown) => route.fulfill({ json: { ok: true, data, trace_id: I.role } });
     if (op === "finance_directory_get_v1") {
-      if (!options.directoryReadback)
+      if (!options.directoryReadback && !options.withDirectory)
         return route.fulfill({
           json: { ok: false, error: { code: "FORBIDDEN", retryable: false, trace_id: I.role } },
         });
       directoryReads.push(req);
-      if (movement) await options.directoryReadback();
+      if (movement) await options.directoryReadback?.();
+      const movements = options.withDirectory ? cashEntries() : [];
+      const firstCash = movements[0];
+      const items = !options.withDirectory
+        ? []
+        : req.view === "movements"
+          ? movements
+          : req.view === "debts" && firstCash
+            ? [
+                {
+                  ...firstCash,
+                  id: debtId,
+                  entity: { type: "debts", id: debtId },
+                  kind: "debt",
+                  amount_minor: remainingDebt(),
+                  method: null,
+                  due_at: "2026-11-30T21:00:00Z",
+                },
+              ]
+            : [];
       return send({
         view: req.view,
-        items: [],
+        items,
         next_cursor: null,
         as_of: new Date().toISOString(),
         totals: [
           {
             currency: "TRY",
             sales_minor: "0",
-            collections_minor: movement?.amount_minor ?? "0",
+            collections_minor:
+              options.withDirectory && !replacement && correction
+                ? String(BigInt(movement?.amount_minor ?? 0) - BigInt(correction.amount_minor))
+                : (movement?.amount_minor ?? "0"),
             refunds_minor: "0",
             debt_minor: remainingDebt(),
             credit_minor: "0",
@@ -316,6 +365,10 @@ async function setup(
   }
   if (options.directoryReadback)
     await expect(page.getByText("₺1.000", { exact: true })).toBeVisible();
+  if (options.withDirectory) {
+    await expect(page.getByRole("grid", { name: "Hareketler", exact: true })).toBeVisible();
+    return { studio, writes, reads, corrections, previews, directoryReads };
+  }
   await activate(page.getByRole("button", { name: "Tahsilat al", exact: true }));
   await page.getByLabel("Üye", { exact: true }).selectOption(I.instructor);
   await page.getByLabel("Para birimi", { exact: true }).fill("TRY");
@@ -799,3 +852,115 @@ test("personal collection verifies the directory first page before returning to 
   expect(state.directoryReads).toHaveLength(2);
   expect(state.writes).toHaveLength(1);
 });
+
+async function openLockedFinance(page: Page) {
+  await page.clock.setFixedTime(new Date("2026-11-16T10:00:00Z"));
+  await setup(page, { withCollection: true, withDirectory: true });
+  return page.getByRole("grid", { name: "Hareketler", exact: true });
+}
+
+async function resetFinanceScroll(page: Page) {
+  await page.locator('[data-slot="table-container"]').evaluate((table) => {
+    table.scrollLeft = 0;
+    table.ownerDocument.defaultView?.scrollTo(0, 0);
+  });
+}
+
+async function closeFinanceSheet(page: Page) {
+  const sheet = page.getByRole("dialog");
+  await activate(sheet.getByRole("button", { name: "Kapat", exact: true }).first());
+  await expect(sheet).toBeHidden();
+  await resetFinanceScroll(page);
+}
+
+lockShots("finans-tahsilat-al", {
+  dark: true,
+  fullPage: false,
+  open: async (page) => {
+    await openLockedFinance(page);
+    await activate(page.getByRole("tab", { name: /^Açık borçlar/ }));
+    const debtGrid = page.getByRole("grid", { name: "Açık borçlar", exact: true });
+    await activate(debtGrid.getByRole("button", { name: "Tahsilat al", exact: true }));
+    const sheet = page.getByRole("dialog", { name: "Tahsilat al", exact: true });
+    await expect(sheet.getByRole("textbox", { name: "Tutar (₺)", exact: true })).toHaveValue("600");
+    await expect(sheet.getByText("Açık borç ₺600", { exact: true })).toBeVisible();
+  },
+  close: closeFinanceSheet,
+});
+
+for (const [screen, stage] of [
+  ["finans-iptal", "form"],
+  ["finans-iptal-etki-onayi", "review"],
+  ["finans-iptal-sonucu", "result"],
+] as const) {
+  lockShots(screen, {
+    dark: true,
+    fullPage: stage === "result",
+    open: async (page) => {
+      const movements = await openLockedFinance(page);
+      await activate(movements.getByRole("button", { name: "İptal et", exact: true }));
+      const dialog = page.getByRole("alertdialog", { name: "Tahsilatı iptal et", exact: true });
+      const reason = dialog.getByLabel("Gerekçe", { exact: true });
+      await expect(reason).toBeEnabled();
+      if (stage === "form") return;
+
+      await reason.fill("Yanlış tahsilat kaydı");
+      await activate(dialog.getByRole("button", { name: "Etkiyi incele", exact: true }));
+      await expect(dialog.getByText("Kalan tahsilat", { exact: true })).toBeVisible();
+      await activate(dialog.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
+      const confirm = dialog.getByRole("button", { name: "Tahsilatı iptal et", exact: true });
+      await expect(confirm).toBeEnabled();
+      if (stage === "review") return;
+
+      await activate(confirm);
+      await expect(dialog).toBeHidden();
+      const result = page.getByRole("main").getByRole("alert").filter({
+        hasText: "Tahsilat iptal edildi, ₺400 Örnek Eğitmen borcuna eklendi",
+      });
+      await expect(result).toHaveAttribute("data-variant", "success");
+      await expect(movements.getByText("Çıkış düzeltmesi", { exact: true })).toBeVisible();
+      await resetFinanceScroll(page);
+    },
+    close:
+      stage === "result"
+        ? undefined
+        : async (page) => {
+            const dialog = page.getByRole("alertdialog");
+            if (stage === "review") {
+              await activate(dialog.getByRole("button", { name: "Geri", exact: true }));
+            }
+            await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+            await expect(dialog).toBeHidden();
+            await resetFinanceScroll(page);
+          },
+  });
+}
+
+for (const [screen, review] of [
+  ["finans-yontem-degistir", false],
+  ["finans-yontem-etki-onayi", true],
+] as const) {
+  lockShots(screen, {
+    dark: true,
+    fullPage: false,
+    open: async (page) => {
+      const movements = await openLockedFinance(page);
+      await activate(movements.getByRole("button", { name: "Düzelt", exact: true }));
+      const sheet = page.getByRole("dialog");
+      await activate(sheet.getByRole("radio", { name: "Ödeme yöntemini değiştir", exact: true }));
+      await activate(sheet.getByRole("radio", { name: "Havale", exact: true }));
+      await sheet.getByLabel("İşlem referansı", { exact: true }).fill("ORNEK-002");
+      await sheet.getByLabel("İşlem tarihi ve saati", { exact: true }).fill("2026-11-16T12:00");
+      await sheet.getByLabel("Gerekçe", { exact: true }).fill("Ödeme yöntemi düzeltildi");
+      if (!review) return;
+
+      await activate(sheet.getByRole("button", { name: "Etkiyi incele", exact: true }));
+      await expect(sheet.getByText("Havale · ORNEK-002", { exact: true })).toBeVisible();
+      await activate(sheet.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
+      await expect(
+        sheet.getByRole("button", { name: "Yöntem değişikliğini onayla", exact: true }),
+      ).toBeEnabled();
+    },
+    close: closeFinanceSheet,
+  });
+}
