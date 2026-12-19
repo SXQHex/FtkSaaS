@@ -23,20 +23,15 @@ import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-grou
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
+import { Separator } from "@ftksaas/ui/components/separator";
 
 export type FinanceTab = "movements" | "debts" | "credits";
-export type FinanceFilter =
-  | "all"
-  | "sale"
-  | "collection"
-  | "other"
-  | "refund"
-  | "correction_in"
-  | "correction_out";
+export type FinanceFilter = "all" | "sale" | "collection" | "other";
 export type FinanceAction =
   | "collect"
   | "correct"
   | "cancel"
+  | "change-method"
   | "sale-refund"
   | "credit-refund"
   | "offset"
@@ -48,16 +43,21 @@ export interface FinanceRowAction {
 export interface FinanceMovementRow {
   id: string;
   date: string;
+  dateTime?: string;
+  fullDate?: string;
   person: string;
+  onOpenPerson?: () => void;
   kind: string;
   detail: string;
   amount: string;
   state?: string;
+  incomingPayment?: boolean;
   actions: FinanceRowAction[];
 }
 export interface FinanceDebtRow {
   id: string;
   person: string;
+  onOpenPerson?: () => void;
   lastSale: string | null;
   amount: string;
   actions: FinanceRowAction[];
@@ -65,6 +65,7 @@ export interface FinanceDebtRow {
 export interface FinanceCreditRow {
   id: string;
   person: string;
+  onOpenPerson?: () => void;
   amount: string;
   debt: string | null;
   actions: FinanceRowAction[];
@@ -97,7 +98,6 @@ export function FinanceView({
   notice,
   pagination,
   nativeKinds = false,
-  onQuery,
 }: {
   tab: FinanceTab;
   onTab: (value: FinanceTab) => void;
@@ -117,17 +117,29 @@ export function FinanceView({
   notice?: ReactNode;
   pagination?: ReactNode;
   nativeKinds?: boolean;
-  onQuery?: () => void;
 }) {
   const { t } = useTranslation(),
     unknown = t(($) => $.finance.unknown);
+  const person = (row: { person: string; onOpenPerson?: () => void }) =>
+    row.onOpenPerson ? (
+      <Button
+        variant="link"
+        className="min-h-0 p-0 font-normal text-inherit"
+        onPress={row.onOpenPerson}
+      >
+        {row.person}
+      </Button>
+    ) : (
+      row.person
+    );
   const actions = (items: FinanceRowAction[]) => (
-    <div className="flex flex-wrap justify-end gap-2">
+    <div className="flex justify-end gap-1">
       {items.map((action) => (
         <Button
           key={action.kind}
           variant={action.kind === "collect" ? "outline" : "ghost"}
           size="sm"
+          className="min-h-8 px-3 whitespace-nowrap"
           onPress={action.onPress}
         >
           {t(($) => $.finance.actions[action.kind])}
@@ -157,6 +169,7 @@ export function FinanceView({
     {
       label: t(($) => $.finance.periodCollections, { period: summary.periodLabel }),
       value: summary.collections,
+      tone: "text-(--success)",
       hint: t(($) =>
         nativeKinds ? $.financeDirectory.collectionsHint : $.finance.collectionsHint,
       ),
@@ -164,6 +177,7 @@ export function FinanceView({
     {
       label: t(($) => $.finance.openDebt),
       value: summary.debt,
+      tone: "text-destructive",
       hint: t(($) => $.finance.debtHint),
     },
     {
@@ -173,188 +187,156 @@ export function FinanceView({
     },
   ];
   return (
-    <div className="flex min-w-0 flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{t(($) => $.finance.title)}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t(($) => $.finance.description)}</p>
+          <h1 className="text-2xl leading-tight font-semibold tracking-tight">
+            {t(($) => $.finance.title)}
+          </h1>
+          <p className="mt-1 text-sm leading-[1.5] text-muted-foreground">
+            {t(($) => $.finance.description)}
+          </p>
         </div>
-        <Button onPress={onCollect} isDisabled={!onCollect}>
+        <Button className="rounded-lg px-4" onPress={onCollect} isDisabled={!onCollect}>
           <CreditCardIcon data-icon="inline-start" />
           {t(($) => $.finance.actions.collect)}
         </Button>
       </header>
-      <div className="grid min-w-0 grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-2 gap-3 min-[901px]:grid-cols-4">
         {stats.map((stat) => (
           <article key={stat.label} className="min-w-0">
-            <Card className="h-full">
-              <CardHeader>
-                <CardDescription>{stat.label}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <dl>
-                  <dt className="sr-only">{stat.label}</dt>
-                  <dd className="text-2xl font-semibold wrap-break-word tabular-nums">
+            <Card className="grid h-full min-h-[95px] content-start gap-0.5 px-4 py-3">
+              <CardDescription className="text-xs leading-[1.5]">{stat.label}</CardDescription>
+              <dl>
+                <dt className="sr-only">{stat.label}</dt>
+                <dd className="text-[1.375rem]/[1.3] font-semibold wrap-anywhere tabular-nums">
+                  <span className={stat.value ? stat.tone : undefined}>
                     {stat.value ?? unknown}
-                  </dd>
-                </dl>
-                <p className="mt-1 text-xs text-muted-foreground">{stat.hint}</p>
-              </CardContent>
+                  </span>
+                </dd>
+              </dl>
+              <p className="text-xs leading-[1.5] text-muted-foreground">{stat.hint}</p>
             </Card>
           </article>
         ))}
       </div>
       {notice}
-      <Card className="min-w-0 gap-0" aria-busy={state === "loading"}>
+      <Card className="min-w-0 gap-0 py-0" aria-busy={state === "loading"}>
         <Tabs
           selectedKey={tab}
           onSelectionChange={(key) => onTab(key as FinanceTab)}
           className="min-w-0 gap-0"
         >
-          <CardHeader className="overflow-x-auto pb-4">
+          <CardHeader className="overflow-x-auto pt-4 pb-3">
             <TabsList
-              variant="line"
+              variant="segmented"
               aria-label={t(($) => $.finance.sections)}
-              className="max-w-full justify-start"
+              className="max-w-full justify-start rounded-lg"
             >
               <TabsTrigger id="movements">{t(($) => $.finance.movements)}</TabsTrigger>
-              <TabsTrigger id="debts">
+              <TabsTrigger id="debts" className="max-[480px]:shrink! max-[480px]:whitespace-normal">
                 {t(($) => $.finance.openDebts)}
-                <Badge variant="secondary">{summary.debtCount ?? "?"}</Badge>
+                <Badge
+                  variant="secondary"
+                  className="h-[18px] min-w-5 justify-center px-1.5 text-[0.6875rem]"
+                >
+                  {summary.debtCount ?? "?"}
+                </Badge>
               </TabsTrigger>
               <TabsTrigger id="credits">
                 {t(($) => $.finance.credits)}
-                <Badge variant="secondary">{summary.creditCount ?? "?"}</Badge>
+                <Badge
+                  variant="secondary"
+                  className="h-[18px] min-w-5 justify-center px-1.5 text-[0.6875rem]"
+                >
+                  {summary.creditCount ?? "?"}
+                </Badge>
               </TabsTrigger>
             </TabsList>
           </CardHeader>
-          {(nativeKinds || tab === "movements") && (
+          <Separator />
+          {tab === "movements" && onSearch && (
             <search
-              className="flex min-w-0 flex-wrap items-center gap-3 px-5 pb-4"
+              className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3"
               aria-label={t(($) => $.finance.filters)}
             >
-              <form
-                className="flex min-w-0 flex-wrap items-end gap-3"
-                aria-label={t(($) => $.finance.search)}
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  onQuery?.();
-                }}
+              <InputGroup className="h-8 w-full rounded-lg border border-border bg-background shadow-xs min-[761px]:w-56">
+                <InputGroupAddon>
+                  <SearchIcon />
+                </InputGroupAddon>
+                <InputGroupInput
+                  name="financeSearch"
+                  value={search}
+                  aria-label={t(($) => $.finance.search)}
+                  placeholder={t(($) => $.finance.search)}
+                  onChange={(event) => onSearch(event.target.value)}
+                />
+              </InputGroup>
+              <ToggleGroup
+                variant="segmented"
+                size="segmented"
+                spacing={0.5}
+                selectionMode="single"
+                disallowEmptySelection
+                selectedKeys={new Set([filter])}
+                className="max-w-full min-w-0 max-[600px]:w-full"
+                aria-label={t(($) => $.finance.operationKind)}
+                onSelectionChange={(keys) => onFilter?.(String([...keys][0]) as FinanceFilter)}
               >
-                <InputGroup className="w-full max-w-52">
-                  <InputGroupAddon>
-                    <SearchIcon />
-                  </InputGroupAddon>
-                  <InputGroupInput
-                    name="financeSearch"
-                    value={search}
-                    aria-label={t(($) => $.finance.search)}
-                    placeholder={t(($) => $.finance.search)}
-                    disabled={!onSearch}
-                    onChange={(event) => onSearch?.(event.target.value)}
-                  />
-                </InputGroup>
-                {tab === "movements" && (
-                  <>
-                    {nativeKinds ? (
-                      <NativeSelect
-                        aria-label={t(($) => $.finance.operationKind)}
-                        value={filter}
-                        onChange={(event) => {
-                          const value = event.target.value;
-                          if (
-                            value === "all" ||
-                            value === "sale" ||
-                            value === "collection" ||
-                            value === "refund" ||
-                            value === "correction_in" ||
-                            value === "correction_out"
-                          )
-                            onFilter?.(value);
-                        }}
-                      >
-                        <NativeSelectOption value="all">
-                          {t(($) => $.finance.all)}
-                        </NativeSelectOption>
-                        {(
-                          [
-                            "sale",
-                            "collection",
-                            "refund",
-                            "correction_in",
-                            "correction_out",
-                          ] as const
-                        ).map((kind) => (
-                          <NativeSelectOption key={kind} value={kind}>
-                            {t(($) => $.finance.movementKinds[kind])}
-                          </NativeSelectOption>
-                        ))}
-                      </NativeSelect>
-                    ) : (
-                      <ToggleGroup
-                        variant="segmented"
-                        size="segmented"
-                        selectionMode="single"
-                        disallowEmptySelection
-                        selectedKeys={new Set([filter])}
-                        className="max-w-full flex-wrap"
-                        aria-label={t(($) => $.finance.operationKind)}
-                        onSelectionChange={(keys) =>
-                          onFilter?.(String([...keys][0]) as FinanceFilter)
-                        }
-                      >
-                        <ToggleGroupItem id="all">{t(($) => $.finance.all)}</ToggleGroupItem>
-                        <ToggleGroupItem id="sale" isDisabled={!onFilter}>
-                          {t(($) => $.finance.sale)}
-                        </ToggleGroupItem>
-                        <ToggleGroupItem id="collection" isDisabled={!onFilter}>
-                          {t(($) => $.finance.collection)}
-                        </ToggleGroupItem>
-                        <ToggleGroupItem id="other" isDisabled={!onFilter}>
-                          {t(($) => $.finance.other)}
-                        </ToggleGroupItem>
-                      </ToggleGroup>
-                    )}
-
-                    <NativeSelect
-                      name="methodFilter"
-                      value={method}
-                      aria-label={t(($) => $.finance.method)}
-                      disabled={!onMethod}
-                      onChange={(event) => onMethod?.(event.target.value)}
-                    >
-                      <NativeSelectOption value="">
-                        {t(($) => $.finance.allMethods)}
-                      </NativeSelectOption>
-                      <NativeSelectOption value="cash">
-                        {t(($) => $.finance.cash)}
-                      </NativeSelectOption>
-                      <NativeSelectOption value="card_pos">
-                        {t(($) => $.finance.card)}
-                      </NativeSelectOption>
-                      <NativeSelectOption value="bank_transfer">
-                        {t(($) => $.finance.bank)}
-                      </NativeSelectOption>
-                    </NativeSelect>
-                  </>
-                )}
-                {onQuery && (
-                  <Button type="submit" variant="outline">
-                    {t(($) => $.financeDirectory.search)}
-                  </Button>
-                )}
-              </form>
+                <ToggleGroupItem id="all" className="max-[600px]:grow max-[600px]:px-1.5">
+                  {t(($) => $.finance.all)}
+                </ToggleGroupItem>
+                <ToggleGroupItem id="sale" className="max-[600px]:grow max-[600px]:px-1.5">
+                  {t(($) => $.finance.sale)}
+                </ToggleGroupItem>
+                <ToggleGroupItem id="collection" className="max-[600px]:grow max-[600px]:px-1.5">
+                  {t(($) => $.finance.collection)}
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  id="other"
+                  className="max-[600px]:min-w-0 max-[600px]:shrink max-[600px]:basis-[36%] max-[600px]:px-1.5 max-[600px]:text-center max-[600px]:leading-none max-[600px]:whitespace-normal"
+                >
+                  {t(($) => $.finance.other)}
+                </ToggleGroupItem>
+              </ToggleGroup>
+              <NativeSelect
+                size="md"
+                className="w-36 [&_select]:rounded-lg [&_select]:border-border"
+                name="methodFilter"
+                value={method}
+                aria-label={t(($) => $.finance.method)}
+                onChange={(event) => onMethod?.(event.target.value)}
+              >
+                <NativeSelectOption value="">{t(($) => $.finance.allMethods)}</NativeSelectOption>
+                <NativeSelectOption value="cash">{t(($) => $.finance.cash)}</NativeSelectOption>
+                <NativeSelectOption value="card_pos">{t(($) => $.finance.card)}</NativeSelectOption>
+                <NativeSelectOption value="bank_transfer">
+                  {t(($) => $.finance.bank)}
+                </NativeSelectOption>
+              </NativeSelect>
             </search>
           )}
           <TabsContent id="movements" className="min-w-0">
             <CardContent className="min-w-0 pb-1">
-              <Table aria-label={t(($) => $.finance.movements)} className="min-w-180">
+              <Table
+                aria-label={t(($) => $.finance.movements)}
+                scrollRegionLabel={t(($) => $.finance.movements)}
+                className="min-w-[34rem] max-[600px]:[&_tbody_tr]:h-[67px] max-[600px]:[&_td]:whitespace-normal min-[1100px]:table-fixed"
+              >
                 <TableHeader>
-                  <TableHead>{t(($) => $.finance.date)}</TableHead>
-                  <TableHead isRowHeader>{t(($) => $.finance.member)}</TableHead>
-                  <TableHead>{t(($) => $.finance.operation)}</TableHead>
-                  <TableHead>{t(($) => $.finance.methodDetail)}</TableHead>
-                  <TableHead className="text-right">{t(($) => $.finance.amount)}</TableHead>
+                  <TableHead className="min-[1100px]:w-[8%]">{t(($) => $.finance.date)}</TableHead>
+                  <TableHead isRowHeader className="min-[1100px]:w-[16%]">
+                    {t(($) => $.finance.member)}
+                  </TableHead>
+                  <TableHead className="min-[1100px]:w-[13%]">
+                    {t(($) => $.finance.operation)}
+                  </TableHead>
+                  <TableHead className="min-[1100px]:w-[33%]">
+                    {t(($) => $.finance.methodDetail)}
+                  </TableHead>
+                  <TableHead className="text-right min-[1100px]:w-[9%]">
+                    {t(($) => $.finance.amount)}
+                  </TableHead>
                   <TableHead>
                     <span className="sr-only">{t(($) => $.finance.rowActions)}</span>
                   </TableHead>
@@ -362,8 +344,16 @@ export function FinanceView({
                 <TableBody items={state === "ready" ? movements : []} renderEmptyState={empty}>
                   {(row) => (
                     <TableRow id={row.id}>
-                      <TableCell>{row.date}</TableCell>
-                      <TableCell>{row.person}</TableCell>
+                      <TableCell className="tabular-nums">
+                        {row.dateTime ? (
+                          <time dateTime={row.dateTime} title={row.fullDate}>
+                            {row.date}
+                          </time>
+                        ) : (
+                          row.date
+                        )}
+                      </TableCell>
+                      <TableCell>{person(row)}</TableCell>
                       <TableCell>
                         {row.kind}
                         {row.state && (
@@ -372,23 +362,33 @@ export function FinanceView({
                           </Badge>
                         )}
                       </TableCell>
-                      <TableCell>{row.detail}</TableCell>
-                      <TableCell className="text-right tabular-nums">{row.amount}</TableCell>
-                      <TableCell className="py-6">{actions(row.actions)}</TableCell>
+                      <TableCell className="text-muted-foreground">{row.detail}</TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        <span className={row.incomingPayment ? "text-(--success)" : undefined}>
+                          {row.amount}
+                        </span>
+                      </TableCell>
+                      <TableCell className="max-[600px]:align-top max-[600px]:pt-2">
+                        {actions(row.actions)}
+                      </TableCell>
                     </TableRow>
                   )}
                 </TableBody>
               </Table>
             </CardContent>
-            <CardFooter className="flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+            <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 text-[0.8125rem] text-muted-foreground [&>nav]:mr-0 [&>nav]:w-auto">
               <span>{counts.movements}</span>
               <span>{t(($) => $.finance.historyNote)}</span>
               {pagination}
             </CardFooter>
           </TabsContent>
           <TabsContent id="debts" className="min-w-0">
-            <CardContent className="min-w-0 pb-1">
-              <Table aria-label={t(($) => $.finance.openDebts)} className="min-w-136">
+            <CardContent className="min-w-0 pt-2 pb-1">
+              <Table
+                aria-label={t(($) => $.finance.openDebts)}
+                scrollRegionLabel={t(($) => $.finance.openDebts)}
+                className="min-w-136"
+              >
                 <TableHeader>
                   <TableHead isRowHeader>{t(($) => $.finance.member)}</TableHead>
                   <TableHead>
@@ -402,23 +402,31 @@ export function FinanceView({
                 <TableBody items={state === "ready" ? debts : []} renderEmptyState={empty}>
                   {(row) => (
                     <TableRow id={row.id}>
-                      <TableCell>{row.person}</TableCell>
-                      <TableCell>{row.lastSale ?? unknown}</TableCell>
-                      <TableCell className="text-right tabular-nums">{row.amount}</TableCell>
-                      <TableCell className="py-6">{actions(row.actions)}</TableCell>
+                      <TableCell>{person(row)}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {row.lastSale ?? unknown}
+                      </TableCell>
+                      <TableCell className="text-right font-medium tabular-nums text-destructive">
+                        {row.amount}
+                      </TableCell>
+                      <TableCell>{actions(row.actions)}</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
               </Table>
             </CardContent>
-            <CardFooter className="flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+            <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 text-[0.8125rem] text-muted-foreground [&>nav]:mr-0 [&>nav]:w-auto">
               <span>{counts.debts}</span>
               {pagination}
             </CardFooter>
           </TabsContent>
           <TabsContent id="credits" className="min-w-0">
-            <CardContent className="min-w-0 pb-1">
-              <Table aria-label={t(($) => $.finance.credits)} className="min-w-136">
+            <CardContent className="min-w-0 pt-2 pb-1">
+              <Table
+                aria-label={t(($) => $.finance.credits)}
+                scrollRegionLabel={t(($) => $.finance.credits)}
+                className="min-w-136"
+              >
                 <TableHeader>
                   <TableHead isRowHeader>{t(($) => $.finance.member)}</TableHead>
                   <TableHead className="text-right">{t(($) => $.finance.credit)}</TableHead>
@@ -430,16 +438,18 @@ export function FinanceView({
                 <TableBody items={state === "ready" ? credits : []} renderEmptyState={empty}>
                   {(row) => (
                     <TableRow id={row.id}>
-                      <TableCell>{row.person}</TableCell>
-                      <TableCell className="text-right tabular-nums">{row.amount}</TableCell>
+                      <TableCell>{person(row)}</TableCell>
+                      <TableCell className="text-right tabular-nums text-(--success)">
+                        {row.amount}
+                      </TableCell>
                       <TableCell>{row.debt ?? unknown}</TableCell>
-                      <TableCell className="py-6">{actions(row.actions)}</TableCell>
+                      <TableCell>{actions(row.actions)}</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
               </Table>
             </CardContent>
-            <CardFooter className="flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+            <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 text-[0.8125rem] text-muted-foreground [&>nav]:mr-0 [&>nav]:w-auto">
               <span>{counts.credits}</span>
               <span>{t(($) => $.finance.creditNote)}</span>
               {pagination}

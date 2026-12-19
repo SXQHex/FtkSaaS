@@ -6,6 +6,7 @@ import {
   financePeriod,
   financeDirectoryRowKey,
   financeDirectoryTotal,
+  formatFinanceDirectoryAmount,
   readFinanceDirectory,
 } from "./finance-directory";
 const scope = {
@@ -146,6 +147,9 @@ it("formats arbitrary precision signed aggregate totals independently for each c
   const result = await readFinanceDirectory(scope, "credits", interval);
   expect(financeDirectoryTotal(result.totals, "sales_minor")).toBe(
     "TRY ₺9.223.372.036.854.775.807,00 · EUR €2,00",
+  );
+  expect(financeDirectoryTotal(result.totals, "sales_minor", formatFinanceDirectoryAmount)).toBe(
+    "₺9.223.372.036.854.775.807 · EUR €2,00",
   );
   expect(financeDirectoryTotal([], "debt_minor")).toBeNull();
   response.totals.push({ ...response.totals[0] });

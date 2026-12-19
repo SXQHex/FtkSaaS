@@ -163,13 +163,12 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     });
   await test.step("collect the exact sale debt and read its cash movement", async () => {
     await page.goto(`${base}/finance`);
-    await activate(page.getByRole("button", { name: "Üye bazlı finans", exact: true }));
+    await activate(page.getByRole("button", { name: "Tahsilat al", exact: true }));
     await page.getByLabel("Üye", { exact: true }).selectOption(I.self);
     await page.getByLabel("Para birimi", { exact: true }).fill("TRY");
     await activate(page.getByRole("button", { name: "Finansı getir", exact: true }));
-    await activate(page.getByRole("button", { name: "Tahsilat al", exact: true }));
     const panel = page.getByRole("dialog");
-    await panel.getByLabel("Tutar (para biriminin alt birimi)", { exact: true }).fill("100000");
+    await panel.getByRole("textbox", { name: "Tutar (₺)", exact: true }).fill("1000");
     await activate(panel.getByRole("radio", { name: "Havale", exact: true }));
     await panel.getByLabel("İşlem referansı", { exact: true }).fill("SYNTHETIC-PRO-CHAIN");
     await panel.getByLabel("İşlem tarihi ve saati", { exact: true }).fill("2026-11-17T11:00");

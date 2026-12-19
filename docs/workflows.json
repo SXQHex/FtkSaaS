@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "68e8fa98d868e437b7df4130323099c1bef481003887fa8ea7fe2867e960b0cf",
-        "reason": "Migration doğrulaması kişi alanı politikasını ilk migration ile birebir karşılaştırıyor. Seçim dosya sırasından bağımsız."
+        "fingerprint": "7fa9fd8314cb1693bff5d25e5ffb6e9ad7c4e0ee8dd23cd1f69c6a2b11e2a154",
+        "reason": "PR #622 için Finans para biçimini doğrulayan Finans ve Etkinlikten Finans'a geçiş testlerindeki süreli, dosya ve parmak izi bazındaki kayıtlar incelendi. Kalite kuralı ve iş akışı değişmedi."
       }
     },
     {

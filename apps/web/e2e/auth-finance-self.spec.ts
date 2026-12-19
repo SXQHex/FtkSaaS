@@ -80,7 +80,7 @@ async function setup(page: Page, self = true) {
   await expect(page).toHaveURL(origin + "/account");
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
   await page.goto(`${origin}/o/${I.org}/c/${I.center}/finance`);
-  await activate(page.getByRole("button", { name: common.financeDirectory.personal, exact: true }));
+  await activate(page.getByRole("button", { name: common.finance.actions.collect, exact: true }));
   await expect.poll(() => people.length).toBe(1);
   return { studio, reads };
 }
@@ -94,6 +94,14 @@ test("student self finance remains readable when people and center directory dis
     .selectOption(I.self);
   await page.getByLabel(common.finance.currency, { exact: true }).fill("TRY");
   await activate(page.getByRole("button", { name: common.finance.read, exact: true }));
+  const collection = page.getByRole("dialog", {
+    name: common.finance.actions.collect,
+    exact: true,
+  });
+  await expect(
+    collection.getByRole("button", { name: "Etkiyi incele", exact: true }),
+  ).toBeDisabled();
+  await activate(collection.getByRole("button", { name: common.finance.cancel, exact: true }));
   await expect.poll(() => state.reads.length).toBe(1);
   await expect(
     page.getByRole("button", { name: common.finance.actions.collect, exact: true }),
@@ -158,14 +166,11 @@ test("student self finance remains readable when people and center directory dis
     });
     await activate(manager.getByRole("tab", { name: /Alacaklar/ }));
     const managerGrid = manager.getByRole("grid", { name: common.finance.credits, exact: true });
-    await expect(managerGrid.getByText("TRY ₺200,00", { exact: true })).toBeVisible();
+    await expect(managerGrid.getByText("₺200", { exact: true })).toBeVisible();
     await expect(managerGrid.getByText("₺100,00", { exact: true })).toBeVisible();
-    expect(await grid.getByText("₺200,00", { exact: true }).textContent()).toBe(
-      (await managerGrid.getByText("TRY ₺200,00", { exact: true }).textContent())!.replace(
-        "TRY ",
-        "",
-      ),
-    );
+    expect(
+      (await grid.getByText("₺200,00", { exact: true }).textContent())?.replace(/,00$/, ""),
+    ).toBe(await managerGrid.getByText("₺200", { exact: true }).textContent());
   } finally {
     await manager.close();
   }
@@ -200,6 +205,9 @@ test("pinned native directory selection survives a denied person directory witho
   const panel = page.getByRole("dialog", { name: common.finance.titles.correct, exact: true });
   await expect(panel.getByText(common.finance.authorityUnavailable, { exact: true })).toBeVisible();
   await activate(panel.getByRole("button", { name: common.finance.close, exact: true }));
+  const movements = page.getByRole("grid", { name: common.finance.movements, exact: true });
+  await expect(movements).toBeVisible();
+  await activate(movements.getByRole("button", { name: "Örnek Eğitmen", exact: true }).first());
   await expect(
     page.getByRole("combobox", { name: common.finance.member, exact: true }),
   ).toHaveValue(I.instructor);

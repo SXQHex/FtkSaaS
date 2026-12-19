@@ -2,7 +2,12 @@ import { restoreAuthState } from "./auth-fixture.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
-import type { CashSummary, FinanceView, MemberPageSummary } from "@ftksaas/api-contracts";
+import type {
+  CashSummary,
+  CollectionActionImpact,
+  FinanceView,
+  MemberPageSummary,
+} from "@ftksaas/api-contracts";
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
 import { clickWorkspaceLink, origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
@@ -10,6 +15,7 @@ const cashId = "019a7b00-0000-7000-8000-000000000061",
   debtId = "019a7b00-0000-7000-8000-000000000062",
   correctionId = "019a7b00-0000-7000-8000-000000000063",
   previewId = "019a7b00-0000-7000-8000-000000000064";
+const financeAsOf = "2026-11-15T12:01:00Z";
 async function setup(
   page: Page,
   options: {
@@ -17,6 +23,7 @@ async function setup(
     allowed?: boolean;
     withCollection?: boolean;
     correctionUnknown?: boolean;
+    correctionRejected?: boolean;
     openProfileFirst?: boolean;
     stale?: boolean;
     blocked?: boolean;
@@ -40,11 +47,17 @@ async function setup(
       }
     : undefined;
   let correction: CashSummary | undefined, prepared: Record<string, unknown> | undefined;
+  let replacement: CashSummary | undefined;
+  let actionPreview: CollectionActionImpact | undefined;
   const directoryReads: Record<string, unknown>[] = [];
   const corrections: Record<string, unknown>[] = [],
     previews: Record<string, unknown>[] = [];
   const remainingDebt = () =>
-    String(100000n - BigInt(movement?.amount_minor ?? 0) + BigInt(correction?.amount_minor ?? 0));
+    String(
+      100000n -
+        BigInt(movement?.amount_minor ?? 0) +
+        BigInt(replacement ? 0 : (correction?.amount_minor ?? 0)),
+    );
   await page.route("**/functions/v1/backend-v1/*", async (route) => {
     const op = new URL(route.request().url()).pathname.split("/").at(-1),
       req = route.request().postDataJSON(),
@@ -108,9 +121,11 @@ async function setup(
           },
         ],
         movements: {
-          items: movement ? [movement, ...(correction ? [correction] : [])] : [],
+          items: movement
+            ? [movement, ...(correction ? [correction] : []), ...(replacement ? [replacement] : [])]
+            : [],
           next_cursor: null,
-          as_of: new Date().toISOString(),
+          as_of: financeAsOf,
         },
       };
       return send(data);
@@ -163,6 +178,31 @@ async function setup(
       previews.push(req);
       prepared = req.correction;
       expect(req.cash_movement_id).toBe(cashId);
+      if (req.action) {
+        expect(req).not.toHaveProperty("correction");
+        prepared = { amount_minor: "40000", occurred_at: req.occurred_at };
+        actionPreview = {
+          action: req.action,
+          cash_movement_id: cashId,
+          currency: "TRY",
+          remaining_minor: "40000",
+          current_payment: movement?.current_payment ?? movement?.payment ?? null,
+          new_payment: req.payment ?? null,
+          refund_delta_minor: "0",
+          debt_allocation_delta_minor: req.action === "cancel" ? "-40000" : "0",
+          member_credit_delta_minor: "0",
+        };
+        return send({
+          id: previewId,
+          token: "synthetic-preview-capability",
+          scope_hash: "synthetic",
+          dependencies: { versions: [], policy_hashes: [], permission_hash: "synthetic" },
+          effects: [],
+          blockers: [],
+          expires_at: "2099-01-01T00:00:00Z",
+          collection_action: actionPreview,
+        });
+      }
       return send({
         id: previewId,
         token: "synthetic-preview-capability",
@@ -203,6 +243,13 @@ async function setup(
           json: { ok: false, error: { code: "PREVIEW_STALE", retryable: false, trace_id: I.role } },
         });
       if (options.correctionUnknown && corrections.length === 1) return route.abort();
+      if (options.correctionRejected)
+        return route.fulfill({
+          json: {
+            ok: false,
+            error: { code: "INVALID_STATE_TRANSITION", retryable: false, trace_id: I.role },
+          },
+        });
       correction = {
         id: correctionId,
         kind: "correction_out",
@@ -212,8 +259,17 @@ async function setup(
         center_id: I.center,
         version: 1,
         previous_id: cashId,
-        payment: null,
+        payment: actionPreview?.current_payment ?? null,
       };
+      if (actionPreview?.action === "change_method" && movement) {
+        movement = { ...movement, current_payment: actionPreview.new_payment };
+        replacement = {
+          ...correction,
+          id: I.agreement,
+          kind: "correction_in",
+          payment: actionPreview.new_payment,
+        };
+      }
       return send({ primary_id: correctionId, changed: [], jobs: [] });
     }
     if (op === "collection_record_v1") {
@@ -259,20 +315,36 @@ async function setup(
     await page.goto(`${centerPath}/finance`);
   }
   if (options.directoryReadback)
-    await expect(page.getByText("TRY ₺1.000,00", { exact: true })).toBeVisible();
-  await activate(page.getByRole("button", { name: "Üye bazlı finans", exact: true }));
+    await expect(page.getByText("₺1.000", { exact: true })).toBeVisible();
+  await activate(page.getByRole("button", { name: "Tahsilat al", exact: true }));
   await page.getByLabel("Üye", { exact: true }).selectOption(I.instructor);
   await page.getByLabel("Para birimi", { exact: true }).fill("TRY");
   await activate(page.getByRole("button", { name: "Finansı getir", exact: true }));
+  await activate(
+    page
+      .getByRole("dialog", { name: "Tahsilat al" })
+      .getByRole("button", { name: "Vazgeç", exact: true }),
+  );
   await expect.poll(() => reads.length).toBeGreaterThan(0);
   await expect(page.getByRole("grid", { name: "Hareketler", exact: true })).toBeVisible();
   return { studio, writes, reads, corrections, previews, directoryReads };
+}
+async function inspectCancellationResult(page: Page, message: string, variant: string) {
+  const result = page.getByRole("main").getByRole("alert").filter({ hasText: message });
+  await expect(result).toHaveAttribute("data-variant", variant);
+  await expect(result).toHaveCSS("position", "relative");
+  await page.clock.fastForward(3000);
+  await expect(result).toBeVisible();
+  await page.getByRole("region", { name: "Hareketler", exact: true }).evaluate((element) => {
+    element.scrollIntoView({ block: "center" });
+    element.scrollLeft = 0;
+  });
 }
 async function fillCollection(page: Page) {
   await activate(page.getByRole("button", { name: "Tahsilat al", exact: true }));
   const panel = page.getByRole("dialog");
   await expect(panel).toHaveAccessibleName("Tahsilat al");
-  await panel.getByLabel("Tutar (para biriminin alt birimi)", { exact: true }).fill("40000");
+  await panel.getByRole("textbox", { name: "Tutar (₺)", exact: true }).fill("400");
   await activate(panel.getByRole("radio", { name: "Havale", exact: true }));
   await panel.getByLabel("İşlem referansı", { exact: true }).fill("SYNTHETIC-REF");
   await panel.getByLabel("İşlem tarihi ve saati", { exact: true }).fill("2026-11-15T14:30");
@@ -349,16 +421,16 @@ test("mobile collection uses explicit authority, reference and timezone then rer
   await expect(reference).toHaveJSProperty("required", true);
   await reference.fill("SYNTHETIC-REF");
   await panel.getByLabel("İşlem tarihi ve saati", { exact: true }).fill("2026-11-15T14:30");
-  const amount = panel.getByLabel("Tutar (para biriminin alt birimi)", { exact: true });
+  const amount = panel.getByRole("textbox", { name: "Tutar (₺)", exact: true });
   await amount.fill("0");
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
   await expect(amount).toHaveAttribute("aria-invalid", "true");
   await expect(amount).toBeFocused();
   await expect(
-    panel.getByText("Pozitif bir tam alt birim tutarı gir.", { exact: true }),
+    panel.getByText("Sıfırdan büyük, geçerli bir tutar gir.", { exact: true }),
   ).toBeVisible();
   expect(state.writes).toHaveLength(0);
-  await amount.fill("40000");
+  await amount.fill("400");
   await expect(amount).toHaveAttribute("aria-invalid", "false");
   await reference.clear();
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
@@ -402,9 +474,10 @@ test("finance read does not enable collection when native writer authority is de
     page.getByText("Bu kişi için tahsilat yetkisi doğrulanamadı.", { exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Tahsilat al", exact: true })).toBeDisabled();
-  await expect(page.getByRole("radio", { name: "Tahsilat", exact: true })).toBeDisabled();
   await activate(page.getByRole("tab", { name: /Açık borçlar/ }));
   await expect(page.getByRole("grid", { name: "Açık borçlar", exact: true })).toBeVisible();
+  const debts = page.getByRole("grid", { name: "Açık borçlar", exact: true });
+  await expect(debts.getByRole("button", { name: "Tahsilat al", exact: true })).toHaveCount(0);
   expect(state.writes).toEqual([]);
 });
 test("an unknown collection keeps the frozen key after receipt validation failure and locks navigation", async ({
@@ -492,6 +565,101 @@ test("native correction previews a directed difference and rereads the linked ch
       .getByRole("grid", { name: "Açık borçlar", exact: true })
       .getByText("₺700,00", { exact: true }),
   ).toBeVisible();
+});
+for (const action of ["cancel", "change_method"] as const) {
+  test(`linked collection ${action} previews server effects and applies once`, async ({ page }) => {
+    const state = await setup(page, { withCollection: true });
+    const cancel = action === "cancel";
+    await activate(page.getByRole("button", { name: cancel ? "İptal et" : "Düzelt", exact: true }));
+    const panel = page.getByRole(cancel ? "alertdialog" : "dialog");
+    if (!cancel) {
+      await activate(panel.getByRole("radio", { name: "Ödeme yöntemini değiştir", exact: true }));
+      await activate(panel.getByRole("radio", { name: "Havale", exact: true }));
+      await panel.getByLabel("İşlem referansı", { exact: true }).fill("SYNTHETIC-METHOD");
+      await panel.getByLabel("İşlem tarihi ve saati", { exact: true }).fill("2026-11-15T15:00");
+    } else {
+      await expect(panel.getByLabel("İşlem tarihi ve saati", { exact: true })).toHaveCount(0);
+      await expect(
+        panel.getByRole("button", { name: "Etkiyi incele", exact: true }),
+      ).toBeDisabled();
+    }
+    await panel.getByLabel("Gerekçe", { exact: true }).fill("Sentetik tahsilat işlemi");
+    await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+    await expect(panel.getByText("Kalan tahsilat", { exact: true })).toBeVisible();
+    if (!cancel) {
+      await expect(panel.getByText("Havale · SYNTHETIC-METHOD", { exact: true })).toBeVisible();
+    } else {
+      expect((await scanAccessibility(page, "finance-cancel-review")).violations).toEqual([]);
+    }
+    const confirm = panel.getByRole("button", {
+      name: cancel ? "Tahsilatı iptal et" : "Yöntem değişikliğini onayla",
+      exact: true,
+    });
+    await expect(confirm).toBeDisabled();
+    expect(state.previews[0]).toMatchObject({
+      action,
+      cash_movement_id: cashId,
+      occurred_at: cancel ? financeAsOf : "2026-11-15T12:00:00Z",
+      ...(cancel ? {} : { payment: { method: "bank_transfer", reference: "SYNTHETIC-METHOD" } }),
+    });
+    expect(state.previews[0]).not.toHaveProperty("correction");
+    expect(state.corrections).toHaveLength(0);
+    await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
+    if (cancel) await page.clock.install();
+    await activate(confirm);
+    if (cancel) {
+      await expect(panel).toBeHidden();
+      await inspectCancellationResult(
+        page,
+        "Tahsilat iptal edildi, ₺400 Örnek Eğitmen borcuna eklendi",
+        "success",
+      );
+    } else {
+      await expect(
+        panel.getByText("Bağlı düzeltme ve güncel finans doğrulandı.", { exact: true }),
+      ).toBeVisible();
+      await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
+    }
+    expect(state.corrections).toHaveLength(1);
+    expect(state.writes).toHaveLength(0);
+    const grid = page.getByRole("grid", { name: "Hareketler", exact: true });
+    await expect(grid.getByText("Çıkış düzeltmesi", { exact: true })).toBeVisible();
+    if (!cancel) {
+      await expect(grid.getByText("Giriş düzeltmesi", { exact: true })).toBeVisible();
+      await expect(
+        grid
+          .getByRole("row")
+          .filter({ hasText: "Tahsilat" })
+          .getByText("Havale · SYNTHETIC-METHOD", { exact: true }),
+      ).toBeVisible();
+    }
+  });
+}
+test("cancellation keeps an unknown outcome recoverable and alerts after a confirmed rejection", async ({
+  page,
+}) => {
+  const state = await setup(page, {
+    withCollection: true,
+    correctionUnknown: true,
+    correctionRejected: true,
+  });
+  await activate(page.getByRole("button", { name: "İptal et", exact: true }));
+  const panel = page.getByRole("alertdialog", { name: "Tahsilatı iptal et" });
+  await panel.getByLabel("Gerekçe", { exact: true }).fill("Sentetik iptal");
+  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
+  await page.clock.install();
+  await activate(panel.getByRole("button", { name: "Tahsilatı iptal et", exact: true }));
+  const retry = panel.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true });
+  await expect(retry).toBeEnabled();
+  await expect(panel.locator('[data-slot="alert"][data-variant="warning"]')).toBeVisible();
+  await attemptOutsideDismissal(panel);
+  await expect(panel).toBeVisible();
+  await activate(retry);
+  await expect(panel).toBeHidden();
+  await inspectCancellationResult(page, "Tahsilat iptal edilemedi.", "destructive");
+  expect(state.corrections).toHaveLength(2);
+  expect(state.corrections[1]!.operation_key).toBe(state.corrections[0]!.operation_key);
 });
 test("a full collection correction restores the same debt in the cached profile without navigation reload", async ({
   page,
@@ -626,8 +794,8 @@ test("personal collection verifies the directory first page before returning to 
   ).toBeVisible();
   await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
   await activate(page.getByRole("button", { name: "Merkez finansına dön", exact: true }));
-  await expect(page.getByText("TRY ₺600,00", { exact: true })).toBeVisible();
-  await expect(page.getByText("TRY ₺1.000,00", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("₺600", { exact: true })).toBeVisible();
+  await expect(page.getByText("₺1.000", { exact: true })).toHaveCount(0);
   expect(state.directoryReads).toHaveLength(2);
   expect(state.writes).toHaveLength(1);
 });

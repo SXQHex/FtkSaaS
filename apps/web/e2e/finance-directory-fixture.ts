@@ -13,9 +13,10 @@ export async function mockFinanceDirectory(
     denied?: boolean;
     malformed?: boolean;
     creditDenied?: boolean;
+    asOf?: string;
   } = {},
 ) {
-  const asOf = "2026-11-16T10:00:00Z";
+  const asOf = options.asOf ?? "2026-11-16T10:00:00Z";
   await page.clock.setFixedTime(new Date(asOf));
   const studio = await mockStudio(page),
     requests: RequestFinanceDirectoryGet[] = [],
@@ -130,15 +131,29 @@ export async function mockFinanceDirectory(
             currency: "EUR",
           },
         ];
+      if (req.view === "movements" && req.kind === "refund_and_correction") {
+        items = [
+          {
+            ...base,
+            kind: req.page.cursor ? "correction_out" : "refund",
+            ...(req.page.cursor ? { collection_id: I.lesson } : {}),
+          },
+        ];
+      }
       if (req.query) items = items.filter((row) => row.display_name?.includes(req.query));
-      if (req.kind) items = items.filter((row) => row.kind === req.kind);
+      if (req.kind && req.kind !== "refund_and_correction")
+        items = items.filter((row) => row.kind === req.kind);
       if (req.method) items = items.filter((row) => row.method === req.method);
       if (options.malformed && items[0]) items[0].entity = { type: "sales", id: I.self };
       const data: FinanceDirectoryView = {
         view: req.view,
         items,
         next_cursor:
-          req.view === "movements" && !req.page.cursor && !req.query && !req.kind && !req.method
+          req.view === "movements" &&
+          !req.page.cursor &&
+          !req.query &&
+          (!req.kind || req.kind === "refund_and_correction") &&
+          !req.method
             ? "native-next"
             : null,
         as_of: asOf,
