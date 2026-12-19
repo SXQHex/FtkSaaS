@@ -475,8 +475,8 @@ test("finance read does not enable collection when native writer authority is de
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Tahsilat al", exact: true })).toBeDisabled();
   await activate(page.getByRole("tab", { name: /Açık borçlar/ }));
+  await expect(page.getByRole("grid", { name: "Açık borçlar", exact: true })).toBeVisible();
   const debts = page.getByRole("grid", { name: "Açık borçlar", exact: true });
-  await expect(debts).toBeVisible();
   await expect(debts.getByRole("button", { name: "Tahsilat al", exact: true })).toHaveCount(0);
   expect(state.writes).toEqual([]);
 });

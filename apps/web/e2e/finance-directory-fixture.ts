@@ -13,9 +13,10 @@ export async function mockFinanceDirectory(
     denied?: boolean;
     malformed?: boolean;
     creditDenied?: boolean;
+    asOf?: string;
   } = {},
 ) {
-  const asOf = "2026-11-16T10:00:00Z";
+  const asOf = options.asOf ?? "2026-11-16T10:00:00Z";
   await page.clock.setFixedTime(new Date(asOf));
   const studio = await mockStudio(page),
     requests: RequestFinanceDirectoryGet[] = [],

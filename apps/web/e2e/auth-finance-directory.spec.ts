@@ -118,14 +118,13 @@ test("directory denial is distinct from an empty authorized list and preserves t
 test("the directory uses the default center period and opens member finance from the row", async ({
   page,
 }) => {
-  const state = await mockFinanceDirectory(page);
+  const state = await mockFinanceDirectory(page, { asOf: "2026-11-15T10:00:00Z" });
   const grid = page.getByRole("grid", { name: "Hareketler", exact: true });
   await expect(grid.getByText("8 derslik paket", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Başlangıç günü", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Bitiş günü (dahil)", { exact: true })).toHaveCount(0);
-  const [first] = state.requests;
-  expect(first?.interval.starts_at).toMatch(/T21:00:00Z$/);
-  expect(first?.interval.ends_at).toMatch(/T21:00:00Z$/);
+  await expect.poll(() => state.requests.at(-1)?.interval.ends_at).toBe("2026-11-15T21:00:00Z");
+  expect(state.requests.at(-1)?.interval.starts_at).toBe("2026-10-31T21:00:00Z");
   await activate(grid.getByRole("button", { name: "Örnek Eğitmen", exact: true }).first());
   await expect(
     page.getByRole("button", { name: "Merkez finansına dön", exact: true }),

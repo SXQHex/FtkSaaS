@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "68e8fa98d868e437b7df4130323099c1bef481003887fa8ea7fe2867e960b0cf",
-        "reason": "Migration doğrulaması kişi alanı politikasını ilk migration ile birebir karşılaştırıyor. Seçim dosya sırasından bağımsız."
+        "fingerprint": "edbc43a922c0522bc24c3b650bad222a9b2eccd39160d6099fef0917784fb9fc",
+        "reason": "PR #622 Finans hedef uyumu nedeniyle değişen frontend test beklentilerinin dosya ve parmak izi bazında süreli kalite kayıtları incelendi. Kalite kuralı ve iş akışı değişmedi."
       }
     },
     {
