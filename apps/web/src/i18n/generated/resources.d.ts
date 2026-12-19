@@ -1182,7 +1182,7 @@ export default interface Resources {
         "cash": "Nakit"
       },
       "metricHints": {
-        "earned": "{{count}} kapanan seans",
+        "earned": "{{count}} kapanan seans" | "{{count}} kapanan seans" | "{{count}} kapanan seans",
         "overpaid": "Hakedişi aşan ödeme tutarı",
         "paid": "Düzeltmeler dahil",
         "remaining": "Ödeme bekliyor"
@@ -1224,9 +1224,9 @@ export default interface Resources {
       "remainingHint": "Kalan {{amount}}",
       "required": "Zorunlu",
       "rowCounts": {
-        "instructors": "{{count}} eğitmen",
-        "lines": "{{count}} satır",
-        "payments": "{{count}} kayıt"
+        "instructors": "{{count}} eğitmen" | "{{count}} eğitmen" | "{{count}} eğitmen",
+        "lines": "{{count}} satır" | "{{count}} satır" | "{{count}} satır",
+        "payments": "{{count}} kayıt" | "{{count}} kayıt" | "{{count}} kayıt"
       },
       "saveCorrection": "Düzeltmeyi kaydet",
       "savePayment": "Ödemeyi kaydet",

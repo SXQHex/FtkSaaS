@@ -5683,6 +5683,8 @@
     },
     "metricHints": {
       "earned": "{{count}} kapanan seans",
+      "earned_one": "{{count}} kapanan seans",
+      "earned_other": "{{count}} kapanan seans",
       "paid": "Düzeltmeler dahil",
       "remaining": "Ödeme bekliyor",
       "overpaid": "Hakedişi aşan ödeme tutarı"
@@ -5801,8 +5803,14 @@
     "partialLine": "Kısmi",
     "rowCounts": {
       "instructors": "{{count}} eğitmen",
+      "instructors_one": "{{count}} eğitmen",
+      "instructors_other": "{{count}} eğitmen",
       "lines": "{{count}} satır",
-      "payments": "{{count}} kayıt"
+      "lines_one": "{{count}} satır",
+      "lines_other": "{{count}} satır",
+      "payments": "{{count}} kayıt",
+      "payments_one": "{{count}} kayıt",
+      "payments_other": "{{count}} kayıt"
     },
     "emptyTabs": {
       "instructors": "Anlaşması olan eğitmen yok.",
