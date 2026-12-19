@@ -923,7 +923,12 @@ test("event closed attendance correction and performed duty each require a separ
   await clickWorkspaceLink(page, "Hakediş");
   await activate(lines);
   const earningRow = page.getByRole("row").filter({ hasText: state.event.name });
-  await expect(earningRow).toContainText("₺120,00");
+  await expect(earningRow.getByRole("gridcell").filter({ hasText: "₺" })).toHaveText([
+    "₺120",
+    "₺0",
+    "₺120",
+  ]);
+  await expect(earningRow.getByText("Bekliyor", { exact: true })).toBeVisible();
   expect(earningSnapshots).toEqual([[], [`${earningId}:${assignment.id}`]]);
   await clickWorkspaceLink(page, "Ders programı");
   await activate(calendarEvent, "Enter");

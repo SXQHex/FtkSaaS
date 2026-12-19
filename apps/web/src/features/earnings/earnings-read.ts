@@ -42,6 +42,7 @@ export async function readEarningsDirectory(
   readContext?: AccountReadContext,
 ) {
   const temporal = await getTemporal();
+  const limit = view === "earnings" ? 15 : 20;
   if (input.personId) z.uuid().parse(input.personId);
   if (input.interval) {
     instant.parse(input.interval.starts_at);
@@ -60,11 +61,11 @@ export async function readEarningsDirectory(
     ...(input.personId ? { person_id: input.personId } : {}),
     ...(input.interval ? { interval: { ...input.interval } } : {}),
     ...(input.includeClosedSessionCount ? { include_closed_session_count: true } : {}),
-    page: { limit: 20, ...(input.cursor ? { cursor: input.cursor } : {}) },
+    page: { limit, ...(input.cursor ? { cursor: input.cursor } : {}) },
   });
   if (
     data.view !== view ||
-    data.items.length > 20 ||
+    data.items.length > limit ||
     (input.cursor && data.next_cursor === input.cursor)
   )
     throw new Error("EARNINGS_SOURCE_UNAVAILABLE");

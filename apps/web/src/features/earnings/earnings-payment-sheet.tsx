@@ -21,13 +21,6 @@ import { Textarea } from "@ftksaas/ui/components/textarea";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
-import {
-  ItemGroup,
-  Item,
-  ItemContent,
-  ItemTitle,
-  ItemDescription,
-} from "@ftksaas/ui/components/item";
 import { Button } from "@ftksaas/ui/components/button";
 export interface EarningsPaymentDraft {
   personId: string;
@@ -42,6 +35,11 @@ export interface EarningsPaymentDraft {
 export function EarningsPaymentSheet({
   mode,
   draft,
+  description,
+  timeHint,
+  canSubmit,
+  showMethod,
+  showReference,
   onDraft,
   people,
   currency,
@@ -60,14 +58,19 @@ export function EarningsPaymentSheet({
 }: {
   mode: "new" | "correct";
   draft: EarningsPaymentDraft;
+  description: string;
+  timeHint: string;
+  canSubmit: boolean;
+  showMethod: boolean;
+  showReference: boolean;
   onDraft: (value: EarningsPaymentDraft) => void;
   people: { id: string; name: string }[];
   currency?: string;
   maxDate: string;
   remaining?: string;
-  history: { id: string; title: string; amount: string; context: string }[];
+  history: { id: string; title: string; amount: string; date: string; reason: string | null }[];
   earnings: { id: string; title: string; amount: string }[] | null;
-  effect?: ReactNode;
+  effect?: { label: string; value: string; hint: string; projected?: string };
   notice?: ReactNode;
   errors?: Partial<
     Record<"personId" | "amount" | "date" | "reference" | "reason" | "earningIds", string>
@@ -84,10 +87,13 @@ export function EarningsPaymentSheet({
     disabled = locked || readOnly;
   const set = <K extends keyof EarningsPaymentDraft>(key: K, value: EarningsPaymentDraft[K]) =>
     onDraft({ ...draft, [key]: value });
+  const focused = useRef(false);
   useEffect(() => {
-    if (errors && Object.keys(errors).length)
-      form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-  }, [errors]);
+    if (!disabled && !focused.current) {
+      form.current?.querySelector<HTMLInputElement>('input[inputmode="decimal"]')?.focus();
+      focused.current = true;
+    }
+  }, [disabled]);
   return (
     <Sheet
       isOpen
@@ -96,35 +102,34 @@ export function EarningsPaymentSheet({
       }}
       isDismissable={!locked}
       isKeyboardDismissDisabled={locked}
-      showCloseButton={false}
+      showCloseButton={!locked}
+      closeButtonStyle="ghost"
+      closeLabel={t(($) => $.finance.close)}
     >
-      <SheetHeader>
+      <SheetHeader className="pe-16">
         <SheetTitle>
           {mode === "new" ? t(($) => $.earnings.pay) : t(($) => $.earnings.correctTitle)}
         </SheetTitle>
-        <SheetDescription>
-          {mode === "new"
-            ? t(($) => $.earnings.payDescription)
-            : t(($) => $.earnings.correctDescription)}
-        </SheetDescription>
+        <SheetDescription>{description}</SheetDescription>
       </SheetHeader>
       <form
         id={id}
         ref={form}
-        className="min-h-0 flex-1 overflow-y-auto px-4 py-4"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 text-sm"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (!disabled) onSubmit();
+          if (!disabled && canSubmit) onSubmit();
         }}
       >
-        <FieldGroup>
+        <FieldGroup className="gap-y-4 [&_input:not([type=checkbox])]:rounded-lg [&_input:not([type=checkbox])]:border-(--control-outline-border) [&_select]:rounded-lg [&_select]:border-(--control-outline-border)">
           {notice}
           {mode === "new" ? (
             <>
               <Field>
                 <FieldLabel htmlFor={`${id}-person`}>{t(($) => $.earnings.instructor)}</FieldLabel>
                 <NativeSelect
+                  className="w-full"
                   id={`${id}-person`}
                   value={draft.personId}
                   onChange={(event) => set("personId", event.target.value)}
@@ -141,18 +146,22 @@ export function EarningsPaymentSheet({
                     </NativeSelectOption>
                   ))}
                 </NativeSelect>
-                <FieldDescription id={`${id}-person-help`}>
-                  {errors?.personId ?? remaining ?? t(($) => $.earnings.unread)}
+                <FieldDescription className="text-xs leading-normal" id={`${id}-person-help`}>
+                  {errors?.personId ?? remaining}
                 </FieldDescription>
               </Field>
-              <FieldSet>
-                <FieldLegend>{t(($) => $.earnings.selectedEarnings)}</FieldLegend>
-                <FieldDescription id={`${id}-earnings-help`}>
+              <FieldSet className="gap-2">
+                <FieldLegend variant="label" className="text-[0.8125rem] leading-normal">
+                  {t(($) => $.earnings.selectedEarnings)}
+                </FieldLegend>
+                <FieldDescription className="sr-only" id={`${id}-earnings-help`}>
                   {errors?.earningIds ?? t(($) => $.earnings.earningSelectionHelp)}
                 </FieldDescription>
                 <FieldGroup>
                   {earnings === null ? (
                     <FieldDescription>{t(($) => $.earnings.unread)}</FieldDescription>
+                  ) : !earnings.length ? (
+                    <FieldDescription>{t(($) => $.earnings.emptyTabs.lines)}</FieldDescription>
                   ) : (
                     earnings.map((row) => (
                       <Field key={row.id} orientation="horizontal">
@@ -181,21 +190,31 @@ export function EarningsPaymentSheet({
             </>
           ) : (
             <>
-              <ItemGroup>
+              <ul className="divide-y rounded-[0.625rem] border">
                 {history.map((row) => (
-                  <Item role="listitem" key={row.id}>
-                    <ItemContent>
-                      <ItemTitle>
-                        {row.title} · {row.amount}
-                      </ItemTitle>
-                      <ItemDescription>{row.context}</ItemDescription>
-                    </ItemContent>
-                  </Item>
+                  <li key={row.id} className="grid gap-0.5 px-3 py-2.5">
+                    <div className="flex justify-between gap-3">
+                      {row.title}
+                      <b className="font-semibold tabular-nums">{row.amount}</b>
+                    </div>
+                    <div className="text-[0.8125rem] leading-normal text-muted-foreground">
+                      {row.date}
+                      {row.reason && (
+                        <>
+                          {" "}
+                          · <span>{row.reason}</span>
+                        </>
+                      )}
+                    </div>
+                  </li>
                 ))}
-              </ItemGroup>
+              </ul>
               <Field>
                 <FieldLabel>{t(($) => $.earnings.correction)}</FieldLabel>
                 <ToggleGroup
+                  variant="segmented"
+                  size="segmented"
+                  spacing={0.5}
                   aria-label={t(($) => $.earnings.correction)}
                   selectionMode="single"
                   disallowEmptySelection
@@ -212,15 +231,35 @@ export function EarningsPaymentSheet({
               </Field>
             </>
           )}
-          <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2">
+          <div
+            className={
+              mode === "new"
+                ? "grid grid-cols-[minmax(0,1fr)_13.75rem] gap-4 max-[360px]:grid-cols-1"
+                : "w-full"
+            }
+          >
             <Field data-invalid={!!errors?.amount}>
-              <FieldLabel htmlFor={`${id}-amount`}>
+              <FieldLabel className="w-full justify-between" htmlFor={`${id}-amount`}>
                 {mode === "new" ? t(($) => $.earnings.amount) : t(($) => $.earnings.difference)}
-                {currency ? ` · ${currency}` : ""}
+                {currency && (
+                  <>
+                    <span className="sr-only">{` · ${currency}`}</span>
+                    <span aria-hidden="true" className="text-xs font-normal text-muted-foreground">
+                      {currency === "TRY" ? "₺" : currency}
+                    </span>
+                  </>
+                )}
               </FieldLabel>
               <Input
                 id={`${id}-amount`}
                 inputMode="decimal"
+                aria-label={[
+                  mode === "new" ? t(($) => $.earnings.amount) : t(($) => $.earnings.difference),
+                  currency,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                className={mode === "correct" ? "max-w-32 tabular-nums" : "tabular-nums"}
                 value={draft.amount}
                 onChange={(event) => set("amount", event.target.value)}
                 disabled={disabled}
@@ -235,6 +274,8 @@ export function EarningsPaymentSheet({
                 <Input
                   id={`${id}-date`}
                   type="datetime-local"
+                  className="min-w-0 tabular-nums"
+                  title={timeHint}
                   max={maxDate}
                   value={draft.date}
                   onChange={(event) => set("date", event.target.value)}
@@ -246,31 +287,32 @@ export function EarningsPaymentSheet({
               </Field>
             )}
           </div>
-          <Field>
-            <FieldLabel htmlFor={`${id}-method`}>{t(($) => $.earnings.method)}</FieldLabel>
-            <NativeSelect
-              id={`${id}-method`}
-              value={draft.method}
-              disabled={disabled}
-              onChange={(event) => {
-                const method = event.target.value;
-                if (method === "cash" || method === "bank_transfer" || method === "card_pos")
-                  set("method", method);
-              }}
-            >
-              <NativeSelectOption value="">{t(($) => $.finance.choose)}</NativeSelectOption>
-              <NativeSelectOption value="bank_transfer">
-                {t(($) => $.earnings.methods.bank_transfer)}
-              </NativeSelectOption>
-              <NativeSelectOption value="cash">
-                {t(($) => $.earnings.methods.cash)}
-              </NativeSelectOption>
-              <NativeSelectOption value="card_pos">
-                {t(($) => $.earnings.methods.card_pos)}
-              </NativeSelectOption>
-            </NativeSelect>
-          </Field>
-          {draft.method !== "cash" && (
+          {showMethod && (
+            <Field>
+              <FieldLabel>{t(($) => $.earnings.method)}</FieldLabel>
+              <ToggleGroup
+                aria-label={t(($) => $.earnings.method)}
+                variant="segmented"
+                size="segmented"
+                spacing={0.5}
+                selectionMode="single"
+                disallowEmptySelection
+                selectedKeys={draft.method ? [draft.method] : []}
+                isDisabled={disabled}
+                onSelectionChange={(keys) => {
+                  const method = [...keys][0];
+                  if (method === "bank_transfer" || method === "cash") set("method", method);
+                }}
+              >
+                {(["bank_transfer", "cash"] as const).map((method) => (
+                  <ToggleGroupItem key={method} id={method}>
+                    {t(($) => $.earnings.methods[method])}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </Field>
+          )}
+          {showReference && (
             <Field>
               <FieldLabel htmlFor={`${id}-reference`}>{t(($) => $.earnings.reference)}</FieldLabel>
               <Input
@@ -281,47 +323,86 @@ export function EarningsPaymentSheet({
                 aria-invalid={!!errors?.reference}
                 aria-describedby={`${id}-reference-help`}
               />
-              <FieldDescription id={`${id}-reference-help`}>
+              <FieldDescription className="sr-only" id={`${id}-reference-help`}>
                 {errors?.reference ?? t(($) => $.earnings.referenceHelp)}
               </FieldDescription>
             </Field>
           )}
           {mode === "new" ? (
             <Field>
-              <FieldLabel htmlFor={`${id}-note`}>{t(($) => $.earnings.note)}</FieldLabel>
-              <Input id={`${id}-note`} value="" disabled aria-describedby={`${id}-note-help`} />
-              <FieldDescription id={`${id}-note-help`}>
-                {t(($) => $.earnings.noteUnavailable)}
-              </FieldDescription>
+              <FieldLabel className="w-full justify-between" htmlFor={`${id}-note`}>
+                {t(($) => $.earnings.note)}
+                <span className="text-xs font-normal text-muted-foreground">
+                  {t(($) => $.earnings.noteUnavailable)}
+                </span>
+              </FieldLabel>
+              <Input id={`${id}-note`} value="" disabled />
             </Field>
           ) : (
             <Field>
-              <FieldLabel htmlFor={`${id}-reason`}>{t(($) => $.earnings.reason)}</FieldLabel>
+              <FieldLabel className="w-full justify-between" htmlFor={`${id}-reason`}>
+                {t(($) => $.earnings.reason)}
+                <span aria-hidden="true" className="text-xs font-normal text-muted-foreground">
+                  {t(($) => $.earnings.required)}
+                </span>
+              </FieldLabel>
               <Textarea
                 id={`${id}-reason`}
                 rows={2}
+                required
+                placeholder={t(($) => $.earnings.reasonExample)}
+                className="min-h-16 resize-y rounded-lg border-(--control-outline-border) bg-transparent px-3 text-sm shadow-xs"
                 value={draft.reason}
                 onChange={(event) => set("reason", event.target.value)}
                 disabled={disabled}
                 aria-invalid={!!errors?.reason}
                 aria-describedby={`${id}-reason-help`}
               />
-              <FieldDescription id={`${id}-reason-help`}>
+              <FieldDescription className="text-xs leading-normal" id={`${id}-reason-help`}>
                 {errors?.reason ?? t(($) => $.earnings.correctDescription)}
               </FieldDescription>
             </Field>
           )}
           <FieldSet>
-            <FieldLegend>{t(($) => $.earnings.effect)}</FieldLegend>
-            {effect ?? <FieldDescription>{t(($) => $.earnings.effectUnread)}</FieldDescription>}
+            <FieldLegend variant="label" className="text-[0.8125rem] leading-normal">
+              {t(($) => $.earnings.effect)}
+            </FieldLegend>
+            {effect ? (
+              <div className="divide-y rounded-[0.625rem] border" aria-live="polite">
+                <div className="grid gap-0.5 px-3 py-2.5">
+                  <div className="flex flex-wrap justify-between gap-x-3">
+                    {effect.label}
+                    <b className="font-semibold tabular-nums">{effect.value}</b>
+                  </div>
+                  <span className="text-[0.8125rem] leading-normal text-muted-foreground">
+                    {effect.hint}
+                  </span>
+                </div>
+                {effect.projected && (
+                  <div className="grid gap-0.5 px-3 py-2.5">
+                    <div className="flex flex-wrap justify-between gap-x-3">
+                      {t(($) => $.earnings.metrics.remaining)}
+                      <b className="font-semibold tabular-nums">{effect.projected}</b>
+                    </div>
+                    <span className="text-[0.8125rem] leading-normal text-muted-foreground">
+                      {draft.direction === "decrease"
+                        ? t(($) => $.earnings.decreaseEffect)
+                        : t(($) => $.earnings.increaseEffect)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <FieldDescription>{t(($) => $.earnings.effectUnread)}</FieldDescription>
+            )}
           </FieldSet>
         </FieldGroup>
       </form>
       <SheetFooter>
-        <Button variant="outline" isDisabled={locked} onPress={onClose}>
+        <Button variant="outline-subtle" isDisabled={locked} onPress={onClose}>
           {t(($) => $.earnings.cancel)}
         </Button>
-        <Button type="submit" form={id} isDisabled={disabled}>
+        <Button type="submit" form={id} isDisabled={disabled || !canSubmit}>
           {mode === "new" ? t(($) => $.earnings.savePayment) : t(($) => $.earnings.saveCorrection)}
         </Button>
       </SheetFooter>

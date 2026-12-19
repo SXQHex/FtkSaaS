@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "7fa9fd8314cb1693bff5d25e5ffb6e9ad7c4e0ee8dd23cd1f69c6a2b11e2a154",
-        "reason": "PR #622 için Finans para biçimini doğrulayan Finans ve Etkinlikten Finans'a geçiş testlerindeki süreli, dosya ve parmak izi bazındaki kayıtlar incelendi. Kalite kuralı ve iş akışı değişmedi."
+        "fingerprint": "c77b90727ef0e0acd43b2e26e78ddd9fe457abec2b793b10dd7aadcef893ef78",
+        "reason": "PR #625 için Hakediş, Pro ve Etkinlik akışlarındaki beş süreli test kaydı incelendi. Etkinlik görevinde aynı 120 lira hakediş, ödenen tutar, kalan bakiye ve durum yönetici görünümünde doğrulanıyor. Ortak istemci protokolü ve kalite kuralları değişmedi."
       }
     },
     {

@@ -9,11 +9,13 @@ export function EarningsAgreementStatus({
   scope,
   personId,
   agreementIds,
+  detail,
   locked,
 }: {
   scope: ClientScope;
   personId: string;
   agreementIds: string[];
+  detail: string;
   locked: boolean;
 }) {
   const { t } = useTranslation();
@@ -34,10 +36,18 @@ export function EarningsAgreementStatus({
     refetchOnReconnect: false,
   });
   return (
-    <div className="mt-2 space-y-1">
+    <div className="text-xs leading-normal">
       <Button
-        variant="outline"
+        variant="muted-link"
+        className="min-h-6 justify-start border-0 p-0 pb-1.5 text-left text-xs leading-normal"
         size="sm"
+        aria-label={
+          detail +
+          " · " +
+          (requested
+            ? t(($) => $.earnings.agreementAcceptance.refresh)
+            : t(($) => $.earnings.agreementAcceptance.open))
+        }
         isDisabled={locked}
         isPending={status.isFetching}
         onPress={() => {
@@ -45,9 +55,7 @@ export function EarningsAgreementStatus({
           else setRequested(true);
         }}
       >
-        {requested
-          ? t(($) => $.earnings.agreementAcceptance.refresh)
-          : t(($) => $.earnings.agreementAcceptance.open)}
+        {detail}
       </Button>
       {requested && status.isFetching && (
         <p className="text-xs">{t(($) => $.earnings.agreementAcceptance.loading)}</p>

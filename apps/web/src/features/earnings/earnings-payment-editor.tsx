@@ -1,14 +1,17 @@
+import { useForm, useStore } from "@tanstack/react-form";
 import { useEffect, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { InstructorFinancePayment } from "@ftksaas/api-contracts";
 import { getTemporal } from "../../lib/temporal";
-import { formatMinorAmount } from "../../lib/money";
+import { collectionAmountForInput } from "../finance/finance";
+import { earningsMoney, earningsName, earningsDate, paymentNet } from "./earnings-presentation";
 import { EarningsPaymentSheet, type EarningsPaymentDraft } from "./earnings-payment-sheet";
 import { readEarningsDirectory } from "./earnings-read";
 import { earningsKeys } from "./earnings-query";
 import {
+  amountMinor,
   earningsPaymentIntent,
   readEarningsPaymentAuthority,
   readEarningsPaymentChain,
@@ -16,7 +19,7 @@ import {
 import { useEarningsCommand } from "./use-earnings-command";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
-import { Field, FieldLabel, FieldDescription } from "@ftksaas/ui/components/field";
+import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 
 export function EarningsPaymentEditor({
@@ -41,16 +44,21 @@ export function EarningsPaymentEditor({
   onAccessLost: (error: unknown) => boolean;
 }) {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState<EarningsPaymentDraft>({
+  const initial: EarningsPaymentDraft = {
     personId: before?.person_id ?? personId ?? "",
     amount: "",
     date: "",
-    method: before?.payment?.method ?? "",
+    method: before ? (before.payment?.method ?? "") : "bank_transfer",
     reference: before?.payment?.reference ?? "",
-    direction: "decrease",
+    direction: "increase",
     reason: "",
     earningIds: [],
-  });
+  };
+  const form = useForm({ defaultValues: { draft: initial }, onSubmit: () => submit() });
+  const draft = useStore(form.store, (state) => state.values.draft);
+  const setDraft = (value: EarningsPaymentDraft) => form.setFieldValue("draft", value);
+  const [amountEdited, setAmountEdited] = useState(false);
+  const [dateEdited, setDateEdited] = useState(false);
   const [chosenCurrency, setCurrency] = useState(before?.currency ?? "");
   const [preparing, setPreparing] = useState(false),
     [invalid, setInvalid] = useState(false);
@@ -118,7 +126,8 @@ export function EarningsPaymentEditor({
   const duplicate = new Set(candidates.map((row) => row.earning.id)).size !== candidates.length;
   const currencies = earnings.data?.pages[0]?.totals.map((row) => row.currency) ?? [];
   const currency =
-    before?.currency ?? (chosenCurrency || (currencies.length === 1 ? currencies[0] : undefined));
+    before?.currency ??
+    (currencies.length === 1 ? currencies[0] : currencies.find((code) => code === chosenCurrency));
   const ready =
     !!localNow.data &&
     authority.data === true &&
@@ -130,8 +139,101 @@ export function EarningsPaymentEditor({
   const sourceError =
     authority.isError || earnings.isError || chain.isError || duplicate || localNow.isError;
   const amounts = earnings.data?.pages[0]?.totals.find((row) => row.currency === currency);
-  const totalRemaining =
-    amounts && currency ? formatMinorAmount(amounts.remaining_minor, currency) : undefined;
+  const eligible = candidates.filter(
+    ({ earning }) =>
+      earning.previous_id === null &&
+      earning.direction === "add" &&
+      earning.currency === currency &&
+      earning.remaining_minor !== "0",
+  );
+  const selected = eligible.filter((row) => draft.earningIds.includes(row.earning.id));
+  const remaining = selected.reduce((sum, row) => sum + BigInt(row.earning.remaining_minor), 0n);
+  const fields = {
+    ...draft,
+    amount:
+      !before && !amountEdited && currency && amounts && amounts.remaining_minor !== "0"
+        ? collectionAmountForInput(
+            remaining ? remaining.toString() : amounts.remaining_minor,
+            currency,
+          )
+        : draft.amount,
+    date: dateEdited ? draft.date : (localNow.data ?? ""),
+  };
+  const net = chain.data && paymentNet(chain.data.root, chain.data.rows);
+  let amount = 0n;
+  if (fields.amount && currency) {
+    try {
+      amount = BigInt(amountMinor(fields.amount, currency));
+    } catch {
+      amount = 0n;
+    }
+  }
+  const balance = chain.data?.totals.find((item) => item.currency === currency);
+  const decrease = fields.direction === "decrease";
+  const exceedsNet = before && decrease && net !== undefined && amount > net;
+  const exceedsSelection =
+    !before &&
+    selected.length > 0 &&
+    (amount > remaining || !amounts || amount > BigInt(amounts.remaining_minor));
+  const future = !before && localNow.data && fields.date > localNow.data;
+  const canSubmit =
+    amount > 0n &&
+    !!fields.method &&
+    (fields.method === "cash" || !!fields.reference.trim()) &&
+    (before
+      ? !!fields.reason.trim() && net !== undefined && !exceedsNet
+      : !!fields.date && !future && !!selected.length && !exceedsSelection);
+  function effect() {
+    if (!ready || !currency || (!before && !amounts)) return;
+    const money = (value: bigint) => earningsMoney(value.toString(), currency);
+    if (before) {
+      if (net === undefined) return;
+      const delta = decrease ? -amount : amount;
+      const current = balance && BigInt(balance.remaining_minor);
+      // A mixed overpayment cannot be allocated from the aggregate alone.
+      const projected =
+        current !== undefined &&
+        amount > 0n &&
+        !exceedsNet &&
+        balance?.overpaid_minor === "0" &&
+        current >= delta
+          ? money(current) + " → " + money(current - delta)
+          : undefined;
+      return {
+        projected,
+        label: t(($) => $.earnings.payment),
+        value: amount && !exceedsNet ? money(net) + " → " + money(net + delta) : money(net),
+        hint: amount ? t(($) => $.earnings.correctionEffect) : t(($) => $.earnings.differenceHint),
+      };
+    }
+    if (!amount || !selected.length || exceedsSelection)
+      return {
+        label: t(($) => $.earnings.metrics.remaining),
+        value: money(BigInt(amounts!.remaining_minor)),
+        hint: !selected.length
+          ? t(($) => $.earnings.selectionEffect)
+          : t(($) => $.earnings.amountHint),
+      };
+    let left = amount,
+      full = 0;
+    // The source is newest first. Payment allocation starts with the oldest selected row.
+    for (const { earning } of selected.toReversed()) {
+      if (left < BigInt(earning.remaining_minor)) break;
+      left -= BigInt(earning.remaining_minor);
+      full++;
+    }
+    return {
+      label: t(($) => $.earnings.metrics.remaining),
+      value:
+        money(BigInt(amounts!.remaining_minor)) +
+        " → " +
+        money(BigInt(amounts!.remaining_minor) - amount),
+      hint: t(($) => $.earnings.allocation, {
+        full,
+        partial: left ? t(($) => $.earnings.partialAllocation) : "",
+      }),
+    };
+  }
   const sourcePeople =
     before && !people.some((row) => row.id === before.person_id)
       ? [...people, { id: before.person_id, name: before.display_name }]
@@ -147,11 +249,11 @@ export function EarningsPaymentEditor({
     rejected: t(($) => $.earnings.commandStates.rejected),
   }[command.state];
   async function submit() {
-    if (locked || !ready || !currency) return;
+    if (locked || !ready || !currency || !canSubmit) return;
     setPreparing(true);
     setInvalid(false);
     try {
-      const intent = await earningsPaymentIntent(scope, draft, currency, timezone, {
+      const intent = await earningsPaymentIntent(scope, fields, currency, timezone, {
         personId: before?.person_id ?? draft.personId,
         earnings: candidates,
         before: chain.data?.root,
@@ -166,70 +268,93 @@ export function EarningsPaymentEditor({
   return (
     <EarningsPaymentSheet
       mode={before ? "correct" : "new"}
-      draft={draft}
+      draft={fields}
+      canSubmit={canSubmit}
+      description={
+        before
+          ? [
+              earningsName(before.display_name),
+              earningsDate(before.occurred_at, timezone),
+              before.payment
+                ? t(($) => $.earnings.methods[before.payment!.method])
+                : t(($) => $.earnings.unknownMethod),
+            ].join(" · ")
+          : t(($) => $.earnings.payDescription)
+      }
+      timeHint={t(($) => $.earnings.paymentInputHint, { timezone })}
+      showMethod={!before?.payment}
+      showReference={
+        fields.method !== "" && fields.method !== "cash" && !before?.payment?.reference?.trim()
+      }
       onDraft={(value) => {
         if (!locked) {
           setInvalid(false);
           command.reset();
+          if (value.amount !== fields.amount) setAmountEdited(true);
+          if (value.date !== fields.date) setDateEdited(true);
+          if (value.method !== draft.method) value = { ...value, reference: "" };
           if (value.personId !== draft.personId) {
             setCurrency("");
-            setDraft({ ...value, earningIds: [] });
+            setAmountEdited(false);
+            setDraft({ ...value, amount: "", earningIds: [] });
           } else setDraft(value);
         }
       }}
       people={sourcePeople}
       currency={currency}
       maxDate={localNow.data ?? ""}
-      remaining={totalRemaining}
+      remaining={
+        ready && amounts && currency
+          ? t(($) => $.earnings.remainingHint, {
+              amount: earningsMoney(amounts.remaining_minor, currency),
+            })
+          : undefined
+      }
       locked={locked}
       allowPersonSelection={!before && !locked && !command.unavailable && command.state === "ready"}
       readOnly={!ready || command.unavailable || command.state !== "ready"}
       onClose={onClose}
-      onSubmit={() => void submit()}
-      errors={invalid ? { amount: t(($) => $.earnings.invalidPayment) } : undefined}
-      history={(chain.data?.rows ?? []).map((row) => ({
+      onSubmit={() => void form.handleSubmit()}
+      errors={
+        invalid || (fields.amount && !amount)
+          ? { amount: t(($) => $.earnings.invalidPayment) }
+          : exceedsSelection
+            ? { amount: t(($) => $.earnings.exceeds) }
+            : exceedsNet && currency
+              ? {
+                  amount: t(($) => $.earnings.exceedsNet, {
+                    amount: earningsMoney(net.toString(), currency),
+                  }),
+                }
+              : future
+                ? { date: t(($) => $.earnings.future) }
+                : undefined
+      }
+      history={(ready ? (chain.data?.rows ?? []) : []).toReversed().map((row) => ({
         id: row.id,
-        title: row.previous_id ? t(($) => $.earnings.correction) : t(($) => $.earnings.payment),
-        amount: formatMinorAmount(
-          `${row.direction === "decrease" ? "-" : ""}${row.amount_minor}`,
-          row.currency,
-        ),
-        context:
-          row.reason ??
-          new Intl.DateTimeFormat("tr-TR", {
-            timeZone: timezone,
-            dateStyle: "short",
-            timeStyle: "short",
-          }).format(new Date(row.occurred_at)),
+        title: row.previous_id ? t(($) => $.earnings.correction) : t(($) => $.earnings.original),
+        amount:
+          (row.previous_id && row.direction === "increase" ? "+" : "") +
+          earningsMoney(
+            `${row.direction === "decrease" ? "-" : ""}${row.amount_minor}`,
+            row.currency,
+          ),
+        date: earningsDate(row.occurred_at, timezone),
+        reason: row.reason,
       }))}
       earnings={
         ready && !before
-          ? candidates
-              .filter(
-                (row) =>
-                  row.earning.previous_id === null &&
-                  row.earning.direction === "add" &&
-                  row.earning.currency === currency &&
-                  row.earning.remaining_minor !== "0",
-              )
-              .map((row) => ({
-                id: row.earning.id,
-                title: row.session_name ?? t(($) => $.earnings.unnamedSession),
-                amount: formatMinorAmount(row.earning.remaining_minor, row.earning.currency),
-              }))
+          ? eligible.map((row) => ({
+              id: row.earning.id,
+              title: row.session_name ?? t(($) => $.earnings.unnamedSession),
+              amount: earningsMoney(row.earning.remaining_minor, row.earning.currency),
+            }))
           : null
       }
-      effect={
-        ready ? (
-          <p className="text-sm">
-            {before ? t(($) => $.earnings.correctionEffect) : t(($) => $.earnings.selectionEffect)}
-          </p>
-        ) : undefined
-      }
+      effect={effect()}
       notice={
-        <div className="space-y-3">
-          <FieldDescription>{t(($) => $.earnings.paymentInputHint, { timezone })}</FieldDescription>
-          {!before && (
+        <>
+          {!before && currencies.length > 1 && (
             <Field>
               <FieldLabel htmlFor="earning-payment-currency">
                 {t(($) => $.finance.currency)}
@@ -240,7 +365,9 @@ export function EarningsPaymentEditor({
                 disabled={locked || !earnings.data}
                 onChange={(event) => {
                   setCurrency(event.target.value);
-                  setDraft({ ...draft, earningIds: [] });
+                  setAmountEdited(false);
+                  setInvalid(false);
+                  setDraft({ ...draft, amount: "", earningIds: [] });
                   command.reset();
                 }}
               >
@@ -322,7 +449,7 @@ export function EarningsPaymentEditor({
               </AlertDescription>
             </Alert>
           )}
-        </div>
+        </>
       }
     />
   );
