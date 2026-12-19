@@ -154,8 +154,10 @@ export function formatFinanceDirectoryAmount(minor: string, currency: string) {
 export function financeDirectoryTotal(
   totals: FinanceDirectoryTotal[],
   field: "sales_minor" | "collections_minor" | "debt_minor" | "credit_minor",
+  formatAmount = (minor: string, currency: string) =>
+    `${currency} ${formatMinorAmount(minor, currency)}`,
 ) {
   return totals.length
-    ? totals.map((row) => formatFinanceDirectoryAmount(row[field], row.currency)).join(" · ")
+    ? totals.map((row) => formatAmount(row[field], row.currency)).join(" · ")
     : null;
 }

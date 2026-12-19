@@ -474,9 +474,9 @@ test("event cancellation exposes server effects before its separately reviewed a
   const debtTab = page.getByRole("tab", { name: /Açık borçlar/ });
   const movements = page.getByRole("grid", { name: "Hareketler", exact: true });
   await clickWorkspaceLink(page, "Finans");
-  await expect(movements.getByRole("gridcell", { name: "TRY ₺100,00", exact: true })).toBeVisible();
+  await expect(movements.getByRole("gridcell", { name: "+₺100", exact: true })).toBeVisible();
   await activate(debtTab);
-  await expect(debts.getByRole("gridcell", { name: "TRY ₺400,00", exact: true })).toBeVisible();
+  await expect(debts.getByRole("gridcell", { name: "₺400", exact: true })).toBeVisible();
   await activate(page.getByRole("tab", { name: /Alacaklar/ }));
   await expect.poll(() => financeReads.at(-1)).toBe("credits:");
   const calendarEvent = page.getByRole("button", { name: /Etkinlik Tango atölyesi/ });
@@ -498,13 +498,13 @@ test("event cancellation exposes server effects before its separately reviewed a
   expect(state.event.state).toBe("cancelled");
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await clickWorkspaceLink(page, "Finans");
-  await expect(movements.getByRole("gridcell", { name: "TRY ₺100,00", exact: true })).toBeVisible();
+  await expect(movements.getByRole("gridcell", { name: "+₺100", exact: true })).toBeVisible();
   await expect
     .poll(() => financeReads.filter((read) => read.startsWith("movements:")).length)
     .toBe(2);
   await activate(page.getByRole("tab", { name: /Alacaklar/ }));
   const creditRow = credits.getByRole("row").filter({ hasText: participant.display_name! });
-  await expect(creditRow).toContainText("₺100,00");
+  await expect(creditRow.getByRole("gridcell", { name: "₺100", exact: true })).toBeVisible();
   await activate(debtTab);
   await expect
     .poll(() => financeReads.filter((read) => read.startsWith("debts:")).at(-1))
@@ -750,7 +750,7 @@ test("event paid registration separates reviewed debt preparation, targeted bank
   await closeWithDevice(sheet.getByRole("button", { name: /^(Close|Kapat|Vazgeç)$/ }).first());
   await expect(page.getByRole("row", { name: /Örnek Eğitmen/ })).toBeVisible();
   await clickWorkspaceLink(page, "Finans");
-  await expect(ledger.getByRole("gridcell", { name: "TRY ₺450,00", exact: true })).toBeVisible();
+  await expect(ledger.getByRole("gridcell", { name: "+₺450", exact: true })).toBeVisible();
   expect(financeSnapshots).toEqual([[], [D.cash]]);
   await clickWorkspaceLink(page, "Ders programı");
   await activate(calendarEvent, "Enter");

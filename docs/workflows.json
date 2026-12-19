@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "edbc43a922c0522bc24c3b650bad222a9b2eccd39160d6099fef0917784fb9fc",
-        "reason": "PR #622 Finans hedef uyumu nedeniyle değişen frontend test beklentilerinin dosya ve parmak izi bazında süreli kalite kayıtları incelendi. Kalite kuralı ve iş akışı değişmedi."
+        "fingerprint": "7fa9fd8314cb1693bff5d25e5ffb6e9ad7c4e0ee8dd23cd1f69c6a2b11e2a154",
+        "reason": "PR #622 için Finans para biçimini doğrulayan Finans ve Etkinlikten Finans'a geçiş testlerindeki süreli, dosya ve parmak izi bazındaki kayıtlar incelendi. Kalite kuralı ve iş akışı değişmedi."
       }
     },
     {

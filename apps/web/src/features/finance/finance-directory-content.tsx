@@ -274,10 +274,14 @@ export function FinanceDirectoryContent({
                 new Date(period.data.startDate),
               )
             : unknown,
-          sales: financeDirectoryTotal(totals, "sales_minor"),
-          collections: financeDirectoryTotal(totals, "collections_minor"),
-          debt: financeDirectoryTotal(totals, "debt_minor"),
-          credit: financeDirectoryTotal(totals, "credit_minor"),
+          sales: financeDirectoryTotal(totals, "sales_minor", formatFinanceDirectoryAmount),
+          collections: financeDirectoryTotal(
+            totals,
+            "collections_minor",
+            formatFinanceDirectoryAmount,
+          ),
+          debt: financeDirectoryTotal(totals, "debt_minor", formatFinanceDirectoryAmount),
+          credit: financeDirectoryTotal(totals, "credit_minor", formatFinanceDirectoryAmount),
           debtCount: count("debt_people"),
           creditCount: count("credit_people"),
         }}

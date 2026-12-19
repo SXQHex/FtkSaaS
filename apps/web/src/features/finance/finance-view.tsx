@@ -368,7 +368,9 @@ export function FinanceView({
                           {row.amount}
                         </span>
                       </TableCell>
-                      <TableCell>{actions(row.actions)}</TableCell>
+                      <TableCell className="max-[600px]:align-top max-[600px]:pt-2">
+                        {actions(row.actions)}
+                      </TableCell>
                     </TableRow>
                   )}
                 </TableBody>

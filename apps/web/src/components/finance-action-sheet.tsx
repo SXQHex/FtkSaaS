@@ -241,12 +241,7 @@ export function FinanceActionSheet({
                     <FieldLabel htmlFor="finance-amount" className="justify-between">
                       {collectionDisplay ? (
                         <>
-                          <span className="sr-only">
-                            {t(($) => $.memberProfile.collectionAmount, {
-                              currency: collectionDisplay.amountSymbol,
-                            })}
-                          </span>
-                          <span aria-hidden="true">{t(($) => $.finance.amount)}</span>
+                          {t(($) => $.finance.amount)}
                           <span
                             aria-hidden="true"
                             className="text-xs font-normal text-muted-foreground"
@@ -270,6 +265,13 @@ export function FinanceActionSheet({
                     <Input
                       id="finance-amount"
                       name="amount"
+                      aria-label={
+                        collectionDisplay
+                          ? t(($) => $.memberProfile.collectionAmount, {
+                              currency: collectionDisplay.amountSymbol,
+                            })
+                          : undefined
+                      }
                       required
                       inputMode={collectionDisplay ? "decimal" : "numeric"}
                       value={draft.amount}
