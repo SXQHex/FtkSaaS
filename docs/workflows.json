@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "e2c9d8e6e665d3880f002ad203f2298e749e278db43791678094044d532a8401",
-        "reason": "Hakediş ve Pro akışında seans sayısı, ₺175 gösterimi ve iki anlaşma sürümü için dosya ve parmak izine bağlı dört süreli test kaydı incelendi. İş akışı ve kalite kuralları değişmedi."
+        "fingerprint": "c77b90727ef0e0acd43b2e26e78ddd9fe457abec2b793b10dd7aadcef893ef78",
+        "reason": "PR #625 için Hakediş, Pro ve Etkinlik akışlarındaki beş süreli test kaydı incelendi. Etkinlik görevinde aynı 120 lira hakediş, ödenen tutar, kalan bakiye ve durum yönetici görünümünde doğrulanıyor. Ortak istemci protokolü ve kalite kuralları değişmedi."
       }
     },
     {
