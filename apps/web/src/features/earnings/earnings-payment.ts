@@ -26,7 +26,7 @@ export type EarningsPaymentIntent =
       operation: "instructor_payment_correct_v1";
       request: OmitTransport<RequestInstructorPaymentCorrect>;
     };
-function amountMinor(value: string, currency: string) {
+export function amountMinor(value: string, currency: string) {
   const digits =
     new Intl.NumberFormat("tr-TR", { style: "currency", currency }).resolvedOptions()
       .maximumFractionDigits ?? 0;
@@ -198,7 +198,8 @@ export async function readEarningsPaymentChain(
         found.set(row.id, row);
         if (row.id === rootId) root = row;
       }
-    if (root && found.size === root.version) return { root, rows: [...found.values()] };
+    if (root && found.size === root.version)
+      return { root, rows: [...found.values()], totals: page.totals };
     cursor = page.next_cursor ?? undefined;
     if (cursor && seen.has(cursor)) throw Error("EARNINGS_CHAIN_UNAVAILABLE");
     if (cursor) seen.add(cursor);

@@ -11,6 +11,8 @@ import { capturePrivateReadback, readIntoCurrentQuery } from "../../lib/cache-in
 
 import { instructorEarningMonths } from "../instructor/instructor-earnings-read";
 import { readDisciplineCatalog } from "../settings/discipline-reader";
+import { ProfilePagination } from "../../components/profile-pagination";
+import { readStudioAgreements } from "../studio/studio-reads";
 import { StudioAgreementEditor } from "../studio/agreement-editor";
 import { EarningsAgreementStatus } from "./earnings-agreement-status";
 import { EarningsView, type EarningsTab } from "./earnings-view";
@@ -162,7 +164,27 @@ export function EarningsContent({
     readable && view === "instructors" && personId
       ? { [personId]: readable.closed_session_count }
       : undefined;
-  const mapped = readable ? earningsPresentation(readable, timezone!, t, visibleCounts) : undefined;
+  const agreementPeople = [
+    ...new Set(
+      readable?.items.flatMap((row) =>
+        row.kind === "instructor" && row.current_agreement_ids.length === 1
+          ? [row.person_id]
+          : row.kind === "earning" && row.agreement_id
+            ? [row.earning.person_id]
+            : [],
+      ),
+    ),
+  ].sort();
+  const terms = useQuery({
+    queryKey: [...earningsKeys.directory(scope), "agreements", agreementPeople],
+    queryFn: (context) => readStudioAgreements(scope, agreementPeople, context),
+    enabled: agreementPeople.length > 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const mapped = readable
+    ? earningsPresentation(readable, timezone!, t, visibleCounts, terms.isError ? [] : terms.data)
+    : undefined;
   const resetPage = () => {
     setCursors([undefined]);
     setIndex(0);
@@ -239,13 +261,13 @@ export function EarningsContent({
             resetPage();
           }
         }}
-        summary={mapped?.summary ?? { earned: null, paid: null, remaining: null, overpaid: null }}
+        summary={mapped?.summary}
         people={mapped?.people ?? null}
         lines={mapped?.lines ?? null}
         payments={mapped?.payments ?? null}
         locked={mutating}
         onPay={(id) => {
-          if (!mutating) setEditor({ kind: "pay", personId: id });
+          if (!mutating) setEditor({ kind: "pay", personId: id ?? (personId || people[0]?.id) });
         }}
         agreementStatus={(row) =>
           row.agreementIds.length > 0 && (
@@ -255,6 +277,7 @@ export function EarningsContent({
               personId={row.id}
               agreementIds={row.agreementIds}
               locked={mutating}
+              detail={row.agreementDetail}
             />
           )
         }
@@ -276,7 +299,7 @@ export function EarningsContent({
             setEditor({ kind: "correct", payment });
         }}
         notice={
-          <div className="space-y-3">
+          <div className="flex flex-col gap-3 empty:hidden">
             {saved && (
               <Alert>
                 <AlertDescription role="status">{t(($) => $.earnings.saved)}</AlertDescription>
@@ -297,14 +320,6 @@ export function EarningsContent({
                 <AlertDescription>{t(($) => $.studio.chooseScope)}</AlertDescription>
               </Alert>
             )}
-            {readable && (
-              <p className="text-sm text-muted-foreground">
-                <span>
-                  {t(($) => $.earnings.closedCount, { count: readable.closed_session_count })}
-                </span>{" "}
-                · <span>{t(($) => $.earnings.sourceTimezone, { timezone: timezone! })}</span>
-              </p>
-            )}
             {catalog.hasNextPage && (
               <Button
                 variant="outline"
@@ -317,31 +332,39 @@ export function EarningsContent({
           </div>
         }
         pagination={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              isDisabled={locked || index === 0 || page.isFetching}
-              onPress={() => setIndex((value) => value - 1)}
-            >
-              {t(($) => $.earnings.previousPage)}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              isDisabled={locked || !readable || !readable.next_cursor || page.isFetching}
-              onPress={() => {
-                if (!readable?.next_cursor) return;
-                setCursors((values) => [...values.slice(0, index + 1), readable.next_cursor!]);
-                setIndex((value) => value + 1);
-              }}
-            >
-              {t(($) => $.earnings.nextPage)}
-            </Button>
-          </div>
+          <ProfilePagination
+            label={t(($) => $.earnings.tabs[tab])}
+            busy={locked || page.isFetching}
+            previous={
+              index > 0
+                ? {
+                    label: t(($) => $.earnings.previousPage),
+                    onPress: () => setIndex((value) => value - 1),
+                  }
+                : undefined
+            }
+            next={
+              readable?.next_cursor
+                ? {
+                    label: t(($) => $.earnings.nextPage),
+                    onPress: () => {
+                      setCursors((values) => [
+                        ...values.slice(0, index + 1),
+                        readable.next_cursor!,
+                      ]);
+                      setIndex((value) => value + 1);
+                    },
+                  }
+                : undefined
+            }
+          />
         }
         count={
-          readable ? t(($) => $.earnings.pageCount, { count: readable.items.length }) : undefined
+          readable
+            ? index || readable.next_cursor
+              ? t(($) => $.earnings.pageCount, { count: readable.items.length })
+              : t(($) => $.earnings.rowCounts[tab], { count: readable.items.length })
+            : undefined
         }
       />
       {editor && active && timezone && editor.kind !== "agreement" && (

@@ -353,7 +353,7 @@ export async function fillEarningsPayment(page: Page) {
   await expect(check).toBeChecked();
   await dialog.getByLabel("Tutar · TRY", { exact: true }).fill("100,00");
   await dialog.getByLabel("Tarih", { exact: true }).fill("2026-11-16T14:00");
-  await dialog.getByRole("combobox", { name: "Yöntem", exact: true }).selectOption("bank_transfer");
+  await expect(dialog.getByRole("radio", { name: "Havale", exact: true })).toBeChecked();
   await dialog.getByLabel("İşlem referansı", { exact: true }).fill("E2E-TRANSFER");
   return dialog;
 }

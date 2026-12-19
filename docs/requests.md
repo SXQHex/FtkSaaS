@@ -89,6 +89,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-089 | Frontend · Otomasyon sayfası hedef eşitliği | Backend | [Otomasyon sayfası toplu talebi](#xreq-089) · [WF16](workflows.md#wf16) | Hedefteki Şimdi çalıştır, Otomasyonu sil, haftalık ve segmente giriş tetikleyicileri, e-posta eylemi ve görev sorumlusu native yazma/okuma yoluyla desteklenir. | Kapalı · Backend #588 ve #600, frontend #599 main’de | [Frontend kabulü](../apps/web/docs/remaining-work.md#otomasyon-kabulu) |
 | XREQ-090 | Frontend · Ders Programı geçmiş seans özeti | Backend | [WF03](workflows.md#wf03) · [Geçmiş seansın seri bilgisi](#xreq-090) | Yetkili seans okuması tekil seansı ve programa bağlı seansı ayırt etmeye, bağlı serinin doğru sıra/toplam ve takvim bilgisini göstermeye yeterli olmalı. | Frontend tüketimi adayda · görsel kabul açık | [Frontend kabulü](../apps/web/docs/remaining-work.md#ders-programi-cizim-uyumu) |
 | XREQ-091 | Frontend · Paketler sayfası | Backend | [Paket tanımı ve geçmişi için native destek](#xreq-091) · [WF05](workflows.md#wf05) | Paket koşulları, taslaklar, gerçek yayımlanan ve satın alınan sürüm ile arşivsiz liste aynı yetki ve cursor sınırlarında okunur. | Kapalı · Backend [PR 611](https://github.com/SXQHex/FtkSaaS/pull/611) ve frontend [PR 612](https://github.com/SXQHex/FtkSaaS/pull/612) main'de, kullanıcı kabulü 14 Aralık 2026 | [Paketler kabulü](../apps/web/docs/remaining-work.md#paketler-kabulu) |
+| XREQ-093 | Frontend · Hakediş | Backend | [Yönetici hakediş satırları ve ödeme](#xreq-093) · [WF14](workflows.md#wf14) | Kapanış bağlamı, filtreli toplam kayıt sayısı, güncel ödeme tutarı ve bağımsız ödeme notu aynı kapsamda okunur. Avans için ürün kararı gerekir. | Taslak | Backend değerlendirmesi ve ürün kararı bekliyor. |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1360,3 +1361,10 @@ Satışa kapatma mevcut `product_state_set_v1(action:'close')` ile yapılır; sa
 **Tahsilat iptali.** `collection_correct_preview_v1(action:cancel)` güncel kalan etkiyi ve engelleri hesaplar. Onaylanan tam ters hareket asıl tahsilatla bağını korur. İstemci yazımdan sonra yetkili finansı ve dizini yeniden okur.
 
 **Ödeme yöntemini düzeltme.** `collection_correct_preview_v1(action:change_method)` yeni yöntemi ve gereken referansı alır. İki nakit hareketi tek onayla uygulanır. İade, borç tahsisi ve üye alacağı farkları sunucu önizlemesinden, güncel yöntem işlem sonrası yetkili okumadan gösterilir.
+
+<a id="xreq-093"></a>
+## XREQ-093
+
+**Frontend talebi · Yönetici Hakediş ekranı.** [Hedef çizimde](../apps/web/design-reference/index.html#hakedis) Satırlar sekmesi kapanış anındaki süreyi, katılımcı sayısını ve gerçek hesap kırılımını gösteriyor. Yönetici için `instructor_finance_directory_get_v1` okumasında bu bilgilerin aynı hakediş revizyonuna bağlı, kayıtsız geçmişte boş ve mevcut F20, merkez ve rol sınırlarında dönmesi gerekiyor. Hesap miktarı katılımcı sayısı yerine kullanılamaz. Üç sekmede filtreli kayıt sayısı cursor öncesini kapsamalı. Ödemeler satırında zincirin bir bölümü filtre veya sayfa dışındayken de güncel net tutar okunabilmeli.
+
+**Ödeme kaydı ve düzeltme.** İlk ödemede isteğe bağlı not, işlem referansı ve düzeltme gerekçesinden bağımsız yazılıp okunabilmeli. Düzeltmede bağlı hakedişlerin kalan bakiyesine etkisi yetkili kaynaktan doğrulanabilmeli. Çizimdeki fazla ödeme onayı ve sonraki hakedişten düşme mevcut WF14 ile çelişiyor. Avans, saatlik ücret ve asgari tutar için ürün kararı olmadan istemci mali kural uygulamaz.
