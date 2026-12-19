@@ -40,6 +40,12 @@ Yerel kaynak sınırı (11 Aralık kullanıcı kararı): en fazla iki test worke
 
 Chromium’da mobil kaydırma ve pano sürüklemesi dokunma girdisiyle sınanır. iPhone profilinde taşma ve konum yerel kaydırma API’siyle, pano aşaması görünür seçim kontrolüyle sınanır. WebKit’te gerçek parmak hareketi için fiziksel cihaz veya iOS Simulator kanıtı gerekir. WCAG reflow testleri kontrollü 320 CSS piksel senaryolarını ayrıca korur.
 
+<a id="linux-gorsel-kilitleri"></a>
+
+### Linux görsel kilitleri
+
+Görsel referanslar [snapshot iş akışında](../../../.github/workflows/frontend-snapshots.yml) üretilir. PR’ye `update-snapshots` etiketi eklendiğinde akış `lock-*` ve `lockShots` çağıran `auth-*` testlerinin değişen Linux referanslarını GitHub App ile aday dala işler. Sonraki Frontend checks koşusu o commit’i referanslarla karşılaştırır ve Merge proof zincirini başlatır. [Sayfa kapsamı ve kabul kaydı](remaining-work.md#kabul-kilit-testleri)
+
 <a id="router--query-birleşik-veri-yaşam-döngüsü"></a>
 
 ## Router + Query birleşik veri yaşam döngüsü
