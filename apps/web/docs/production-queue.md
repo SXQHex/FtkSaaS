@@ -9,6 +9,7 @@ Cache doğruluğu ve oturum kapsamı [kabul edildi](remaining-work.md#final-cach
 [Geist kabulü kapandı](remaining-work.md#urun-yazi-tipi).
 
 1. Kalan sayfaların görsel karşılaştırmasını ve kullanıcı onayını [sayfa maddelerine](remaining-work.md#kalan-sayfalar) göre tamamla. [#529 kaynak ve dağıtım kaydı](handover.md#pr-529-kaynak-ve-dagitim)
+   - Finans’ta sıradaki kontrol [canlı kabul senaryoları](remaining-work.md#finans-kabulu).
 2. [Ayarlar](remaining-work.md#kalan-sayfalar) sayfası Ekip alt görünümüyle birlikte en son ele alınır. Kullanıcı kararı, 8 Aralık 2026.
 
 **Bağımsız test verimliliği işi.** [Test katmanı ayrımı](remaining-work.md#test-katmani-ayrimi) kapsamında kalan özelliklerin tekrarları incelenir ve CI süre hedefi ölçülür.
