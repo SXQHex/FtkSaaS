@@ -216,8 +216,8 @@ export function EarningsPaymentEditor({
       };
     let left = amount,
       full = 0;
-    // The source is newest first. Payment allocation starts with the oldest selected row.
-    for (const { earning } of selected.toReversed()) {
+    // The directory and allocator both order by created_at, then id, oldest first.
+    for (const { earning } of selected) {
       if (left < BigInt(earning.remaining_minor)) break;
       left -= BigInt(earning.remaining_minor);
       full++;
