@@ -23,6 +23,7 @@ import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { formatMinorAmount } from "../../lib/money";
+import { TriangleAlertIcon } from "lucide-react";
 
 export type CollectionCancelResult =
   | { status: "saved"; debt?: { amount: string; person: string } }
@@ -300,6 +301,8 @@ export function CorrectionEditor({
           detail: formatMinorAmount(effect.amount_minor!, effect.currency!),
         }))
       : [];
+  const recovery = ["unknown", "pending", "saved-unread"].includes(status);
+  const cancellationWarning = cancel && (recovery || status === "stale");
   const notices = (
     <>
       {review && review.preview.blockers.length > 0 && (
@@ -318,11 +321,12 @@ export function CorrectionEditor({
         </Alert>
       )}
       {message && (!cancel || (status !== "saved" && status !== "rejected")) && (
-        <Alert>
+        <Alert variant={cancellationWarning ? "warning" : "default"}>
+          {cancellationWarning && <TriangleAlertIcon />}
           <AlertDescription>{message}</AlertDescription>
         </Alert>
       )}
-      {["unknown", "pending", "saved-unread"].includes(status) && (
+      {recovery && (
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"

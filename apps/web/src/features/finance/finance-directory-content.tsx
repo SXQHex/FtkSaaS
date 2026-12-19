@@ -30,6 +30,7 @@ import type { FinanceDirectoryEntry } from "@ftksaas/api-contracts";
 import { formatMinorAmount } from "../../lib/money";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
 
 export function FinanceDirectoryContent({
   scope,
@@ -45,11 +46,6 @@ export function FinanceDirectoryContent({
     queries = useQueryClient();
   const [saleRefund, setSaleRefund] = useState<SaleRefundSource>();
   const [cancelResult, setCancelResult] = useState<CollectionCancelResult>();
-  useEffect(() => {
-    if (!cancelResult) return;
-    const timer = setTimeout(() => setCancelResult(undefined), 2600);
-    return () => clearTimeout(timer);
-  }, [cancelResult]);
   const [personal, setPersonal] = useState<FinanceInitialContext>(),
     [locked, setLocked] = useState(false);
   const rowAction = Boolean(personal?.selection && personal.action);
@@ -182,8 +178,9 @@ export function FinanceDirectoryContent({
     });
   const closePersonal = () => setPersonal(undefined);
   const cancelAlert = cancelResult && (
-    <Alert className="pointer-events-none fixed bottom-6 left-1/2 z-40 w-auto -translate-x-1/2 rounded-lg border-0 bg-primary px-4 py-2.5 text-primary-foreground shadow-lg">
-      <AlertDescription className="font-medium text-wrap text-current md:text-wrap">
+    <Alert variant={cancelResult.status === "saved" ? "success" : "destructive"}>
+      {cancelResult.status === "saved" ? <CircleCheckIcon /> : <CircleAlertIcon />}
+      <AlertDescription>
         {cancelResult.status === "rejected"
           ? t(($) => $.finance.cancelRejected)
           : cancelResult.debt
@@ -198,6 +195,7 @@ export function FinanceDirectoryContent({
       initialContext={personal}
       onExitAction={rowAction ? closePersonal : undefined}
       onCancelResult={setCancelResult}
+      cancelAlert={cancelAlert}
       onDirectoryReadback={async () => {
         try {
           await readFirstDirectoryPage();
@@ -227,7 +225,6 @@ export function FinanceDirectoryContent({
           </Button>
         </div>
         {personalContent}
-        {cancelAlert}
       </>
     );
   const totals = source?.totals ?? [],
@@ -265,7 +262,6 @@ export function FinanceDirectoryContent({
   };
   return (
     <>
-      {cancelAlert}
       <FinanceView
         tab={tab}
         onTab={(value) => {
@@ -412,8 +408,9 @@ export function FinanceDirectoryContent({
         onCollect={locked ? undefined : () => setPersonal({ label: "", action: "collect" })}
         counts={counts}
         notice={
-          (saleRefund || directory.isError || period.isError) && (
+          (cancelAlert || saleRefund || directory.isError || period.isError) && (
             <div className="flex min-w-0 flex-col gap-3">
+              {cancelAlert}
               {saleRefund && (
                 <SaleRefundEditor
                   scope={scope}

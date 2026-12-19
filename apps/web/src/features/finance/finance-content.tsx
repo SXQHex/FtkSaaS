@@ -1,7 +1,7 @@
 import { cacheVerifiedReadback } from "../../lib/cache-invalidation";
 import { financeKeys, invalidateFinanceViews } from "./finance-query";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { z } from "zod";
@@ -59,6 +59,7 @@ export function FinanceContent({
   onDirectoryReadback,
   onExitAction,
   onCancelResult,
+  cancelAlert,
 }: {
   scope: ClientScope;
   onLockChange: (locked: boolean) => void;
@@ -67,6 +68,7 @@ export function FinanceContent({
   onDirectoryReadback?: () => Promise<void>;
   onExitAction?: () => void;
   onCancelResult: (result: CollectionCancelResult) => void;
+  cancelAlert?: ReactNode;
 }) {
   const { t } = useTranslation(),
     router = useRouter(),
@@ -479,35 +481,38 @@ export function FinanceContent({
               source && center && canCollect && !locked ? () => setCollect(true) : undefined
             }
             notice={
-              <Alert>
-                <AlertDescription>
-                  {selection ? t(($) => $.finance.sourceScope) : t(($) => $.finance.readRequired)}
-                  <p className="mt-1">{t(($) => $.finance.unavailable)}</p>
-                  {selection && (authority.data === false || authority.isError) && (
-                    <p className="mt-1">{t(($) => $.finance.authorityUnavailable)}</p>
-                  )}
-                  {authority.isError && (
-                    <Button
-                      variant="outline"
-                      onPress={() => {
-                        void authority.refetch();
-                      }}
-                    >
-                      {t(($) => $.finance.retry)}
-                    </Button>
-                  )}
-                  {finance.isError && (
-                    <Button
-                      variant="outline"
-                      onPress={() => {
-                        void finance.refetch();
-                      }}
-                    >
-                      {t(($) => $.finance.retry)}
-                    </Button>
-                  )}
-                </AlertDescription>
-              </Alert>
+              <>
+                <Alert>
+                  <AlertDescription>
+                    {selection ? t(($) => $.finance.sourceScope) : t(($) => $.finance.readRequired)}
+                    <p className="mt-1">{t(($) => $.finance.unavailable)}</p>
+                    {selection && (authority.data === false || authority.isError) && (
+                      <p className="mt-1">{t(($) => $.finance.authorityUnavailable)}</p>
+                    )}
+                    {authority.isError && (
+                      <Button
+                        variant="outline"
+                        onPress={() => {
+                          void authority.refetch();
+                        }}
+                      >
+                        {t(($) => $.finance.retry)}
+                      </Button>
+                    )}
+                    {finance.isError && (
+                      <Button
+                        variant="outline"
+                        onPress={() => {
+                          void finance.refetch();
+                        }}
+                      >
+                        {t(($) => $.finance.retry)}
+                      </Button>
+                    )}
+                  </AlertDescription>
+                </Alert>
+                {cancelAlert}
+              </>
             }
             pagination={
               tab === "movements" && (

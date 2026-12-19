@@ -329,19 +329,12 @@ async function setup(
   await expect(page.getByRole("grid", { name: "Hareketler", exact: true })).toBeVisible();
   return { studio, writes, reads, corrections, previews, directoryReads };
 }
-async function inspectCancellationResult(page: Page, message: string) {
-  const result = page.getByRole("alert").filter({ hasText: message });
-  await expect(result).toBeInViewport();
-  const position = await result.evaluate((element) => {
-    const viewport = element.ownerDocument.defaultView!;
-    const box = element.getBoundingClientRect();
-    return {
-      centerOffset: Math.abs(box.left + box.width / 2 - viewport.innerWidth / 2),
-      bottomGap: Math.round(viewport.innerHeight - box.bottom),
-    };
-  });
-  expect(position.centerOffset).toBeLessThan(1);
-  expect(position.bottomGap).toBe(24);
+async function inspectCancellationResult(page: Page, message: string, variant: string) {
+  const result = page.getByRole("main").getByRole("alert").filter({ hasText: message });
+  await expect(result).toHaveAttribute("data-variant", variant);
+  await expect(result).toHaveCSS("position", "relative");
+  await page.clock.fastForward(3000);
+  await expect(result).toBeVisible();
   await page.getByRole("region", { name: "Hareketler", exact: true }).evaluate((element) => {
     element.scrollIntoView({ block: "center" });
     element.scrollLeft = 0;
@@ -612,12 +605,14 @@ for (const action of ["cancel", "change_method"] as const) {
     expect(state.previews[0]).not.toHaveProperty("correction");
     expect(state.corrections).toHaveLength(0);
     await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
+    if (cancel) await page.clock.install();
     await activate(confirm);
     if (cancel) {
       await expect(panel).toBeHidden();
       await inspectCancellationResult(
         page,
         "Tahsilat iptal edildi, ₺400 Örnek Eğitmen borcuna eklendi",
+        "success",
       );
     } else {
       await expect(
@@ -653,14 +648,16 @@ test("cancellation keeps an unknown outcome recoverable and alerts after a confi
   await panel.getByLabel("Gerekçe", { exact: true }).fill("Sentetik iptal");
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
   await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
+  await page.clock.install();
   await activate(panel.getByRole("button", { name: "Tahsilatı iptal et", exact: true }));
   const retry = panel.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true });
   await expect(retry).toBeEnabled();
+  await expect(panel.locator('[data-slot="alert"][data-variant="warning"]')).toBeVisible();
   await attemptOutsideDismissal(panel);
   await expect(panel).toBeVisible();
   await activate(retry);
   await expect(panel).toBeHidden();
-  await inspectCancellationResult(page, "Tahsilat iptal edilemedi.");
+  await inspectCancellationResult(page, "Tahsilat iptal edilemedi.", "destructive");
   expect(state.corrections).toHaveLength(2);
   expect(state.corrections[1]!.operation_key).toBe(state.corrections[0]!.operation_key);
 });
