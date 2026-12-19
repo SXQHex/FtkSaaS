@@ -23,6 +23,11 @@ import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { formatMinorAmount } from "../../lib/money";
+
+export type CollectionCancelResult =
+  | { status: "saved"; debt?: { amount: string; person: string } }
+  | { status: "rejected" };
+
 export function CorrectionEditor({
   scope,
   selection,
@@ -45,7 +50,7 @@ export function CorrectionEditor({
   personLabel: string;
   sourceAvailable: boolean;
   onClose: () => void;
-  onCancelResult: (saved: boolean) => void;
+  onCancelResult: (result: CollectionCancelResult) => void;
   onRefresh: FinanceReadback;
   onLockChange: (locked: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
@@ -209,12 +214,29 @@ export function CorrectionEditor({
             ? $.finance.bank
             : $.finance.unknown,
     );
-  const finishCancel = useEffectEvent((saved: boolean) => {
-    onCancelResult(saved);
+  const finishCancel = useEffectEvent((result: CollectionCancelResult["status"]) => {
+    const impact = review?.collectionAction;
+    const addedDebt = impact ? -BigInt(impact.debt_allocation_delta_minor) : 0n;
+    onCancelResult(
+      result === "saved"
+        ? {
+            status: result,
+            debt:
+              impact && addedDebt > 0n
+                ? {
+                    amount: formatMinorAmount(addedDebt.toString(), impact.currency, {
+                      trimZeroFraction: true,
+                    }),
+                    person: personLabel,
+                  }
+                : undefined,
+          }
+        : { status: result },
+    );
     onClose();
   });
   useEffect(() => {
-    if (cancel && (status === "saved" || status === "rejected")) finishCancel(status === "saved");
+    if (cancel && (status === "saved" || status === "rejected")) finishCancel(status);
   }, [cancel, status]);
   const impact = review?.collectionAction;
   const effects: FinanceEffect[] = impact

@@ -1562,6 +1562,7 @@ export default interface Resources {
       "cancelReasonRequired": "Zorunlu",
       "cancelRejected": "Tahsilat iptal edilemedi.",
       "cancelSaved": "Tahsilat iptal edildi.",
+      "cancelSavedWithDebt": "Tahsilat iptal edildi, {{amount}} {{person}} borcuna eklendi",
       "card": "Kart/POS",
       "cash": "Nakit",
       "choose": "Seç",

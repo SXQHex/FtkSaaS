@@ -329,6 +329,24 @@ async function setup(
   await expect(page.getByRole("grid", { name: "Hareketler", exact: true })).toBeVisible();
   return { studio, writes, reads, corrections, previews, directoryReads };
 }
+async function inspectCancellationResult(page: Page, message: string) {
+  const result = page.getByRole("alert").filter({ hasText: message });
+  await expect(result).toBeInViewport();
+  const position = await result.evaluate((element) => {
+    const viewport = element.ownerDocument.defaultView!;
+    const box = element.getBoundingClientRect();
+    return {
+      centerOffset: Math.abs(box.left + box.width / 2 - viewport.innerWidth / 2),
+      bottomGap: Math.round(viewport.innerHeight - box.bottom),
+    };
+  });
+  expect(position.centerOffset).toBeLessThan(1);
+  expect(position.bottomGap).toBe(24);
+  await page.getByRole("region", { name: "Hareketler", exact: true }).evaluate((element) => {
+    element.scrollIntoView({ block: "center" });
+    element.scrollLeft = 0;
+  });
+}
 async function fillCollection(page: Page) {
   await activate(page.getByRole("button", { name: "Tahsilat al", exact: true }));
   const panel = page.getByRole("dialog");
@@ -597,9 +615,10 @@ for (const action of ["cancel", "change_method"] as const) {
     await activate(confirm);
     if (cancel) {
       await expect(panel).toBeHidden();
-      await expect(
-        page.getByRole("alert").filter({ hasText: "Tahsilat iptal edildi." }),
-      ).toBeVisible();
+      await inspectCancellationResult(
+        page,
+        "Tahsilat iptal edildi, ₺400 Örnek Eğitmen borcuna eklendi",
+      );
     } else {
       await expect(
         panel.getByText("Bağlı düzeltme ve güncel finans doğrulandı.", { exact: true }),
@@ -641,9 +660,7 @@ test("cancellation keeps an unknown outcome recoverable and alerts after a confi
   await expect(panel).toBeVisible();
   await activate(retry);
   await expect(panel).toBeHidden();
-  await expect(
-    page.getByRole("alert").filter({ hasText: "Tahsilat iptal edilemedi." }),
-  ).toBeVisible();
+  await inspectCancellationResult(page, "Tahsilat iptal edilemedi.");
   expect(state.corrections).toHaveLength(2);
   expect(state.corrections[1]!.operation_key).toBe(state.corrections[0]!.operation_key);
 });

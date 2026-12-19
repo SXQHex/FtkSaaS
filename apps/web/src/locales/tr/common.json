@@ -2551,6 +2551,7 @@
     "saveAdjustment": "Düzeltmeyi kaydet",
     "cancelCollection": "Tahsilatı iptal et",
     "cancelSaved": "Tahsilat iptal edildi.",
+    "cancelSavedWithDebt": "Tahsilat iptal edildi, {{amount}} {{person}} borcuna eklendi",
     "cancelRejected": "Tahsilat iptal edilemedi.",
     "cancelReasonExample": "Örn. Yanlış üyeye girildi",
     "cancelReasonRequired": "Zorunlu",
