@@ -18,9 +18,9 @@ lockShots("finans-hareketler", {
   },
 });
 
-for (const [screen, tab, readyText] of [
-  ["finans-acik-borclar", "Açık borçlar", "8 derslik paket"],
-  ["finans-alacaklar", "Alacaklar", "€100,00"],
+for (const [screen, tab, readyTexts] of [
+  ["finans-acik-borclar", "Açık borçlar", ["8 derslik paket"]],
+  ["finans-alacaklar", "Alacaklar", ["₺600,00", "€100,00"]],
 ] as const) {
   lockShots(screen, {
     dark: true,
@@ -28,7 +28,9 @@ for (const [screen, tab, readyText] of [
       await openMovements(page);
       await activate(page.getByRole("tab", { name: new RegExp(`^${tab}`) }));
       const grid = page.getByRole("grid", { name: tab, exact: true });
-      await expect(grid.getByText(readyText, { exact: true })).toBeVisible();
+      await Promise.all(
+        readyTexts.map((text) => expect(grid.getByText(text, { exact: true })).toBeVisible()),
+      );
     },
   });
 }
