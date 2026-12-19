@@ -9,7 +9,7 @@ test("manager native directory preserves global currency totals, historical agre
   page,
 }) => {
   const f = await mockEarnings(page, { paginate: true });
-  await expect(page.getByText("7 tekil kapalı ders seansı", { exact: true })).toBeVisible();
+  await expect(page.getByText("7 kapanan seans", { exact: true })).toBeVisible();
   const row = page.getByRole("row").filter({ hasText: "Örnek Eğitmen" });
   await expect(row.getByRole("gridcell", { name: "3", exact: true })).toBeVisible();
   const instructorReads = f.reads.filter((request) => request.view === "instructors");
@@ -29,7 +29,12 @@ test("manager native directory preserves global currency totals, historical agre
     await page.keyboard.press("Enter");
   }
   await expect(page.getByText("Tango başlangıç", { exact: true })).toBeVisible();
-  await expect(page.getByText("Ders anlaşması · Anlaşma v1", { exact: true })).toBeVisible();
+  await expect(page.getByTitle("Ders anlaşması · Anlaşma v1", { exact: true })).toHaveText(
+    "Seans başı",
+  );
+  await expect(page.getByText("v1", { exact: true })).toBeVisible();
+  await expect(page.getByText("Kısmi", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sal 10 Kas", { exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: "Sonraki sayfa", exact: true }));
   await expect(page.getByText("Etkinlik hakedişi", { exact: true })).toBeVisible();
   expect(f.reads.at(-1)).toMatchObject({ view: "earnings", page: { cursor: "native-next" } });
@@ -190,11 +195,20 @@ test("correction preserves original payment, uses actual aggregate root version 
   const dialog = page.getByRole("dialog");
   await expect(
     dialog.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }),
-  ).toBeEnabled();
+  ).toBeDisabled();
+  await expect(dialog.getByLabel("Fark · TRY", { exact: true })).toBeEnabled();
+  await expect(dialog.getByRole("radio", { name: "Artır" })).toBeChecked();
+  await activate(dialog.getByRole("radio", { name: "Azalt" }));
   await dialog.getByLabel("Fark · TRY", { exact: true }).fill("10,00");
-  await dialog.getByLabel("Gerekçe", { exact: true }).fill("Yanlış tutarı düzelt");
+  await dialog.getByRole("textbox", { name: "Gerekçe", exact: true }).fill("Yanlış tutarı düzelt");
+  await expect(dialog.getByText("₺200 → ₺190", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("₺800 → ₺810", { exact: true })).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }),
+  ).toBeEnabled();
   await activate(dialog.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
   await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("Güncel ₺190", { exact: true })).toBeVisible();
   expect(f.writes[0]).toMatchObject({
     payment_id: earningsIds.payment,
     expected_version: 1,
@@ -219,7 +233,7 @@ test("agreement action reuses the existing native editor for the selected real p
   page,
 }) => {
   const f = await mockEarnings(page);
-  await activate(page.getByRole("button", { name: "1 etkin anlaşma", exact: true }));
+  await activate(page.getByRole("button", { name: "Seans başı · 1 etkin anlaşma", exact: true }));
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("combobox", { name: "Eğitmen", exact: true })).toHaveValue(
@@ -240,7 +254,14 @@ test("toolbar starts with an editable instructor choice while financial inputs a
   await person.selectOption(I.instructor);
   await expect(dialog.getByRole("combobox", { name: "Para birimi", exact: true })).toBeEnabled();
   await dialog.getByRole("combobox", { name: "Para birimi", exact: true }).selectOption("TRY");
+  const save = dialog.getByRole("button", { name: "Ödemeyi kaydet", exact: true });
+  await expect(save).toBeDisabled();
+  await expect(dialog.getByLabel("Tutar · TRY", { exact: true })).toHaveValue("800");
+  await activate(dialog.getByRole("checkbox"), "Space");
+  await expect(save).toBeDisabled();
+  await activate(dialog.getByRole("radio", { name: "Nakit" }));
   await expect(dialog.getByRole("button", { name: "Ödemeyi kaydet", exact: true })).toBeEnabled();
+  await expect(dialog.getByText("₺800 → ₺0", { exact: true })).toBeVisible();
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   expect(f.writes).toHaveLength(0);
 });
@@ -268,9 +289,12 @@ test("stale root correction requires a fresh native chain and a new key before t
   const dialog = page.getByRole("dialog");
   await expect(
     dialog.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }),
-  ).toBeEnabled();
+  ).toBeDisabled();
+  await expect(dialog.getByLabel("Fark · TRY", { exact: true })).toBeEnabled();
+  await expect(dialog.getByRole("radio", { name: "Artır" })).toBeChecked();
+  await activate(dialog.getByRole("radio", { name: "Azalt" }));
   await dialog.getByLabel("Fark · TRY", { exact: true }).fill("10,00");
-  await dialog.getByLabel("Gerekçe", { exact: true }).fill("Güncel sürümü düzelt");
+  await dialog.getByRole("textbox", { name: "Gerekçe", exact: true }).fill("Güncel sürümü düzelt");
   await activate(dialog.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
   await expect(
     dialog.getByRole("button", { name: "Güncel verileri yükle", exact: true }),
@@ -312,7 +336,15 @@ test("invalid overpayment preserves a fully accessible dark mobile payment form 
   const f = await mockEarnings(page);
   const dialog = await fillEarningsPayment(page);
   await dialog.getByLabel("Tutar · TRY", { exact: true }).fill("800.01");
-  await activate(dialog.getByRole("button", { name: "Ödemeyi kaydet", exact: true }));
+  await expect(dialog.getByRole("button", { name: "Ödemeyi kaydet", exact: true })).toBeDisabled();
+  await expect(
+    dialog.getByText("Seçili hakedişlerin kalan tutarı aşılamaz.", { exact: true }),
+  ).toBeVisible();
+  await expect(dialog.getByLabel("Tutar · TRY", { exact: true })).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await dialog.getByLabel("Tutar · TRY", { exact: true }).fill("800.001");
   await expect(
     dialog.getByText(
       "Tutarı, para birimini, tarih/saatini, hakediş seçimini ve ödeme referansını kontrol et.",

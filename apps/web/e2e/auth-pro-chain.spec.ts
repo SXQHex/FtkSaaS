@@ -258,10 +258,11 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
   if (!starter)
     await test.step("reconcile the closed session and immutable agreement in earnings", async () => {
       await page.goto(`${base}/earnings`);
-      await expect(page.getByText("₺175,00", { exact: true }).first()).toBeVisible();
+      await expect(page.getByText("₺175", { exact: true }).first()).toBeVisible();
       await activate(page.getByRole("tab", { name: "Satırlar", exact: true }));
       await expect(page.getByText("Sentetik seans", { exact: true })).toBeVisible();
-      await expect(page.getByText("Ders anlaşması · Anlaşma v2", { exact: true })).toBeVisible();
+      await expect(page.getByTitle("Ders anlaşması · Anlaşma v2", { exact: true })).toBeVisible();
+      await expect(page.getByText("v2", { exact: true })).toBeVisible();
       expect(f.earning()).toMatchObject({
         agreement_id: f.studio.agreements.at(-1)!.id,
         agreement_version: 2,

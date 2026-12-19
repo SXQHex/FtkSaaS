@@ -97,6 +97,7 @@ it("all periods omit interval; historical immutable aliases and agreement metada
   mock.call.mockResolvedValue(packet("earnings", [earning]));
   const result = await readEarningsDirectory(scope, "earnings", { personId: id(4) });
   expect(result.items[0]).toEqual(earning);
+  expect(mock.call.mock.calls[0]![1]).toMatchObject({ page: { limit: 15 } });
   expect(mock.call.mock.calls[0]![1]).not.toHaveProperty("interval");
 });
 it("reads period counts for the returned instructors without separate person requests", async () => {
@@ -239,4 +240,102 @@ it("uses immutable session/agreement and truthful unknown payment metadata", asy
     i18n.getFixedT("tr"),
   ).payments;
   expect(rows[0]).toMatchObject({ method: "Yöntem kaydedilmemiş", note: "—", canCorrect: true });
+});
+
+it("only shows a current net amount for a complete payment chain in the same scope and currency", async () => {
+  const root = { ...payment, version: 2 };
+  const correction = {
+    ...payment,
+    previous_id: root.id,
+    id: id(10),
+    direction: "decrease",
+    amount_minor: "1250",
+    reason: "Yanlış tutar",
+  };
+  async function map(items: unknown[]) {
+    mock.call.mockResolvedValue(packet("payments", items));
+    return earningsPresentation(
+      await readEarningsDirectory(scope, "payments"),
+      "Europe/Istanbul",
+      i18n.getFixedT("tr"),
+    ).payments;
+  }
+  expect((await map([root]))[0]?.current).toBeUndefined();
+  expect((await map([root, { ...correction, currency: "EUR" }]))[0]?.current).toBeUndefined();
+  expect((await map([root, { ...correction, person_id: id(11) }]))[0]?.current).toBeUndefined();
+  const rows = await map([correction, root]);
+  expect(rows[0]).toMatchObject({ amount: "-₺12,50", note: "Yanlış tutar", canCorrect: false });
+  expect(rows[1]).toMatchObject({ amount: "₺100", current: "Güncel ₺87,50", canCorrect: true });
+});
+
+it("uses published closure details only and distinguishes unpaid, partial and paid rows", async () => {
+  async function map(overrides: Record<string, unknown>) {
+    mock.call.mockResolvedValue(
+      packet("earnings", [{ ...earning, earning: { ...earning.earning, ...overrides } }]),
+    );
+    return earningsPresentation(
+      await readEarningsDirectory(scope, "earnings"),
+      "Europe/Istanbul",
+      i18n.getFixedT("tr"),
+    ).lines[0];
+  }
+  expect(await map({})).toMatchObject({
+    detail: "",
+    state: "Bekliyor",
+    shortDate: "Pzt 16 Kas",
+    instructor: "Örnek E.",
+    version: 3,
+  });
+  expect(
+    await map({
+      paid_minor: "50",
+      remaining_minor: "9950",
+      session_context: {
+        scheduled_duration_seconds: 3600,
+        attended_count: 0,
+        title: null,
+        agreement_version: 3,
+      },
+    }),
+  ).toMatchObject({ detail: "60 dk · 0 katılımcı", state: "Kısmi", remaining: "₺99,50" });
+  expect(await map({ paid_minor: "10000", remaining_minor: "0" })).toMatchObject({
+    state: "Ödendi",
+    remaining: "-",
+    variant: "success",
+  });
+});
+
+it("shows the verified per-person calculation without using payable units for attendance", async () => {
+  const agreement = {
+    id: earning.agreement_id,
+    version: earning.agreement_version,
+    person_id: earning.earning.person_id,
+    center_id: scope.centerId,
+    discipline_id: id(12),
+    format: "group",
+    valid: { starts_at: "2026-11-01T00:00:00Z", ends_at: null },
+    supersedes_id: null,
+    published_at: "2026-11-01T00:00:00Z",
+    terms: {
+      model: "per_person",
+      currency: "TRY",
+      components: [{ kind: "per_person", amount_minor: "2500" }],
+      room_fee: { kind: "free", order: "after_instructor_share" },
+    },
+  } satisfies import("@ftksaas/api-contracts").AgreementVersionView;
+  async function map(quantity: number, previous_id: string | null = null) {
+    const basis = { ...earning.earning.basis, quantity, agreement_id: agreement.id };
+    const item = { ...earning.earning, basis, previous_id };
+    mock.call.mockResolvedValue(packet("earnings", [{ ...earning, earning: item }]));
+    return earningsPresentation(
+      await readEarningsDirectory(scope, "earnings"),
+      "Europe/Istanbul",
+      i18n.getFixedT("tr"),
+      {},
+      [agreement],
+    ).lines[0];
+  }
+  expect(await map(4)).toMatchObject({ calculation: "4 katılımcı × ₺25", detail: "" });
+  expect(await map(3)).toMatchObject({ calculation: "Katılımcı başı" });
+  expect(await map(4, id(13))).toMatchObject({ calculation: "Katılımcı başı" });
 });
