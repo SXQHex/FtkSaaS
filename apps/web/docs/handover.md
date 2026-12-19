@@ -4,6 +4,13 @@
 
 ## Kaynak ve kontrol noktası
 
+<a id="pr-623-finans-kilitleri"></a>
+
+- **19 Aralık · Finans görsel kilitleri.** [PR #623](https://github.com/SXQHex/FtkSaaS/pull/623) aday head `66cb81ebfe99e95591cc4c86eb196d3848dcadd4`, taban `4f937cd7f9f1dc63da521be0447d2ff2a51e9c10`, test birleşimi `7861ff91c36c222ad5aee6e01b5feb1917170200`, main `865d5df49f74c7b817e1cbc5fccaad0697a44e87`. Test birleşimi ve main aynı parent’lara ve `ec3e5a1e1c1c60f14581f49359286c7314883f17` Git ağacına sahip. [40 Linux referansının üretimi](https://github.com/SXQHex/FtkSaaS/actions/runs/50468175715) ve [son adayda referans doğrulaması](https://github.com/SXQHex/FtkSaaS/actions/runs/50469253381) geçti. [Frontend CI](https://github.com/SXQHex/FtkSaaS/actions/runs/50468923607) ilk denemede dört profilde 13 tarayıcı işiyle başarılı. [Main kabulünde kaynak ve belge doğrulaması](https://github.com/SXQHex/FtkSaaS/actions/runs/50476340883) ve [birleşim doğrulaması](https://github.com/SXQHex/FtkSaaS/actions/runs/50476340852) geçti.
+  - [Cloudflare](https://github.com/SXQHex/FtkSaaS/actions/runs/50476384905) ve [Development](https://github.com/SXQHex/FtkSaaS/actions/runs/50476384968) aynı main kaynağını doğruladı. PR test, referans görsel ve belge içerdiği için Cloudflare build/yayın ve Supabase deploy işleri kapsam gereği atlandı. Canlıda ana sayfa, giriş, oturum dönüşü ve Finans modülleri [#622’nin Cloudflare build’iyle](https://github.com/SXQHex/FtkSaaS/actions/runs/50454828235) eşleşti. [Finans kabulü](remaining-work.md#finans-kabulu)
+
+- Açık sonraki canlı kontroller, [Ders Programı](remaining-work.md#ders-programi-cizim-uyumu) ve [Finans](remaining-work.md#finans-kabulu) kabul maddelerinde izlenir.
+
 <a id="pr-599-otomasyon-kapanisi"></a>
 
 - **13 Aralık · Otomasyon kabulü.** [PR #599](https://github.com/SXQHex/FtkSaaS/pull/599) aday head `7fcb72b0b9a73bde5ddf5f201b73543e01069328`, taban `50d9d4d40cf9ee7088c304e7c11b973bfa9b1e17`, test birleşimi `06f555b6011053e873f5179989c63985d9c93750`, main `ce2e7f7f96bf3049d48f77ab4636a7cb3ac3eef3`. Test birleşimi ve main aynı parent’lara ve `55319872f589145f527cfe321e8279bd0840e560` Git ağacına sahip. [Frontend CI ikinci denemede](https://github.com/SXQHex/FtkSaaS/actions/runs/49040663603/attempts/2) 13 tarayıcı işiyle geçti. [Backend CI](https://github.com/SXQHex/FtkSaaS/actions/runs/49040663567) ve [main kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/49044997405) başarılı.
