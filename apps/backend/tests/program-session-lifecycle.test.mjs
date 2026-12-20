@@ -1,3 +1,4 @@
+import {acceptSessionOffer} from './api-client.mjs';
 import './class-duty-management-acceptance.mjs';
 import './program-configuration-acceptance.mjs';
 import test from 'node:test';
@@ -51,7 +52,14 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
  const spec=(extra={})=>({weekdays:[1],local_start:'12:00:00',duration_minutes:60,starts_on:'2027-01-04',ends_on:'2027-02-01',assignments:[],capacity:{total:8},...extra});
  const preview=(cl=class1,s=spec(),c=c1,u=owner)=>must(u,'program_preview_v1',scope({center_id:c,class_id:cl,schedule:s}));
  const token=p=>({id:p.id,token:p.token});
- const apply=(p,k=key(),c=c1,u=owner)=>mut('program_apply_v1',{center_id:c,preview:token(p)},k,u);
+ const apply=async(p,k=key(),c=c1,u=owner)=>{
+  const made=await mut('program_apply_v1',{center_id:c,preview:token(p)},k,u);
+  if(!made.replayed)for(const teacher of [i1,i2]){
+   const session=p.sessions.find(row=>row.assignments.some(a=>a.duty==='instructor'&&a.person_id===teacher.p));
+   if(session)await acceptSessionOffer(teacher.u,org,c,teacher.p,session.session_id);
+  }
+  return made;
+ };
  const get=(id,u=owner)=>must(u,'session_get_v1',scope({session_id:id}));
  const change=(id,patch,s='single',extra={})=>must(owner,'session_change_preview_v1',scope({session_id:id,patch,scope:s,reason:'Synthetic accepted change',...extra}));
  const applyChange=(p,k=key())=>mut('session_change_apply_v1',{preview:token(p)},k);
@@ -229,7 +237,7 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   const p2=await preview(cl,spec({local_start:'20:00:00'}));await db.query("update private.preview_payloads set expires_at=now()-interval '1 second' where preview_id=$1",[p2.id]);
   await fail('program_apply_v1',{preview:token(p2)},'PREVIEW_STALE');
   const p3=await change(sids[0],{capacity:{total:6}});
-  await mut('session_capacity_set_v1',{session_id:sids[0],expected_version:1,capacity:{total:7},reason:'Concurrent manager'});
+  await mut('session_capacity_set_v1',{session_id:sids[0],expected_version:(await get(sids[0])).version,capacity:{total:7},reason:'Concurrent manager'});
   await fail('session_change_apply_v1',{preview:token(p3)},'PREVIEW_STALE');
  });
  await t.test('availability, legacy assignments and ordinary session writer share global resource conflict checks',async()=>{
@@ -291,6 +299,13 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   await clearFault();assert.equal((await apply(p,k)).related.length,4);
  });
  let reservation,sale;
+ await t.test('a single change leaves unassigned siblings at their creation version',async()=>{
+  const p=await preview(await cls('Unassigned siblings'),spec({local_start:'13:00:00'}));
+  await apply(p);
+  const sids=p.sessions.map(row=>row.session_id),s=await get(sids[0]),cp=await change(sids[0],{capacity:{total:7}});
+  assert.equal(s.assignments.length,0);
+  assert.deepEqual(cp.blockers,[]);await applyChange(cp);assert.equal((await get(sids[0])).version,s.version+1);assert.equal((await get(sids[1])).version,1);
+ });
  await t.test('existing reservation and entitlement identity survive single time/resource edits and capacity below occupancy',async()=>{
   await mut('policy_publish_v1',{center_id:null,key:'student_cancel_group',mandatory:true,effective_at:'2020-01-01T00:00:00Z',value:{kind:'cancellation',terms:{cutoff_minutes:0,before_cutoff:'release',after_cutoff:'consume',no_show:'consume'}}});
   await mut('policy_publish_v1',{center_id:null,key:'reservation_window',mandatory:true,effective_at:new Date().toISOString(),value:{kind:'window',opens_minutes_before:10000000,closes_minutes_before:0,manager_exception:false}});
@@ -298,7 +313,7 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   const pv=(await mut('product_publish_v1',{terms})).primary_id,p=await mut('sale_preview_v1',{person_id:student.p,product_version_id:pv,start_date:'2027-01-01',end_date:'2027-02-15'});sale=(await mut('sale_apply_v1',{preview:token(p)})).primary_id;
   reservation=(await mut('reservation_create_v1',{session_id:sids[0],person_id:student.p,mode:'flexible',source_sale_id:sale})).primary_id;
   const before=await ledger(),s=await get(sids[0]),cp=await change(sids[0],{interval:interval('2027-01-04T08:00:00Z','2027-01-04T09:00:00Z')});
-  assert.deepEqual(cp.blockers,[]);await applyChange(cp);assert.equal((await get(sids[0])).version,s.version+1);assert.equal((await get(sids[1])).version,1);
+  assert.deepEqual(cp.blockers,[]);await applyChange(cp);assert.equal((await get(sids[0])).version,s.version+1);assert.equal((await get(sids[1])).version,2);
   assert.deepEqual(await ledger(),before);assert.equal((await rows('select session_id,state from core.reservations where id=$1',[reservation]))[0].session_id,sids[0]);
   const v=await get(sids[0]);await mut('session_capacity_set_v1',{session_id:sids[0],expected_version:v.version,capacity:{total:0},reason:'Preserve existing reservation'});
   assert.equal((await rows('select state from core.reservations where id=$1',[reservation]))[0].state,'active');assert.deepEqual(await ledger(),before);
@@ -422,7 +437,9 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   await mut('class_assignment_set_v1',{class_id:cl,person_id:i1.p,duty:'instructor',state:'inactive',expected_version:1});
   await mut('class_assignment_set_v1',{class_id:cl,person_id:i1.p,duty:'instructor',state:'active',expected_version:2});
   assert(!(await get(direct)).assignments.some(x=>x.person_id===i1.p));await fail('session_get_v1',{session_id:direct},'NOT_FOUND',i1.u);
+  await acceptSessionOffer(i1.u,org,c1,i1.p,id);
   const cp=await change(id,{interval:interval('2027-02-22T10:00:00Z','2027-02-22T11:00:00Z')});assert.deepEqual(cp.blockers,[]);assert.equal(cp.sessions[0].assignments.length,2);await applyChange(cp);
+  await acceptSessionOffer(i1.u,org,c1,i1.p,id);
   assert.equal((await get(id)).assignments.length,2);assert.equal((await rows('select assignment_mode from core.sessions where id=$1',[id]))[0].assignment_mode,'inherit');
   const explicit=await change(id,{assignments:[]});await applyChange(explicit);await fail('session_get_v1',{session_id:id},'NOT_FOUND',i1.u);
   const cal=await must(owner,'calendar_get_v1',scope({interval:interval('2027-02-22T00:00:00Z','2027-02-23T00:00:00Z'),resource:{kind:'person',id:i1.p},page:{}}));assert(!cal.items.some(x=>x.id===id));
@@ -493,7 +510,7 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   const blocked=(await session(null,'2027-03-13T11:00:00Z')).primary_id;await fail('reservation_create_v1',{session_id:blocked,person_id:learner.p,mode:'flexible',source_sale_id:sold},'ENTITLEMENT_UNAVAILABLE');
   const end={freeze_id:f.primary_id,end_date:'2027-03-15',reason:'Explicit early end'},e=await must(owner,'freeze_end_preview_v1',scope(end));await mut('freeze_end_apply_v1',{preview:token(e)});v=(await view()).find(x=>x.sale_id===sold);assert.equal(v.end_date,'2027-04-06');assert.equal(v.freezes[0].actual_end,'2027-03-14T21:00:00+00:00');assert.deepEqual(await ledger(),before);
   const resourceOnly=await change(sid,{resources:[]});assert.deepEqual(resourceOnly.blockers,[]);await applyChange(resourceOnly);
-  await mut('attendance_start_v1',{session_id:sid,expected_version:(await get(sid)).version,actual_started_at:new Date(Date.now()-1000).toISOString(),reason:'Explicit start of protected frozen obligation'});
+  await mut('instructor_offer_send_v1',{person_id:i1.p,agreement_id:i1.agreement,sessions:[{session_id:sid,expected_version:(await get(sid)).version}]});await acceptSessionOffer(i1.u,org,c1,i1.p,sid);  await mut('attendance_start_v1',{session_id:sid,expected_version:(await get(sid)).version,actual_started_at:new Date(Date.now()-1000).toISOString(),reason:'Explicit start of protected frozen obligation'});
   await mut('attendance_mark_v1',{reservation_id:rid,expected_version:Number((await rows('select version from core.reservations where id=$1',[rid]))[0].version),result:'attended'});await mut('attendance_close_v1',{session_id:sid,expected_version:(await get(sid)).version,performed:false,performed_instructor_ids:[]});assert.equal((await rows('select state from core.entitlement_allocations where reservation_id=$1',[rid]))[0].state,'consumed');
   const reopened=(await session(null,'2027-03-16T11:00:00Z')).primary_id;await mut('reservation_create_v1',{session_id:reopened,person_id:learner.p,mode:'flexible',source_sale_id:sold});
   assert.equal(Number((await rows('select paid_days from core.sales where id=$1',[sold]))[0].paid_days),31);await fail('freeze_end_apply_v1',{preview:token(e)},'PREVIEW_STALE');
@@ -508,7 +525,7 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   assert.deepEqual(await rows('select id,amount_minor from core.debts where sale_id=$1',[sold]),debt);assert.equal((await rows('select state from core.reservations where id=$1',[rid]))[0].state,'active');assert.equal((await rows('select state from core.entitlement_allocations where reservation_id=$1',[rid]))[0].state,'reserved');
   const view=()=>must(owner,'entitlements_get_v1',scope({person_id:learner.p}));assert.equal((await view()).find(x=>x.sale_id===sold).available,0);
   const resourceOnly=await change(sid,{resources:[]});assert.deepEqual(resourceOnly.blockers,[]);await applyChange(resourceOnly);
-  await mut('attendance_start_v1',{session_id:sid,expected_version:(await get(sid)).version,actual_started_at:new Date(Date.now()-1000).toISOString(),reason:'Explicit start of protected terminated obligation'});
+  await mut('instructor_offer_send_v1',{person_id:i1.p,agreement_id:i1.agreement,sessions:[{session_id:sid,expected_version:(await get(sid)).version}]});await acceptSessionOffer(i1.u,org,c1,i1.p,sid);  await mut('attendance_start_v1',{session_id:sid,expected_version:(await get(sid)).version,actual_started_at:new Date(Date.now()-1000).toISOString(),reason:'Explicit start of protected terminated obligation'});
   await mut('attendance_mark_v1',{reservation_id:rid,expected_version:Number((await rows('select version from core.reservations where id=$1',[rid]))[0].version),result:'attended'});await mut('attendance_close_v1',{session_id:sid,expected_version:(await get(sid)).version,performed:false,performed_instructor_ids:[]});assert.equal((await rows('select state from core.entitlement_allocations where reservation_id=$1',[rid]))[0].state,'consumed');
   const renewal={previous_sale_id:sold,product_version_id:pv,start_date:'2027-04-20',end_date:'2027-05-20'},n=await must(owner,'sale_renew_preview_v1',scope(renewal));assert.equal(n.sale_lifecycle.overlap_days,11);assert.equal(n.sale_lifecycle.refund,null);
   const beforeRenew=await counts();await inject('sale_renew_apply_v1');await fail('sale_renew_apply_v1',{preview:token(n)},'INTEGRITY_VIOLATION');assert.deepEqual(await counts(),beforeRenew);await clearFault();
@@ -556,7 +573,7 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   const target=(await mut('product_publish_v1',{terms:{name:'Refund next',kind:'credits',booking_mode:'flexible',credits:4,price_minor:'500',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson']}]}})).primary_id;
   const previewChange=sold=>must(owner,'sale_change_preview_v1',scope({sale_id:sold,new_product_version_id:target,keep_reservation_ids:[],cancel_reservation_ids:[],start_date:'2027-07-01',end_date:'2027-08-01',reason:'Explicit frozen refund terms'}));
   const used=await make('p02-used-unit','credits',{method:'used_at_unit_price',used_unit_minor:'400'}),sid=(await session(null,'2027-07-12T11:00:00Z')).primary_id,rid=(await mut('reservation_create_v1',{session_id:sid,person_id:used.learner.p,mode:'flexible',source_sale_id:used.sold})).primary_id;
-  await mut('attendance_start_v1',{session_id:sid,expected_version:(await get(sid)).version,actual_started_at:new Date(Date.now()-1000).toISOString(),reason:'Explicit early synthetic start'});
+  await mut('instructor_offer_send_v1',{person_id:i1.p,agreement_id:i1.agreement,sessions:[{session_id:sid,expected_version:(await get(sid)).version}]});await acceptSessionOffer(i1.u,org,c1,i1.p,sid);  await mut('attendance_start_v1',{session_id:sid,expected_version:(await get(sid)).version,actual_started_at:new Date(Date.now()-1000).toISOString(),reason:'Explicit early synthetic start'});
   await mut('attendance_mark_v1',{reservation_id:rid,expected_version:1,result:'no_show'});await mut('attendance_close_v1',{session_id:sid,expected_version:(await get(sid)).version,performed:false,performed_instructor_ids:[]});
   const original=await rows('select id,rights_snapshot,earnings_snapshot from core.attendance_closures where session_id=$1',[sid]);let p=await previewChange(used.sold);assert.equal(p.sale_lifecycle.refund.consumed,1);assert.equal(p.sale_lifecycle.refund.calculated_minor,'600');await mut('sale_change_apply_v1',{preview:token(p)});assert.deepEqual(await rows('select id,rights_snapshot,earnings_snapshot from core.attendance_closures where session_id=$1',[sid]),original);
   const timed=await make('p02-time-ratio','timed',{method:'time_ratio'},{enabled:true,extends_validity:true,max_days:30}),f=await must(owner,'freeze_preview_v1',scope({sale_id:timed.sold,dates:{start_date:'2027-07-10',end_date:'2027-07-17'},reason:'Free extension'}));await mut('freeze_apply_v1',{preview:token(f)});
@@ -672,12 +689,12 @@ test('Session capacity revision: total, categories, explicit override and physic
   await mut('availability_save_v1',{resource:{kind:'person',id:teacher.p},rule:allDay});
   const agreement=key();await db.query("insert into core.instructor_agreements(id,org_id,center_id,person_id,discipline_id,format,valid_from,model,terms,state) values($1,$2,$3,$4,$5,'group','2020-01-01','session_fixed',$6,'active')",[agreement,org,center,teacher.p,discipline,{model:'session_fixed',currency:'TRY',components:[{kind:'session_fixed',amount_minor:'100'}],room_fee:{kind:'free',order:'before_instructor_share'}}]);
   const version=(await must(owner,'session_get_v1',scope({session_id:sid}))).version;
-  await mut('session_assignment_set_v1',{session_id:sid,expected_version:version,person_id:teacher.p,duty:'instructor',agreement_id:agreement});
+  await mut('session_assignment_set_v1',{session_id:sid,expected_version:version,person_id:teacher.p,duty:'instructor',agreement_id:agreement});await acceptSessionOffer(teacher.u,org,center,teacher.p,sid);
   await mut('reservation_capacity_override_v1',over(5),k,teacher.u);
   const assignedVersion=(await must(owner,'session_get_v1',scope({session_id:sid}))).version;
   await mut('session_assignment_set_v1',{session_id:sid,expected_version:assignedVersion,person_id:teacher.p,duty:'instructor',state:'inactive'});
   await fail('reservation_capacity_override_v1',over(5),'FORBIDDEN',teacher.u,k);
-  await mut('session_assignment_set_v1',{session_id:sid,expected_version:assignedVersion+1,person_id:teacher.p,duty:'instructor',agreement_id:agreement});
+  await mut('session_assignment_set_v1',{session_id:sid,expected_version:assignedVersion+1,person_id:teacher.p,duty:'instructor',agreement_id:agreement});await acceptSessionOffer(teacher.u,org,center,teacher.p,sid);
   const revokeImpact=await mut('role_revoke_preview_v1',{assignment_id:role,expected_version:1});
   await mut('role_revoke_v1',{impact_approval:{id:revokeImpact.id,token:revokeImpact.token},assignment_id:role,expected_version:1,reason:'Live teacher authority revoked'});
   await fail('reservation_capacity_override_v1',over(5),'FORBIDDEN',teacher.u,k);

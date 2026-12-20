@@ -365,5 +365,6 @@
   "20261214130000_ops_tick_budget_and_intervals.sql": "99bb312e9e6f115b66bb97eb5c1fc01c60ae7bd053a8c85edd6da592a112395c",
   "20261214150000_cron_history_retention_windows.sql": "beebadf7b53eea7f9844bcb9dc01a2b0c66f008d63e8551e9ab5ec4d34d26242",
   "20261214170000_product_package_management.sql": "07a5acfb259ac2abb4236bcd499552ac33b6a804f4db4bca6356dec543969cd6",
-  "20261218181335_collection_actions.sql": "a0e0533e1bf25fb36fdcb589c5dc43f00c85acf1f93d0704e126071e14a72cf7"
+  "20261218181335_collection_actions.sql": "a0e0533e1bf25fb36fdcb589c5dc43f00c85acf1f93d0704e126071e14a72cf7",
+  "20261220011735_instructor_finance_and_offers.sql": "c62fe07dab9c8511508bee86c109ce48ef1d8d56522f8f6a69c04b007d8fb3f6"
 }

@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {lifecycleFixture} from './crm-lifecycle-fixture.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';import {must,authUser,call} from './api-client.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {lifecycleFixture} from './crm-lifecycle-fixture.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';import {must,authUser,call,acceptSessionOffer} from './api-client.mjs';
 test('W1-BE-24 native CRM filters and whole-scope summary count real conversion separately from won stage',async t=>{
  const {db,org,center,api,person,ownerPerson,managed}=await lifecycleFixture(t),a=await person('Synthetic discovery A'),b=await person('Synthetic discovery B');
  const leadA=(await api('lead_save_v1',{person_id:a,source:'phone',interest:'Discovery',assigned_to:ownerPerson})).primary_id,leadB=(await api('lead_save_v1',{person_id:b,source:'phone',interest:'Discovery'})).primary_id;
@@ -47,7 +47,7 @@ test('W1-BE-24 native followup and assignee discovery preserves actual completio
 
 });
 test('W1-BE-32 native pending work reads source states before pagination and source actions remove work',async t=>{
- const {db,org,center,api,person,owner,plan}=await lifecycleFixture(t),target=await person('Synthetic pending work student');await api('student_activate_v1',{person_id:target});const discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'Pending work discipline',state:'active'},key())).primary_id;await api('center_discipline_set_v1',{discipline_id:discipline,state:'active'});
+ const {db,org,center,api,person,owner,plan,ownerPerson}=await lifecycleFixture(t),target=await person('Synthetic pending work student');await api('student_activate_v1',{person_id:target});const discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'Pending work discipline',state:'active'},key())).primary_id;await api('center_discipline_set_v1',{discipline_id:discipline,state:'active'});
  const lead=(await api('lead_save_v1',{person_id:target,source:'phone',interest:'Pending work'})).primary_id,activity=(await api('crm_activity_save_v1',{lead_id:lead,kind:'followup',due_at:new Date(Date.now()+86400000).toISOString(),note:'Actual future followup'})).primary_id;
  const request=key();await db.query("insert into core.lesson_requests(id,org_id,center_id,person_id,discipline_id,format,requested_start,duration_minutes,state) values($1,$2,$3,$4,$5,'private',now()+interval '2 days',60,'pending')",[request,org,center,target,discipline]);
  const staff=await authUser('pending-work-resolver'),staffPerson=await person('Synthetic work resolver'),account=await must(staff,'account_get_v1');await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,account.id,staffPerson]);await api('role_assign_v1',{person_id:staffPerson,role:'staff',scope:{center_id:center}});
@@ -63,6 +63,18 @@ test('W1-BE-32 native pending work reads source states before pagination and sou
  const publication=(await api('publication_set_v1',{session_id:session,published:true,public_details:{title:'Pending source',venue_public_label:'Synthetic',fee_minor:'0',currency:'TRY',public_conditions:'Source fixture'}})).primary_id,application=key();await db.query("insert into core.public_applications(id,org_id,center_id,publication_id,target_contact,target_hash,state,bot_verified_at) values($1,$2,$3,$4,'synthetic-work@ftksaas.invalid',$5,'pending',now())",[application,org,center,publication,'a'.repeat(64)]);
  const sources=await api('management_work_list_v1',{page:{}});assert.deepEqual(sources.items.map(x=>x.kind).sort(),['application_review','crm_followup','event_attendance','lesson_attendance']);assert.equal(sources.summary.total,4);assert.equal((await api('management_work_list_v1',{page:{}},key(),staff)).summary.total,0);
  for(const work of sources.items){if(work.target.operation==='management_state_get_v1')await api(work.target.operation,{operation:work.target.selector.operation,selector:work.target.selector,page:{}});else await api(work.target.operation,work.target.operation==='session_get_v1'?{session_id:session}:{event_id:event});}
- await api('attendance_close_v1',{session_id:session,expected_version:1,performed:false,performed_instructor_ids:[]});await api('event_attendance_close_v1',{event_id:event,expected_version:1});await api('crm_activity_save_v1',{person_id:target,activity_id:leadless,expected_version:1,kind:'outcome',outcome:'contacted'});await api('public_application_review_v1',{application_id:application,expected_version:1,action:'close'});assert.equal((await api('management_work_list_v1',{page:{}})).summary.total,0);
+ await api('student_activate_v1',{person_id:ownerPerson});
+ await api('role_assign_v1',{person_id:ownerPerson,role:'instructor',scope:{center_id:center}});
+ await api('availability_save_v1',{resource:{kind:'person',id:ownerPerson},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+ await api('instructor_offer_send_v1',{person_id:ownerPerson,sessions:[{session_id:session,expected_version:1}],terms:{model:'session_fixed',currency:'TRY',components:[{kind:'session_fixed',amount_minor:'100'}],room_fee:{kind:'free',order:'before_instructor_share'}}});
+ await acceptSessionOffer(owner,org,center,ownerPerson,session);
+ // The original work list still has version 1. Resolving it after consent must
+ // fail before any other pending work can be removed.
+ const resolveOriginal=async()=>{
+  await api('attendance_close_v1',{session_id:session,expected_version:1,performed:false,performed_instructor_ids:[]});await api('event_attendance_close_v1',{event_id:event,expected_version:1});await api('crm_activity_save_v1',{person_id:target,activity_id:leadless,expected_version:1,kind:'outcome',outcome:'contacted'});await api('public_application_review_v1',{application_id:application,expected_version:1,action:'close'});assert.equal((await api('management_work_list_v1',{page:{}})).summary.total,0);
+ };
+ await assert.rejects(resolveOriginal,/VERSION_CONFLICT/);
+ assert.equal((await api('management_work_list_v1',{page:{}})).summary.total,sources.summary.total);
+ await api('attendance_close_v1',{session_id:session,expected_version:2,performed:false,performed_instructor_ids:[]});await api('event_attendance_close_v1',{event_id:event,expected_version:1});await api('crm_activity_save_v1',{person_id:target,activity_id:leadless,expected_version:1,kind:'outcome',outcome:'contacted'});await api('public_application_review_v1',{application_id:application,expected_version:1,action:'close'});assert.equal((await api('management_work_list_v1',{page:{}})).summary.total,0);
 
 });

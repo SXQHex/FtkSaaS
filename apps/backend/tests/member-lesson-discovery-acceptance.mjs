@@ -1,3 +1,4 @@
+import {acceptSessionOffer} from './api-client.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {preparationFixture} from './starter-preparation-fixture.mjs';import {authUser,must,call} from './api-client.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
 import {occupyWaitlistSeat,releaseWaitlistSeat} from './waitlist-fixture.mjs';
@@ -13,7 +14,7 @@ test('W1-BE-20 native discovery preserves class access, self scope, policies and
  for(const format of ['group','private'])await api('instructor_agreement_publish_v1',{...agreement,format});
  const openClass=(await api('class_save_v1',{name:'Member open class',discipline_id:discipline,external_open:true,waitlist_enabled:true})).primary_id;
  let slot=0;const start=new Date(Date.now()+3*86400000);start.setUTCHours(8,0,0,0);
- const session=async(extra={})=>{const at=start.getTime()+(slot++)*3600000;return (await api('session_create_v1',{discipline_id:discipline,format:'group',interval:{starts_at:new Date(at).toISOString(),ends_at:new Date(at+1800000).toISOString()},resources:[{kind:'room',id:room}],assignments:[{person_id:person,duty:'instructor'}],capacity:{total:2},...extra})).primary_id;};
+ const session=async(extra={})=>{const at=start.getTime()+(slot++)*3600000;const id=(await api('session_create_v1',{discipline_id:discipline,format:'group',interval:{starts_at:new Date(at).toISOString(),ends_at:new Date(at+1800000).toISOString()},resources:[{kind:'room',id:room}],assignments:[{person_id:person,duty:'instructor'}],capacity:{total:2},...extra})).primary_id;await acceptSessionOffer(owner,org,center,person,id);return id;};
  const hidden=await session({class_id:f.classId}),open=await session({class_id:openClass}),privateSession=await session({format:'private'}),closed=await session({class_id:f.classId});
  const interval={starts_at:new Date(start.getTime()-3600000).toISOString(),ends_at:new Date(start.getTime()+12*3600000).toISOString()},query={member_discovery:true,interval,page:{limit:1}};
  assert.deepEqual((await api('calendar_get_v1',{interval,page:{}},student)).items,[]);

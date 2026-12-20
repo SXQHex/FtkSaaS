@@ -19,12 +19,13 @@ async function earningsFixture(t){
  await mut('saas_payment_verify_v1',{payment_id:pay.primary_id,accepted:true},key(),platform);
  const discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'Starter lesson',state:'active'},key())).primary_id;
  await mut('center_discipline_set_v1',{discipline_id:discipline,state:'active'});
+ const accounts=new Map();
  async function linked(label,role){
   const p=(await mut('person_create_v1',{display_name:label,contacts:[]})).primary_id;await mut('student_activate_v1',{person_id:p});
   const u=await authUser(label),a=await must(u,'account_get_v1');
   await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,a.id,p]);
   const grant=role?await mut('role_assign_v1',{person_id:p,role,scope:{center_id:center}}):null;
-  return {p,u,a,grant};
+  accounts.set(p,u);return {p,u,a,grant};
  }
  const student=await linked('starter-student'),instructor=await linked('starter-instructor','instructor');
  await mut('availability_save_v1',{resource:{kind:'person',id:instructor.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
@@ -37,7 +38,16 @@ async function earningsFixture(t){
  await publish('student_cancel_group',{kind:'cancellation',terms:{cutoff_minutes:0,before_cutoff:'release',after_cutoff:'release',no_show:'release'}});
  await publish('reservation_window',{kind:'window',opens_minutes_before:60000,closes_minutes_before:0,manager_exception:false});
  await publish('negative_valuation',{kind:'valuation',discipline_id:discipline,format:'group',amount_minor:'100',currency:'TRY'});
- let sequence=0;const makeSession=async(extra={})=>{sequence++;return mut('session_create_v1',{discipline_id:discipline,format:'group',interval:{starts_at:new Date(new Date().setUTCHours(10,0,0,0)+sequence*86400000).toISOString(),ends_at:new Date(new Date().setUTCHours(11,0,0,0)+sequence*86400000).toISOString()},resources:[],assignments:[],capacity:{total:8},assignments:[{person_id:instructor.p,duty:'instructor'}],...extra});};
+ let sequence=0;const proposeSession=async(extra={})=>{sequence++;return mut('session_create_v1',{discipline_id:discipline,format:'group',interval:{starts_at:new Date(new Date().setUTCHours(10,0,0,0)+sequence*86400000).toISOString(),ends_at:new Date(new Date().setUTCHours(11,0,0,0)+sequence*86400000).toISOString()},resources:[],capacity:{total:8},assignments:[{person_id:instructor.p,duty:'instructor'}],...extra});};
+ const pending=(sid,p=instructor.p)=>must(accounts.get(p),'instructor_offers_list_v1',scope({person_id:p,session_id:sid,state:'pending',page:{}}));
+ const accept=async(sid,p=instructor.p)=>{
+  const offers=await pending(sid,p);assert.equal(offers.total_count,1);
+  const offer=offers.items[0];
+  return mut('instructor_offer_decide_v1',{offer_id:offer.id,expected_version:offer.version,person_id:p,decision:'accept'},key(),accounts.get(p));
+ };
+ const makeSession=async(extra={})=>{
+  const s=await proposeSession(extra);await accept(s.primary_id,extra.assignments?.[0]?.person_id);return s;
+ };
  const book=(sid,p=student.p,k=key())=>mut('reservation_create_v1',{session_id:sid,person_id:p,mode:'flexible'},k);
  const get=sid=>must(owner,'attendance_get_v1',scope({session_id:sid}));
  const token=p=>({id:p.id,token:p.token});
@@ -68,7 +78,96 @@ async function earningsFixture(t){
  const earningRead=(u=owner)=>must(u,'earnings_list_v1',scope({person_id:instructor.p,interval:{starts_at:'2020-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'},page:{}}));
  let agreement,original,sid,rid,rv2,closureKey,closurePayload,startReceipt;
  let pa,pb,saleA;
+  const renew=async session_id=>{
+   const current=await must(owner,'session_get_v1',scope({session_id}));
+   await mut('instructor_offer_send_v1',{person_id:instructor.p,agreement_id:agreement.primary_id,sessions:[{session_id,expected_version:current.version}]});
+   await accept(session_id);
+  };
+ const offerSettlement=()=>t.test('Offers allow booking and marking before consent, freeze pay, then consume advances once',async()=>{
+  const minimum={...terms([personFee(75)]),model:'per_person',minimum_minor:'200'};
+  const first=await proposeSession({assignments:[]}),second=await proposeSession({assignments:[]});
+  const sessions=[first,second].map(x=>({session_id:x.primary_id,expected_version:x.version}));
+  const proposal={person_id:instructor.p,terms:minimum,sessions};
+  const offer=await mut('instructor_offer_send_v1',proposal);
+  const decide={person_id:instructor.p,offer_id:offer.primary_id,decision:'accept',expected_version:1};
+  await fail('instructor_offer_decide_v1',decide,'FORBIDDEN');
+  await fail('instructor_offer_decide_v1',decide,'FORBIDDEN',student.u);
+  const recovery=(u,operation,selector)=>must(u,'management_state_get_v1',scope({operation,selector:{operation,key:selector}}));
+  const current=await recovery(owner,'instructor_offer_send_v1',{person_id:instructor.p,session_id:first.primary_id});
+  assert.equal(current.items[0].versions[0].version,first.version);
+  const own=await recovery(instructor.u,'instructor_offer_decide_v1',{offer_id:offer.primary_id});
+  assert.equal(own.items[0].state,'pending');
+  const [view]= (await pending(first.primary_id)).items;
+  assert.equal(view.sessions.length,2);assert.equal(view.terms.minimum_minor,'200');
+  const session=await must(owner,'session_get_v1',scope({session_id:first.primary_id}));
+  assert.equal(session.instructor_required,true);assert.equal(session.assignments.length,0);
+  await book(first.primary_id);const draft=await mark(first.primary_id);
+  await fail('attendance_close_v1',{session_id:first.primary_id,expected_version:draft.session_version,performed:true,performed_instructor_ids:[instructor.p]},'POLICY_NOT_CONFIGURED');
+  assert.equal((await earningRows(first.primary_id)).length,0);
+  const prepay={person_id:instructor.p,earning_ids:[],amount_minor:'300',advance_minor:'300',currency:'TRY',occurred_at:new Date().toISOString(),note:'Advance'};
+  const payKey=key(),prepaid=await mut('instructor_payment_record_v1',prepay,payKey);
+  assert((await mut('instructor_payment_record_v1',prepay,payKey)).replayed);
+  const k=key();await mut('instructor_offer_decide_v1',decide,k,instructor.u);
+  assert((await mut('instructor_offer_decide_v1',decide,k,instructor.u)).replayed);
+  await fail('instructor_offer_decide_v1',decide,'VERSION_CONFLICT',instructor.u);
+  await close(first.primary_id);
+  const ledger=async(view)=>must(owner,'instructor_finance_directory_get_v1',scope({view,person_id:instructor.p,page:{limit:1}}));
+  const firstLedger=await ledger('earnings');
+  assert.equal(firstLedger.items[0].session_context.attended_count,1);
+  assert.equal(firstLedger.items[0].session_context.scheduled_duration_seconds,3600);
+  assert.equal(firstLedger.items[0].earning.basis.calculation.top_up_minor,'125');
+  assert.equal(firstLedger.items[0].earning.remaining_minor,'0');
+  assert.equal(firstLedger.totals[0].advance_minor,'100');
+  await mark(second.primary_id);await close(second.primary_id);
+  const after=await ledger('payments');assert.equal(after.items[0].id,prepaid.primary_id);
+  assert.equal(after.items[0].allocations.length,2);
+  assert.equal(after.items[0].advance_minor,'0');assert.equal(after.totals[0].remaining_minor,'100');
+  const balance={...prepay,earning_ids:[(await earningRows(second.primary_id))[0].id],amount_minor:'150',advance_minor:'50'};
+  await fail('instructor_payment_record_v1',{...balance,advance_minor:'49'},'VALIDATION_FAILED');
+  const excess=await mut('instructor_payment_record_v1',balance);
+  assert.equal((await ledger('payments')).totals[0].advance_minor,'50');
+  await mut('instructor_payment_correct_v1',{payment_id:excess.primary_id,expected_version:1,
+   correction:{direction:'decrease',amount_minor:'80',currency:'TRY',occurred_at:new Date().toISOString()},reason:'Use advance before releasing earnings'});
+  const reduced=await must(owner,'instructor_finance_directory_get_v1',scope({view:'payments',person_id:instructor.p,page:{}}));
+  const corrected=reduced.items.find(x=>x.previous_id===excess.primary_id);
+  assert.equal(reduced.totals[0].advance_minor,'0');
+  assert.equal(corrected.net_minor,'70');
+  assert.equal(corrected.allocations[0].remaining_minor,'30');
+  const third=await proposeSession({assignments:[{person_id:instructor.p,duty:'instructor',offer_terms:minimum}]});
+  const later=(await pending(third.primary_id)).items[0];
+  await mut('instructor_offer_decide_v1',{...decide,offer_id:later.id,decision:'decline'},key(),instructor.u);
+  assert.equal((await pending(third.primary_id)).total_count,0);
+  const assignment={session_id:third.primary_id,person_id:instructor.p,duty:'instructor'};
+  const refreshed=await mut('session_assignment_set_v1',{...assignment,expected_version:third.version,offer_terms:minimum});
+  const revised=(await pending(third.primary_id)).items[0];
+  await mut('session_assignment_set_v1',{...assignment,expected_version:refreshed.version,state:'inactive'});
+  await fail('instructor_offer_decide_v1',{...decide,offer_id:revised.id},'VERSION_CONFLICT',instructor.u);
+  const fixedTerms=terms([fixed(175)],{model:'session_fixed',minimum_minor:'0'});
+  const cover=await linked('substitute-instructor','instructor');
+  await mut('availability_save_v1',{resource:{kind:'person',id:cover.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+  const original=await makeSession({assignments:[{person_id:instructor.p,duty:'instructor',offer_terms:fixedTerms}]});
+  const duty=()=>must(owner,'session_get_v1',scope({session_id:original.primary_id}));
+  const replace={person_id:cover.p,replaces_person_id:instructor.p,terms:fixedTerms,
+   sessions:[{session_id:original.primary_id,expected_version:(await duty()).version}]};
+  const withdrawn=await mut('instructor_offer_send_v1',replace);
+  await mut('instructor_offer_send_v1',replace);
+  await fail('instructor_offer_decide_v1',{...decide,person_id:cover.p,offer_id:withdrawn.primary_id},'VERSION_CONFLICT',cover.u);
+  assert.deepEqual((await duty()).assignments.map(x=>x.person_id),[instructor.p]);
+  await fail('session_get_v1',{session_id:original.primary_id},'NOT_FOUND',cover.u);
+  await accept(original.primary_id,cover.p);
+  assert.deepEqual((await duty()).assignments.map(x=>x.person_id),[cover.p]);
+  await fail('session_get_v1',{session_id:original.primary_id},'NOT_FOUND',instructor.u);
+  for(const duration of [40,50,90]){
+   const start=new Date(new Date().setUTCHours(12,0,0,0)+(sequence+1)*86400000);
+   const lesson=await makeSession({interval:{starts_at:start.toISOString(),ends_at:new Date(+start+duration*60000).toISOString()},
+    assignments:[{person_id:instructor.p,duty:'instructor',offer_terms:fixedTerms}]});
+   await mark(lesson.primary_id);await close(lesson.primary_id);
+   const [earning]=await earningRows(lesson.primary_id);
+   assert.equal(earning.amount_minor,'175');assert.equal(earning.basis.calculation.fixed_minor,'175');
+  }
+ });
  return {
+ offerSettlement,
  earnings_publication: async()=>{
  await t.test('immutable publication and management read use original live authority',async()=>{
   await fail('instructor_agreements_list_v1',{person_id:instructor.p,page:{}},'FORBIDDEN',student.u);
@@ -217,6 +316,7 @@ async function earningsFixture(t){
   const neg=await linked('earning-negative'),ses=(await makeSession()).primary_id,rv=(await book(ses,neg.p)).primary_id;
   assert.equal((await rows('select negative_basis_minor from core.reservations where id=$1',[rv]))[0].negative_basis_minor,'240');
   const old=agreement;agreement=await agree(terms([percent(5000)]),{supersedes_id:old.primary_id,expected_version:old.version,valid:{starts_at:new Date(Date.now()-10000).toISOString(),ends_at:'2030-01-01T00:00:00Z'}});
+  await renew(ses);
   await mut('negcredit_valuation_set_v1',{...payload,amount_minor:'900',expected_version:current.versions[0].version});
   await mark(ses);await close(ses);assert.equal((await earningRows(ses))[0].amount_minor,'120');
   const sale=await sell(neg.p,pb.primary_id,'1001');assert(sale);assert.equal((await earningRows(ses)).length,1);
@@ -288,17 +388,23 @@ async function earningsFixture(t){
   const started=(await rows('select started_agreements from core.sessions where id=$1',[ses]))[0].started_agreements;assert.equal(started[0].agreement_id,old.primary_id);
   await close(ses);assert.equal((await earningRows(ses))[0].amount_minor,'333');
  });
- await t.test('started assignments retain old agreement while future sessions select the successor',async()=>{
+ await t.test('published defaults never replace accepted duties without fresh consent',async()=>{
   const past=(await makeSession()).primary_id,future=(await makeSession()).primary_id;
   await db.query("update core.sessions set starts_at=now()-interval '1 minute' where id=$1",[past]);
   const old=agreement;agreement=await agree(terms([fixed(333)]),{supersedes_id:old.primary_id,expected_version:old.version,valid:{starts_at:new Date().toISOString(),ends_at:'2030-01-01T00:00:00Z'}});
+  const pinned=(await rows('select agreement_id from core.session_assignments where session_id=$1',[future]))[0];
+  assert.equal(pinned.agreement_id,old.primary_id);
+  await renew(future);
   const a=await rows('select session_id,agreement_id from core.session_assignments where session_id=any($1)',[[past,future]]);
   assert.equal(a.find(x=>x.session_id===past).agreement_id,old.primary_id);assert.equal(a.find(x=>x.session_id===future).agreement_id,agreement.primary_id);
   const r=await Promise.all([1,2].map(()=>call(owner,'instructor_agreement_publish_v1',scope(agreementRequest(terms([fixed(222)]),{supersedes_id:agreement.primary_id,expected_version:agreement.version,valid:{starts_at:'2027-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'}})),key())));
   assert.equal(r.filter(x=>x.result.ok).length,1);assert.equal(r.find(x=>!x.result.ok).result.error.code,'VERSION_CONFLICT');
   agreement=r.find(x=>x.result.ok).result.data;
   const boundary='2027-02-01T10:00:00Z',equal=(await makeSession({interval:{starts_at:boundary,ends_at:'2027-02-01T11:00:00Z'}})).primary_id;
+  const acceptedBoundary=agreement;
   agreement=await agree(terms([fixed(444)]),{supersedes_id:agreement.primary_id,expected_version:agreement.version,valid:{starts_at:boundary,ends_at:'2030-01-01T00:00:00Z'}});
+  assert.equal((await rows('select agreement_id from core.session_assignments where session_id=$1',[equal]))[0].agreement_id,acceptedBoundary.primary_id);
+  await renew(equal);
   assert.equal((await rows('select agreement_id from core.session_assignments where session_id=$1',[equal]))[0].agreement_id,agreement.primary_id);
  });
  await t.test('missing occurrence declaration cannot create a paid closure; explicitly unperformed creates no earning',async()=>{
@@ -414,7 +520,7 @@ async function earningsFixture(t){
  },
  };
 }
-test("Instructor agreement publication and overlap boundaries",async t=>{const f=await earningsFixture(t);await f.earnings_publication();});
+test("Instructor agreement publication and overlap boundaries",async t=>{const f=await earningsFixture(t);await f.earnings_publication();await f.offerSettlement();});
 test("Instructor package valuation and frozen earning corrections",async t=>{const f=await earningsFixture(t);await f.earnings_packages_corrections();});
 test("Instructor negative and timed valuation with atomic closure",async t=>{const f=await earningsFixture(t);await f.earnings_valuation_closure();});
 test("Instructor actual occurrence, room deductions and live authority",async t=>{const f=await earningsFixture(t);await f.earnings_occurrence_authority();});

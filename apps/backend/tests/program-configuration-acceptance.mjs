@@ -1,3 +1,4 @@
+import {acceptSessionOffer} from './api-client.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -72,6 +73,7 @@ test('Program agreement requirements and native recovery preserve plan and scope
    const fresh=await preview(),applyKey=key(),payload={preview:token(fresh)};
    const made=await api('program_apply_v1',payload,owner,applyKey);assert.equal(made.related.length,2);
    assert.equal((await api('program_apply_v1',payload,owner,applyKey)).replayed,true);
+   for(const row of fresh.sessions)await acceptSessionOffer(owner,org,center,person,row.session_id);
    const conflict=await preview();assert.equal(conflict.blockers[0].code,'RESOURCE_CONFLICT');assert.equal(conflict.configuration_requirement,undefined);
    const firstSession=made.related[0].id,view=await api('session_get_v1',{session_id:firstSession});
    const change=await api('session_change_preview_v1',{session_id:firstSession,scope:'single',reason:'Synthetic expired agreement move',patch:{interval:{starts_at:'2027-02-01T09:00:00Z',ends_at:'2027-02-01T10:00:00Z'}}});

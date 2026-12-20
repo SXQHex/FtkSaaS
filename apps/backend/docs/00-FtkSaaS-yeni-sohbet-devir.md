@@ -1,10 +1,8 @@
 # Güncel kaynak ve kabul
 
-## XREQ-092 — Finans dizini ve tahsilat düzeltmesi
+## Finans ve eğitmen görevlendirme
 
-Yetkili hareket dizini iadeleri ve iki yönlü düzeltmeleri birlikte sayfalar. İptal önizlemesi bağlı tahsilatın kalan etkisini, yöntem değişikliği önizlemesi iki nakit kaydını gösterir. Aynı tahsilattaki eşzamanlı onaylar ve kullanılmış alacak uygulama anında yeniden denetlenir. [WF08](../../../docs/workflows.md#wf08) · [Migration](../supabase/migrations/20261218181335_collection_actions.sql) · [Native kabul testi](../tests/report-finance-tracking-acceptance.mjs)
-
-Temiz yerel Supabase kurulumunda XREQ-092 kabulü, veritabanı danışmanları ve web tip kontrolü geçti. Yerel macOS test gözlemcisi ile üretim test kancası aynı hatayı aday ve `03118ee8` tabanında verdi. Aday CI ve development kanıtı bekleniyor.
+[XREQ-092](../../../docs/requests.md#xreq-092) için birleşik hareketler, tahsilat iptali ve yöntem aktarımı [PR 621](https://github.com/SXQHex/FtkSaaS/pull/621) ile main’e girdi. Yeni backend adayı kalıcı iptal bilgisini, [XREQ-093](../../../docs/requests.md#xreq-093) yönetici dizinini ve [WF14](../../../docs/workflows.md#wf14) teklif, onay ve avans sürecini taşır. Açık ücretli görevlerin geçişi için eski görevlerden onay varsayılmaz. Temiz yerel kurulum, finans ve ders testleri geçti. macOS’ta Linux `/proc` verisi gerektiren bellek testi aynı kaynakla Linux’ta doğrulandı. CI, geliştirme ortamı ve frontend kabulü ayrı doğrulanacak.
 
 ## Cron teknik geçmiş saklaması
 

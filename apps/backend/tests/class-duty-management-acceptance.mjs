@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {authUser,fixturePlatform,must,call} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,acceptSessionOffer} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
@@ -67,6 +67,7 @@ for(const planName of ['starter','pro','business'])test('Class duty management '
   assert.deepEqual(proposed.blockers,[]);assert.equal(proposed.sessions.length,2);
   await api('program_apply_v1',{preview:{id:proposed.id,token:proposed.token}});
   const [overridden,inherited]=proposed.sessions.map(x=>x.session_id);
+  if(planName!=='starter')await acceptSessionOffer(owner,org,center,person,inherited);
   const defaultOff=await api('class_assignment_set_v1',{...selector.key,expected_version:restored.version,state:'inactive'});
   assert.equal((await db.query("select count(*)::int n from core.session_assignments where org_id=$1 and session_id=any($2::uuid[]) and state='active'",[org,[overridden,inherited]])).rows[0].n,0);
   if(planName==='starter'){
@@ -75,12 +76,14 @@ for(const planName of ['starter','pro','business'])test('Class duty management '
    await assert.rejects(db.query('select private.starter_schedule_guard($1,$2::jsonb)',[org,{...proposedEmpty,assignments:[{person_id:person,duty:'instructor'},{person_id:person,duty:'instructor'}]}]),/PLAN_FEATURE_UNAVAILABLE/);
   }
   const defaultOn=await api('class_assignment_set_v1',{...selector.key,expected_version:defaultOff.version,state:'active'});
+  if(planName!=='starter')await acceptSessionOffer(owner,org,center,person,inherited);
   const first=(await db.query('select version from core.sessions where id=$1',[overridden])).rows[0];
   const override={session_id:overridden,person_id:person,duty:'instructor',state:'inactive',expected_version:Number(first.version)};
   await api('session_assignment_set_v1',override);
   const off=await api('class_assignment_set_v1',{...selector.key,expected_version:defaultOn.version,state:'inactive'});
   assert.equal((await db.query("select count(*)::int n from core.session_assignments where org_id=$1 and session_id=$2 and state='active'",[org,inherited])).rows[0].n,0);
   const on=await api('class_assignment_set_v1',{...selector.key,expected_version:off.version,state:'active'});
+  if(planName!=='starter')await acceptSessionOffer(owner,org,center,person,inherited);
   const duties=(await db.query('select session_id,state,origin_class_assignment_id from core.session_assignments where org_id=$1 and session_id=any($2::uuid[]) order by session_id',[org,[overridden,inherited]])).rows;
   assert.equal(duties.find(x=>x.session_id===overridden).state,'inactive');assert.equal(duties.find(x=>x.session_id===overridden).origin_class_assignment_id,null);
   assert.equal(duties.find(x=>x.session_id===inherited).state,'active');assert.equal(duties.find(x=>x.session_id===inherited).origin_class_assignment_id,created.primary_id);
@@ -113,6 +116,7 @@ for(const planName of ['starter','pro','business'])test('Class duty management '
    await api('availability_save_v1',{resource:{kind:'room',id:secondRoom},rule:allDay});
    const concurrent=await api('program_preview_v1',{class_id:secondClass,schedule:{room_id:secondRoom,starts_on:'2027-01-05',ends_on:'2027-01-06',weekdays:[2],local_start:'09:00:00',duration_minutes:60,capacity:{total:3},assignments:[{person_id:secondPerson,duty:'instructor'}],inherit_class_assignments:false}});
    assert.deepEqual(concurrent.blockers,[]);await api('program_apply_v1',{preview:{id:concurrent.id,token:concurrent.token}});
+   await acceptSessionOffer(instructor,org,center,secondPerson,concurrent.sessions[0].session_id);
    const occupiedRoom=await api('program_preview_v1',{class_id:secondClass,schedule:{room_id:room,starts_on:'2027-01-05',ends_on:'2027-01-06',weekdays:[2],local_start:'09:00:00',duration_minutes:60,capacity:{total:3},assignments:[{person_id:secondPerson,duty:'instructor'}],inherit_class_assignments:false}});
    assert(occupiedRoom.blockers.some(x=>x.code==='RESOURCE_CONFLICT'));
    const freeRoom=(await api('room_save_v1',{name:'Free third room',capacity:4})).primary_id;
