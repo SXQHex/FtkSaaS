@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "c77b90727ef0e0acd43b2e26e78ddd9fe457abec2b793b10dd7aadcef893ef78",
-        "reason": "PR #625 için Hakediş, Pro ve Etkinlik akışlarındaki beş süreli test kaydı incelendi. Etkinlik görevinde aynı 120 lira hakediş, ödenen tutar, kalan bakiye ve durum yönetici görünümünde doğrulanıyor. Ortak istemci protokolü ve kalite kuralları değişmedi."
+        "fingerprint": "30f25734175cd1e28247462a46de942be8b5926e96de442ae78904eb81cd47fe",
+        "reason": "Starter plan geçiş testinde eğitmen onayı için eklenen satırlar mevcut test bölümüne dahil edildi. Komut ve yanıt sözleşmeleri korunuyor."
       }
     },
     {
@@ -437,8 +437,8 @@
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "36d1ea77b7d3440ab7e3fda01e46143c3932013ce983fc62bd79e82102056623",
-        "reason": "CLI 3.6.0 yapılandırma biçimi değişikliği native stack etkinliğini korur; Auth güvenlik sağlayıcı davranışı, JWT, token ve hesap ayarları değişmez."
+        "fingerprint": "bf14deaaf59a88fcc08ca7e1adaa5939a7ebe48c5a7da3132865a4ff46d4ff4c",
+        "reason": "Paylaşılan hizmet sarmalayıcılarına yalnız WF14 kapsamındaki üç eğitmen teklifi işlemi eklendi. Kimlik ve hesap güvenliği için giriş, yetki ve sonuç değişmedi."
       }
     },
     {
@@ -596,8 +596,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "8cd79a6011b03b05ea8b3464b2c4740e00ec5dd2c0fecf5537c3d35a1926c8c9",
-        "reason": "P13 saat sabitlemesi Starter/yetki satırlarına dokunmuyor."
+        "fingerprint": "a4f95b22bb4d2723fd28327d2efdfad37cf187ebe01a0486599df7e8fd3380c1",
+        "reason": "Plan geçiş örneğinde eğitmenin doğrulanmış hesabı merkez rolüne bağlandı. Rolü yönetici veriyor ve teklif kararını eğitmen kaydediyor."
       }
     },
     {
@@ -713,7 +713,8 @@
         "apps/backend/supabase/migrations/20261130215312_maintain_period_quota_deltas.sql",
         "apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
-        "apps/backend/supabase/migrations/20261204193605_session_change_notification_preference.sql"
+        "apps/backend/supabase/migrations/20261204193605_session_change_notification_preference.sql",
+        "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql"
       ],
       "operations": [
         "availability_save_v1",
@@ -736,8 +737,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "5010cc57fc0c9b9d02f9146438116b307c49c73ba91e37a4840e57a278eb0d5f",
-        "reason": "Fixture'daki deneme seansı artık geçerli merkez disiplinine bağlı; seans yaşam döngüsü davranışı değişmedi."
+        "fingerprint": "4c65200cc2818df2b6465e43285e5cb6fa49f2f8c1caa3b4838213d7349b848f",
+        "reason": "Pro seansında rezervasyon ve yoklama taslağı onaydan önce kaydediliyor. Kapanış ancak eğitmenin kabulü ve güncel seans sürümü ile başarılı oluyor."
       }
     },
     {
@@ -888,8 +889,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "87eefdccef4bc79ccdb5146180c4296a22753b08a5a279b2c7a944fba32c0ae6",
-        "reason": "Yalnız taslak bloğunda fixture hazırlığı/temizliği değişti; kişi ve öğrencilik senaryoları aynı."
+        "fingerprint": "c16c294bea0fd53939dae454009b61454dff104eeb65a0e6146145252b5bc535",
+        "reason": "Kişi alanı ve ücretsiz deneme kabulünde eğitmen gerçek teklifi onaylıyor. Yetki ve iletişim sınırları korunuyor."
       }
     },
     {
@@ -1043,8 +1044,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "25b85d808b0598c3e5c7fce4fe55d2dbc4fb42ae2c0cf8bc381e6f818b85deb6",
-        "reason": "Paylaşılan etkinlik kabulünde yalnız P13 etkinlik saatleri sabitlendi; ürün/paket davranışı değişmedi."
+        "fingerprint": "daa36057b567a7ab538c446d209045d61ee8328b1fc57a9318a5180aedd30a48",
+        "reason": "Satış ve dondurma örneklerinde kapanış öncesi onay eklendi. Korunan rezervasyon ve kredi kuralları aynı."
       }
     },
     {
@@ -1186,8 +1187,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "a15efdbc96ee3e05814c031cf9cefc0d8fac0799f3cdef3caf85e5665e4f7b09",
-        "reason": "P13 saat sabitlemesi rezervasyon akışına dokunmuyor."
+        "fingerprint": "326380e004b8979a75c566d331f0be09fb51f7f4ef8cd63c16c01c1c83a533b4",
+        "reason": "Beklemedeki görevlendirme rezervasyonu engellemiyor. Eğitmen görünürlüğü ve üye hakları mevcut okuyucularda kontrol edildi."
       }
     },
     {
@@ -1261,7 +1262,8 @@
         "apps/backend/supabase/migrations/20261130215312_maintain_period_quota_deltas.sql",
         "apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql",
         "apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql"
       ],
       "operations": [
         "attendance_get_v1",
@@ -1274,8 +1276,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "b860e14521393793b045461a2b61fa570b9d1e3e27f4826defa08d330794c391",
-        "reason": "P13 saat sabitlemesi yoklama/hak tüketimine dokunmuyor; kredi assertion'ı aynı."
+        "fingerprint": "37a55f5f3f8f00656296f5dbf7439846a43f19ca017b73146ca860a940fa0e12",
+        "reason": "Taslak ve başlatma açık. Kapanışta onaylı eğitmen ve ilgili teklifin ücret kaynağı doğrulanıyor."
       }
     },
     {
@@ -1353,7 +1355,8 @@
         "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
-        "apps/backend/supabase/migrations/20261218181335_collection_actions.sql"
+        "apps/backend/supabase/migrations/20261218181335_collection_actions.sql",
+        "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql"
       ],
       "operations": [
         "finance_get_v1",
@@ -1367,8 +1370,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "44efd09b82e9d44829cfb0ff54e06a5cee30431c997739f97ae85ab7cddace27",
-        "reason": "İptal etkisi, yöntem çiftinin tutar eşitliği, borç ve alacak kilitleri ile birleşik dizin kapsamı incelendi."
+        "fingerprint": "f9d99942a666cb3abcb5de467966a9492ed755b7a85e791a1e3b63493e451d52",
+        "reason": "Tahsilat iptali kök harekette kalıcı olarak okunuyor. Eski sayfa anahtarı ve yöntem aktarımı kontrol edildi."
       }
     },
     {
@@ -1493,8 +1496,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "ba3c47761b34881e184e65570bc077137eb592fff53ae9f63498e885fab20b02",
-        "reason": "Güncel kapalı adres, mevcut izinlerle işletme adı ve iletişim profilini döndürür. Program ve başvuru kapalı kalır."
+        "fingerprint": "9887ff03e92753e54f281f34895c3f7699e261590df7c4a9642d627a3dc899e8",
+        "reason": "Yayın öncesi eğitmen zorunluluğu eklenmedi. Üye ve başvuru örneklerinde ücretli görevler onay sonrasında görünür."
       }
     },
     {
@@ -1596,8 +1599,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "58284e4eaec5911f30bc742532287d43c0f8837ba179c214a21a10c85d9fd61a",
-        "reason": "Rapor borç ve tahsilat kaynağını kullanmayı sürdürüyor. Yöntem düzeltmesi net tahsilatı değiştirmeyen eşit işaretli kayıtlar üretir."
+        "fingerprint": "2f1775cdbc74e2c5b6db9a42b567bd771b3f5ea28b92d493aa978876ce549ed0",
+        "reason": "Bekleyen işin eski seans sürümü onay sonrası geçersiz. Güncel sürümle kapanış ve kaynak işlerinin kaldırılması korunuyor."
       }
     },
     {
@@ -1699,8 +1702,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "295856c2a66108383d21fffd71a8d3b8ae1d0e12ce5668a13bab0f3b6d4b7ec1",
-        "reason": "P13 saat sabitlemesi belge/inbox akışına dokunmuyor."
+        "fingerprint": "d0f1cca6705a48fff674aa716c4aabae08bca3ad6dad205664768c87c8847cce",
+        "reason": "Program eksik ücret tanısı, açık teklif şartı ve merkezdeki mevcut ücret sürümü incelendi."
       }
     },
     {
@@ -1846,8 +1849,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "c6ea172b3f17338fdddf641ae7274c579a611518614c8e6d73f141d705c983fb",
-        "reason": "Kapalı üst bandın profil ve alan izinleri anonim gateway üzerinden doğrulanır."
+        "fingerprint": "5f2261fc01dfefdfaa5ba21c51730e32e5c7214b56de46213e4f78bc1ed924cb",
+        "reason": "Ücret hazırlık şablonundaki asgari tutar ile yayın ve teklif şemaları aynı parasal sınırı uyguluyor."
       }
     },
     {
@@ -1934,8 +1937,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "63d3f00263a98b3e6500046a7b3924dd65d356917ca16d0efe78e9e162b3b6fd",
-        "reason": "Yalnız p07-lifecycle testindeki privacy lane tick beklentisi değişti: tek bütçeli tick global ve tenant kapsamını birlikte işler. Abonelik erişim modu zamana göre canlı hesaplanır; p07 sınır işinin 5 dakikalık aralığı erişim kuralını değiştirmez, rehber doğru."
+        "fingerprint": "5d2dee570ee894eeaf893a2c053a7c378c06f01fc0cc3cec14fde82067707911",
+        "reason": "Pro geçmişi onaylı görev ve denemeye özel yayın adresiyle hazırlanıyor. Starter geçişinden sonra hak, borç, rezervasyon ve yoklama geçmişi karşılaştırmaları korunuyor."
       }
     },
     {
@@ -1996,7 +1999,8 @@
         "apps/backend/supabase/migrations/20261130183024_page_authorized_management_directories.sql",
         "apps/backend/supabase/migrations/20261130214813_scope_attendance_closure_revision_facts.sql",
         "apps/backend/supabase/migrations/20261130220108_batch_earning_chains_and_settlement_lookups.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql"
       ],
       "operations": [
         "instructor_agreement_publish_v1",
@@ -2008,11 +2012,14 @@
         "instructor_agreement_get_v1",
         "instructor_agreement_accept_v1",
         "instructor_account_get_v1",
-        "instructor_finance_directory_get_v1"
+        "instructor_finance_directory_get_v1",
+        "instructor_offers_list_v1",
+        "instructor_offer_send_v1",
+        "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "b879c95435bb0b0f482c7128cdd191f7e84d7794622dde912663b82293cfae2d",
-        "reason": "Eğitmen ödeme yöntemi, yönlü fark ve kaynak kapsamı yeniden incelendi. Ortak test dosyası üye tahsilat senaryosunu da sınar."
+        "fingerprint": "ef65b6ae49d6f6a7b5a321dc010993bf42e89f1eb1ef608c275e3ccb561fb8a9",
+        "reason": "Eğitmen teklif ve onayı, seans sabiti, asgari ücret farkı, revizyon dökümü, avans ve düzeltme tahsisi belgelendi."
       }
     },
     {
@@ -2105,8 +2112,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "d490b91117cfdd5def2d278a0429d4e0278b1542a5b8d22bbe5c9b3abb666cf7",
-        "reason": "P13 ücretli pratik etkinlikleri date(6) üzerinde sabit saatlerde; Date.now tabanlı slotlar date(2) 10:00Z sabit etkinliğiyle aynı eğitmen kaydında çakışıp saate bağlı RESOURCE_CONFLICT veriyordu. Assertion'lar değişmedi; yerel izole Supabase'te P13 2/2 geçti."
+        "fingerprint": "78951e9f33ac35c937f9fe4555ec09d356854a5912aa0869e11eeb5531a02405",
+        "reason": "Paylaşılan hizmet sarmalayıcılarına yalnız WF14 kapsamındaki üç eğitmen teklifi işlemi eklendi. Etkinlik kayıt, ödeme ve iptal için giriş, yetki ve sonuç değişmedi."
       }
     },
     {
@@ -2199,8 +2206,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "b2db0b6e761bfc8c52e52028a3f5f4a48866cc0bea9408eb9bbd8b47cbd9f272",
-        "reason": "Sürümlü segment silme, çalışma için atomik yeniden deneme ve isteğe bağlı e-posta etkisi mevcut yönetim işlemlerine bağlandı."
+        "fingerprint": "f71fb7bbae4bf87aa836d239ed48318186ae5d26d9a3da148c92013ebfe62cd9",
+        "reason": "CRM ve kişi testlerinde onaylı görevle kapanış yapılıyor. Otomasyon işlemlerine yeni yetki eklenmedi."
       }
     },
     {
@@ -2387,8 +2394,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "8c9ac885a986ab35ba756d6552af1d02b790f9b879aa336a50a96621e4368d26",
-        "reason": "Yalnız p07-lifecycle testindeki privacy lane tick beklentisi değişti: tek tick global ve tenant silme işini birlikte claim eder; aşama arası 5 dakikalık bekleme ve imha kuralları değişmedi, rehber doğru."
+        "fingerprint": "5065cd6a84f17967888b5d6df3355590a0ad3be6cb45596386c4149fa32882bf",
+        "reason": "Paylaşılan hizmet sarmalayıcılarına yalnız WF14 kapsamındaki üç eğitmen teklifi işlemi eklendi. Kapatma, silme ve platform yönetimi için giriş, yetki ve sonuç değişmedi."
       }
     },
     {
@@ -2423,8 +2430,8 @@
         "settlement_authority_set_v1"
       ],
       "review": {
-        "fingerprint": "4d1ff7ca8827f72908b559cebccafbfe1086a7d9af0183aebbf2830a2cef2777",
-        "reason": "Ortak paketin kaynak satışı, karşı merkez ve mahsup dağıtımlarının asıl ödeme ve ters hareket anahtarlarına bağlandığını inceledim."
+        "fingerprint": "1a4115a2a12dce0c7ac1b3903016eeb4b8279e3e9b2b066c2300e398aee1c17f",
+        "reason": "Merkezler arası pay testlerinde ücretli ders için eğitmen kabulü eklendi. Ödeme ve mahsup sınırları aynı."
       }
     },
     {
@@ -2477,8 +2484,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "96e69199584d887e5b3f117b169898380ebd0aeefa75575165251a2de2063f43",
-        "reason": "Yetkili paket, canlı engel, gerçek sonuç zamanı, bekleme sırası ve gelişen hak durumunun yeniden keşfi incelendi."
+        "fingerprint": "de593e5abcbf86ac9ff638cb4db16fc8662d2e79695eee1192b9dde317136a9f",
+        "reason": "Pro ve Business ders örnekleri teklif onayı alıyor. Plan ve abonelik kapsamı genişlemedi."
       }
     },
     {
@@ -2670,8 +2677,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "67adf42fd16d2222ecddc3f754ebdeafac71e2b5628b22d96e3ecff32cd2135c",
-        "reason": "Cron geçmişi: budama saat başı; başarılı çalışmalar 3 gün, diğerleri 14 gün (kullanıcı kararı); ops ve davet Cron'u aynı pencere."
+        "fingerprint": "6bf273ce1aa16a02da1d10abd6058951cee3dab341c0e4b8a1b925ec07922f40",
+        "reason": "Plan değişikliği zamanlayıcısına hazırlanan Pro yoklaması artık görev onayı içeriyor. Sınırda yetki kaybı ve geçmiş koruması kontrolleri aynı."
       }
     }
   ]

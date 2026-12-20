@@ -1,3 +1,4 @@
+import {acceptSessionOffer} from './api-client.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
@@ -157,6 +158,7 @@ for(const planName of ['pro','business']){
    const studentCash=async()=>(await db.query('select to_jsonb(c) value from core.cash_movements c where org_id=$1 and person_id=$2 order by id',[org,student.person])).rows;
    const cashBefore=await studentCash();assert.equal(cashBefore.length,1);
    const lesson=(await session(2,{assignments:[{person_id:teacher.person,duty:'instructor'}]})).primary_id;
+   await acceptSessionOffer(teacher.user,f.org,f.center,teacher.person,lesson);
    const reservation=(await api('reservation_create_v1',{session_id:lesson,person_id:student.person,source_sale_id:sale,mode:'flexible'},key(),student.user)).primary_id;
    const attendance=()=>api('attendance_get_v1',{session_id:lesson});
    let view=await attendance();
@@ -171,6 +173,7 @@ for(const planName of ['pro','business']){
    const initial=(await earnings()).find(x=>x.session_id===lesson);assert(initial);assert.equal(initial.amount_minor,'150');
    const actual=(await db.query('select agreement_id from core.earnings where id=$1',[initial.id])).rows[0];assert.equal(actual.agreement_id,original.primary_id);
    const future=(await session(3,{assignments:[{person_id:teacher.person,duty:'instructor'}]})).primary_id;
+   await acceptSessionOffer(teacher.user,f.org,f.center,teacher.person,future);
    assert.equal((await db.query("select agreement_id from core.session_assignments where session_id=$1 and state='active'",[future])).rows[0].agreement_id,successor.primary_id);
    const pay={person_id:teacher.person,earning_ids:[initial.id],amount_minor:'100',currency:'TRY',occurred_at:new Date().toISOString()};
    const race=await Promise.all([key(),key()].map(k=>call(f.owner,'instructor_payment_record_v1',f.scope(pay),k)));
@@ -248,6 +251,7 @@ test('G02 Pro imported application becomes the same documented paid learner in l
   await api('availability_save_v1',{resource:{kind:'person',id:teacher.person},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
   const agreement=(await api('instructor_agreement_publish_v1',{person_id:teacher.person,discipline_id:f.discipline,format:'group',valid:{starts_at:'2020-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'},terms:{model:'explicit_mixed',currency:'TRY',components:[{kind:'session_fixed',amount_minor:'100'},{kind:'per_person',amount_minor:'50'}],room_fee:{kind:'free',order:'before_instructor_share'}},reason:'Synthetic G02 lesson terms'})).primary_id;
   const lesson=(await f.session(2,{assignments:[{person_id:teacher.person,duty:'instructor'}]})).primary_id;
+   await acceptSessionOffer(teacher.user,f.org,f.center,teacher.person,lesson);
   const reservation=(await api('reservation_create_v1',{session_id:lesson,person_id:person,source_sale_id:sale,mode:'flexible'},key(),student)).primary_id;
   let attendance=await api('attendance_get_v1',{session_id:lesson});await api('attendance_start_v1',{session_id:lesson,expected_version:attendance.session_version,actual_started_at:new Date().toISOString(),reason:'Synthetic G02 observed early start'});
   attendance=await api('attendance_get_v1',{session_id:lesson});await api('attendance_mark_v1',{reservation_id:reservation,expected_version:attendance.entries.find(x=>x.reservation_id===reservation).version,result:'attended'});

@@ -316,20 +316,23 @@ Süreli/sınırsız üyeliğin seans satış bedeli belirsizdir. Sistem bu üyel
 
 Bedelsiz denemeler kişi başı/yüzdelik hakedişe girmez; seans sabitini değiştirmez. Ücretliye dönüşüm geçmiş denemeye hakediş üretmez.
 
-Hakediş yoklama kapanışında oluşur. Seansı fiilen gerçekleştiren eğitmenin merkez/ders biçimi için seans tarihinde geçerli anlaşması uygulanır. İlk planlanan eğitmene otomatik hakediş yoktur. Starter F14 yoklama/hak tüketimi için anlaşma istemez ve hakediş üretmez. Pro/Business ücretli görevlendirme/hakediş için geçerli açık anlaşma gerekir; eksik tutara otomatik ücret atanmaz. Gerçekleşmeden iptal edilen seans hakediş üretmez; iptal ücreti istisnası yoktur. Sonraki düzeltme önceki hakedişe bağlıdır.
+Hakediş yoklama kapanışında oluşur. Seansı fiilen gerçekleştiren eğitmenin bu görev için onayladığı ücret uygulanır. İlk planlanan eğitmene otomatik hakediş yoktur. Starter F14 yoklama/hak tüketimi için anlaşma istemez ve hakediş üretmez. Pro/Business ücretli görevlendirme/hakediş için geçerli açık anlaşma gerekir; eksik tutara otomatik ücret atanmaz. Gerçekleşmeden iptal edilen seans hakediş üretmez; iptal ücreti istisnası yoktur. Sonraki düzeltme önceki hakedişe bağlıdır.
 
-Hakediş ile ödeme ayrıdır; kısmi ödeme ve kalan tutar izlenir. Ödeme aynı merkez/para biriminde seçilmiş hakedişlere dağıtılır. Sonraki hakediş düzeltmesi eski ödemeyi silmez; fark sonraki hesaplaşma için ayrıca izlenir.
+Hakediş ile ödeme ayrıdır; kısmi ödeme ve kalan tutar izlenir. Ödeme aynı merkez/para biriminde seçilmiş hakedişlere dağıtılır. Açıkça onaylanan fazla ödeme avanstır. Aynı eğitmen, merkez ve para biriminin sonraki hakedişlerinden otomatik düşülür. Sonraki hakediş düzeltmesi eski ödemeyi silmez; fark sonraki hesaplaşma için ayrıca izlenir.
+
+Pro ve Business’ta ücret teklifi görevlendirme sırasında da verilebilir. Her seans için eğitmenin açık onayı gerekir. Tek onay yalnız listelenmiş seansları kapsar. Yönetici eğitmeni sağlamakla sorumludur. Onay beklerken program, rezervasyon ve yoklama taslağı açıktır. Kesin görev ve yoklama kapanışı onay gerektirir. Ayrıntılar [WF14](../workflows.md#wf14) kapsamındadır.
 
 ### Anlaşma sürümünün kesin kuralları
 
 - Yayımlanmış ücret koşulları değişmez; değişiklik açık yürürlük tarihli yeni sürümdür.
-- Yeni sürüm, kapsamındaki henüz başlamamış ve başlangıcı yürürlük anına eşit veya sonrasında olan seanslara uygulanır.
+- Yeni sürüm, yürürlük aralığındaki yeni tekliflere varsayılan olur. Mevcut görevin ücreti ancak yeni onayla değişir.
 - Başlamış fakat kapanmamış seans eski koşullarını korur.
 - Kapanmış hakediş yeniden fiyatlandırılmaz; izinli düzeltmeler bağlı fark/ters hareketlerle geçmişi korur.
 - Belirli pakete özel oran/ücret tanımlanabilir. Bağ paket kimliğinedir; anlaşmanın yürürlük kuralıyla paketin eski/yeni satışlarına uygulanır.
 - Pakete özel koşul genel koşulun yerine geçer; aynı bileşen iki kez hesaplanmaz.
 - Öğrencinin gerçek satış bedeli korunur; güncel katalog fiyatıyla geçmiş satış yeniden fiyatlandırılmaz.
-- Seans sabiti paket veya katılımcı sayısıyla çoğalmaz.
+- Seans saati gerçekleşen tek seanstır. Seans sabiti 40, 50 veya 90 dakika için bir kez uygulanır. Paket veya katılımcı sayısıyla çoğalmaz.
+- Değişken bileşenli modellerde salon etkisinden sonra seans başına isteğe bağlı asgari hakediş uygulanır. Sıfır veya boş değer alt sınırı kapatır.
 - Kaynak paketsiz izinli negatif katılımda genel anlaşma ve rezervasyonda sabitlenen değerleme kullanılır.
 
 Süreli/sınırsız katılıma izin veren anlaşmalarda seans sabiti temel tercih olarak sunulur; tutar açıkça girilip onaylanır. Kişi başı, açık değerleme üzerinden yüzde ve sabit + değişken modeller korunur. Değişken bileşenler yalnız açık seçimle eklenir. Tutar/oranların ticari değerlendirmesi yöneticinin sorumluluğundadır; sistem açık ve mükerrer olmayan hesap sağlar, kârlılık garantisi vermez. Eksik anlaşmaya otomatik ücret atanmaz.

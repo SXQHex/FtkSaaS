@@ -291,7 +291,7 @@ test('agreement preparations are typed proposals without instructor, dates or pu
  };
  for(const scope of ['organization','center']){const f=config.fields.find(f=>f.scope===scope&&f.key==='agreement_templates');assert(f);assert.equal(f.group,scope==='organization'?'O19':'M12');assert.deepEqual(f.default,[]);}
  for(const f of config.fields.filter(f=>f.key==='agreement_templates'))assert.deepEqual(f.schema.items.properties.terms,{$ref:'#/$defs/PayTerms'});
- const sqlSchema=JSON.parse(fs.readFileSync('database/agreement-preparations.sql','utf8').split("$schema$select '")[1].split("'::jsonb$schema$")[0].replaceAll("''","'"));
+ const sqlSchema=JSON.parse(fs.readFileSync('supabase/migrations/20261220011735_instructor_finance_and_offers.sql','utf8').split("$schema$select '")[1].split("'::jsonb$schema$")[0].replaceAll("''","'"));
  assert.deepEqual(sqlSchema,inline(p.$defs.PayTerms));
  const migration=fs.readdirSync('supabase/migrations').find(x=>x.endsWith('_agreement_preparations.sql'));assert(migration);
  const catalog=fs.readFileSync('database/settings-catalog-v13.sql','utf8'),impl=fs.readFileSync('database/agreement-preparations.sql','utf8');

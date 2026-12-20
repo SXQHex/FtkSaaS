@@ -7,7 +7,7 @@ import './account-session-management-acceptance.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {authUser,fixturePlatform,must,call} from './api-client.mjs';
+import {acceptSessionOffer,authUser,fixturePlatform,must,call} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
@@ -91,6 +91,7 @@ test('Person registry real Auth/API authorization and contact privacy',async t=>
  await db.query("insert into core.instructor_agreements(id,org_id,center_id,person_id,discipline_id,format,valid_from,model,terms,state) values($1,$2,$3,$4,$5,'group','2020-01-01','session_fixed',$6,'active')",[key(),org,center,instructorPerson,discipline,{model:'session_fixed',currency:'TRY',components:[{kind:'session_fixed',amount_minor:'100'}],room_fee:{kind:'free',order:'before_instructor_share'}}]);
  const future=new Date(Date.now()+86400000);future.setUTCHours(9,0,0,0);
  const at=+future,session=(await mutate('session_create_v1',{class_id:cls,discipline_id:discipline,format:'group',interval:{starts_at:new Date(at).toISOString(),ends_at:new Date(at+3600000).toISOString()},resources:[],assignments:[{person_id:instructorPerson,duty:'instructor'}],capacity:{total:10}})).primary_id;
+ await acceptSessionOffer(instructor,org,center,instructorPerson,session);
  const policy=key();await db.query("insert into core.policy_versions(id,org_id,scope_center_id,key,effective_at,mandatory,value) values($1,$2,$3,'student_cancel_group',now(),false,$4)",[policy,org,center,{kind:'cancellation',cutoff_minutes:0,before_cutoff:'release',after_cutoff:'release',no_show:'consume'}]);
  await db.query("insert into core.reservations(id,org_id,center_id,session_id,person_id,mode,state,policy_version_id) values($1,$2,$3,$4,$5,'flexible','active',$6)",[key(),org,center,session,p,policy]);
  await t.test('assigned instructor receives necessary participant fields without contacts; revocation is immediate',async()=>{
@@ -245,7 +246,8 @@ test('P04 CRM/public intent -> review -> trial -> student, real Auth/Edge and is
   await mut('role_assign_v1',{person_id:ownerPerson,role:'instructor',scope:{center_id:center}});
   await mut('availability_save_v1',{resource:{kind:'person',id:ownerPerson},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
   const agreement=(await mut('instructor_agreement_publish_v1',{person_id:ownerPerson,discipline_id:discipline,format:'group',valid:{starts_at:'2020-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'},terms:{model:'explicit_mixed',currency:'TRY',components:[{kind:'per_person',amount_minor:'100'}],room_fee:{kind:'free',order:'before_instructor_share'}},reason:'Synthetic free trial exclusion'})).primary_id;
-  await db.query("insert into core.session_assignments(id,org_id,center_id,session_id,person_id,duty,agreement_id,state) values($1,$2,$3,$4,$5,'instructor',$6,'active')",[key(),org,center,ses,ownerPerson,agreement]);
+  await mut('instructor_offer_send_v1',{person_id:ownerPerson,agreement_id:agreement,sessions:[{session_id:ses,expected_version:(await must(owner,'session_get_v1',scope({session_id:ses}))).version}]});
+  await acceptSessionOffer(owner,org,center,ownerPerson,ses);
   let attendance=await must(owner,'attendance_get_v1',scope({session_id:ses}));
   await mut('attendance_start_v1',{session_id:ses,expected_version:attendance.session_version,actual_started_at:new Date().toISOString(),reason:'Synthetic explicit trial start'});
   attendance=await must(owner,'attendance_get_v1',scope({session_id:ses}));
