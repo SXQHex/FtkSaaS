@@ -195,6 +195,9 @@ it("requires a real start and an explicit valid performance roster for closure",
   expect(() => attendanceCloseIntent(scope, session, attendance, true, [id(10)])).toThrow(
     "SESSION_ATTENDANCE_SOURCE_CHANGED",
   );
+  expect(() =>
+    attendanceCloseIntent(scope, { ...session, instructor_required: true }, marked, true, [id(10)]),
+  ).toThrow("SESSION_ATTENDANCE_SOURCE_CHANGED");
   expect(attendanceCloseIntent(scope, session, marked, true, [id(10)])).toMatchObject({
     request: { expected_version: 3, performed: true, performed_instructor_ids: [id(10)] },
   });

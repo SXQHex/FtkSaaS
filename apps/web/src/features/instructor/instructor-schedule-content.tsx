@@ -1,3 +1,4 @@
+import { OfferPanel } from "../earnings/offer-panel";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -159,6 +160,7 @@ export function InstructorScheduleContent({
           </AlertDescription>
         </Alert>
       )}
+
       {enabled && (
         <Button
           variant="outline"
@@ -184,6 +186,31 @@ export function InstructorScheduleContent({
       summary={summary}
       days={days}
       state={unread ? "error" : entries ? "ready" : "pending"}
+      offers={
+        personId &&
+        timezone && (
+          <OfferPanel
+            scope={scope}
+            personId={personId}
+            timezone={timezone}
+            onAccessLost={(error) => {
+              if (
+                error instanceof BackendError &&
+                ["AUTH_REQUIRED", "SESSION_REVOKED", "ACCOUNT_CHANGED", "FORBIDDEN"].includes(
+                  error.code,
+                )
+              ) {
+                void router.invalidate();
+                return true;
+              }
+              return false;
+            }}
+            onRefresh={async () => {
+              if (period.data) await query.refetch({ throwOnError: true });
+            }}
+          />
+        )
+      }
       notice={notice}
       onPrevious={() => onWeek(week - 1)}
       onNext={() => onWeek(week + 1)}

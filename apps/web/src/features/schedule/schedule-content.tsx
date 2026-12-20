@@ -1008,6 +1008,9 @@ export function ScheduleContent({
           locked={locked}
           notice={
             [
+              mode === "instructor" && selected.session.instructor_required !== undefined
+                ? t(($) => $.earnings.offers.pendingInfo)
+                : null,
               !past && selected.session.state === "cancelled"
                 ? t(($) => $.schedule.sessionStates.cancelled)
                 : null,

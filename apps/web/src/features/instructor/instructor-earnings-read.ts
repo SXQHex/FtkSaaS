@@ -121,6 +121,8 @@ const sessionContext = z.object({
 const payment = z.object({
   id: z.uuid(),
   root_payment_id: z.uuid(),
+  advance_minor: money.optional(),
+  net_minor: money.optional(),
   version: positive,
   direction: z.enum(["increase", "decrease"]),
   amount_minor: money,
@@ -135,6 +137,7 @@ const total = z.object({
   paid_minor: signedMoney,
   remaining_minor: money,
   overpaid_minor: money,
+  advance_minor: money.optional(),
 });
 export async function readInstructorAccount(
   scope: ClientScope,

@@ -37,6 +37,8 @@ export interface InstructorPaymentRow {
   date: string;
   operation: string;
   method: string;
+  current?: string;
+  advance?: string;
   amount: string;
 }
 export function InstructorEarningsView({
@@ -256,7 +258,11 @@ export function InstructorEarningsView({
                         </TableCell>
                         <TableCell>{row.operation}</TableCell>
                         <TableCell className="text-muted-foreground">{row.method}</TableCell>
-                        <TableCell className="text-end tabular-nums">{row.amount}</TableCell>
+                        <TableCell className="text-end tabular-nums">
+                          {row.amount}
+                          {row.current && <div className="text-xs">{row.current}</div>}
+                          {row.advance && <div className="text-xs">{row.advance}</div>}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

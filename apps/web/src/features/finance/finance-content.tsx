@@ -237,13 +237,17 @@ export function FinanceContent({
           id: row.id,
           date: formatDate(row.occurred_at),
           person: personLabel,
-          kind: t(($) => $.finance.movementKinds[row.kind]),
+          kind:
+            row.kind === "collection" && row.cancelled
+              ? t(($) => $.finance.cancelledCollection)
+              : t(($) => $.finance.movementKinds[row.kind]),
           detail: payment
             ? `${t(($) => (payment.method === "cash" ? $.finance.cash : payment.method === "card_pos" ? $.finance.card : $.finance.bank))}${payment.reference ? ` · ${payment.reference}` : ""}`
             : t(($) => $.finance.unknown),
           amount: formatMinorAmount(row.amount_minor, row.currency),
+          cancelled: row.kind === "collection" && row.cancelled,
           actions:
-            row.kind === "collection" && !workspace.isError && !locked
+            row.kind === "collection" && !row.cancelled && !workspace.isError && !locked
               ? (["correct", "cancel"] as const).map((kind) => ({
                   kind,
                   onPress: () => setCorrection({ id: row.id, cancel: kind === "cancel" }),

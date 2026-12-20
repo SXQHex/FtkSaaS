@@ -31,6 +31,8 @@ export interface EarningsPaymentDraft {
   direction: "increase" | "decrease";
   reason: string;
   earningIds: string[];
+  note?: string;
+  approvedAdvance?: string;
 }
 export function EarningsPaymentSheet({
   mode,
@@ -48,6 +50,7 @@ export function EarningsPaymentSheet({
   history,
   earnings,
   effect,
+  advance,
   notice,
   errors,
   locked = false,
@@ -72,6 +75,7 @@ export function EarningsPaymentSheet({
   earnings: { id: string; title: string; amount: string }[] | null;
   effect?: { label: string; value: string; hint: string; projected?: string };
   notice?: ReactNode;
+  advance?: { minor: string; label: string };
   errors?: Partial<
     Record<"personId" | "amount" | "date" | "reference" | "reason" | "earningIds", string>
   >;
@@ -115,6 +119,7 @@ export function EarningsPaymentSheet({
       <form
         id={id}
         ref={form}
+        tabIndex={0}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 text-sm"
         noValidate
         onSubmit={(event) => {
@@ -154,7 +159,7 @@ export function EarningsPaymentSheet({
                 <FieldLegend variant="label" className="text-[0.8125rem] leading-normal">
                   {t(($) => $.earnings.selectedEarnings)}
                 </FieldLegend>
-                <FieldDescription className="sr-only" id={`${id}-earnings-help`}>
+                <FieldDescription className="text-xs leading-normal" id={`${id}-earnings-help`}>
                   {errors?.earningIds ?? t(($) => $.earnings.earningSelectionHelp)}
                 </FieldDescription>
                 <FieldGroup>
@@ -333,10 +338,16 @@ export function EarningsPaymentSheet({
               <FieldLabel className="w-full justify-between" htmlFor={`${id}-note`}>
                 {t(($) => $.earnings.note)}
                 <span className="text-xs font-normal text-muted-foreground">
-                  {t(($) => $.earnings.noteUnavailable)}
+                  {t(($) => $.earnings.noteOptional)}
                 </span>
               </FieldLabel>
-              <Input id={`${id}-note`} value="" disabled />
+              <Input
+                id={`${id}-note`}
+                maxLength={1000}
+                value={draft.note ?? ""}
+                onChange={(event) => set("note", event.target.value)}
+                disabled={disabled}
+              />
             </Field>
           ) : (
             <Field>
@@ -361,6 +372,17 @@ export function EarningsPaymentSheet({
               <FieldDescription className="text-xs leading-normal" id={`${id}-reason-help`}>
                 {errors?.reason ?? t(($) => $.earnings.correctDescription)}
               </FieldDescription>
+            </Field>
+          )}
+          {advance && (
+            <Field orientation="horizontal">
+              <Checkbox
+                id={`${id}-advance`}
+                isDisabled={disabled}
+                isSelected={draft.approvedAdvance === advance.minor}
+                onChange={(checked) => set("approvedAdvance", checked ? advance.minor : undefined)}
+              />
+              <FieldLabel htmlFor={`${id}-advance`}>{advance.label}</FieldLabel>
             </Field>
           )}
           <FieldSet>

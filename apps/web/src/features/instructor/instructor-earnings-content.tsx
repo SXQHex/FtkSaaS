@@ -201,7 +201,16 @@ export function InstructorEarningsContent({
   const metric = (key: "earned_minor" | "paid_minor" | "remaining_minor") =>
     values
       ? values.length
-        ? values.map((row) => formatMinorAmount(row[key], row.currency))
+        ? values.map(
+            (row) =>
+              formatMinorAmount(row[key], row.currency) +
+              (key === "remaining_minor" && row.advance_minor && row.advance_minor !== "0"
+                ? " · " +
+                  t(($) => $.earnings.advance, {
+                    amount: formatMinorAmount(row.advance_minor, row.currency),
+                  })
+                : ""),
+          )
         : [t(($) => $.instructorEarnings.emptyTotals)]
       : null;
   const earnings = (
@@ -366,6 +375,18 @@ export function InstructorEarningsContent({
               operation: row.previous_id
                 ? t(($) => $.instructorEarnings.correction)
                 : t(($) => $.instructorEarnings.payment),
+              current:
+                row.net_minor !== undefined && (row.previous_id || row.version > 1)
+                  ? t(($) => $.earnings.updated, {
+                      amount: formatMinorAmount(row.net_minor, row.currency),
+                    })
+                  : undefined,
+              advance:
+                row.advance_minor && row.advance_minor !== "0"
+                  ? t(($) => $.earnings.advance, {
+                      amount: formatMinorAmount(row.advance_minor, row.currency),
+                    })
+                  : undefined,
               method: row.method
                 ? t(($) => $.instructorEarnings.methods[row.method!])
                 : t(($) => $.instructorEarnings.unknownMethod),

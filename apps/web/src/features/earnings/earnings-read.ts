@@ -26,6 +26,7 @@ function validateTotals(totals: InstructorAccountTotal[]) {
     signedMoney.parse(total.paid_minor);
     money.parse(total.remaining_minor);
     money.parse(total.overpaid_minor);
+    money.optional().parse(total.advance_minor);
     if (currencies.has(total.currency)) throw new Error("EARNINGS_SOURCE_UNAVAILABLE");
     currencies.add(total.currency);
   }
@@ -71,6 +72,8 @@ export async function readEarningsDirectory(
     throw new Error("EARNINGS_SOURCE_UNAVAILABLE");
   instant.parse(data.as_of);
   count.parse(data.closed_session_count);
+  if (data.total_count !== undefined && count.parse(data.total_count) < data.items.length)
+    throw Error("EARNINGS_SOURCE_UNAVAILABLE");
   validateTotals(data.totals);
   const ids = new Set<string>();
   for (const row of data.items) {
@@ -100,6 +103,15 @@ export async function readEarningsDirectory(
         throw new Error("EARNINGS_SOURCE_UNAVAILABLE");
     } else if (row.kind === "earning") {
       const item = row.earning;
+      const context = row.session_context;
+      if (context) {
+        count.nullish().parse(context.attended_count);
+        count.nullish().parse(context.scheduled_duration_seconds);
+      }
+      if (item.basis.calculation) {
+        money.parse(item.basis.calculation.total_minor);
+        for (const amount of Object.values(item.basis.calculation)) money.parse(amount);
+      }
       z.uuid().parse(item.person_id);
       positive.parse(item.version);
       currency.parse(item.currency);
@@ -141,6 +153,15 @@ export async function readEarningsDirectory(
       positive.parse(row.version);
       if (row.previous_id !== null) z.uuid().parse(row.previous_id);
       money.parse(row.amount_minor);
+      money.optional().parse(row.net_minor);
+      money.optional().parse(row.advance_minor);
+      const linked = new Set<string>();
+      for (const allocation of row.allocations ?? []) {
+        if (linked.has(allocation.earning_id)) throw Error("EARNINGS_SOURCE_UNAVAILABLE");
+        linked.add(z.uuid().parse(allocation.earning_id));
+        money.parse(allocation.remaining_minor);
+        money.parse(allocation.allocated_minor);
+      }
       currency.parse(row.currency);
       instant.parse(row.occurred_at);
       if (

@@ -42,6 +42,7 @@ export function InstructorScheduleView({
   range,
   summary,
   state,
+  offers,
   notice,
   onPrevious,
   onNext,
@@ -57,6 +58,7 @@ export function InstructorScheduleView({
   range?: string;
   summary?: string;
   state: "pending" | "error" | "ready";
+  offers?: ReactNode;
   notice?: ReactNode;
   onPrevious: () => void;
   onNext: () => void;
@@ -82,6 +84,7 @@ export function InstructorScheduleView({
           role="group"
           aria-label={t(($) => $.instructorSchedule.region)}
         >
+          {offers}
           <Button size="sm" variant="outline" onPress={onCurrent} isDisabled={!timezone}>
             {t(($) => $.instructorSchedule.thisWeek)}
           </Button>

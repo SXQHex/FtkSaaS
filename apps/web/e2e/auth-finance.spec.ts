@@ -24,6 +24,7 @@ async function setup(
     unknown?: boolean;
     allowed?: boolean;
     withCollection?: boolean;
+    cancelled?: boolean;
     withDirectory?: boolean;
     correctionUnknown?: boolean;
     correctionRejected?: boolean;
@@ -40,6 +41,7 @@ async function setup(
     ? {
         id: cashId,
         kind: "collection",
+        cancelled: options.cancelled ?? false,
         amount_minor: "40000",
         currency: "TRY",
         occurred_at: "2026-11-15T11:30:00Z",
@@ -74,6 +76,7 @@ async function setup(
               occurred_at: row.occurred_at,
               version: row.version,
               kind: row.kind,
+              ...(row.kind === "collection" ? { cancelled: row.cancelled } : {}),
               amount_minor: row.amount_minor,
               currency: row.currency,
               source_sale_id: null,
@@ -310,6 +313,8 @@ async function setup(
         previous_id: cashId,
         payment: actionPreview?.current_payment ?? null,
       };
+      if (actionPreview?.action === "cancel" && movement)
+        movement = { ...movement, cancelled: true };
       if (actionPreview?.action === "change_method" && movement) {
         movement = { ...movement, current_payment: actionPreview.new_payment };
         replacement = {
@@ -972,3 +977,15 @@ for (const [screen, review] of [
     close: closeFinanceSheet,
   });
 }
+
+test("a persisted cancelled collection stays visible without another cancel or correction action", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-11-16T10:00:00Z"));
+  const state = await setup(page, { withCollection: true, withDirectory: true, cancelled: true });
+  const cancelled = page.getByRole("row").filter({ hasText: "Tahsilat · İptal edildi" });
+  await expect(cancelled).toBeVisible();
+  await expect(cancelled.getByText(/₺400/)).toHaveCSS("text-decoration-line", "line-through");
+  await expect(cancelled.getByRole("button", { name: /İptal et|Düzelt/ })).toHaveCount(0);
+  expect(state.writes).toHaveLength(0);
+});

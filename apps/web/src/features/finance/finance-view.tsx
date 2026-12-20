@@ -52,6 +52,7 @@ export interface FinanceMovementRow {
   amount: string;
   state?: string;
   incomingPayment?: boolean;
+  cancelled?: boolean;
   actions: FinanceRowAction[];
 }
 export interface FinanceDebtRow {
@@ -364,7 +365,15 @@ export function FinanceView({
                       </TableCell>
                       <TableCell className="text-muted-foreground">{row.detail}</TableCell>
                       <TableCell className="text-right tabular-nums">
-                        <span className={row.incomingPayment ? "text-(--success)" : undefined}>
+                        <span
+                          className={
+                            row.cancelled
+                              ? "text-muted-foreground line-through"
+                              : row.incomingPayment
+                                ? "text-(--success)"
+                                : undefined
+                          }
+                        >
                           {row.amount}
                         </span>
                       </TableCell>

@@ -349,3 +349,58 @@ it("rejects a newer matching-time session with stale duties, but accepts reorder
   await expect(readScheduleResult(value)).rejects.toThrow("SCHEDULE_REREAD_UNAVAILABLE");
   expect(call.mock.calls.every(([operation]) => operation === "session_get_v1")).toBe(true);
 });
+
+it("requires an exact pending proposal for paid replacements and preserves assistant checks", async () => {
+  const review = preview();
+  review.sessions![0]!.assignments = [
+    { person_id: "new", duty: "instructor" },
+    { person_id: "helper", duty: "assistant" },
+  ];
+  const intent = scheduleApplyIntent({
+    scope,
+    operation: "session_change_apply_v1",
+    preview: review,
+    sessionId: "fixture-session",
+    sourceVersion: 3,
+  });
+  const session = {
+    id: "fixture-session",
+    version: 4,
+    state: "planned",
+    format: "group",
+    discipline_id: "dance",
+    instructor_required: false,
+    ...interval,
+    capacity: { total: 10, held: 0, remaining: 10 },
+    assignments: [
+      { person_id: "old", duty: "instructor" },
+      { person_id: "helper", duty: "assistant" },
+    ],
+  };
+  const offer = {
+    id: "019a7b00-0000-7000-8000-000000000970",
+    version: 1,
+    format: "group",
+    discipline_id: "dance",
+    state: "pending",
+    person_id: "new",
+    replaces_person_id: "old",
+    sessions: [{ session_id: session.id, ...interval }],
+  };
+  call.mockImplementation(async (op) =>
+    op === "session_get_v1" ? session : { items: [offer], total_count: 1, next_cursor: null },
+  );
+  await expect(readScheduleResult(intent)).resolves.toBeUndefined();
+  expect(call).toHaveBeenCalledWith(
+    "instructor_offers_list_v1",
+    expect.objectContaining({ session_id: session.id }),
+  );
+  offer.state = "declined";
+  await expect(readScheduleResult(intent)).rejects.toThrow("SCHEDULE_REREAD_UNAVAILABLE");
+  offer.state = "pending";
+  offer.sessions[0]!.starts_at = "2026-11-15T09:30:00Z";
+  await expect(readScheduleResult(intent)).rejects.toThrow("SCHEDULE_REREAD_UNAVAILABLE");
+  offer.sessions[0]!.starts_at = interval.starts_at;
+  session.assignments.pop();
+  await expect(readScheduleResult(intent)).rejects.toThrow("SCHEDULE_REREAD_UNAVAILABLE");
+});

@@ -367,9 +367,11 @@ export function EarningsContent({
         }
         count={
           readable
-            ? index || readable.next_cursor
-              ? t(($) => $.earnings.pageCount, { count: readable.items.length })
-              : t(($) => $.earnings.rowCounts[tab], { count: readable.items.length })
+            ? readable.total_count !== undefined
+              ? t(($) => $.earnings.rowCounts[tab], { count: readable.total_count })
+              : index || readable.next_cursor
+                ? t(($) => $.earnings.pageCount, { count: readable.items.length })
+                : t(($) => $.earnings.rowCounts[tab], { count: readable.items.length })
             : undefined
         }
       />

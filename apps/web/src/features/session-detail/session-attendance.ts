@@ -148,6 +148,7 @@ export function attendanceCloseIntent(
     !attendance.actual_started_at ||
     attendance.closure_state !== "open" ||
     hasUnmarkedAttendance(attendance) ||
+    session.instructor_required ||
     new Set(instructorIds).size !== instructorIds.length ||
     instructorIds.some(
       (id) => !session.assignments.some((row) => row.person_id === id && row.duty === "instructor"),

@@ -23,6 +23,7 @@ export interface PayTermsDraft {
   model: string;
   currency: string;
   components: PayComponentDraft[];
+  minimum?: string;
   roomKind: string;
   roomAmount: string;
   roomRate: string;
@@ -68,6 +69,7 @@ export function termsDraft(terms?: PayTerms): PayTermsDraft {
     model: terms?.model ?? "",
     currency: terms?.currency ?? "",
     components: terms?.components.map(componentDraft) ?? [componentDraft()],
+    minimum: terms?.minimum_minor ?? "",
     roomKind: terms?.room_fee.kind ?? "",
     roomAmount: terms?.room_fee.amount_minor ?? "",
     roomRate:
@@ -180,8 +182,17 @@ export function payTerms(draft: PayTermsDraft): PayTerms {
   }));
   if (new Set(overrides.map((item) => item.product_id)).size !== overrides.length)
     throw new Error("AGREEMENT_INVALID");
+  const minimum = draft.minimum?.trim() ? amount(draft.minimum) : undefined;
+  if (
+    minimum &&
+    minimum !== "0" &&
+    !overrides.length &&
+    !parts.some((part) => part.kind !== "session_fixed")
+  )
+    throw new Error("AGREEMENT_INVALID");
   return {
     model,
+    ...(minimum ? { minimum_minor: minimum } : {}),
     currency: z
       .string()
       .regex(/^[A-Z]{3}$/)

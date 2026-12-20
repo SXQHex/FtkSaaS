@@ -298,6 +298,7 @@ export function SessionAttendanceController({
   );
   const canClose = Boolean(
     allowCloseAttendance &&
+    !session.instructor_required &&
     attendance?.closure_state === "open" &&
     attendance.actual_started_at &&
     !incomplete,

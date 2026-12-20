@@ -339,3 +339,60 @@ it("shows the verified per-person calculation without using payable units for at
   expect(await map(3)).toMatchObject({ calculation: "Katılımcı başı" });
   expect(await map(4, id(13))).toMatchObject({ calculation: "Katılımcı başı" });
 });
+
+it("uses the closing revision and a filtered total, preserving the net payment even off page", async () => {
+  const context = {
+    scheduled_duration_seconds: 3000,
+    attended_count: 3,
+    title: null,
+    agreement_version: 3,
+  };
+  mock.call.mockResolvedValueOnce({
+    ...packet("earnings", [
+      {
+        ...earning,
+        session_context: context,
+        earning: {
+          ...earning.earning,
+          basis: {
+            ...earning.earning.basis,
+            calculation: {
+              person_minor: "8500",
+              room_deduction_minor: "500",
+              minimum_minor: "10000",
+              top_up_minor: "2000",
+              total_minor: "10000",
+            },
+          },
+        },
+      },
+    ]),
+    total_count: 19,
+  });
+  const page = await readEarningsDirectory(scope, "earnings");
+  expect(page.total_count).toBe(19);
+  const line = earningsPresentation(page, "Europe/Istanbul", i18n.getFixedT("tr")).lines[0];
+  expect(line?.detail).toBe("50 dk · 3 katılımcı");
+  expect(line?.calculation).toContain("Kişi başı ücretlerin toplamı ₺85");
+  expect(line?.calculation).toContain("Tamamlama ₺20");
+  mock.call.mockResolvedValueOnce(
+    packet("payments", [
+      {
+        ...payment,
+        note: "Yönetici notu",
+        version: 2,
+        net_minor: "9000",
+        advance_minor: "3000",
+        allocations: [{ earning_id: id(6), allocated_minor: "6000", remaining_minor: "4000" }],
+      },
+    ]),
+  );
+  const result = earningsPresentation(
+    await readEarningsDirectory(scope, "payments"),
+    "Europe/Istanbul",
+    i18n.getFixedT("tr"),
+  ).payments[0];
+  expect(result?.current).toContain("₺90");
+  expect(result?.note).toBe("Yönetici notu");
+  expect(result?.details).toEqual(["Avans ₺30", "Bağlı hakediş 1 · Ödenen ₺60 · Kalan ₺40"]);
+});

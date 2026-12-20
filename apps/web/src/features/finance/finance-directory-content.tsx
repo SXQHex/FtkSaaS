@@ -295,17 +295,20 @@ export function FinanceDirectoryContent({
               fullDate: fullMovementDate.format(new Date(row.occurred_at)),
               person: person(row),
               onOpenPerson: row.display_name && !locked ? () => open(row) : undefined,
-              kind: t(
-                ($) =>
-                  $.finance.movementKinds[
-                    row.kind as
-                      | "sale"
-                      | "collection"
-                      | "refund"
-                      | "correction_in"
-                      | "correction_out"
-                  ],
-              ),
+              kind:
+                row.kind === "collection" && row.cancelled
+                  ? t(($) => $.finance.cancelledCollection)
+                  : t(
+                      ($) =>
+                        $.finance.movementKinds[
+                          row.kind as
+                            | "sale"
+                            | "collection"
+                            | "refund"
+                            | "correction_in"
+                            | "correction_out"
+                        ],
+                    ),
               detail:
                 row.product_name ??
                 (row.method
@@ -326,9 +329,10 @@ export function FinanceDirectoryContent({
                   : row.kind === "collection" || row.kind === "correction_in"
                     ? `+${amount(row)}`
                     : amount(row),
+              cancelled: row.kind === "collection" && row.cancelled,
               incomingPayment: row.kind === "collection" || row.kind === "correction_in",
               actions:
-                row.kind === "collection"
+                row.kind === "collection" && !row.cancelled
                   ? (["correct", "cancel"] as const).map((kind) => ({
                       kind,
                       onPress: () => open(row, kind),
