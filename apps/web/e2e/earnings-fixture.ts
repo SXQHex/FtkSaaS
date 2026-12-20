@@ -27,6 +27,7 @@ export async function mockEarnings(
     pageUnread?: boolean;
     denied?: boolean;
     paginate?: boolean;
+    splitEarnings?: boolean;
     peoplePagination?: boolean;
     staleCorrect?: boolean;
     denyWrite?: boolean;
@@ -110,8 +111,8 @@ export async function mockEarnings(
     person_id: I.instructor,
     display_name: "Örnek Eğitmen",
     totals: total(),
-    agreement_ids: [I.agreement],
-    current_agreement_ids: [I.agreement],
+    agreement_ids: studio.agreements.map(({ id }) => id),
+    current_agreement_ids: [studio.agreements.at(-1)!.id],
   });
   let unknown = options.unknown,
     failAfterAck = false,
@@ -180,6 +181,27 @@ export async function mockEarnings(
                 },
               ]
             : payments;
+      if (options.splitEarnings && r.view === "earnings") {
+        items = [
+          {
+            ...earning,
+            earning: { ...earning.earning, amount_minor: "30000", remaining_minor: "10000" },
+          },
+          {
+            ...earning,
+            session_name: "Tango ileri",
+            earning: {
+              ...earning.earning,
+              id: id(921),
+              session_id: id(922),
+              created_at: "2026-11-11T12:00:00Z",
+              amount_minor: "70000",
+              paid_minor: "0",
+              remaining_minor: "70000",
+            },
+          },
+        ];
+      }
       if (options.paginate && r.view === "earnings" && r.page.cursor)
         items = [
           {

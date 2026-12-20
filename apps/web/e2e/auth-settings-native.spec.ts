@@ -1145,10 +1145,11 @@ for (const managerRemoval of ["handover-stale", "empty"] as const) {
     const row = page.getByRole("row").filter({ hasText: "Sentetik yönetici" });
     await activate(row.getByRole("button", { name: "Düzenle", exact: true }));
     const editor = page.getByRole("dialog", { name: "Rolleri düzenle", exact: true });
-    await activate(
-      editor.getByRole("checkbox", { name: "Merkez yöneticisi", exact: true }),
-      "Space",
-    );
+    const manager = editor.getByRole("checkbox", { name: "Merkez yöneticisi", exact: true });
+    await expect(manager).toBeEnabled();
+    await expect(manager).toBeChecked();
+    await activate(manager, "Space");
+    await expect(manager).not.toBeChecked();
     await activate(editor.getByRole("button", { name: "Önizlemeye geç", exact: true }));
     const preview = page.getByRole("dialog", { name: "Rol kaldırma önizlemesi", exact: true });
     const remove = preview.getByRole("button", { name: "Rolü kaldır", exact: true });

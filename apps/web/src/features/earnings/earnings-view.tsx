@@ -188,7 +188,7 @@ export function EarningsView({
               aria-label={t(($) => $.earnings.tabsLabel)}
             >
               {(["instructors", "lines", "payments"] as const).map((key) => (
-                <TabsTrigger key={key} id={key} isDisabled={locked}>
+                <TabsTrigger key={key} id={key} className="transition-colors" isDisabled={locked}>
                   {t(($) => $.earnings.tabs[key])}
                 </TabsTrigger>
               ))}

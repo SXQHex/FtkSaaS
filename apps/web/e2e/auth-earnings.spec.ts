@@ -438,3 +438,46 @@ test("manager reads agreement evidence on demand and clears stale status on deni
   await expect(row.getByRole("status")).toHaveText("Metin kabul durumu doğrulanamadı.");
   expect(fixture.agreementReads).toEqual(Array.from({ length: 6 }, () => I.agreement));
 });
+
+test("publishing a replacement agreement refreshes the same instructor's rate without navigation", async ({
+  page,
+}) => {
+  const f = await mockEarnings(page);
+  const row = page.getByRole("row").filter({ hasText: "Örnek Eğitmen" });
+  await expect(row.getByText("₺125,50 / seans · v1", { exact: true })).toBeVisible();
+  await activate(row.getByRole("button", { name: "Seans başı · 1 etkin anlaşma", exact: true }));
+  const panel = page.getByRole("dialog");
+  await panel.getByLabel("Tutar (en küçük para birimi)", { exact: true }).fill("17500");
+  await panel.locator("#agreement-from").fill("2026-11-17T11:30");
+  await panel.locator("#agreement-until").fill("2027-01-01T09:00");
+  await panel.locator("#agreement-reason").fill("Seans ücretini güncelle");
+  await activate(panel.getByRole("checkbox"), "Space");
+  await activate(panel.getByRole("button", { name: "Yeni sürümü yayınla", exact: true }));
+  await expect(panel).toHaveCount(0);
+  expect(f.studio.effects).toEqual(["instructor_agreement_publish_v1"]);
+  expect(f.studio.agreements.at(-1)).toMatchObject({ supersedes_id: I.agreement, version: 2 });
+  await expect(row.getByText("₺175 / seans · v2", { exact: true })).toBeVisible();
+  await activate(page.getByRole("tab", { name: "Satırlar", exact: true }));
+  await expect(page.getByText("v1", { exact: true })).toBeVisible();
+});
+
+test("payment preview allocates oldest first even when the newer earning is selected first", async ({
+  page,
+}) => {
+  const f = await mockEarnings(page, { splitEarnings: true });
+  const row = page.getByRole("row").filter({ hasText: "Örnek Eğitmen" });
+  await activate(row.getByRole("button", { name: "Ödeme kaydet", exact: true }));
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("combobox", { name: "Para birimi", exact: true }).selectOption("TRY");
+  await activate(panel.getByRole("checkbox", { name: /Tango ileri/ }), "Space");
+  await activate(panel.getByRole("checkbox", { name: /Tango başlangıç/ }), "Space");
+  await panel.getByLabel("Tutar · TRY", { exact: true }).fill("200");
+  await expect(panel.getByText("₺800 → ₺600", { exact: true })).toBeVisible();
+  await expect(
+    panel.getByText("1 satır tamamen ödenir, 1 satır kısmi kalır. En eski hakedişten başlanır.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
+  expect(f.writes).toHaveLength(0);
+});

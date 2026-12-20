@@ -164,19 +164,25 @@ export function EarningsContent({
     readable && view === "instructors" && personId
       ? { [personId]: readable.closed_session_count }
       : undefined;
-  const agreementPeople = [
-    ...new Set(
-      readable?.items.flatMap((row) =>
-        row.kind === "instructor" && row.current_agreement_ids.length === 1
-          ? [row.person_id]
-          : row.kind === "earning" && row.agreement_id
-            ? [row.earning.person_id]
-            : [],
-      ),
-    ),
-  ].sort();
+  const personIds = new Set<string>();
+  const agreementIds = new Set<string>();
+  for (const row of readable?.items ?? []) {
+    if (row.kind === "instructor" && row.current_agreement_ids.length === 1) {
+      personIds.add(row.person_id);
+      agreementIds.add(row.current_agreement_ids[0]!);
+    } else if (row.kind === "earning" && row.agreement_id) {
+      personIds.add(row.earning.person_id);
+      agreementIds.add(row.agreement_id);
+    }
+  }
+  const agreementPeople = [...personIds].sort();
   const terms = useQuery({
-    queryKey: [...earningsKeys.directory(scope), "agreements", agreementPeople],
+    queryKey: [
+      ...earningsKeys.directory(scope),
+      "agreements",
+      agreementPeople,
+      [...agreementIds].sort(),
+    ],
     queryFn: (context) => readStudioAgreements(scope, agreementPeople, context),
     enabled: agreementPeople.length > 0,
     retry: false,

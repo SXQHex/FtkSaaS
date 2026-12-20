@@ -82,7 +82,7 @@ export function AutomationTabTrigger({
     <TabsTrigger
       id={id}
       isDisabled={isDisabled}
-      className="leading-normal max-sm:whitespace-normal max-sm:group-data-[variant=segmented]/tabs-list:flex-auto max-sm:group-data-[variant=segmented]/tabs-list:px-2.5"
+      className="leading-normal transition-colors max-sm:whitespace-normal max-sm:group-data-[variant=segmented]/tabs-list:flex-auto max-sm:group-data-[variant=segmented]/tabs-list:px-2.5"
     >
       {label}
       {count !== undefined && (
