@@ -884,6 +884,14 @@ lockShots("finans-tahsilat-al", {
     const sheet = page.getByRole("dialog", { name: "Tahsilat al", exact: true });
     await expect(sheet.getByRole("textbox", { name: "Tutar (₺)", exact: true })).toHaveValue("600");
     await expect(sheet.getByText("Açık borç ₺600", { exact: true })).toBeVisible();
+    const occurredAt = sheet.getByLabel("İşlem tarihi ve saati", { exact: true });
+    await expect(occurredAt).toHaveValue("");
+    if (process.env.FTK_BROWSER_PROJECT === "mobile-webkit") {
+      // WebKit boş alanda test saatinden bağımsız olarak cihazın gününü gösterir.
+      await occurredAt.fill("2026-12-19T12:30");
+      await sheet.getByRole("heading", { name: "Tahsilat al", exact: true }).tap();
+      await expect(occurredAt).toHaveValue("2026-12-19T12:30");
+    }
   },
   close: closeFinanceSheet,
 });
