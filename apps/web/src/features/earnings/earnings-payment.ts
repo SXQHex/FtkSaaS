@@ -39,6 +39,18 @@ export function amountMinor(value: string, currency: string) {
   if (amount <= 0n || amount > 9223372036854775807n) throw Error("EARNINGS_AMOUNT_INVALID");
   return amount.toString();
 }
+export function correctionAvailable(root: InstructorFinancePayment) {
+  return root.allocations?.reduce((sum, a) => sum + BigInt(a.remaining_minor), 0n);
+}
+export function paymentAdvance(amount: bigint, available: bigint | undefined) {
+  return available !== undefined && amount > available ? amount - available : 0n;
+}
+function confirmedAdvance(draft: EarningsPaymentDraft, advance: bigint) {
+  if (!advance) return {};
+  if (draft.approvedAdvance !== advance.toString())
+    throw Error("EARNINGS_AMOUNT_EXCEEDS_SELECTION");
+  return { advance_minor: advance.toString() };
+}
 export async function earningsPaymentIntent(
   scope: ClientScope,
   draft: EarningsPaymentDraft,
@@ -82,6 +94,9 @@ export async function earningsPaymentIntent(
         center_id: scope.centerId,
         operation_key: uuidv7(),
         expected_version: before.version,
+        ...(draft.direction === "increase"
+          ? confirmedAdvance(draft, paymentAdvance(BigInt(amount), correctionAvailable(before)))
+          : {}),
         payment_id: before.id,
         correction: {
           direction: draft.direction,
@@ -95,7 +110,7 @@ export async function earningsPaymentIntent(
     };
   }
   const ids = new Set(draft.earningIds);
-  if (!ids.size || ids.size !== draft.earningIds.length) throw Error("EARNINGS_SELECTION_REQUIRED");
+  if (ids.size !== draft.earningIds.length) throw Error("EARNINGS_SELECTION_REQUIRED");
   let remaining = 0n;
   for (const id of ids) {
     z.uuid().parse(id);
@@ -111,7 +126,12 @@ export async function earningsPaymentIntent(
       throw Error("EARNINGS_SELECTION_CHANGED");
     remaining += BigInt(row.remaining_minor);
   }
-  if (BigInt(amount) > remaining) throw Error("EARNINGS_AMOUNT_EXCEEDS_SELECTION");
+  const advance = confirmedAdvance(draft, paymentAdvance(BigInt(amount), remaining));
+  const note = z
+    .string()
+    .trim()
+    .max(1000)
+    .parse(draft.note ?? "");
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?$/.test(draft.date))
     throw Error("EARNINGS_TIME_INVALID");
   let occurred_at: string;
@@ -135,6 +155,8 @@ export async function earningsPaymentIntent(
       operation_key: uuidv7(),
       person_id: source.personId,
       earning_ids: [...ids],
+      ...advance,
+      ...(note ? { note } : {}),
       amount_minor: amount,
       currency,
       occurred_at,
@@ -218,6 +240,7 @@ export async function readEarningsPaymentResult(intent: EarningsPaymentIntent, p
     if (
       row.direction !== "increase" ||
       row.amount_minor !== r.amount_minor ||
+      (row.note ?? null) !== (r.note ?? null) ||
       row.currency !== r.currency ||
       temporal.Instant.compare(row.occurred_at, r.occurred_at) !== 0 ||
       row.payment?.method !== r.payment?.method ||

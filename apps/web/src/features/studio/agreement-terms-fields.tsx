@@ -245,7 +245,13 @@ export function AgreementTermsFields({
           className="max-w-full flex-wrap"
           selectedKeys={new Set(value.model ? [value.model] : [])}
           isDisabled={disabled}
-          onSelectionChange={(keys) => change({ model: String([...keys][0]) })}
+          onSelectionChange={(keys) => {
+            const model = String([...keys][0]);
+            change({
+              model,
+              ...(model === "session_fixed" && !value.overrides.length ? { minimum: "" } : {}),
+            });
+          }}
         >
           {models.map((model) => (
             <ToggleGroupItem key={model} id={model}>
@@ -258,6 +264,22 @@ export function AgreementTermsFields({
         </ToggleGroup>
         <FieldDescription variant="hint">{t(($) => $.studio.hourlyUnavailable)}</FieldDescription>
       </Field>
+      {((value.model && value.model !== "session_fixed") || value.overrides.length > 0) && (
+        <Field className="gap-1.5">
+          <FieldLabel htmlFor="agreement-minimum">{t(($) => $.studio.minimumMinor)}</FieldLabel>
+          <Input
+            id="agreement-minimum"
+            inputMode="numeric"
+            disabled={disabled}
+            value={value.minimum ?? ""}
+            onChange={(event) => change({ minimum: event.target.value })}
+            aria-describedby="agreement-minimum-hint"
+          />
+          <FieldDescription id="agreement-minimum-hint">
+            {t(($) => $.studio.minimumHelp)}
+          </FieldDescription>
+        </Field>
+      )}
       <Field className="gap-1.5">
         <FieldLabel htmlFor="agreement-currency">{t(($) => $.studio.currency)}</FieldLabel>
         <Input

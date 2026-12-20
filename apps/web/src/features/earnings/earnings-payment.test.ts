@@ -236,3 +236,54 @@ it("post-ACK read rejects unrelated or unchanged roots and never repeats a write
     "EARNINGS_RESULT_MISMATCH",
   );
 });
+
+it("requires the exact advance, resets stale consent and keeps the note separate from the bank reference", async () => {
+  const input = { ...draft, amount: "1010", note: "  Ders ödemesi  ", approvedAdvance: "1000" };
+  const intent = await earningsPaymentIntent(scope, input, "TRY", "Europe/Istanbul", source);
+  expect(intent.request).toMatchObject({
+    note: "Ders ödemesi",
+    payment: { reference: "TEST-REF" },
+    advance_minor: "1000",
+    earning_ids: [id(5)],
+  });
+  for (const change of [{ amount: "1011" }, { note: "a".repeat(1001) }, { earningIds: [] }]) {
+    await expect(
+      earningsPaymentIntent(scope, { ...input, ...change }, "TRY", "Europe/Istanbul", source),
+    ).rejects.toThrow();
+  }
+  const advance = await earningsPaymentIntent(
+    scope,
+    { ...input, earningIds: [], approvedAdvance: "101000" },
+    "TRY",
+    "Europe/Istanbul",
+    source,
+  );
+  expect(advance.request).toMatchObject({ advance_minor: "101000", earning_ids: [] });
+});
+it("uses linked balances on increases and does not send an advance on a decrease", async () => {
+  const context = {
+    ...source,
+    before: {
+      ...root,
+      allocations: [{ earning_id: id(5), allocated_minor: "20000", remaining_minor: "10000" }],
+    },
+  };
+  const input = { ...draft, direction: "increase" as const };
+  await expect(
+    earningsPaymentIntent(scope, input, "TRY", "Europe/Istanbul", context),
+  ).rejects.toThrow();
+  expect(
+    (
+      await earningsPaymentIntent(
+        scope,
+        { ...input, approvedAdvance: "2345" },
+        "TRY",
+        "Europe/Istanbul",
+        context,
+      )
+    ).request,
+  ).toMatchObject({ advance_minor: "2345" });
+  expect(
+    (await earningsPaymentIntent(scope, draft, "TRY", "Europe/Istanbul", context)).request,
+  ).not.toHaveProperty("advance_minor");
+});

@@ -1,3 +1,4 @@
+import { OfferPanel } from "../earnings/offer-panel";
 import { workspaceQuery } from "../workspace/workspace-query";
 import { invalidateSessionDetailViews, sessionDetailKeys } from "./session-detail-query";
 import { useCallback, useEffect, useState } from "react";
@@ -63,11 +64,12 @@ export function SessionDetailContent({
   const clock = useScheduleClock();
   const [sourceRevoked, setSourceRevoked] = useState(false),
     [booking, setBooking] = useState(false),
+    [offerLocked, setOfferLocked] = useState(false),
     [bookingLocked, setBookingLocked] = useState(false),
     [cancelLocked, setCancelLocked] = useState(false),
     [waitlistLocked, setWaitlistLocked] = useState(false),
     [attendanceLocked, setAttendanceLocked] = useState(false);
-  const locked = bookingLocked || cancelLocked || attendanceLocked || waitlistLocked;
+  const locked = offerLocked || bookingLocked || cancelLocked || attendanceLocked || waitlistLocked;
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]),
     [page, setPage] = useState(0),
     [tab, setTab] = useState(initialTab ?? "participants"),
@@ -322,7 +324,7 @@ export function SessionDetailContent({
       ownPersonId={
         workspace.isError ? undefined : workspace.data?.selected?.self_context?.person_id
       }
-      disabled={booking || Boolean(cancel) || attendanceLocked || recoveryOnly}
+      disabled={offerLocked || booking || Boolean(cancel) || attendanceLocked || recoveryOnly}
       onLockChange={setWaitlistLocked}
       onAccessLost={accessLost}
       onRefresh={refresh}
@@ -343,7 +345,7 @@ export function SessionDetailContent({
           }
           instructors={teacherRows}
           timezone={center?.timezone}
-          disabled={booking || Boolean(cancel) || waitlistLocked || recoveryOnly}
+          disabled={offerLocked || booking || Boolean(cancel) || waitlistLocked || recoveryOnly}
           onLockChange={setAttendanceLocked}
           onAccessLost={accessLost}
           onRefresh={refresh}
@@ -397,6 +399,26 @@ export function SessionDetailContent({
                       name: row.person?.display_name ?? unknown,
                     })) ?? [])
                   : []
+              }
+              offers={
+                native.instructor_required !== undefined &&
+                center &&
+                (roles.includes("center_manager") ||
+                  roles.includes("owner") ||
+                  roles.includes("org_manager")) && (
+                  <OfferPanel
+                    key={sessionId}
+                    scope={scope}
+                    session={native}
+                    timezone={center.timezone}
+                    canManage={roles.includes("center_manager")}
+                    disabled={blocked && !offerLocked}
+                    assigned={teacherRows}
+                    onLockChange={setOfferLocked}
+                    onAccessLost={accessLost}
+                    onRefresh={refresh}
+                  />
+                )
               }
               actions={{
                 locked: blocked,

@@ -23,6 +23,8 @@ export async function mockEarnings(
   page: Page,
   options: {
     unknown?: boolean;
+    expectedNote?: string;
+    fullAdvance?: boolean;
     ackUnread?: boolean;
     pageUnread?: boolean;
     denied?: boolean;
@@ -94,7 +96,10 @@ export async function mockEarnings(
     {
       currency: "TRY",
       earned_minor: "100000",
-      paid_minor: earning.earning.paid_minor,
+      paid_minor: (
+        BigInt(earning.earning.paid_minor) + BigInt(payments[1]?.advance_minor ?? "0")
+      ).toString(),
+      advance_minor: payments[1]?.advance_minor ?? "0",
       remaining_minor: earning.earning.remaining_minor,
       overpaid_minor: "0",
     },
@@ -225,6 +230,11 @@ export async function mockEarnings(
             : null;
       return send({
         view: r.view,
+        total_count:
+          (options.paginate && r.view === "earnings") ||
+          (options.peoplePagination && r.view === "instructors" && !r.person_id)
+            ? 2
+            : items.length,
         items,
         totals: total(),
         closed_session_count: r.person_id ? 3 : 7,
@@ -256,7 +266,8 @@ export async function mockEarnings(
       writes.push(r);
       expect(r.org_id).toBe(I.org);
       expect(r.center_id).toBe(I.center);
-      expect(r).not.toHaveProperty("note");
+      if (options.expectedNote) expect(r).toHaveProperty("note", options.expectedNote);
+      else expect(r).not.toHaveProperty("note");
       if (options.denyWrite) return deny();
       if (unknown) {
         unknown = false;
@@ -287,7 +298,10 @@ export async function mockEarnings(
       let result = committed.get(r.operation_key);
       if (!result) {
         if (op === "instructor_payment_record_v1") {
-          expect(r.earning_ids).toEqual([earningsIds.earning]);
+          if (options.fullAdvance) {
+            expect(r.earning_ids).toEqual([]);
+            expect(r.advance_minor).toBe(r.amount_minor);
+          } else expect(r.earning_ids).toEqual([earningsIds.earning]);
           expect(r.person_id).toBe(I.instructor);
           payments.push({
             ...payments[0]!,
@@ -296,10 +310,15 @@ export async function mockEarnings(
             amount_minor: r.amount_minor,
             occurred_at: r.occurred_at,
             payment: r.payment,
+            note: r.note ?? null,
+            advance_minor: r.advance_minor ?? "0",
+            net_minor: r.amount_minor,
           });
           result = { id: earningsIds.created, operation: op };
           earning.earning.paid_minor = (
-            BigInt(earning.earning.paid_minor) + BigInt(r.amount_minor)
+            BigInt(earning.earning.paid_minor) +
+            BigInt(r.amount_minor) -
+            BigInt(r.advance_minor ?? "0")
           ).toString();
         } else {
           const root = payments.find((value) => value.id === r.payment_id)!;

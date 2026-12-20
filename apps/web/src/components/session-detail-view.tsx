@@ -183,6 +183,7 @@ export function SessionDetailView({
   attendance,
   waitlist,
   waitlistCount,
+  offers,
   fallback,
   overlays,
 }: {
@@ -206,6 +207,7 @@ export function SessionDetailView({
   attendance: ReactNode;
   waitlist: ReactNode;
   waitlistCount?: number;
+  offers?: ReactNode;
   fallback?: ReactNode;
   overlays?: ReactNode;
 }) {
@@ -264,6 +266,7 @@ export function SessionDetailView({
             </Button>
           </div>
         </header>
+        {offers}
       </div>
       <Card className="py-0">
         <CardContent className="px-0">

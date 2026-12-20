@@ -37,6 +37,7 @@ test("manager native directory preserves global currency totals, historical agre
   await expect(page.getByText("Sal 10 Kas", { exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: "Sonraki sayfa", exact: true }));
   await expect(page.getByText("Etkinlik hakedişi", { exact: true })).toBeVisible();
+  await expect(page.getByText("2 satır", { exact: true })).toBeVisible();
   expect(f.reads.at(-1)).toMatchObject({ view: "earnings", page: { cursor: "native-next" } });
   await page.getByRole("combobox", { name: "Eğitmen", exact: true }).selectOption(I.instructor);
   await expect(page.getByText("Tango başlangıç", { exact: true })).toBeVisible();
@@ -257,7 +258,10 @@ test("toolbar starts with an editable instructor choice while financial inputs a
   const save = dialog.getByRole("button", { name: "Ödemeyi kaydet", exact: true });
   await expect(save).toBeDisabled();
   await expect(dialog.getByLabel("Tutar · TRY", { exact: true })).toHaveValue("800");
-  await activate(dialog.getByRole("checkbox"), "Space");
+  await activate(
+    dialog.getByRole("checkbox", { name: "Tango başlangıç · ₺800", exact: true }),
+    "Space",
+  );
   await expect(save).toBeDisabled();
   await activate(dialog.getByRole("radio", { name: "Nakit" }));
   await expect(dialog.getByRole("button", { name: "Ödemeyi kaydet", exact: true })).toBeEnabled();
@@ -480,4 +484,56 @@ test("payment preview allocates oldest first even when the newer earning is sele
   ).toBeVisible();
   await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
   expect(f.writes).toHaveLength(0);
+});
+
+test("a payment note survives the reread and a changed excess needs fresh advance consent", async ({
+  page,
+}) => {
+  const f = await mockEarnings(page, { expectedNote: "Deneme ödeme notu" });
+  const panel = await fillEarningsPayment(page);
+  await panel.getByLabel(/^Not/).fill("Deneme ödeme notu");
+  const amount = panel.getByLabel("Tutar · TRY", { exact: true });
+  await amount.fill("850");
+  const consent = panel.getByRole("checkbox", { name: /avans olarak/ });
+  const save = panel.getByRole("button", { name: "Ödemeyi kaydet", exact: true });
+  await expect(save).toBeDisabled();
+  await activate(consent, "Space");
+  await expect(save).toBeEnabled();
+  await amount.fill("860");
+  await expect(consent).not.toBeChecked();
+  await expect(save).toBeDisabled();
+  await activate(consent, "Space");
+  await activate(save);
+  await expect(panel).toBeHidden();
+  expect(f.writes).toHaveLength(1);
+  expect(f.writes[0]).toMatchObject({
+    amount_minor: "86000",
+    advance_minor: "6000",
+    note: "Deneme ödeme notu",
+    payment: { reference: "E2E-TRANSFER" },
+  });
+  await activate(page.getByRole("tab", { name: "Ödemeler", exact: true }));
+  await expect(page.getByText("Deneme ödeme notu", { exact: true })).toBeVisible();
+  await expect(page.getByText("Avans ₺60", { exact: true })).toBeVisible();
+});
+
+test("a full advance leaves all earnings unallocated and requires explicit consent", async ({
+  page,
+}) => {
+  const f = await mockEarnings(page, { fullAdvance: true });
+  const panel = await fillEarningsPayment(page);
+  await activate(panel.getByRole("checkbox", { name: /Tango başlangıç/ }), "Space");
+  const save = panel.getByRole("button", { name: "Ödemeyi kaydet", exact: true });
+  await expect(save).toBeDisabled();
+  await activate(panel.getByRole("checkbox", { name: /₺100 .*avans olarak/ }), "Space");
+  await activate(save);
+  await expect(panel).toBeHidden();
+  expect(f.writes).toHaveLength(1);
+  expect(f.writes[0]).toMatchObject({
+    earning_ids: [],
+    advance_minor: "10000",
+    amount_minor: "10000",
+  });
+  expect(f.earning.earning.remaining_minor).toBe("80000");
+  await expect(page.getByText("Avans ₺100", { exact: true })).toBeVisible();
 });

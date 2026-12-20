@@ -53,7 +53,14 @@ function agreementLabel(agreement: AgreementVersionView, t: TFunction) {
         : t(($) => $.earnings.perPerson, { amount });
     })
     .join(" + ");
-  return { model, rate: `${rate} · v${version}` };
+  const minimum =
+    terms.minimum_minor && terms.minimum_minor !== "0"
+      ? " · " +
+        t(($) => $.earnings.breakdown.minimum_minor) +
+        " " +
+        earningsMoney(terms.minimum_minor, terms.currency)
+      : "";
+  return { model, rate: `${rate} · v${version}${minimum}` };
 }
 
 function lineCalculation(value: EarningView, agreement: AgreementVersionView, t: TFunction) {
@@ -85,6 +92,7 @@ function lineCalculation(value: EarningView, agreement: AgreementVersionView, t:
 
 // A filtered payment page may contain only part of a correction chain.
 export function paymentNet(root: InstructorFinancePayment, rows: InstructorFinancePayment[]) {
+  if (root.net_minor !== undefined && root.previous_id === null) return BigInt(root.net_minor);
   const chain = rows.filter((row) => row.root_payment_id === root.id);
   if (
     root.previous_id !== null ||
@@ -155,6 +163,12 @@ export function earningsPresentation(
         paid: amount(row.totals, "paid_minor"),
         balances: row.totals.map((item) => ({
           currency: item.currency,
+          advance:
+            item.advance_minor && item.advance_minor !== "0"
+              ? t(($) => $.earnings.advance, {
+                  amount: earningsMoney(item.advance_minor, item.currency),
+                })
+              : undefined,
           remaining:
             item.remaining_minor === "0"
               ? undefined
@@ -169,7 +183,28 @@ export function earningsPresentation(
       });
     } else if (row.kind === "earning") {
       const value = row.earning;
-      const context = value.session_context;
+      const context =
+        row.session_context === undefined ? value.session_context : row.session_context;
+      const calc = value.basis.calculation;
+      const breakdown =
+        calc &&
+        (
+          [
+            "fixed_minor",
+            "person_minor",
+            "percentage_minor",
+            "room_deduction_minor",
+            "minimum_minor",
+            "top_up_minor",
+            "total_minor",
+          ] as const
+        )
+          .filter((key) => key === "total_minor" || (calc[key] && calc[key] !== "0"))
+          .map(
+            (key) =>
+              t(($) => $.earnings.breakdown[key]) + " " + earningsMoney(calc[key]!, value.currency),
+          )
+          .join(" · ");
       const detail = [
         value.event_assignment_id && t(($) => $.earnings.eventDuty),
         context?.scheduled_duration_seconds != null &&
@@ -209,9 +244,10 @@ export function earningsPresentation(
             ? source
             : `${source} · ${t(($) => $.earnings.agreementVersion, { version: row.agreement_version })}`,
         calculation:
-          agreement && value.basis.source === "lesson_agreement"
+          breakdown ??
+          (agreement && value.basis.source === "lesson_agreement"
             ? lineCalculation(value, agreement, t)
-            : source,
+            : source),
         version: row.agreement_version,
         amount: earningsMoney(
           `${value.direction === "subtract" ? "-" : ""}${value.amount_minor}`,
@@ -226,7 +262,12 @@ export function earningsPresentation(
         variant: state === "paidLine" ? "success" : state === "openLine" ? "secondary" : "outline",
       });
     } else {
-      const net = row.version > 1 ? paymentNet(row, paymentRows) : undefined;
+      const net =
+        row.net_minor !== undefined
+          ? BigInt(row.net_minor)
+          : row.version > 1
+            ? paymentNet(row, paymentRows)
+            : undefined;
       payments.push({
         id: row.id,
         date: date(row.occurred_at),
@@ -239,13 +280,30 @@ export function earningsPresentation(
             `${row.direction === "decrease" ? "-" : ""}${row.amount_minor}`,
             row.currency,
           ),
-        note: row.reason ?? "—",
+        note: (row.previous_id ? row.reason : row.note) ?? row.reason ?? "—",
+        details: [
+          ...(row.advance_minor && row.advance_minor !== "0"
+            ? [
+                t(($) => $.earnings.advance, {
+                  amount: earningsMoney(row.advance_minor, row.currency),
+                }),
+              ]
+            : []),
+          ...(row.allocations ?? []).map((a, i) =>
+            t(($) => $.earnings.allocationDetail, {
+              index: i + 1,
+              paid: earningsMoney(a.allocated_minor, row.currency),
+              remaining: earningsMoney(a.remaining_minor, row.currency),
+            }),
+          ),
+        ],
         method: row.payment
           ? t(($) => $.earnings.methods[row.payment!.method])
           : t(($) => $.earnings.unknownMethod),
         reference: row.payment?.reference,
         current:
-          net !== undefined && net !== BigInt(row.amount_minor)
+          net !== undefined &&
+          (row.previous_id || row.version > 1 || net !== BigInt(row.amount_minor))
             ? t(($) => $.earnings.updated, { amount: earningsMoney(net.toString(), row.currency) })
             : undefined,
         canCorrect: row.previous_id === null,

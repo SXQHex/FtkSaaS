@@ -93,7 +93,12 @@ export async function readCorrectionBase(
   )
     throw new Error("FINANCE_AUTHORITY_UNAVAILABLE");
   const { data, row } = await movement(scope, selection, id, undefined, undefined, signal);
-  if (row.kind !== "collection" || row.previous_id || row.currency !== selection.currency)
+  if (
+    row.kind !== "collection" ||
+    row.cancelled ||
+    row.previous_id ||
+    row.currency !== selection.currency
+  )
     throw new Error("FINANCE_SOURCE_UNAVAILABLE");
   return {
     scope: { ...scope },
@@ -346,6 +351,7 @@ export async function readCorrectionResult(
   ).row;
   if (
     original.kind !== "collection" ||
+    (intent.collectionAction?.action === "cancel" && original.cancelled === false) ||
     original.amount_minor !== intent.base.movement.amount_minor ||
     original.currency !== intent.base.movement.currency ||
     Date.parse(original.occurred_at) !== Date.parse(intent.base.movement.occurred_at) ||

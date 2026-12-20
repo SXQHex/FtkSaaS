@@ -35,7 +35,7 @@ export interface EarningsInstructorRow {
   sessions: string;
   earned: string;
   paid: string;
-  balances: { currency: string; remaining?: string; excess?: string }[];
+  balances: { currency: string; remaining?: string; excess?: string; advance?: string }[];
 }
 export interface EarningsLineRow {
   id: string;
@@ -61,6 +61,7 @@ export interface EarningsPaymentRow {
   operation: string;
   amount: string;
   note: string;
+  details?: string[];
   method: string;
   reference?: string | null;
   current?: string;
@@ -296,7 +297,8 @@ export function EarningsView({
                                   <b className="font-medium text-destructive">{item.remaining}</b>
                                 )}
                                 {item.excess && <Badge variant="secondary">{item.excess}</Badge>}
-                                {!item.remaining && !item.excess && (
+                                {item.advance && <div>{item.advance}</div>}
+                                {!item.remaining && !item.excess && !item.advance && (
                                   <span className="text-muted-foreground">-</span>
                                 )}
                               </div>
@@ -357,7 +359,9 @@ export function EarningsView({
                       </TableCell>
                       <TableCell>{row.instructor}</TableCell>
                       <TableCell className="text-muted-foreground tabular-nums">
-                        <span title={row.basis}>{row.calculation}</span>
+                        <span className="block max-w-72 whitespace-normal" title={row.basis}>
+                          {row.calculation}
+                        </span>
                         {row.version !== null && (
                           <span className="block text-xs leading-normal">v{row.version}</span>
                         )}
@@ -414,7 +418,14 @@ export function EarningsView({
                         )}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{row.amount}</TableCell>
-                      <TableCell className="text-muted-foreground">{row.note}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        <div className="max-w-72 whitespace-normal wrap-anywhere">{row.note}</div>
+                        {row.details?.map((detail) => (
+                          <div className="text-xs" key={detail}>
+                            {detail}
+                          </div>
+                        ))}
+                      </TableCell>
                       <TableCell focusMode="child">
                         {row.canCorrect && (
                           <Button

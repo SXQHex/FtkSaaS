@@ -48,6 +48,7 @@ const financeView = z.looseObject({
         previous_id: z.guid().nullish(),
         payment: collectionPaymentSchema.nullish(),
         current_payment: collectionPaymentSchema.nullish(),
+        cancelled: z.boolean().optional(),
       }),
     ),
     as_of: instant,

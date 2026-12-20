@@ -14,6 +14,7 @@ import type {
 import type { ScheduleCreateDraft } from "./schedule-create-sheet";
 import type { readScheduleSources } from "./schedule-read";
 import { readScheduleSession, readScheduleReplacements } from "./schedule-read";
+import { readOffers } from "../earnings/instructor-offers";
 import { programOffsetChoices, scheduleInterval } from "./schedule-time";
 
 type Sources = Awaited<ReturnType<typeof readScheduleSources>>;
@@ -352,7 +353,52 @@ export async function readScheduleReceipt(intent: ScheduleIntent) {
 }
 export async function readScheduleResult(intent: ScheduleIntent, primaryId?: string) {
   const duties = (values: DutyInput[]) =>
-    values.map((row) => `${row.person_id}:${row.duty}`).sort();
+    values
+      .map((row) => `${row.person_id}:${row.duty}`)
+      .sort()
+      .join(",");
+  async function matchesDuties(session: SessionView, requested: DutyInput[]) {
+    const actual = [...session.assignments];
+    if (duties(actual) === duties(requested)) return true;
+    if (
+      session.state !== "planned" ||
+      session.instructor_required === undefined ||
+      !requested.some((d) => d.duty === "instructor")
+    )
+      return false;
+    // Paid sessions keep the previous instructor until the proposed replacement accepts.
+    const offers = await readOffers(intent.scope, { session_id: session.id });
+    const hasInstructor = (rows: DutyInput[], person: string) =>
+      rows.some((d) => d.duty === "instructor" && d.person_id === person);
+    for (const offer of offers) {
+      if (
+        offer.state !== "pending" ||
+        !hasInstructor(requested, offer.person_id) ||
+        hasInstructor(actual, offer.person_id)
+      )
+        continue;
+      const occurrence = offer.sessions.find((s) => s.session_id === session.id);
+      if (
+        !occurrence ||
+        offer.format !== session.format ||
+        offer.discipline_id !== session.discipline_id ||
+        !temporal.Instant.from(occurrence.starts_at).equals(
+          temporal.Instant.from(session.starts_at),
+        ) ||
+        !temporal.Instant.from(occurrence.ends_at).equals(temporal.Instant.from(session.ends_at))
+      )
+        return false;
+      if (offer.replaces_person_id) {
+        const previous = actual.findIndex(
+          (d) => d.duty === "instructor" && d.person_id === offer.replaces_person_id,
+        );
+        if (previous < 0 || hasInstructor(requested, offer.replaces_person_id)) return false;
+        actual.splice(previous, 1);
+      }
+      actual.push({ person_id: offer.person_id, duty: "instructor" });
+    }
+    return duties(actual) === duties(requested);
+  }
   const temporal = await getTemporal();
   const expected = [...intent.expectedSessions];
   if (
@@ -371,12 +417,15 @@ export async function readScheduleResult(intent: ScheduleIntent, primaryId?: str
     await Promise.all(
       expected.slice(index, index + 4).map(async (item) => {
         const session = await readScheduleSession(intent.scope, item.id);
+        const assignments =
+          item.assignments ??
+          (intent.operation === "session_create_v1" && session.instructor_required !== undefined
+            ? intent.request.assignments
+            : undefined);
         if (
           session.state !== item.state ||
           (item.version !== undefined && session.version <= item.version) ||
-          (item.assignments !== undefined &&
-            JSON.stringify(duties(session.assignments)) !==
-              JSON.stringify(duties(item.assignments))) ||
+          (assignments && !(await matchesDuties(session, assignments))) ||
           (item.interval &&
             (!temporal.Instant.from(session.starts_at).equals(
               temporal.Instant.from(item.interval.starts_at),

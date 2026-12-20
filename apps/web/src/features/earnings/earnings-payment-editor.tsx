@@ -12,6 +12,8 @@ import { readEarningsDirectory } from "./earnings-read";
 import { earningsKeys } from "./earnings-query";
 import {
   amountMinor,
+  correctionAvailable,
+  paymentAdvance,
   earningsPaymentIntent,
   readEarningsPaymentAuthority,
   readEarningsPaymentChain,
@@ -19,6 +21,7 @@ import {
 import { useEarningsCommand } from "./use-earnings-command";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
+import { Input } from "@ftksaas/ui/components/input";
 import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 
@@ -127,7 +130,11 @@ export function EarningsPaymentEditor({
   const currencies = earnings.data?.pages[0]?.totals.map((row) => row.currency) ?? [];
   const currency =
     before?.currency ??
-    (currencies.length === 1 ? currencies[0] : currencies.find((code) => code === chosenCurrency));
+    (!currencies.length && /^[A-Z]{3}$/.test(chosenCurrency)
+      ? chosenCurrency
+      : currencies.length === 1
+        ? currencies[0]
+        : currencies.find((code) => code === chosenCurrency));
   const ready =
     !!localNow.data &&
     authority.data === true &&
@@ -138,7 +145,11 @@ export function EarningsPaymentEditor({
       : !!earnings.data && !earnings.isError && !earnings.isFetching && !duplicate && !!currency);
   const sourceError =
     authority.isError || earnings.isError || chain.isError || duplicate || localNow.isError;
-  const amounts = earnings.data?.pages[0]?.totals.find((row) => row.currency === currency);
+  const amounts =
+    earnings.data?.pages[0]?.totals.find((row) => row.currency === currency) ??
+    (currency && currencies.length === 0 && earnings.data?.pages[0]?.items.length === 0
+      ? { remaining_minor: "0" }
+      : undefined);
   const eligible = candidates.filter(
     ({ earning }) =>
       earning.previous_id === null &&
@@ -171,24 +182,36 @@ export function EarningsPaymentEditor({
   const balance = chain.data?.totals.find((item) => item.currency === currency);
   const decrease = fields.direction === "decrease";
   const exceedsNet = before && decrease && net !== undefined && amount > net;
-  const exceedsSelection =
-    !before &&
-    selected.length > 0 &&
-    (amount > remaining || !amounts || amount > BigInt(amounts.remaining_minor));
+  const available = before
+    ? chain.data
+      ? correctionAvailable(chain.data.root)
+      : undefined
+    : remaining;
+  const advance = before && decrease ? 0n : paymentAdvance(amount, available);
+  const pendingAdvance = advance > 0n && fields.approvedAdvance !== advance.toString();
+  const exceedsSelection = !before && selected.length > 0 && pendingAdvance;
+  const validSelection =
+    selected.length === draft.earningIds.length &&
+    !!amounts &&
+    remaining <= BigInt(amounts.remaining_minor);
   const future = !before && localNow.data && fields.date > localNow.data;
   const canSubmit =
     amount > 0n &&
+    !pendingAdvance &&
     !!fields.method &&
     (fields.method === "cash" || !!fields.reference.trim()) &&
     (before
       ? !!fields.reason.trim() && net !== undefined && !exceedsNet
-      : !!fields.date && !future && !!selected.length && !exceedsSelection);
+      : !!fields.date && !future && validSelection);
   function effect() {
     if (!ready || !currency || (!before && !amounts)) return;
     const money = (value: bigint) => earningsMoney(value.toString(), currency);
     if (before) {
       if (net === undefined) return;
       const delta = decrease ? -amount : amount;
+      const unused = BigInt(chain.data?.root.advance_minor ?? "0");
+      const applied = decrease ? -(amount > unused ? amount - unused : 0n) : amount - advance;
+      const afterAdvance = decrease ? (unused > amount ? unused - amount : 0n) : unused + advance;
       const current = balance && BigInt(balance.remaining_minor);
       // A mixed overpayment cannot be allocated from the aggregate alone.
       const projected =
@@ -196,17 +219,21 @@ export function EarningsPaymentEditor({
         amount > 0n &&
         !exceedsNet &&
         balance?.overpaid_minor === "0" &&
-        current >= delta
-          ? money(current) + " → " + money(current - delta)
+        current >= applied
+          ? money(current) + " → " + money(current - applied)
           : undefined;
       return {
         projected,
         label: t(($) => $.earnings.payment),
         value: amount && !exceedsNet ? money(net) + " → " + money(net + delta) : money(net),
-        hint: amount ? t(($) => $.earnings.correctionEffect) : t(($) => $.earnings.differenceHint),
+        hint:
+          (amount ? t(($) => $.earnings.correctionEffect) : t(($) => $.earnings.differenceHint)) +
+          (unused || advance
+            ? " · " + t(($) => $.earnings.advanceEffect, { amount: money(afterAdvance) })
+            : ""),
       };
     }
-    if (!amount || !selected.length || exceedsSelection)
+    if (!amount || !validSelection)
       return {
         label: t(($) => $.earnings.metrics.remaining),
         value: money(BigInt(amounts!.remaining_minor)),
@@ -214,7 +241,7 @@ export function EarningsPaymentEditor({
           ? t(($) => $.earnings.selectionEffect)
           : t(($) => $.earnings.amountHint),
       };
-    let left = amount,
+    let left = amount - advance,
       full = 0;
     // The directory and allocator both order by created_at, then id, oldest first.
     for (const { earning } of selected) {
@@ -227,11 +254,12 @@ export function EarningsPaymentEditor({
       value:
         money(BigInt(amounts!.remaining_minor)) +
         " → " +
-        money(BigInt(amounts!.remaining_minor) - amount),
-      hint: t(($) => $.earnings.allocation, {
-        full,
-        partial: left ? t(($) => $.earnings.partialAllocation) : "",
-      }),
+        money(BigInt(amounts!.remaining_minor) - amount + advance),
+      hint:
+        t(($) => $.earnings.allocation, {
+          full,
+          partial: left ? t(($) => $.earnings.partialAllocation) : "",
+        }) + (advance ? " · " + t(($) => $.earnings.advance, { amount: money(advance) }) : ""),
     };
   }
   const sourcePeople =
@@ -290,13 +318,22 @@ export function EarningsPaymentEditor({
         if (!locked) {
           setInvalid(false);
           command.reset();
+          if (value.approvedAdvance === fields.approvedAdvance)
+            value = { ...value, approvedAdvance: undefined };
           if (value.amount !== fields.amount) setAmountEdited(true);
           if (value.date !== fields.date) setDateEdited(true);
           if (value.method !== draft.method) value = { ...value, reference: "" };
           if (value.personId !== draft.personId) {
             setCurrency("");
             setAmountEdited(false);
-            setDraft({ ...value, amount: "", earningIds: [] });
+            setDraft({
+              ...value,
+              amount: "",
+              earningIds: [],
+              note: "",
+              reference: "",
+              approvedAdvance: undefined,
+            });
           } else setDraft(value);
         }
       }}
@@ -351,9 +388,47 @@ export function EarningsPaymentEditor({
             }))
           : null
       }
+      advance={
+        ready && advance > 0n && currency && (before || validSelection)
+          ? {
+              minor: advance.toString(),
+              label: t(($) => $.earnings.advanceConfirm, {
+                amount: earningsMoney(advance.toString(), currency),
+              }),
+            }
+          : undefined
+      }
       effect={effect()}
       notice={
         <>
+          {ready &&
+            before &&
+            chain.data?.root.allocations?.map((item, index) => (
+              <p key={item.earning_id} className="text-sm">
+                {t(($) => $.earnings.allocationDetail, {
+                  index: index + 1,
+                  paid: earningsMoney(item.allocated_minor, before.currency),
+                  remaining: earningsMoney(item.remaining_minor, before.currency),
+                })}
+              </p>
+            ))}
+          {!before && earnings.data && !currencies.length && authority.data && (
+            <Field>
+              <FieldLabel htmlFor="earning-advance-currency">
+                {t(($) => $.earnings.currencyPrompt)}
+              </FieldLabel>
+              <Input
+                id="earning-advance-currency"
+                maxLength={3}
+                value={chosenCurrency}
+                disabled={locked}
+                onChange={(e) => {
+                  setCurrency(e.target.value.toUpperCase());
+                  setDraft({ ...draft, approvedAdvance: undefined, amount: "", earningIds: [] });
+                }}
+              />
+            </Field>
+          )}
           {!before && currencies.length > 1 && (
             <Field>
               <FieldLabel htmlFor="earning-payment-currency">
@@ -367,7 +442,7 @@ export function EarningsPaymentEditor({
                   setCurrency(event.target.value);
                   setAmountEdited(false);
                   setInvalid(false);
-                  setDraft({ ...draft, amount: "", earningIds: [] });
+                  setDraft({ ...draft, approvedAdvance: undefined, amount: "", earningIds: [] });
                   command.reset();
                 }}
               >
@@ -436,7 +511,7 @@ export function EarningsPaymentEditor({
                       variant="outline"
                       onPress={() => {
                         command.reset();
-                        setDraft({ ...draft, earningIds: [] });
+                        setDraft({ ...draft, approvedAdvance: undefined, earningIds: [] });
                         void authority.refetch();
                         if (before) void chain.refetch();
                         else void earnings.refetch();

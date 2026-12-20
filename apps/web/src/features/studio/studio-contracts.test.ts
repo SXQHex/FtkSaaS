@@ -244,3 +244,16 @@ describe("closure calendar/instant boundaries", () => {
     expect(earlier.interval.ends_at).toBe(later.interval.ends_at);
   });
 });
+
+it("retains a session minimum for variable compensation only", () => {
+  const draft = termsDraft(agreement.terms);
+  draft.minimum = "15000";
+  expect(() => payTerms(draft)).toThrow("AGREEMENT_INVALID");
+  draft.model = "per_person";
+  draft.components[0] = { ...draft.components[0]!, kind: "per_person", entitlement: "all" };
+  const result = payTerms(draft);
+  expect(result.minimum_minor).toBe("15000");
+  expect(termsDraft(result).minimum).toBe("15000");
+  draft.minimum = "-1";
+  expect(() => payTerms(draft)).toThrow();
+});
