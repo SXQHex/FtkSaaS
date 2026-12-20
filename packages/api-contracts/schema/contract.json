@@ -957,7 +957,10 @@
         "platform_invoice_publish_v1",
         "organization_invoices_list_v1",
         "organization_invoice_file_get_v1",
-        "platform_operator_access_set_v1"
+        "platform_operator_access_set_v1",
+        "instructor_offers_list_v1",
+        "instructor_offer_send_v1",
+        "instructor_offer_decide_v1"
       ]
     },
     "EntityType": {
@@ -1287,6 +1290,9 @@
               "type": "null"
             }
           ]
+        },
+        "offer_terms": {
+          "$ref": "#/$defs/PayTerms"
         }
       },
       "required": [
@@ -1885,6 +1891,9 @@
           },
           "minItems": 0,
           "uniqueItems": true
+        },
+        "minimum_minor": {
+          "$ref": "#/$defs/Money"
         }
       },
       "required": [
@@ -4586,6 +4595,9 @@
         },
         "series": {
           "$ref": "#/$defs/SessionSeries"
+        },
+        "instructor_required": {
+          "$ref": "#/$defs/Bool"
         }
       },
       "required": [
@@ -5027,6 +5039,9 @@
               "type": "null"
             }
           ]
+        },
+        "cancelled": {
+          "$ref": "#/$defs/Bool"
         }
       },
       "required": [
@@ -5129,6 +5144,9 @@
               "type": "null"
             }
           ]
+        },
+        "calculation": {
+          "$ref": "#/$defs/EarningCalculation"
         }
       },
       "required": [
@@ -11615,6 +11633,9 @@
         },
         "work_calendar_exception": {
           "$ref": "#/$defs/WorkCalendarExceptionInput"
+        },
+        "offer_terms": {
+          "$ref": "#/$defs/PayTerms"
         }
       },
       "required": [
@@ -15349,6 +15370,13 @@
         },
         "payment": {
           "$ref": "#/$defs/ManualCollectionPayment"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "advance_minor": {
+          "$ref": "#/$defs/Money"
         }
       },
       "required": [
@@ -15423,6 +15451,9 @@
         },
         "payment": {
           "$ref": "#/$defs/ManualCollectionPayment"
+        },
+        "advance_minor": {
+          "$ref": "#/$defs/Money"
         }
       },
       "required": [
@@ -22347,6 +22378,16 @@
               "type": "null"
             }
           ]
+        },
+        "offer_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -24294,6 +24335,9 @@
               "type": "null"
             }
           ]
+        },
+        "session_only": {
+          "$ref": "#/$defs/Bool"
         }
       },
       "required": [
@@ -24479,6 +24523,16 @@
           "anyOf": [
             {
               "$ref": "#/$defs/ManualCollectionPayment"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
             },
             {
               "type": "null"
@@ -40223,6 +40277,12 @@
         },
         {
           "$ref": "#/$defs/ManagementProjection_platform_operator_access_set_v1"
+        },
+        {
+          "$ref": "#/$defs/ManagementProjection_instructor_offer_send_v1"
+        },
+        {
+          "$ref": "#/$defs/ManagementProjection_instructor_offer_decide_v1"
         }
       ]
     },
@@ -40394,7 +40454,9 @@
         "platform_organization_suspension_set_v1",
         "platform_invoice_upload_prepare_v1",
         "platform_invoice_publish_v1",
-        "platform_operator_access_set_v1"
+        "platform_operator_access_set_v1",
+        "instructor_offer_send_v1",
+        "instructor_offer_decide_v1"
       ]
     },
     "ManagementSelector_account_profile_update_v1": {
@@ -45856,6 +45918,12 @@
         },
         {
           "$ref": "#/$defs/ManagementSelector_platform_operator_access_set_v1"
+        },
+        {
+          "$ref": "#/$defs/ManagementSelector_instructor_offer_send_v1"
+        },
+        {
+          "$ref": "#/$defs/ManagementSelector_instructor_offer_decide_v1"
         }
       ]
     },
@@ -63918,6 +63986,9 @@
         },
         "collection_id": {
           "$ref": "#/$defs/FtkUuid"
+        },
+        "cancelled": {
+          "$ref": "#/$defs/Bool"
         }
       },
       "required": [
@@ -65408,6 +65479,12 @@
               "type": "null"
             }
           ]
+        },
+        "net_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "advance_minor": {
+          "$ref": "#/$defs/Money"
         }
       },
       "required": [
@@ -65439,6 +65516,9 @@
           "$ref": "#/$defs/Money"
         },
         "overpaid_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "advance_minor": {
           "$ref": "#/$defs/Money"
         }
       },
@@ -67455,6 +67535,16 @@
               "type": "null"
             }
           ]
+        },
+        "session_context": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EarningSessionContext"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -67534,6 +67624,28 @@
               "type": "null"
             }
           ]
+        },
+        "note": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "net_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "advance_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "allocations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstructorPaymentAllocation"
+          }
         }
       },
       "required": [
@@ -67646,6 +67758,9 @@
         },
         "closed_session_count": {
           "$ref": "#/$defs/Count"
+        },
+        "total_count": {
+          "$ref": "#/$defs/Int"
         }
       },
       "required": [
@@ -71970,6 +72085,558 @@
         "refund_delta_minor",
         "debt_allocation_delta_minor",
         "member_credit_delta_minor"
+      ],
+      "additionalProperties": false
+    },
+    "EarningCalculation": {
+      "type": "object",
+      "properties": {
+        "fixed_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "person_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "percentage_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "room_deduction_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "minimum_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "top_up_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "total_minor": {
+          "$ref": "#/$defs/Money"
+        }
+      },
+      "required": [
+        "total_minor"
+      ],
+      "additionalProperties": false
+    },
+    "InstructorPaymentAllocation": {
+      "type": "object",
+      "properties": {
+        "earning_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "allocated_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "remaining_minor": {
+          "$ref": "#/$defs/Money"
+        }
+      },
+      "required": [
+        "earning_id",
+        "allocated_minor",
+        "remaining_minor"
+      ],
+      "additionalProperties": false
+    },
+    "InstructorOfferTarget": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "expected_version": {
+          "$ref": "#/$defs/PositiveInt"
+        }
+      },
+      "required": [
+        "session_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "InstructorOfferSession": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "starts_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "ends_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "class_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "capacity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Int"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "room_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FtkUuid"
+          }
+        },
+        "origin_class_assignment_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "session_id",
+        "starts_at",
+        "ends_at",
+        "class_id",
+        "capacity",
+        "room_ids",
+        "origin_class_assignment_id"
+      ],
+      "additionalProperties": false
+    },
+    "InstructorOffer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "person_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "accepted",
+            "declined",
+            "superseded"
+          ]
+        },
+        "version": {
+          "$ref": "#/$defs/PositiveInt"
+        },
+        "discipline_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "format": {
+          "$ref": "#/$defs/SessionFormat"
+        },
+        "terms": {
+          "$ref": "#/$defs/PayTerms"
+        },
+        "sessions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstructorOfferSession"
+          }
+        },
+        "created_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "decided_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agreement_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "replaces_person_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "person_id",
+        "state",
+        "version",
+        "discipline_id",
+        "format",
+        "terms",
+        "sessions",
+        "created_at",
+        "decided_at",
+        "agreement_id",
+        "replaces_person_id"
+      ],
+      "additionalProperties": false
+    },
+    "InstructorOfferPage": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstructorOffer"
+          }
+        },
+        "as_of": {
+          "$ref": "#/$defs/Instant"
+        },
+        "total_count": {
+          "$ref": "#/$defs/Int"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueToken"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "as_of",
+        "total_count",
+        "next_cursor"
+      ],
+      "additionalProperties": false
+    },
+    "Request_instructor_offers_list": {
+      "type": "object",
+      "properties": {
+        "client_api_version": {
+          "const": 1
+        },
+        "request_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "org_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "center_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "person_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "session_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "accepted",
+            "declined",
+            "superseded"
+          ]
+        },
+        "page": {
+          "$ref": "#/$defs/Page"
+        }
+      },
+      "required": [
+        "client_api_version",
+        "request_id",
+        "org_id",
+        "center_id",
+        "page"
+      ],
+      "additionalProperties": false
+    },
+    "Request_instructor_offer_send": {
+      "type": "object",
+      "properties": {
+        "client_api_version": {
+          "const": 1
+        },
+        "request_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "org_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "center_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "operation_key": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "person_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "sessions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstructorOfferTarget"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "terms": {
+          "$ref": "#/$defs/PayTerms"
+        },
+        "agreement_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "replaces_person_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "client_api_version",
+        "request_id",
+        "org_id",
+        "center_id",
+        "operation_key",
+        "person_id",
+        "sessions"
+      ],
+      "additionalProperties": false
+    },
+    "Request_instructor_offer_decide": {
+      "type": "object",
+      "properties": {
+        "client_api_version": {
+          "const": 1
+        },
+        "request_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "org_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "center_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "operation_key": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "person_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "offer_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "expected_version": {
+          "$ref": "#/$defs/PositiveInt"
+        },
+        "decision": {
+          "enum": [
+            "accept",
+            "decline"
+          ]
+        }
+      },
+      "required": [
+        "client_api_version",
+        "request_id",
+        "org_id",
+        "center_id",
+        "operation_key",
+        "person_id",
+        "offer_id",
+        "expected_version",
+        "decision"
+      ],
+      "additionalProperties": false
+    },
+    "Success_instructor_offers_list": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/InstructorOfferPage"
+        },
+        "trace_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "ok",
+        "data",
+        "trace_id"
+      ],
+      "additionalProperties": false
+    },
+    "Success_instructor_offer_send": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/Mutation"
+        },
+        "trace_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "ok",
+        "data",
+        "trace_id"
+      ],
+      "additionalProperties": false
+    },
+    "Success_instructor_offer_decide": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/Mutation"
+        },
+        "trace_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "ok",
+        "data",
+        "trace_id"
+      ],
+      "additionalProperties": false
+    },
+    "ManagementSelector_instructor_offer_send_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "instructor_offer_send_v1"
+        },
+        "key": {
+          "type": "object",
+          "properties": {
+            "session_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "person_id": {
+              "$ref": "#/$defs/FtkUuid"
+            }
+          },
+          "required": [
+            "session_id",
+            "person_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "ManagementProjection_instructor_offer_send_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "instructor_offer_send_v1"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "session_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "person_id": {
+              "$ref": "#/$defs/FtkUuid"
+            }
+          },
+          "required": [
+            "session_id",
+            "person_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "ManagementSelector_instructor_offer_decide_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "instructor_offer_decide_v1"
+        },
+        "key": {
+          "type": "object",
+          "properties": {
+            "offer_id": {
+              "$ref": "#/$defs/FtkUuid"
+            }
+          },
+          "required": [
+            "offer_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "ManagementProjection_instructor_offer_decide_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "instructor_offer_decide_v1"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "offer_id": {
+              "$ref": "#/$defs/FtkUuid"
+            }
+          },
+          "required": [
+            "offer_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "values"
       ],
       "additionalProperties": false
     }
@@ -78561,7 +79228,7 @@
         },
         "runtime_limits": [
           "25 October session capacity revision: single total/category limits and physical room ceiling; acceptance pending.",
-          "needs_instructor=true requires explicit center and live manager authority; returns only open unstarted sessions requiring instructor assignment. management_attention is manager-only."
+          "needs_instructor=true requires explicit center and live manager authority; returns only open sessions requiring instructor assignment. management_attention is manager-only."
         ]
       },
       {
@@ -85981,7 +86648,7 @@
           "VERSION_CONFLICT"
         ],
         "transaction_class": "single",
-        "transaction_guarantee": "Atomic instructor_agreements.new_immutable_version, future_unstarted_assignment_selection; audit + in-app outbox + receipt. External delivery never determines the domain commit.",
+        "transaction_guarantee": "Atomic instructor_agreements.new_immutable_version, future_offer_template_selection; audit + in-app outbox + receipt. External delivery never determines the domain commit.",
         "transition": {
           "effect": "instructor_agreement_publish_append_or_explicit_update",
           "from": [],
@@ -86042,7 +86709,7 @@
           "read_operation": "instructor_agreements_list_v1",
           "atomic_effects": [
             "instructor_agreements.new_immutable_version",
-            "future_unstarted_assignment_selection"
+            "future_offer_template_selection"
           ],
           "business_commit": true,
           "read_path_status": "implemented",
@@ -95831,7 +96498,7 @@
         "runtime_limits": [
           "Original live authority and supported selectors are listed in runtime_selectors. Class/program discovery requires explicit organization/center and live schedule.manage; program reuse requires a fresh preview, never a saved approval.",
           "role_assign_v1 selector supports instructor only, explicit matching center/scope and live center manager authority; optional person_id discovers active/inactive assignment IDs and row versions. No account link IDs or general F05 personnel listing.",
-          "session_assignment_set_v1 selector key={} or {session_id} lists open unstarted sessions requiring instructor assignment, including overdue; explicit center/live manager, starts_at_asc keyset, real session version and session_detail. No implicit appointment or calendar time window.",
+          "session_assignment_set_v1 selector key={} or {session_id} lists open sessions requiring instructor assignment, including overdue; explicit center/live manager, starts_at_asc keyset, real session version and session_detail. No implicit appointment or calendar time window.",
           "Six action-discovery selectors return one authorized source entity with current.values limited to the typed selector key: collection_record, reservation_capacity_override, student_credit_refund/offset, debt_adjust and sale_refund_preview. Original live writer authorization is reused without executing its domain branch; no prior transaction, preview, receipt or amount is invented. Explicit center required; source/person/alias scope and plan gates remain live. This is authority discovery, not a promise that capacity, balance, documents or other write-time conditions will pass.",
           "permission_set_v1: live center manager and original plan/writer gates. An exact permission or permission_summary reads one canonical person. The directory:center selector returns a keyset page of active verified center-role targets with their person version, stored override, native effective staff grant and writable cells.",
           "Instructor assignment rows expose account_access_granted independently of duty state; no account identity or credentials. False includes legacy offline duties. Existing role_assign_v1 write/replay semantics remain unchanged.",
@@ -103565,6 +104232,286 @@
         "runtime_limits": [
           "Grant requires an active account with verified native Auth identity. Revocation must leave an eligible operator."
         ]
+      },
+      {
+        "name": "instructor_offers_list_v1",
+        "module": "M08",
+        "features": [
+          "F20"
+        ],
+        "permission": "earnings.read",
+        "actor_source": "server_verified",
+        "transport": "R",
+        "billing_class": "read",
+        "request": {
+          "$ref": "#/$defs/Request_instructor_offers_list"
+        },
+        "success": {
+          "$ref": "#/$defs/Success_instructor_offers_list"
+        },
+        "errors": [
+          "AUTH_REQUIRED",
+          "BILLING_OPERATION_RESTRICTED",
+          "CLIENT_UPDATE_REQUIRED",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "PLAN_FEATURE_UNAVAILABLE",
+          "PLAN_LIMIT_REACHED",
+          "POLICY_NOT_CONFIGURED",
+          "SERVICE_UNAVAILABLE",
+          "SESSION_REVOKED",
+          "SUBSCRIPTION_NOT_STARTED",
+          "TEMPORARY_FAILURE",
+          "VALIDATION_FAILED",
+          "VERSION_CONFLICT"
+        ],
+        "transaction_class": "read",
+        "transaction_guarantee": "Actor-bound paginated offers",
+        "transition": {
+          "effect": "read_only_business",
+          "from": [],
+          "to": []
+        },
+        "semantic_guards": [
+          "live_actor_and_scope",
+          "F20_exact_center",
+          "manager_or_self"
+        ],
+        "audit": false,
+        "notification": "none",
+        "concurrency": "Live original permission/tenant/field scope on every request; filter/sort/cursor-bound projection; no business writes",
+        "expected_version_subject": "none",
+        "acceptance_scenario_ids": [],
+        "configuration_policy": "numeric plan limits/prices and legal approval are deployment configuration, never arbitrary allow/deny",
+        "implementation_status": "operational_development_limited",
+        "required_features": [
+          "F20"
+        ],
+        "runtime_required_features": [
+          "F20"
+        ],
+        "conditional_features": [],
+        "operation_contract": {
+          "kind": "read",
+          "target_entity": "sessions",
+          "version_mode": "none",
+          "version_field": null,
+          "read_operation": null,
+          "atomic_effects": [],
+          "business_commit": false,
+          "read_path_status": "operational_development_limited",
+          "source_decision": "DS-2026-10-17"
+        },
+        "decision_delivery": {
+          "accepted_contract": "DS-2026-10-17",
+          "runtime_conformance": "implemented_auth_edge_rpc_acceptance",
+          "open_dependencies": [],
+          "target_request": {
+            "$ref": "#/$defs/Request_instructor_offers_list"
+          }
+        },
+        "runtime_path": "/functions/v1/backend-v1/instructor_offers_list_v1",
+        "runtime_external_path": "/functions/v1/backend-v1/instructor_offers_list_v1",
+        "runtime_rpc": "api_v1.instructor_offers_list_v1",
+        "runtime_transport": "authenticated Edge adapter -> service-only RPC; rules/transaction in PostgreSQL",
+        "runtime_limits": []
+      },
+      {
+        "name": "instructor_offer_send_v1",
+        "module": "M08",
+        "features": [
+          "F20"
+        ],
+        "permission": "earnings.manage",
+        "actor_source": "server_verified",
+        "transport": "W",
+        "billing_class": "program",
+        "request": {
+          "$ref": "#/$defs/Request_instructor_offer_send"
+        },
+        "success": {
+          "$ref": "#/$defs/Success_instructor_offer_send"
+        },
+        "errors": [
+          "AUTH_REQUIRED",
+          "BILLING_OPERATION_RESTRICTED",
+          "CLIENT_UPDATE_REQUIRED",
+          "FORBIDDEN",
+          "IDEMPOTENCY_PAYLOAD_MISMATCH",
+          "INTEGRITY_VIOLATION",
+          "NOT_FOUND",
+          "OPERATION_IN_PROGRESS",
+          "OPERATION_RESULT_EXPIRED",
+          "PLAN_FEATURE_UNAVAILABLE",
+          "PLAN_LIMIT_REACHED",
+          "POLICY_NOT_CONFIGURED",
+          "SERVICE_UNAVAILABLE",
+          "SESSION_REVOKED",
+          "SUBSCRIPTION_NOT_STARTED",
+          "TEMPORARY_FAILURE",
+          "VALIDATION_FAILED",
+          "VERSION_CONFLICT",
+          "INVALID_STATE_TRANSITION",
+          "RESOURCE_CONFLICT",
+          "ATTENDANCE_CLOSED"
+        ],
+        "transaction_class": "single",
+        "transaction_guarantee": "Atomic scoped offer, audit, notification and receipt",
+        "transition": {
+          "effect": "instructor_offer_send",
+          "from": [],
+          "to": [
+            "pending"
+          ],
+          "invariant": "Only an instructor accepting the current offer can activate the covered assignments."
+        },
+        "semantic_guards": [
+          "live_actor_and_scope",
+          "F20_exact_center",
+          "receipt_audit_outbox_atomic_domain_commit",
+          "confirmed_manager_terms"
+        ],
+        "audit": true,
+        "notification": "outbox_if_user_visible_business_result",
+        "concurrency": "Live original permission/tenant scope on every request; target/aggregate lock; row_version; idempotent receipt and all declared effects rollback together",
+        "expected_version_subject": "sessions[].expected_version",
+        "acceptance_scenario_ids": [],
+        "configuration_policy": "numeric plan limits/prices and legal approval are deployment configuration, never arbitrary allow/deny",
+        "implementation_status": "operational_development_limited",
+        "required_features": [
+          "F20"
+        ],
+        "runtime_required_features": [
+          "F20"
+        ],
+        "conditional_features": [],
+        "operation_contract": {
+          "kind": "command",
+          "target_entity": "sessions",
+          "version_mode": "append_or_current_scope_lock",
+          "version_field": null,
+          "read_operation": "instructor_offers_list_v1",
+          "atomic_effects": [
+            "offer.pending"
+          ],
+          "business_commit": true,
+          "read_path_status": "implemented",
+          "source_decision": "DS-2026-10-17"
+        },
+        "decision_delivery": {
+          "accepted_contract": "DS-2026-10-17",
+          "runtime_conformance": "implemented_auth_edge_rpc_acceptance",
+          "open_dependencies": [],
+          "target_request": {
+            "$ref": "#/$defs/Request_instructor_offer_send"
+          }
+        },
+        "runtime_path": "/functions/v1/backend-v1/instructor_offer_send_v1",
+        "runtime_external_path": "/functions/v1/backend-v1/instructor_offer_send_v1",
+        "runtime_rpc": "api_v1.instructor_offer_send_v1",
+        "runtime_transport": "authenticated Edge adapter -> service-only RPC; rules/transaction in PostgreSQL",
+        "runtime_limits": []
+      },
+      {
+        "name": "instructor_offer_decide_v1",
+        "module": "M08",
+        "features": [
+          "F20"
+        ],
+        "permission": "earnings.read",
+        "actor_source": "server_verified",
+        "transport": "W",
+        "billing_class": "program",
+        "request": {
+          "$ref": "#/$defs/Request_instructor_offer_decide"
+        },
+        "success": {
+          "$ref": "#/$defs/Success_instructor_offer_decide"
+        },
+        "errors": [
+          "AUTH_REQUIRED",
+          "BILLING_OPERATION_RESTRICTED",
+          "CLIENT_UPDATE_REQUIRED",
+          "FORBIDDEN",
+          "IDEMPOTENCY_PAYLOAD_MISMATCH",
+          "INTEGRITY_VIOLATION",
+          "NOT_FOUND",
+          "OPERATION_IN_PROGRESS",
+          "OPERATION_RESULT_EXPIRED",
+          "PLAN_FEATURE_UNAVAILABLE",
+          "PLAN_LIMIT_REACHED",
+          "POLICY_NOT_CONFIGURED",
+          "SERVICE_UNAVAILABLE",
+          "SESSION_REVOKED",
+          "SUBSCRIPTION_NOT_STARTED",
+          "TEMPORARY_FAILURE",
+          "VALIDATION_FAILED",
+          "VERSION_CONFLICT",
+          "INVALID_STATE_TRANSITION",
+          "RESOURCE_CONFLICT",
+          "ATTENDANCE_CLOSED"
+        ],
+        "transaction_class": "single",
+        "transaction_guarantee": "Atomic scoped offer, audit, notification and receipt",
+        "transition": {
+          "effect": "instructor_offer_decide",
+          "from": [
+            "pending"
+          ],
+          "to": [
+            "accepted",
+            "declined"
+          ],
+          "invariant": "Only an instructor accepting the current offer can activate the covered assignments."
+        },
+        "semantic_guards": [
+          "live_actor_and_scope",
+          "F20_exact_center",
+          "receipt_audit_outbox_atomic_domain_commit",
+          "self_only_immutable_offer"
+        ],
+        "audit": true,
+        "notification": "outbox_if_user_visible_business_result",
+        "concurrency": "Live original permission/tenant scope on every request; target/aggregate lock; row_version; idempotent receipt and all declared effects rollback together",
+        "expected_version_subject": "offer.version",
+        "acceptance_scenario_ids": [],
+        "configuration_policy": "numeric plan limits/prices and legal approval are deployment configuration, never arbitrary allow/deny",
+        "implementation_status": "operational_development_limited",
+        "required_features": [
+          "F20"
+        ],
+        "runtime_required_features": [
+          "F20"
+        ],
+        "conditional_features": [],
+        "operation_contract": {
+          "kind": "command",
+          "target_entity": "sessions",
+          "version_mode": "row_version",
+          "version_field": "offer_id",
+          "read_operation": "instructor_offers_list_v1",
+          "atomic_effects": [
+            "offer.decision",
+            "session_assignments.accepted",
+            "resource_bookings.accepted"
+          ],
+          "business_commit": true,
+          "read_path_status": "implemented",
+          "source_decision": "DS-2026-10-17"
+        },
+        "decision_delivery": {
+          "accepted_contract": "DS-2026-10-17",
+          "runtime_conformance": "implemented_auth_edge_rpc_acceptance",
+          "open_dependencies": [],
+          "target_request": {
+            "$ref": "#/$defs/Request_instructor_offer_decide"
+          }
+        },
+        "runtime_path": "/functions/v1/backend-v1/instructor_offer_decide_v1",
+        "runtime_external_path": "/functions/v1/backend-v1/instructor_offer_decide_v1",
+        "runtime_rpc": "api_v1.instructor_offer_decide_v1",
+        "runtime_transport": "authenticated Edge adapter -> service-only RPC; rules/transaction in PostgreSQL",
+        "runtime_limits": []
       }
     ],
     "policy_value_map": {
@@ -121953,6 +122900,240 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/InstructorPaymentAllocation/properties/earning_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offers_list/properties/request_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offers_list/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offers_list/properties/center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offers_list/properties/person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offers_list/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Success_instructor_offers_list/properties/trace_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offer_send/properties/request_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offer_send/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offer_send/properties/center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offer_send/properties/operation_key",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offer_send/properties/person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offer_send/properties/agreement_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offer_send/properties/replaces_person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Success_instructor_offer_send/properties/trace_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offer_decide/properties/request_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offer_decide/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offer_decide/properties/center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offer_decide/properties/operation_key",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offer_decide/properties/person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_instructor_offer_decide/properties/offer_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Success_instructor_offer_decide/properties/trace_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Table_session_assignments/properties/offer_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/InstructorOffer/properties/id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/InstructorOffer/properties/person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/InstructorOffer/properties/discipline_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/InstructorOffer/properties/agreement_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/InstructorOffer/properties/replaces_person_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/InstructorOfferSession/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/InstructorOfferSession/properties/class_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/InstructorOfferSession/properties/room_ids/items",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/InstructorOfferSession/properties/origin_class_assignment_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/InstructorOfferTarget/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementSelector_instructor_offer_send_v1/properties/key/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementSelector_instructor_offer_send_v1/properties/key/properties/person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementProjection_instructor_offer_send_v1/properties/values/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementProjection_instructor_offer_send_v1/properties/values/properties/person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementSelector_instructor_offer_decide_v1/properties/key/properties/offer_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementProjection_instructor_offer_decide_v1/properties/values/properties/offer_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -122457,13 +123638,16 @@
         "platform_invoice_publish_v1",
         "organization_invoices_list_v1",
         "organization_invoice_file_get_v1",
-        "platform_operator_access_set_v1"
+        "platform_operator_access_set_v1",
+        "instructor_offers_list_v1",
+        "instructor_offer_send_v1",
+        "instructor_offer_decide_v1"
       ],
       "auth": "Supabase getUser + live auth.sessions + current account/link/role; no request actor claims",
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 367,
+      "migration_count": 368,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
@@ -122590,7 +123774,7 @@
           "status": "passed_runtime",
           "evidence": [
             "tests/instructor-earnings.test.mjs#explicit early start pins historically published terms and blocks later schedule edits",
-            "tests/instructor-earnings.test.mjs#started assignments retain old agreement while future sessions select the successor",
+            "tests/instructor-earnings.test.mjs#published defaults never replace accepted duties without fresh consent",
             "tests/instructor-earnings.test.mjs#late start evidence excludes a replacement published after the stated real start",
             "tests/instructor-earnings.test.mjs#reasoned correction previews and appends a linked difference from the frozen original agreement",
             "tests/instructor-earnings.test.mjs#late outbox failure rolls back linked correction, earning, rights, audit and receipt",
@@ -122692,7 +123876,7 @@
         {
           "id": "DS-PLAN-02",
           "delivery_gap": "starter_plan_and_earning_split",
-          "expected_flow": "Pro/Business paid assignment requires valid explicit agreement; no automatic zero/default fee.",
+          "expected_flow": "Pro/Business paid assignment requires accepted session offer terms. Unassigned sessions remain bookable.",
           "status": "passed_runtime",
           "evidence_kind": "real_auth_edge_rpc",
           "evidence": [
@@ -122743,12 +123927,12 @@
         {
           "id": "DS-AGR-01",
           "delivery_gap": "agreement_versions_and_selection",
-          "expected_flow": "Immutable replacement chain applies at inclusive effective boundary only to unstarted qualifying sessions; already started open session keeps old pinned agreement.",
+          "expected_flow": "Published defaults are eligible for new offers at the inclusive effective boundary. Accepted occurrences remain pinned until fresh instructor consent.",
           "status": "passed_runtime",
           "evidence_kind": "real_auth_edge_rpc",
           "evidence": [
             "tests/instructor-earnings.test.mjs#explicit early start pins historically published terms and blocks later schedule edits",
-            "tests/instructor-earnings.test.mjs#started assignments retain old agreement while future sessions select the successor",
+            "tests/instructor-earnings.test.mjs#published defaults never replace accepted duties without fresh consent",
             "tests/instructor-earnings.test.mjs#late start evidence excludes a replacement published after the stated real start"
           ]
         },
@@ -123192,7 +124376,10 @@
         "platform_invoice_publish_v1",
         "organization_invoices_list_v1",
         "organization_invoice_file_get_v1",
-        "platform_operator_access_set_v1"
+        "platform_operator_access_set_v1",
+        "instructor_offers_list_v1",
+        "instructor_offer_send_v1",
+        "instructor_offer_decide_v1"
       ],
       "runtime_deliveries": {
         "starter_attendance_protection": {
@@ -124573,7 +125760,10 @@
           "settings_preparation_resolve_v1",
           "instructor_agreement_get_v1",
           "instructor_agreement_accept_v1",
-          "instructor_finance_directory_get_v1"
+          "instructor_finance_directory_get_v1",
+          "instructor_offers_list_v1",
+          "instructor_offer_send_v1",
+          "instructor_offer_decide_v1"
         ],
         "dependencies": [
           "plan_gate_alignment",
@@ -124603,7 +125793,10 @@
           "settings_preparation_resolve_v1",
           "instructor_agreement_get_v1",
           "instructor_agreement_accept_v1",
-          "instructor_finance_directory_get_v1"
+          "instructor_finance_directory_get_v1",
+          "instructor_offers_list_v1",
+          "instructor_offer_send_v1",
+          "instructor_offer_decide_v1"
         ],
         "contract_only_operations": [],
         "acceptance_case_ids": [

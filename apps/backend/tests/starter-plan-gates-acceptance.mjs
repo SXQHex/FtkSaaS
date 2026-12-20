@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
+import {acceptSessionOffer,authUser,fixturePlatform,must,call,context} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
@@ -163,7 +163,9 @@ test('Starter versioned downgrade, preserved history and canonical replacement',
  await invoke('availability_exception_save_v1',{resource:{kind:'room',id:room},interval:{starts_at:'2032-01-01T00:00:00Z',ends_at:'2032-01-02T00:00:00Z'},reason:'Synthetic closure',expected_version:current.version});
  const instructor=key(),otherInstructor=key();
  await db.query("insert into core.people(id,org_id,display_name,state) values($1,$3,'Instructor','active'),($2,$3,'Other instructor','active')",[instructor,otherInstructor,org]);
- await db.query("insert into core.role_assignments(id,org_id,scope_center_id,person_id,role,state,account_link_id) values($1,$2,$3,$4,'instructor','active',null)",[key(),org,center,instructor]);
+ const teacher=await authUser('downgrade-instructor'),teacherAccount=await must(teacher,'account_get_v1');
+ await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,teacherAccount.id,instructor]);
+ await invoke('role_assign_v1',{person_id:instructor,role:'instructor',scope:{center_id:center}});
  const students=Array.from({length:100},key);
  await db.query("insert into core.people(id,org_id,display_name,state) select x,$1,'Synthetic student','active' from unnest($2::uuid[]) x",[org,students]);
  await db.query("insert into core.center_relationships(id,org_id,center_id,person_id,kind,state,started_at) select x.id,$1,$2,x.person_id,'student','active',now() from unnest($3::uuid[],$4::uuid[]) x(person_id,id)",[org,center,students,students.map(key)]);
@@ -239,10 +241,23 @@ test('Starter versioned downgrade, preserved history and canonical replacement',
    await invoke('attendance_mark_v1', {
     reservation_id: historyReservationId, expected_version: draft.version, result: 'attended',
    });
-   await invoke('attendance_close_v1', {
+   // The historical lesson is still on Pro. Booking and marking precede consent.
+   const closeHistory = async () => ({
     session_id: historySessionId, expected_version: (await attendance()).session_version,
     performed: false, performed_instructor_ids: [],
    });
+   await reject('attendance_close_v1', await closeHistory(), 'POLICY_NOT_CONFIGURED');
+   await invoke('availability_save_v1', {
+    resource: {kind: 'person', id: instructor},
+    rule: {weekdays: [1,2,3,4,5,6,7], local_start: '00:00:00', local_end: '23:59:59', valid_from: '2020-01-01'},
+   });
+   await invoke('instructor_offer_send_v1', {
+    person_id: instructor, sessions: [{session_id: historySessionId, expected_version: (await attendance()).session_version}],
+    terms: {model: 'session_fixed', currency: 'TRY', components: [{kind: 'session_fixed', amount_minor: '100'}],
+     room_fee: {kind: 'free', order: 'before_instructor_share'}},
+   });
+   await acceptSessionOffer(teacher, org, center, instructor, historySessionId);
+   await invoke('attendance_close_v1', await closeHistory());
    const readHistory = async () => {
     const reservations = await invoke('reservation_list_v1', {
      person_id: personId, session_id: historySessionId, page: {limit: 10},
@@ -341,7 +356,7 @@ test('Starter versioned downgrade, preserved history and canonical replacement',
    await reject('collection_correct_preview_v1',{cash_movement_id:historicalCash,correction:{amount_minor:'1',currency:'TRY',occurred_at:new Date().toISOString(),direction:'decrease'},reason:'Excluded student cash remains historical'},'PLAN_FEATURE_UNAVAILABLE');
    assert.equal((await db.query('select amount_minor from core.cash_movements where id=$1',[historicalCash])).rows[0].amount_minor,'100');
    const oldPublication=key(),oldApplication=key();
-   await db.query("insert into core.publications(id,org_id,center_id,session_id,slug,published) values($1,$2,$3,$4,'legacy-excluded-session',true)",[oldPublication,org,center,excludedSession]);
+   await db.query("insert into core.publications(id,org_id,center_id,session_id,slug,published) values($1,$2,$3,$4,$5,true)",[oldPublication,org,center,excludedSession,'legacy-'+oldPublication]);
    await db.query("insert into core.public_applications(id,org_id,center_id,publication_id,target_contact,target_hash,state,bot_verified_at) values($1,$2,$3,$4,'synthetic@ftksaas.invalid',repeat('c',64),'pending',now())",[oldApplication,org,center,oldPublication]);
    await reject('public_application_review_v1',{application_id:oldApplication,action:contract.$defs.ApplicationAction.enum[0]},'PLAN_FEATURE_UNAVAILABLE');
    assert.equal((await db.query('select state from core.public_applications where id=$1',[oldApplication])).rows[0].state,'pending');

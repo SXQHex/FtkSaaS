@@ -2,7 +2,7 @@
 
 Üretilmiştir: `packages/api-contracts/schema/contract.json` ve `implemented.json` → `render_catalogs.py`. Elle düzenleme. DTO/enum/izin için makine sözleşmesi tek kaynaktır; çağrı sırası [WF rehberi](../workflows.md), transport [istemci protokolü](../client-integration.md) sahibindedir.
 
-251 sözleşme operasyonu; 251 kaynak envanterinde, 0 contract-only. Kaynakta bulunmak tüm selector/provider/özellik veya hosted kabulünün tamamlandığını göstermez. Backend-only worker işlemleri tarayıcı çağrısı değildir.
+254 sözleşme operasyonu; 254 kaynak envanterinde, 0 contract-only. Kaynakta bulunmak tüm selector/provider/özellik veya hosted kabulünün tamamlandığını göstermez. Backend-only worker işlemleri tarayıcı çağrısı değildir.
 
 | İşlem | Kaynak durumu / tüketici | İzin | Tür / abonelik | İstek | Yanıt |
 |---|---|---|---|---|---|
@@ -59,7 +59,7 @@
 | `session_cancel_preview_v1` | runtime / ilgili WF’yi oku | `schedule.manage` | P / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; session_id: FtkUuid; reason: Text | Success_session_cancel_preview |
 | `session_cancel_apply_v1` | runtime / ilgili WF’yi oku | `schedule.manage` | A / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; preview: PreviewToken | Success_session_cancel_apply |
 | `replacement_session_create_v1` | runtime / ilgili WF’yi oku | `schedule.manage` | W / new | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; replaces_id: FtkUuid; interval: Interval; resources: ResourceRef[]; capacity: SessionCapacity; work_calendar_exception?: WorkCalendarExceptionInput | Success_replacement_session_create |
-| `session_assignment_set_v1` | runtime / ilgili WF’yi oku | `schedule.manage` | W / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; expected_version: PositiveInt; session_id: FtkUuid; person_id: FtkUuid; duty: Duty; agreement_id?: FtkUuid ∣ null; state?: RecordState; work_calendar_exception?: WorkCalendarExceptionInput | Success_session_assignment_set |
+| `session_assignment_set_v1` | runtime / ilgili WF’yi oku | `schedule.manage` | W / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; expected_version: PositiveInt; session_id: FtkUuid; person_id: FtkUuid; duty: Duty; agreement_id?: FtkUuid ∣ null; state?: RecordState; work_calendar_exception?: WorkCalendarExceptionInput; offer_terms?: PayTerms | Success_session_assignment_set |
 | `lesson_request_create_v1` | runtime / ilgili WF’yi oku | `request.write` | W / request | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; operation_key: FtkUuid; person_id: FtkUuid; requested_start: Instant; duration_minutes: PositiveInt; preferred_instructor_id?: FtkUuid ∣ null; discipline_id: FtkUuid; window_exception?: boolean; reason?: Text; student_note?: LessonRequestStudentNote | Success_lesson_request_create |
 | `lesson_request_withdraw_v1` | runtime / ilgili WF’yi oku | `request.write` | W / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; operation_key: FtkUuid; lesson_request_id: FtkUuid; expected_version: PositiveInt | Success_lesson_request_withdraw |
 | `lesson_request_reject_v1` | runtime / ilgili WF’yi oku | `request.resolve` | W / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; operation_key: FtkUuid; reason: Text; lesson_request_id: FtkUuid; expected_version: PositiveInt | Success_lesson_request_reject |
@@ -107,8 +107,8 @@
 | `debt_adjust_v1` | runtime / ilgili WF’yi oku | `finance.refund` | W / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; debt_id: FtkUuid; amount_minor: PositiveMoney; direction: Direction; reason: Text | Success_debt_adjust |
 | `instructor_agreement_publish_v1` | runtime / ilgili WF’yi oku | `earnings.manage` | W / config | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; person_id: FtkUuid; format: SessionFormat; valid: Interval; terms: PayTerms; discipline_id: FtkUuid; supersedes_id?: FtkUuid ∣ null; expected_version?: PositiveInt; reason: Text | Success_instructor_agreement_publish |
 | `earnings_list_v1` | runtime / ilgili WF’yi oku | `earnings.read` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; person_id: FtkUuid; interval: Interval; page: Page; summary_only?: boolean | Success_earnings_list |
-| `instructor_payment_record_v1` | runtime / ilgili WF’yi oku | `earnings.manage` | W / collection | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; person_id: FtkUuid; earning_ids: FtkUuid[]; amount_minor: PositiveMoney; currency: Currency; occurred_at: Instant; payment?: ManualCollectionPayment | Success_instructor_payment_record |
-| `instructor_payment_correct_v1` | runtime / ilgili WF’yi oku | `earnings.manage` | W / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; expected_version: PositiveInt; payment_id: FtkUuid; correction: CashCorrection; reason: Text; payment?: ManualCollectionPayment | Success_instructor_payment_correct |
+| `instructor_payment_record_v1` | runtime / ilgili WF’yi oku | `earnings.manage` | W / collection | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; person_id: FtkUuid; earning_ids: FtkUuid[]; amount_minor: PositiveMoney; currency: Currency; occurred_at: Instant; payment?: ManualCollectionPayment; note?: string; advance_minor?: Money | Success_instructor_payment_record |
+| `instructor_payment_correct_v1` | runtime / ilgili WF’yi oku | `earnings.manage` | W / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; expected_version: PositiveInt; payment_id: FtkUuid; correction: CashCorrection; reason: Text; payment?: ManualCollectionPayment; advance_minor?: Money | Success_instructor_payment_correct |
 | `leads_list_v1` | runtime / ilgili WF’yi oku | `crm.daily` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; page: Page; query?: Text ∣ null; include_pipeline?: boolean; stage_key?: string; assigned_to?: FtkUuid ∣ null; include_details?: boolean; include_summary?: boolean; include_pipeline_summary?: boolean | Success_leads_list |
 | `lead_save_v1` | runtime / ilgili WF’yi oku | `crm.daily` | W / new | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; expected_version?: PositiveInt; lead_id?: FtkUuid ∣ null; person_id: FtkUuid; source: Text; interest: Text; assigned_to?: FtkUuid ∣ null; pipeline?: LeadPipelineInput | Success_lead_save |
 | `crm_activity_save_v1` | runtime / ilgili WF’yi oku | `crm.daily` | W / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; expected_version?: PositiveInt; lead_id?: FtkUuid ∣ null; kind: CrmActivityKind; due_at?: Instant ∣ null; outcome?: Text ∣ null; note?: Text ∣ null; activity_id?: FtkUuid; person_id?: FtkUuid | Success_crm_activity_save |
@@ -257,6 +257,9 @@
 | `organization_invoices_list_v1` | runtime / ilgili WF’yi oku | `org.owner` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; page: Page | Success_organization_invoices_list |
 | `organization_invoice_file_get_v1` | runtime / ilgili WF’yi oku | `org.owner` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; invoice_id: FtkUuid | Success_organization_invoice_file_get |
 | `platform_operator_access_set_v1` | runtime / ilgili WF’yi oku | `platform.owner` | W / exempt | client_api_version: 1; request_id: FtkUuid; operation_key: FtkUuid; verified_account_id: FtkUuid; enabled: boolean; reason: string | Success_platform_operator_access_set |
+| `instructor_offers_list_v1` | runtime / ilgili WF’yi oku | `earnings.read` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; person_id?: FtkUuid; session_id?: FtkUuid; state?: pending / accepted / declined / superseded; page: Page | Success_instructor_offers_list |
+| `instructor_offer_send_v1` | runtime / ilgili WF’yi oku | `earnings.manage` | W / program | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; operation_key: FtkUuid; person_id: FtkUuid; sessions: InstructorOfferTarget[]; terms?: PayTerms; agreement_id?: FtkUuid; replaces_person_id?: FtkUuid | Success_instructor_offer_send |
+| `instructor_offer_decide_v1` | runtime / ilgili WF’yi oku | `earnings.read` | W / program | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; operation_key: FtkUuid; person_id: FtkUuid; offer_id: FtkUuid; expected_version: PositiveInt; decision: accept / decline | Success_instructor_offer_decide |
 
 ## Sürüm ve okuma desteği
 
@@ -363,7 +366,7 @@
 | student_credit_refund_v1 | command | append_or_current_scope_lock | management_state_get_v1 | implemented | student_credit_movements, cash_refund_movement |
 | student_credit_offset_v1 | command | row_version | management_state_get_v1 | implemented | student_credit_movements, debt_allocations |
 | debt_adjust_v1 | command | append_or_current_scope_lock | management_state_get_v1 | implemented | debt_adjustments, student_credit_if_accepted_policy |
-| instructor_agreement_publish_v1 | command | create_absent_update_requires_version | instructor_agreements_list_v1 | implemented | instructor_agreements.new_immutable_version, future_unstarted_assignment_selection |
+| instructor_agreement_publish_v1 | command | create_absent_update_requires_version | instructor_agreements_list_v1 | implemented | instructor_agreements.new_immutable_version, future_offer_template_selection |
 | earnings_list_v1 | read | none | None | operational_development_limited |  |
 | instructor_payment_record_v1 | command | append_or_current_scope_lock | earnings_list_v1 | implemented | instructor_payments, earning_allocations.partial |
 | instructor_payment_correct_v1 | correction | row_version | earnings_list_v1 | implemented | instructor_payments.linked_correction, earning_allocations.linked_adjustment |
@@ -515,6 +518,9 @@
 | organization_invoices_list_v1 | read | none | None | not_required |  |
 | organization_invoice_file_get_v1 | read | none | None | not_required |  |
 | platform_operator_access_set_v1 | command | append_or_current_scope_lock | platform_directory_get_v1 | implemented | platform_membership, receipt, audit |
+| instructor_offers_list_v1 | read | none | None | operational_development_limited |  |
+| instructor_offer_send_v1 | command | append_or_current_scope_lock | instructor_offers_list_v1 | implemented | offer.pending |
+| instructor_offer_decide_v1 | command | row_version | instructor_offers_list_v1 | implemented | offer.decision, session_assignments.accepted, resource_bookings.accepted |
 
 ## Sunucunun hesaplaşma yetki bağlamı
 

@@ -252,4 +252,7 @@ export interface Operations {
   organization_invoices_list_v1: {request: T.RequestOrganizationInvoicesList; response: T.SuccessOrganizationInvoicesList};
   organization_invoice_file_get_v1: {request: T.RequestOrganizationInvoiceFileGet; response: T.SuccessOrganizationInvoiceFileGet};
   platform_operator_access_set_v1: {request: T.RequestPlatformOperatorAccessSet; response: T.SuccessPlatformOperatorAccessSet};
+  instructor_offers_list_v1: {request: T.RequestInstructorOffersList; response: T.SuccessInstructorOffersList};
+  instructor_offer_send_v1: {request: T.RequestInstructorOfferSend; response: T.SuccessInstructorOfferSend};
+  instructor_offer_decide_v1: {request: T.RequestInstructorOfferDecide; response: T.SuccessInstructorOfferDecide};
 }

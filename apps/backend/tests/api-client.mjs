@@ -22,3 +22,12 @@ async function createPlatformFixture(){const platform=await authUser('platform')
 export const authUser=(label,email)=>measured('fixture','authUser',()=>createAuthUser(label,email));
 export const call=(user,operation,body={},key)=>measured('api',operation,()=>apiCall(user,operation,body,key));
 export const fixturePlatform=()=>measured('fixture','fixturePlatform',createPlatformFixture);
+
+// Exercise real instructor credentials, including when a program spans many sessions.
+export async function acceptSessionOffer(user,org_id,center_id,person_id,session_id){
+ const scope={org_id,center_id,person_id};
+ const list=await must(user,'instructor_offers_list_v1',{...scope,session_id,state:'pending',page:{}});
+ if(list.total_count!==1)throw Error('Expected one pending offer for the selected lesson');
+ const offer=list.items[0];
+ return must(user,'instructor_offer_decide_v1',{...scope,offer_id:offer.id,expected_version:offer.version,decision:'accept'},newUuidV7());
+}

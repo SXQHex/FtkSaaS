@@ -420,6 +420,10 @@ test('XREQ-092 native finance groups refunds and corrections and applies the app
    JSON.stringify(validators.success_finance_directory_get_v1.errors));
   return result;
  };
+ const collected=await directory({kind:'collection',page:{limit:200}});
+ assert.equal(collected.items.find(m=>m.id===root).cancelled,true);
+ assert.equal(collected.items.find(m=>m.id===older).cancelled,false);
+ assert.equal((await finance()).movements.items.find(m=>m.id===root).cancelled,true);
  const first=await directory({page:{limit:1}});
  assert(first.next_cursor);
  assert.deepEqual(first.items.map(m=>m.id),[decrease.primary_id]);
