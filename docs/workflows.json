@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "d271273a2bf84b816c6ab379f9a82f6a488716d99ec7cfccb696c7cdc5f5570d",
-        "reason": "Teklif okuma, gönderme ve karar işlemleri mevcut kimlik, merkez ve sürüm protokolünü kullanıyor. Üretilmiş tipler ve test bölümleri güncellendi."
+        "fingerprint": "30f25734175cd1e28247462a46de942be8b5926e96de442ae78904eb81cd47fe",
+        "reason": "Starter plan geçiş testinde eğitmen onayı için eklenen satırlar mevcut test bölümüne dahil edildi. Komut ve yanıt sözleşmeleri korunuyor."
       }
     },
     {
@@ -596,8 +596,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "d9bf63bcbd10082f4b93aadfc282b94be93819b7f9e2471bc47250fd561fb6de",
-        "reason": "Paylaşılan hizmet sarmalayıcılarına yalnız WF14 kapsamındaki üç eğitmen teklifi işlemi eklendi. Stüdyo kurulumu ve yetki için giriş, yetki ve sonuç değişmedi."
+        "fingerprint": "a4f95b22bb4d2723fd28327d2efdfad37cf187ebe01a0486599df7e8fd3380c1",
+        "reason": "Plan geçiş örneğinde eğitmenin doğrulanmış hesabı merkez rolüne bağlandı. Rolü yönetici veriyor ve teklif kararını eğitmen kaydediyor."
       }
     },
     {
@@ -737,8 +737,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "e97cf62c1b6e1d764d5cd9127fcf1259103d4f92280cc1c1445ebd968437dda7",
-        "reason": "Program, sınıf ve tekil seans yazımında eğitmen onayı, yönetim uyarısı ve kaynak korumaları incelendi."
+        "fingerprint": "4c65200cc2818df2b6465e43285e5cb6fa49f2f8c1caa3b4838213d7349b848f",
+        "reason": "Pro seansında rezervasyon ve yoklama taslağı onaydan önce kaydediliyor. Kapanış ancak eğitmenin kabulü ve güncel seans sürümü ile başarılı oluyor."
       }
     },
     {
@@ -1937,8 +1937,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "0776dce3cde06b23f3f2a33670c125188e91dfeb1cbf43f5ef6f6871d5cea7f6",
-        "reason": "Paylaşılan hizmet sarmalayıcılarına yalnız WF14 kapsamındaki üç eğitmen teklifi işlemi eklendi. Abonelik ve plan erişimi için giriş, yetki ve sonuç değişmedi."
+        "fingerprint": "5d2dee570ee894eeaf893a2c053a7c378c06f01fc0cc3cec14fde82067707911",
+        "reason": "Pro geçmişi onaylı görev ve denemeye özel yayın adresiyle hazırlanıyor. Starter geçişinden sonra hak, borç, rezervasyon ve yoklama geçmişi karşılaştırmaları korunuyor."
       }
     },
     {
@@ -2677,8 +2677,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "8226088b908e337e0a0b17e70a5f6118fdd72364461560d5a8fff77c0b83bd1c",
-        "reason": "Ücretli ders testi kabulden sonra kapanıyor. Operasyon ve destek yetkileri korunuyor."
+        "fingerprint": "6bf273ce1aa16a02da1d10abd6058951cee3dab341c0e4b8a1b925ec07922f40",
+        "reason": "Plan değişikliği zamanlayıcısına hazırlanan Pro yoklaması artık görev onayı içeriyor. Sınırda yetki kaybı ve geçmiş koruması kontrolleri aynı."
       }
     }
   ]
