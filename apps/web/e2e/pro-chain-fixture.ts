@@ -491,6 +491,32 @@ export async function mockStudioChain(page: Page, plan: "pro" | "starter") {
             ratio_bps: attendance.closure_state === "closed" ? 10000 : 0,
           },
         ];
+      if (r.filters.detail === "weekly_sales" && sold)
+        rows = [
+          {
+            group_key: "package_sales",
+            center_id: I.center,
+            period_start: "2026-11-09",
+            count: 1,
+            currency: "TRY",
+            amount_minor: product.terms.price_minor,
+          },
+        ];
+      if (r.filters.detail === "attendance")
+        rows =
+          attendance.closure_state === "closed"
+            ? [
+                {
+                  group_key: "attendance",
+                  center_id: I.center,
+                  session_id: S.session,
+                  session_name: "Sentetik seans",
+                  count: 1,
+                  basis_count: 1,
+                  ratio_bps: 10000,
+                },
+              ]
+            : [];
       if (r.report === "collection_breakdown" && cash)
         rows = [
           {

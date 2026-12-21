@@ -110,7 +110,7 @@ it("keeps whole-filter native money/currency totals exact above JS safe integer 
   expect(reportMoney(data.totals, "gross_sales:")).toContain("90.071.992.547.410,00");
   expect(reportMoney(data.totals, "gross_sales:")).toContain("€12,00");
   expect(reportCount(data.totals, "gross_sales:")).toBe("10");
-  const points = salesPoints(data, "week", i18n.t.bind(i18n));
+  const points = salesPoints(data.rows.items, "week", i18n.t.bind(i18n));
   expect(points[0]?.value).toBe(100);
   expect(points[0]?.display).toContain("90.071.992.547.409,93");
   expect(data.rows.items).toHaveLength(1);

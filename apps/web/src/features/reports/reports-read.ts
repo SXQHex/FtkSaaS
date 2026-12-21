@@ -84,12 +84,28 @@ export async function readScopedReport(
     ...(report === "crm_conversion" ? { include_crm_funnel: true } : {}),
     ...(groupBy ? { group_by: groupBy } : {}),
     filters: structuredClone(filters),
+    ...(filters.detail === "debtors"
+      ? {
+          columns: [
+            "group_key",
+            "center_id",
+            "person_id",
+            "display_name",
+            "currency",
+            "amount_minor",
+            "last_payment_at",
+            "credits",
+            "timed_count",
+          ] as const,
+        }
+      : {}),
     page: { limit, ...(cursor ? { cursor } : {}) },
   });
   instant.parse(data.as_of);
   instant.parse(data.rows.as_of);
   if (
     data.report_kind !== report ||
+    data.filters.detail !== filters.detail ||
     data.rows.items.length > limit ||
     (cursor && data.rows.next_cursor === cursor) ||
     data.filters.center_ids.length !== ids.size ||
@@ -115,6 +131,12 @@ export async function readScopedReport(
     if (row.count != null) count.parse(row.count);
     if (row.basis_count != null) count.parse(row.basis_count);
     if (row.ratio_bps != null) count.parse(row.ratio_bps);
+  }
+  for (const row of data.rows.items) {
+    if (row.last_payment_at != null) instant.parse(row.last_payment_at);
+    if (row.session_count != null) count.parse(row.session_count);
+    if (row.credits != null) count.parse(row.credits);
+    if (row.timed_count != null) count.parse(row.timed_count);
   }
   const funnel = data.crm_funnel;
   if (funnel) {
@@ -167,4 +189,61 @@ export async function readImportDirectory(
     if (row.total_count !== null) count.parse(row.total_count);
   }
   return data;
+}
+
+// The server orders metrics independently. A page boundary can split one instructor
+// or lesson, so finish the same cursor chain before building the grouped rows.
+export async function completeRows<T>(
+  read: (cursor?: string) => Promise<{ items: T[]; next_cursor?: string | null }>,
+  key: (item: T) => string,
+) {
+  const items: T[] = [];
+  const cursors = new Set<string>();
+  const keys = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const page = await read(cursor);
+    for (const row of page.items) {
+      const id = key(row);
+      if (keys.has(id)) throw Error("REPORT_SOURCE_INVALID");
+      keys.add(id);
+      items.push(row);
+    }
+    cursor = page.next_cursor ?? undefined;
+    if (cursor) {
+      if (!page.items.length || cursors.has(cursor)) throw Error("REPORT_SOURCE_INVALID");
+      cursors.add(cursor);
+    }
+  } while (cursor);
+  return items;
+}
+export async function groupedReport(
+  scope: ClientScope,
+  report: ReportKind,
+  filters: ReportFilters,
+  context: AccountReadContext,
+) {
+  const read = (cursor?: string) =>
+    readScopedReport(scope, report, filters, { cursor, limit: 200 }, context);
+  const first = await read();
+  if (!first.rows.next_cursor) return first;
+  const items = await completeRows(
+    async (cursor) => (cursor ? (await read(cursor)).rows : first.rows),
+    reportRowKey,
+  );
+  return { ...first, rows: { ...first.rows, items, next_cursor: null } };
+}
+
+export async function readStageNames(scope: ClientScope, context: AccountReadContext) {
+  const catalog = await (
+    await scopedBackend(scope, undefined, context)
+  ).call("leads_list_v1", {
+    client_api_version: 1,
+    request_id: uuidv7(),
+    org_id: scope.orgId,
+    center_id: scope.centerId,
+    include_pipeline: true,
+    page: { limit: 1, sort: "created_at_desc" },
+  });
+  return new Map(catalog.pipeline_catalog?.stages.map((stage) => [stage.key, stage.name]));
 }

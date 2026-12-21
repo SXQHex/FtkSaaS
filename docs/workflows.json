@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "edab1be78d554474f0a10bf5aa6e2ff276e8e00b341ed0b34d447f3a7dd9ce5b",
-        "reason": "Hakediş testinde tarih ve paket tüketimi doğrulandı. Kimlik, tekrar ve canlı yetki kontrollerinin sözleşmesi aynı kaldı."
+        "fingerprint": "ba0f90d77805d0f5d06f28471263d5693e5ab9dec456b0de36f8e662caa204d1",
+        "reason": "Raporlar ve Pro testlerindeki tutar, hak, son ödeme, huni ve dosya akışlarının süreli incelemeleri doğrulandı. WF00 yetki, tekrar ve sonuç okuma kuralları korunuyor."
       }
     },
     {

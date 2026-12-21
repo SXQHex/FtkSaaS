@@ -289,17 +289,27 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     });
   await test.step("reconcile the closed session and sale in reports", async () => {
     await page.goto(`${base}/reports`);
-    await expect(page.getByText(`${f.product.terms.name} · TRY`, { exact: true })).toBeVisible();
-    await expect(page.getByText(/1\.000,00/).first()).toBeVisible();
+    await expect(page.getByText(f.product.terms.name, { exact: true })).toBeVisible();
+    await expect(page.getByText("₺1.000", { exact: true }).first()).toBeVisible();
     await activate(page.getByRole("tab", { name: "Tahsilat ve borç", exact: true }));
     await expect(page.getByText(f.person.display_name, { exact: true })).toBeVisible();
-    await expect(page.getByText(/1\.000,00/).first()).toBeVisible();
+    await expect(page.getByText("₺1.000", { exact: true }).first()).toBeVisible();
     await activate(page.getByRole("tab", { name: "Eğitmen ve adaylar", exact: true }));
     if (starter) {
-      await expect(page.getByText("Örnek Eğitmen · Hakediş", { exact: true })).toHaveCount(0);
+      await expect(page.getByRole("rowheader", { name: "Örnek Eğitmen", exact: true })).toHaveCount(
+        0,
+      );
     } else {
-      await expect(page.getByText("Örnek Eğitmen · Hakediş", { exact: true })).toBeVisible();
-      await expect(page.getByText(/175,00/).first()).toBeVisible();
+      await expect(
+        page.getByRole("rowheader", { name: "Örnek Eğitmen", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page
+          .getByRole("row")
+          .filter({ hasText: "Örnek Eğitmen" })
+          .getByText("₺175", { exact: true })
+          .first(),
+      ).toBeVisible();
     }
     expect(f.writes.map((row) => row.op)).toEqual([
       "person_create_v1",

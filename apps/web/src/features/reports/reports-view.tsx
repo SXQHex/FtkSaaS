@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
+import { WeeklyChart, ReportBars, type ReportChartPoint } from "../../components/report-graphics";
 import { UploadIcon } from "lucide-react";
 import {
   Card,
@@ -19,7 +19,6 @@ import {
   TableRow,
   TableCell,
 } from "@ftksaas/ui/components/table";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@ftksaas/ui/components/chart";
 import { Field, FieldGroup, FieldLabel } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { Button } from "@ftksaas/ui/components/button";
@@ -32,15 +31,10 @@ export interface ReportMetric {
   value: string;
   hint?: string;
 }
-export interface ReportChartPoint {
-  id: string;
-  label: string;
-  value: number;
-  display: string;
-}
 export interface ReportRow {
   id: string;
   cells: ReactNode[];
+  ratio?: number;
 }
 export interface ReportFileRow {
   id: string;
@@ -50,6 +44,7 @@ export interface ReportFileRow {
   progress?: number;
   action: "download" | "status" | "rows" | "retry";
   canRetry?: boolean;
+  pending?: boolean;
 }
 export interface ReportPresentation {
   summary: ReportMetric[];
@@ -57,9 +52,9 @@ export interface ReportPresentation {
   instructors: ReportMetric[];
   weeks: ReportChartPoint[];
   packages: ReportChartPoint[];
-  funnel: { converted: string; candidates: string; rate: string };
-  funnelStages: ReportRow[];
-  funnelSources: ReportRow[];
+  funnel: { rate: string };
+  funnelStages: { id: string; label: string; detail: string; value: number }[];
+  funnelSources: { id: string; label: string; count: number; converted: number }[];
   packageSummary: string;
   funnelEmpty: string;
   lessons: ReportRow[];
@@ -74,21 +69,21 @@ export function ReportTable({
   columns,
   rows,
   action,
-  compact = false,
+  layout,
 }: {
   title: string;
   description?: string;
   columns: string[];
   rows: ReportRow[] | undefined;
   action?: ReactNode;
-  compact?: boolean;
+  layout: ReportBreakdown | "lessons" | "earnings";
 }) {
   const { t } = useTranslation(),
     id = useId();
   return (
     <Card>
       <CardHeader className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="grid gap-0.5">
           <CardTitle>
             <h2 id={id}>{title}</h2>
           </CardTitle>
@@ -96,140 +91,68 @@ export function ReportTable({
         </div>
         {action}
       </CardHeader>
-      <CardContent>
-        <div
-          role="region"
+      <CardContent className="px-0 [&_[data-slot=table-container]]:px-5">
+        <Table
           aria-labelledby={id}
-          tabIndex={0}
-          className="overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+          scrollRegionLabel={title}
+          className="min-w-[34rem] leading-normal [&_th]:leading-normal [&_td]:whitespace-normal [&_tr:hover]:bg-transparent [&_th:last-child]:pr-3 [&_td:last-child]:pr-3"
         >
-          <Table aria-labelledby={id} className={compact ? "min-w-0" : "min-w-[36rem]"}>
-            <TableHeader>
-              {columns.map((column, index) => (
-                <TableHead key={column} isRowHeader={index === 0}>
-                  {column}
-                </TableHead>
-              ))}
-            </TableHeader>
-            <TableBody renderEmptyState={() => <p>{t(($) => $.reports.empty)}</p>}>
-              {(rows ?? []).map((row) => (
-                <TableRow key={row.id} id={row.id}>
-                  {row.cells.map((cell, index) => (
-                    <TableCell
-                      key={index}
-                      className={compact ? "wrap-anywhere whitespace-normal" : undefined}
-                    >
-                      {cell}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-        {!rows && <p>{t(($) => $.reports.unknown)}</p>}
+          <TableHeader>
+            {columns.map((column, index) => (
+              <TableHead
+                key={column}
+                isRowHeader={index === 0}
+                className={alignment(layout, index)}
+              >
+                {column}
+              </TableHead>
+            ))}
+          </TableHeader>
+          <TableBody renderEmptyState={() => <p>{t(($) => $.reports.empty)}</p>}>
+            {(rows ?? []).map((row) => (
+              <TableRow key={row.id} id={row.id}>
+                {row.cells.map((cell, index) => (
+                  <TableCell key={index} className={alignment(layout, index)}>
+                    {layout === "lessons" && index === 2 && row.ratio != null ? (
+                      <span className="flex items-center gap-2">
+                        <Progress
+                          value={Math.min(100, row.ratio / 100)}
+                          aria-label={columns[2]}
+                          className="w-14 shrink-0 [&_[data-slot=progress-track]]:h-1 [&_[data-slot=progress-indicator]]:rounded-full"
+                        />
+                        {cell}
+                      </span>
+                    ) : (
+                      cell
+                    )}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </CardContent>
     </Card>
   );
 }
-function ReportChart({
-  title,
-  description,
-  points,
-}: {
-  title: string;
-  description?: string;
-  points: ReportChartPoint[] | undefined;
-}) {
-  const { t } = useTranslation(),
-    id = useId();
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2 id={id}>{title}</h2>
-        </CardTitle>
-        {description && <CardDescription>{description}</CardDescription>}
-      </CardHeader>
-      <CardContent>
-        <figure aria-labelledby={id}>
-          <ChartContainer
-            className="h-60 min-h-48 w-full [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-ring"
-            config={{ value: { label: title, color: "var(--chart-1)" } }}
-          >
-            <BarChart accessibilityLayer data={points ?? []}>
-              <CartesianGrid vertical={false} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} />
-              <ChartTooltip content={<ChartTooltipContent />} />
-              <Bar dataKey="value" fill="var(--color-value)" radius={3} isAnimationActive={false} />
-            </BarChart>
-          </ChartContainer>
-          <figcaption className="text-sm text-muted-foreground">{description ?? title}</figcaption>
-        </figure>
-        {points ? (
-          <details>
-            <summary className="cursor-pointer rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-ring">
-              {t(($) => $.reports.chartData)}
-            </summary>
-            <div role="region" aria-label={title} tabIndex={0} className="overflow-x-auto">
-              <Table aria-label={title}>
-                <TableHeader>
-                  <TableHead isRowHeader>{t(($) => $.reports.columns.week)}</TableHead>
-                  <TableHead>{title}</TableHead>
-                </TableHeader>
-                <TableBody>
-                  {points.map((point) => (
-                    <TableRow key={point.id} id={point.id}>
-                      <TableCell>{point.label}</TableCell>
-                      <TableCell>{point.display}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </details>
-        ) : (
-          <p>{t(($) => $.reports.unknown)}</p>
-        )}
-      </CardContent>
-    </Card>
-  );
+function alignment(layout: ReportBreakdown | "lessons" | "earnings", index: number) {
+  if (index === 0) return "wrap-anywhere";
+  if (layout === "member" && index < 3) return "text-muted-foreground tabular-nums";
+  if (layout === "lessons" && index === 2) return "tabular-nums";
+  return "text-right tabular-nums";
 }
-function Metrics({ labels, values }: { labels: string[]; values: ReportMetric[] | undefined }) {
-  const { t } = useTranslation();
+function Metrics({ labels, values }: { labels: string[]; values?: ReportMetric[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3 min-[901px]:grid-cols-4">
-      {labels.map((label, index) => (
-        <Card key={label}>
-          <CardHeader>
-            <CardDescription>{label}</CardDescription>
-            <CardTitle className="break-words text-2xl tabular-nums">
-              {values?.[index]?.value ?? t(($) => $.reports.unknown)}
-            </CardTitle>
-            {values?.[index]?.hint && <CardDescription>{values[index]!.hint}</CardDescription>}
-          </CardHeader>
+    <div className="grid min-w-0 grid-cols-2 gap-3 min-[901px]:grid-cols-4">
+      {labels.map((label, i) => (
+        <Card key={label} className="grid min-w-0 gap-0.5 px-4 py-3">
+          <CardDescription className="text-xs leading-normal">{label}</CardDescription>
+          <b className="text-[1.375rem]/[1.3] font-semibold wrap-anywhere tabular-nums">
+            {values?.[i]?.value ?? "–"}
+          </b>
+          <p className="text-xs leading-normal text-muted-foreground">{values?.[i]?.hint}</p>
         </Card>
       ))}
-    </div>
-  );
-}
-function Bars({ points }: { points: ReportChartPoint[] | undefined }) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex flex-col gap-4">
-      {points ? (
-        points.map((point) => (
-          <div key={point.id} className="flex flex-col gap-2">
-            <div className="flex flex-wrap justify-between gap-2">
-              <span>{point.label}</span>
-              <span className="tabular-nums">{point.display}</span>
-            </div>
-            <Progress aria-label={point.label} value={point.value} />
-          </div>
-        ))
-      ) : (
-        <p>{t(($) => $.reports.unknown)}</p>
-      )}
     </div>
   );
 }
@@ -240,6 +163,11 @@ export function ReportsView({
   onRange,
   from,
   to,
+  memberCollections,
+  period,
+  today,
+  days,
+  dateError,
   onDates,
   breakdown,
   onBreakdown,
@@ -257,6 +185,11 @@ export function ReportsView({
   onRange: (range: ReportRange) => void;
   from: string;
   to: string;
+  memberCollections: boolean;
+  period: string;
+  today: string;
+  days: number;
+  dateError?: string;
   onDates: (from: string, to: string) => void;
   breakdown: ReportBreakdown;
   onBreakdown: (by: ReportBreakdown) => void;
@@ -275,72 +208,103 @@ export function ReportsView({
     key: keyof (typeof import("../../locales/tr/common.json"))["reports"]["columns"],
   ) => t(($) => $.reports.columns[key]);
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <div className="flex min-w-0 flex-col gap-4 text-sm leading-normal [&_[data-slot=card]]:rounded-[0.75rem] [&_[data-slot=card-description]]:leading-normal [&_h2]:text-base [&_h2]:leading-[1.4] [&_h2]:tracking-[-0.01em]">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t(($) => $.reports.title)}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t(($) => $.reports.description)}</p>
+          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em]">
+            {t(($) => $.reports.title)}
+          </h1>
+          <p className="mt-1 text-sm leading-normal text-muted-foreground">
+            {t(($) => $.reports.description, { period })}
+          </p>
         </div>
-        <div className="flex max-w-full flex-wrap items-center gap-2">
-          {tab !== "files" && (
-            <ToggleGroup
-              aria-label={t(($) => $.reports.period)}
-              selectionMode="single"
-              disallowEmptySelection
-              selectedKeys={[range]}
-              onSelectionChange={(keys) => {
-                const key = [...keys][0];
-                if (!locked && ["30", "90", "custom"].includes(String(key)))
-                  onRange(key as ReportRange);
-              }}
-              isDisabled={locked}
-              variant="outline"
-              size="sm"
-              className="max-w-full flex-wrap"
-            >
-              {(["30", "90", "custom"] as const).map((key) => (
-                <ToggleGroupItem key={key} id={key}>
-                  {t(($) => $.reports.ranges[key])}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          )}
-          <Button variant="outline" isDisabled={locked} onPress={onExport}>
+        <div
+          className={`flex max-w-full flex-wrap items-center gap-2 ${tab === "files" ? "invisible" : ""}`}
+          aria-hidden={tab === "files"}
+        >
+          <ToggleGroup
+            aria-label={t(($) => $.reports.period)}
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={[range]}
+            onSelectionChange={(keys) => {
+              const key = [...keys][0];
+              if (!locked && ["30", "90", "custom"].includes(String(key)))
+                onRange(key as ReportRange);
+            }}
+            isDisabled={locked}
+            variant="segmented"
+            size="segmented"
+            spacing={0.5}
+            className="max-w-full flex-wrap max-[350px]:[&>button]:px-2"
+          >
+            {(["30", "90", "custom"] as const).map((key) => (
+              <ToggleGroupItem key={key} id={key}>
+                {t(($) => $.reports.ranges[key])}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <Button
+            variant="outline-subtle"
+            className="rounded-lg has-data-[icon=inline-start]:pl-4"
+            isDisabled={locked || !!dateError}
+            onPress={onExport}
+          >
             <UploadIcon data-icon="inline-start" />
             {t(($) => $.reports.export)}
           </Button>
         </div>
       </header>
-      {notice}
-      {range === "custom" && tab !== "files" && (
-        <Card>
+      {range === "custom" && (
+        <Card className="pt-3.5">
           <CardContent>
-            <FieldGroup className="flex flex-row flex-wrap gap-4">
-              <Field className="w-auto">
+            <FieldGroup className="flex flex-row flex-wrap items-end gap-3">
+              <Field className="w-auto gap-1 [&_label]:leading-normal">
                 <FieldLabel htmlFor="report-from">{t(($) => $.reports.from)}</FieldLabel>
                 <Input
                   id="report-from"
                   type="date"
+                  max={today}
+                  aria-invalid={!!dateError}
+                  aria-describedby="report-days"
+                  className="h-9 rounded-lg border-(--control-outline-border) px-3"
                   value={from}
                   disabled={locked}
                   onChange={(e) => onDates(e.target.value, to)}
                 />
               </Field>
-              <Field className="w-auto">
+              <Field className="w-auto gap-1 [&_label]:leading-normal">
                 <FieldLabel htmlFor="report-to">{t(($) => $.reports.to)}</FieldLabel>
                 <Input
                   id="report-to"
                   type="date"
+                  max={today}
+                  aria-invalid={!!dateError}
+                  aria-describedby="report-days"
+                  className="h-9 rounded-lg border-(--control-outline-border) px-3"
                   value={to}
                   disabled={locked}
                   onChange={(e) => onDates(from, e.target.value)}
                 />
               </Field>
+              <span
+                id="report-days"
+                role="status"
+                className={
+                  dateError
+                    ? "text-[0.8125rem] leading-normal text-destructive"
+                    : "text-[0.8125rem] leading-normal text-muted-foreground"
+                }
+              >
+                {dateError ?? t(($) => $.reports.days, { count: days })}
+              </span>
             </FieldGroup>
           </CardContent>
         </Card>
       )}
+      {notice}
       <Tabs
+        className="min-w-0 gap-4"
         selectedKey={tab}
         onSelectionChange={(key) => {
           if (!locked && ["summary", "collections", "instructors", "files"].includes(String(key)))
@@ -349,15 +313,26 @@ export function ReportsView({
       >
         <TabsList
           aria-label={t(($) => $.reports.tabsLabel)}
-          className="h-auto max-w-full flex-wrap"
+          variant="segmented"
+          className="max-w-full rounded-lg"
         >
           {(["summary", "collections", "instructors", "files"] as const).map((key) => (
-            <TabsTrigger key={key} id={key} isDisabled={locked}>
+            <TabsTrigger
+              className="flex-initial! text-center leading-normal whitespace-normal max-[380px]:px-1! max-[350px]:text-xs"
+              key={key}
+              id={key}
+              isDisabled={locked}
+            >
               {t(($) => $.reports.tabs[key])}
+              {key === "files" && data?.exports?.some((row) => row.pending) && (
+                <span aria-hidden className="text-xs tabular-nums">
+                  {data.exports.filter((row) => row.pending).length}
+                </span>
+              )}
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent id="summary" className="flex flex-col gap-5">
+        <TabsContent id="summary" className="flex min-w-0 flex-col gap-4 leading-normal">
           <Metrics
             labels={[
               t(($) => $.reports.revenue),
@@ -368,11 +343,17 @@ export function ReportsView({
             values={data?.summary}
           />
           <div className="grid min-w-0 gap-4 min-[1181px]:grid-cols-[minmax(0,1fr)_22rem]">
-            <ReportChart
-              title={t(($) => $.reports.weekly)}
-              description={t(($) => $.reports.weeklyHint)}
-              points={data?.weeks}
-            />
+            <Card className="min-w-0">
+              <CardHeader>
+                <CardTitle>
+                  <h2>{t(($) => $.reports.weekly)}</h2>
+                </CardTitle>
+                <CardDescription>{t(($) => $.reports.weeklyHint)}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <WeeklyChart points={data?.weeks} />
+              </CardContent>
+            </Card>
             <Card>
               <CardHeader>
                 <CardTitle>
@@ -383,7 +364,24 @@ export function ReportsView({
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Bars points={data?.packages} />
+                {data?.packages?.length ? (
+                  <ReportBars
+                    items={data.packages.map((point) => ({
+                      ...point,
+                      detail: t(
+                        ($) => (point.event ? $.reports.eventDetail : $.reports.salesDetail),
+                        {
+                          count: point.count ?? 0,
+                          amount: point.display,
+                        },
+                      ),
+                    }))}
+                  />
+                ) : (
+                  <p className="text-muted-foreground">
+                    {data?.packages ? t(($) => $.reports.empty) : "–"}
+                  </p>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -393,11 +391,12 @@ export function ReportsView({
             columns={["lesson", "sessions", "occupancy", "attendance"].map((key) =>
               column(key as "lesson" | "sessions" | "occupancy" | "attendance"),
             )}
+            layout="lessons"
             rows={data?.lessons}
           />
           {after?.summary}
         </TabsContent>
-        <TabsContent id="collections" className="flex flex-col gap-5">
+        <TabsContent id="collections" className="flex min-w-0 flex-col gap-4 leading-normal">
           <Metrics
             labels={[
               t(($) => $.reports.collected),
@@ -422,8 +421,10 @@ export function ReportsView({
                     onBreakdown(key as ReportBreakdown);
                 }}
                 isDisabled={locked}
-                variant="outline"
-                size="sm"
+                variant="segmented"
+                size="segmented"
+                spacing={0.5}
+                className="[&>button]:h-[1.625rem] [&>button]:px-2.5 [&>button]:text-[0.8125rem]"
               >
                 {(["member", "instructor", "package"] as const).map((key) => (
                   <ToggleGroupItem key={key} id={key}>
@@ -434,22 +435,24 @@ export function ReportsView({
             }
             columns={
               breakdown === "member"
-                ? [column("member"), column("count"), column("collected")]
+                ? memberCollections
+                  ? [column("member"), column("count"), column("collected")]
+                  : [column("member"), column("rights"), column("lastPayment"), column("debt")]
                 : breakdown === "instructor"
                   ? [
                       column("instructor"),
-                      column("closedSessions"),
-                      column("earning"),
-                      column("paid"),
-                      column("remaining"),
+                      column("sessions"),
+                      column("participation"),
+                      column("revenueShare"),
                     ]
-                  : [column("package"), column("count"), column("collected")]
+                  : [column("package"), column("count"), column("gross")]
             }
+            layout={breakdown}
             rows={data?.breakdowns?.[breakdown]?.rows}
           />
           {after?.collections}
         </TabsContent>
-        <TabsContent id="instructors" className="flex flex-col gap-5">
+        <TabsContent id="instructors" className="flex min-w-0 flex-col gap-4 leading-normal">
           <Metrics
             labels={[
               t(($) => $.reports.earnings),
@@ -469,6 +472,7 @@ export function ReportsView({
               column("paid"),
               column("remaining"),
             ]}
+            layout="earnings"
             rows={data?.earnings}
           />
           <Card>
@@ -480,54 +484,45 @@ export function ReportsView({
             </CardHeader>
             <CardContent>
               {data?.funnel ? (
-                <dl className="grid gap-3 text-sm sm:grid-cols-3">
-                  <div>
-                    <dt>{t(($) => $.reports.crmCandidates)}</dt>
-                    <dd className="font-medium tabular-nums">{data.funnel.candidates}</dd>
-                  </div>
-                  <div>
-                    <dt>{t(($) => $.reports.crmConverted)}</dt>
-                    <dd className="font-medium tabular-nums">{data.funnel.converted}</dd>
-                  </div>
-                  <div>
-                    <dt>{t(($) => $.reports.crmConversionRate)}</dt>
-                    <dd className="font-medium tabular-nums">{data.funnel.rate}</dd>
-                  </div>
-                </dl>
+                <>
+                  <ReportBars items={data.funnelStages ?? []} />
+                  <p
+                    role="region"
+                    aria-label={t(($) => $.reports.crmFunnelSources)}
+                    tabIndex={0}
+                    className="mt-3 text-[0.8125rem] leading-normal text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    {t(($) => $.reports.conversion, { rate: data.funnel.rate })}
+                    {!!data.funnelSources?.length && (
+                      <>
+                        {" "}
+                        {t(($) => $.reports.sources)}{" "}
+                        {data.funnelSources.map((row, i) => (
+                          <span
+                            key={row.id}
+                            title={t(($) => $.reports.convertedCount, { count: row.converted })}
+                          >
+                            {i ? ", " : ""}
+                            {row.label} {row.count}
+                          </span>
+                        ))}
+                        .
+                      </>
+                    )}
+                  </p>
+                </>
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  {data?.funnelEmpty ?? t(($) => $.reports.unknown)}
-                </p>
+                <p className="text-muted-foreground">{data?.funnelEmpty ?? "–"}</p>
               )}
             </CardContent>
           </Card>
-          {data?.funnelStages && (
-            <ReportTable
-              compact
-              title={t(($) => $.reports.crmFunnelStages)}
-              columns={[t(($) => $.reports.crmStage), t(($) => $.reports.crmCandidates)]}
-              rows={data.funnelStages}
-            />
-          )}
-          {data?.funnelSources && (
-            <ReportTable
-              compact
-              title={t(($) => $.reports.crmFunnelSources)}
-              columns={[
-                t(($) => $.reports.crmSource),
-                t(($) => $.reports.crmCandidates),
-                t(($) => $.reports.crmConverted),
-              ]}
-              rows={data.funnelSources}
-            />
-          )}
           {after?.instructors}
         </TabsContent>
-        <TabsContent id="files" className="flex flex-col gap-5">
+        <TabsContent id="files" className="flex min-w-0 flex-col gap-4 leading-normal">
           {(["export", "import"] as const).map((kind) => (
             <Card key={kind}>
               <CardHeader className="flex flex-wrap items-start justify-between gap-3">
-                <div>
+                <div className="grid gap-0.5">
                   <CardTitle>
                     <h2>
                       {kind === "export"
@@ -542,26 +537,38 @@ export function ReportsView({
                   </CardDescription>
                 </div>
                 {kind === "import" && (
-                  <Button variant="outline" size="sm" isDisabled={locked} onPress={onPeople}>
+                  <Button variant="outline-subtle" size="sm" isDisabled={locked} onPress={onPeople}>
                     {t(($) => $.reports.goPeople)}
                   </Button>
                 )}
               </CardHeader>
               <CardContent>
                 {(kind === "export" ? data?.exports : data?.imports)?.length ? (
-                  <ul className="flex flex-col gap-4">
+                  <ul className="divide-y">
                     {((kind === "export" ? data?.exports : data?.imports) ?? []).map((row) => (
                       <li
                         key={row.id}
-                        className="flex flex-wrap items-center justify-between gap-3"
+                        className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                       >
                         <div className="min-w-0">
                           <p className="break-words font-medium">{row.name}</p>
-                          <p className="text-sm text-muted-foreground">{row.detail}</p>
+                          <p className="text-[0.8125rem] leading-normal break-words text-muted-foreground tabular-nums">
+                            {row.detail}
+                          </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant="outline">{row.state}</Badge>
-                          {row.progress !== undefined && (
+                          <Badge
+                            variant={
+                              row.action === "download"
+                                ? "success"
+                                : row.canRetry
+                                  ? "destructive-outline"
+                                  : "outline"
+                            }
+                          >
+                            {row.action === "download" ? t(($) => $.reports.ready) : row.state}
+                          </Badge>
+                          {row.pending && row.progress !== undefined && (
                             <Progress
                               className="w-24"
                               aria-label={
@@ -582,7 +589,7 @@ export function ReportsView({
                           </Button>
                           {row.canRetry && (
                             <Button
-                              variant="outline"
+                              variant="outline-subtle"
                               size="sm"
                               isDisabled={locked}
                               onPress={() => onFile(row.id, "retry")}
@@ -595,10 +602,10 @@ export function ReportsView({
                     ))}
                   </ul>
                 ) : (
-                  <p>
+                  <p className="text-muted-foreground">
                     {(kind === "export" ? data?.exports : data?.imports) !== undefined
-                      ? t(($) => $.reports.empty)
-                      : t(($) => $.reports.unknown)}
+                      ? t(($) => (kind === "export" ? $.reports.noExports : $.reports.noImports))
+                      : "–"}
                   </p>
                 )}
               </CardContent>

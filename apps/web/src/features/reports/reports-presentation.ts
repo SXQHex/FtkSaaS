@@ -1,15 +1,16 @@
 import type { TFunction } from "i18next";
-import type { ReportTotal, ReportView } from "@ftksaas/api-contracts";
+import type { ReportTotal, ReportRow, TrackingReportFile } from "@ftksaas/api-contracts";
 import { formatMinorAmount } from "../../lib/money";
 import { reportRowKey } from "./reports-read";
-import type { ReportChartPoint, ReportRow } from "./reports-view";
-export function reportMoney(totals: ReportTotal[], metric: string) {
+import { formatFinanceDirectoryAmount as money } from "../finance/finance-directory";
+import type { ReportChartPoint } from "../../components/report-graphics";
+export function reportMoney(totals: ReportTotal[], metric: string, compact = false) {
   const amounts = new Map<string, bigint>();
   for (const row of totals)
     if (row.group_key?.startsWith(metric) && row.currency && row.amount_minor != null)
       amounts.set(row.currency, (amounts.get(row.currency) ?? 0n) + BigInt(row.amount_minor));
   return [...amounts]
-    .map(([currency, value]) => formatMinorAmount(value.toString(), currency))
+    .map(([currency, value]) => (compact ? money : formatMinorAmount)(value.toString(), currency))
     .join(" · ");
 }
 export function reportCount(totals: ReportTotal[], metric: string) {
@@ -21,91 +22,111 @@ export function reportCount(totals: ReportTotal[], metric: string) {
 export function reportRatio(value: number | null | undefined, unknown: string) {
   return value == null
     ? unknown
-    : new Intl.NumberFormat("tr-TR", { style: "percent", maximumFractionDigits: 2 }).format(
+    : new Intl.NumberFormat("tr-TR", { style: "percent", maximumFractionDigits: 0 }).format(
         value / 10000,
       );
 }
 export function salesPoints(
-  data: ReportView,
+  rows: ReportRow[],
   kind: "week" | "product",
   t: TFunction,
 ): ReportChartPoint[] {
-  // One point per actual currency and bucket. The bar is relative; exact money stays a string.
-  const rows = data.rows.items;
-  const max = rows.reduce(
-    (value, row) =>
-      row.amount_minor != null && BigInt(row.amount_minor) > value
-        ? BigInt(row.amount_minor)
-        : value,
-    0n,
+  const maxima = new Map<string, bigint>();
+  for (const row of rows) {
+    if (!row.currency || row.amount_minor == null) continue;
+    const value = BigInt(row.amount_minor);
+    if (value > (maxima.get(row.currency) ?? 0n)) maxima.set(row.currency, value);
+  }
+  return rows.map((row) => {
+    const currency = row.currency ?? "";
+    const amount = BigInt(row.amount_minor ?? 0);
+    const max = maxima.get(currency) ?? 0n;
+    const label =
+      kind === "week"
+        ? row.period_start
+          ? shortDate(row.period_start)
+          : "–"
+        : row.group_key === "event_registrations"
+          ? t(($) => $.reports.events)
+          : (row.product_name ?? t(($) => $.reports.unallocated));
+    return {
+      id: reportRowKey(row),
+      event: row.group_key === "event_registrations",
+      label: maxima.size > 1 ? `${label} · ${currency}` : label,
+      value: max > 0n ? Number((amount * 10000n) / max) / 100 : 0,
+      currency,
+      amount,
+      count: row.count,
+      display: currency && row.amount_minor != null ? money(String(amount), currency) : "–",
+    };
+  });
+}
+export function shortDate(date: string) {
+  return new Intl.DateTimeFormat("tr-TR", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(date + "T00:00:00Z"));
+}
+export function reportDates(
+  anchor: string,
+  timezone: string,
+  from: string | undefined,
+  to: string | undefined,
+) {
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: timezone }).format(new Date(anchor));
+  const start = new Date(today + "T00:00:00Z");
+  start.setUTCDate(0);
+  start.setUTCDate(1);
+  const first = from ?? start.toISOString().slice(0, 10);
+  const last = to ?? today;
+  const days = (Date.parse(last) - Date.parse(first)) / 86400000 + 1;
+  const error =
+    !first || !last || !Number.isFinite(days)
+      ? "bothDates"
+      : days < 1
+        ? "reversedDates"
+        : last > today
+          ? "futureDate"
+          : days > 366
+            ? "tooLong"
+            : undefined;
+  return { first, last, today, days, error } as const;
+}
+
+export function reportFilePeriod(meta: TrackingReportFile, timeZone: string) {
+  const day = new Intl.DateTimeFormat("tr-TR", { timeZone, dateStyle: "short" });
+  return (
+    day.format(new Date(meta.interval.starts_at)) +
+    " - " +
+    day.format(new Date(Date.parse(meta.interval.ends_at) - 1))
   );
-  return rows.map((row) => ({
-    id: reportRowKey(row),
-    label: `${kind === "week" ? (row.period_start ?? t(($) => $.reports.unknown)) : (row.product_name ?? t(($) => $.reports.unallocated))} · ${row.currency ?? ""}`,
-    value:
-      row.amount_minor != null && max > 0n
-        ? Number((BigInt(row.amount_minor) * 10000n) / max) / 100
-        : 0,
-    display:
-      row.currency && row.amount_minor != null
-        ? formatMinorAmount(row.amount_minor, row.currency)
-        : t(($) => $.reports.unknown),
-  }));
 }
-export function sessionRows(data: ReportView, t: TFunction): ReportRow[] {
-  return data.rows.items.map((row) => ({
-    id: reportRowKey(row),
-    cells: [
-      row.session_name ?? t(($) => $.reports.unknown),
-      t(
-        ($) =>
-          $.reports.metricNames[row.group_key === "occupancy" ? "occupancy" : "closed_attendance"],
-      ),
-      row.group_key === "occupancy"
-        ? reportRatio(
-            row.ratio_bps,
-            t(($) => $.reports.noDenominator),
-          )
-        : t(($) => $.reports.unknown),
-      row.group_key === "closed_attendance"
-        ? reportRatio(
-            row.ratio_bps,
-            t(($) => $.reports.noDenominator),
-          )
-        : t(($) => $.reports.unknown),
-    ],
-  }));
-}
-export function instructorRows(data: ReportView, t: TFunction): ReportRow[] {
-  const unknown = t(($) => $.reports.unknown);
-  return data.rows.items.map((row) => ({
-    id: reportRowKey(row),
-    cells: [
-      `${row.display_name ?? unknown} · ${t(($) => $.reports.metricNames[row.group_key as "earning_accrual" | "instructor_paid" | "instructor_remaining" | "instructor_overpaid" | "closed_sessions"])}`,
-      row.group_key === "closed_sessions"
-        ? (row.count?.toLocaleString("tr-TR") ?? unknown)
-        : unknown,
-      ...["earning_accrual", "instructor_paid", "instructor_remaining"].map((metric) =>
-        row.group_key === metric && row.currency && row.amount_minor != null
-          ? formatMinorAmount(row.amount_minor, row.currency)
-          : unknown,
-      ),
-    ],
-  }));
-}
-export function collectionRows(
-  data: ReportView,
-  kind: "person" | "product",
-  t: TFunction,
-): ReportRow[] {
-  return data.rows.items.map((row) => ({
-    id: reportRowKey(row),
-    cells: [
-      (kind === "person" ? row.display_name : row.product_name) ?? t(($) => $.reports.unallocated),
-      row.count?.toLocaleString("tr-TR") ?? t(($) => $.reports.unknown),
-      row.currency && row.amount_minor != null
-        ? formatMinorAmount(row.amount_minor, row.currency)
-        : t(($) => $.reports.unknown),
-    ],
-  }));
+export function reportFileName(meta: TrackingReportFile, t: TFunction) {
+  switch (meta.detail) {
+    case "sales_occupancy":
+      return t(($) => $.reports.reportKinds.summary);
+    case "weekly_sales":
+      return t(($) => $.reports.sourceNames.weeks);
+    case "attendance":
+      return t(($) => $.reports.attendance);
+    case "instructors":
+      return t(($) => $.reports.columns.revenueShare);
+    case "debtors":
+      return t(($) => $.reports.reportKinds.debtors);
+  }
+  switch (meta.report_kind) {
+    case "sales":
+      return t(($) => $.reports.basicSales);
+    case "session_metrics":
+      return t(($) => $.reports.lessonOccupancy);
+    case "collections_debts":
+      return t(($) => $.reports.reportKinds.collections);
+    case "instructor_balances":
+      return t(($) => $.reports.reportKinds.earnings);
+    case "crm_conversion":
+      return t(($) => $.reports.reportKinds.crm);
+    default:
+      return t(($) => $.reports.exportTitle);
+  }
 }
