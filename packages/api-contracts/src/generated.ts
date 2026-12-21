@@ -2246,6 +2246,11 @@ subject?: SubjectRef
 interval?: Interval
 page: Page
 query?: string
+/**
+ * @minItems 1
+ * @maxItems 100
+ */
+query_actions?: [OperationName, ...(OperationName)[]]
 module?: ("M01" | "M02" | "M03" | "M04" | "M05" | "M06" | "M07" | "M08" | "M09" | "M10" | "M11" | "M12" | "M13" | "M14" | "M17" | "X")
 result?: "recorded"
 }
@@ -10484,6 +10489,7 @@ module?: (Text | null)
 result?: "recorded"
 operation_id?: (string | null)
 subject_title?: Text
+subject_person_display?: (Text | null)
 operation_state?: (Text | null)
 }
 /**
@@ -10978,6 +10984,7 @@ as_of: Instant
 export interface Page_AuditView {
 items: AuditView[]
 next_cursor?: (OpaqueToken | null)
+total_count?: Count
 as_of: Instant
 }
 /**
@@ -33266,6 +33273,7 @@ export interface TrackingDirectory {
 items: TrackingDirectoryItem[]
 as_of: Instant
 next_cursor: (OpaqueToken | null)
+total_count?: Count
 summary: {
 total: Count
 previews: Count
@@ -33795,6 +33803,11 @@ org_id: string
 center_id: string
 interval?: Interval
 query?: string
+/**
+ * @minItems 1
+ * @maxItems 100
+ */
+query_actions?: [OperationName, ...(OperationName)[]]
 module?: ("M01" | "M02" | "M03" | "M04" | "M05" | "M06" | "M07" | "M08" | "M09" | "M10" | "M11" | "M12" | "M13" | "M14" | "M17" | "X")
 result?: "recorded"
 }

@@ -328,7 +328,8 @@
         "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql",
         "apps/backend/supabase/migrations/20261201090556_route_people_reads.sql",
         "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261221230000_audit_search_titles_sort.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -340,8 +341,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "525680d091d51d879fb385f1283b68676a8b9628e2d7b07d8c9b20806bc1a660",
-        "reason": "CalendarItem.capacity artık EventCapacity kabul ediyor; sınırsız etkinlik {kind:unlimited} ile döner. API test bölümlemesi takvim testinin yeni satırlarına göre kaydırıldı."
+        "fingerprint": "099c0f54af68f05593a6b30098e5080000ee11967537912b7e4ecb96cbefac6a",
+        "reason": "XREQ-095: audit_list_v1 query_actions, created_at_desc ve total_count; ilgili nesne/üye adı; tracking_directory_get_v1 sıralama ve total_count; migration envanteri 371 rehberde ve testte karşılandı"
       }
     },
     {
@@ -1371,8 +1372,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "9601e798d31f5e86dc9b975dd069566f875650f69c6a3426f3a3cb7d4e8ee5e2",
-        "reason": "Borçlu üye raporu vade kapsamındaki kalan borcu ve net etkisi pozitif son tahsilatı okur. Tahsilat iptali ve yöntem aktarımı değişmedi."
+        "fingerprint": "a64f2a319ed2628410624998dc0eef83b6e56a2c3a16b3b190de689c2d250cfe",
+        "reason": "XREQ-095 yalnız ortak test dosyasındaki W1-BE-34 denetim/işlem keşfi assertion'larını ekledi; bu akışın davranışı ve rehberi değişmedi"
       }
     },
     {
@@ -1601,8 +1602,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "2c8fe46a1b8bc50943cb75a2cf92b3eb651938aaf6cdfd68a1fc249443526637",
-        "reason": "XREQ-094 ayrıntıları için dönem, para birimi, ders bedeli, etkinlik tutarı, CSV sütunları ve dosya takibi kaynak ve kabul testleriyle eşleştirildi."
+        "fingerprint": "e84e61a5b4de1461962cef0060041df30ff6aed5ac52ad622da133aa84d81369",
+        "reason": "XREQ-095 yalnız ortak test dosyasındaki W1-BE-34 denetim/işlem keşfi assertion'larını ekledi; bu akışın davranışı ve rehberi değişmedi"
       }
     },
     {
@@ -2020,8 +2021,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "fa46bfc665afe5f4e254df00329652efb46828886c1cc4cfa40dcdb2239a6bb5",
-        "reason": "Salon kesintisinin iki sırası yıl sınırında geçerli satıştan hesaplanıyor. Teklif kabulü, 350 ve 250 tutar kontrolleri korunuyor."
+        "fingerprint": "12e1e7b8f6358653578b7cfedd60a74f69928e6c1d4feacf075849ef1f415d71",
+        "reason": "XREQ-095 yalnız ortak test dosyasındaki W1-BE-34 denetim/işlem keşfi assertion'larını ekledi; bu akışın davranışı ve rehberi değişmedi"
       }
     },
     {
