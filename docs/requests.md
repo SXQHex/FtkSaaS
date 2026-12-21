@@ -92,7 +92,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-092 | Frontend · Finans | Backend | [Tahsilat düzeltmesi](#xreq-092) · [WF08](workflows.md#wf08) | Ortak sayfalama, iptal, yöntem aktarımı ve kalıcı iptal bilgisi | Backend main’de | [PR 621](https://github.com/SXQHex/FtkSaaS/pull/621) ve [PR 627](https://github.com/SXQHex/FtkSaaS/pull/627) · Frontend uygulaması [PR 628](https://github.com/SXQHex/FtkSaaS/pull/628) |
 | XREQ-093 | Frontend · Hakediş | Backend | [Yönetici hakediş satırları ve ödeme](#xreq-093) · [WF14](workflows.md#wf14) | Kapanış bağlamı, sayım, güncel zincir, ödeme notu ve avans | Backend main’de | [PR 627](https://github.com/SXQHex/FtkSaaS/pull/627) · Frontend uygulaması [PR 628](https://github.com/SXQHex/FtkSaaS/pull/628) |
 | XREQ-094 | Frontend · Raporlar | Backend | [Rapor kırılımları ve dosya kapsamı](#xreq-094) · [WF10](workflows.md#wf10) | Gerçek katılım, etkinlik cirosu, son ödeme ve dosya bilgileri | Backend kapalı · Frontend kabulü açık | [Okuma, CSV, yetki ve saklama sözleşmesi](workflows.md#wf10) |
-| XREQ-095 | Frontend · Denetim | Backend | [Denetimde arama ve nesne adı](#xreq-095) · [WF00](workflows.md#wf00) | Görünen işlem adıyla arama ve kaydın hangi nesneye ait olduğunun okunması | Backend değerlendirmesi bekleniyor | – |
+| XREQ-095 | Frontend · Denetim | Backend | [Denetimde arama, nesne adı ve işlem alanları](#xreq-095) · [WF00](workflows.md#wf00) | Görünen işlem adıyla arama, kaydın ve işlemin konusunun okunması, hedefteki eksik alan ve eylemler | Backend değerlendirmesi bekleniyor | – |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1388,7 +1388,10 @@ Satışa kapatma mevcut `product_state_set_v1(action:'close')` ile yapılır; sa
 
 ## XREQ-095
 
-**Frontend talebi · [Denetim](../apps/web/design-reference/index.html#denetim).** [WF00](workflows.md#wf00) kapsamındaki yetki ve finans süzmesi korunarak iki eksik için destek veya mevcut okuma yolu isteniyor.
+**Frontend talebi · [Denetim](../apps/web/design-reference/index.html#denetim).** [WF00](workflows.md#wf00) kapsamındaki yetki ve finans süzmesi korunarak aşağıdaki eksikler için destek veya mevcut okuma yolu isteniyor.
 
 - **Arama.** `audit_list_v1` ve `audit_center_export_v1` içindeki `query` işlem için ham kodla eşleşir. Ekran işlemi Türkçe adıyla gösterdiği için “tahsilat” araması tahsilat kayıtlarını bulmuyor. Aynı aramanın işlem kodu kümesiyle birlikte daraltılabilmesi gerekiyor.
 - **Nesne adı.** `subject_title` yalnız kişi, merkez, salon, ders, etkinlik ve paket sürümünde ad döndürür. Tahsilat, satış, hak, seans, rezervasyon ve belge kayıtlarında tablo kodu döner. Hedef çizimdeki gibi ilgili üye, ders veya belge adının yetkili okumada dönmesi gerekiyor.
+- **Kayıt alanları.** Hedef, kısa kayıt numarasını, başarısız ve reddedilen denemeleri, cihaz ve maskeli IP bilgisini, saklama süresini ve filtreye uyan toplam kayıt sayısını gösterir. `audit_list_v1` bunları döndürmüyor.
+- **İşlem alanları.** `tracking_directory_get_v1` satırında işlemin konusu (üye, tutar, seans, içe aktarma dosyası), kısa işlem numarası ve deneme sayısı yok. Dikkat gerektirenlerin toplamı önizleme, kısmi içe aktarma ve yeniden başlatılabilen raporu birlikte vermiyor.
+- **İşlem eylemleri.** Başarısız içe aktarma satırlarını yeniden çalıştırma ve süresi dolan önizlemeyi yenileme için genel bir yol yok. `preview_get_v1` bildirim gidecek üye sayısını döndürmüyor.

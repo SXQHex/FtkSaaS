@@ -5,6 +5,7 @@ import {
   mockCompletion,
   completionUrl,
   nativePage,
+  nativeMutation,
   requestsFor,
   uid,
   at,
@@ -101,18 +102,20 @@ test("audit uses native module/search/cursor and escaped source detail, with key
   }
   const detail = page.getByRole("dialog");
   await expect(detail).toContainText("<script>sentetik</script>");
-  await expect(detail).toContainText("Kişiler ve üyelik ilişkileri");
+  await expect(detail).toContainText("Üyeler");
   await expect(detail.locator("script")).toHaveCount(0);
   await closeWithDevice(detail.getByRole("button", { name: /^(Close|Kapat|Vazgeç)$/ }).first());
   await page.getByRole("combobox", { name: "Modül", exact: true }).selectOption({
-    label: "Kişiler ve üyelik ilişkileri",
+    label: "Üyeler",
   });
   await page.getByRole("textbox", { name: "Denetim kaydında ara", exact: true }).fill("Sentetik");
   await expect
     .poll(() => f.requests.filter((row) => row.op === "audit_list_v1").at(-1)?.r.query)
     .toBe("Sentetik");
-  await activate(page.getByRole("button", { name: "Sonraki sayfa", exact: true }));
+  await activate(page.getByRole("button", { name: "Daha fazla göster", exact: true }));
   await expect(page.getByText("İkinci sentetik kişi", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sentetik kişi", { exact: true })).toBeVisible();
+  await expect(page.getByText("2 kayıt gösteriliyor.", { exact: true })).toBeVisible();
   const last = f.requests.filter((row) => row.op === "audit_list_v1").at(-1)!.r;
   expect(last).toMatchObject({ module: "M03", query: "Sentetik", page: { cursor: "audit-next" } });
   expect(last).not.toHaveProperty("subject");
@@ -138,7 +141,7 @@ test("audit uses native module/search/cursor and escaped source detail, with key
   });
   expect(exported).not.toHaveProperty("page");
 });
-test("tracking preserves native global counters, nullable denominator, filters and read-only refresh on mobile", async ({
+test("tracking preserves native global counters, nullable denominator and read-only paging on mobile", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 900 });
@@ -166,36 +169,33 @@ test("tracking preserves native global counters, nullable denominator, filters a
       });
   });
   await page.goto(completionUrl("audit"));
-  await activate(page.getByRole("radio", { name: "Tümü", exact: true }));
-  await activate(page.getByRole("tab", { name: /^İşlemler/ }));
+  await activate(page.getByRole("tab", { name: "İşlemler 7", exact: true }));
   await expect(page.getByText("Rapor dosyası", { exact: true })).toBeVisible();
   await expect(page.getByText("3", { exact: true })).toBeVisible();
   await expect(page.getByRole("listitem")).toContainText("Yeniden denenecek");
   await expect(page.getByRole("listitem")).toContainText("3 kayıt işlendi");
   await expect(page.getByRole("listitem")).toContainText("Sonraki deneme");
   await expect(page.getByRole("progressbar")).toHaveCount(0);
-  await activate(page.getByRole("button", { name: "Sonraki sayfa", exact: true }));
-  await expect(page.getByRole("listitem")).toContainText("Çalışıyor");
-  await expect(page.getByRole("listitem")).toContainText("9 kaydın 3 tanesi işlendi");
+  await activate(page.getByRole("button", { name: "Daha fazla göster", exact: true }));
+  await expect(page.getByRole("listitem")).toHaveCount(2);
+  const running = page.getByRole("listitem").nth(1);
+  await expect(running).toContainText("Çalışıyor");
+  await expect(running).toContainText("9 kaydın 3 tanesi işlendi");
+  await expect(running.getByText("3 / 9", { exact: true })).toBeVisible();
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "3");
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuemax", "9");
-  await activate(page.getByRole("button", { name: "Önceki sayfa", exact: true }));
-  await page.getByRole("combobox", { name: "Kayıt türü", exact: true }).selectOption("job");
-  await page.getByRole("combobox", { name: "Durum", exact: true }).selectOption("retry_wait");
-  await expect
-    .poll(() => f.requests.filter((row) => row.op === "tracking_directory_get_v1").at(-1)?.r.state)
-    .toBe("retry_wait");
-  await activate(page.getByRole("button", { name: "Durumu güncelle", exact: true }));
-  await expect(page.getByRole("listitem")).toContainText("Yeniden denenecek");
+  await expect(page.getByRole("listitem").first()).toContainText("Yeniden denenecek");
+  await expect(page.getByRole("button", { name: "Daha fazla göster", exact: true })).toHaveCount(0);
   expect(f.requests.filter((row) => !/(_get_v1|_list_v1)$/.test(row.op))).toEqual([]);
-  const native = f.requests.filter((row) => row.op === "tracking_directory_get_v1").at(-1)!.r;
-  expect(native).toMatchObject({ kind: "job", state: "retry_wait" });
-  expect(native).not.toHaveProperty("interval");
+  const native = requestsFor(f.requests, "tracking_directory_get_v1").map(({ r }) => r);
+  expect(native.some((r) => r.kind === "all" && r.page.cursor === "tracking-next")).toBe(true);
+  expect(native.some((r) => r.kind === "job" && r.page.limit === 200)).toBe(true);
+  for (const r of native) expect(r).not.toHaveProperty("interval");
 });
 test("tracking distinguishes definitive partial import counts from worker progress", async ({
   page,
 }) => {
-  await mockCompletion(page, async ({ op, send }) => {
+  await mockCompletion(page, async ({ op, r, send }) => {
     if (op === "audit_list_v1") await send(nativePage([]));
     if (op === "tracking_directory_get_v1") {
       await send({
@@ -236,7 +236,7 @@ test("tracking distinguishes definitive partial import counts from worker progre
             safe_error_code: null,
             retry_mode: "none",
           },
-        ],
+        ].filter(({ kind }) => r.kind === "all" || kind === r.kind),
         summary,
         as_of: at,
         next_cursor: null,
@@ -246,21 +246,16 @@ test("tracking distinguishes definitive partial import counts from worker progre
   await page.goto(completionUrl("audit"));
   await activate(page.getByRole("tab", { name: /^İşlemler/ }));
   const job = page.getByRole("listitem").filter({ hasText: "Üye içe aktarma" });
-  await expect(job).toContainText("Kısmen uygulandı · 9 satır · 2 uygulandı");
-  await expect(job).toContainText("4 işlenmedi");
+  await expect(job).toContainText("Kısmen tamamlandı");
+  await expect(job).toContainText("3 satır aktarıldı, 6 satır aktarılamadı.");
   await expect(job).toContainText("9 kaydın 3 tanesi işlendi");
-  await expect(page.getByRole("listitem").filter({ hasText: "Rapor dosyası" })).toContainText(
-    "Dışa aktarma Raporlar ekranından yeniden başlatılabilir.",
-  );
-  await expect(
-    page
-      .getByRole("listitem")
-      .filter({ hasText: "Rapor dosyası" })
-      .getByRole("link", { name: "Raporlar", exact: true }),
-  ).toHaveAttribute("href", new URL(completionUrl("reports")).pathname);
+  await expect(job.getByText("3 / 9", { exact: true })).toBeVisible();
+  await expect(job.getByRole("button")).toHaveCount(0);
+  // Kaynağın 7 önizlemesine kısmi içe aktarma ile yeniden başlatılabilir rapor eklenir.
+  await expect(page.getByRole("tab", { name: "İşlemler 9", exact: true })).toBeVisible();
   const expired = page.getByRole("listitem").filter({ hasText: "Belge sürümü yayını" });
-  await expect(expired).toContainText("Önizleme süresi doldu");
-  await expect(expired).toContainText("Son geçerlilik: 17.11.2026 15:00 Europe/Istanbul");
+  await expect(expired).toContainText("Onay süresi doldu");
+  await expect(expired).toContainText("İşlem yapılmadı.");
   await expect(expired.getByRole("button")).toHaveCount(0);
 });
 test("denied audit source does not become an empty successful table or reveal cached detail", async ({
@@ -297,7 +292,7 @@ test("audit labels an untitled native subject and returns to the first page afte
   await page.goto(completionUrl("audit"));
   const recordRow = page.getByRole("row").filter({ hasText: "İlk okuma" });
   await expect(recordRow.getByText("Kişi", { exact: true })).toBeVisible();
-  await activate(page.getByRole("button", { name: "Sonraki sayfa", exact: true }));
+  await activate(page.getByRole("button", { name: "Daha fazla göster", exact: true }));
   await expect(page.getByText("Güncel okuma", { exact: true })).toBeVisible();
   expect(requestsFor(fixture.requests, "audit_list_v1").map(({ r }) => r.page.cursor)).toEqual([
     undefined,
@@ -359,14 +354,184 @@ test("audit opens the exact own operation from a record and keeps the record fil
   expect((await scanAccessibility(page, "audit-record-detail")).violations).toEqual([]);
   await activate(open);
   const operations = page.getByRole("tabpanel", { name: /^İşlemler/ });
-  await expect(operations.getByRole("listitem")).toHaveCount(1);
-  await expect(operations.getByRole("listitem")).toContainText("Kişi bilgisi güncelleme");
-  await expect(operations.getByRole("listitem")).toContainText("Tamamlandı");
-  await expect(operations.getByRole("listitem")).not.toContainText("Son geçerlilik");
+  await expect(operations.getByRole("listitem")).toHaveCount(2);
+  const opened = operations.getByRole("listitem").filter({ hasText: "Kişi bilgisi güncelleme" });
+  await expect(opened).toBeFocused();
+  await expect(opened).toContainText("Tamamlandı");
   expect((await scanAccessibility(page, "audit-operations")).violations).toEqual([]);
-  const exact = requestsFor(f.requests, "tracking_directory_get_v1").at(-1)!.r;
-  expect(exact.query).toBe(operationId);
+  const exact = requestsFor(f.requests, "tracking_directory_get_v1").find(
+    ({ r }) => r.query === operationId,
+  )!.r;
   expect(exact).not.toHaveProperty("interval");
   await activate(page.getByRole("tab", { name: "Denetim kaydı", exact: true }));
   await expect(search).toHaveValue("Sentetik");
+});
+
+const sessionId = uid(80);
+const previewRow = {
+  ...tracking,
+  kind: "preview",
+  id: uid(81),
+  operation: "session_change_preview_v1",
+  state: "current",
+  progress_count: null,
+  safe_error_code: null,
+  next_attempt_at: null,
+  retry_mode: "none",
+};
+const plannedSession = {
+  id: sessionId,
+  class_id: uid(82),
+  format: "group",
+  starts_at: "2026-11-20T15:00:00Z",
+  ends_at: "2026-11-20T16:00:00Z",
+  state: "planned",
+  attendance_state: "open",
+  assignments: [],
+  version: 4,
+  discipline_id: uid(83),
+  capacity: { total: 12, held: 0, remaining: 12, categories: null },
+  title: "Salsa orta",
+  room_labels: [{ room_id: uid(84), name: "Salon A" }],
+};
+const nextInterval = { starts_at: "2026-11-20T16:00:00Z", ends_at: "2026-11-20T17:00:00Z" };
+const previewData = (expires_at: string, blocked = false) => ({
+  id: previewRow.id,
+  token: "sentetik-onizleme",
+  scope_hash: "sentetik",
+  dependencies: {
+    versions: [{ entity: { type: "sessions", id: sessionId }, version: 4 }],
+    policy_hashes: [],
+    permission_hash: "sentetik",
+  },
+  effects: [],
+  blockers: blocked ? [{ code: "RESOURCE_CONFLICT", retryable: false, trace_id: uid(990) }] : [],
+  expires_at,
+  sessions: [
+    {
+      session_id: sessionId,
+      expected_version: 4,
+      interval: nextInterval,
+      resources: [{ kind: "room", id: uid(84) }],
+      assignments: [],
+      capacity: { total: 12, categories: null },
+    },
+  ],
+});
+
+test("audit applies the account's own session preview once and rereads the result", async ({
+  page,
+}) => {
+  const expires_at = new Date(Date.now() + 11 * 60_000).toISOString();
+  let applied = false;
+  const f = await mockCompletion(page, async ({ op, r, send }) => {
+    if (op === "audit_list_v1") await send(nativePage([]));
+    if (op === "tracking_directory_get_v1")
+      await send({
+        items:
+          r.kind === "job"
+            ? []
+            : [{ ...previewRow, expires_at, state: applied ? "applied" : "current" }],
+        summary: { ...summary, attention: applied ? 0 : 1 },
+        as_of: at,
+        next_cursor: null,
+      });
+    if (op === "preview_get_v1") await send(previewData(expires_at));
+    if (op === "session_get_v1")
+      await send({ ...plannedSession, ...(applied ? { ...nextInterval, version: 5 } : {}) });
+    if (op === "session_change_apply_v1") {
+      applied = true;
+      await send(nativeMutation(sessionId));
+    }
+  });
+  await page.goto(completionUrl("audit"));
+  await activate(page.getByRole("tab", { name: "İşlemler 1", exact: true }));
+  const row = page.getByRole("listitem").filter({ hasText: "Seans değişikliği" });
+  await expect(row).toContainText(/Önizleme \d{2}:\d{2} sonra geçersiz olur\./);
+  await activate(row.getByRole("button", { name: "Önizlemeyi aç", exact: true }));
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toContainText("Salsa orta");
+  await expect(sheet).toContainText("20 Kas 18:00 → 19:00, Salon A");
+  await expect(sheet).toContainText("Çakışma");
+  expect((await scanAccessibility(page, "audit-preview")).violations).toEqual([]);
+  expect(requestsFor(f.requests, "session_change_apply_v1")).toHaveLength(0);
+  await activate(sheet.getByRole("button", { name: "Uygula", exact: true }));
+  await expect(sheet.getByRole("status")).toContainText("İşlem kaydedildi");
+  const writes = requestsFor(f.requests, "session_change_apply_v1");
+  expect(writes).toHaveLength(1);
+  expect(writes[0]!.r.preview).toEqual({ id: previewRow.id, token: "sentetik-onizleme" });
+  await closeWithDevice(sheet.getByRole("button", { name: "Kapat", exact: true }).first());
+  await expect(row).toContainText("Uygulandı");
+  await expect(row.getByRole("button")).toHaveCount(0);
+});
+
+test("audit does not apply a blocked or unreadable preview", async ({ page }) => {
+  const expires_at = new Date(Date.now() + 11 * 60_000).toISOString();
+  let unavailable = false;
+  const f = await mockCompletion(page, async ({ op, r, send, fail }) => {
+    if (op === "audit_list_v1") await send(nativePage([]));
+    if (op === "tracking_directory_get_v1")
+      await send({
+        items: r.kind === "job" ? [] : [{ ...previewRow, expires_at }],
+        summary,
+        as_of: at,
+        next_cursor: null,
+      });
+    if (op === "preview_get_v1") {
+      if (unavailable) await fail("NOT_FOUND");
+      else await send(previewData(expires_at, true));
+    }
+    if (op === "session_get_v1") await send(plannedSession);
+  });
+  await page.goto(completionUrl("audit"));
+  await activate(page.getByRole("tab", { name: /^İşlemler/ }));
+  const open = page.getByRole("button", { name: "Önizlemeyi aç", exact: true });
+  await activate(open);
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toContainText("Engel");
+  await expect(sheet.getByRole("button", { name: "Uygula", exact: true })).toBeDisabled();
+  await closeWithDevice(sheet.getByRole("button", { name: "Kapat", exact: true }).first());
+  await expect(sheet).toHaveCount(0);
+  unavailable = true;
+  await activate(open);
+  await expect(sheet.getByRole("alert")).toContainText("Önizleme okunamadı.");
+  await expect(sheet.getByRole("button", { name: "Uygula", exact: true })).toHaveCount(0);
+  expect(requestsFor(f.requests, "session_change_apply_v1")).toHaveLength(0);
+});
+
+test("audit restarts a failed export with its original scope after review", async ({ page }) => {
+  const failed = {
+    ...tracking,
+    state: "failed",
+    next_attempt_at: null,
+    retry_mode: "report_export",
+  };
+  const restarted = uid(90);
+  const f = await mockCompletion(page, async ({ op, send }) => {
+    if (op === "audit_list_v1") await send(nativePage([]));
+    if (op === "tracking_directory_get_v1")
+      await send({ items: [failed], summary, as_of: at, next_cursor: null });
+    if (op === "report_export_start_v1") await send({ job_id: restarted });
+    if (op === "job_status_get_v1")
+      await send({
+        id: restarted,
+        state: "pending",
+        progress_count: 0,
+        total_count: null,
+        safe_error_code: null,
+        result_reference: null,
+      });
+  });
+  await page.goto(completionUrl("audit"));
+  await activate(page.getByRole("tab", { name: /^İşlemler/ }));
+  await activate(page.getByRole("button", { name: "Yeniden dene", exact: true }));
+  const sheet = page.getByRole("dialog");
+  await activate(
+    sheet.getByText("İşin özgün kapsamıyla yeniden çalışmasını onaylıyorum.", { exact: true }),
+  );
+  await activate(sheet.getByRole("button", { name: /başlat/i, exact: true }));
+  await expect(sheet).toHaveCount(0);
+  const writes = requestsFor(f.requests, "report_export_start_v1");
+  expect(writes).toHaveLength(1);
+  expect(writes[0]!.r).toMatchObject({ retry_job_id: failed.id });
 });

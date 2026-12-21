@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { SearchIcon } from "lucide-react";
 import {
@@ -34,18 +34,12 @@ import {
   ItemActions,
 } from "@ftksaas/ui/components/item";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
-import { trackingKinds } from "./audit-labels";
 
 export interface AuditFilter {
   query: string;
   module: string;
   result: string;
   period: "1" | "7" | "30" | "all";
-}
-export interface TrackingFilter {
-  query: string;
-  kind: (typeof trackingKinds)[number];
-  state: string;
 }
 export interface AuditRow {
   id: string;
@@ -60,14 +54,15 @@ export interface AuditOperationRow {
   id: string;
   title: string;
   context: string;
+  detail?: ReactNode;
   state: string;
   stateTone: "success" | "destructive-outline" | "secondary" | "outline";
   note?: string;
-  definitiveResult?: string;
   action?: ReactNode;
-  progress?: { count: number; total?: number; label: string };
+  progress?: { count: number; total?: number; label: string; ratio?: string };
 }
-const selectClass = "max-w-full [&_select]:rounded-lg [&_select]:border-(--control-outline-border)";
+const selectClass =
+  "max-w-full [&_select]:rounded-lg [&_select]:pl-3 [&_select]:border-(--control-outline-border)";
 
 export function AuditView({
   tab,
@@ -83,9 +78,7 @@ export function AuditView({
   attentionCount,
   count,
   notice,
-  trackingFilter,
-  onTrackingFilter,
-  trackingStates,
+  focusOperation,
   refresh,
   pagination,
   onOpen,
@@ -106,9 +99,7 @@ export function AuditView({
   attentionCount?: string;
   count?: string;
   notice?: ReactNode;
-  trackingFilter: TrackingFilter;
-  onTrackingFilter: (value: TrackingFilter) => void;
-  trackingStates: { id: string; label: string }[];
+  focusOperation?: string;
   refresh?: ReactNode;
   pagination?: ReactNode;
   onOpen: (id: string) => void;
@@ -117,6 +108,13 @@ export function AuditView({
   loading?: boolean;
 }) {
   const { t } = useTranslation();
+  const operationId = useId();
+  useEffect(() => {
+    if (tab !== "operations" || !focusOperation) return;
+    const row = document.getElementById(`${operationId}${focusOperation}`);
+    row?.scrollIntoView({ block: "center" });
+    row?.focus({ preventScroll: true });
+  }, [tab, focusOperation, operationId]);
   return (
     <div className="flex min-w-0 flex-col gap-4 text-sm leading-normal [&_[data-slot=card]]:rounded-[0.75rem]">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -128,7 +126,7 @@ export function AuditView({
             {t(($) => $.audit.description)}
           </p>
         </div>
-        {headerAction}
+        <div className="flex items-center gap-2">{headerAction}</div>
       </header>
       <Tabs
         className="min-w-0 gap-4"
@@ -216,7 +214,7 @@ export function AuditView({
                 ))}
               </ToggleGroup>
             </CardHeader>
-            <CardContent className="min-w-0 pt-3 *:data-[slot=table-container]:max-h-[min(65dvh,36rem)]">
+            <CardContent className="min-w-0 pt-3.5 *:data-[slot=table-container]:max-h-[min(65dvh,36rem)]">
               {notice}
               {loading ? (
                 <div role="status" className="grid gap-3 py-3">
@@ -319,55 +317,6 @@ export function AuditView({
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <search className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <InputGroup variant="outline" className="h-8 w-full min-[761px]:w-56">
-                    <InputGroupAddon>
-                      <SearchIcon />
-                    </InputGroupAddon>
-                    <InputGroupInput
-                      aria-label={t(($) => $.audit.operationsSearch)}
-                      placeholder={t(($) => $.audit.operationsSearchPlaceholder)}
-                      value={trackingFilter.query}
-                      maxLength={200}
-                      disabled={locked || !filtersAvailable}
-                      onChange={(event) =>
-                        onTrackingFilter({ ...trackingFilter, query: event.target.value })
-                      }
-                    />
-                  </InputGroup>
-                  <NativeSelect
-                    aria-label={t(($) => $.audit.kind)}
-                    value={trackingFilter.kind}
-                    disabled={locked || !filtersAvailable}
-                    className={`w-36 ${selectClass}`}
-                    onChange={(event) => {
-                      const kind = trackingKinds.find((value) => value === event.target.value);
-                      if (kind) onTrackingFilter({ ...trackingFilter, kind });
-                    }}
-                  >
-                    {trackingKinds.map((value) => (
-                      <NativeSelectOption key={value} value={value}>
-                        {t(($) => $.audit.kinds[value])}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                  <NativeSelect
-                    aria-label={t(($) => $.audit.state)}
-                    value={trackingFilter.state}
-                    disabled={locked || !filtersAvailable}
-                    className={`w-36 ${selectClass}`}
-                    onChange={(event) =>
-                      onTrackingFilter({ ...trackingFilter, state: event.target.value })
-                    }
-                  >
-                    <NativeSelectOption value="">{t(($) => $.audit.allStates)}</NativeSelectOption>
-                    {trackingStates.map((row) => (
-                      <NativeSelectOption key={row.id} value={row.id}>
-                        {row.label}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                </search>
                 {notice}
                 {loading ? (
                   <div role="status" className="grid gap-3 py-3">
@@ -380,12 +329,14 @@ export function AuditView({
                   </Empty>
                 ) : (
                   operations && (
-                    <ItemGroup className="gap-0">
+                    <ItemGroup className="gap-0 has-data-[size=sm]:gap-0">
                       {operations.map((row) => (
                         <Item
                           key={row.id}
+                          id={`${operationId}${row.id}`}
+                          tabIndex={row.id === focusOperation ? -1 : undefined}
                           role="listitem"
-                          className="flex-col items-start gap-x-3 gap-y-1.5 rounded-none border-0 border-b border-border px-0 py-3 last:border-b-0 min-[601px]:flex-row min-[601px]:flex-nowrap min-[601px]:items-center"
+                          className="flex-col items-start gap-x-3 gap-y-2 rounded-none border-0 border-b border-border px-0 py-3 last:border-b-0 min-[601px]:flex-row min-[601px]:flex-nowrap min-[601px]:items-center"
                         >
                           <ItemContent className="w-full min-w-0 gap-0">
                             <ItemTitle className="leading-normal wrap-anywhere">
@@ -395,9 +346,9 @@ export function AuditView({
                               {row.context}
                               {row.note ? ` · ${row.note}` : ""}
                             </ItemDescription>
-                            {row.definitiveResult && (
-                              <ItemDescription size="sm" className="mt-1.5 wrap-anywhere">
-                                {row.definitiveResult}
+                            {row.detail && (
+                              <ItemDescription size="sm" className="mt-1.5 tabular-nums">
+                                {row.detail}
                               </ItemDescription>
                             )}
                             {row.progress && (
@@ -411,8 +362,15 @@ export function AuditView({
                                     valueLabel={row.progress.label}
                                   />
                                 )}
-                                <span className="text-muted-foreground tabular-nums">
-                                  {row.progress.label}
+                                <span className="leading-normal text-muted-foreground tabular-nums">
+                                  {row.progress.ratio ? (
+                                    <>
+                                      <span aria-hidden="true">{row.progress.ratio}</span>
+                                      <span className="sr-only">{row.progress.label}</span>
+                                    </>
+                                  ) : (
+                                    row.progress.label
+                                  )}
                                 </span>
                               </div>
                             )}
@@ -427,15 +385,12 @@ export function AuditView({
                   )
                 )}
               </CardContent>
-              <CardFooter className="flex-wrap justify-between gap-3 pt-2.5!">
-                <p className="text-[0.8125rem] text-muted-foreground">
-                  {t(($) => $.audit.nativeTracking)}
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
+              {(refresh || pagination) && (
+                <CardFooter className="flex-wrap justify-end gap-2 pt-2.5!">
                   {refresh}
                   {pagination}
-                </div>
-              </CardFooter>
+                </CardFooter>
+              )}
             </Card>
           </div>
         </TabsContent>

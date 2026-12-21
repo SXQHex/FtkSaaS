@@ -1,7 +1,5 @@
 import type { TFunction } from "i18next";
 
-export const trackingKinds = ["all", "operation", "preview", "job"] as const;
-
 type Labels<Value> = Readonly<Partial<Record<string, Value>>>;
 
 function own<Value>(labels: Labels<Value>, key: string): Value | undefined {
@@ -34,7 +32,6 @@ export function auditLabels(t: TFunction) {
     field: (name: string) => own(fields, name) ?? name,
     state: (state: string) => own(states, state) ?? state,
     recordState: (state: string) => own(recordStates, state) ?? own(states, state) ?? state,
-    states: Object.entries(states).map(([id, label]) => ({ id, label: label ?? id })),
     error: (code: string) => own(errors, code) ?? code,
   };
 }

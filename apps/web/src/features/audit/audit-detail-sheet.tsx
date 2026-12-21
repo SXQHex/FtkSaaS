@@ -52,7 +52,7 @@ export function AuditDetailSheet({
         <SheetTitle className="leading-[1.4] tracking-[-0.01em]">{detail.title}</SheetTitle>
         <SheetDescription className="leading-normal">{detail.subject}</SheetDescription>
       </SheetHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 leading-normal">
+      <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-5 py-4 leading-normal">
         {notice}
         <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2">
           {(
@@ -77,8 +77,10 @@ export function AuditDetailSheet({
             </div>
           ))}
         </dl>
-        <h2 className="mt-4 mb-2 font-semibold">{t(($) => $.audit.details)}</h2>
-        <div className="text-xs leading-normal text-muted-foreground">
+        <h2 className="mt-4 mb-2 px-5 pt-3.5 pb-2 leading-[1.4] font-semibold">
+          {t(($) => $.audit.details)}
+        </h2>
+        <div className="mt-2 text-xs leading-normal text-muted-foreground">
           {detail.reason && <p className="whitespace-pre-line wrap-anywhere">{detail.reason}</p>}
           {detail.changes.length > 0 ? (
             <ul>
@@ -97,7 +99,7 @@ export function AuditDetailSheet({
           <Button
             variant="outline-subtle"
             size="sm"
-            className="mt-3 rounded-lg"
+            className="mt-3 justify-self-start rounded-lg"
             isDisabled={locked}
             onPress={action.onAction}
           >

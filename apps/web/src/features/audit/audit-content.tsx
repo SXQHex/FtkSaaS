@@ -1,24 +1,29 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { saveDownload } from "../../lib/save-download";
 import { BackendError } from "../../lib/backend";
-import type { PlanLimitRejection } from "@ftksaas/api-contracts";
-import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import type { PlanLimitRejection, TrackingDirectoryItem } from "@ftksaas/api-contracts";
+import { useCallback, useEffect, useState } from "react";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { UploadIcon } from "lucide-react";
 import type { ClientScope } from "../../lib/scoped-backend";
 
-import { AuditView, type AuditFilter, type TrackingFilter } from "./audit-view";
+import { AuditView, type AuditFilter } from "./audit-view";
 import { AuditDetailSheet } from "./audit-detail-sheet";
 import { auditLabels, trackingTone } from "./audit-labels";
 import { auditModules, readAudit, readAuditCsv, readTracking } from "./audit-read";
+import { PreviewCountdown } from "./audit-countdown";
+import { AuditPreviewSheet } from "./audit-preview-sheet";
+import { ReportExportEditor } from "../reports/report-export-editor";
+import { reportFileName } from "../reports/reports-presentation";
+import { retainFirstInfinitePage } from "../../lib/cache-invalidation";
 import { PlanLimitMessage } from "../states/plan-limit-state";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import { Button, buttonVariants } from "@ftksaas/ui/components/button";
-import { cn } from "@ftksaas/ui/lib/utils";
-import { Pagination, PaginationNext, PaginationPrevious } from "@ftksaas/ui/components/pagination";
-const recordId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+import { Button } from "@ftksaas/ui/components/button";
+const accessCodes = ["AUTH_REQUIRED", "SESSION_REVOKED", "FORBIDDEN", "NOT_FOUND"];
+const isPartialImport = (row: TrackingDirectoryItem) => row.import_result?.outcome === "partial";
+const isRetryable = (row: TrackingDirectoryItem) =>
+  row.state === "failed" && row.retry_mode === "report_export";
 
 function useSettled(value: string) {
   const [settled, setSettled] = useState(value);
@@ -26,11 +31,12 @@ function useSettled(value: string) {
     const timer = window.setTimeout(() => setSettled(value.trim()), 300);
     return () => window.clearTimeout(timer);
   }, [value]);
-  return [settled, setSettled] as const;
+  return settled;
 }
 
 export function AuditContent({
   scope,
+  onLockChange,
 }: {
   scope: ClientScope;
   onLockChange: (value: boolean) => void;
@@ -44,17 +50,21 @@ export function AuditContent({
     result: "",
     period: "30",
   });
-  const [trackingFilter, setTrackingFilter] = useState<TrackingFilter>({
-    query: "",
-    kind: "all",
-    state: "",
-  });
-  const [query] = useSettled(filter.query);
-  const [trackingQuery, setTrackingQuery] = useSettled(trackingFilter.query);
+  const query = useSettled(filter.query);
   const [anchor, setAnchor] = useState(() => new Date().toISOString());
-  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
-  const [index, setIndex] = useState(0);
   const [detailId, setDetail] = useState<string>();
+  const [focusItem, setFocusItem] = useState<TrackingDirectoryItem>();
+  const [previewItem, setPreviewItem] = useState<TrackingDirectoryItem & { expires_at: string }>();
+  const [retryItem, setRetryItem] = useState<{ id: string; date: string }>();
+  const [locked, setLocked] = useState(false);
+  const queries = useQueryClient();
+  const lock = useCallback(
+    (value: boolean) => {
+      setLocked(value);
+      onLockChange(value);
+    },
+    [onLockChange],
+  );
   const [exporting, setExporting] = useState(false);
   const [exportFailed, setExportFailed] = useState<true | PlanLimitRejection>();
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
@@ -64,8 +74,6 @@ export function AuditContent({
       : undefined;
   const timezone = center?.timezone;
   const reset = () => {
-    setCursors([undefined]);
-    setIndex(0);
     setDetail(undefined);
     setExportFailed(undefined);
   };
@@ -76,51 +84,75 @@ export function AuditContent({
     period: filter.period,
     anchor,
     timezone: timezone ?? "UTC",
-    cursor: tab === "records" ? cursors[index] : undefined,
   };
-  const trackingInput = {
-    query: trackingQuery,
-    kind: trackingFilter.kind,
-    state: trackingFilter.state,
-    // A record opened by its exact id can be older than the selected period.
-    period: recordId.test(trackingQuery) ? ("all" as const) : filter.period,
-    anchor,
-    timezone: timezone ?? "UTC",
-    cursor: tab === "operations" ? cursors[index] : undefined,
-  };
-  const records = useQuery({
+  const records = useInfiniteQuery({
     queryKey: ["audit-directory", scope, input],
-    queryFn: (context) => readAudit(scope, input, context),
+    initialPageParam: undefined as string | undefined,
+    queryFn: (context) =>
+      readAudit(scope, { ...input, cursor: context.pageParam, limit: 12 }, context),
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
     enabled: !!timezone && tab === "records",
     retry: false,
     refetchOnWindowFocus: false,
   });
   // The attention count is shown on the tab before it is opened.
-  const tracking = useQuery({
-    queryKey: ["tracking-directory", scope, trackingInput],
-    queryFn: (context) => readTracking(scope, trackingInput, context),
+  const trackingKey = ["tracking-directory", scope, "list"] as const;
+  const tracking = useInfiniteQuery({
+    queryKey: trackingKey,
+    initialPageParam: undefined as string | undefined,
+    queryFn: (context) =>
+      readTracking(scope, { period: "all", cursor: context.pageParam }, context),
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
     enabled: !!timezone,
+    // Continuation cursors are not replayed in the background.
     refetchInterval: ({ state }) =>
-      tab === "operations" && !state.error && (state.data?.summary.running ?? 0) > 0
+      tab === "operations" &&
+      !state.error &&
+      state.data?.pages.length === 1 &&
+      (state.data.pages[0]?.summary.running ?? 0) > 0
         ? 10_000
         : false,
     retry: false,
     refetchOnWindowFocus: false,
   });
+  // The source counts only valid previews as attention; partial imports and restartable exports are added.
+  const jobs = useQuery({
+    queryKey: ["tracking-directory", scope, "jobs"],
+    queryFn: (context) => readTracking(scope, { period: "all", kind: "job", limit: 200 }, context),
+    enabled: !!timezone,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const refreshTracking = () => {
+    retainFirstInfinitePage(queries, trackingKey);
+    void queries.invalidateQueries({ queryKey: ["tracking-directory", scope] });
+  };
   const source = tab === "records" ? records : tracking;
   const loading = workspace.isPending || (!!timezone && source.isPending);
   if (
-    index > 0 &&
+    source.isFetchNextPageError &&
     source.error instanceof BackendError &&
     source.error.code === "VERSION_CONFLICT"
   ) {
-    setCursors([undefined]);
-    setIndex(0);
     setDetail(undefined);
-    setAnchor(new Date(source.errorUpdatedAt).toISOString());
+    // A new anchor reads the record list again from its first page.
+    if (tab === "records") setAnchor(new Date(source.errorUpdatedAt).toISOString());
   }
-  const rows = timezone && !records.isError ? records.data?.items : undefined;
-  const operations = timezone && !tracking.isError ? tracking.data : undefined;
+  const rows =
+    timezone && !records.isError ? records.data?.pages.flatMap((page) => page.items) : undefined;
+  const trackingPages = timezone && !tracking.isError ? tracking.data?.pages : undefined;
+  const summary = trackingPages?.[0]?.summary;
+  const listed = trackingPages?.flatMap((page) => page.items);
+  // A record's operation can be older than the loaded pages.
+  const operations =
+    listed && focusItem && !listed.some((row) => row.id === focusItem.id)
+      ? [focusItem, ...listed]
+      : listed;
+  const attention =
+    summary && !jobs.isError && jobs.data
+      ? summary.attention +
+        jobs.data.items.filter((row) => isPartialImport(row) || isRetryable(row)).length
+      : undefined;
   const detail = tab === "records" ? rows?.find((row) => row.id === detailId) : undefined;
   const operationId = detail?.operation_id ?? undefined;
   // Only the account's own operations are readable, so the link is offered once the source confirms it.
@@ -132,8 +164,9 @@ export function AuditContent({
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const canOpenOperation =
-    !detailOperation.isError && !!detailOperation.data?.items.some((row) => row.id === operationId);
+  const ownOperation = detailOperation.isError
+    ? undefined
+    : detailOperation.data?.items.find((row) => row.id === operationId);
   const labels = auditLabels(t);
   const formatRowDate = (value: string, withYear: boolean) =>
     new Intl.DateTimeFormat("tr-TR", {
@@ -149,25 +182,17 @@ export function AuditContent({
       new Date(value),
     );
   const rowDate = (value: string) => formatRowDate(value, yearOf(value) !== yearOf(anchor));
-  const date = (value: string) =>
-    new Intl.DateTimeFormat("tr-TR", {
-      timeZone: timezone!,
-      dateStyle: "short",
-      timeStyle: "short",
-    }).format(new Date(value)) + ` ${timezone}`;
   const formatCount = (value: number) => value.toLocaleString("tr-TR");
   const modules = auditModules.map((id) => ({ id, label: t(($) => $.audit.modules[id]) }));
-  // Keep the selected center in links opened outside the current history.
-  const reportsDestination = {
-    to: "/o/$orgId/c/$centerId/reports" as const,
-    params: { orgId: scope.orgId, centerId: scope.centerId },
-  };
-  const next = !source.isError && timezone ? source.data?.next_cursor : undefined;
   const refresh = () => {
     reset();
     setAnchor(new Date().toISOString());
     if (!timezone) void workspace.refetch();
+    if (tab === "operations") refreshTracking();
   };
+  const accessLost = (error: unknown) =>
+    (error instanceof BackendError && accessCodes.includes(error.code)) ||
+    (error instanceof Error && ["AUTH_REQUIRED", "ACCOUNT_CHANGED"].includes(error.message));
   async function exportCsv() {
     if (!timezone || exporting || records.isError || query !== filter.query.trim()) return;
     setExporting(true);
@@ -201,8 +226,10 @@ export function AuditContent({
         }
         onTab={(value) => {
           setTab(value);
+          setFocusItem(undefined);
           setAnchor(new Date().toISOString());
           reset();
+          if (value === "operations") refreshTracking();
         }}
         filter={filter}
         onFilter={(value) => {
@@ -226,9 +253,12 @@ export function AuditContent({
           })) ?? null
         }
         operations={
-          operations?.items.map((row) => {
+          operations?.map((row) => {
             const { progress_count: processed, total_count: total } = row;
             const result = row.import_result;
+            const partial = isPartialImport(row);
+            const applied = result ? result.applied_rows + result.replayed_rows : 0;
+            const reportFile = row.report_file;
             const progressLabel =
               processed === null
                 ? undefined
@@ -240,66 +270,92 @@ export function AuditContent({
                     });
             return {
               id: `${row.kind}:${row.id}`,
-              title: labels.operation(row.operation),
-              context: `${t(($) => $.audit.kinds[row.kind])} · ${rowDate(row.created_at)}`,
-              state: labels.state(row.state),
-              stateTone: trackingTone(row.state),
-              action:
-                row.retry_mode === "report_export" && row.state === "failed" ? (
-                  <Link
-                    {...reportsDestination}
-                    mask={reportsDestination}
-                    className={cn(
-                      buttonVariants({ variant: "outline-subtle", size: "sm" }),
-                      "rounded-lg",
-                    )}
-                  >
-                    {t(($) => $.workspace.links.reports)}
-                  </Link>
-                ) : undefined,
-              definitiveResult: result
-                ? t(($) => $.audit.importResult, {
-                    outcome: t(($) => $.audit.importOutcomes[result.outcome]),
-                    applied: formatCount(result.applied_rows),
-                    replayed: formatCount(result.replayed_rows),
-                    skipped: formatCount(result.skipped_rows),
-                    failed: formatCount(result.failed_rows),
-                    unprocessed: formatCount(result.unprocessed_rows),
-                    total: formatCount(result.total_rows),
-                  })
-                : undefined,
+              title: reportFile
+                ? t(($) => $.audit.reportTitle, { name: reportFileName(reportFile, t) })
+                : labels.operation(row.operation),
+              context: rowDate(row.created_at),
+              state: labels.state(partial ? "partial" : row.state),
+              stateTone: trackingTone(partial ? "partial" : row.state),
+              action: isRetryable(row) ? (
+                <Button
+                  variant="outline-subtle"
+                  size="sm"
+                  className="rounded-lg"
+                  isDisabled={locked}
+                  onPress={() => setRetryItem({ id: row.id, date: rowDate(row.created_at) })}
+                >
+                  {t(($) => $.audit.retry)}
+                </Button>
+              ) : row.kind === "preview" && row.state === "current" && row.expires_at ? (
+                <Button
+                  variant="outline-subtle"
+                  size="sm"
+                  className="rounded-lg"
+                  isDisabled={locked}
+                  onPress={() => setPreviewItem({ ...row, expires_at: row.expires_at! })}
+                >
+                  {t(($) => $.audit.openPreview)}
+                </Button>
+              ) : undefined,
               note: [
-                row.safe_error_code ? labels.error(row.safe_error_code) : undefined,
-                row.retry_mode === "report_export"
-                  ? t(($) => $.audit.reportRetryAvailable)
+                row.safe_error_code ? `${labels.error(row.safe_error_code)}.` : undefined,
+                result &&
+                  (partial
+                    ? t(($) => $.audit.importPartial, {
+                        applied: formatCount(applied),
+                        left: formatCount(result.total_rows - applied),
+                      })
+                    : result.outcome === "complete"
+                      ? t(($) => $.audit.importApplied, { applied: formatCount(applied) })
+                      : t(($) => $.audit.importNone)),
+                row.state === "succeeded" &&
+                reportFile?.expires_at &&
+                !reportFile.deleted_at &&
+                Date.parse(reportFile.expires_at) > Date.parse(anchor)
+                  ? t(($) => $.audit.reportReady)
                   : undefined,
-                row.kind === "preview" && row.expires_at
-                  ? t(($) => $.audit.expiry, { time: date(row.expires_at) })
-                  : undefined,
-                row.next_attempt_at
-                  ? t(($) => $.audit.nextAttempt, { time: rowDate(row.next_attempt_at) })
+                row.kind === "preview" && row.state === "expired"
+                  ? t(($) => $.audit.expiredNote)
                   : undefined,
               ]
                 .filter(Boolean)
-                .join(" · "),
+                .join(" "),
+              detail:
+                row.kind === "preview" && row.state === "current" && row.expires_at ? (
+                  <PreviewCountdown until={row.expires_at} onEnd={refreshTracking} />
+                ) : row.next_attempt_at ? (
+                  t(($) => $.audit.nextAttempt, { time: rowDate(row.next_attempt_at) })
+                ) : undefined,
               progress:
                 processed !== null && progressLabel
-                  ? { count: processed, total: total || undefined, label: progressLabel }
+                  ? {
+                      count: processed,
+                      total: total || undefined,
+                      label: progressLabel,
+                      ratio:
+                        total === null
+                          ? undefined
+                          : t(($) => $.audit.processedRatio, {
+                              processed: formatCount(processed),
+                              total: formatCount(total),
+                            }),
+                    }
                   : undefined,
             };
           }) ?? null
         }
         summary={{
-          attention: operations ? formatCount(operations.summary.attention) : null,
-          running: operations ? formatCount(operations.summary.running) : null,
-          retry: operations ? formatCount(operations.summary.retry) : null,
-          completed: operations ? formatCount(operations.summary.completed) : null,
+          attention: attention === undefined ? null : formatCount(attention),
+          running: summary ? formatCount(summary.running) : null,
+          retry: summary ? formatCount(summary.retry) : null,
+          completed: summary ? formatCount(summary.completed) : null,
         }}
-        attentionCount={operations ? formatCount(operations.summary.attention) : undefined}
-        count={rows ? t(($) => $.audit.pageCount, { count: rows.length }) : undefined}
+        attentionCount={attention ? formatCount(attention) : undefined}
+        count={rows ? t(($) => $.audit.shownCount, { count: rows.length }) : undefined}
+        locked={locked}
         onOpen={setDetail}
         refresh={
-          (tab === "operations" || source.isError || !timezone) && (
+          (source.isError || !timezone) && (
             <Button
               variant="outline-subtle"
               size="sm"
@@ -312,47 +368,20 @@ export function AuditContent({
           )
         }
         pagination={
-          (index > 0 || next) && (
-            <Pagination
-              aria-label={t(($) => $.audit.pagination)}
-              className="m-0 w-auto justify-end gap-2"
+          !source.isError &&
+          source.hasNextPage && (
+            <Button
+              variant="outline-subtle"
+              size="sm"
+              className="rounded-lg"
+              isDisabled={source.isFetching || locked}
+              onPress={() => void source.fetchNextPage()}
             >
-              {index > 0 && (
-                <PaginationPrevious
-                  asButton
-                  size="sm"
-                  text={t(($) => $.earnings.previousPage)}
-                  aria-label={t(($) => $.earnings.previousPage)}
-                  isDisabled={source.isFetching}
-                  onPress={() => {
-                    setIndex((value) => value - 1);
-                    setDetail(undefined);
-                  }}
-                />
-              )}
-              {next && (
-                <PaginationNext
-                  asButton
-                  size="sm"
-                  text={t(($) => $.earnings.nextPage)}
-                  aria-label={t(($) => $.earnings.nextPage)}
-                  isDisabled={source.isFetching}
-                  onPress={() => {
-                    setCursors((values) => [...values.slice(0, index + 1), next]);
-                    setIndex((value) => value + 1);
-                    setDetail(undefined);
-                  }}
-                />
-              )}
-            </Pagination>
+              {t(($) => $.audit.showMore)}
+            </Button>
           )
         }
-        trackingFilter={trackingFilter}
-        onTrackingFilter={(value) => {
-          setTrackingFilter(value);
-          reset();
-        }}
-        trackingStates={labels.states}
+        focusOperation={focusItem && `${focusItem.kind}:${focusItem.id}`}
         notice={
           !loading &&
           (source.isError || !timezone || exportFailed) && (
@@ -382,7 +411,7 @@ export function AuditContent({
             id: detail.id,
             title: labels.done(detail.action),
             subject: labels.subject(detail.subject.type, detail.subject_title),
-            date: `${formatRowDate(detail.created_at, true)} (${timezone})`,
+            date: `${rowDate(detail.created_at)} (${timezone})`,
             actor: labels.actor(detail.actor_display),
             module:
               modules.find(({ id }) => id === detail.module)?.label ?? detail.module ?? undefined,
@@ -401,12 +430,11 @@ export function AuditContent({
               }) ?? [],
           }}
           action={
-            operationId && canOpenOperation
+            ownOperation
               ? {
                   label: t(($) => $.audit.openOperation),
                   onAction: () => {
-                    setTrackingFilter({ query: operationId, kind: "all", state: "" });
-                    setTrackingQuery(operationId);
+                    setFocusItem(ownOperation);
                     setTab("operations");
                     reset();
                   },
@@ -414,6 +442,37 @@ export function AuditContent({
               : undefined
           }
           onClose={() => setDetail(undefined)}
+        />
+      )}
+      {previewItem && timezone && (
+        <AuditPreviewSheet
+          key={previewItem.id}
+          scope={scope}
+          item={previewItem}
+          timezone={timezone}
+          onClose={() => setPreviewItem(undefined)}
+          onLockChange={lock}
+          onAccessLost={accessLost}
+          onSaved={refreshTracking}
+        />
+      )}
+      {retryItem && (
+        <ReportExportEditor
+          key={retryItem.id}
+          scope={scope}
+          starter={false}
+          basicSales={false}
+          canReadDebtors={false}
+          review={{ retry: retryItem }}
+          onClose={() => {
+            if (!locked) setRetryItem(undefined);
+          }}
+          onLockChange={lock}
+          onAccessLost={accessLost}
+          onSaved={async () => {
+            refreshTracking();
+            setRetryItem(undefined);
+          }}
         />
       )}
     </>
