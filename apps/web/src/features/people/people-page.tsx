@@ -16,7 +16,7 @@ import { LinkButton } from "@ftksaas/ui/components/button";
 import { PeopleView, type PeopleFilter } from "@/components/people-view";
 import { usePeopleSummaryLayout } from "./use-people-summary-layout";
 import { PersonEntry } from "./person-entry";
-import { readPeoplePage, type PeopleScope } from "./people";
+import { readMemberPage, type PeopleScope } from "./people";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { hasWorkspaceManagementScope, workspaceRoles } from "../workspace/workspace";
 import {
@@ -194,12 +194,11 @@ function PeopleContent({
       cursors[index],
     ],
     queryFn: (context) =>
-      readPeoplePage(
+      readMemberPage(
         scope,
         queryText,
         cursors[index],
         filter === "all" ? undefined : filter,
-        "rights-display",
         context.signal,
         context,
       ),
@@ -330,13 +329,7 @@ function PeopleContent({
           undefined,
         ],
         readFirstPage: () =>
-          readPeoplePage(
-            scope,
-            queryText,
-            undefined,
-            filter === "all" ? undefined : filter,
-            "rights-display",
-          ),
+          readMemberPage(scope, queryText, undefined, filter === "all" ? undefined : filter),
       });
       setCursors([undefined]);
       setIndex(0);

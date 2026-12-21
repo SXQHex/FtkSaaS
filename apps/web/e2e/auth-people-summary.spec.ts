@@ -260,6 +260,7 @@ test("Members: server status/cursor reset and exact scoped summaries, responsive
     expect(request).toMatchObject({
       org_id: I.org,
       center_id: I.center,
+      relationship: "student",
       include_member_summary: true,
     });
     const inactive = request.student_status === "inactive";
