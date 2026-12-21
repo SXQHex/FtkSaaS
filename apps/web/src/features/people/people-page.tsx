@@ -557,6 +557,7 @@ function PeopleContent({
           onLockChange={publishLock}
           onCreated={created}
           onInvitationReadback={() => invalidateAccessDirectories(queries, scope)}
+          profileHref={(personId) => router.buildLocation(profileLocation(personId)).href}
         />
       )}
     </>

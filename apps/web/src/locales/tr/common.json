@@ -1017,6 +1017,7 @@
     "filterUnavailable": "Aktif/Pasif filtreleri şu anda kullanılamıyor.",
     "creating": "Kişi kaydediliyor…",
     "createdUnread": "Kişi kaydedildi; güncel kayıt henüz okunamadı. Oluşturmayı tekrarlamadan yeniden oku.",
+    "openCreatedProfile": "Profili aç ve üyeliği başlat",
     "writeRejected": "İşlem reddedildi. Güncel kaynağı yükleyip yeniden değerlendir.",
     "inviting": "Davet isteği gönderiliyor…",
     "jobUnread": "Davet işi oluşturuldu; güncel durum okunamadı. Daveti tekrar göndermeden yeniden oku.",
