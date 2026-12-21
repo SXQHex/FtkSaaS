@@ -3565,6 +3565,7 @@ export default interface Resources {
       "next": "Sonraki",
       "nextSession": "Sıradaki ders",
       "nextShort": "Sıradaki",
+      "openCreatedProfile": "Profili aç ve üyeliği başlat",
       "pagination": "Üye sayfaları",
       "personCreated": "Kişi kaydedildi. Davet için ayrıca onay ver.",
       "previous": "Önceki",

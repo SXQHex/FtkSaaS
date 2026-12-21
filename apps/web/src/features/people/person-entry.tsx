@@ -4,7 +4,7 @@ import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
 import type { JobRef, JobStatusView, PersonView } from "@ftksaas/api-contracts";
-import { Button } from "@ftksaas/ui/components/button";
+import { Button, LinkButton } from "@ftksaas/ui/components/button";
 import { PeopleEntrySheet } from "@/components/people-entry-sheet";
 import {
   readPeoplePage,
@@ -41,6 +41,7 @@ export function PersonEntry({
   onLockChange,
   onCreated,
   onInvitationReadback,
+  profileHref,
 }: {
   scope: PeopleScope;
   open: boolean;
@@ -48,6 +49,7 @@ export function PersonEntry({
   onLockChange: (locked: boolean) => void;
   onCreated: (person: PersonView) => Promise<void>;
   onInvitationReadback?: (status: JobStatusView) => Promise<void>;
+  profileHref?: (personId: string) => string;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -264,6 +266,12 @@ export function PersonEntry({
                           .filter(Boolean)
                           .join(" ")
                       : undefined;
+  const profileLink =
+    person && profileHref && !locked ? (
+      <LinkButton variant="outline" href={profileHref(person.id)}>
+        {t(($) => $.people.openCreatedProfile)}
+      </LinkButton>
+    ) : undefined;
   const recovery = [
     "create-unknown",
     "invite-unknown",
@@ -295,7 +303,10 @@ export function PersonEntry({
           {t(($) => $.people.refresh)}
         </Button>
       )}
+      {profileLink}
     </div>
+  ) : profileLink ? (
+    <div className="flex flex-wrap gap-2">{profileLink}</div>
   ) : undefined;
   return (
     <form.Field name="name">
