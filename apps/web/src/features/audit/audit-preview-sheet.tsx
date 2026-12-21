@@ -28,6 +28,8 @@ import { readScheduleSession } from "../schedule/schedule-read";
 import { sessionDetailKeys } from "../session-detail/session-detail-query";
 import { auditLabels } from "./audit-labels";
 import { readOwnPreview } from "./audit-read";
+import { readChangeRecipients } from "./audit-subject";
+import { shortCode } from "./audit-text";
 import { sessionChangeTime, useRemaining } from "./audit-time";
 
 interface ImpactRow {
@@ -73,7 +75,24 @@ export function AuditPreviewSheet({
   const session = useQuery({
     queryKey: ["audit-preview", scope, item.id, "session", firstChange?.session_id],
     queryFn: (context) =>
-      readScheduleSession(scope, firstChange!.session_id, true, context, { include_title: true }),
+      readScheduleSession(scope, firstChange!.session_id, true, context, {
+        include_title: true,
+        include_person_display_names: true,
+      }),
+    enabled: !!firstChange,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  const recipients = useQuery({
+    queryKey: ["audit-preview", scope, item.id, "recipients"],
+    queryFn: (context) =>
+      readChangeRecipients(
+        scope,
+        change!.map((row) => row.session_id),
+        context,
+      ),
     enabled: !!firstChange,
     retry: false,
     staleTime: 0,
@@ -103,7 +122,7 @@ export function AuditPreviewSheet({
 
   // Bildirim ve onay koşulları işlemin kendi ekranında kalır; burada yalnız seans değişikliği uygulanır.
   const applicable = !!change?.length;
-  const settled = !firstChange || !session.isPending;
+  const settled = !firstChange || (!session.isPending && !recipients.isPending);
   const canApply =
     applicable &&
     settled &&
@@ -118,6 +137,24 @@ export function AuditPreviewSheet({
     void command.start(
       scheduleApplyIntent({ scope, operation: "session_change_apply_v1", preview: source }),
     );
+  }
+
+  /** Kaynak salonu ve eğitmenleri denetler; hepsinin adı biliniyorsa adlarıyla yazılır. */
+  function freeHint() {
+    const room = firstChange?.resources.find(({ kind }) => kind === "room")?.id;
+    const names = [
+      ...(room ? [current?.room_labels?.find((label) => label.room_id === room)?.name] : []),
+      ...(firstChange?.assignments.map(
+        ({ person_id }) =>
+          current?.person_labels?.find((label) => label.person_id === person_id)?.name,
+      ) ?? []),
+    ];
+    const known = names.filter((name) => name !== undefined);
+    return change?.length === 1 && known.length && known.length === names.length
+      ? t(($) => $.audit.previewFreeHint, {
+          names: new Intl.ListFormat("tr-TR", { type: "conjunction" }).format(known),
+        })
+      : t(($) => $.audit.previewFreeAnyHint);
   }
 
   function impact(source: Preview): ImpactRow[] {
@@ -135,6 +172,23 @@ export function AuditPreviewSheet({
         hint: [sessionChangeTime(current, firstChange.interval.starts_at, timezone), room]
           .filter(Boolean)
           .join(", "),
+      });
+      const count = recipients.isError ? undefined : recipients.data;
+      rows.push({
+        id: "notify",
+        title: t(($) => $.audit.previewNotify),
+        value:
+          count === undefined
+            ? "—"
+            : count
+              ? t(($) => $.audit.previewRecipients, { count })
+              : t(($) => $.audit.previewNotifyNone),
+        hint:
+          count === undefined
+            ? t(($) => $.audit.previewNotifyUnread)
+            : count
+              ? t(($) => $.audit.previewNotifyHint)
+              : t(($) => $.audit.previewNotifyNoneHint),
       });
     } else
       for (const [index, effect] of source.effects.entries())
@@ -156,19 +210,22 @@ export function AuditPreviewSheet({
             .filter(Boolean)
             .join(" · "),
         });
-    if (source.blockers.length)
-      for (const [index, blocker] of source.blockers.entries())
+    const conflict = source.blockers.some(({ code }) => code === "RESOURCE_CONFLICT");
+    for (const [index, blocker] of source.blockers.entries())
+      if (blocker.code !== "RESOURCE_CONFLICT" || !firstChange)
         rows.push({
           id: `blocker:${index}`,
           title: t(($) => $.audit.previewBlocked),
           value: labels.error(blocker.code),
         });
-    else if (firstChange)
+    if (firstChange && (conflict || !source.blockers.length))
       rows.push({
         id: "conflict",
         title: t(($) => $.audit.previewConflict),
-        value: t(($) => $.audit.previewNoConflict),
-        hint: t(($) => $.audit.previewNoConflictHint),
+        value: conflict
+          ? t(($) => $.audit.previewHasConflict)
+          : t(($) => $.audit.previewNoConflict),
+        hint: conflict ? t(($) => $.audit.previewConflictHint) : freeHint(),
       });
     return rows;
   }
@@ -233,7 +290,7 @@ export function AuditPreviewSheet({
         </SheetTitle>
         <SheetDescription className="leading-normal tabular-nums">
           {t(($) => $.audit.previewValidity, {
-            name: labels.operation(item.operation),
+            code: t(($) => $.audit.operationCode, { code: shortCode(item.id) }),
             time: remaining.text,
           })}
         </SheetDescription>

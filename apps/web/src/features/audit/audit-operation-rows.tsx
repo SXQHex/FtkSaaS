@@ -1,0 +1,245 @@
+import type { ReactNode } from "react";
+import type { TFunction } from "i18next";
+import type { TrackingDirectoryItem } from "@ftksaas/api-contracts";
+import { Button } from "@ftksaas/ui/components/button";
+import type { AutomationRunRow } from "../automation/automation-discovery";
+import { reportFileName } from "../reports/reports-presentation";
+import { PreviewCountdown } from "./audit-countdown";
+import {
+  isPartialImport,
+  isRetryable,
+  type AuditOperation,
+  type useRunFacts,
+} from "./audit-directory";
+import { actionKey, auditLabels, trackingTone } from "./audit-labels";
+import type { AuditSubject, SessionChange } from "./audit-subject";
+import { shortCode, type AuditText } from "./audit-text";
+import { sessionChangeTime } from "./audit-time";
+import type { AuditOperationRow } from "./audit-view";
+
+export const operationRowId = (operation: Pick<AuditOperation, "source"> & { id: string }) =>
+  `${operation.source}:${operation.id}`;
+export type PreviewItem = TrackingDirectoryItem & { expires_at: string };
+
+const formatCount = (value: number) => value.toLocaleString("tr-TR");
+// Rounded down so that an unfinished job never reads as %100.
+const formatProgress = (processed: number, total: number) =>
+  new Intl.NumberFormat("tr-TR", { style: "percent" }).format(
+    Math.floor((processed / total) * 100) / 100,
+  );
+
+export function auditOperationRows(
+  operations: AuditOperation[],
+  {
+    t,
+    text,
+    timezone,
+    now,
+    locked,
+    subjects,
+    changes,
+    facts,
+    onPreview,
+    onPreviewEnd,
+    onRetryReport,
+    onRetryRun,
+  }: {
+    t: TFunction;
+    text: AuditText;
+    timezone: string;
+    now: string;
+    locked: boolean;
+    subjects: Map<string, AuditSubject>;
+    changes: Map<string, SessionChange>;
+    facts: ReturnType<typeof useRunFacts>;
+    onPreview: (item: PreviewItem) => void;
+    onPreviewEnd: () => void;
+    onRetryReport: (item: { id: string; date: string }) => void;
+    onRetryRun: (run: AutomationRunRow) => void;
+  },
+): AuditOperationRow[] {
+  const labels = auditLabels(t);
+  const button = (label: string, onPress: () => void) => (
+    <Button
+      variant="outline-subtle"
+      size="sm"
+      className="rounded-lg"
+      isDisabled={locked}
+      onPress={onPress}
+    >
+      {label}
+    </Button>
+  );
+  const code = (id: string) => t(($) => $.audit.operationCode, { code: shortCode(id) });
+  const note = (parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" ");
+  const progressLabel = (processed: number, total: number | null) =>
+    total === null
+      ? t(($) => $.audit.processed, { processed: formatCount(processed) })
+      : t(($) => $.audit.processedTotal, {
+          processed: formatCount(processed),
+          total: formatCount(total),
+        });
+  const ratio = (processed: number, total: number) =>
+    t(($) => $.audit.processedRatio, {
+      processed: formatCount(processed),
+      total: formatCount(total),
+    });
+
+  function runRow(row: AutomationRunRow): AuditOperationRow {
+    const kind = facts.kinds.get(row.automation_id);
+    const reason = facts.reasons.get(row.run_id);
+    const state = row.state === "in_progress" ? "running" : row.state;
+    const partial = state === "partial";
+    const processed = partial ? row.succeeded_count : row.job_count - row.in_progress_count;
+    const name = { name: row.automation_name };
+    const failed = { count: row.failed_count };
+    return {
+      id: operationRowId({ source: "run", id: row.run_id }),
+      title:
+        kind === "send_reminder"
+          ? t(($) => $.audit.runs.notify, name)
+          : kind === "create_followup"
+            ? t(($) => $.audit.runs.followup, name)
+            : t(($) => $.audit.runs.unknown, name),
+      context: code(row.run_id),
+      state: labels.state(state),
+      stateTone: trackingTone(state),
+      note: note([
+        row.failed_count > 0 &&
+          (kind === "send_reminder"
+            ? t(($) => $.audit.runs.notifyFailed, failed)
+            : kind === "create_followup"
+              ? t(($) => $.audit.runs.followupFailed, failed)
+              : t(($) => $.audit.runs.unknownFailed, failed)),
+        reason && t(($) => $.automation.jobReasons[reason]),
+      ]),
+      progress:
+        (partial || state === "running") && row.job_count > 0
+          ? {
+              count: processed,
+              total: row.job_count,
+              label: progressLabel(processed, row.job_count),
+              ratio: partial
+                ? ratio(processed, row.job_count)
+                : formatProgress(processed, row.job_count),
+            }
+          : undefined,
+      action:
+        (partial || state === "failed") && row.retry_available_count > 0
+          ? button(partial ? t(($) => $.audit.runs.retryFailed) : t(($) => $.audit.retry), () =>
+              onRetryRun(row),
+            )
+          : undefined,
+    };
+  }
+
+  function trackingTitle(row: TrackingDirectoryItem) {
+    if (row.report_file)
+      return t(($) => $.audit.reportTitle, { name: reportFileName(row.report_file!, t) });
+    const name = labels.operation(row.operation);
+    const change = changes.get(row.id);
+    if (change?.title && change.count === 1) {
+      const subject = t(($) => $.audit.sessionOn, {
+        title: change.title,
+        date: sessionChangeTime({ starts_at: change.from }, change.to, timezone),
+      });
+      return Date.parse(change.from) === Date.parse(change.to)
+        ? t(($) => $.audit.titled, { name, subject })
+        : t(($) => $.audit.sessionMove, { subject });
+    }
+    const subject =
+      row.result_reference && subjects.get(`${row.operation}:${row.result_reference.id}`);
+    return subject
+      ? t(($) => $.audit.titled, { name, subject: text.title(subject, row.operation) })
+      : name;
+  }
+
+  function changeNote(change: SessionChange) {
+    const notify = change.recipients
+      ? t(($) => $.audit.changeNotify, { count: change.recipients })
+      : t(($) => $.audit.changeNotifyNone);
+    return change.conflict
+      ? t(($) => $.audit.changeConflict, { notify })
+      : change.blocked
+        ? t(($) => $.audit.changeBlocked, { notify })
+        : t(($) => $.audit.changeClear, { notify });
+  }
+
+  function trackingRow(row: TrackingDirectoryItem): AuditOperationRow {
+    const result = row.import_result;
+    const partial = isPartialImport(row);
+    const applied = result ? result.applied_rows + result.replayed_rows : 0;
+    const processed = partial ? applied : row.progress_count;
+    const total = partial && result ? result.total_rows : row.total_count;
+    const reportFile = row.report_file;
+    const state = partial ? "partial" : row.state;
+    const currentUntil =
+      row.kind === "preview" && row.state === "current" ? row.expires_at : undefined;
+    const change = currentUntil ? changes.get(row.id) : undefined;
+    let action: ReactNode;
+    if (isRetryable(row))
+      action = button(
+        t(($) => $.audit.retry),
+        () => onRetryReport({ id: row.id, date: text.date(row.created_at) }),
+      );
+    else if (currentUntil)
+      action = button(
+        t(($) => $.audit.openPreview),
+        () => onPreview({ ...row, expires_at: currentUntil }),
+      );
+    return {
+      id: operationRowId({ source: "tracking", id: row.id }),
+      title: trackingTitle(row),
+      context: code(row.id),
+      state: labels.state(state),
+      stateTone: trackingTone(state),
+      action,
+      note: note([
+        change && changeNote(change),
+        row.safe_error_code && `${labels.error(row.safe_error_code)}.`,
+        row.state === "retry_wait" && t(($) => $.audit.autoRetryNote),
+        result &&
+          (partial
+            ? t(($) => $.audit.importPartial, {
+                applied: formatCount(applied),
+                left: formatCount(result.total_rows - applied),
+              })
+            : result.outcome === "complete"
+              ? t(($) => $.audit.importApplied, { applied: formatCount(applied) })
+              : t(($) => $.audit.importNone)),
+        row.state === "succeeded" &&
+          !!reportFile?.expires_at &&
+          !reportFile.deleted_at &&
+          Date.parse(reportFile.expires_at) > Date.parse(now) &&
+          t(($) => $.audit.reportReady),
+        row.state === "succeeded" &&
+          actionKey(row.operation) === "product_publish" &&
+          t(($) => $.audit.productPublished),
+        row.kind === "preview" && row.state === "expired" && t(($) => $.audit.expiredNote),
+      ]),
+      detail: currentUntil ? (
+        <PreviewCountdown until={currentUntil} onEnd={onPreviewEnd} />
+      ) : row.next_attempt_at ? (
+        t(($) => $.audit.nextAttempt, { time: text.near(row.next_attempt_at) })
+      ) : undefined,
+      progress:
+        (partial || row.state === "running" || (row.state === "retry_wait" && total === null)) &&
+        processed !== null
+          ? {
+              count: processed,
+              total: total || undefined,
+              label: progressLabel(processed, total),
+              ratio: !total
+                ? undefined
+                : partial
+                  ? ratio(processed, total)
+                  : formatProgress(processed, total),
+            }
+          : undefined,
+    };
+  }
+
+  return operations.map((operation) =>
+    operation.source === "run" ? runRow(operation.row) : trackingRow(operation.row),
+  );
+}

@@ -1,0 +1,291 @@
+import { useQueries } from "@tanstack/react-query";
+import { v7 as uuidv7 } from "uuid";
+import type { FinanceDirectoryEntry, Role, TrackingDirectoryItem } from "@ftksaas/api-contracts";
+import { scopedBackend, type AccountReadContext, type ClientScope } from "../../lib/scoped-backend";
+import { getTemporal } from "../../lib/temporal";
+import { readEarningsDirectory } from "../earnings/earnings-read";
+import { readFinanceDirectory, type DirectoryKind } from "../finance/finance-directory";
+import { readOwnPreview, readAudit } from "./audit-read";
+import { readScheduleSession } from "../schedule/schedule-read";
+import { actionKey } from "./audit-labels";
+
+export type AuditSubjectRef = {
+  type: string;
+  id: string;
+  operation: string;
+  at: string;
+};
+export type PaymentMethod = NonNullable<FinanceDirectoryEntry["method"]>;
+export type AuditSubject =
+  | {
+      kind: "money";
+      name: string | null;
+      product: string | null;
+      amount: string;
+      currency: string;
+      method: PaymentMethod | null;
+    }
+  | { kind: "session"; title?: string; startsAt: string; person?: string }
+  | { kind: "role"; name?: string; role: Role }
+  | { kind: "name"; name: string };
+
+const movementKinds: Partial<Record<string, DirectoryKind>> = {
+  collection_record: "collection",
+  sale: "sale",
+  sale_renew: "sale",
+  sale_refund: "refund",
+};
+/** Adı kaydın kendi başlığından gelen konular. */
+export const namedSubjects = [
+  "people",
+  "centers",
+  "rooms",
+  "classes",
+  "events",
+  "product_versions",
+];
+const maxPages = 5;
+
+// Kaydın çevresindeki dar aralık: hareketin tarihi kullanıcı tarafından birkaç saat geriye girilebilir.
+async function around(at: string) {
+  const instant = (await getTemporal()).Instant.from(at);
+  return {
+    starts_at: instant.subtract({ hours: 36 }).toString(),
+    ends_at: instant.add({ minutes: 5 }).toString(),
+  };
+}
+
+async function findPage<Row>(
+  read: (cursor?: string) => Promise<{ items: Row[]; next_cursor?: string | null }>,
+  match: (row: Row) => boolean,
+) {
+  let cursor: string | undefined;
+  for (let page = 0; page < maxPages; page += 1) {
+    const data = await read(cursor);
+    const row = data.items.find(match);
+    if (row) return row;
+    cursor = data.next_cursor ?? undefined;
+    if (!cursor) return undefined;
+  }
+  return undefined;
+}
+
+async function readSession(scope: ClientScope, id: string, context?: AccountReadContext) {
+  const session = await readScheduleSession(scope, id, false, context, { include_title: true });
+  return { kind: "session" as const, title: session.title, startsAt: session.starts_at };
+}
+
+/** Kaydın konusunu, sahibinin kendi yetkili okumasından adlandırır. Bulunamayan konu için `null` döner. */
+export async function readAuditSubject(
+  scope: ClientScope,
+  ref: AuditSubjectRef,
+  context?: AccountReadContext,
+): Promise<AuditSubject | null> {
+  if (ref.type === "cash_movements" || ref.type === "sales") {
+    const interval = await around(ref.at);
+    const kind = movementKinds[actionKey(ref.operation)];
+    const row = await findPage(
+      (cursor) =>
+        readFinanceDirectory(
+          scope,
+          "movements",
+          interval,
+          kind ? { kind } : {},
+          cursor,
+          context?.signal,
+          context,
+        ),
+      (item) => (kind === "refund" ? item.source_sale_id : item.id) === ref.id,
+    );
+    return row
+      ? {
+          kind: "money",
+          name: row.display_name,
+          product: row.product_name,
+          amount: row.amount_minor,
+          currency: row.currency,
+          method: row.method,
+        }
+      : null;
+  }
+  if (ref.type === "instructor_payments") {
+    const interval = await around(ref.at);
+    const row = await findPage(
+      (cursor) => readEarningsDirectory(scope, "payments", { interval, cursor }, context),
+      (item) => item.kind === "payment" && item.id === ref.id,
+    );
+    return row?.kind === "payment"
+      ? {
+          kind: "money",
+          name: row.display_name,
+          product: null,
+          amount: row.amount_minor,
+          currency: row.currency,
+          method: row.payment?.method ?? null,
+        }
+      : null;
+  }
+  if (ref.type === "sessions") return readSession(scope, ref.id, context);
+  const request = {
+    client_api_version: 1 as const,
+    org_id: scope.orgId,
+    center_id: scope.centerId,
+  };
+  if (ref.type === "reservations") {
+    const page = await (
+      await scopedBackend(scope, undefined, context)
+    ).call("reservation_list_v1", {
+      ...request,
+      request_id: uuidv7(),
+      reservation_id: ref.id,
+      include_person_display_names: true,
+      page: { limit: 1 },
+    });
+    const row = page.items.find(({ id }) => id === ref.id);
+    return row
+      ? {
+          ...(await readSession(scope, row.session_id, context)),
+          person: row.person_display_name,
+        }
+      : null;
+  }
+  if (ref.type === "role_assignments") {
+    const backend = await scopedBackend(scope, undefined, context);
+    const row = await findPage(
+      (cursor) =>
+        backend.call("roles_list_v1", {
+          ...request,
+          request_id: uuidv7(),
+          include_person_display_names: true,
+          page: { limit: 100, ...(cursor ? { cursor } : {}) },
+        }),
+      (item) => item.id === ref.id,
+    );
+    return row ? { kind: "role", name: row.person_display_name, role: row.role } : null;
+  }
+  if (namedSubjects.includes(ref.type)) {
+    const data = await readAudit(scope, { query: ref.id, period: "all", limit: 1 }, context);
+    const row = data.items.find(({ subject }) => subject.id === ref.id);
+    return row?.subject_title && row.subject_title !== ref.type
+      ? { kind: "name", name: row.subject_title }
+      : null;
+  }
+  return null;
+}
+
+const readable = new Set([
+  ...namedSubjects,
+  "cash_movements",
+  "sales",
+  "instructor_payments",
+  "sessions",
+  "reservations",
+  "role_assignments",
+]);
+
+/** Okunamayan veya yetki dışı konu satırı engellemez; satır genel nesne adıyla kalır. */
+export function useAuditSubjects(scope: ClientScope, refs: AuditSubjectRef[]) {
+  const unique = [
+    ...new Map(
+      refs
+        .filter(({ type }) => readable.has(type))
+        .map((ref) => [`${ref.operation}:${ref.id}`, ref]),
+    ).values(),
+  ];
+  return useQueries({
+    queries: unique.map((ref) => ({
+      queryKey: ["audit-subject", scope, ref] as const,
+      queryFn: (context: AccountReadContext) => readAuditSubject(scope, ref, context),
+      retry: false,
+      staleTime: 60_000,
+      refetchOnWindowFocus: false,
+    })),
+    combine: (results) =>
+      new Map(
+        results.flatMap((result, index) => {
+          const ref = unique[index];
+          return ref && !result.isError && result.data
+            ? [[`${ref.operation}:${ref.id}`, result.data] as const]
+            : [];
+        }),
+      ),
+  });
+}
+
+/** Seans değişikliğinden bildirim alacak üyeler: seanslarda etkin rezervasyonu olan kişiler. */
+export async function readChangeRecipients(
+  scope: ClientScope,
+  sessionIds: string[],
+  context?: AccountReadContext,
+) {
+  const backend = await scopedBackend(scope, undefined, context);
+  const people = new Set<string>();
+  for (const sessionId of sessionIds) {
+    let cursor: string | undefined;
+    do {
+      const page = await backend.call("reservation_list_v1", {
+        client_api_version: 1,
+        request_id: uuidv7(),
+        org_id: scope.orgId,
+        center_id: scope.centerId,
+        session_id: sessionId,
+        page: { limit: 100, ...(cursor ? { cursor } : {}) },
+      });
+      if (cursor && page.next_cursor === cursor) throw Error("AUDIT_SOURCE_INVALID");
+      for (const row of page.items) {
+        if (row.session_id !== sessionId) throw Error("AUDIT_SOURCE_INVALID");
+        if (row.state === "active") people.add(row.person_id);
+      }
+      cursor = page.next_cursor ?? undefined;
+    } while (cursor);
+  }
+  return people.size;
+}
+
+/** Önizlemenin seansı, bildirim alacak üye sayısı ve engelleri tek okumada. */
+export async function readSessionChange(
+  scope: ClientScope,
+  previewId: string,
+  context?: AccountReadContext,
+) {
+  const preview = await readOwnPreview(scope, previewId, context);
+  const first = preview.sessions?.[0];
+  if (!preview.sessions || !first) return null;
+  const [session, recipients] = await Promise.all([
+    readScheduleSession(scope, first.session_id, false, context, { include_title: true }),
+    readChangeRecipients(
+      scope,
+      preview.sessions.map((row) => row.session_id),
+      context,
+    ),
+  ]);
+  return {
+    title: session.title,
+    from: session.starts_at,
+    to: first.interval.starts_at,
+    count: preview.sessions.length,
+    recipients,
+    conflict: preview.blockers.some(({ code }) => code === "RESOURCE_CONFLICT"),
+    blocked: preview.blockers.length > 0,
+  };
+}
+export type SessionChange = NonNullable<Awaited<ReturnType<typeof readSessionChange>>>;
+
+export function useSessionChanges(scope: ClientScope, rows: TrackingDirectoryItem[]) {
+  return useQueries({
+    queries: rows.map((row) => ({
+      queryKey: ["audit-subject", scope, "session-change", row.id] as const,
+      queryFn: (context: AccountReadContext) => readSessionChange(scope, row.id, context),
+      retry: false,
+      staleTime: 60_000,
+      refetchOnWindowFocus: false,
+    })),
+    combine: (results) =>
+      new Map(
+        results.flatMap((result, index) => {
+          const row = rows[index];
+          return row && !result.isError && result.data ? [[row.id, result.data] as const] : [];
+        }),
+      ),
+  });
+}

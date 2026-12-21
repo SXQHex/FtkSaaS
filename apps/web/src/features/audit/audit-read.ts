@@ -2,7 +2,12 @@ import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
-import type { RequestAuditCenterExport, TrackingDirectory } from "@ftksaas/api-contracts";
+import { readNewest, type AuditRange } from "./audit-newest";
+import type {
+  RequestAuditCenterExport,
+  TrackingDirectory,
+  TrackingDirectoryItem,
+} from "@ftksaas/api-contracts";
 export const auditModules = [
   "M01",
   "M02",
@@ -29,11 +34,14 @@ export type AuditInput = {
   result?: string;
   cursor?: string;
   limit?: number;
+  /** Dönemin yerine geçen açık aralık. */
+  range?: AuditRange;
 } & (
   | { period: "all"; anchor?: string; timezone?: string }
   | { period: "1" | "7" | "30"; anchor: string; timezone: string }
 );
-async function interval(input: AuditInput) {
+export async function auditInterval(input: AuditInput): Promise<AuditRange | undefined> {
+  if (input.range) return input.range;
   if (input.period === "all") return undefined;
   const temporal = await getTemporal();
   const end = temporal.Instant.from(input.anchor);
@@ -77,7 +85,7 @@ async function auditRequest(
   input: AuditInput,
 ): Promise<RequestAuditCenterExport> {
   const request: RequestAuditCenterExport = auditScope(scope);
-  const range = await interval(input);
+  const range = await auditInterval(input);
   if (range) request.interval = range;
   if (input.query?.trim()) request.query = z.string().max(200).parse(input.query.trim());
   if (input.module) request.module = z.enum(auditModules).parse(input.module);
@@ -125,7 +133,7 @@ export async function readTracking(
   },
   context?: AccountReadContext,
 ): Promise<TrackingDirectory> {
-  const range = await interval(input);
+  const range = await auditInterval(input);
   const data = await (
     await scopedBackend(scope, undefined, context)
   ).call("tracking_directory_get_v1", {
@@ -187,4 +195,47 @@ export async function readOwnPreview(scope: ClientScope, id: string, context?: A
   if (data.id !== id) throw Error("AUDIT_SOURCE_INVALID");
   instant.parse(data.expires_at);
   return data;
+}
+
+/** Tek istekte okunabilen en çok satır; en yeni kayıtlar için aralığı daraltan okumalar bunu kullanır. */
+const newestLimit = 200;
+
+export async function readNewestAudit(
+  scope: ClientScope,
+  input: AuditInput,
+  range?: AuditRange,
+  context?: AccountReadContext,
+) {
+  return readNewest(
+    (window, cursor) =>
+      readAudit(scope, { ...input, range: window, cursor, limit: newestLimit }, context),
+    range ?? (await auditInterval(input)),
+  );
+}
+
+export function readNewestTracking(
+  scope: ClientScope,
+  range?: AuditRange,
+  context?: AccountReadContext,
+) {
+  return readNewest(
+    (window, cursor) =>
+      readTracking(scope, { period: "all", range: window, cursor, limit: newestLimit }, context),
+    range,
+  );
+}
+
+export async function readTrackingJobs(scope: ClientScope, context?: AccountReadContext) {
+  const items: TrackingDirectoryItem[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await readTracking(
+      scope,
+      { period: "all", kind: "job", cursor, limit: newestLimit },
+      context,
+    );
+    items.push(...page.items);
+    cursor = page.next_cursor ?? undefined;
+  } while (cursor);
+  return items;
 }

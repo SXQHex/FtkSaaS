@@ -214,7 +214,7 @@ export function AuditView({
                 ))}
               </ToggleGroup>
             </CardHeader>
-            <CardContent className="min-w-0 pt-3.5 *:data-[slot=table-container]:max-h-[min(65dvh,36rem)]">
+            <CardContent className="min-w-0 pt-3.5 *:data-[slot=table-container]:-mx-(--card-spacing) *:data-[slot=table-container]:w-auto *:data-[slot=table-container]:px-(--card-spacing)">
               {notice}
               {loading ? (
                 <div role="status" className="grid gap-3 py-3">
@@ -228,8 +228,8 @@ export function AuditView({
                     scrollRegionLabel={t(($) => $.audit.records)}
                     className="min-w-[34rem] leading-normal [&_td]:whitespace-normal [&_th]:leading-normal"
                   >
-                    <TableHeader className="sticky top-0 z-20 bg-card">
-                      <TableHead isRowHeader className="sticky inset-s-0 z-30 bg-card">
+                    <TableHeader>
+                      <TableHead isRowHeader className="sticky inset-s-0 z-20 bg-card">
                         {t(($) => $.audit.time)}
                       </TableHead>
                       <TableHead>{t(($) => $.audit.actor)}</TableHead>

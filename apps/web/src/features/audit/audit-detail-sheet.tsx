@@ -20,7 +20,7 @@ export interface AuditDetail {
   result?: string;
   device?: string;
   reason?: string;
-  changes: { field: string; before?: string; after: string }[];
+  details: string[];
 }
 export function AuditDetailSheet({
   detail,
@@ -82,12 +82,11 @@ export function AuditDetailSheet({
         </h2>
         <div className="mt-2 text-xs leading-normal text-muted-foreground">
           {detail.reason && <p className="whitespace-pre-line wrap-anywhere">{detail.reason}</p>}
-          {detail.changes.length > 0 ? (
+          {detail.details.length > 0 ? (
             <ul>
-              {detail.changes.map((change, index) => (
-                <li key={`${change.field}:${index}`} className="whitespace-pre-line wrap-anywhere">
-                  {change.field}: {change.before !== undefined && `${change.before} → `}
-                  {change.after}
+              {detail.details.map((line) => (
+                <li key={line} className="whitespace-pre-line wrap-anywhere">
+                  {line}
                 </li>
               ))}
             </ul>
