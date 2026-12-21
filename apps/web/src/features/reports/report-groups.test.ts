@@ -74,6 +74,57 @@ it("uses source denominators, keeping an unlimited class separate from unavailab
     ["Sınırsız", 1, "–", "–"],
   ]);
 });
+it("combines open and closed sessions for occupancy but only counts recorded attendance", () => {
+  const sessions = report(
+    ["open", "closed"].map((session_id, i) => ({
+      group_key: "occupancy",
+      session_name: "Salsa",
+      session_id,
+      count: i ? 8 : 2,
+      basis_count: 10,
+    })),
+  );
+  const detail = report([
+    {
+      group_key: "attendance",
+      session_id: "closed",
+      class_id: "class",
+      discipline_id: "dance",
+      count: 6,
+      basis_count: 8,
+    },
+  ]);
+  expect(groupedLessons(sessions, detail).map((row) => row.cells)).toEqual([
+    ["Salsa", 2, "%50", "%75"],
+  ]);
+  expect(groupedLessons(sessions).map((row) => row.cells)).toEqual([["Salsa", 2, "%50", "–"]]);
+});
+it("keeps known same-name classes apart and never assigns an ambiguous session to either", () => {
+  const sessions = report(
+    ["first", "second", "unknown"].map((session_id, i) => ({
+      group_key: "occupancy",
+      session_name: "Salsa",
+      session_id,
+      count: 3 - i,
+      basis_count: 4,
+    })),
+  );
+  const detail = report(
+    ["first", "second"].map((session_id) => ({
+      group_key: "attendance",
+      session_id,
+      class_id: session_id,
+      discipline_id: "dance",
+      count: 1,
+      basis_count: 2,
+    })),
+  );
+  expect(groupedLessons(sessions, detail).map((row) => row.cells)).toEqual([
+    ["Salsa", 1, "%75", "%50"],
+    ["Salsa", 1, "%50", "%50"],
+    ["Salsa", 1, "%25", "–"],
+  ]);
+});
 it("keeps currencies separate and only averages a single currency over closed sessions", () => {
   const earned = {
     group_key: "earning_accrual",

@@ -87,15 +87,37 @@ export function groupedLessons(data: ReportView, detail?: ReportView) {
       .filter((row) => row.session_id && row.group_key === "attendance")
       .map((row) => [row.session_id, row]),
   );
-  const lessons = Map.groupBy(
-    data.rows.items.filter((row) => row.group_key === "occupancy"),
-    (row) => {
-      const closed = attendance.get(row.session_id);
-      return closed?.class_id ?? JSON.stringify([closed?.discipline_id, row.session_name]);
-    },
-  );
+  const occupancyRows = data.rows.items.filter((row) => row.group_key === "occupancy");
+  // Only closed sessions carry lesson identifiers in WF10. Resolve the whole
+  // period before grouping, regardless of which session was returned first.
+  const identities = new Map<string, Set<string>>();
+  const lessonsBySession = occupancyRows.map((row) => {
+    const closed = attendance.get(row.session_id);
+    const titleKey = JSON.stringify([row.center_id, row.session_name]);
+    const classId = row.class_id ?? closed?.class_id;
+    const disciplineId = row.discipline_id ?? closed?.discipline_id;
+    const identity = classId
+      ? "class:" + classId
+      : disciplineId
+        ? "discipline:" + disciplineId
+        : undefined;
+    if (identity && row.session_name) {
+      const candidates = identities.get(titleKey) ?? new Set<string>();
+      candidates.add(identity);
+      identities.set(titleKey, candidates);
+    }
+    return { row, titleKey, identity };
+  });
+  const lessons = Map.groupBy(lessonsBySession, ({ identity, titleKey, row }) => {
+    if (identity) return identity;
+    if (!row.session_name) return reportRowKey(row);
+    const candidates = identities.get(titleKey);
+    // A shared title cannot disambiguate two distinct classes.
+    return candidates?.size === 1 ? [...candidates][0]! : titleKey;
+  });
   return [...lessons]
-    .map(([id, occupancy]) => {
+    .map(([id, sessions]) => {
+      const occupancy = sessions.map(({ row }) => row);
       const available = occupancy.filter((row) => row.basis_count);
       const capacity = available.reduce((sum, row) => sum + BigInt(row.basis_count!), 0n);
       const reserved = available.reduce((sum, row) => sum + BigInt(row.count ?? 0), 0n);
