@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "ba0f90d77805d0f5d06f28471263d5693e5ab9dec456b0de36f8e662caa204d1",
-        "reason": "Raporlar ve Pro testlerindeki tutar, hak, son ödeme, huni ve dosya akışlarının süreli incelemeleri doğrulandı. WF00 yetki, tekrar ve sonuç okuma kuralları korunuyor."
+        "fingerprint": "525680d091d51d879fb385f1283b68676a8b9628e2d7b07d8c9b20806bc1a660",
+        "reason": "CalendarItem.capacity artık EventCapacity kabul ediyor; sınırsız etkinlik {kind:unlimited} ile döner. API test bölümlemesi takvim testinin yeni satırlarına göre kaydırıldı."
       }
     },
     {
@@ -596,8 +596,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "a4f95b22bb4d2723fd28327d2efdfad37cf187ebe01a0486599df7e8fd3380c1",
-        "reason": "Plan geçiş örneğinde eğitmenin doğrulanmış hesabı merkez rolüne bağlandı. Rolü yönetici veriyor ve teklif kararını eğitmen kaydediyor."
+        "fingerprint": "cc30e892b61f9944698f331a86cafc2a73023f6f95ce93618d4a4009b8fa3c37",
+        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
       }
     },
     {
@@ -714,7 +714,8 @@
         "apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261204193605_session_change_notification_preference.sql",
-        "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql"
+        "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql",
+        "apps/backend/supabase/migrations/20261221133000_calendar_unlimited_event_capacity.sql"
       ],
       "operations": [
         "availability_save_v1",
@@ -737,8 +738,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "4c65200cc2818df2b6465e43285e5cb6fa49f2f8c1caa3b4838213d7349b848f",
-        "reason": "Pro seansında rezervasyon ve yoklama taslağı onaydan önce kaydediliyor. Kapanış ancak eğitmenin kabulü ve güncel seans sürümü ile başarılı oluyor."
+        "fingerprint": "be02fa2c7e086cafdabc4118cde31938e5e6feaaf3c0e864d3e41adc966cd878",
+        "reason": "Takvim, salonsuz sınırsız etkinliği {kind:unlimited} kontenjanıyla döndürüyor; sayısal etkinlik ve seans kontenjanı değişmedi, takvim testi iki durumu da okuyor."
       }
     },
     {
@@ -889,8 +890,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "c16c294bea0fd53939dae454009b61454dff104eeb65a0e6146145252b5bc535",
-        "reason": "Kişi alanı ve ücretsiz deneme kabulünde eğitmen gerçek teklifi onaylıyor. Yetki ve iletişim sınırları korunuyor."
+        "fingerprint": "83976eb2fa840bd027fb52bf877a0e11c3de2232492453b1f9958cc8d16b27dd",
+        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
       }
     },
     {
@@ -1187,8 +1188,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "326380e004b8979a75c566d331f0be09fb51f7f4ef8cd63c16c01c1c83a533b4",
-        "reason": "Beklemedeki görevlendirme rezervasyonu engellemiyor. Eğitmen görünürlüğü ve üye hakları mevcut okuyucularda kontrol edildi."
+        "fingerprint": "21a7da039e485720b1b968358f616cca454056566a15e93226d1ba761647d347",
+        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
       }
     },
     {
@@ -1276,8 +1277,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "01ccab6b7e1e51145eafa39ce2afd560310bc05024119ef46d9df01873886dc3",
-        "reason": "Kapanışta iki seansın her birinde seçilen paketin bir hakkı tüketiliyor. Test satış dönemi ile seanslar aynı güne göre kuruluyor."
+        "fingerprint": "94e271de70f6d84fbf4c6202975c8564f7f24a2c55304cdae0327e1e4326547a",
+        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
       }
     },
     {
@@ -2485,8 +2486,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "de593e5abcbf86ac9ff638cb4db16fc8662d2e79695eee1192b9dde317136a9f",
-        "reason": "Pro ve Business ders örnekleri teklif onayı alıyor. Plan ve abonelik kapsamı genişlemedi."
+        "fingerprint": "f9a051ca274cb50dbd24412bc7749a6ce25679a6409e8341b1df58fdb1619ed5",
+        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
       }
     },
     {

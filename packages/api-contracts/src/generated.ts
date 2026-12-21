@@ -840,7 +840,7 @@ starts_at: Instant
 ends_at: Instant
 title: Text
 resources?: ResourceRef[]
-capacity?: (SessionCapacityView | Capacity)
+capacity?: (SessionCapacityView | EventCapacity)
 discipline_id?: (string | null)
 discipline_ids?: EventDisciplineIds
 management_attention?: "instructor_required"
@@ -848,6 +848,15 @@ room_labels?: SessionRoomLabel[]
 member_lesson?: MemberLessonDiscovery
 session_summary?: CalendarSessionSummary
 }
+/**
+ * Numeric finite capacity, or explicit unlimited only for venues without a room. No numeric sentinel.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "EventCapacity".
+ */
+export type EventCapacity = (Capacity | {
+kind: "unlimited"
+})
 /**
  * Zero/one/many org-owned labels. No entitlement or role grant.
  *
@@ -965,15 +974,6 @@ export type PlanLimit = (FinitePlanLimit | UnlimitedPlanLimit)
  * via the `definition` "PlanLimitKey".
  */
 export type PlanLimitKey = ("active_students" | "instructors" | "centers" | "rooms" | "disciplines")
-/**
- * Numeric finite capacity, or explicit unlimited only for venues without a room. No numeric sentinel.
- *
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "EventCapacity".
- */
-export type EventCapacity = (Capacity | {
-kind: "unlimited"
-})
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Request_availability_save".
