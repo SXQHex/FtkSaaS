@@ -10,14 +10,6 @@ import {
 } from "@ftksaas/ui/components/sheet";
 import { Button } from "@ftksaas/ui/components/button";
 import { Badge } from "@ftksaas/ui/components/badge";
-import {
-  ItemGroup,
-  Item,
-  ItemContent,
-  ItemTitle,
-  ItemDescription,
-} from "@ftksaas/ui/components/item";
-import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 export interface AuditDetail {
   id: string;
   title: string;
@@ -28,7 +20,7 @@ export interface AuditDetail {
   result?: string;
   device?: string;
   reason?: string;
-  changes: { field: string; before: string; after: string }[];
+  changes: { field: string; before?: string; after: string }[];
 }
 export function AuditDetailSheet({
   detail,
@@ -52,15 +44,17 @@ export function AuditDetailSheet({
       }}
       isDismissable={!locked}
       isKeyboardDismissDisabled={locked}
-      showCloseButton={false}
+      showCloseButton={!locked}
+      closeButtonStyle="ghost"
+      closeLabel={t(($) => $.audit.close)}
     >
-      <SheetHeader>
-        <SheetTitle>{detail.title}</SheetTitle>
-        <SheetDescription>{detail.subject}</SheetDescription>
+      <SheetHeader className="pe-16">
+        <SheetTitle className="leading-[1.4] tracking-[-0.01em]">{detail.title}</SheetTitle>
+        <SheetDescription className="leading-normal">{detail.subject}</SheetDescription>
       </SheetHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 leading-normal">
         {notice}
-        <dl className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)] gap-x-3 gap-y-3 text-sm">
+        <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2">
           {(
             [
               ["id", detail.id],
@@ -75,7 +69,7 @@ export function AuditDetailSheet({
               <dt className="text-muted-foreground">{t(($) => $.audit.detailLabels[key])}</dt>
               <dd className="min-w-0 wrap-anywhere">
                 {key === "result" && value ? (
-                  <Badge variant="secondary">{value}</Badge>
+                  <Badge variant="success">{value}</Badge>
                 ) : (
                   (value ?? t(($) => $.audit.notProvided))
                 )}
@@ -83,40 +77,45 @@ export function AuditDetailSheet({
             </div>
           ))}
         </dl>
-        <h2 className="mt-6 mb-3 text-sm font-semibold">{t(($) => $.audit.details)}</h2>
-        {detail.reason && (
-          <p className="mb-3 whitespace-pre-line text-sm wrap-anywhere">{detail.reason}</p>
+        <h2 className="mt-4 mb-2 font-semibold">{t(($) => $.audit.details)}</h2>
+        <div className="text-xs leading-normal text-muted-foreground">
+          {detail.reason && <p className="whitespace-pre-line wrap-anywhere">{detail.reason}</p>}
+          {detail.changes.length > 0 ? (
+            <ul>
+              {detail.changes.map((change, index) => (
+                <li key={`${change.field}:${index}`} className="whitespace-pre-line wrap-anywhere">
+                  {change.field}: {change.before !== undefined && `${change.before} → `}
+                  {change.after}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            !detail.reason && <p>{t(($) => $.audit.noDetails)}</p>
+          )}
+        </div>
+        {action && (
+          <Button
+            variant="outline-subtle"
+            size="sm"
+            className="mt-3 rounded-lg"
+            isDisabled={locked}
+            onPress={action.onAction}
+          >
+            {action.label}
+          </Button>
         )}
-        {detail.changes.length > 0 ? (
-          <ItemGroup>
-            {detail.changes.map((change, index) => (
-              <Item role="listitem" key={`${change.field}:${index}`}>
-                <ItemContent>
-                  <ItemTitle>{change.field}</ItemTitle>
-                  <ItemDescription className="whitespace-pre-line wrap-anywhere">
-                    {change.before} → {change.after}
-                  </ItemDescription>
-                </ItemContent>
-              </Item>
-            ))}
-          </ItemGroup>
-        ) : (
-          <Empty>
-            <EmptyDescription>{t(($) => $.audit.noDetails)}</EmptyDescription>
-          </Empty>
-        )}
-        <p className="mt-5 flex items-start gap-2 text-xs text-muted-foreground">
-          <LockIcon className="size-4 shrink-0" />
+        <p className="mt-3 flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground">
+          <LockIcon aria-hidden className="size-4 shrink-0" />
           {t(($) => $.audit.immutable)}
         </p>
       </div>
       <SheetFooter>
-        {action && (
-          <Button variant="outline" isDisabled={locked} onPress={action.onAction}>
-            {action.label}
-          </Button>
-        )}
-        <Button variant="outline" isDisabled={locked} onPress={onClose}>
+        <Button
+          variant="outline-subtle"
+          className="rounded-lg px-4"
+          isDisabled={locked}
+          onPress={onClose}
+        >
           {t(($) => $.audit.close)}
         </Button>
       </SheetFooter>

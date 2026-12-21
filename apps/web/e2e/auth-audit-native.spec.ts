@@ -1,5 +1,6 @@
 import { activate, closeWithDevice, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
+import { scanAccessibility } from "./accessibility.js";
 import {
   mockCompletion,
   completionUrl,
@@ -86,7 +87,7 @@ test("audit uses native module/search/cursor and escaped source detail, with key
   await page.goto(completionUrl("audit"));
   const row = page.getByRole("row").filter({ hasText: "Sentetik kişi" });
   await expect(row).toBeVisible();
-  const openDetail = row.getByRole("button", { name: "person_update_v1", exact: true });
+  const openDetail = row.getByRole("button", { name: "Kişi bilgileri güncellendi", exact: true });
   if (hasTouchInput(page)) {
     await activate(openDetail);
   } else {
@@ -116,7 +117,7 @@ test("audit uses native module/search/cursor and escaped source detail, with key
   expect(last).toMatchObject({ module: "M03", query: "Sentetik", page: { cursor: "audit-next" } });
   expect(last).not.toHaveProperty("subject");
   const exportButton = page.getByRole("button", {
-    name: "Denetim kayıtlarını indir (CSV)",
+    name: "Kaydı dışa aktar",
     exact: true,
   });
   await activate(exportButton);
@@ -167,9 +168,9 @@ test("tracking preserves native global counters, nullable denominator, filters a
   await page.goto(completionUrl("audit"));
   await activate(page.getByRole("radio", { name: "Tümü", exact: true }));
   await activate(page.getByRole("tab", { name: /^İşlemler/ }));
-  await expect(page.getByText("report_build_v1", { exact: true })).toBeVisible();
+  await expect(page.getByText("Rapor dosyası", { exact: true })).toBeVisible();
   await expect(page.getByText("3", { exact: true })).toBeVisible();
-  await expect(page.getByRole("listitem")).toContainText("Yeniden deneme bekliyor");
+  await expect(page.getByRole("listitem")).toContainText("Yeniden denenecek");
   await expect(page.getByRole("listitem")).toContainText("3 kayıt işlendi");
   await expect(page.getByRole("listitem")).toContainText("Sonraki deneme");
   await expect(page.getByRole("progressbar")).toHaveCount(0);
@@ -180,14 +181,12 @@ test("tracking preserves native global counters, nullable denominator, filters a
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuemax", "9");
   await activate(page.getByRole("button", { name: "Önceki sayfa", exact: true }));
   await page.getByRole("combobox", { name: "Kayıt türü", exact: true }).selectOption("job");
-  await page
-    .getByRole("textbox", { name: "Durum kodu (isteğe bağlı)", exact: true })
-    .fill("retry_wait");
+  await page.getByRole("combobox", { name: "Durum", exact: true }).selectOption("retry_wait");
   await expect
     .poll(() => f.requests.filter((row) => row.op === "tracking_directory_get_v1").at(-1)?.r.state)
     .toBe("retry_wait");
   await activate(page.getByRole("button", { name: "Durumu güncelle", exact: true }));
-  await expect(page.getByRole("listitem")).toContainText("Yeniden deneme bekliyor");
+  await expect(page.getByRole("listitem")).toContainText("Yeniden denenecek");
   expect(f.requests.filter((row) => !/(_get_v1|_list_v1)$/.test(row.op))).toEqual([]);
   const native = f.requests.filter((row) => row.op === "tracking_directory_get_v1").at(-1)!.r;
   expect(native).toMatchObject({ kind: "job", state: "retry_wait" });
@@ -246,20 +245,20 @@ test("tracking distinguishes definitive partial import counts from worker progre
   });
   await page.goto(completionUrl("audit"));
   await activate(page.getByRole("tab", { name: /^İşlemler/ }));
-  const job = page.getByRole("listitem").filter({ hasText: "import_rows_process_v1" });
+  const job = page.getByRole("listitem").filter({ hasText: "Üye içe aktarma" });
   await expect(job).toContainText("Kısmen uygulandı · 9 satır · 2 uygulandı");
   await expect(job).toContainText("4 işlenmedi");
   await expect(job).toContainText("9 kaydın 3 tanesi işlendi");
-  await expect(page.getByRole("listitem").filter({ hasText: "report_build_v1" })).toContainText(
+  await expect(page.getByRole("listitem").filter({ hasText: "Rapor dosyası" })).toContainText(
     "Dışa aktarma Raporlar ekranından yeniden başlatılabilir.",
   );
   await expect(
     page
       .getByRole("listitem")
-      .filter({ hasText: "report_build_v1" })
+      .filter({ hasText: "Rapor dosyası" })
       .getByRole("link", { name: "Raporlar", exact: true }),
   ).toHaveAttribute("href", new URL(completionUrl("reports")).pathname);
-  const expired = page.getByRole("listitem").filter({ hasText: "document_publication_preview_v1" });
+  const expired = page.getByRole("listitem").filter({ hasText: "Belge sürümü yayını" });
   await expect(expired).toContainText("Önizleme süresi doldu");
   await expect(expired).toContainText("Son geçerlilik: 17.11.2026 15:00 Europe/Istanbul");
   await expect(expired.getByRole("button")).toHaveCount(0);
@@ -276,10 +275,10 @@ test("denied audit source does not become an empty successful table or reveal ca
       .locator('[data-slot="alert-description"]')
       .filter({ hasText: "Bu kapsamın kayıtları henüz okunamadı." }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "person_update_v1" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Kişi bilgileri güncellendi" })).toHaveCount(0);
 });
 
-test("audit renders the native subject type and returns to the first page after a stale cursor", async ({
+test("audit labels an untitled native subject and returns to the first page after a stale cursor", async ({
   page,
 }) => {
   let firstPages = 0;
@@ -297,7 +296,7 @@ test("audit renders the native subject type and returns to the first page after 
   });
   await page.goto(completionUrl("audit"));
   const recordRow = page.getByRole("row").filter({ hasText: "İlk okuma" });
-  await expect(recordRow.getByText("people", { exact: true })).toBeVisible();
+  await expect(recordRow.getByText("Kişi", { exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: "Sonraki sayfa", exact: true }));
   await expect(page.getByText("Güncel okuma", { exact: true })).toBeVisible();
   expect(requestsFor(fixture.requests, "audit_list_v1").map(({ r }) => r.page.cursor)).toEqual([
@@ -305,4 +304,69 @@ test("audit renders the native subject type and returns to the first page after 
     "stale",
     undefined,
   ]);
+});
+
+test("audit opens the exact own operation from a record and keeps the record filters", async ({
+  page,
+}) => {
+  const operationId = uid(70);
+  const receipt = {
+    ...tracking,
+    kind: "operation",
+    id: operationId,
+    operation: "person_update_v1",
+    state: "succeeded",
+    progress_count: null,
+    safe_error_code: null,
+    next_attempt_at: null,
+    expires_at: "2026-12-17T12:00:00Z",
+  };
+  const own = { ...record, operation_id: operationId, operation_state: "succeeded" };
+  const foreign = { ...own, id: uid(5), operation_id: uid(71), actor_display: "System" };
+  const f = await mockCompletion(page, async ({ op, r, send }) => {
+    if (op === "audit_list_v1") await send(nativePage([own, foreign]));
+    if (op === "tracking_directory_get_v1")
+      await send({
+        items: r.query === undefined ? [tracking] : r.query === operationId ? [receipt] : [],
+        summary,
+        as_of: at,
+        next_cursor: null,
+      });
+  });
+  await page.goto(completionUrl("audit"));
+  await expect(page.getByRole("tab", { name: "İşlemler 7", exact: true })).toBeVisible();
+  const search = page.getByRole("textbox", { name: "Denetim kaydında ara", exact: true });
+  await search.fill("Sentetik");
+  await expect
+    .poll(() => requestsFor(f.requests, "audit_list_v1").at(-1)?.r.query)
+    .toBe("Sentetik");
+
+  // Başka hesabın işlemi kaynakta görünmez; bağlantı sunulmaz.
+  const detail = page.getByRole("dialog");
+  const open = detail.getByRole("button", { name: "İşlem durumunu aç", exact: true });
+  await activate(page.getByRole("row").filter({ hasText: "Sistem" }).getByRole("button"));
+  await expect(detail).toBeVisible();
+  await expect
+    .poll(() => requestsFor(f.requests, "tracking_directory_get_v1").at(-1)?.r.query)
+    .toBe(uid(71));
+  await expect(open).toHaveCount(0);
+  await closeWithDevice(detail.getByRole("button", { name: "Kapat", exact: true }).first());
+
+  await activate(
+    page.getByRole("row").filter({ hasText: "Sentetik yönetici" }).getByRole("button"),
+  );
+  await expect(open).toBeVisible();
+  expect((await scanAccessibility(page, "audit-record-detail")).violations).toEqual([]);
+  await activate(open);
+  const operations = page.getByRole("tabpanel", { name: /^İşlemler/ });
+  await expect(operations.getByRole("listitem")).toHaveCount(1);
+  await expect(operations.getByRole("listitem")).toContainText("Kişi bilgisi güncelleme");
+  await expect(operations.getByRole("listitem")).toContainText("Tamamlandı");
+  await expect(operations.getByRole("listitem")).not.toContainText("Son geçerlilik");
+  expect((await scanAccessibility(page, "audit-operations")).violations).toEqual([]);
+  const exact = requestsFor(f.requests, "tracking_directory_get_v1").at(-1)!.r;
+  expect(exact.query).toBe(operationId);
+  expect(exact).not.toHaveProperty("interval");
+  await activate(page.getByRole("tab", { name: "Denetim kaydı", exact: true }));
+  await expect(search).toHaveValue("Sentetik");
 });

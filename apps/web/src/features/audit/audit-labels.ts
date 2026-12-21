@@ -1,0 +1,48 @@
+import type { TFunction } from "i18next";
+
+export const trackingKinds = ["all", "operation", "preview", "job"] as const;
+
+type Labels<Value> = Readonly<Partial<Record<string, Value>>>;
+
+function own<Value>(labels: Labels<Value>, key: string): Value | undefined {
+  return Object.hasOwn(labels, key) ? labels[key] : undefined;
+}
+
+// Önizleme ve uygulama aynı işin iki adımıdır; tek etiket paylaşırlar.
+export function actionKey(operation: string) {
+  return operation.replace(/_v\d+$/, "").replace(/_(?:preview|apply)$/, "");
+}
+
+/** Yayımlanmış kodların Türkçe karşılığı. Bilinmeyen kod gizlenmez, olduğu gibi gösterilir. */
+export function auditLabels(t: TFunction) {
+  const actions: Labels<{ done: string; name: string }> = t(($) => $.audit.actions, {
+    returnObjects: true,
+  });
+  const subjects: Labels<string> = t(($) => $.audit.subjects, { returnObjects: true });
+  const fields: Labels<string> = t(($) => $.audit.fields, { returnObjects: true });
+  const states: Labels<string> = t(($) => $.audit.trackingStates, { returnObjects: true });
+  const recordStates: Labels<string> = t(($) => $.audit.recordStates, { returnObjects: true });
+  const errors: Labels<string> = t(($) => $.audit.errors, { returnObjects: true });
+  return {
+    done: (operation: string) => own(actions, actionKey(operation))?.done ?? operation,
+    operation: (operation: string) => own(actions, actionKey(operation))?.name ?? operation,
+    // Kaynak, güvenli başlık yokken başlık yerine tablo kodunu döndürür.
+    subject: (type: string, title?: string) =>
+      title && title !== type ? title : (own(subjects, type) ?? type),
+    // Kaynak, kişisiz sistem kayıtlarını "System" adıyla döndürür.
+    actor: (name: string) => (name === "System" ? t(($) => $.audit.system) : name),
+    field: (name: string) => own(fields, name) ?? name,
+    state: (state: string) => own(states, state) ?? state,
+    recordState: (state: string) => own(recordStates, state) ?? own(states, state) ?? state,
+    states: Object.entries(states).map(([id, label]) => ({ id, label: label ?? id })),
+    error: (code: string) => own(errors, code) ?? code,
+  };
+}
+
+export function trackingTone(state: string) {
+  if (["succeeded", "applied"].includes(state)) return "success";
+  if (["failed", "failed_final", "partial"].includes(state)) return "destructive-outline";
+  if (["expired", "invalidated", "superseded", "result_expired", "cancelled"].includes(state))
+    return "secondary";
+  return "outline";
+}

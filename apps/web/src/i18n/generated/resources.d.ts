@@ -225,9 +225,664 @@ export default interface Resources {
     },
     "audit": {
       "action": "İşlem",
+      "actions": {
+        "account_access_accept": {
+          "done": "Hesap daveti kabul edildi",
+          "name": "Hesap daveti kabulü"
+        },
+        "account_access_revoke": {
+          "done": "Hesap daveti iptal edildi",
+          "name": "Hesap daveti iptali"
+        },
+        "account_access_send": {
+          "done": "Hesap daveti gönderildi",
+          "name": "Hesap daveti"
+        },
+        "account_delete": {
+          "done": "Hesap silindi",
+          "name": "Hesap silme"
+        },
+        "account_link_remove": {
+          "done": "Hesap bağlantısı kaldırıldı",
+          "name": "Hesap bağlantısını kaldırma"
+        },
+        "account_profile_update": {
+          "done": "Profil güncellendi",
+          "name": "Profil güncelleme"
+        },
+        "account_session_label": {
+          "done": "Oturum adı değiştirildi",
+          "name": "Oturum adı değişikliği"
+        },
+        "account_sessions_revoke": {
+          "done": "Oturumlar kapatıldı",
+          "name": "Oturum kapatma"
+        },
+        "account_signup_check": {
+          "done": "Kayıt uygunluğu kontrol edildi",
+          "name": "Kayıt uygunluğu kontrolü"
+        },
+        "attendance_block": {
+          "done": "Derse katılım engellendi",
+          "name": "Derse katılım engeli"
+        },
+        "attendance_close": {
+          "done": "Yoklama kapatıldı",
+          "name": "Yoklama kapatma"
+        },
+        "attendance_correct": {
+          "done": "Yoklama düzeltildi",
+          "name": "Yoklama düzeltmesi"
+        },
+        "attendance_correction_request": {
+          "done": "Yoklama düzeltmesi istendi",
+          "name": "Yoklama düzeltme talebi"
+        },
+        "attendance_mark": {
+          "done": "Yoklama işaretlendi",
+          "name": "Yoklama işaretleme"
+        },
+        "attendance_start": {
+          "done": "Yoklama başlatıldı",
+          "name": "Yoklama başlatma"
+        },
+        "automation_run": {
+          "done": "Otomasyon çalıştı",
+          "name": "Otomasyon çalıştırma"
+        },
+        "automation_save": {
+          "done": "Otomasyon kaydedildi",
+          "name": "Otomasyon kaydı"
+        },
+        "availability_exception_save": {
+          "done": "Uygunluk istisnası kaydedildi",
+          "name": "Uygunluk istisnası kaydı"
+        },
+        "availability_save": {
+          "done": "Uygunluk kaydedildi",
+          "name": "Uygunluk kaydı"
+        },
+        "calendar_link_create": {
+          "done": "Takvim bağlantısı oluşturuldu",
+          "name": "Takvim bağlantısı oluşturma"
+        },
+        "calendar_link_revoke": {
+          "done": "Takvim bağlantısı kapatıldı",
+          "name": "Takvim bağlantısı kapatma"
+        },
+        "calendar_link_rotate": {
+          "done": "Takvim bağlantısı yenilendi",
+          "name": "Takvim bağlantısı yenileme"
+        },
+        "center_create": {
+          "done": "Merkez oluşturuldu",
+          "name": "Merkez oluşturma"
+        },
+        "center_discipline_set": {
+          "done": "Merkez disiplini güncellendi",
+          "name": "Merkez disiplini güncelleme"
+        },
+        "center_manager_assign": {
+          "done": "Merkez yöneticisi atandı",
+          "name": "Merkez yöneticisi atama"
+        },
+        "center_manager_revoke": {
+          "done": "Merkez yöneticisi kaldırıldı",
+          "name": "Merkez yöneticisini kaldırma"
+        },
+        "center_update": {
+          "done": "Merkez güncellendi",
+          "name": "Merkez güncelleme"
+        },
+        "class_assignment_set": {
+          "done": "Ders eğitmeni değiştirildi",
+          "name": "Ders eğitmeni değişikliği"
+        },
+        "class_save": {
+          "done": "Ders kaydedildi",
+          "name": "Ders kaydı"
+        },
+        "collection_correct": {
+          "done": "Tahsilat düzeltildi",
+          "name": "Tahsilat düzeltmesi"
+        },
+        "collection_record": {
+          "done": "Tahsilat kaydedildi",
+          "name": "Tahsilat"
+        },
+        "content_catalog_save": {
+          "done": "İçerik kaydedildi",
+          "name": "İçerik kaydı"
+        },
+        "credit_adjust": {
+          "done": "Hak düzeltildi",
+          "name": "Hak düzeltmesi"
+        },
+        "crm_activity_save": {
+          "done": "Aday takibi kaydedildi",
+          "name": "Aday takibi kaydı"
+        },
+        "debt_adjust": {
+          "done": "Borç düzeltildi",
+          "name": "Borç düzeltmesi"
+        },
+        "discipline_save": {
+          "done": "Disiplin kaydedildi",
+          "name": "Disiplin kaydı"
+        },
+        "document_accept": {
+          "done": "Belge kabul edildi",
+          "name": "Belge kabulü"
+        },
+        "document_publication": {
+          "done": "Belge sürümü yayınlandı",
+          "name": "Belge sürümü yayını"
+        },
+        "document_upload_prepare": {
+          "done": "Belge yüklemesi hazırlandı",
+          "name": "Belge yükleme hazırlığı"
+        },
+        "document_version_publish": {
+          "done": "Belge sürümü yayınlandı",
+          "name": "Belge sürümü yayını"
+        },
+        "entitlement_extend": {
+          "done": "Hak süresi uzatıldı",
+          "name": "Hak süresi uzatma"
+        },
+        "event_actual_start_correct": {
+          "done": "Etkinliğin başlangıcı düzeltildi",
+          "name": "Etkinlik başlangıcı düzeltmesi"
+        },
+        "event_actual_start_record": {
+          "done": "Etkinliğin başlangıcı kaydedildi",
+          "name": "Etkinlik başlangıcı kaydı"
+        },
+        "event_attendance_close": {
+          "done": "Etkinlik yoklaması kapatıldı",
+          "name": "Etkinlik yoklaması kapatma"
+        },
+        "event_attendance_correct": {
+          "done": "Etkinlik yoklaması düzeltildi",
+          "name": "Etkinlik yoklaması düzeltmesi"
+        },
+        "event_attendance_mark": {
+          "done": "Etkinlik yoklaması işaretlendi",
+          "name": "Etkinlik yoklaması işaretleme"
+        },
+        "event_cancel": {
+          "done": "Etkinlik iptal edildi",
+          "name": "Etkinlik iptali"
+        },
+        "event_complete": {
+          "done": "Etkinlik tamamlandı",
+          "name": "Etkinliği tamamlama"
+        },
+        "event_duty_verify": {
+          "done": "Etkinlik görevi doğrulandı",
+          "name": "Etkinlik görevi doğrulama"
+        },
+        "event_payment_prepare": {
+          "done": "Etkinlik ödemesi hazırlandı",
+          "name": "Etkinlik ödemesi hazırlığı"
+        },
+        "event_publish": {
+          "done": "Etkinlik yayınlandı",
+          "name": "Etkinlik yayını"
+        },
+        "event_register": {
+          "done": "Etkinliğe kayıt yapıldı",
+          "name": "Etkinlik katılım kaydı"
+        },
+        "event_registration": {
+          "done": "Etkinliğe kayıt yapıldı",
+          "name": "Etkinlik katılım kaydı"
+        },
+        "event_registration_cancel": {
+          "done": "Etkinlik katılım kaydı iptal edildi",
+          "name": "Etkinlik katılım kaydı iptali"
+        },
+        "event_save": {
+          "done": "Etkinlik kaydedildi",
+          "name": "Etkinlik kaydı"
+        },
+        "file_upload_complete": {
+          "done": "Dosya yüklendi",
+          "name": "Dosya yükleme"
+        },
+        "freeze": {
+          "done": "Dondurma uygulandı",
+          "name": "Dondurma"
+        },
+        "freeze_cancel": {
+          "done": "Dondurma iptal edildi",
+          "name": "Dondurma iptali"
+        },
+        "freeze_end": {
+          "done": "Dondurma sonlandırıldı",
+          "name": "Dondurmayı sonlandırma"
+        },
+        "import": {
+          "done": "İçe aktarma başlatıldı",
+          "name": "Üye içe aktarma"
+        },
+        "import_rows_process": {
+          "done": "İçe aktarma satırları işlendi",
+          "name": "Üye içe aktarma"
+        },
+        "import_upload_prepare": {
+          "done": "İçe aktarma dosyası hazırlandı",
+          "name": "İçe aktarma dosyası hazırlığı"
+        },
+        "instructor_agreement_accept": {
+          "done": "Eğitmen anlaşması kabul edildi",
+          "name": "Eğitmen anlaşması kabulü"
+        },
+        "instructor_agreement_publish": {
+          "done": "Eğitmen anlaşması yayınlandı",
+          "name": "Eğitmen anlaşması yayını"
+        },
+        "instructor_offer_decide": {
+          "done": "Ders teklifi yanıtlandı",
+          "name": "Ders teklifi yanıtı"
+        },
+        "instructor_offer_send": {
+          "done": "Eğitmene ders teklifi gönderildi",
+          "name": "Eğitmene ders teklifi"
+        },
+        "instructor_payment_correct": {
+          "done": "Hakediş ödemesi düzeltildi",
+          "name": "Hakediş ödemesi düzeltmesi"
+        },
+        "instructor_payment_record": {
+          "done": "Hakediş ödemesi kaydedildi",
+          "name": "Hakediş ödemesi"
+        },
+        "lead_convert": {
+          "done": "Aday üyeye dönüştürüldü",
+          "name": "Adayı üyeye dönüştürme"
+        },
+        "lead_save": {
+          "done": "Aday kaydedildi",
+          "name": "Aday kaydı"
+        },
+        "lesson_request_accept_alternative": {
+          "done": "Önerilen saat kabul edildi",
+          "name": "Önerilen saatin kabulü"
+        },
+        "lesson_request_approve": {
+          "done": "Özel ders talebi onaylandı",
+          "name": "Özel ders talebi onayı"
+        },
+        "lesson_request_create": {
+          "done": "Özel ders talebi oluşturuldu",
+          "name": "Özel ders talebi"
+        },
+        "lesson_request_offer_alternative": {
+          "done": "Özel ders için başka saat önerildi",
+          "name": "Özel ders için saat önerisi"
+        },
+        "lesson_request_reject": {
+          "done": "Özel ders talebi reddedildi",
+          "name": "Özel ders talebi reddi"
+        },
+        "lesson_request_withdraw": {
+          "done": "Özel ders talebi geri çekildi",
+          "name": "Özel ders talebini geri çekme"
+        },
+        "manager_self_assign_center": {
+          "done": "Yönetici merkeze atandı",
+          "name": "Yöneticiyi merkeze atama"
+        },
+        "negative_limit_set": {
+          "done": "Eksi hak sınırı değiştirildi",
+          "name": "Eksi hak sınırı değişikliği"
+        },
+        "negcredit_valuation_set": {
+          "done": "Eksi hak değeri kaydedildi",
+          "name": "Eksi hak değeri kaydı"
+        },
+        "notification_mark_read": {
+          "done": "Bildirim okundu",
+          "name": "Bildirimi okundu yapma"
+        },
+        "notification_preferences_set": {
+          "done": "Bildirim tercihleri değiştirildi",
+          "name": "Bildirim tercihi değişikliği"
+        },
+        "notifications_read_set": {
+          "done": "Bildirimlerin okunma durumu değiştirildi",
+          "name": "Bildirim okunma durumu değişikliği"
+        },
+        "org_manager_assign": {
+          "done": "Organizasyon yöneticisi atandı",
+          "name": "Organizasyon yöneticisi atama"
+        },
+        "org_manager_revoke": {
+          "done": "Organizasyon yöneticisi kaldırıldı",
+          "name": "Organizasyon yöneticisini kaldırma"
+        },
+        "organization_billing_tax_set": {
+          "done": "Fatura bilgileri kaydedildi",
+          "name": "Fatura bilgileri kaydı"
+        },
+        "organization_close": {
+          "done": "Organizasyon kapatıldı",
+          "name": "Organizasyon kapatma"
+        },
+        "organization_create": {
+          "done": "Organizasyon oluşturuldu",
+          "name": "Organizasyon oluşturma"
+        },
+        "organization_delete": {
+          "done": "Organizasyon silindi",
+          "name": "Organizasyon silme"
+        },
+        "organization_reopen": {
+          "done": "Organizasyon yeniden açıldı",
+          "name": "Organizasyonu yeniden açma"
+        },
+        "organization_update": {
+          "done": "Organizasyon güncellendi",
+          "name": "Organizasyon güncelleme"
+        },
+        "outbox_deliver": {
+          "done": "Bildirim gönderimi işlendi",
+          "name": "Bildirim gönderimi"
+        },
+        "permission_set": {
+          "done": "Yetki değiştirildi",
+          "name": "Yetki değişikliği"
+        },
+        "person_create": {
+          "done": "Kişi eklendi",
+          "name": "Kişi ekleme"
+        },
+        "person_discipline_set": {
+          "done": "Kişinin disiplini güncellendi",
+          "name": "Kişinin disiplinini güncelleme"
+        },
+        "person_merge": {
+          "done": "Kişi kayıtları birleştirildi",
+          "name": "Kişi kayıtlarını birleştirme"
+        },
+        "person_merge_approve": {
+          "done": "Kişi birleştirme onaylandı",
+          "name": "Kişi birleştirme onayı"
+        },
+        "person_update": {
+          "done": "Kişi bilgileri güncellendi",
+          "name": "Kişi bilgisi güncelleme"
+        },
+        "platform_invoice_publish": {
+          "done": "Fatura yayınlandı",
+          "name": "Fatura yayını"
+        },
+        "platform_invoice_upload_prepare": {
+          "done": "Fatura yüklemesi hazırlandı",
+          "name": "Fatura yükleme hazırlığı"
+        },
+        "platform_operator_access_set": {
+          "done": "Platform erişimi değiştirildi",
+          "name": "Platform erişimi değişikliği"
+        },
+        "platform_organization_suspension_set": {
+          "done": "Askıya alma durumu değiştirildi",
+          "name": "Askıya alma durumu değişikliği"
+        },
+        "platform_owner_remove": {
+          "done": "Platform sahibi kaldırıldı",
+          "name": "Platform sahibini kaldırma"
+        },
+        "platform_owner_set": {
+          "done": "Platform sahibi atandı",
+          "name": "Platform sahibi atama"
+        },
+        "policy_publish": {
+          "done": "Kural sürümü yayınlandı",
+          "name": "Kural sürümü yayını"
+        },
+        "privacy_execute": {
+          "done": "Gizlilik talebi işlendi",
+          "name": "Gizlilik talebi"
+        },
+        "product_publish": {
+          "done": "Paket sürümü yayınlandı",
+          "name": "Paket sürümü yayını"
+        },
+        "product_state_set": {
+          "done": "Paket durumu değiştirildi",
+          "name": "Paket durumu değişikliği"
+        },
+        "program": {
+          "done": "Ders programı uygulandı",
+          "name": "Ders programı değişikliği"
+        },
+        "public_application_review": {
+          "done": "Başvuru değerlendirildi",
+          "name": "Başvuru değerlendirmesi"
+        },
+        "public_application_submit": {
+          "done": "Başvuru alındı",
+          "name": "Başvuru"
+        },
+        "publication_set": {
+          "done": "Yayın ayarları değiştirildi",
+          "name": "Yayın ayarı değişikliği"
+        },
+        "reminder_schedule": {
+          "done": "Hatırlatma planlandı",
+          "name": "Hatırlatma planlama"
+        },
+        "replacement_session_create": {
+          "done": "Telafi seansı oluşturuldu",
+          "name": "Telafi seansı oluşturma"
+        },
+        "report_build": {
+          "done": "Rapor dosyası işlendi",
+          "name": "Rapor dosyası"
+        },
+        "report_export_start": {
+          "done": "Rapor dışa aktarma başlatıldı",
+          "name": "Rapor dışa aktarma"
+        },
+        "request_expire": {
+          "done": "Talebin süresi doldu",
+          "name": "Talep süresi kontrolü"
+        },
+        "reservation_cancel": {
+          "done": "Rezervasyon iptal edildi",
+          "name": "Rezervasyon iptali"
+        },
+        "reservation_capacity_override": {
+          "done": "Kontenjan üstü rezervasyon yapıldı",
+          "name": "Kontenjan üstü rezervasyon"
+        },
+        "reservation_create": {
+          "done": "Rezervasyon yapıldı",
+          "name": "Rezervasyon"
+        },
+        "reservation_impact": {
+          "done": "Rezervasyon etkisi uygulandı",
+          "name": "Rezervasyon etkisi"
+        },
+        "role_assign": {
+          "done": "Rol atandı",
+          "name": "Rol atama"
+        },
+        "role_revoke": {
+          "done": "Rol kaldırıldı",
+          "name": "Rol kaldırma"
+        },
+        "room_save": {
+          "done": "Salon kaydedildi",
+          "name": "Salon kaydı"
+        },
+        "saas_grace_extend": {
+          "done": "Abonelik ek süresi uzatıldı",
+          "name": "Abonelik ek süresi uzatma"
+        },
+        "saas_payment_submit": {
+          "done": "Abonelik ödemesi bildirildi",
+          "name": "Abonelik ödemesi bildirimi"
+        },
+        "saas_payment_verify": {
+          "done": "Abonelik ödemesi değerlendirildi",
+          "name": "Abonelik ödemesi değerlendirmesi"
+        },
+        "sale": {
+          "done": "Satış kaydedildi",
+          "name": "Satış"
+        },
+        "sale_change": {
+          "done": "Satış değiştirildi",
+          "name": "Satış değişikliği"
+        },
+        "sale_refund": {
+          "done": "İade yapıldı",
+          "name": "İade"
+        },
+        "sale_renew": {
+          "done": "Paket yenilendi",
+          "name": "Paket yenileme"
+        },
+        "sale_terminate": {
+          "done": "Satış sonlandırıldı",
+          "name": "Satış sonlandırma"
+        },
+        "seat_offer_accept": {
+          "done": "Yer teklifi kabul edildi",
+          "name": "Yer teklifi kabulü"
+        },
+        "seat_offer_expire": {
+          "done": "Yer teklifinin süresi doldu",
+          "name": "Yer teklifi süresi kontrolü"
+        },
+        "seat_offer_issue": {
+          "done": "Yer teklifi gönderildi",
+          "name": "Yer teklifi"
+        },
+        "seat_offer_reject": {
+          "done": "Yer teklifi reddedildi",
+          "name": "Yer teklifi reddi"
+        },
+        "segment_save": {
+          "done": "Segment kaydedildi",
+          "name": "Segment kaydı"
+        },
+        "session_assignment_set": {
+          "done": "Seans eğitmeni değiştirildi",
+          "name": "Seans eğitmeni değişikliği"
+        },
+        "session_cancel": {
+          "done": "Seans iptal edildi",
+          "name": "Seans iptali"
+        },
+        "session_capacity_set": {
+          "done": "Seans kontenjanı değiştirildi",
+          "name": "Seans kontenjanı değişikliği"
+        },
+        "session_change": {
+          "done": "Seans değiştirildi",
+          "name": "Seans değişikliği"
+        },
+        "session_create": {
+          "done": "Seans oluşturuldu",
+          "name": "Seans oluşturma"
+        },
+        "settings_reset": {
+          "done": "Ayarlar sıfırlandı",
+          "name": "Ayar sıfırlama"
+        },
+        "settings_update": {
+          "done": "Ayar değişti",
+          "name": "Ayar değişikliği"
+        },
+        "settlement_authority_set": {
+          "done": "Hesaplaşma yetkisi değiştirildi",
+          "name": "Hesaplaşma yetkisi değişikliği"
+        },
+        "settlement_delegation_set": {
+          "done": "Hesaplaşma vekâleti değiştirildi",
+          "name": "Hesaplaşma vekâleti değişikliği"
+        },
+        "settlement_request_decide": {
+          "done": "Hesaplaşma talebi karara bağlandı",
+          "name": "Hesaplaşma talebi kararı"
+        },
+        "settlement_request_submit": {
+          "done": "Hesaplaşma talebi gönderildi",
+          "name": "Hesaplaşma talebi"
+        },
+        "settlement_request_withdraw": {
+          "done": "Hesaplaşma talebi geri çekildi",
+          "name": "Hesaplaşma talebini geri çekme"
+        },
+        "student_activate": {
+          "done": "Üye aktifleştirildi",
+          "name": "Üye aktifleştirme"
+        },
+        "student_credit_offset": {
+          "done": "Üye alacağı borca sayıldı",
+          "name": "Üye alacağını borca sayma"
+        },
+        "student_credit_refund": {
+          "done": "Üye alacağı iade edildi",
+          "name": "Üye alacağı iadesi"
+        },
+        "student_deactivate": {
+          "done": "Üye pasifleştirildi",
+          "name": "Üye pasifleştirme"
+        },
+        "studio_setup_open": {
+          "done": "Stüdyo kurulumu açıldı",
+          "name": "Stüdyo kurulumu"
+        },
+        "subscription_boundary": {
+          "done": "Abonelik dönemi güncellendi",
+          "name": "Abonelik dönemi güncelleme"
+        },
+        "subscription_change_cancel": {
+          "done": "Plan değişikliği iptal edildi",
+          "name": "Plan değişikliği iptali"
+        },
+        "subscription_downgrade_request": {
+          "done": "Plan düşürme istendi",
+          "name": "Plan düşürme talebi"
+        },
+        "subscription_period_change_request": {
+          "done": "Fatura dönemi değişikliği istendi",
+          "name": "Fatura dönemi değişikliği talebi"
+        },
+        "subscription_renewal_set": {
+          "done": "Abonelik yenileme tercihi değiştirildi",
+          "name": "Abonelik yenileme tercihi"
+        },
+        "subscription_upgrade_quote": {
+          "done": "Plan yükseltme teklifi alındı",
+          "name": "Plan yükseltme teklifi"
+        },
+        "trial_offer_create": {
+          "done": "Deneme dersi teklif edildi",
+          "name": "Deneme dersi teklifi"
+        },
+        "trial_registration_confirm": {
+          "done": "Deneme dersi kaydı onaylandı",
+          "name": "Deneme dersi kayıt onayı"
+        },
+        "waitlist_join": {
+          "done": "Bekleme listesine girildi",
+          "name": "Bekleme listesine giriş"
+        },
+        "waitlist_leave": {
+          "done": "Bekleme listesinden çıkıldı",
+          "name": "Bekleme listesinden çıkış"
+        }
+      },
       "actor": "Kişi",
       "allModules": "Tüm modüller",
       "allResults": "Tüm sonuçlar",
+      "allStates": "Tüm durumlar",
       "close": "Kapat",
       "description": "Kim, neyi, ne zaman yaptı ve uzun işlerin durumu. Kayıtlar değiştirilemez ve silinemez.",
       "detailLabels": {
@@ -241,9 +896,22 @@ export default interface Resources {
       "details": "Ayrıntı",
       "empty": "Bu filtreye uyan kayıt yok.",
       "emptyOperations": "Bu kapsamda işlem yok.",
+      "errors": {
+        "PLAN_LIMIT_REACHED": "Plan sınırına ulaşıldı",
+        "POLICY_NOT_CONFIGURED": "Gerekli kural tanımlı değil",
+        "RESULT_NOT_CONFIRMED": "Sonuç doğrulanamadı",
+        "SERVICE_UNAVAILABLE": "Servise ulaşılamadı",
+        "TEMPORARY_FAILURE": "Geçici bir sorun oluştu"
+      },
       "expiry": "Son geçerlilik: {{time}}",
-      "exportCsv": "Denetim kayıtlarını indir (CSV)",
+      "exportCsv": "Kaydı dışa aktar",
       "exportFailed": "Bu kapsamdaki denetim kayıtları indirilemedi.",
+      "fields": {
+        "progress_count": "İşlenen",
+        "state": "Durum",
+        "total_count": "Toplam",
+        "version": "Sürüm"
+      },
       "immutable": "Bu kayıt değiştirilemez ve silinemez.",
       "importOutcomes": {
         "complete": "Tam uygulandı",
@@ -253,7 +921,7 @@ export default interface Resources {
       "importResult": "{{outcome}} · {{total}} satır · {{applied}} uygulandı · {{replayed}} önceki işlemden kullanıldı · {{skipped}} atlandı · {{failed}} başarısız · {{unprocessed}} işlenmedi",
       "kind": "Kayıt türü",
       "kinds": {
-        "all": "Tüm kayıt türleri",
+        "all": "Tüm türler",
         "job": "İş",
         "operation": "İşlem",
         "preview": "Önizleme"
@@ -261,8 +929,8 @@ export default interface Resources {
       "loading": "Denetim bilgileri yükleniyor.",
       "metricHints": {
         "attention": "Geçerli önizlemeler",
-        "completed": "Yetkili liste kapsamı",
-        "retry": "Yeniden deneme bekleyen işler",
+        "completed": "Bu liste",
+        "retry": "Sistem kendisi dener",
         "running": "Sıradaki ve çalışan işler"
       },
       "metrics": {
@@ -291,12 +959,15 @@ export default interface Resources {
         "X": "Ortak işlemler"
       },
       "nativeRecords": "Liste yalnız kesinleşmiş merkez kayıtlarını kapsar.",
-      "nativeTracking": "Yalnız kendi hesabının bu merkezde yetkili olduğu işlem, önizleme ve rapor/import işleri gösterilir. Güncelleme yalnız durumu yeniden okur.",
+      "nativeTracking": "Yalnız kendi işlemlerin gösterilir.",
       "nextAttempt": "Sonraki deneme: {{time}}",
       "noDetails": "Ek ayrıntı yok.",
       "notProvided": "Bu bilgi sunulmuyor.",
+      "openOperation": "İşlem durumunu aç",
       "operations": "İşlemler",
-      "operationsDescription": "Önizlemeler, kaydedilen işlemler ve arka planda yürütülen işler.",
+      "operationsDescription": "Önizleme, onay ve uzun süren işler. Kısmen tamamlanan ve yeniden denenecek işler tamamlanmış sayılmaz.",
+      "operationsSearch": "İşlemlerde ara",
+      "operationsSearchPlaceholder": "İşlem kodu veya kimliği ara",
       "pageCount": "Bu sayfada {{count}} kayıt" | "Bu sayfada {{count}} kayıt",
       "pagination": "Denetim sayfaları",
       "period": "Dönem",
@@ -309,6 +980,18 @@ export default interface Resources {
       "processed": "{{processed}} kayıt işlendi",
       "processedTotal": "{{total}} kaydın {{processed}} tanesi işlendi",
       "progress": "İşlenen kayıtlar",
+      "recordStates": {
+        "accepted": "Kabul edildi",
+        "active": "Aktif",
+        "approved": "Onaylandı",
+        "closed": "Kapalı",
+        "draft": "Taslak",
+        "inactive": "Pasif",
+        "open": "Açık",
+        "published": "Yayında",
+        "rejected": "Reddedildi",
+        "revoked": "Kaldırıldı"
+      },
       "recorded": "Kaydedildi",
       "records": "Denetim kaydı",
       "refresh": "Durumu güncelle",
@@ -316,23 +999,89 @@ export default interface Resources {
       "result": "Sonuç",
       "searchLabel": "Denetim kaydında ara",
       "searchPlaceholder": "Kişi, işlem veya nesne ara",
-      "state": "Durum kodu (isteğe bağlı)",
+      "state": "Durum",
       "subject": "Nesne",
+      "subjects": {
+        "account_links": "Hesap bağlantısı",
+        "accounts": "Hesap",
+        "automation_runs": "Otomasyon çalışması",
+        "automations": "Otomasyon",
+        "availability_exceptions": "Uygunluk istisnası",
+        "availability_rules": "Uygunluk",
+        "cash_movements": "Ödeme hareketi",
+        "center_disciplines": "Merkez disiplini",
+        "center_relationships": "Merkez ilişkisi",
+        "centers": "Merkez",
+        "class_assignments": "Ders eğitmeni",
+        "classes": "Ders",
+        "content_templates": "İçerik",
+        "crm_activities": "Aday takibi",
+        "debt_adjustments": "Borç düzeltmesi",
+        "debts": "Borç",
+        "disciplines": "Disiplin",
+        "document_acceptances": "Belge kabulü",
+        "document_versions": "Belge sürümü",
+        "entitlement_accounts": "Hak",
+        "event_assignments": "Etkinlik görevi",
+        "event_payment_preparations": "Etkinlik ödemesi",
+        "event_registrations": "Etkinlik kaydı",
+        "events": "Etkinlik",
+        "freezes": "Dondurma",
+        "import_jobs": "İçe aktarma",
+        "instructor_agreements": "Eğitmen anlaşması",
+        "invitations": "Davet",
+        "leads": "Aday",
+        "lesson_requests": "Özel ders talebi",
+        "merge_approvals": "Kişi birleştirme",
+        "negative_limit_overrides": "Eksi hak sınırı",
+        "notification_preferences": "Bildirim tercihi",
+        "notifications": "Bildirim",
+        "organizations": "Organizasyon",
+        "outbox_jobs": "Arka plan işi",
+        "people": "Kişi",
+        "permission_overrides": "Yetki",
+        "person_disciplines": "Kişi disiplini",
+        "policy_versions": "Kural sürümü",
+        "previews": "Önizleme",
+        "privacy_requests": "Gizlilik talebi",
+        "product_drafts": "Paket taslağı",
+        "product_versions": "Paket sürümü",
+        "products": "Paket",
+        "program_versions": "Ders programı",
+        "public_applications": "Başvuru",
+        "publications": "Yayın sayfası",
+        "report_jobs": "Rapor dosyası",
+        "reservations": "Rezervasyon",
+        "role_assignments": "Rol",
+        "rooms": "Salon",
+        "saas_change_requests": "Plan değişikliği",
+        "saas_payment_verifications": "Abonelik ödemesi",
+        "saas_quotes": "Abonelik teklifi",
+        "saas_subscriptions": "Abonelik",
+        "sales": "Satış",
+        "seat_offers": "Yer teklifi",
+        "segments": "Segment",
+        "sessions": "Seans",
+        "trial_offers": "Deneme dersi teklifi",
+        "waitlist_entries": "Bekleme listesi"
+      },
+      "system": "Sistem",
       "tabsLabel": "Denetim bölümleri",
       "time": "Zaman",
       "title": "Denetim",
       "trackingStates": {
         "applied": "Uygulandı",
         "cancelled": "İptal edildi",
-        "current": "Geçerli önizleme",
+        "current": "Onay bekliyor",
         "expired": "Önizleme süresi doldu",
         "failed": "Başarısız",
-        "failed_final": "Başarısız",
+        "failed_final": "İşlem başarısız",
+        "in_progress": "İşleniyor",
         "invalidated": "Geçersiz kılındı",
         "partial": "Kısmen tamamlandı",
         "pending": "Sırada",
         "result_expired": "Sonuç saklama süresi doldu",
-        "retry_wait": "Yeniden deneme bekliyor",
+        "retry_wait": "Yeniden denenecek",
         "running": "Çalışıyor",
         "succeeded": "Tamamlandı",
         "superseded": "Yerine yeni önizleme oluşturuldu"

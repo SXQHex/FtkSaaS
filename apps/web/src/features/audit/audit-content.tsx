@@ -9,16 +9,26 @@ import { useTranslation } from "react-i18next";
 import { UploadIcon } from "lucide-react";
 import type { ClientScope } from "../../lib/scoped-backend";
 
-import { AuditView, type AuditFilter } from "./audit-view";
+import { AuditView, type AuditFilter, type TrackingFilter } from "./audit-view";
 import { AuditDetailSheet } from "./audit-detail-sheet";
+import { auditLabels, trackingTone } from "./audit-labels";
 import { auditModules, readAudit, readAuditCsv, readTracking } from "./audit-read";
 import { PlanLimitMessage } from "../states/plan-limit-state";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button, buttonVariants } from "@ftksaas/ui/components/button";
-import { Field, FieldLabel } from "@ftksaas/ui/components/field";
-import { Input } from "@ftksaas/ui/components/input";
-import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
+import { cn } from "@ftksaas/ui/lib/utils";
 import { Pagination, PaginationNext, PaginationPrevious } from "@ftksaas/ui/components/pagination";
+const recordId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+function useSettled(value: string) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(value.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [value]);
+  return [settled, setSettled] as const;
+}
+
 export function AuditContent({
   scope,
 }: {
@@ -34,9 +44,13 @@ export function AuditContent({
     result: "",
     period: "30",
   });
-  const [query, setQuery] = useState("");
-  const [kind, setKind] = useState<"all" | "operation" | "preview" | "job">("all");
-  const [state, setState] = useState("");
+  const [trackingFilter, setTrackingFilter] = useState<TrackingFilter>({
+    query: "",
+    kind: "all",
+    state: "",
+  });
+  const [query] = useSettled(filter.query);
+  const [trackingQuery, setTrackingQuery] = useSettled(trackingFilter.query);
   const [anchor, setAnchor] = useState(() => new Date().toISOString());
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const [index, setIndex] = useState(0);
@@ -55,10 +69,6 @@ export function AuditContent({
     setDetail(undefined);
     setExportFailed(undefined);
   };
-  useEffect(() => {
-    const timer = window.setTimeout(() => setQuery(filter.query.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [filter.query]);
   const input = {
     query,
     module: filter.module,
@@ -66,7 +76,17 @@ export function AuditContent({
     period: filter.period,
     anchor,
     timezone: timezone ?? "UTC",
-    cursor: cursors[index],
+    cursor: tab === "records" ? cursors[index] : undefined,
+  };
+  const trackingInput = {
+    query: trackingQuery,
+    kind: trackingFilter.kind,
+    state: trackingFilter.state,
+    // A record opened by its exact id can be older than the selected period.
+    period: recordId.test(trackingQuery) ? ("all" as const) : filter.period,
+    anchor,
+    timezone: timezone ?? "UTC",
+    cursor: tab === "operations" ? cursors[index] : undefined,
   };
   const records = useQuery({
     queryKey: ["audit-directory", scope, input],
@@ -75,10 +95,15 @@ export function AuditContent({
     retry: false,
     refetchOnWindowFocus: false,
   });
+  // The attention count is shown on the tab before it is opened.
   const tracking = useQuery({
-    queryKey: ["tracking-directory", scope, input, kind, state],
-    queryFn: (context) => readTracking(scope, { ...input, kind, state }, context),
-    enabled: !!timezone && tab === "operations",
+    queryKey: ["tracking-directory", scope, trackingInput],
+    queryFn: (context) => readTracking(scope, trackingInput, context),
+    enabled: !!timezone,
+    refetchInterval: ({ state }) =>
+      tab === "operations" && !state.error && (state.data?.summary.running ?? 0) > 0
+        ? 10_000
+        : false,
     retry: false,
     refetchOnWindowFocus: false,
   });
@@ -97,13 +122,33 @@ export function AuditContent({
   const rows = timezone && !records.isError ? records.data?.items : undefined;
   const operations = timezone && !tracking.isError ? tracking.data : undefined;
   const detail = tab === "records" ? rows?.find((row) => row.id === detailId) : undefined;
-  const rowDate = new Intl.DateTimeFormat("tr-TR", {
-    timeZone: timezone,
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
+  const operationId = detail?.operation_id ?? undefined;
+  // Only the account's own operations are readable, so the link is offered once the source confirms it.
+  const detailOperation = useQuery({
+    queryKey: ["tracking-directory", scope, "detail", operationId],
+    queryFn: (context) =>
+      readTracking(scope, { query: operationId, kind: "operation", period: "all" }, context),
+    enabled: !!timezone && !!operationId,
+    retry: false,
+    refetchOnWindowFocus: false,
   });
+  const canOpenOperation =
+    !detailOperation.isError && !!detailOperation.data?.items.some((row) => row.id === operationId);
+  const labels = auditLabels(t);
+  const formatRowDate = (value: string, withYear: boolean) =>
+    new Intl.DateTimeFormat("tr-TR", {
+      timeZone: timezone,
+      day: "numeric",
+      month: "short",
+      ...(withYear ? { year: "numeric" } : {}),
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(value));
+  const yearOf = (value: string) =>
+    new Intl.DateTimeFormat("tr-TR", { timeZone: timezone, year: "numeric" }).format(
+      new Date(value),
+    );
+  const rowDate = (value: string) => formatRowDate(value, yearOf(value) !== yearOf(anchor));
   const date = (value: string) =>
     new Intl.DateTimeFormat("tr-TR", {
       timeZone: timezone!,
@@ -117,12 +162,6 @@ export function AuditContent({
     to: "/o/$orgId/c/$centerId/reports" as const,
     params: { orgId: scope.orgId, centerId: scope.centerId },
   };
-  const trackingLabels: Readonly<Partial<Record<string, string>>> = t(
-    ($) => $.audit.trackingStates,
-    {
-      returnObjects: true,
-    },
-  );
   const next = !source.isError && timezone ? source.data?.next_cursor : undefined;
   const refresh = () => {
     reset();
@@ -149,7 +188,8 @@ export function AuditContent({
         headerAction={
           tab === "records" && (
             <Button
-              variant="outline"
+              variant="outline-subtle"
+              className="rounded-lg has-data-[icon=inline-start]:pl-4"
               aria-busy={exporting}
               isDisabled={!rows || records.isFetching || exporting || query !== filter.query.trim()}
               onPress={() => void exportCsv()}
@@ -161,11 +201,13 @@ export function AuditContent({
         }
         onTab={(value) => {
           setTab(value);
+          setAnchor(new Date().toISOString());
           reset();
         }}
         filter={filter}
         onFilter={(value) => {
           setFilter(value);
+          if (value.query === filter.query) setAnchor(new Date().toISOString());
           reset();
         }}
         modules={modules}
@@ -175,11 +217,11 @@ export function AuditContent({
         rows={
           rows?.map((row) => ({
             id: row.id,
-            date: rowDate.format(new Date(row.created_at)),
+            date: rowDate(row.created_at),
             dateTime: row.created_at,
-            actor: row.actor_display,
-            action: row.action,
-            subject: row.subject_title ?? row.subject.type,
+            actor: labels.actor(row.actor_display),
+            action: labels.done(row.action),
+            subject: labels.subject(row.subject.type, row.subject_title),
             result: t(($) => $.audit.recorded),
           })) ?? null
         }
@@ -198,17 +240,19 @@ export function AuditContent({
                     });
             return {
               id: `${row.kind}:${row.id}`,
-              title: row.operation,
-              context: `${t(($) => $.audit.kinds[row.kind])} · ${date(row.created_at)}`,
-              state: Object.hasOwn(trackingLabels, row.state)
-                ? (trackingLabels[row.state] ?? row.state)
-                : row.state,
+              title: labels.operation(row.operation),
+              context: `${t(($) => $.audit.kinds[row.kind])} · ${rowDate(row.created_at)}`,
+              state: labels.state(row.state),
+              stateTone: trackingTone(row.state),
               action:
                 row.retry_mode === "report_export" && row.state === "failed" ? (
                   <Link
                     {...reportsDestination}
                     mask={reportsDestination}
-                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                    className={cn(
+                      buttonVariants({ variant: "outline-subtle", size: "sm" }),
+                      "rounded-lg",
+                    )}
                   >
                     {t(($) => $.workspace.links.reports)}
                   </Link>
@@ -225,23 +269,22 @@ export function AuditContent({
                   })
                 : undefined,
               note: [
-                progressLabel,
-                row.safe_error_code,
+                row.safe_error_code ? labels.error(row.safe_error_code) : undefined,
                 row.retry_mode === "report_export"
                   ? t(($) => $.audit.reportRetryAvailable)
                   : undefined,
-                row.expires_at
+                row.kind === "preview" && row.expires_at
                   ? t(($) => $.audit.expiry, { time: date(row.expires_at) })
                   : undefined,
                 row.next_attempt_at
-                  ? t(($) => $.audit.nextAttempt, { time: date(row.next_attempt_at) })
+                  ? t(($) => $.audit.nextAttempt, { time: rowDate(row.next_attempt_at) })
                   : undefined,
               ]
                 .filter(Boolean)
                 .join(" · "),
               progress:
-                processed !== null && total !== null && total > 0 && progressLabel
-                  ? { count: processed, total, label: progressLabel }
+                processed !== null && progressLabel
+                  ? { count: processed, total: total || undefined, label: progressLabel }
                   : undefined,
             };
           }) ?? null
@@ -256,14 +299,17 @@ export function AuditContent({
         count={rows ? t(($) => $.audit.pageCount, { count: rows.length }) : undefined}
         onOpen={setDetail}
         refresh={
-          <Button
-            variant="outline"
-            size="sm"
-            isDisabled={source.isFetching || workspace.isFetching}
-            onPress={refresh}
-          >
-            {t(($) => $.audit.refresh)}
-          </Button>
+          (tab === "operations" || source.isError || !timezone) && (
+            <Button
+              variant="outline-subtle"
+              size="sm"
+              className="rounded-lg"
+              isDisabled={source.isFetching || workspace.isFetching}
+              onPress={refresh}
+            >
+              {t(($) => $.audit.refresh)}
+            </Button>
+          )
         }
         pagination={
           (index > 0 || next) && (
@@ -301,62 +347,12 @@ export function AuditContent({
             </Pagination>
           )
         }
-        trackingFilters={
-          tab === "operations" && (
-            <div className="mb-3 grid min-w-0 gap-3 @md:grid-cols-3">
-              <Field>
-                <FieldLabel htmlFor="tracking-kind">{t(($) => $.audit.kind)}</FieldLabel>
-                <NativeSelect
-                  id="tracking-kind"
-                  value={kind}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    if (
-                      value === "all" ||
-                      value === "operation" ||
-                      value === "preview" ||
-                      value === "job"
-                    ) {
-                      setKind(value);
-                      reset();
-                    }
-                  }}
-                >
-                  {(["all", "operation", "preview", "job"] as const).map((value) => (
-                    <NativeSelectOption key={value} value={value}>
-                      {t(($) => $.audit.kinds[value])}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="tracking-state">{t(($) => $.audit.state)}</FieldLabel>
-                <Input
-                  id="tracking-state"
-                  value={state}
-                  maxLength={200}
-                  onChange={(event) => {
-                    setState(event.target.value);
-                    reset();
-                  }}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="tracking-search">{t(($) => $.audit.searchLabel)}</FieldLabel>
-                <Input
-                  id="tracking-search"
-                  type="search"
-                  maxLength={200}
-                  value={filter.query}
-                  onChange={(event) => {
-                    setFilter({ ...filter, query: event.target.value });
-                    reset();
-                  }}
-                />
-              </Field>
-            </div>
-          )
-        }
+        trackingFilter={trackingFilter}
+        onTrackingFilter={(value) => {
+          setTrackingFilter(value);
+          reset();
+        }}
+        trackingStates={labels.states}
         notice={
           !loading &&
           (source.isError || !timezone || exportFailed) && (
@@ -384,23 +380,39 @@ export function AuditContent({
         <AuditDetailSheet
           detail={{
             id: detail.id,
-            title: detail.action,
-            subject: detail.subject_title ?? detail.subject.type,
-            date: date(detail.created_at),
-            actor: detail.actor_display,
+            title: labels.done(detail.action),
+            subject: labels.subject(detail.subject.type, detail.subject_title),
+            date: `${formatRowDate(detail.created_at, true)} (${timezone})`,
+            actor: labels.actor(detail.actor_display),
             module:
               modules.find(({ id }) => id === detail.module)?.label ?? detail.module ?? undefined,
             result: t(($) => $.audit.recorded),
             reason: detail.reason ?? undefined,
             changes:
-              detail.diff?.changes.map((row) => ({
-                field: row.field,
-                before:
-                  row.old_value === null ? t(($) => $.audit.notProvided) : String(row.old_value),
-                after:
-                  row.new_value === null ? t(($) => $.audit.notProvided) : String(row.new_value),
-              })) ?? [],
+              detail.diff?.changes.map((row) => {
+                const show = (value: typeof row.new_value) =>
+                  row.field === "state" ? labels.recordState(String(value)) : String(value);
+                return {
+                  field: labels.field(row.field),
+                  before: row.old_value === null ? undefined : show(row.old_value),
+                  after:
+                    row.new_value === null ? t(($) => $.audit.notProvided) : show(row.new_value),
+                };
+              }) ?? [],
           }}
+          action={
+            operationId && canOpenOperation
+              ? {
+                  label: t(($) => $.audit.openOperation),
+                  onAction: () => {
+                    setTrackingFilter({ query: operationId, kind: "all", state: "" });
+                    setTrackingQuery(operationId);
+                    setTab("operations");
+                    reset();
+                  },
+                }
+              : undefined
+          }
           onClose={() => setDetail(undefined)}
         />
       )}
