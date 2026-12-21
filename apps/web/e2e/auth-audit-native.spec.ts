@@ -181,7 +181,7 @@ test("tracking preserves native global counters, nullable denominator and read-o
   const running = page.getByRole("listitem").nth(1);
   await expect(running).toContainText("Çalışıyor");
   await expect(running).toContainText("9 kaydın 3 tanesi işlendi");
-  await expect(running.getByText("3 / 9", { exact: true })).toBeVisible();
+  await expect(running.getByText("%33", { exact: true })).toBeVisible();
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "3");
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuemax", "9");
   await expect(page.getByRole("listitem").first()).toContainText("Yeniden denenecek");
@@ -204,6 +204,7 @@ test("tracking distinguishes definitive partial import counts from worker progre
             ...tracking,
             operation: "import_rows_process_v1",
             state: "failed",
+            progress_count: 5,
             total_count: 9,
             next_attempt_at: null,
             import_result: {

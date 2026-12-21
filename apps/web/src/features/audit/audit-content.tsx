@@ -21,6 +21,11 @@ import { PlanLimitMessage } from "../states/plan-limit-state";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 const accessCodes = ["AUTH_REQUIRED", "SESSION_REVOKED", "FORBIDDEN", "NOT_FOUND"];
+// Rounded down so that an unfinished job never reads as %100.
+const formatProgress = (processed: number, total: number) =>
+  new Intl.NumberFormat("tr-TR", { style: "percent" }).format(
+    Math.floor((processed / total) * 100) / 100,
+  );
 const isPartialImport = (row: TrackingDirectoryItem) => row.import_result?.outcome === "partial";
 const isRetryable = (row: TrackingDirectoryItem) =>
   row.state === "failed" && row.retry_mode === "report_export";
@@ -254,10 +259,11 @@ export function AuditContent({
         }
         operations={
           operations?.map((row) => {
-            const { progress_count: processed, total_count: total } = row;
             const result = row.import_result;
             const partial = isPartialImport(row);
             const applied = result ? result.applied_rows + result.replayed_rows : 0;
+            const processed = partial ? applied : row.progress_count;
+            const total = partial && result ? result.total_rows : row.total_count;
             const reportFile = row.report_file;
             const progressLabel =
               processed === null
@@ -327,18 +333,23 @@ export function AuditContent({
                   t(($) => $.audit.nextAttempt, { time: rowDate(row.next_attempt_at) })
                 ) : undefined,
               progress:
-                processed !== null && progressLabel
+                (partial ||
+                  row.state === "running" ||
+                  (row.state === "retry_wait" && total === null)) &&
+                processed !== null &&
+                progressLabel
                   ? {
                       count: processed,
                       total: total || undefined,
                       label: progressLabel,
-                      ratio:
-                        total === null
-                          ? undefined
-                          : t(($) => $.audit.processedRatio, {
+                      ratio: !total
+                        ? undefined
+                        : partial
+                          ? t(($) => $.audit.processedRatio, {
                               processed: formatCount(processed),
                               total: formatCount(total),
-                            }),
+                            })
+                          : formatProgress(processed, total),
                     }
                   : undefined,
             };
