@@ -527,6 +527,11 @@ test('instructor revoke requires a typed impact preview and manager attention is
  assert(valid('Request_calendar_get',{client_api_version:1,request_id:id,org_id:id,center_id:id,interval,page:{},needs_instructor:true}));
  assert(valid('CalendarItem',{id,type:'session',center_id:id,...interval,discipline_id:id,title:'Synthetic',management_attention:'instructor_required'}));
  assert(!valid('CalendarItem',{id,type:'session',center_id:id,...interval,discipline_id:id,title:'Synthetic',management_attention:'unknown'}));
+ const calendarEvent={id,type:'event',center_id:id,...interval,title:'Synthetic',discipline_ids:[]};
+ assert(valid('CalendarItem',{...calendarEvent,capacity:{kind:'unlimited'}}));
+ assert(valid('CalendarItem',{...calendarEvent,capacity:{nominal:10,maximum:10}}));
+ assert(!valid('CalendarItem',{...calendarEvent,capacity:{nominal:null,maximum:null}}));
+ assert(!valid('CalendarItem',{...calendarEvent,capacity:{total:10,held:0,remaining:10,category_held:null,category_remaining:null,room_capacity:null}}));
 });
 
 test('unassigned session work list has no calendar horizon and requires explicit center',()=>{
