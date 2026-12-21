@@ -341,8 +341,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "0c8992deb28a576866a3ce440a32f0b272b7595970e0669aa7ed5a6bf7960a0b",
-        "reason": "XREQ-095 gerekçe testinde personelin finans izni kontrolden önce kaldırıldı; akış rehberi değişmedi"
+        "fingerprint": "364e6cfe7c7c541dd7a250215fcff0983e4fe05f233af7367df874e07b4be17a",
+        "reason": "W1-BE-32 fixture uygunluğu kesintisiz gün için sözleşmedeki 24:00:00 bitişini kullanır; gece yarısı UTC'yi aşan seans artık 1 saniyelik boşluğa düşmez. Akış rehberi değişmedi"
       }
     },
     {
@@ -1602,8 +1602,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "9ed5e1e5e33c2277e0217ca3ccc11ad115bf206fa0677a5e86cea2d0eaa5488c",
-        "reason": "XREQ-095 gerekçe testinde personelin finans izni kontrolden önce kaldırıldı; akış rehberi değişmedi"
+        "fingerprint": "c588d6a13e2396761ab363109a612187b38687281975f523c7cb480dc28025a0",
+        "reason": "W1-BE-32 fixture uygunluğu kesintisiz gün için sözleşmedeki 24:00:00 bitişini kullanır; gece yarısı UTC'yi aşan seans artık 1 saniyelik boşluğa düşmez. Akış rehberi değişmedi"
       }
     },
     {
@@ -2209,8 +2209,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "a2f85b55ad9485bbf414b5257fe6da3603646360e630ff2088b5b11709fe555d",
-        "reason": "P04 deneme fixture seansı gece yarısı UTC'yi aşmasın diye yarın 10:00 UTC'ye sabitlendi; akış davranışı ve rehber değişmedi"
+        "fingerprint": "4dde8ce854cd428e8f9cd3d10168a9fb2657fd0f2ff6ae76aaa7ea551c305c30",
+        "reason": "W1-BE-32 fixture uygunluğu kesintisiz gün için sözleşmedeki 24:00:00 bitişini kullanır; gece yarısı UTC'yi aşan seans artık 1 saniyelik boşluğa düşmez. Akış rehberi değişmedi"
       }
     },
     {

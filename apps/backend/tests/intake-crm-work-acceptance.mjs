@@ -65,7 +65,7 @@ test('W1-BE-32 native pending work reads source states before pagination and sou
  for(const work of sources.items){if(work.target.operation==='management_state_get_v1')await api(work.target.operation,{operation:work.target.selector.operation,selector:work.target.selector,page:{}});else await api(work.target.operation,work.target.operation==='session_get_v1'?{session_id:session}:{event_id:event});}
  await api('student_activate_v1',{person_id:ownerPerson});
  await api('role_assign_v1',{person_id:ownerPerson,role:'instructor',scope:{center_id:center}});
- await api('availability_save_v1',{resource:{kind:'person',id:ownerPerson},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+ await api('availability_save_v1',{resource:{kind:'person',id:ownerPerson},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
  await api('instructor_offer_send_v1',{person_id:ownerPerson,sessions:[{session_id:session,expected_version:1}],terms:{model:'session_fixed',currency:'TRY',components:[{kind:'session_fixed',amount_minor:'100'}],room_fee:{kind:'free',order:'before_instructor_share'}}});
  await acceptSessionOffer(owner,org,center,ownerPerson,session);
  // The original work list still has version 1. Resolving it after consent must
