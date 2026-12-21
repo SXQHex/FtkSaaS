@@ -73,7 +73,7 @@ begin
  end if;
  if r->'export_csv' is distinct from 'true'::jsonb then
   descending:=private.audit_page_sort(r->'page')='created_at_desc';
-  bounds:=private.offset_page_bounds(r->'page'-'sort',encode(extensions.digest(jsonb_build_object('account',p_account,'actor',p_actor,
+  bounds:=private.offset_page_bounds((r->'page')-'sort',encode(extensions.digest(jsonb_build_object('account',p_account,'actor',p_actor,
    'request',case when descending then r-'page'-'request_id'||jsonb_build_object('sort','created_at_desc') else r-'page'-'request_id' end)::text,'sha256'),'hex'));
  end if;
  with candidates as materialized (
@@ -132,7 +132,7 @@ begin
  if p_center is null then perform private.fail('VALIDATION_FAILED');end if;perform private.assert_center(p_org,p_center);
  if r?'interval' and (r#>>'{interval,starts_at}')::timestamptz>=(r#>>'{interval,ends_at}')::timestamptz then perform private.fail('VALIDATION_FAILED');end if;
  descending:=private.audit_page_sort(r->'page')='created_at_desc';
- bounds:=private.offset_page_bounds(r->'page'-'sort',encode(extensions.digest(jsonb_build_object('account',p_account,'actor',p_actor,
+ bounds:=private.offset_page_bounds((r->'page')-'sort',encode(extensions.digest(jsonb_build_object('account',p_account,'actor',p_actor,
   'request',case when descending then r-'page'-'request_id'||jsonb_build_object('sort','created_at_desc') else r-'page'-'request_id' end)::text,'sha256'),'hex'));
  with entries as (
   select q.id,q.created_at,'operation'::text kind,q.operation,

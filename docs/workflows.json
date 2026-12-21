@@ -341,8 +341,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "099c0f54af68f05593a6b30098e5080000ee11967537912b7e4ecb96cbefac6a",
-        "reason": "XREQ-095: audit_list_v1 query_actions, created_at_desc ve total_count; ilgili nesne/üye adı; tracking_directory_get_v1 sıralama ve total_count; migration envanteri 371 rehberde ve testte karşılandı"
+        "fingerprint": "9ae81e28b44a8e2a2492bd747e8e825c3fc6f9b7f1ef70439761b800f540a421",
+        "reason": "XREQ-095: audit_list_v1 query_actions, created_at_desc ve total_count; ilgili nesne/üye adı; tracking_directory_get_v1 sıralama ve total_count; sayfa sıralama ifadesindeki operatör önceliği düzeltildi"
       }
     },
     {
