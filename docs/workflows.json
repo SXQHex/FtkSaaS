@@ -341,8 +341,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "55c8d90fa977c80578b2ba5a77188773313a329fac4e26905d847245a151b5cb",
-        "reason": "XREQ-095 kullanıcı kararı: denetim gerekçesi satırı okuyabilene döner; rehber ve test güncellendi, diğer akış davranışı değişmedi"
+        "fingerprint": "0c8992deb28a576866a3ce440a32f0b272b7595970e0669aa7ed5a6bf7960a0b",
+        "reason": "XREQ-095 gerekçe testinde personelin finans izni kontrolden önce kaldırıldı; akış rehberi değişmedi"
       }
     },
     {
@@ -1372,8 +1372,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "ed4b955bc8f99f30e5a0fe36c949cec61ebb28b32c88a497c38737cb2e84da4c",
-        "reason": "XREQ-095 kullanıcı kararı: denetim gerekçesi satırı okuyabilene döner; rehber ve test güncellendi, diğer akış davranışı değişmedi"
+        "fingerprint": "a2106ee2f3cc68ef2caf5ead20a159d08e6cacdf00356a28ee23e118096c00c6",
+        "reason": "XREQ-095 gerekçe testinde personelin finans izni kontrolden önce kaldırıldı; akış rehberi değişmedi"
       }
     },
     {
@@ -1602,8 +1602,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "c034e5c9a1f4aa170800bc4c977bd6d604a89cbdc40885a311e8a67cfe6ddb13",
-        "reason": "XREQ-095 kullanıcı kararı: denetim gerekçesi satırı okuyabilene döner; rehber ve test güncellendi, diğer akış davranışı değişmedi"
+        "fingerprint": "9ed5e1e5e33c2277e0217ca3ccc11ad115bf206fa0677a5e86cea2d0eaa5488c",
+        "reason": "XREQ-095 gerekçe testinde personelin finans izni kontrolden önce kaldırıldı; akış rehberi değişmedi"
       }
     },
     {
@@ -2021,8 +2021,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "bebd0b8594747917cfcee24000115093b9e77a59c37fb0c71b5c98e3cb864ae5",
-        "reason": "XREQ-095 kullanıcı kararı: denetim gerekçesi satırı okuyabilene döner; rehber ve test güncellendi, diğer akış davranışı değişmedi"
+        "fingerprint": "414eef8a71eec1f64d81a76088b9848673b64229213f37b859de46f7019730ec",
+        "reason": "XREQ-095 gerekçe testinde personelin finans izni kontrolden önce kaldırıldı; akış rehberi değişmedi"
       }
     },
     {
