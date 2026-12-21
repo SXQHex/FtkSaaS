@@ -1,6 +1,6 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `3fc6fd9074d5050401005df51257fcea3293eea9f8f2b94816a9353a1f0bc413`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `a5918e502ef5cdfc1da56d229e7c6e64dc85c2e782f1a74b923a7c94230b1d72`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
@@ -378,4 +378,4 @@ Sıralı migration: 371. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261220011735_instructor_finance_and_offers.sql](../apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql) | `c62fe07dab9c8511508bee86c109ce48ef1d8d56522f8f6a69c04b007d8fb3f6` |
 | [20261221001350_report_details_and_export_tracking.sql](../apps/backend/supabase/migrations/20261221001350_report_details_and_export_tracking.sql) | `2cba96cd9d45ff6b2ed30f95e2ed21f15b7de0f5c13f903840266ec6ad96a9a4` |
 | [20261221133000_calendar_unlimited_event_capacity.sql](../apps/backend/supabase/migrations/20261221133000_calendar_unlimited_event_capacity.sql) | `28c986376a7149e6400d7f1e211c37c24ac1d3bc9a321372eb95e7e9dcc0e30c` |
-| [20261221230000_audit_search_titles_sort.sql](../apps/backend/supabase/migrations/20261221230000_audit_search_titles_sort.sql) | `142c5906ccd44cc84dd83a3818cbfbdb47a6536cc1cc3d877ab66f29d55b63ec` |
+| [20261221230000_audit_search_titles_sort.sql](../apps/backend/supabase/migrations/20261221230000_audit_search_titles_sort.sql) | `985d2107a2d2c8403ee4b5217ac0c620973a4c660f14689c256046a76275be30` |

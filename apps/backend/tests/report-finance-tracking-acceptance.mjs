@@ -408,6 +408,9 @@ test('W1-BE-34 center audit keeps per-subject financial gates and tracking reche
  const second=(await must(f.owner,'center_create_v1',{org_id:org,name:'Foreign audit center',timezone:'UTC'},key())).primary_id;assert.equal((await call(staff,'audit_list_v1',{org_id:org,center_id:second,page:{}})).result.ok,false);const foreignTracking=await api('tracking_directory_get_v1',{center_id:second,page:{}},key(),staff);assert.deepEqual(foreignTracking.items,[]);assert.equal(foreignTracking.summary.total,0);
  assert.equal((await tryExport(staff,{center_id:second})).result.ok,false);
  const noSecret=JSON.stringify(own);for(const field of ['token','operation_key','payload_hash','lease_hash','account_id','request'])assert(!noSecret.includes('"'+field+'"'));
+ const noted=key(),financeNote=key();await db.query("insert into core.audit_events(id,org_id,action,subject_table,subject_id,reason,created_at) values($1,$2,'person_update_v1','people',$3,'Synthetic visible reason',now()),($4,$2,'collection_correct_apply_v1','cash_movements',$5,'Synthetic finance reason',now())",[noted,org,buyer,financeNote,cash.primary_id]);
+ const staffReasons=await audit({query:'Synthetic audit buyer'});assert.equal(staffReasons.items.find(x=>x.id===noted).reason,'Synthetic visible reason');assert(!staffReasons.items.some(x=>x.id===financeNote));
+ assert.equal((await api('audit_list_v1',{query:'Synthetic audit buyer',page:{limit:200}})).items.find(x=>x.id===financeNote).reason,'Synthetic finance reason');
 });
 
 test('XREQ-092 native finance groups refunds and corrections and applies the approved collection action once',async t=>{

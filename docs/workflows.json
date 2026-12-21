@@ -341,8 +341,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "bdd1200fee0bd1a55f3929042f2fbf563f9f779748fdf57c2557cc5ab6a4487c",
-        "reason": "P04 deneme fixture seansı gece yarısı UTC'yi aşmasın diye yarın 10:00 UTC'ye sabitlendi; akış davranışı ve rehber değişmedi"
+        "fingerprint": "55c8d90fa977c80578b2ba5a77188773313a329fac4e26905d847245a151b5cb",
+        "reason": "XREQ-095 kullanıcı kararı: denetim gerekçesi satırı okuyabilene döner; rehber ve test güncellendi, diğer akış davranışı değişmedi"
       }
     },
     {
@@ -1372,8 +1372,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "a64f2a319ed2628410624998dc0eef83b6e56a2c3a16b3b190de689c2d250cfe",
-        "reason": "XREQ-095 main birleştirmesi sonrası: audit/tracking SQL ve ortak test değişikliği yeniden incelendi; rehber güncel"
+        "fingerprint": "ed4b955bc8f99f30e5a0fe36c949cec61ebb28b32c88a497c38737cb2e84da4c",
+        "reason": "XREQ-095 kullanıcı kararı: denetim gerekçesi satırı okuyabilene döner; rehber ve test güncellendi, diğer akış davranışı değişmedi"
       }
     },
     {
@@ -1602,8 +1602,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "e84e61a5b4de1461962cef0060041df30ff6aed5ac52ad622da133aa84d81369",
-        "reason": "XREQ-095 main birleştirmesi sonrası: audit/tracking SQL ve ortak test değişikliği yeniden incelendi; rehber güncel"
+        "fingerprint": "c034e5c9a1f4aa170800bc4c977bd6d604a89cbdc40885a311e8a67cfe6ddb13",
+        "reason": "XREQ-095 kullanıcı kararı: denetim gerekçesi satırı okuyabilene döner; rehber ve test güncellendi, diğer akış davranışı değişmedi"
       }
     },
     {
@@ -2021,8 +2021,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "12e1e7b8f6358653578b7cfedd60a74f69928e6c1d4feacf075849ef1f415d71",
-        "reason": "XREQ-095 main birleştirmesi sonrası: audit/tracking SQL ve ortak test değişikliği yeniden incelendi; rehber güncel"
+        "fingerprint": "bebd0b8594747917cfcee24000115093b9e77a59c37fb0c71b5c98e3cb864ae5",
+        "reason": "XREQ-095 kullanıcı kararı: denetim gerekçesi satırı okuyabilene döner; rehber ve test güncellendi, diğer akış davranışı değişmedi"
       }
     },
     {

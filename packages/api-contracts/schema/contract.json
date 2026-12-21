@@ -92893,7 +92893,8 @@
         "runtime_limits": [
           "Development/test only; final source candidate/main clean required.",
           "Explicit tenant limits and dedicated scoped worker; hosted scheduling remains OPS-W01.",
-          "Center discovery accepts page.sort created_at_asc or created_at_desc and returns total_count for all rows matching the filters before the cursor. query_actions requires query; a row matches when it matches query or its action is one of query_actions. subject_title names the record or its related package, class, event or document when a safe source exists; subject_person_display names the related member. Both stay inside the existing subject authorization."
+          "Center discovery accepts page.sort created_at_asc or created_at_desc and returns total_count for all rows matching the filters before the cursor. query_actions requires query; a row matches when it matches query or its action is one of query_actions. subject_title names the record or its related package, class, event or document when a safe source exists; subject_person_display names the related member. Both stay inside the existing subject authorization.",
+          "Center discovery returns the stored audit reason to every actor who can read the row; the CSV export does not include it."
         ]
       },
       {

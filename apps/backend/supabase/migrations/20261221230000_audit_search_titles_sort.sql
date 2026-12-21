@@ -98,7 +98,7 @@ begin
   where k in ('state','version','progress_count','total_count') and jsonb_typeof(v) in ('string','number','boolean','null')) changes on true
  cross join lateral (
   select a.id,a.action,jsonb_build_object('type',a.subject_table,'id',a.subject_id) subject,coalesce(p.display_name,'System') actor_display,
-   a.created_at,null::text reason,case when changes.v is not null then jsonb_build_object('changes',changes.v) end diff,
+   a.created_at,a.reason,case when changes.v is not null then jsonb_build_object('changes',changes.v) end diff,
    private.tracking_operation_module(a.action) module,'recorded'::text result,a.operation_id,
    coalesce(label.title,label.person_display,a.subject_table) subject_title,label.person_display subject_person_display,receipt.state operation_state
  ) item
