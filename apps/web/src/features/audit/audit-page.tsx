@@ -105,6 +105,7 @@ function AuditPage({
                   orgId: selection.organizationId,
                   centerId: selection.centerId,
                 }}
+                accountName={account.display_name}
                 onLockChange={setLocked}
                 preservePending={locked}
               />

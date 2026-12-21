@@ -10,16 +10,17 @@ import {
 } from "@ftksaas/ui/components/sheet";
 import { Button } from "@ftksaas/ui/components/button";
 import { Badge } from "@ftksaas/ui/components/badge";
+import type { AuditResult } from "./audit-log";
+import { resultTone } from "./audit-labels";
 export interface AuditDetail {
-  id: string;
-  title: string;
+  code: string;
+  action: string;
   subject: string;
   date: string;
   actor: string;
   module?: string;
-  result?: string;
+  result: AuditResult;
   device?: string;
-  reason?: string;
   details: string[];
 }
 export function AuditDetailSheet({
@@ -45,11 +46,12 @@ export function AuditDetailSheet({
       isDismissable={!locked}
       isKeyboardDismissDisabled={locked}
       showCloseButton={!locked}
+      className="**:data-[slot=sheet-close]:right-5"
       closeButtonStyle="ghost"
       closeLabel={t(($) => $.audit.close)}
     >
       <SheetHeader className="pe-16">
-        <SheetTitle className="leading-[1.4] tracking-[-0.01em]">{detail.title}</SheetTitle>
+        <SheetTitle className="leading-[1.4] tracking-[-0.01em]">{detail.action}</SheetTitle>
         <SheetDescription className="leading-normal">{detail.subject}</SheetDescription>
       </SheetHeader>
       <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-5 py-4 leading-normal">
@@ -57,7 +59,7 @@ export function AuditDetailSheet({
         <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2">
           {(
             [
-              ["id", detail.id],
+              ["id", detail.code],
               ["time", detail.date],
               ["actor", detail.actor],
               ["module", detail.module],
@@ -68,8 +70,10 @@ export function AuditDetailSheet({
             <div key={key} className="contents">
               <dt className="text-muted-foreground">{t(($) => $.audit.detailLabels[key])}</dt>
               <dd className="min-w-0 wrap-anywhere">
-                {key === "result" && value ? (
-                  <Badge variant="success">{value}</Badge>
+                {key === "result" ? (
+                  <Badge variant={resultTone[detail.result]}>
+                    {t(($) => $.audit.results[detail.result])}
+                  </Badge>
                 ) : (
                   (value ?? t(($) => $.audit.notProvided))
                 )}
@@ -77,11 +81,10 @@ export function AuditDetailSheet({
             </div>
           ))}
         </dl>
-        <h2 className="mt-4 mb-2 px-5 pt-3.5 pb-2 leading-[1.4] font-semibold">
+        <h2 className="mt-4 mb-2 px-5 pt-3.5 pb-2 leading-[1.4] font-semibold tracking-[-0.01em]">
           {t(($) => $.audit.details)}
         </h2>
         <div className="mt-2 text-xs leading-normal text-muted-foreground">
-          {detail.reason && <p className="whitespace-pre-line wrap-anywhere">{detail.reason}</p>}
           {detail.details.length > 0 ? (
             <ul>
               {detail.details.map((line) => (
@@ -91,29 +94,29 @@ export function AuditDetailSheet({
               ))}
             </ul>
           ) : (
-            !detail.reason && <p>{t(($) => $.audit.noDetails)}</p>
+            <p>{t(($) => $.audit.noDetails)}</p>
           )}
         </div>
         {action && (
           <Button
             variant="outline-subtle"
             size="sm"
-            className="mt-3 justify-self-start rounded-lg"
+            className="mt-3 justify-self-start rounded-md"
             isDisabled={locked}
             onPress={action.onAction}
           >
             {action.label}
           </Button>
         )}
-        <p className="mt-3 flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground">
-          <LockIcon aria-hidden className="size-4 shrink-0" />
+        <p className="mt-3.5 flex items-center text-[0.8125rem] text-muted-foreground">
+          <LockIcon aria-hidden className="relative -top-1 size-4 shrink-0" />
           {t(($) => $.audit.immutable)}
         </p>
       </div>
       <SheetFooter>
         <Button
           variant="outline-subtle"
-          className="rounded-lg px-4"
+          className="rounded-md px-4"
           isDisabled={locked}
           onPress={onClose}
         >

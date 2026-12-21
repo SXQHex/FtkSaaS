@@ -34,6 +34,8 @@ import {
   ItemActions,
 } from "@ftksaas/ui/components/item";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
+import { resultTone } from "./audit-labels";
+import type { AuditResult } from "./audit-log";
 
 export interface AuditFilter {
   query: string;
@@ -48,7 +50,7 @@ export interface AuditRow {
   actor: string;
   action: string;
   subject: string;
-  result: string;
+  result: AuditResult;
 }
 export interface AuditOperationRow {
   id: string;
@@ -62,7 +64,7 @@ export interface AuditOperationRow {
   progress?: { count: number; total?: number; label: string; ratio?: string };
 }
 const selectClass =
-  "max-w-full [&_select]:rounded-lg [&_select]:pl-3 [&_select]:border-(--control-outline-border)";
+  "max-w-full [&_select]:rounded-md [&_select]:pl-3 [&_select]:border-(--control-outline-border)";
 
 export function AuditView({
   tab,
@@ -72,6 +74,7 @@ export function AuditView({
   onFilter,
   modules,
   results,
+  emptyText,
   rows,
   operations,
   summary,
@@ -93,6 +96,7 @@ export function AuditView({
   onFilter: (value: AuditFilter) => void;
   modules: { id: string; label: string }[];
   results: { id: string; label: string }[];
+  emptyText: string;
   rows: AuditRow[] | null;
   operations: AuditOperationRow[] | null;
   summary: Record<"attention" | "running" | "retry" | "completed", string | null>;
@@ -116,7 +120,7 @@ export function AuditView({
     row?.focus({ preventScroll: true });
   }, [tab, focusOperation, operationId]);
   return (
-    <div className="flex min-w-0 flex-col gap-4 text-sm leading-normal [&_[data-slot=card]]:rounded-[0.75rem]">
+    <div className="flex min-w-0 flex-col gap-4 text-sm leading-normal [&_[data-slot=card]]:rounded-[0.75rem] [&_[data-slot=card]]:shadow-[0_1px_2px_rgb(0_0_0/4%)] [&_[data-slot=tabs-trigger][data-selected]]:shadow-[0_1px_2px_rgb(0_0_0/8%)]!">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em]">
@@ -138,22 +142,26 @@ export function AuditView({
         <TabsList
           variant="segmented"
           aria-label={t(($) => $.audit.tabsLabel)}
-          className="max-w-full rounded-lg"
+          className="max-w-full rounded-md"
         >
           <TabsTrigger id="records" isDisabled={locked}>
             {t(($) => $.audit.records)}
           </TabsTrigger>
           <TabsTrigger id="operations" isDisabled={locked}>
             {t(($) => $.audit.operations)}
-            {attentionCount !== undefined && <Badge variant="counter">{attentionCount}</Badge>}
+            {attentionCount !== undefined && (
+              <Badge variant="counter" className="ml-0.5 font-medium">
+                {attentionCount}
+              </Badge>
+            )}
           </TabsTrigger>
         </TabsList>
         <TabsContent id="records">
           <Card className="min-w-0 gap-0 pt-0">
             <CardHeader className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-              <InputGroup variant="outline" className="h-8 w-full min-[761px]:w-56">
+              <InputGroup variant="outline" className="h-8 w-full rounded-md min-[761px]:w-56">
                 <InputGroupAddon>
-                  <SearchIcon />
+                  <SearchIcon className="relative top-0.5 left-px" />
                 </InputGroupAddon>
                 <InputGroupInput
                   aria-label={t(($) => $.audit.searchLabel)}
@@ -197,6 +205,7 @@ export function AuditView({
                 variant="segmented"
                 size="segmented"
                 spacing={0.5}
+                className="rounded-md"
                 selectionMode="single"
                 disallowEmptySelection
                 selectedKeys={[filter.period]}
@@ -208,13 +217,17 @@ export function AuditView({
                 }}
               >
                 {(["1", "7", "30", "all"] as const).map((key) => (
-                  <ToggleGroupItem key={key} id={key}>
+                  <ToggleGroupItem
+                    key={key}
+                    id={key}
+                    className="rounded-sm data-selected:shadow-[0_1px_2px_rgb(0_0_0/8%)]"
+                  >
                     {t(($) => $.audit.periods[key])}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
             </CardHeader>
-            <CardContent className="min-w-0 pt-3.5 *:data-[slot=table-container]:-mx-(--card-spacing) *:data-[slot=table-container]:w-auto *:data-[slot=table-container]:px-(--card-spacing)">
+            <CardContent className="min-w-0 pt-3.5 pb-4 *:data-[slot=table-container]:-mx-(--card-spacing) *:data-[slot=table-container]:w-auto *:data-[slot=table-container]:px-(--card-spacing)">
               {notice}
               {loading ? (
                 <div role="status" className="grid gap-3 py-3">
@@ -242,7 +255,7 @@ export function AuditView({
                     <TableBody
                       renderEmptyState={() => (
                         <Empty>
-                          <EmptyDescription>{t(($) => $.audit.empty)}</EmptyDescription>
+                          <EmptyDescription>{emptyText}</EmptyDescription>
                         </Empty>
                       )}
                     >
@@ -261,7 +274,7 @@ export function AuditView({
                           <TableCell focusMode="child">
                             <Button
                               variant="link"
-                              className="h-auto min-h-5 px-0 py-0 text-left font-normal whitespace-normal"
+                              className="h-auto min-h-5 border-0 px-0 py-0 text-left font-normal whitespace-normal text-foreground"
                               onPress={() => onOpen(row.id)}
                               isDisabled={locked}
                             >
@@ -270,7 +283,9 @@ export function AuditView({
                           </TableCell>
                           <TableCell className="text-muted-foreground">{row.subject}</TableCell>
                           <TableCell className="last:pr-3 last:text-left">
-                            <Badge variant="success">{row.result}</Badge>
+                            <Badge variant={resultTone[row.result]}>
+                              {t(($) => $.audit.results[row.result])}
+                            </Badge>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -279,7 +294,7 @@ export function AuditView({
                 )
               )}
             </CardContent>
-            <CardFooter className="flex flex-wrap items-center justify-between gap-3 pt-2.5!">
+            <CardFooter className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-2.5!">
               <p role="status" className="text-[0.8125rem] text-muted-foreground">
                 {count ?? t(($) => $.audit.nativeRecords)}
               </p>
@@ -301,7 +316,7 @@ export function AuditView({
                   <b className="text-[1.375rem]/[1.3] font-semibold wrap-anywhere tabular-nums">
                     {summary[key] ?? "—"}
                   </b>
-                  <p className="text-xs leading-normal text-muted-foreground">
+                  <p className="text-xs leading-normal font-medium text-muted-foreground">
                     {t(($) => $.audit.metricHints[key])}
                   </p>
                 </Card>
@@ -336,7 +351,7 @@ export function AuditView({
                           id={`${operationId}${row.id}`}
                           tabIndex={row.id === focusOperation ? -1 : undefined}
                           role="listitem"
-                          className="flex-col items-start gap-x-3 gap-y-2 rounded-none border-0 border-b border-border px-0 py-3 last:border-b-0 min-[601px]:flex-row min-[601px]:flex-nowrap min-[601px]:items-center"
+                          className="flex-col items-start gap-x-3 gap-y-2 rounded-none border-0 border-t border-border px-0 py-3 first:border-t-0 min-[601px]:flex-row min-[601px]:flex-nowrap min-[601px]:items-center"
                         >
                           <ItemContent className="w-full min-w-0 gap-0">
                             <ItemTitle className="leading-normal wrap-anywhere">

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import type { SuccessAccountGet } from "@ftksaas/api-contracts";
 import {
   mockCompletion,
   nativeMutation,
@@ -44,6 +45,11 @@ export function mockAudit(page: Page, handler: (request: CompletionRequest) => P
         ? (request.r.selector.key as { discovery?: string })
         : undefined;
     if (key?.discovery === "runs") return request.send(nativePage([]));
+    if (
+      request.op === "account_sessions_list_v1" ||
+      request.op === "account_security_history_get_v1"
+    )
+      return request.send(nativePage([]));
     return handler(request);
   });
 }
@@ -94,7 +100,7 @@ const collection = uid(501),
   role = uid(504);
 const records = [
   record(
-    4838,
+    4135,
     "2026-11-04T10:58:00Z",
     "Ayşe Y.",
     "collection_record_v1",
@@ -103,7 +109,7 @@ const records = [
     collection,
   ),
   record(
-    4760,
+    4057,
     "2026-11-04T09:40:00Z",
     "Ayşe Y.",
     "attendance_correct_apply_v1",
@@ -112,7 +118,7 @@ const records = [
     uid(81),
   ),
   record(
-    4602,
+    4896,
     "2026-11-04T07:02:00Z",
     "Mehmet K.",
     "role_assign_v1",
@@ -121,7 +127,7 @@ const records = [
     role,
   ),
   record(
-    4305,
+    4816,
     "2026-11-03T13:05:00Z",
     "Ayşe Y.",
     "document_version_publish_v1",
@@ -130,7 +136,7 @@ const records = [
     uid(505),
   ),
   record(
-    4270,
+    4781,
     "2026-11-03T12:30:00Z",
     "Ayşe Y.",
     "credit_adjust_v1",
@@ -139,7 +145,7 @@ const records = [
     uid(506),
   ),
   record(
-    4244,
+    4592,
     "2026-11-02T16:44:00Z",
     "Ayşe Y.",
     "sale_refund_apply_v1",
@@ -149,17 +155,9 @@ const records = [
     undefined,
     T.refund,
   ),
+  record(4258, "2026-11-02T11:10:00Z", "Ayşe Y.", "freeze_apply_v1", "M06", "freezes", uid(507)),
   record(
-    4210,
-    "2026-11-02T11:10:00Z",
-    "Ayşe Y.",
-    "freeze_apply_v1",
-    "M06",
-    "entitlement_accounts",
-    uid(507),
-  ),
-  record(
-    4130,
+    4532,
     "2026-11-01T06:30:00Z",
     "Ayşe Y.",
     "product_publish_v1",
@@ -170,7 +168,7 @@ const records = [
     T.product,
   ),
   record(
-    4120,
+    4116,
     "2026-10-30T14:20:00Z",
     "Ayşe Y.",
     "instructor_payment_correct_v1",
@@ -181,7 +179,7 @@ const records = [
     T.payment,
   ),
   record(
-    4100,
+    4521,
     "2026-10-27T10:00:00Z",
     "Ayşe Y.",
     "event_publish_v1",
@@ -191,7 +189,7 @@ const records = [
     "Tango Milonga Atölyesi",
   ),
   record(
-    4050,
+    4689,
     "2026-10-21T07:15:00Z",
     "Mehmet K.",
     "student_deactivate_v1",
@@ -201,7 +199,7 @@ const records = [
     "Aylin Polat",
   ),
   record(
-    4048,
+    4086,
     "2026-10-12T13:48:00Z",
     "Ayşe Y.",
     "session_change_apply_v1",
@@ -209,9 +207,9 @@ const records = [
     "sessions",
     uid(82),
   ),
-  ...Array.from({ length: 9 }, (_, index) =>
+  ...Array.from({ length: 6 }, (_, index) =>
     record(
-      4000 + index,
+      3000 + index,
       plus("2026-10-11T08:00:00Z", -index * 180),
       "Ayşe Y.",
       "settings_update_v1",
@@ -254,11 +252,11 @@ const run = {
   automation_id: T.automation,
   automation_name: "Yeni dönem duyurusu",
   automation_version: 3,
-  initiator_kind: "manual",
-  initiator_person_id: I.self,
-  initiator_display_name: "Ayşe Y.",
+  initiator_kind: "automation",
+  initiator_person_id: null,
+  initiator_display_name: null,
   center_id: I.center,
-  created_at: "2026-11-04T11:08:00Z",
+  created_at: "2026-11-03T15:22:00Z",
   state: "partial",
   target_count: 42,
   job_count: 42,
@@ -281,15 +279,48 @@ const failedJobs = Array.from({ length: 4 }, (_, index) => ({
   safe_error_code: "EMAIL_REJECTED",
   result_reference: null,
   retry_available: true,
-  created_at: "2026-11-04T11:08:00Z",
+  created_at: "2026-11-03T15:22:00Z",
   automation_id: T.automation,
   automation_version: 3,
   automation_name: run.automation_name,
   configuration_creator_person_id: I.self,
-  initiator_kind: "manual",
-  initiator_person_id: I.self,
+  initiator_kind: "automation",
+  initiator_person_id: null,
   run_id: T.run,
 }));
+const signIn = (id: number, created_at: string, user_agent: string, current: boolean) => ({
+  session_id: uid(id),
+  current,
+  created_at,
+  last_refreshed_at: created_at,
+  expires_at: null,
+  aal: "aal1",
+  user_agent,
+  label: null,
+  version: 0,
+});
+const signIns = [
+  signIn(
+    4034,
+    "2026-11-04T09:20:00Z",
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1",
+    false,
+  ),
+  signIn(
+    4786,
+    "2026-11-04T05:12:00Z",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+    true,
+  ),
+];
+const documentVersion = {
+  version_id: uid(505),
+  version: 2,
+  version_label: "2",
+  published_at: "2026-11-03T13:05:00Z",
+  effective_at: "2026-11-03T13:05:00Z",
+  requirements: null,
+};
 const totals: unknown[] = [];
 const session = (id: string, title: string, starts_at: string) => ({
   id,
@@ -313,24 +344,90 @@ const sessions = [
   session(uid(82), "Bachata orta", "2026-10-14T17:00:00Z"),
 ];
 
+const changed = (field: string, old_value: string, new_value: string) => ({
+  changes: [{ field, old_value, new_value }],
+});
+/**
+ * Yayımlanmış sözleşmenin taşıyabildiği, kaynağın bugün boş bıraktığı alanlar (XREQ-095).
+ * Yalnız arayüzün bu alanları geldiğinde doğru gösterdiğini sınar; bugünkü yanıtı temsil etmez.
+ */
+const supplied: Record<string, object> = {
+  [uid(4057)]: {
+    subject_title: "Salsa orta, 3 Kas · Derya Sönmez",
+    reason: "Yanlış işaretlendi",
+  },
+  [uid(4781)]: { subject_title: "Onur Çelik · 8 derslik paket", reason: "Telafi" },
+  [uid(4592)]: { operation_state: "failed" },
+  [uid(4258)]: { subject_title: "Nehir Gür · 5 gün" },
+  [uid(4116)]: { operation_state: "failed" },
+  [uid(4086)]: {
+    subject_title: "Bachata orta · 14 Eki 19:00 → 20:00",
+    diff: changed("starts_at", "2026-10-14T16:00:00Z", "2026-10-14T17:00:00Z"),
+  },
+};
+const suppliedRecords = [
+  ...records.slice(0, -2).map((item) => ({ ...item, ...supplied[item.id] })),
+  {
+    ...record(
+      4969,
+      "2026-11-04T08:15:00Z",
+      "Elif K.",
+      "instructor_payment_record_v1",
+      "M08",
+      "instructor_payments",
+      uid(514),
+      "Elif Kara · ₺1.800",
+    ),
+    operation_state: "denied",
+  },
+  record(
+    4911,
+    "2026-11-03T14:40:00Z",
+    "Ayşe Y.",
+    "settings_update_v1",
+    "M01",
+    "accounts",
+    I.self,
+    "Rezervasyon",
+  ),
+];
+
 /** Hedef çizimin satırları: aynı adlar, tutarlar ve saatlerle, yayımlanmış yanıt biçiminde. */
-export async function mockAuditTarget(page: Page, options: { runs?: "forbidden" | "error" } = {}) {
+export async function mockAuditTarget(
+  page: Page,
+  options: { runs?: "forbidden" | "error"; supplied?: boolean } = {},
+) {
   await page.clock.install({ time: auditNow });
-  const expires_at = plus(auditNow, 11);
+  const expires_at = plus(auditNow, 15);
   const retries: unknown[] = [];
+  const audited = options.supplied ? suppliedRecords : records;
   const operations = [
     row(T.preview, "2026-11-04T11:09:00Z", "preview", "session_change_preview_v1", "current", {
       expires_at,
     }),
-    row(
-      T.payment,
-      "2026-11-04T11:07:00Z",
-      "operation",
-      "instructor_payment_correct_v1",
-      "succeeded",
-      done("instructor_payments", payment),
-    ),
-    row(T.importJob, "2026-11-04T11:06:00Z", "job", "import_rows_process_v1", "failed", {
+    options.supplied
+      ? row(
+          T.payment,
+          "2026-11-03T15:20:00Z",
+          "job",
+          "instructor_payment_correct_v1",
+          "retry_wait",
+          {
+            result_reference: { type: "instructor_payments", id: payment },
+            safe_error_code: "SERVICE_UNAVAILABLE",
+            next_attempt_at: "2026-11-04T11:35:00Z",
+            retry_mode: "automatic",
+          },
+        )
+      : row(
+          T.payment,
+          "2026-11-03T15:20:00Z",
+          "operation",
+          "instructor_payment_correct_v1",
+          "succeeded",
+          done("instructor_payments", payment),
+        ),
+    row(T.importJob, "2026-11-03T15:18:00Z", "job", "import_rows_process_v1", "failed", {
       safe_error_code: "TEMPORARY_FAILURE",
       import_result: {
         outcome: "not_applied",
@@ -342,8 +439,8 @@ export async function mockAuditTarget(page: Page, options: { runs?: "forbidden" 
         unprocessed_rows: 7,
       },
     }),
-    row(T.report, "2026-11-04T11:05:00Z", "job", "report_build_v1", "running", {
-      progress_count: 35,
+    row(T.report, "2026-11-03T15:16:00Z", "job", "report_build_v1", "running", {
+      progress_count: 55,
       total_count: 100,
       report_file: {
         report_kind: "instructor_balances",
@@ -363,7 +460,7 @@ export async function mockAuditTarget(page: Page, options: { runs?: "forbidden" 
       "2026-11-02T16:44:00Z",
       "operation",
       "sale_refund_apply_v1",
-      "succeeded",
+      options.supplied ? "failed" : "succeeded",
       done("sales", sale),
     ),
     row(
@@ -404,7 +501,7 @@ export async function mockAuditTarget(page: Page, options: { runs?: "forbidden" 
   ];
   const fixture = await mockCompletion(page, async ({ op, r, send, fail }) => {
     if (op === "audit_list_v1") {
-      const named = records.filter((item) => !r.query || item.subject.id === r.query);
+      const named = audited.filter((item) => !r.query || item.subject.id === r.query);
       await send({ ...ascendingPage(named, r), as_of: auditNow });
     }
     if (op === "tracking_directory_get_v1") {
@@ -420,12 +517,105 @@ export async function mockAuditTarget(page: Page, options: { runs?: "forbidden" 
           jobs: 2,
           attention: 1,
           running: 1,
-          retry: 0,
-          completed: 3,
+          retry: options.supplied ? 1 : 0,
+          completed: options.supplied ? 1 : 3,
         },
         as_of: auditNow,
       });
     }
+    if (op === "account_get_v1")
+      await send({
+        id: "019a7b00-0000-7000-8000-000000000002",
+        state: "active",
+        display_name: "Ayşe Y.",
+        photo: null,
+        identity: {
+          given_name: "Ayşe",
+          family_name: "Y.",
+          unverified_phone: null,
+          email: "fixture@example.invalid",
+          phone: null,
+          pending_email: null,
+          pending_phone: null,
+          email_verified_at: "2026-11-01T06:00:00Z",
+          phone_verified_at: null,
+        },
+      } satisfies SuccessAccountGet["data"]);
+    if (op === "account_sessions_list_v1") await send(nativePage(signIns));
+    if (op === "account_security_history_get_v1") await send(nativePage([]));
+    if (op === "document_directory_get_v1")
+      await send({
+        view: "documents",
+        items:
+          r.scope === "center"
+            ? [
+                {
+                  key: "saglik-beyani",
+                  kind: "document",
+                  document_id: uid(515),
+                  file_id: null,
+                  name: "Sağlık ve sorumluluk beyanı",
+                  created_at: "2026-09-01T09:00:00Z",
+                  expires_at: null,
+                  state: "published",
+                  scope: "center",
+                  read_only: false,
+                  latest_version: documentVersion,
+                  version_count: 2,
+                  required_members: 0,
+                  pending_members: 0,
+                  acceptance_records: null,
+                },
+              ]
+            : [],
+        as_of: auditNow,
+        next_cursor: null,
+        history_available: false,
+        summary: {
+          published_documents: 1,
+          unpublished_files: 0,
+          pending_members: 0,
+          total_members: 0,
+          last_publication: documentVersion.published_at,
+          acceptance_records: 0,
+        },
+      });
+    if (op === "products_management_list_v1")
+      await send({
+        view: "products",
+        items: [
+          {
+            id: uid(516),
+            version: 4,
+            created_at: "2026-08-01T09:00:00Z",
+            state: "active",
+            name: "12 derslik paket",
+            version_id: uid(508),
+            version_number: 3,
+            terms: {
+              name: "12 derslik paket",
+              kind: "credit",
+              booking_mode: "flexible",
+              credits: 12,
+              price_minor: "180000",
+              currency: "TRY",
+              freeze: { enabled: false, extends_validity: false },
+              refund: { method: "none" },
+              scopes: [{ scope_kind: "center_all_disciplines", center_id: I.center }],
+            },
+            active_right_holders: 0,
+          },
+        ],
+        next_cursor: null,
+        as_of: auditNow,
+        totals: {
+          on_sale: 1,
+          closed: 0,
+          archived: 0,
+          active_right_holders: 0,
+          last_30_days: [],
+        },
+      });
     if (op === "preview_get_v1")
       await send({
         id: T.preview,

@@ -4,7 +4,7 @@ import { actionKey } from "./audit-labels";
 import type { AuditSubject } from "./audit-subject";
 
 /** UUIDv7'nin son hanesi rastgeledir; kısa kod kayıtları gözle eşleştirmek içindir. */
-export const shortCode = (id: string) => id.replaceAll("-", "").slice(-6).toUpperCase();
+export const shortCode = (id: string) => id.replaceAll("-", "").slice(-4).toUpperCase();
 
 export function auditText(t: TFunction, timeZone: string | undefined, now: string) {
   const format = (value: string, options: Intl.DateTimeFormatOptions) =>
@@ -30,7 +30,10 @@ export function auditText(t: TFunction, timeZone: string | undefined, now: strin
         ? time(value)
         : date(value),
     subject(subject: AuditSubject, operation: string) {
-      if (subject.kind === "name") return subject.name;
+      if (subject.kind === "name")
+        return subject.version === undefined
+          ? subject.name
+          : t(($) => $.audit.versioned, { name: subject.name, version: subject.version });
       if (subject.kind === "role") {
         const role = t(($) => $.workspace.roles[subject.role]);
         return subject.name ? join(subject.name, role) : role;

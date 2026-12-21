@@ -10,8 +10,18 @@ import {
   type AutomationRunRow,
 } from "../automation/automation-discovery";
 import { automationJobReason } from "../automation/automation-presentation";
+import {
+  accountModule,
+  automationModule,
+  inRange,
+  readOwnSecurity,
+  recordEntry,
+  runEntries,
+  type AuditEntry,
+} from "./audit-log";
 import { mergeNewest, type AuditRange } from "./audit-newest";
 import {
+  auditInterval,
   readNewestAudit,
   readNewestTracking,
   readTrackingJobs,
@@ -33,27 +43,83 @@ function useReveal(resetKey: string, step: number) {
   return { shown, more: () => setState({ key: resetKey, shown: shown + step }) };
 }
 
-export function useAuditRecords(scope: ClientScope, input: AuditInput, enabled: boolean) {
-  const reveal = useReveal(JSON.stringify([scope, input]), recordStep);
+type RunSource = ReturnType<typeof useAuditOperations>["runs"];
+
+/** Denetim kaydı: merkezin kayıtları, biten otomasyon çalışmaları ve kişinin kendi hesap kayıtları. */
+export function useAuditRecords(
+  scope: ClientScope,
+  { result, ...input }: AuditInput,
+  runs: RunSource,
+  matches: (entry: AuditEntry) => boolean,
+  enabled: boolean,
+) {
+  const reveal = useReveal(JSON.stringify([scope, input, result]), recordStep);
+  const center = input.module !== accountModule;
   const source = useInfiniteQuery({
     queryKey: ["audit-directory", scope, input],
     initialPageParam: undefined as AuditRange | undefined,
     queryFn: (context) => readNewestAudit(scope, input, context.pageParam, context),
     getNextPageParam: (last) => last.rest,
+    enabled: enabled && center,
+    ...options,
+  });
+  const interval = useQuery({
+    queryKey: ["audit-interval", input.period, input.anchor, input.timezone],
+    queryFn: async () => ({ range: await auditInterval(input) }),
     enabled,
     ...options,
   });
-  const items = source.isError ? undefined : source.data?.pages.flatMap((page) => page.items);
+  const own = useQuery({
+    queryKey: ["audit-own-security", scope.accountId],
+    queryFn: ({ signal }) => readOwnSecurity(signal),
+    enabled: enabled && (!input.module || input.module === accountModule),
+    ...options,
+  });
+  const range = interval.data?.range;
+  const failed = source.isError || interval.isError;
+  const isPending =
+    interval.isPending ||
+    (center ? source.isPending : own.isPending) ||
+    (!input.module && own.isPending);
+  const wanted = (entry: AuditEntry) => !result || entry.result === result;
+  const withRuns = !runs.isError && (!input.module || input.module === automationModule);
+  const runRows = withRuns ? (runs.data?.pages.flatMap((page) => page.items) ?? []) : [];
+  const oldestRun = runRows.at(-1);
+  const ownRows = !own.isError && (!input.module || !center) ? (own.data ?? []) : [];
+  const extra = (rows: AuditEntry[]) => rows.filter((row) => inRange(row, range) && matches(row));
+  const merged =
+    failed || isPending
+      ? undefined
+      : mergeNewest(
+          {
+            items: center
+              ? (source.data?.pages.flatMap((page) => page.items.map(recordEntry)) ?? [])
+              : [],
+            more: center && source.hasNextPage,
+          },
+          {
+            items: [...extra(runEntries(runRows)), ...extra(ownRows)],
+            // Yüklü en eski çalışma dönemin öncesindeyse gerisi bu dönemi etkilemez.
+            more: withRuns && runs.hasNextPage && !!oldestRun && inRange(oldestRun, range),
+          },
+        );
+  const items = merged?.items.filter(wanted);
   const loaded = items?.length ?? 0;
+  const more = !!merged && (merged.fetchLeft || merged.fetchRight);
   return {
-    source,
-    items,
+    isError: failed,
+    isPending: !failed && isPending,
+    isFetching: source.isFetching || interval.isFetching || own.isFetching,
+    ownFailed: own.isError && !failed,
     visible: items?.slice(0, reveal.shown),
     // Toplam yalnız dönemin bütün kayıtları okunduysa bilinir.
-    total: items && !source.hasNextPage ? loaded : undefined,
-    hasMore: loaded > reveal.shown || source.hasNextPage,
+    total: items && !more ? loaded : undefined,
+    hasMore: loaded > reveal.shown || more,
     showMore: () => {
-      if (source.hasNextPage && loaded < reveal.shown + recordStep) void source.fetchNextPage();
+      if (merged && loaded < reveal.shown + recordStep) {
+        if (merged.fetchLeft) void source.fetchNextPage();
+        if (merged.fetchRight) void runs.fetchNextPage();
+      }
       reveal.more();
     },
   };
@@ -65,8 +131,12 @@ export type AuditOperation =
 
 export const isPartialImport = (row: TrackingDirectoryItem) =>
   row.import_result?.outcome === "partial";
+/** Dosyası hazırlanamayan ya da satırlarının tümü aktarılamayan içe aktarma, dosyayla yeniden başlatılır. */
+export const isImportRestart = (row: TrackingDirectoryItem) =>
+  row.operation === "import_rows_process_v1" &&
+  (row.state === "failed" || row.import_result?.outcome === "not_applied" || isPartialImport(row));
 export const isRetryable = (row: TrackingDirectoryItem) =>
-  row.state === "failed" && row.retry_mode === "report_export";
+  (row.state === "failed" && row.retry_mode === "report_export") || isImportRestart(row);
 
 export const trackingKey = (scope: ClientScope) => ["tracking-directory", scope] as const;
 export const auditRunsKey = (scope: ClientScope) =>
@@ -200,6 +270,8 @@ export function useAuditOperations(scope: ClientScope, enabled: boolean, visible
     },
   };
 }
+
+export type RunReason = Exclude<ReturnType<typeof automationJobReason>, "unknown">;
 
 /** Çalışmanın türü otomasyon tanımından, başarısızlık nedeni kişi satırlarından okunur. */
 export function useRunFacts(scope: ClientScope, rows: AutomationRunRow[]) {

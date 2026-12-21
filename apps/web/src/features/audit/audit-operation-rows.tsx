@@ -1,16 +1,18 @@
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
 import type { TrackingDirectoryItem } from "@ftksaas/api-contracts";
-import { Button } from "@ftksaas/ui/components/button";
+import { Button, LinkButton } from "@ftksaas/ui/components/button";
 import type { AutomationRunRow } from "../automation/automation-discovery";
 import { reportFileName } from "../reports/reports-presentation";
 import { PreviewCountdown } from "./audit-countdown";
 import {
+  isImportRestart,
   isPartialImport,
   isRetryable,
   type AuditOperation,
   type useRunFacts,
 } from "./audit-directory";
+import { runFailure } from "./audit-entry-text";
 import { actionKey, auditLabels, trackingTone } from "./audit-labels";
 import type { AuditSubject, SessionChange } from "./audit-subject";
 import { shortCode, type AuditText } from "./audit-text";
@@ -36,6 +38,7 @@ export function auditOperationRows(
     timezone,
     now,
     locked,
+    importHref,
     subjects,
     changes,
     facts,
@@ -49,6 +52,7 @@ export function auditOperationRows(
     timezone: string;
     now: string;
     locked: boolean;
+    importHref: string;
     subjects: Map<string, AuditSubject>;
     changes: Map<string, SessionChange>;
     facts: ReturnType<typeof useRunFacts>;
@@ -63,7 +67,7 @@ export function auditOperationRows(
     <Button
       variant="outline-subtle"
       size="sm"
-      className="rounded-lg"
+      className="rounded-md"
       isDisabled={locked}
       onPress={onPress}
     >
@@ -92,7 +96,6 @@ export function auditOperationRows(
     const partial = state === "partial";
     const processed = partial ? row.succeeded_count : row.job_count - row.in_progress_count;
     const name = { name: row.automation_name };
-    const failed = { count: row.failed_count };
     return {
       id: operationRowId({ source: "run", id: row.run_id }),
       title:
@@ -104,15 +107,7 @@ export function auditOperationRows(
       context: code(row.run_id),
       state: labels.state(state),
       stateTone: trackingTone(state),
-      note: note([
-        row.failed_count > 0 &&
-          (kind === "send_reminder"
-            ? t(($) => $.audit.runs.notifyFailed, failed)
-            : kind === "create_followup"
-              ? t(($) => $.audit.runs.followupFailed, failed)
-              : t(($) => $.audit.runs.unknownFailed, failed)),
-        reason && t(($) => $.automation.jobReasons[reason]),
-      ]),
+      note: row.failed_count > 0 ? `${runFailure(t, kind, row.failed_count, reason)}.` : "",
       progress:
         (partial || state === "running") && row.job_count > 0
           ? {
@@ -176,8 +171,17 @@ export function auditOperationRows(
     const currentUntil =
       row.kind === "preview" && row.state === "current" ? row.expires_at : undefined;
     const change = currentUntil ? changes.get(row.id) : undefined;
+    const subject =
+      row.result_reference && subjects.get(`${row.operation}:${row.result_reference.id}`);
+    const version = subject?.kind === "name" ? subject.version : undefined;
     let action: ReactNode;
-    if (isRetryable(row))
+    if (isImportRestart(row))
+      action = locked ? undefined : (
+        <LinkButton variant="outline-subtle" size="sm" className="rounded-md" href={importHref}>
+          {t(($) => $.audit.retry)}
+        </LinkButton>
+      );
+    else if (isRetryable(row))
       action = button(
         t(($) => $.audit.retry),
         () => onRetryReport({ id: row.id, date: text.date(row.created_at) }),
@@ -206,7 +210,7 @@ export function auditOperationRows(
               })
             : result.outcome === "complete"
               ? t(($) => $.audit.importApplied, { applied: formatCount(applied) })
-              : t(($) => $.audit.importNone)),
+              : !row.safe_error_code && t(($) => $.audit.importNone)),
         row.state === "succeeded" &&
           !!reportFile?.expires_at &&
           !reportFile.deleted_at &&
@@ -214,7 +218,12 @@ export function auditOperationRows(
           t(($) => $.audit.reportReady),
         row.state === "succeeded" &&
           actionKey(row.operation) === "product_publish" &&
-          t(($) => $.audit.productPublished),
+          (version === undefined
+            ? t(($) => $.audit.productPublished)
+            : t(($) => $.audit.productPublishedVersion, { version })),
+        row.state === "failed" &&
+          actionKey(row.operation) === "sale_refund" &&
+          t(($) => $.audit.refundFailed),
         row.kind === "preview" && row.state === "expired" && t(($) => $.audit.expiredNote),
       ]),
       detail: currentUntil ? (

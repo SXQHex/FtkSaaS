@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "9d8e5a52825264674352b0c13483d7417660e242feb3d954cc51b6e969eff892",
-        "reason": "PR #634 için Denetim testindeki altı bulguyu kapsayan beş süreli test kaydı incelendi. Beklenen metinler ham kod yerine Türkçe ad oldu. İş akışı, ortak istemci protokolü ve kalite kuralları değişmedi."
+        "fingerprint": "c740c5307d726ad4694a2a96f538d2f3be9a436d01a374175e9ac6618a22cf5a",
+        "reason": "Denetim kaydına kullanıcının kendi giriş ve güvenlik kayıtları ile biten otomasyon çalışmaları eklendi, başarısız içe aktarma içe aktarma ekranına bağlandı. Yetki, sayfalama ve yeniden deneme kuralları rehberle karşılaştırıldı, kural değişmedi."
       }
     },
     {

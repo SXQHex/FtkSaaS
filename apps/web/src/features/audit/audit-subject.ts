@@ -4,7 +4,9 @@ import type { FinanceDirectoryEntry, Role, TrackingDirectoryItem } from "@ftksaa
 import { scopedBackend, type AccountReadContext, type ClientScope } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
 import { readEarningsDirectory } from "../earnings/earnings-read";
+import { directoryDocuments, readDocumentDirectory } from "../documents/document-directory";
 import { readFinanceDirectory, type DirectoryKind } from "../finance/finance-directory";
+import { readProductHistory, readProductsManagementPage } from "../products/products";
 import { readOwnPreview, readAudit } from "./audit-read";
 import { readScheduleSession } from "../schedule/schedule-read";
 import { actionKey } from "./audit-labels";
@@ -14,6 +16,7 @@ export type AuditSubjectRef = {
   id: string;
   operation: string;
   at: string;
+  title?: string;
 };
 export type PaymentMethod = NonNullable<FinanceDirectoryEntry["method"]>;
 export type AuditSubject =
@@ -27,7 +30,7 @@ export type AuditSubject =
     }
   | { kind: "session"; title?: string; startsAt: string; person?: string }
   | { kind: "role"; name?: string; role: Role }
-  | { kind: "name"; name: string };
+  | { kind: "name"; name: string; version?: number };
 
 const movementKinds: Partial<Record<string, DirectoryKind>> = {
   collection_record: "collection",
@@ -68,6 +71,42 @@ async function findPage<Row>(
     if (!cursor) return undefined;
   }
   return undefined;
+}
+
+async function readProductVersion(
+  scope: ClientScope,
+  id: string,
+  name: string,
+  context?: AccountReadContext,
+) {
+  const page = await readProductsManagementPage(scope, "all", name, undefined, context);
+  const current = page.items.find((row) => row.version_id === id);
+  if (current) return current.version_number;
+  for (const product of page.items.filter((row) => row.name === name)) {
+    const history = await readProductHistory(scope, product.id, "versions", undefined, context);
+    for (const row of history.items)
+      if (row.id === id && "version_number" in row) return row.version_number;
+  }
+  return undefined;
+}
+
+async function readDocumentName(scope: ClientScope, id: string, context?: AccountReadContext) {
+  for (const level of ["center", "organization"] as const) {
+    const row = await findPage(
+      (cursor) =>
+        readDocumentDirectory(scope, { view: "documents", level, cursor }, context).then(
+          (page) => ({ ...page, items: directoryDocuments(page) }),
+        ),
+      (item) => item.latest_version?.version_id === id,
+    );
+    if (row)
+      return {
+        kind: "name" as const,
+        name: row.name,
+        version: row.latest_version?.version ?? undefined,
+      };
+  }
+  return null;
 }
 
 async function readSession(scope: ClientScope, id: string, context?: AccountReadContext) {
@@ -163,12 +202,19 @@ export async function readAuditSubject(
     );
     return row ? { kind: "role", name: row.person_display_name, role: row.role } : null;
   }
+  if (ref.type === "document_versions") return readDocumentName(scope, ref.id, context);
   if (namedSubjects.includes(ref.type)) {
-    const data = await readAudit(scope, { query: ref.id, period: "all", limit: 1 }, context);
-    const row = data.items.find(({ subject }) => subject.id === ref.id);
-    return row?.subject_title && row.subject_title !== ref.type
-      ? { kind: "name", name: row.subject_title }
-      : null;
+    let name = ref.title;
+    if (!name) {
+      const data = await readAudit(scope, { query: ref.id, period: "all", limit: 1 }, context);
+      const row = data.items.find(({ subject }) => subject.id === ref.id);
+      if (row?.subject_title !== ref.type) name = row?.subject_title;
+    }
+    if (!name) return null;
+    if (ref.type !== "product_versions") return { kind: "name", name };
+    // Paketleri okuyamayan kişi için kaydın kendi adı kalır.
+    const version = await readProductVersion(scope, ref.id, name, context).catch(() => undefined);
+    return { kind: "name", name, version };
   }
   return null;
 }
@@ -181,6 +227,7 @@ const readable = new Set([
   "sessions",
   "reservations",
   "role_assignments",
+  "document_versions",
 ]);
 
 /** Okunamayan veya yetki dışı konu satırı engellemez; satır genel nesne adıyla kalır. */

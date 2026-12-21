@@ -491,12 +491,12 @@ export default interface Resources {
           "name": "Eğitmene ders teklifi"
         },
         "instructor_payment_correct": {
-          "done": "Hakediş ödemesi düzeltildi",
+          "done": "Hakediş ödemesi düzeltmesi",
           "name": "Hakediş ödemesi düzeltmesi"
         },
         "instructor_payment_record": {
           "done": "Hakediş ödemesi kaydedildi",
-          "name": "Hakediş ödemesi"
+          "name": "Hakediş ödemesi kaydı"
         },
         "lead_convert": {
           "done": "Aday üyeye dönüştürüldü",
@@ -883,6 +883,7 @@ export default interface Resources {
       "allModules": "Tüm modüller",
       "allResults": "Tüm sonuçlar",
       "atLeast": "{{value}}+",
+      "attempted": "{{name}} denendi",
       "autoRetryNote": "Sistem kendisi yeniden deneyecek, senin yapacağın bir şey yok.",
       "changeBlocked": "{{notify}}, engel var.",
       "changeClear": "{{notify}}, çakışma yok.",
@@ -901,13 +902,14 @@ export default interface Resources {
       },
       "details": "Ayrıntı",
       "empty": "Bu filtreye uyan kayıt yok.",
+      "emptyDenied": "Bu filtreye uyan kayıt yok. Reddedilen denemeler henüz kaydedilmiyor.",
       "emptyOperations": "Bu kapsamda işlem yok.",
       "errors": {
         "PLAN_LIMIT_REACHED": "Plan sınırına ulaşıldı",
         "POLICY_NOT_CONFIGURED": "Gerekli kural tanımlı değil",
         "RESOURCE_CONFLICT": "Çakışma var",
         "RESULT_NOT_CONFIRMED": "Sonuç doğrulanamadı",
-        "SERVICE_UNAVAILABLE": "Servise ulaşılamadı",
+        "SERVICE_UNAVAILABLE": "Sağlayıcı yanıt vermedi",
         "TEMPORARY_FAILURE": "Geçici bir sorun oluştu"
       },
       "expiredNote": "İşlem yapılmadı.",
@@ -915,6 +917,7 @@ export default interface Resources {
       "exportFailed": "Bu kapsamdaki denetim kayıtları indirilemedi.",
       "fields": {
         "progress_count": "İşlenen",
+        "starts_at": "Başlangıç",
         "state": "Durum",
         "total_count": "Toplam",
         "version": "Sürüm"
@@ -945,10 +948,10 @@ export default interface Resources {
       },
       "module": "Modül",
       "modules": {
-        "M01": "Organizasyon",
-        "M02": "Ekip ve hesap",
+        "M01": "Ayarlar",
+        "M02": "Ekip",
         "M03": "Üyeler",
-        "M04": "Program",
+        "M04": "Seans",
         "M05": "Yoklama",
         "M06": "Paketler",
         "M07": "Finans",
@@ -960,7 +963,8 @@ export default interface Resources {
         "M13": "Etkinlikler",
         "M14": "Belgeler",
         "M17": "Otomasyon",
-        "X": "Sistem"
+        "X": "Sistem",
+        "account": "Güvenlik"
       },
       "nativeRecords": "Liste yalnız kesinleşmiş merkez kayıtlarını kapsar.",
       "nextAttempt": "Sonraki deneme {{time}}",
@@ -971,6 +975,7 @@ export default interface Resources {
       "operationCode": "OP-{{code}}",
       "operations": "İşlemler",
       "operationsDescription": "Önizleme, onay ve uzun süren işler. Kısmen tamamlanan ve yeniden denenecek işler tamamlanmış sayılmaz.",
+      "ownUnread": "Kendi giriş ve güvenlik kayıtların okunamadı. Liste bu kayıtları içermiyor.",
       "period": "Dönem",
       "periods": {
         "1": "Bugün",
@@ -1005,7 +1010,9 @@ export default interface Resources {
       "processedRatio": "{{processed}} / {{total}}",
       "processedTotal": "{{total}} kaydın {{processed}} tanesi işlendi",
       "productPublished": "Yeni satışlar bu sürümle yapılır, eski satışlar etkilenmedi.",
+      "productPublishedVersion": "Yeni satışlar v{{version}} ile yapılır, eski satışlar etkilenmedi.",
       "progress": "İşlenen kayıtlar",
+      "reasonLine": "Gerekçe: {{reason}}",
       "recordCode": "AU-{{code}}",
       "recordStates": {
         "accepted": "Kabul edildi",
@@ -1019,32 +1026,62 @@ export default interface Resources {
         "rejected": "Reddedildi",
         "revoked": "Kaldırıldı"
       },
-      "recorded": "Başarılı",
       "records": "Denetim kaydı",
       "refresh": "Yeniden oku",
+      "refundFailed": "İşlem tekrarlanamaz, Finans > İade ile yenisini başlat.",
       "reportReady": "Hazır, Raporlar > Dosyalar.",
       "reportTitle": "Dışa aktarma: {{name}}",
       "result": "Sonuç",
+      "results": {
+        "denied": "Reddedildi",
+        "failed": "Başarısız",
+        "recorded": "Başarılı"
+      },
       "retry": "Yeniden dene",
       "roleAssigned": "Rol yok → {{role}}",
       "runs": {
+        "because": "{{text}} ({{reason}})",
+        "completed": "{{count}} tamamlandı." | "{{count}} tamamlandı.",
         "followup": "Toplu takip görevi: {{name}}",
-        "followupFailed": "{{count}} üye için görev oluşturulamadı." | "{{count}} üye için görev oluşturulamadı.",
+        "followupDone": "Toplu takip görevi oluşturuldu",
+        "followupFailed": "{{count}} üye için görev oluşturulamadı" | "{{count}} üye için görev oluşturulamadı",
         "notify": "Toplu bildirim: {{name}}",
-        "notifyFailed": "{{count}} alıcıya iletilemedi." | "{{count}} alıcıya iletilemedi.",
+        "notifyDone": "Toplu bildirim gönderildi",
+        "notifyFailed": "{{count}} alıcıya iletilemedi" | "{{count}} alıcıya iletilemedi",
+        "people": "{{name}} · {{count}} üye" | "{{name}} · {{count}} üye",
+        "reasons": {
+          "deleted": "otomasyon silindi",
+          "emailOutcomeUnknown": "sağlayıcının sonucu doğrulanamadı",
+          "emailRejected": "e-posta sağlayıcısı reddetti",
+          "forbidden": "gereken yetki bulunamadı",
+          "invalid": "gereken bilgiler geçerli değil",
+          "notificationUnavailable": "bildirim artık geçerli değil",
+          "planLimit": "plan sınırı doldu",
+          "planUnavailable": "mevcut planda kullanılamıyor",
+          "settingsMissing": "gereken ayarlar eksik",
+          "sourceChanged": "bağlı kayıt artık uygun değil",
+          "sourceMissing": "bağlı kayıt bulunamadı",
+          "subscription": "aboneliğin durumu izin vermiyor",
+          "temporary": "hizmet geçici olarak kullanılamadı"
+        },
+        "recipients": "{{name}} · {{count}} alıcı" | "{{name}} · {{count}} alıcı",
         "retryFailed": "Başarısızları yeniden dene",
         "retryUnread": "Yeniden deneme hazırlanamadı. İş veya otomasyon değişmiş olabilir.",
+        "sent": "{{count}} gönderildi." | "{{count}} gönderildi.",
         "unknown": "Otomasyon: {{name}}",
-        "unknownFailed": "{{count}} satır tamamlanamadı." | "{{count}} satır tamamlanamadı.",
-        "unread": "Toplu bildirim ve otomasyon işleri okunamadı. Sayılar bu işleri içermiyor."
+        "unknownDone": "Otomasyon çalıştı",
+        "unknownFailed": "{{count}} satır tamamlanamadı" | "{{count}} satır tamamlanamadı",
+        "unread": "Toplu bildirim ve otomasyon işleri okunamadı. Liste ve sayılar bu işleri içermiyor."
       },
       "searchLabel": "Denetim kaydında ara",
       "searchPlaceholder": "Kişi, işlem veya nesne ara",
       "sessionMove": "Seans taşıma: {{subject}}",
+      "sessionMoved": "Seans taşındı",
       "sessionOn": "{{title}}, {{date}}",
       "showMore": "Daha fazla göster",
       "shownCount": "{{count}} kayıt gösteriliyor." | "{{count}} kayıt gösteriliyor.",
       "shownOf": "{{total}} kayıttan {{shown}} tanesi gösteriliyor.",
+      "signIn": "Giriş",
       "subject": "Nesne",
       "subjects": {
         "account_links": "Hesap bağlantısı",
@@ -1133,7 +1170,8 @@ export default interface Resources {
         "succeeded": "Tamamlandı",
         "superseded": "Yerine yeni önizleme oluşturuldu"
       },
-      "unread": "Bu kapsamın kayıtları henüz okunamadı."
+      "unread": "Bu kapsamın kayıtları henüz okunamadı.",
+      "versioned": "{{name}} v{{version}}"
     },
     "auth": {
       "account": "Hesabım",

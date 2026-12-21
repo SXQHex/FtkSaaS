@@ -255,7 +255,7 @@ export function AuditPreviewSheet({
               <li key={row.id} className="border-t px-3 py-2.5 first:border-t-0">
                 <div className="flex items-baseline justify-between gap-3">
                   <span>{row.title}</span>
-                  <b className="text-right font-semibold tabular-nums wrap-anywhere">{row.value}</b>
+                  <b className="text-right font-bold tabular-nums wrap-anywhere">{row.value}</b>
                 </div>
                 {row.hint && (
                   <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">{row.hint}</p>
@@ -281,6 +281,7 @@ export function AuditPreviewSheet({
       isDismissable={!locked}
       isKeyboardDismissDisabled={locked}
       showCloseButton={!locked}
+      className="**:data-[slot=sheet-close]:right-5"
       closeButtonStyle="ghost"
       closeLabel={t(($) => $.audit.close)}
     >
@@ -311,14 +312,14 @@ export function AuditPreviewSheet({
       <SheetFooter>
         <Button
           variant="outline-subtle"
-          className="rounded-lg px-4"
+          className="rounded-md px-4"
           isDisabled={locked}
           onPress={onClose}
         >
           {t(($) => $.audit.close)}
         </Button>
         {applicable && data && (
-          <Button className="rounded-lg px-4" isDisabled={!canApply} onPress={() => apply(data)}>
+          <Button className="rounded-md px-4" isDisabled={!canApply} onPress={() => apply(data)}>
             {t(($) => $.audit.previewApply)}
           </Button>
         )}

@@ -18,10 +18,11 @@ import {
   useRunFacts,
   type AuditOperation,
 } from "./audit-directory";
-import { auditLabels } from "./audit-labels";
+import { auditEntryText } from "./audit-entry-text";
+import { accountModule, auditResults } from "./audit-log";
 import { auditOperationRows, operationRowId, type PreviewItem } from "./audit-operation-rows";
 import { auditModules, readAuditCsv, readTracking } from "./audit-read";
-import { namedSubjects, useAuditSubjects, useSessionChanges } from "./audit-subject";
+import { useAuditSubjects, useSessionChanges } from "./audit-subject";
 import { auditText, shortCode } from "./audit-text";
 import { AuditPreviewSheet } from "./audit-preview-sheet";
 import { automationAt, type AutomationRecord } from "../automation/automation";
@@ -50,9 +51,11 @@ const rowKey = (item: AuditOperation) =>
 
 export function AuditContent({
   scope,
+  accountName,
   onLockChange,
 }: {
   scope: ClientScope;
+  accountName: string;
   onLockChange: (value: boolean) => void;
   preservePending?: boolean;
 }) {
@@ -105,9 +108,36 @@ export function AuditContent({
     anchor,
     timezone: timezone ?? "UTC",
   };
-  const records = useAuditRecords(scope, input, !!timezone && tab === "records");
   // The attention count is shown on the tab before it is opened.
   const operations = useAuditOperations(scope, !!timezone, tab === "operations");
+  const text = auditText(t, timezone, anchor);
+  const modules = [...auditModules, accountModule]
+    .map((id) => ({ id, label: t(($) => $.audit.modules[id]) }))
+    .sort((left, right) => left.label.localeCompare(right.label, "tr"));
+  const moduleLabel = (id?: string) => modules.find((row) => row.id === id)?.label ?? id;
+  // Runs appear in both tabs and are searchable by their visible action, so their facts are read first.
+  const facts = useRunFacts(
+    scope,
+    operations.runs.isError
+      ? []
+      : (operations.runs.data?.pages.flatMap((page) => page.items) ?? []),
+  );
+  const entryText = { t, text, facts, self: accountName };
+  const plain = auditEntryText({ ...entryText, subjects: new Map() });
+  const records = useAuditRecords(
+    scope,
+    input,
+    operations.runs,
+    // The source searches its own records; the merged rows are matched by their visible text.
+    (entry) => {
+      const { action, actor, subject, module } = plain(entry);
+      return [actor, action, subject, moduleLabel(module)]
+        .join(" ")
+        .toLocaleLowerCase("tr")
+        .includes(query.toLocaleLowerCase("tr"));
+    },
+    !!timezone && tab === "records",
+  );
   const refreshOperations = () => {
     retainFirstInfinitePage(queries, [...trackingKey(scope), "list"]);
     retainFirstInfinitePage(queries, [...auditRunsKey(scope), "list"]);
@@ -115,14 +145,14 @@ export function AuditContent({
     void queries.invalidateQueries({ queryKey: auditRunsKey(scope) });
     void queries.invalidateQueries({ queryKey: ["audit-subject", scope] });
   };
-  const failed = tab === "records" ? records.source.isError : operations.tracking.isError;
+  const failed = tab === "records" ? records.isError : operations.tracking.isError;
   const fetching =
     tab === "records"
-      ? records.source.isFetching
+      ? records.isFetching
       : operations.tracking.isFetching || operations.runs.isFetching;
   const loading =
     workspace.isPending ||
-    (!!timezone && (tab === "records" ? records.source.isPending : operations.isPending));
+    (!!timezone && (tab === "records" ? records.isPending : operations.isPending));
   const rows = timezone ? records.visible : undefined;
   const listed = timezone ? operations.items : undefined;
   // A record's operation can be older than the loaded pages.
@@ -132,17 +162,22 @@ export function AuditContent({
       : listed;
   const recordSubjects = useAuditSubjects(
     scope,
-    (rows ?? [])
-      // The record already carries the title of a named subject.
-      .filter((row) => !namedSubjects.includes(row.subject.type))
-      .map((row) => ({ ...row.subject, operation: row.action, at: row.created_at })),
+    (rows ?? []).flatMap((entry) => {
+      if (entry.source !== "record") return [];
+      const { row } = entry;
+      const title = row.subject_title !== row.subject.type ? row.subject_title : undefined;
+      // A record that carries its own title needs no second read, except for a package's version number.
+      return title && row.subject.type !== "product_versions"
+        ? []
+        : [{ ...row.subject, operation: row.action, at: row.created_at, title }];
+    }),
   );
   const visible = tab === "operations" ? (shown ?? []) : [];
   const trackingRows = visible.flatMap((item) => (item.source === "tracking" ? [item.row] : []));
   const operationSubjects = useAuditSubjects(
     scope,
     trackingRows.flatMap((row) =>
-      row.result_reference && row.kind === "operation"
+      row.result_reference && row.operation !== "import_rows_process_v1"
         ? [{ ...row.result_reference, operation: row.operation, at: row.created_at }]
         : [],
     ),
@@ -153,12 +188,8 @@ export function AuditContent({
       (row) => row.operation === "session_change_preview_v1" && row.state === "current",
     ),
   );
-  const facts = useRunFacts(
-    scope,
-    visible.flatMap((item) => (item.source === "run" ? [item.row] : [])),
-  );
   const detail = tab === "records" ? rows?.find((row) => row.id === detailId) : undefined;
-  const operationId = detail?.operation_id ?? undefined;
+  const operationId = (detail?.source === "record" && detail.row.operation_id) || undefined;
   // Only the account's own operations are readable, so the link is offered once the source confirms it.
   const detailOperation = useQuery({
     queryKey: [...trackingKey(scope), "detail", operationId],
@@ -171,10 +202,7 @@ export function AuditContent({
   const ownOperation = detailOperation.isError
     ? undefined
     : detailOperation.data?.items.find((row) => row.id === operationId);
-  const labels = auditLabels(t);
-  const text = auditText(t, timezone, anchor);
   const formatCount = (value: number) => value.toLocaleString("tr-TR");
-  const modules = auditModules.map((id) => ({ id, label: t(($) => $.audit.modules[id]) }));
   const refresh = () => {
     reset();
     setAnchor(new Date().toISOString());
@@ -226,30 +254,16 @@ export function AuditContent({
         ? t(($) => $.audit.atLeast, { value: formatCount(value.count) })
         : formatCount(value.count)
       : null;
-  const recordSubject = (row: NonNullable<typeof rows>[number]) => {
-    const subject = recordSubjects.get(`${row.action}:${row.subject.id}`);
-    return subject
-      ? text.subject(subject, row.action)
-      : labels.subject(row.subject.type, row.subject_title);
-  };
-  const recordDetails = (row: NonNullable<typeof rows>[number]) => {
-    const details = text.details(recordSubjects.get(`${row.action}:${row.subject.id}`), row.action);
-    return (row.diff?.changes ?? [])
-      .flatMap((change) => {
-        // The row version is a storage counter, and a first state adds nothing to a known detail.
-        if (change.field === "version" || (details.length && change.old_value === null)) return [];
-        const show = (value: typeof change.new_value) =>
-          change.field === "state" ? labels.recordState(String(value)) : String(value);
-        const after =
-          change.new_value === null ? t(($) => $.audit.notProvided) : show(change.new_value);
-        return [
-          `${labels.field(change.field)}: ${
-            change.old_value === null ? after : `${show(change.old_value)} → ${after}`
-          }`,
-        ];
-      })
-      .concat(details);
-  };
+  const describe = auditEntryText({ ...entryText, subjects: recordSubjects });
+  const description = detail && describe(detail);
+  const linked: AuditOperation | undefined =
+    detail?.source === "run"
+      ? { source: "run", created_at: detail.created_at, row: detail.row }
+      : ownOperation && {
+          source: "tracking",
+          created_at: ownOperation.created_at,
+          row: ownOperation,
+        };
   return (
     <>
       <AuditView
@@ -258,7 +272,7 @@ export function AuditContent({
           tab === "records" && (
             <Button
               variant="outline-subtle"
-              className="rounded-lg has-data-[icon=inline-start]:pl-4"
+              className="rounded-md has-data-[icon=inline-start]:pl-4"
               aria-busy={exporting}
               isDisabled={!rows || fetching || exporting || query !== filter.query.trim()}
               onPress={() => void exportCsv()}
@@ -282,19 +296,25 @@ export function AuditContent({
           reset();
         }}
         modules={modules}
-        results={[{ id: "recorded", label: t(($) => $.audit.recorded) }]}
+        results={auditResults.map((id) => ({ id, label: t(($) => $.audit.results[id]) }))}
+        emptyText={
+          filter.result === "denied" ? t(($) => $.audit.emptyDenied) : t(($) => $.audit.empty)
+        }
         filtersAvailable={!!timezone}
         loading={loading}
         rows={
-          rows?.map((row) => ({
-            id: row.id,
-            date: text.date(row.created_at),
-            dateTime: row.created_at,
-            actor: labels.actor(row.actor_display),
-            action: labels.done(row.action),
-            subject: recordSubject(row),
-            result: t(($) => $.audit.recorded),
-          })) ?? null
+          rows?.map((entry) => {
+            const { action, subject, actor } = describe(entry);
+            return {
+              id: entry.id,
+              date: text.date(entry.created_at),
+              dateTime: entry.created_at,
+              actor,
+              action,
+              subject,
+              result: entry.result,
+            };
+          }) ?? null
         }
         operations={
           shown && timezone
@@ -304,6 +324,7 @@ export function AuditContent({
                 timezone,
                 now: anchor,
                 locked,
+                importHref: `/o/${scope.orgId}/c/${scope.centerId}/reports?action=import`,
                 subjects: operationSubjects,
                 changes,
                 facts,
@@ -342,7 +363,7 @@ export function AuditContent({
             <Button
               variant="outline-subtle"
               size="sm"
-              className="rounded-lg"
+              className="rounded-md"
               isDisabled={fetching || workspace.isFetching}
               onPress={refresh}
             >
@@ -356,7 +377,7 @@ export function AuditContent({
             <Button
               variant="outline-subtle"
               size="sm"
-              className="rounded-lg"
+              className="rounded-md"
               isDisabled={fetching || locked}
               onPress={tab === "records" ? records.showMore : operations.showMore}
             >
@@ -370,6 +391,7 @@ export function AuditContent({
           (failed ||
             !timezone ||
             exportFailed ||
+            (tab === "records" && (records.ownFailed || operations.runsFailed)) ||
             (tab === "operations" && (operations.runsFailed || runRetryFailed))) && (
             <div className="space-y-3 pb-3">
               {(failed || !timezone) && (
@@ -377,7 +399,12 @@ export function AuditContent({
                   <AlertDescription role="alert">{t(($) => $.audit.unread)}</AlertDescription>
                 </Alert>
               )}
-              {tab === "operations" && !failed && operations.runsFailed && (
+              {tab === "records" && records.ownFailed && (
+                <Alert variant="destructive">
+                  <AlertDescription role="alert">{t(($) => $.audit.ownUnread)}</AlertDescription>
+                </Alert>
+              )}
+              {!failed && operations.runsFailed && (
                 <Alert variant="destructive">
                   <AlertDescription role="alert">{t(($) => $.audit.runs.unread)}</AlertDescription>
                 </Alert>
@@ -403,33 +430,24 @@ export function AuditContent({
           )
         }
       />
-      {detail && timezone && (
+      {detail && description && timezone && (
         <AuditDetailSheet
           detail={{
-            id: t(($) => $.audit.recordCode, { code: shortCode(detail.id) }),
-            title: labels.done(detail.action),
-            subject: recordSubject(detail),
+            ...description,
             date: `${text.date(detail.created_at)} (${timezone})`,
-            actor: labels.actor(detail.actor_display),
-            module:
-              modules.find(({ id }) => id === detail.module)?.label ?? detail.module ?? undefined,
-            result: t(($) => $.audit.recorded),
-            device: detail.actor_display === "System" ? t(($) => $.audit.systemDevice) : undefined,
-            reason: detail.reason ?? undefined,
-            details: recordDetails(detail),
+            module: moduleLabel(description.module),
+            result: detail.result,
           }}
           action={
-            ownOperation
+            linked
               ? {
                   label: t(($) => $.audit.openOperation, {
-                    code: t(($) => $.audit.operationCode, { code: shortCode(ownOperation.id) }),
+                    code: t(($) => $.audit.operationCode, {
+                      code: shortCode(linked.source === "run" ? linked.row.run_id : linked.row.id),
+                    }),
                   }),
                   onAction: () => {
-                    setFocusItem({
-                      source: "tracking",
-                      created_at: ownOperation.created_at,
-                      row: ownOperation,
-                    });
+                    setFocusItem(linked);
                     setTab("operations");
                     reset();
                   },

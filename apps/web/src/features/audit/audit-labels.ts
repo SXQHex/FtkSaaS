@@ -1,3 +1,4 @@
+import type { AuditResult } from "./audit-log";
 import type { TFunction } from "i18next";
 
 type Labels<Value> = Readonly<Partial<Record<string, Value>>>;
@@ -43,3 +44,9 @@ export function trackingTone(state: string) {
     return "secondary";
   return "outline";
 }
+
+export const resultTone = {
+  recorded: "success",
+  failed: "destructive-outline",
+  denied: "outline",
+} as const satisfies Record<AuditResult, string>;

@@ -6024,7 +6024,6 @@
     "noDetails": "Ek ayrıntı yok.",
     "immutable": "Bu kayıt değiştirilemez ve silinemez.",
     "close": "Kapat",
-    "recorded": "Başarılı",
     "nativeRecords": "Liste yalnız kesinleşmiş merkez kayıtlarını kapsar.",
     "refresh": "Yeniden oku",
     "progress": "İşlenen kayıtlar",
@@ -6035,10 +6034,10 @@
     "exportFailed": "Bu kapsamdaki denetim kayıtları indirilemedi.",
     "nextAttempt": "Sonraki deneme {{time}}",
     "modules": {
-      "M01": "Organizasyon",
-      "M02": "Ekip ve hesap",
+      "M01": "Ayarlar",
+      "M02": "Ekip",
       "M03": "Üyeler",
-      "M04": "Program",
+      "M04": "Seans",
       "M05": "Yoklama",
       "M06": "Paketler",
       "M07": "Finans",
@@ -6050,7 +6049,8 @@
       "M13": "Etkinlikler",
       "M14": "Belgeler",
       "M17": "Otomasyon",
-      "X": "Sistem"
+      "X": "Sistem",
+      "account": "Güvenlik"
     },
     "trackingStates": {
       "pending": "Sırada",
@@ -6468,10 +6468,10 @@
       },
       "instructor_payment_record": {
         "done": "Hakediş ödemesi kaydedildi",
-        "name": "Hakediş ödemesi"
+        "name": "Hakediş ödemesi kaydı"
       },
       "instructor_payment_correct": {
-        "done": "Hakediş ödemesi düzeltildi",
+        "done": "Hakediş ödemesi düzeltmesi",
         "name": "Hakediş ödemesi düzeltmesi"
       },
       "lead_save": {
@@ -6791,11 +6791,12 @@
       "state": "Durum",
       "version": "Sürüm",
       "progress_count": "İşlenen",
-      "total_count": "Toplam"
+      "total_count": "Toplam",
+      "starts_at": "Başlangıç"
     },
     "errors": {
       "TEMPORARY_FAILURE": "Geçici bir sorun oluştu",
-      "SERVICE_UNAVAILABLE": "Servise ulaşılamadı",
+      "SERVICE_UNAVAILABLE": "Sağlayıcı yanıt vermedi",
       "PLAN_LIMIT_REACHED": "Plan sınırına ulaşıldı",
       "POLICY_NOT_CONFIGURED": "Gerekli kural tanımlı değil",
       "RESULT_NOT_CONFIRMED": "Sonuç doğrulanamadı",
@@ -6877,17 +6878,58 @@
       "notify": "Toplu bildirim: {{name}}",
       "followup": "Toplu takip görevi: {{name}}",
       "unknown": "Otomasyon: {{name}}",
-      "notifyFailed_one": "{{count}} alıcıya iletilemedi.",
-      "notifyFailed_other": "{{count}} alıcıya iletilemedi.",
-      "followupFailed_one": "{{count}} üye için görev oluşturulamadı.",
-      "followupFailed_other": "{{count}} üye için görev oluşturulamadı.",
-      "unknownFailed_one": "{{count}} satır tamamlanamadı.",
-      "unknownFailed_other": "{{count}} satır tamamlanamadı.",
+      "notifyFailed_one": "{{count}} alıcıya iletilemedi",
+      "notifyFailed_other": "{{count}} alıcıya iletilemedi",
+      "followupFailed_one": "{{count}} üye için görev oluşturulamadı",
+      "followupFailed_other": "{{count}} üye için görev oluşturulamadı",
+      "unknownFailed_one": "{{count}} satır tamamlanamadı",
+      "unknownFailed_other": "{{count}} satır tamamlanamadı",
       "retryFailed": "Başarısızları yeniden dene",
-      "unread": "Toplu bildirim ve otomasyon işleri okunamadı. Sayılar bu işleri içermiyor.",
-      "retryUnread": "Yeniden deneme hazırlanamadı. İş veya otomasyon değişmiş olabilir."
+      "unread": "Toplu bildirim ve otomasyon işleri okunamadı. Liste ve sayılar bu işleri içermiyor.",
+      "retryUnread": "Yeniden deneme hazırlanamadı. İş veya otomasyon değişmiş olabilir.",
+      "because": "{{text}} ({{reason}})",
+      "notifyDone": "Toplu bildirim gönderildi",
+      "followupDone": "Toplu takip görevi oluşturuldu",
+      "unknownDone": "Otomasyon çalıştı",
+      "recipients_one": "{{name}} · {{count}} alıcı",
+      "recipients_other": "{{name}} · {{count}} alıcı",
+      "people_one": "{{name}} · {{count}} üye",
+      "people_other": "{{name}} · {{count}} üye",
+      "sent_one": "{{count}} gönderildi.",
+      "sent_other": "{{count}} gönderildi.",
+      "completed_one": "{{count}} tamamlandı.",
+      "completed_other": "{{count}} tamamlandı.",
+      "reasons": {
+        "temporary": "hizmet geçici olarak kullanılamadı",
+        "forbidden": "gereken yetki bulunamadı",
+        "sourceMissing": "bağlı kayıt bulunamadı",
+        "invalid": "gereken bilgiler geçerli değil",
+        "settingsMissing": "gereken ayarlar eksik",
+        "planUnavailable": "mevcut planda kullanılamıyor",
+        "planLimit": "plan sınırı doldu",
+        "subscription": "aboneliğin durumu izin vermiyor",
+        "sourceChanged": "bağlı kayıt artık uygun değil",
+        "deleted": "otomasyon silindi",
+        "notificationUnavailable": "bildirim artık geçerli değil",
+        "emailRejected": "e-posta sağlayıcısı reddetti",
+        "emailOutcomeUnknown": "sağlayıcının sonucu doğrulanamadı"
+      }
     },
-    "atLeast": "{{value}}+"
+    "atLeast": "{{value}}+",
+    "results": {
+      "recorded": "Başarılı",
+      "failed": "Başarısız",
+      "denied": "Reddedildi"
+    },
+    "emptyDenied": "Bu filtreye uyan kayıt yok. Reddedilen denemeler henüz kaydedilmiyor.",
+    "ownUnread": "Kendi giriş ve güvenlik kayıtların okunamadı. Liste bu kayıtları içermiyor.",
+    "signIn": "Giriş",
+    "sessionMoved": "Seans taşındı",
+    "attempted": "{{name}} denendi",
+    "reasonLine": "Gerekçe: {{reason}}",
+    "versioned": "{{name}} v{{version}}",
+    "productPublishedVersion": "Yeni satışlar v{{version}} ile yapılır, eski satışlar etkilenmedi.",
+    "refundFailed": "İşlem tekrarlanamaz, Finans > İade ile yenisini başlat."
   },
   "help": {
     "title": "Yardım",
