@@ -329,7 +329,8 @@
         "apps/backend/supabase/migrations/20261201090556_route_people_reads.sql",
         "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
-        "apps/backend/supabase/migrations/20261221230000_audit_search_titles_sort.sql"
+        "apps/backend/supabase/migrations/20261221230000_audit_search_titles_sort.sql",
+        "apps/backend/supabase/migrations/20261222010000_audit_actor_session.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -341,8 +342,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "831bde5acce06f751b71dce143631caeffa4cc02e9acbbb6f3c6fd0e90adf2e1",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "b03f2c563bb7f4af8d98c1141ad2a2691b1c8186d3b454024e5ba42b2766ae8e",
+        "reason": "XREQ-095 ikinci dilim: denetim satırı işlemi yapan native oturuma bağlandı (private.audit_event_sessions, operation_auth_user GUC, AuditView.actor_session); rehber actor_session ve minimizasyon kuralıyla güncellendi"
       }
     },
     {
@@ -1372,8 +1373,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "bb656662c0a3d6360b9a632c07a086a0c9c5a57ebdcf82e165215d61e2df66c2",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "b6faebfe884abef9155efe060d1848832f52fb55a42f0bdd9f9410f9b25a72c7",
+        "reason": "Paylaşılan test dosyasında denetim oturum bağı ve güvenlik geçmişi minimizasyonu assertion'ları eklendi; bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1602,8 +1603,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "8db326ca9eb7180caef376d0bff83177989a7925f9f4f27d580e33a84a9e3f70",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "8ee0a11e47ffced539354a812eff3d496c189949f90b5a8d21578f8444bd5ccf",
+        "reason": "Paylaşılan test dosyasında denetim oturum bağı ve güvenlik geçmişi minimizasyonu assertion'ları eklendi; bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1940,8 +1941,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "2f54a27fd96c1e48b03b42304aa82543e49fb251ce957d236ec3c5e1f91164f1",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "1bfd9f9cd8b8ed13dcd737dd51aff7041e0ef7ce217a6c4714ce47b1c5d11788",
+        "reason": "Paylaşılan test dosyasında denetim oturum bağı ve güvenlik geçmişi minimizasyonu assertion'ları eklendi; bu akışın rehberi değişmedi"
       }
     },
     {
@@ -2021,8 +2022,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "fbcbfe81e6b002ac217307a3471c85c20e800156601f1a43b03df45f5ebe3d0f",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "7d9ef4c13285f57523ec9c279930438b43287a0230d58c0ec5e4e032d7623e94",
+        "reason": "Paylaşılan test dosyasında denetim oturum bağı ve güvenlik geçmişi minimizasyonu assertion'ları eklendi; bu akışın rehberi değişmedi"
       }
     },
     {
@@ -2397,8 +2398,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "8c3ee03019815c456ae2ac2ec27a55974a1ccb0ac628b4ab27041f3d4f10fde0",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "bc1b4e47b9c2dca63b8c01f382a85aa6d21553fd2246dbc6a7a954d6e77c2788",
+        "reason": "Paylaşılan test dosyasında denetim oturum bağı ve güvenlik geçmişi minimizasyonu assertion'ları eklendi; bu akışın rehberi değişmedi"
       }
     },
     {
@@ -2680,8 +2681,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "66d18c17613aac2bccc7c1e5046ef991ef5842494899dc9e1c961b7b07dfbfb2",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "6102c61f2ecadc1eadad8d10a3e85f31dc62c7e6b5794a3de7de4b109dffca2b",
+        "reason": "Paylaşılan test dosyasında denetim oturum bağı ve güvenlik geçmişi minimizasyonu assertion'ları eklendi; bu akışın rehberi değişmedi"
       }
     }
   ]

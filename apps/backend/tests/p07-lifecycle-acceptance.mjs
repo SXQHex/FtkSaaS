@@ -334,6 +334,13 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
     await db.query("insert into core.operation_receipts(id,actor_account_id,actor_fingerprint,operation,key_hash,payload_hash,state,result_expires_at) values($1,$2,$3,'account_session_label_v1',$4,$4,'succeeded',clock_timestamp()+interval '30 days')",[operationId,actorId,actorId,hash]);
     await db.query("insert into private.account_security_events(id,account_id,operation_id,action,session_id,affected_count) values($1,$2,$3,'session_labelled',$4,1)",[id,actorId,operationId,sessionId]);
    }
+   const ownSessionAudit=key(),foreignSessionAudit=key();
+   for(const [id,actorId,sessionId] of [[ownSessionAudit,memberAccount.id,member.session_id],[foreignSessionAudit,account.id,owner.session_id]]){
+    await db.query("insert into core.audit_events(id,org_id,actor_account_id,action,subject_table,subject_id) values($1,$2,$3,'account_session_label_v1','accounts',$3)",[id,org,actorId]);
+    await db.query("insert into private.audit_event_sessions(audit_event_id,org_id,account_id,session_id,session_started_at,device) values($1,$2,$3,$4,clock_timestamp(),'Synthetic device')",[id,org,actorId,sessionId]);
+   }
+   const sessionAudit=async id=>(await q('select session_id,session_started_at,device from private.audit_event_sessions where audit_event_id=$1',[id]))[0];
+   const foreignSessionAuditBefore=await sessionAudit(foreignSessionAudit);
    const securityEvent=async id=>(await q('select * from private.account_security_events where id=$1',[id]))[0];
    const ownSecurityBefore=await securityEvent(ownSecurityEvent),foreignSecurityBefore=await securityEvent(foreignSecurityEvent);
    await assert.rejects(db.query('update private.account_security_events set session_id=null where id=$1',[ownSecurityEvent]),/INTEGRITY_VIOLATION/);
@@ -418,6 +425,8 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    const securityPass=await execute(c,securityEntry,true);assert.equal(securityPass.ok,true);
    assert.deepEqual(await securityEvent(ownSecurityEvent),{...ownSecurityBefore,session_id:null});
    assert.deepEqual(await securityEvent(foreignSecurityEvent),foreignSecurityBefore);
+   assert.deepEqual(await sessionAudit(ownSessionAudit),{session_id:null,session_started_at:null,device:null});
+   assert.deepEqual(await sessionAudit(foreignSessionAudit),foreignSessionAuditBefore);
    assert.deepEqual(await execute(c,securityEntry,true),securityPass);
    const securityProof=(await q('select minimized_rows from private.account_security_history_minimizations where request_id=$1',[request]))[0];
    assert.equal(Number(securityProof.minimized_rows),1);

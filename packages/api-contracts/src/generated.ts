@@ -6125,6 +6125,7 @@ ManagementSelector_instructor_offer_decide_v1?: ManagementSelectorInstructorOffe
 ManagementProjection_instructor_offer_decide_v1?: ManagementProjectionInstructorOfferDecideV1
 ReportDetail?: ReportDetail
 TrackingReportFile?: TrackingReportFile
+AuditActorSession?: AuditActorSession
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -10491,6 +10492,17 @@ operation_id?: (string | null)
 subject_title?: Text
 subject_person_display?: (Text | null)
 operation_state?: (Text | null)
+actor_session?: (AuditActorSession | null)
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditActorSession".
+ */
+export interface AuditActorSession {
+device: (string | null)
+label: (string | null)
+started_at: (Instant | null)
+active: boolean
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
