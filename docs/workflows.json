@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "525680d091d51d879fb385f1283b68676a8b9628e2d7b07d8c9b20806bc1a660",
-        "reason": "CalendarItem.capacity artık EventCapacity kabul ediyor; sınırsız etkinlik {kind:unlimited} ile döner. API test bölümlemesi takvim testinin yeni satırlarına göre kaydırıldı."
+        "fingerprint": "c740c5307d726ad4694a2a96f538d2f3be9a436d01a374175e9ac6618a22cf5a",
+        "reason": "Denetim kaydına kullanıcının kendi giriş ve güvenlik kayıtları ile biten otomasyon çalışmaları eklendi, başarısız içe aktarma içe aktarma ekranına bağlandı. Yetki, sayfalama ve yeniden deneme kuralları rehberle karşılaştırıldı, kural değişmedi."
       }
     },
     {
