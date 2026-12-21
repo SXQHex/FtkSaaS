@@ -29,7 +29,7 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
  const discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'Program discipline',state:'active'},key())).primary_id;
  for(const c of [c1,c2])await mut('center_discipline_set_v1',{center_id:c,discipline_id:discipline,state:'active'});
  const cls=async(name,c=c1)=>(await mut('class_save_v1',{center_id:c,name,discipline_id:discipline,external_open:true})).primary_id;
- const allDay={weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'};
+ const allDay={weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'};
  const available=async(kind,id,c=c1)=>mut('availability_save_v1',{center_id:c,resource:{kind,id},rule:allDay});
  async function person(label,role=null,c=c1){
   const p=(await mut('person_create_v1',{center_id:c,display_name:label,contacts:[]})).primary_id;
@@ -615,7 +615,7 @@ test('Session capacity revision: total, categories, explicit override and physic
  await publish('reservation_window',{kind:'window',opens_minutes_before:100000,closes_minutes_before:0,manager_exception:false});
  await publish('negative_default',{kind:'integer',value:0});await publish('negative_upper',{kind:'integer',value:0});
  const room=(await mut('room_save_v1',{name:'Physical room',capacity:3})).primary_id;
- const allDay={weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'};
+ const allDay={weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'};
  await mut('availability_save_v1',{resource:{kind:'room',id:room},rule:allDay});
  const product=(await mut('product_publish_v1',{terms:{name:'Capacity rights',kind:'credits',booking_mode:'flexible',credits:10,price_minor:'0',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson']}]}})).primary_id;
  async function student(label,withRights=true){

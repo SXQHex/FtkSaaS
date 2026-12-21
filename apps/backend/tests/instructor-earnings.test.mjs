@@ -28,7 +28,7 @@ async function earningsFixture(t){
   accounts.set(p,u);return {p,u,a,grant};
  }
  const student=await linked('starter-student'),instructor=await linked('starter-instructor','instructor');
- await mut('availability_save_v1',{resource:{kind:'person',id:instructor.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+ await mut('availability_save_v1',{resource:{kind:'person',id:instructor.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
  const effective_at=new Date(Date.now()-10000).toISOString();
  const publish=(k,value)=>mut('policy_publish_v1',{center_id:null,key:k,value,effective_at:new Date().toISOString(),mandatory:false});
  await publish('participation_block_credit',{kind:'blocked_credit',effect:'release'});
@@ -153,7 +153,7 @@ async function earningsFixture(t){
   await fail('instructor_offer_decide_v1',{...decide,offer_id:revised.id},'VERSION_CONFLICT',instructor.u);
   const fixedTerms=terms([fixed(175)],{model:'session_fixed',minimum_minor:'0'});
   const cover=await linked('substitute-instructor','instructor');
-  await mut('availability_save_v1',{resource:{kind:'person',id:cover.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+  await mut('availability_save_v1',{resource:{kind:'person',id:cover.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
   const original=await makeSession({assignments:[{person_id:instructor.p,duty:'instructor',offer_terms:fixedTerms}]});
   const duty=()=>must(owner,'session_get_v1',scope({session_id:original.primary_id}));
   const replace={person_id:cover.p,replaces_person_id:instructor.p,terms:fixedTerms,
@@ -506,7 +506,7 @@ async function earningsFixture(t){
  earnings_pilot: async()=>{
  await t.test('pilot chain: linked student purchase, self reservation, instructor attendance, rights and manager report reconcile',async()=>{
   const learner=await linked('pilot-learner'),teacher=await linked('pilot-teacher','instructor');
-  await mut('availability_save_v1',{resource:{kind:'person',id:teacher.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+  await mut('availability_save_v1',{resource:{kind:'person',id:teacher.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
   await agree(terms([fixed(321)]),{person_id:teacher.p});
   const packageVersion=(await product('credits',{credits:4,price_minor:'260000'})).primary_id;
   const sale=await sell(learner.p,packageVersion,'260000');

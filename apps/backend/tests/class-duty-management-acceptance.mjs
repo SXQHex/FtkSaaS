@@ -55,7 +55,7 @@ for(const planName of ['starter','pro','business'])test('Class duty management '
   // Actual inherited duties follow the same versioned command; a passive
   // per-session override remains authoritative when the class default returns.
   const room=(await api('room_save_v1',{name:'Duty room',capacity:4})).primary_id;
-  const allDay={weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'};
+  const allDay={weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'};
   for(const resource of [{kind:'room',id:room},{kind:'person',id:person}])await api('availability_save_v1',{resource,rule:allDay});
   const terms={model:'session_fixed',currency:'TRY',components:[{kind:'session_fixed',amount_minor:'100'}],room_fee:{kind:'free',order:'before_instructor_share'}};
   if(planName!=='starter')await api('instructor_agreement_publish_v1',{person_id:person,discipline_id:discipline,format:'group',valid:{starts_at:'2020-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'},terms,reason:'Synthetic native duty agreement'});

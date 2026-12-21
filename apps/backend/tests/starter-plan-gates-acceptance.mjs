@@ -100,7 +100,7 @@ test('Starter resource limits, concurrent capacity and feature gates',{timeout:3
    const raw=await call(owner,'event_publish_v1',{org_id:org,center_id:center,event_id:key(),published:true},key());assert.equal(raw.result.ok,false);assert.equal(raw.result.error.code,'PLAN_FEATURE_UNAVAILABLE');
    const validators=await import('../supabase/functions/backend-v1/validators.js');
    const scope={kind:'center',center_id:center};
-   for(const resource of [{kind:'room',id:room},{kind:'person',id:instructor}])await invoke('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+   for(const resource of [{kind:'room',id:room},{kind:'person',id:instructor}])await invoke('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
    const start=new Date(Date.now()+86400000);start.setUTCHours(9,0,0,0);
    const session=(await invoke('session_create_v1',{discipline_id:disc,format:'group',interval:{starts_at:start.toISOString(),ends_at:new Date(+start+3600000).toISOString()},resources:[{kind:'room',id:room}],assignments:[{person_id:instructor,duty:'instructor'}],capacity:{total:10}})).primary_id;
    const lead=(await invoke('lead_save_v1',{person_id:students[0],source:'manual',interest:'Synthetic gate fixture'})).primary_id;
@@ -249,7 +249,7 @@ test('Starter versioned downgrade, preserved history and canonical replacement',
    await reject('attendance_close_v1', await closeHistory(), 'POLICY_NOT_CONFIGURED');
    await invoke('availability_save_v1', {
     resource: {kind: 'person', id: instructor},
-    rule: {weekdays: [1,2,3,4,5,6,7], local_start: '00:00:00', local_end: '23:59:59', valid_from: '2020-01-01'},
+    rule: {weekdays: [1,2,3,4,5,6,7], local_start: '00:00:00', local_end: '24:00:00', valid_from: '2020-01-01'},
    });
    await invoke('instructor_offer_send_v1', {
     person_id: instructor, sessions: [{session_id: historySessionId, expected_version: (await attendance()).session_version}],
@@ -315,7 +315,7 @@ test('Starter versioned downgrade, preserved history and canonical replacement',
    for(const resource of [{kind:'room',id:extraRoom},{kind:'person',id:instructor}])await reject('availability_save_v1',{resource,rule:{weekdays:[1],local_start:'09:00:00',local_end:'10:00:00',valid_from:'2020-01-01'}},'PLAN_FEATURE_UNAVAILABLE');
    await db.query("insert into core.role_assignments(id,org_id,scope_center_id,person_id,role,state,account_link_id) values($1,$2,$3,$4,'instructor','inactive',null)",[key(),org,center,selected[1]]);
    await invoke('availability_save_v1',{resource:{kind:'person',id:selected[1]},rule:{weekdays:[1],local_start:'09:00:00',local_end:'10:00:00',valid_from:'2020-01-01'}});
-   for(const resource of [{kind:'room',id:room},{kind:'person',id:staffPerson}])await invoke('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+   for(const resource of [{kind:'room',id:room},{kind:'person',id:staffPerson}])await invoke('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
    const start=new Date(+legacyStart+4*3600000);
    const validSession=(await invoke('session_create_v1',{discipline_id:disc,format:'group',interval:{starts_at:start.toISOString(),ends_at:new Date(+start+3600000).toISOString()},resources:[{kind:'room',id:room}],assignments:[{person_id:staffPerson,duty:'instructor'}],capacity:{total:10}})).primary_id;
    const cancelPreview=await invoke('session_cancel_preview_v1',{session_id:validSession,reason:'Selected historical session remains readable'});

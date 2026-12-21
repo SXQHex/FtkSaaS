@@ -58,7 +58,7 @@ begin
  select ids[5],c.org,c.actor,'instructor',c.center,'active',l.id from core.account_links l where l.org_id=c.org and l.person_id=c.actor and l.state='active';
  insert into core.center_relationships(id,org_id,center_id,person_id,kind,state,started_at) values(ids[6],c.org,c.center,c.actor,'student','active',now());
  insert into core.availability_rules(id,org_id,center_id,resource_kind,resource_id,weekdays,local_start,local_end,valid_from)
- values(ids[7],c.org,c.center,'person',c.actor,array[1,2,3,4,5,6,7]::bigint[],'00:00:00','23:59:59','2020-01-01');
+ values(ids[7],c.org,c.center,'person',c.actor,array[1,2,3,4,5,6,7]::bigint[],'00:00:00','24:00:00','2020-01-01');
  insert into core.instructor_agreements(id,org_id,center_id,person_id,discipline_id,format,valid_from,model,terms,state)
  values(agreement,c.org,c.center,c.actor,dis,'group','2020-01-01','session_fixed','{"model":"session_fixed","currency":"TRY","components":[{"kind":"session_fixed","amount_minor":"100"}],"room_fee":{"kind":"free","order":"before_instructor_share"}}','active');
  wire:=jsonb_build_object('discipline_id',dis,'format','group','class_id',cls,'interval',jsonb_build_object('starts_at','2031-01-01T10:00:00Z','ends_at','2031-01-01T11:00:00Z'),'resources','[]'::jsonb,'assignments',jsonb_build_array(jsonb_build_object('person_id',c.actor,'duty','instructor')),'capacity',jsonb_build_object('total',8,'categories',jsonb_build_object('male',4,'female',4)),'operation_key',create_key);

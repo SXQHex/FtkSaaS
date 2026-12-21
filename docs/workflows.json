@@ -341,8 +341,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "364e6cfe7c7c541dd7a250215fcff0983e4fe05f233af7367df874e07b4be17a",
-        "reason": "W1-BE-32 fixture uygunluğu kesintisiz gün için sözleşmedeki 24:00:00 bitişini kullanır; gece yarısı UTC'yi aşan seans artık 1 saniyelik boşluğa düşmez. Akış rehberi değişmedi"
+        "fingerprint": "831bde5acce06f751b71dce143631caeffa4cc02e9acbbb6f3c6fd0e90adf2e1",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -597,8 +597,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "cc30e892b61f9944698f331a86cafc2a73023f6f95ce93618d4a4009b8fa3c37",
-        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
+        "fingerprint": "b43b955892c13222a829ce46ab2a788863db643ee044de44432f17817ec77102",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -739,8 +739,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "be02fa2c7e086cafdabc4118cde31938e5e6feaaf3c0e864d3e41adc966cd878",
-        "reason": "Takvim, salonsuz sınırsız etkinliği {kind:unlimited} kontenjanıyla döndürüyor; sayısal etkinlik ve seans kontenjanı değişmedi, takvim testi iki durumu da okuyor."
+        "fingerprint": "3276598062169c5a4466a8f63a8218fda002ac175fc391b97b34c94ce8ff81f6",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -891,8 +891,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "027ef2ae288d272eb145b33132facfcefe18f70c6e43e03ae707e5094b04c5ab",
-        "reason": "P04 deneme fixture seansı gece yarısı UTC'yi aşmasın diye yarın 10:00 UTC'ye sabitlendi; akış davranışı ve rehber değişmedi"
+        "fingerprint": "3ada4c25ea7c11dd74c8566c48cff88f14d10eafc3796d6b338690f45287846e",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -1046,8 +1046,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "daa36057b567a7ab538c446d209045d61ee8328b1fc57a9318a5180aedd30a48",
-        "reason": "Satış ve dondurma örneklerinde kapanış öncesi onay eklendi. Korunan rezervasyon ve kredi kuralları aynı."
+        "fingerprint": "91c7da284bbc7951200be29e6bb8b3bad8c806ffef83780821155aa96cf28cbc",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -1189,8 +1189,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "21a7da039e485720b1b968358f616cca454056566a15e93226d1ba761647d347",
-        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
+        "fingerprint": "0fbb123adffac504b43fad04a9a88f0be71700b4b2979c4089a5e7bfbd89eadd",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -1278,8 +1278,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "94e271de70f6d84fbf4c6202975c8564f7f24a2c55304cdae0327e1e4326547a",
-        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
+        "fingerprint": "6313f4174553468991af99dc098439843ada8039bbcd6f2eda2f01842fec9375",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -1372,8 +1372,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "a2106ee2f3cc68ef2caf5ead20a159d08e6cacdf00356a28ee23e118096c00c6",
-        "reason": "XREQ-095 gerekçe testinde personelin finans izni kontrolden önce kaldırıldı; akış rehberi değişmedi"
+        "fingerprint": "bb656662c0a3d6360b9a632c07a086a0c9c5a57ebdcf82e165215d61e2df66c2",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -1498,8 +1498,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "82ee9de631ef65bfd6e33205275d9fb3b7e4aceea03c5feb90b8472f20a20b0a",
-        "reason": "P04 deneme fixture seansı gece yarısı UTC'yi aşmasın diye yarın 10:00 UTC'ye sabitlendi; akış davranışı ve rehber değişmedi"
+        "fingerprint": "314fd818ac57d15610b2a2edfb9532f4baaafaf36eb43ac1a2de39ed2fe67c0f",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -1602,8 +1602,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "c588d6a13e2396761ab363109a612187b38687281975f523c7cb480dc28025a0",
-        "reason": "W1-BE-32 fixture uygunluğu kesintisiz gün için sözleşmedeki 24:00:00 bitişini kullanır; gece yarısı UTC'yi aşan seans artık 1 saniyelik boşluğa düşmez. Akış rehberi değişmedi"
+        "fingerprint": "8db326ca9eb7180caef376d0bff83177989a7925f9f4f27d580e33a84a9e3f70",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -1705,8 +1705,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "d0f1cca6705a48fff674aa716c4aabae08bca3ad6dad205664768c87c8847cce",
-        "reason": "Program eksik ücret tanısı, açık teklif şartı ve merkezdeki mevcut ücret sürümü incelendi."
+        "fingerprint": "0c599667e32fe280051c156c9130b2574c88b23225448154835d2960d0b451b2",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -1852,8 +1852,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "5f2261fc01dfefdfaa5ba21c51730e32e5c7214b56de46213e4f78bc1ed924cb",
-        "reason": "Ücret hazırlık şablonundaki asgari tutar ile yayın ve teklif şemaları aynı parasal sınırı uyguluyor."
+        "fingerprint": "32bdb8e40d3eb32d609c47d71cde63714fa798be9c341a863fb193cd227188de",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -1940,8 +1940,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "5d2dee570ee894eeaf893a2c053a7c378c06f01fc0cc3cec14fde82067707911",
-        "reason": "Pro geçmişi onaylı görev ve denemeye özel yayın adresiyle hazırlanıyor. Starter geçişinden sonra hak, borç, rezervasyon ve yoklama geçmişi karşılaştırmaları korunuyor."
+        "fingerprint": "2f54a27fd96c1e48b03b42304aa82543e49fb251ce957d236ec3c5e1f91164f1",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -2021,8 +2021,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "414eef8a71eec1f64d81a76088b9848673b64229213f37b859de46f7019730ec",
-        "reason": "XREQ-095 gerekçe testinde personelin finans izni kontrolden önce kaldırıldı; akış rehberi değişmedi"
+        "fingerprint": "fbcbfe81e6b002ac217307a3471c85c20e800156601f1a43b03df45f5ebe3d0f",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -2209,8 +2209,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "4dde8ce854cd428e8f9cd3d10168a9fb2657fd0f2ff6ae76aaa7ea551c305c30",
-        "reason": "W1-BE-32 fixture uygunluğu kesintisiz gün için sözleşmedeki 24:00:00 bitişini kullanır; gece yarısı UTC'yi aşan seans artık 1 saniyelik boşluğa düşmez. Akış rehberi değişmedi"
+        "fingerprint": "b0085d5fce9198b934f77fde8c8eb35983dc281b0d45d871f6bac86725046d78",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -2397,8 +2397,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "5065cd6a84f17967888b5d6df3355590a0ad3be6cb45596386c4149fa32882bf",
-        "reason": "Paylaşılan hizmet sarmalayıcılarına yalnız WF14 kapsamındaki üç eğitmen teklifi işlemi eklendi. Kapatma, silme ve platform yönetimi için giriş, yetki ve sonuç değişmedi."
+        "fingerprint": "8c3ee03019815c456ae2ac2ec27a55974a1ccb0ac628b4ab27041f3d4f10fde0",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -2433,8 +2433,8 @@
         "settlement_authority_set_v1"
       ],
       "review": {
-        "fingerprint": "1a4115a2a12dce0c7ac1b3903016eeb4b8279e3e9b2b066c2300e398aee1c17f",
-        "reason": "Merkezler arası pay testlerinde ücretli ders için eğitmen kabulü eklendi. Ödeme ve mahsup sınırları aynı."
+        "fingerprint": "d3256a261b6deeda4c571c3e7411ccaec8c2d19719d329287a51862f115f0b4b",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -2487,8 +2487,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "f9a051ca274cb50dbd24412bc7749a6ce25679a6409e8341b1df58fdb1619ed5",
-        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
+        "fingerprint": "e605129386e646f0ad288bb1ca95bbed576e1f451308682d69c37fad0b7722e9",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     },
     {
@@ -2680,8 +2680,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "6bf273ce1aa16a02da1d10abd6058951cee3dab341c0e4b8a1b925ec07922f40",
-        "reason": "Plan değişikliği zamanlayıcısına hazırlanan Pro yoklaması artık görev onayı içeriyor. Sınırda yetki kaybı ve geçmiş koruması kontrolleri aynı."
+        "fingerprint": "66d18c17613aac2bccc7c1e5046ef991ef5842494899dc9e1c961b7b07dfbfb2",
+        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
       }
     }
   ]
