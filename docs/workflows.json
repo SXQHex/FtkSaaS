@@ -328,7 +328,8 @@
         "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql",
         "apps/backend/supabase/migrations/20261201090556_route_people_reads.sql",
         "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261221230000_audit_search_titles_sort.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -340,8 +341,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "c740c5307d726ad4694a2a96f538d2f3be9a436d01a374175e9ac6618a22cf5a",
-        "reason": "Denetim kaydına kullanıcının kendi giriş ve güvenlik kayıtları ile biten otomasyon çalışmaları eklendi, başarısız içe aktarma içe aktarma ekranına bağlandı. Yetki, sayfalama ve yeniden deneme kuralları rehberle karşılaştırıldı, kural değişmedi."
+        "fingerprint": "364e6cfe7c7c541dd7a250215fcff0983e4fe05f233af7367df874e07b4be17a",
+        "reason": "W1-BE-32 fixture uygunluğu kesintisiz gün için sözleşmedeki 24:00:00 bitişini kullanır; gece yarısı UTC'yi aşan seans artık 1 saniyelik boşluğa düşmez. Akış rehberi değişmedi"
       }
     },
     {
@@ -890,8 +891,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "83976eb2fa840bd027fb52bf877a0e11c3de2232492453b1f9958cc8d16b27dd",
-        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
+        "fingerprint": "027ef2ae288d272eb145b33132facfcefe18f70c6e43e03ae707e5094b04c5ab",
+        "reason": "P04 deneme fixture seansı gece yarısı UTC'yi aşmasın diye yarın 10:00 UTC'ye sabitlendi; akış davranışı ve rehber değişmedi"
       }
     },
     {
@@ -1371,8 +1372,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "9601e798d31f5e86dc9b975dd069566f875650f69c6a3426f3a3cb7d4e8ee5e2",
-        "reason": "Borçlu üye raporu vade kapsamındaki kalan borcu ve net etkisi pozitif son tahsilatı okur. Tahsilat iptali ve yöntem aktarımı değişmedi."
+        "fingerprint": "a2106ee2f3cc68ef2caf5ead20a159d08e6cacdf00356a28ee23e118096c00c6",
+        "reason": "XREQ-095 gerekçe testinde personelin finans izni kontrolden önce kaldırıldı; akış rehberi değişmedi"
       }
     },
     {
@@ -1497,8 +1498,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "9887ff03e92753e54f281f34895c3f7699e261590df7c4a9642d627a3dc899e8",
-        "reason": "Yayın öncesi eğitmen zorunluluğu eklenmedi. Üye ve başvuru örneklerinde ücretli görevler onay sonrasında görünür."
+        "fingerprint": "82ee9de631ef65bfd6e33205275d9fb3b7e4aceea03c5feb90b8472f20a20b0a",
+        "reason": "P04 deneme fixture seansı gece yarısı UTC'yi aşmasın diye yarın 10:00 UTC'ye sabitlendi; akış davranışı ve rehber değişmedi"
       }
     },
     {
@@ -1601,8 +1602,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "2c8fe46a1b8bc50943cb75a2cf92b3eb651938aaf6cdfd68a1fc249443526637",
-        "reason": "XREQ-094 ayrıntıları için dönem, para birimi, ders bedeli, etkinlik tutarı, CSV sütunları ve dosya takibi kaynak ve kabul testleriyle eşleştirildi."
+        "fingerprint": "c588d6a13e2396761ab363109a612187b38687281975f523c7cb480dc28025a0",
+        "reason": "W1-BE-32 fixture uygunluğu kesintisiz gün için sözleşmedeki 24:00:00 bitişini kullanır; gece yarısı UTC'yi aşan seans artık 1 saniyelik boşluğa düşmez. Akış rehberi değişmedi"
       }
     },
     {
@@ -2020,8 +2021,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "fa46bfc665afe5f4e254df00329652efb46828886c1cc4cfa40dcdb2239a6bb5",
-        "reason": "Salon kesintisinin iki sırası yıl sınırında geçerli satıştan hesaplanıyor. Teklif kabulü, 350 ve 250 tutar kontrolleri korunuyor."
+        "fingerprint": "414eef8a71eec1f64d81a76088b9848673b64229213f37b859de46f7019730ec",
+        "reason": "XREQ-095 gerekçe testinde personelin finans izni kontrolden önce kaldırıldı; akış rehberi değişmedi"
       }
     },
     {
@@ -2208,8 +2209,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "f71fb7bbae4bf87aa836d239ed48318186ae5d26d9a3da148c92013ebfe62cd9",
-        "reason": "CRM ve kişi testlerinde onaylı görevle kapanış yapılıyor. Otomasyon işlemlerine yeni yetki eklenmedi."
+        "fingerprint": "4dde8ce854cd428e8f9cd3d10168a9fb2657fd0f2ff6ae76aaa7ea551c305c30",
+        "reason": "W1-BE-32 fixture uygunluğu kesintisiz gün için sözleşmedeki 24:00:00 bitişini kullanır; gece yarısı UTC'yi aşan seans artık 1 saniyelik boşluğa düşmez. Akış rehberi değişmedi"
       }
     },
     {

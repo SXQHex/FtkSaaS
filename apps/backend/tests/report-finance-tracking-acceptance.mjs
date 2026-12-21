@@ -363,6 +363,12 @@ test('W1-BE-34 center audit keeps per-subject financial gates and tracking reche
  const hidden=await exportFor(staff,{query:cash.primary_id});
  assert.equal(hidden.row_count,0);assert(!hidden.csv.includes(cash.primary_id));
  const owner=await api('audit_list_v1',{page:{limit:200}});assert(owner.items.some(x=>x.subject.id===cash.primary_id));assert(!(await audit()).items.some(x=>x.subject.id===cash.primary_id));
+ const cashRow=owner.items.find(x=>x.subject.id===cash.primary_id);assert.equal(cashRow.subject_title,'Synthetic audit buyer');assert.equal(cashRow.subject_person_display,'Synthetic audit buyer');assert.equal(owner.total_count,owner.items.length);
+ assert(!(await api('audit_list_v1',{query:'tahsilat',page:{limit:200}})).items.some(x=>x.subject.id===cash.primary_id));const named=await api('audit_list_v1',{query:'tahsilat',query_actions:['collection_record_v1'],page:{limit:200}});assert(named.items.some(x=>x.subject.id===cash.primary_id));assert(named.items.every(x=>x.action==='collection_record_v1'));assert.equal(named.total_count,named.items.length);
+ assert.equal((await call(f.owner,'audit_list_v1',{org_id:org,center_id:center,query_actions:['collection_record_v1'],page:{}})).result.error.code,'VALIDATION_FAILED');assert.equal((await call(f.owner,'audit_list_v1',{org_id:org,center_id:center,page:{sort:'starts_at_asc'}})).result.error.code,'VALIDATION_FAILED');
+ const newest=await api('audit_list_v1',{page:{limit:1,sort:'created_at_desc'}});assert.equal(newest.total_count,owner.items.length);assert.equal(newest.items[0].id,owner.items.at(-1).id);const older=await api('audit_list_v1',{page:{limit:1,sort:'created_at_desc',cursor:newest.next_cursor}});assert.equal(older.items[0].id,owner.items.at(-2).id);
+ assert.equal((await call(f.owner,'audit_list_v1',{org_id:org,center_id:center,page:{limit:1,cursor:newest.next_cursor}})).result.ok,false);
+ const ownTracking=await api('tracking_directory_get_v1',{page:{limit:200}}),latestTracking=await api('tracking_directory_get_v1',{page:{limit:1,sort:'created_at_desc'}});assert.equal(latestTracking.total_count,ownTracking.items.length);assert.equal(ownTracking.total_count,ownTracking.items.length);assert.equal(latestTracking.items[0].id,ownTracking.items.at(-1).id);
  await grant('finance.read',true);assert((await audit()).items.some(x=>x.subject.id===cash.primary_id));const searched=await audit({query:cash.primary_id});assert(searched.items.some(x=>x.subject.id===cash.primary_id));await grant('finance.read',false);assert.equal((await audit({query:cash.primary_id})).items.length,0);
  const full=await exportFor(f.owner);
  assert.equal(full.row_count,owner.items.length);assert.equal(full.mime,'text/csv');
@@ -402,6 +408,9 @@ test('W1-BE-34 center audit keeps per-subject financial gates and tracking reche
  const second=(await must(f.owner,'center_create_v1',{org_id:org,name:'Foreign audit center',timezone:'UTC'},key())).primary_id;assert.equal((await call(staff,'audit_list_v1',{org_id:org,center_id:second,page:{}})).result.ok,false);const foreignTracking=await api('tracking_directory_get_v1',{center_id:second,page:{}},key(),staff);assert.deepEqual(foreignTracking.items,[]);assert.equal(foreignTracking.summary.total,0);
  assert.equal((await tryExport(staff,{center_id:second})).result.ok,false);
  const noSecret=JSON.stringify(own);for(const field of ['token','operation_key','payload_hash','lease_hash','account_id','request'])assert(!noSecret.includes('"'+field+'"'));
+ const noted=key(),financeNote=key();await db.query("insert into core.audit_events(id,org_id,action,subject_table,subject_id,reason,created_at) values($1,$2,'person_update_v1','people',$3,'Synthetic visible reason',now()),($4,$2,'collection_correct_apply_v1','cash_movements',$5,'Synthetic finance reason',now())",[noted,org,buyer,financeNote,cash.primary_id]);
+ await grant('finance.read',false);const staffReasons=await audit({query:'Synthetic audit buyer'});assert.equal(staffReasons.items.find(x=>x.id===noted).reason,'Synthetic visible reason');assert(!staffReasons.items.some(x=>x.id===financeNote));
+ assert.equal((await api('audit_list_v1',{query:'Synthetic audit buyer',page:{limit:200}})).items.find(x=>x.id===financeNote).reason,'Synthetic finance reason');
 });
 
 test('XREQ-092 native finance groups refunds and corrections and applies the approved collection action once',async t=>{

@@ -7,6 +7,13 @@ Bu dosya **Starter, Pro ve Business’ın tamamı için backend görevlerinin te
 
 - [ ] Güncel Personel atamasıyla önizlemeyi, açık CRM işlerinin uygun alıcıya devrini, güncellik ve kapsam retlerini [WF02](../../../docs/workflows.md#wf02) üzerinden doğrula. Tam aday CI, main ve development kanıtı [backend devrindedir](00-FtkSaaS-yeni-sohbet-devir.md#xreq-079-backend-adayi). [Frontend talebi](https://github.com/SXQHex/FtkSaaS/pull/484).
 
+<a id="xreq-095-backend"></a>
+## XREQ-095 — Denetim araması, sıralama ve nesne adı
+
+- [ ] **Birinci dilim.** `audit_list_v1` ve `audit_center_export_v1` için `query_actions`; merkez denetimi ve `tracking_directory_get_v1` için `created_at_desc` ile filtreli `total_count`; denetim satırında bağlı paket, ders, etkinlik, belge ve üye adı. Sözleşme ve tüketim [WF00](../../../docs/workflows.md#wf00) sahibindedir. Aday CI, main ve development kanıtı bekleniyor.
+- [ ] **Kullanıcı kararları.** Gerekçe satırı okuyabilene döner (birinci dilimde). Seans değişikliği e-postası onaylandı; bildirim tercihi, şablon ve gerçek teslim kabulüyle ayrı dilim. Cihaz, IP ve konum kararı açık; native oturum bağı değerlendiriliyor.
+- [ ] **Sonraki dilimler.** İşleme özgü eski ve yeni değer farkı, başarısız ve reddedilen denemelerin kaydı, kısa kayıt numarası ve saklama süresi, iş satırında dosya adı ve deneme sınırı, ayrıntılı hata nedeni, otomasyon çalışmalarının dizine katılması, içe aktarmayı yeniden çalıştırma, önizlemeyi yenileme ve bildirim alacak üye sayısı. Ayar değişikliğinde bölüm adı bu dilimde yoktur.
+
 <a id="backend-yapisal-refaktor"></a>
 ## Backend şema ve iş kurallarını sadeleştir
 
