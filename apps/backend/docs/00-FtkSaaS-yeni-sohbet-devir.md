@@ -1,8 +1,12 @@
 # Güncel kaynak ve kabul
 
+## Raporlar
+
+[XREQ-094](../../../docs/requests.md#xreq-094) için [WF10](../../../docs/workflows.md#wf10) rapor ayrıntıları ve dosya takibi aynı backend adayında. Yerel kabul, seans katılımı, tek ve çok eğitmen, belirsiz bedel, etkinlik kaydı, borçlu üye, CSV ve dosya erişimi senaryolarını kapsar. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır. Frontend kabulü kendi alanında izlenir.
+
 ## Finans ve eğitmen görevlendirme
 
-[XREQ-092](../../../docs/requests.md#xreq-092) için birleşik hareketler, tahsilat iptali ve yöntem aktarımı [PR 621](https://github.com/SXQHex/FtkSaaS/pull/621) ile main’e girdi. Yeni backend adayı kalıcı iptal bilgisini, [XREQ-093](../../../docs/requests.md#xreq-093) yönetici dizinini ve [WF14](../../../docs/workflows.md#wf14) teklif, onay ve avans sürecini taşır. Açık ücretli görevlerin geçişi için eski görevlerden onay varsayılmaz. Temiz yerel kurulum, finans ve ders testleri geçti. macOS’ta Linux `/proc` verisi gerektiren bellek testi aynı kaynakla Linux’ta doğrulandı. CI, geliştirme ortamı ve frontend kabulü ayrı doğrulanacak.
+[XREQ-092](../../../docs/requests.md#xreq-092) için [PR 621](https://github.com/SXQHex/FtkSaaS/pull/621) ile başlayan finans desteği, kalıcı iptal bilgisi, [XREQ-093](../../../docs/requests.md#xreq-093) ve [WF14](../../../docs/workflows.md#wf14) ile [PR 627](https://github.com/SXQHex/FtkSaaS/pull/627) üzerinden main’e girdi. Eski ücretli görevler için onay varsayılmaz. [Aday CI](https://github.com/SXQHex/FtkSaaS/actions/runs/50596476507) geçti. [PR 628](https://github.com/SXQHex/FtkSaaS/pull/628) sonrası main için [geliştirme teslimi](https://github.com/SXQHex/FtkSaaS/actions/runs/50678954406) başarılı.
 
 ## Cron teknik geçmiş saklaması
 
