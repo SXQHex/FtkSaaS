@@ -2,7 +2,6 @@ import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import { invalidateSessionDetailViews, sessionDetailKeys } from "./session-detail-query";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
-import { reportSessionMetricsFamily } from "../reports/reports-query";
 
 const scope = { accountId: "actor-a", orgId: "org-a", centerId: "center-a" };
 const other = { ...scope, centerId: "center-b" };
@@ -24,8 +23,8 @@ it.each([
   const participants = ["overview-participants", ...tenant, session, 1];
   const labels = ["overview-labels", ...tenant, [[session, 1]]];
   const instructor = ["instructor-session", ...tenant, "person", session, ["instructor"]];
-  const report = [...reportSessionMetricsFamily(scope), "month"];
-  const otherReport = [...reportSessionMetricsFamily(other), "month"];
+  const report = ["report-view", scope, "sessions", "session_metrics", "month"];
+  const otherReport = ["report-view", other, "sessions", "session_metrics", "month"];
   const otherCenter = ["overview", other.accountId, other.orgId, other.centerId, "Europe/Istanbul"];
   const reader = vi.fn(async () => ({ next: "previous session" }));
   await queries.fetchQuery({ queryKey: overview, queryFn: reader, staleTime: Infinity });
@@ -47,6 +46,57 @@ it.each([
   unsubscribe();
 });
 
+it("expires all session report details and reserved rights without refetching other scopes", async () => {
+  const queries = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+  const affected = [
+    [
+      "report-view",
+      scope,
+      "sessions",
+      "session_metrics",
+      undefined,
+      undefined,
+      { period: "month" },
+    ],
+    [
+      "report-view",
+      scope,
+      "attendance",
+      "session_metrics",
+      undefined,
+      "attendance",
+      { period: "month" },
+    ],
+    [
+      "report-view",
+      scope,
+      "revenue",
+      "session_metrics",
+      undefined,
+      "instructors",
+      { period: "week" },
+      "cursor",
+    ],
+    [
+      "report-view",
+      scope,
+      "debtors",
+      "collections_debts",
+      undefined,
+      "debtors",
+      { period: "month" },
+    ],
+  ];
+  const untouched = [
+    ...affected.map((key) => ["report-view", other, ...key.slice(2)]),
+    ["report-view", scope, "products", "sales"],
+  ];
+  for (const key of [...affected, ...untouched]) queries.setQueryData(key, { revision: 1 });
+  await invalidateSessionDetailViews(queries, scope, session);
+  for (const key of affected)
+    expect(queries.getQueryState(key)?.isInvalidated, JSON.stringify(key)).toBe(true);
+  for (const key of untouched) expect(queries.getQueryState(key)?.isInvalidated).toBe(false);
+});
 it("M01 marks old participant and waitlist cursors stale without a refetch storm or crossing scope", async () => {
   const queries = new QueryClient();
   const old = sessionDetailKeys.participants(scope, session, undefined, "old-cursor");

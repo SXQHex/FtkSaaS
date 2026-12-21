@@ -16,6 +16,8 @@ export async function mockReports(
   page: Page,
   options: {
     unknownExport?: boolean;
+    basicSales?: boolean;
+    retention?: "expired" | "deleted";
     ackUnread?: boolean;
     noLimits?: boolean;
     expiredPreview?: boolean;
@@ -32,6 +34,7 @@ export async function mockReports(
     applyReleased = false,
     exportStarted = false,
     retryStarted = false;
+  let exported: { report?: string; filters?: { detail?: string; interval?: unknown } } = {};
   let exportState: JobState = "succeeded";
   const fileId = uid(51),
     jobId = uid(52),
@@ -148,8 +151,24 @@ export async function mockReports(
       new_applications: 2,
     },
   };
-  const f = await mockCompletion(page, async ({ op, r, send, abort }) => {
+  const f = await mockCompletion(page, async ({ op, r, send, abort, fail }) => {
+    if (op === "leads_list_v1" && r.include_pipeline) {
+      await send({
+        ...nativePage([]),
+        pipeline_catalog: {
+          stages: [
+            { key: "review", name: "İncelemede", kind: "open" },
+            { key: "won", name: "Üye oldu", kind: "won" },
+            { key: "lost", name: "Kaybedildi", kind: "lost" },
+          ],
+          tags: [],
+          loss_reasons: [],
+        },
+      });
+    }
     if (op === "report_get_v1") {
+      if (options.basicSales && r.filters.detail === "weekly_sales")
+        return fail("PLAN_FEATURE_UNAVAILABLE");
       const key = r.report;
       let entries: NativeRequest[] = [],
         totals: NativeRequest[] = [];
@@ -177,12 +196,88 @@ export async function mockReports(
               : { period_start: "2026-11-09" }),
           },
         ];
+        if (r.filters.detail === "weekly_sales") {
+          entries = entries.map((row) => ({ ...row, group_key: "package_sales" }));
+          entries.push({
+            group_key: "event_registrations",
+            center_id: I.center,
+            currency: "TRY",
+            period_start: "2026-11-09",
+            count: 9,
+            amount_minor: "405000",
+          });
+        }
         totals = entries.map((row) => ({
           group_key: row.group_key,
           currency: row.currency,
           count: row.count,
           amount_minor: row.amount_minor,
         }));
+      } else if (r.filters.detail === "debtors") {
+        entries = [
+          {
+            group_key: "debtors",
+            center_id: I.center,
+            person_id: I.instructor,
+            display_name: "Sentetik tahsilat kişisi",
+            currency: "TRY",
+            amount_minor: "3000",
+            last_payment_at: "2026-11-12T22:30:00Z",
+            credits: 3,
+            timed_count: 1,
+          },
+        ];
+        totals = [{ group_key: "debtors", currency: "TRY", count: 1, amount_minor: "3000" }];
+      } else if (r.filters.detail === "instructors") {
+        entries = [
+          {
+            group_key: "instructor_revenue",
+            person_id: I.instructor,
+            display_name: "Native eğitmen",
+            center_id: I.center,
+            currency: "TRY",
+            session_count: 1,
+            count: 9,
+            amount_minor: "225000",
+          },
+          {
+            group_key: "unallocated",
+            center_id: I.center,
+            currency: "TRY",
+            session_count: 1,
+            count: 2,
+            amount_minor: "30000",
+          },
+          {
+            group_key: "unpriced",
+            center_id: I.center,
+            currency: null,
+            session_count: 1,
+            count: 1,
+            amount_minor: null,
+          },
+        ];
+        totals = entries.map(({ group_key, currency, count, amount_minor }) => ({
+          group_key,
+          currency,
+          count,
+          amount_minor,
+        }));
+      } else if (r.filters.detail === "attendance") {
+        entries = [
+          {
+            group_key: "attendance",
+            session_id: I.lesson,
+            center_id: I.center,
+            discipline_id: uid(15),
+            class_id: uid(16),
+            session_name: "Native ders",
+            count: 9,
+            basis_count: 12,
+            ratio_bps: 7500,
+          },
+        ];
+        totals = [{ group_key: "attendance", count: 9, basis_count: 12, ratio_bps: 7500 }];
       } else if (key === "session_metrics") {
         entries = [
           {
@@ -293,7 +388,27 @@ export async function mockReports(
     if (op === "finance_directory_get_v1")
       await send({
         view: r.view,
-        items: [],
+        items:
+          r.view === "debts"
+            ? [
+                {
+                  id: uid(911),
+                  entity: { id: uid(911), type: "debts" },
+                  person_id: I.instructor,
+                  display_name: "Sentetik tahsilat kişisi",
+                  created_at: at,
+                  occurred_at: at,
+                  version: 1,
+                  kind: "debt",
+                  amount_minor: "3000",
+                  currency: "TRY",
+                  source_sale_id: uid(910),
+                  product_name: "Değişmez paket adı",
+                  method: null,
+                  due_at: null,
+                },
+              ]
+            : [],
         as_of: at,
         next_cursor: null,
         totals: [
@@ -316,6 +431,23 @@ export async function mockReports(
               {
                 kind: "job",
                 ...exportJob(),
+                report_file: {
+                  report_kind: exported.report,
+                  detail: exported.filters?.detail ?? null,
+                  interval: exported.filters?.interval,
+                  currency: null,
+                  deleted_at: options.retention === "deleted" ? "2026-11-25T15:30:00Z" : null,
+                  ready_at: exportState === "succeeded" ? at : null,
+                  filename: exportState === "succeeded" ? `report-${exportId}.csv` : null,
+                  expires_at: exportState === "succeeded" ? "2026-11-24T12:00:00Z" : null,
+                  exported_rows:
+                    exportState === "succeeded"
+                      ? options.basicSales || exported.filters?.detail === "debtors"
+                        ? 2
+                        : 4
+                      : null,
+                  skipped_rows: exportState === "succeeded" ? 0 : null,
+                },
                 created_at: at,
                 operation: "report_build_v1",
                 expires_at: null,
@@ -335,7 +467,7 @@ export async function mockReports(
                 : []),
             ]
           : [],
-        as_of: at,
+        as_of: options.retention ? "2026-11-26T12:00:00Z" : at,
         next_cursor: null,
         summary: {
           total: Number(exportStarted) + Number(retryStarted),
@@ -384,6 +516,7 @@ export async function mockReports(
         failed = true;
         await abort();
       } else {
+        exported = { report: r.report, filters: r.filters };
         exportStarted = true;
         await send({ job_id: exportId, state: "pending" });
       }
@@ -522,7 +655,9 @@ export async function mockReports(
     route.fulfill({
       status: 200,
       contentType: "text/csv; charset=utf-8",
-      body: 'group_key,display_name,product_name,period_start,currency,count,amount_minor\r\n"gross_sales:2026-11-09","","","2026-11-09","TRY","2","9007199254740993"\r\n"gross_sales:2026-11-09","","","2026-11-09","EUR","1","1200"\r\n',
+      body: options.basicSales
+        ? 'group_key,display_name,product_name,period_start,currency,count,amount_minor\r\n"gross_sales:2026-11-09","","","2026-11-09","TRY","2","9007199254740993"\r\n"gross_sales:2026-11-09","","","2026-11-09","EUR","1","1200"\r\n'
+        : `group_key,center_id,period_start,currency,count,amount_minor,basis_count,ratio_bps\r\n"event_registrations","${I.center}","2026-11-09","TRY","9","405000","",""\r\n"occupancy","${I.center}","2026-11-09","","12","","20","6000"\r\n"package_sales","${I.center}","2026-11-09","EUR","1","1200","",""\r\n"package_sales","${I.center}","2026-11-09","TRY","2","9007199254740993","",""\r\n`,
     }),
   );
   await page.goto(completionUrl("reports"));

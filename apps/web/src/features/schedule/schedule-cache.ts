@@ -1,5 +1,5 @@
 import type { ClientScope } from "../../lib/scoped-backend";
-import { reportSessionMetricsFamily } from "../reports/reports-query";
+import { reportSessionMetricsFamilies, reportKeys } from "../reports/reports-query";
 
 export const scheduleCacheKeys = {
   range: (scope: ClientScope) =>
@@ -32,6 +32,8 @@ export function sessionScheduleFamilies(scope: ClientScope) {
     scheduleCacheKeys.overviewParticipants(scope),
     scheduleCacheKeys.instructorCalendar(scope),
     scheduleCacheKeys.instructorAttendance(scope),
-    reportSessionMetricsFamily(scope),
+    ...reportSessionMetricsFamilies(scope),
+    // Reservations and attendance can change the available rights shown with debt.
+    reportKeys.debtors(scope),
   ];
 }

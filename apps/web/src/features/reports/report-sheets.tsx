@@ -30,6 +30,7 @@ export function ReportExportSheet({
   onKind,
   period,
   retry = false,
+  days,
   fileDescription,
   preparation,
   notice,
@@ -41,11 +42,13 @@ export function ReportExportSheet({
   locked = false,
   canStart = true,
   unsupported = [],
+  basicSales,
 }: {
   kind: ExportReportKind | "";
   onKind: (kind: ExportReportKind | "") => void;
   period: string;
   retry?: boolean;
+  days?: number;
   fileDescription: string;
   preparation: string;
   notice?: ReactNode;
@@ -56,6 +59,7 @@ export function ReportExportSheet({
   onClose: () => void;
   locked?: boolean;
   canStart?: boolean;
+  basicSales?: boolean;
   unsupported?: ExportReportKind[];
 }) {
   const { t } = useTranslation(),
@@ -69,13 +73,15 @@ export function ReportExportSheet({
       onOpenChange={(open) => {
         if (!open && !locked) onClose();
       }}
-      className="flex w-full min-w-0 flex-col sm:max-w-lg"
+      showCloseButton={!locked}
+      closeButtonStyle="ghost"
+      closeLabel={t(($) => $.reports.closeSheet)}
     >
-      <SheetHeader>
-        <SheetTitle>
+      <SheetHeader className="pe-16">
+        <SheetTitle className="leading-[1.4] tracking-[-0.01em]">
           {t(($) => (retry ? $.reports.exportRetryTitle : $.reports.exportTitle))}
         </SheetTitle>
-        <SheetDescription>
+        <SheetDescription className="leading-normal">
           {period} · {t(($) => $.reports.csv)}
         </SheetDescription>
       </SheetHeader>
@@ -86,37 +92,55 @@ export function ReportExportSheet({
           e.preventDefault();
           if (!locked && canStart) onStart();
         }}
-        className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5"
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4"
       >
-        {notice}
-        <FieldGroup>
+        <FieldGroup className="gap-4">
           {!retry && (
             <Field>
               <FieldLabel htmlFor={`${form}-kind`}>{t(($) => $.reports.report)}</FieldLabel>
               <NativeSelect
+                className="w-full [&>select]:border-(--control-outline-border) [&>select]:h-9 [&>select]:rounded-lg"
                 id={`${form}-kind`}
                 value={kind}
                 disabled={locked}
                 onChange={(e) => onKind(e.target.value as ExportReportKind | "")}
               >
-                <NativeSelectOption value="">{t(($) => $.reports.choose)}</NativeSelectOption>
                 {(["summary", "collections", "debtors", "earnings", "crm"] as const).map((key) => (
                   <NativeSelectOption key={key} value={key} disabled={unsupported.includes(key)}>
-                    {t(($) => $.reports.reportKinds[key])}
+                    {t(($) =>
+                      key === "summary" && basicSales
+                        ? $.reports.basicSales
+                        : $.reports.reportKinds[key],
+                    )}
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
             </Field>
           )}
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
-            <dt>{t(($) => (retry ? $.reports.exportSourceDate : $.reports.period))}</dt>
-            <dd>{period}</dd>
-            <dt>{t(($) => $.reports.file)}</dt>
-            <dd>{fileDescription}</dd>
-            <dt>{t(($) => $.reports.preparation)}</dt>
-            <dd>{preparation}</dd>
-          </dl>
-          {!retry && <FieldDescription>{t(($) => $.reports.preparationHint)}</FieldDescription>}
+          <ul className="mt-2 divide-y rounded-[0.625rem] border">
+            {[
+              [
+                t(($) => (retry ? $.reports.exportSourceDate : $.reports.period)),
+                days ? t(($) => $.reports.days, { count: days }) : period,
+                days ? period : null,
+              ],
+              [t(($) => $.reports.file), t(($) => $.reports.csv), fileDescription],
+              [t(($) => $.reports.preparation), preparation, t(($) => $.reports.preparationHint)],
+            ].map(([label, value, hint]) => (
+              <li key={label} className="grid gap-0.5 px-3 py-2.5 text-sm leading-normal">
+                <div className="flex justify-between gap-3">
+                  <span>{label}</span>
+                  <b className="tabular-nums">{value}</b>
+                </div>
+                {hint && (
+                  <span className="text-[0.8125rem] leading-normal text-muted-foreground">
+                    {hint}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {notice}
           <Field orientation="horizontal">
             <Checkbox
               id={`${form}-review`}
@@ -136,7 +160,7 @@ export function ReportExportSheet({
         )}
       </form>
       <SheetFooter>
-        <Button variant="outline" isDisabled={locked} onPress={onClose}>
+        <Button variant="outline-subtle" isDisabled={locked} onPress={onClose}>
           {t(($) => $.reports.cancel)}
         </Button>
         <Button type="submit" form={form} isDisabled={locked || !canStart}>
@@ -243,11 +267,13 @@ export function ReportImportSheet({
       onOpenChange={(open) => {
         if (!open && !locked) onClose();
       }}
-      className="flex w-full min-w-0 flex-col sm:max-w-xl"
+      showCloseButton={!locked}
+      closeButtonStyle="ghost"
+      closeLabel={t(($) => $.reports.closeSheet)}
     >
-      <SheetHeader>
-        <SheetTitle>{title}</SheetTitle>
-        <SheetDescription>
+      <SheetHeader className="pe-16">
+        <SheetTitle className="leading-[1.4] tracking-[-0.01em]">{title}</SheetTitle>
+        <SheetDescription className="leading-normal">
           {step === "file"
             ? t(($) => $.reports.fileStep)
             : step === "preview"
@@ -255,7 +281,7 @@ export function ReportImportSheet({
               : fileName || t(($) => $.reports.resultStep)}
         </SheetDescription>
       </SheetHeader>
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
         {notice}
         {step === "file" ? (
           <FieldGroup>
@@ -321,9 +347,10 @@ export function ReportImportSheet({
                       onFilter(value as ImportRowFilter);
                   }}
                   isDisabled={locked}
-                  variant="outline"
-                  size="sm"
-                  className="max-w-full flex-wrap"
+                  variant="segmented"
+                  spacing={0.5}
+                  size="segmented"
+                  className="max-w-full flex-wrap [&>button]:h-[1.625rem] [&>button]:px-2.5 [&>button]:text-[0.8125rem]"
                 >
                   {availableFilters.map((key) => (
                     <ToggleGroupItem key={key} id={key}>
@@ -403,7 +430,7 @@ export function ReportImportSheet({
             {t(($) => $.reports.back)}
           </Button>
         )}
-        <Button variant="outline" isDisabled={locked} onPress={onClose}>
+        <Button variant="outline-subtle" isDisabled={locked} onPress={onClose}>
           {step === "result" || step === "rows"
             ? t(($) => $.reports.close)
             : t(($) => $.reports.cancel)}

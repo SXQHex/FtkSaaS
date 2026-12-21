@@ -216,6 +216,7 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[Raporlar](../design-reference/index.html#raporlar)** · `reports`. [Rapor ve dosya işlemleri regresyonu](../e2e/auth-reports-native.spec.ts)
   - [ ] Dönem düğmeleri ve özel tarih aralığı, Özet, Tahsilat ve borç, Eğitmen ve adaylar, Dosyalar sekmelerini karşılaştır. Grafikler, kırılımlar, özet kartları ve detay tablolarındaki kaynak, sıra ve toplamları doğrula.
   - [ ] Dışa aktarma ve Dosyalar’daki içe/dışa aktarma satırları için dönem/kapsam, iş durumu, indirme ve hata durumunu test et. [WF10](../../../docs/workflows.md#wf10)
+  - **Görsel kabul · 21 Aralık 2026 · [XREQ-094](../../../docs/requests.md#xreq-094).** Kullanıcı dört sekme, üç kırılım, özel aralık ve dışa aktarma çekmecesi için 1440×930 ve 390×930 boyutlarında açık ve koyu temadaki 32 hedef/uygulama karşılaştırmasını onayladı. [Hesap testleri](../src/features/reports/report-groups.test.ts) haftalık paket ve etkinlik tutarlarını, para birimlerini ve katılım paydasını ayırır. Yukarıdaki tarayıcı senaryoları hak, son ödeme, eğitmen cirosu, CSV kapsamı ve dosya erişimini denetler. Gerçek ortam kabulü açık.
 
 - [ ] **[Stüdyo](../design-reference/index.html#studyo)** · `studio`. [Sekmeler ve form regresyonu](../e2e/auth-studio.spec.ts)
   - [ ] Kurulum kartı, Eğitmenler, Dersler ve salonlar, Uygunluk, Kapanışlar, Anlaşmalar sekmelerini karşılaştır. Eğitmen eylemleri, ders türü satırları, salon ve ders uyumu, uygunluk ızgarası, kapanış ve anlaşma verilerini ayrı ölç.

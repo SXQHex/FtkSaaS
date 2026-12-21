@@ -16,13 +16,21 @@ import {
 export function ReportExportEditor({
   scope,
   review: initialReview,
+  starter,
+  basicSales,
+  canReadDebtors,
   onClose,
   onLockChange,
   onAccessLost,
   onSaved,
 }: {
   scope: ClientScope;
-  review: { filters: ReportFilters; period: string } | { retry: { id: string; date: string } };
+  starter: boolean;
+  basicSales: boolean;
+  canReadDebtors: boolean;
+  review:
+    | { filters: ReportFilters; period: string; days: number; kind: ExportReportKind }
+    | { retry: { id: string; date: string } };
   onClose: () => void;
   onLockChange: (value: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
@@ -31,7 +39,7 @@ export function ReportExportEditor({
   const { t } = useTranslation();
   const [review] = useState(initialReview);
   const retry = "retry" in review ? review.retry : undefined;
-  const [kind, setKind] = useState<ExportReportKind | "">("");
+  const [kind, setKind] = useState<ExportReportKind | "">("kind" in review ? review.kind : "");
   const [reviewed, setReviewed] = useState(false);
   const [error, setError] = useState(false);
   const command = useMemberCommand({
@@ -48,7 +56,8 @@ export function ReportExportEditor({
   const names: Partial<Record<ExportReportKind, ReportKind>> = {
     summary: "sales",
     collections: "collections_debts",
-    earnings: "instructor_balances",
+    debtors: canReadDebtors ? "collections_debts" : undefined,
+    earnings: starter ? undefined : "instructor_balances",
     crm: "crm_conversion",
   };
   function start() {
@@ -73,9 +82,16 @@ export function ReportExportEditor({
       request: {
         ...base,
         report,
-        filters: structuredClone(review.filters),
+        filters: {
+          ...structuredClone(review.filters),
+          ...(kind === "debtors"
+            ? { detail: "debtors" as const }
+            : kind === "summary" && !basicSales
+              ? { detail: "sales_occupancy" as const }
+              : {}),
+        },
         format: "csv",
-        ...(["sales", "instructor_balances"].includes(report)
+        ...((report === "sales" && basicSales) || report === "instructor_balances"
           ? {
               columns: [
                 "group_key",
@@ -105,7 +121,10 @@ export function ReportExportEditor({
       }}
       period={"period" in review ? review.period : review.retry.date}
       retry={Boolean(retry)}
-      fileDescription={t(($) => $.reports.nativeFiles)}
+      days={"days" in review ? review.days : undefined}
+      fileDescription={t(($) =>
+        kind === "debtors" ? $.reports.debtorFileHint : $.reports.exportFileHint,
+      )}
       preparation={t(($) => $.reports.exportAsync)}
       reviewed={reviewed}
       onReviewed={setReviewed}
@@ -118,13 +137,12 @@ export function ReportExportEditor({
         !command.unavailable &&
         command.state !== "saved"
       }
-      unsupported={["debtors"]}
+      basicSales={basicSales}
+      unsupported={(["debtors", "earnings"] as const).filter((key) => !names[key])}
       error={error ? t(($) => $.reports.chooseExport) : undefined}
       notice={
         <>
-          <p className="text-sm">
-            {t(($) => (retry ? $.reports.exportRetryScope : $.reports.exportScope))}
-          </p>
+          {retry && <p className="text-sm">{t(($) => $.reports.exportRetryScope)}</p>}
           <EventCommandNotice command={command} onReload={() => command.reset()} />
         </>
       }
