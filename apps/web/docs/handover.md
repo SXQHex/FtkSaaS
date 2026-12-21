@@ -4,12 +4,22 @@
 
 ## Kaynak ve kontrol noktası
 
+<a id="raporlar-gorsel-kilitleri"></a>
+
+- **21 Aralık · Raporlar görsel kilitleri.** [Linux referans üretimi](https://github.com/SXQHex/FtkSaaS/actions/runs/50799339554) yalnız [Raporlar testini](../e2e/auth-raporlar.spec.ts) çalıştırdı. Test kaynağı `b15142fc2110794fd5f5b96fb7e6cfd6b21e932f`, [referans commit’i](https://github.com/SXQHex/FtkSaaS/commit/8203290d7b54568b7fc207bed7cf727fa14df03c) yalnız Raporlar görüntülerini içeriyor. [Kabul ölçütleri](remaining-work.md#raporlar-kabulu)
+
+<a id="pr-630-raporlar"></a>
+
+- **21 Aralık · [Raporlar #630](https://github.com/SXQHex/FtkSaaS/pull/630).** Aday `de4465bf9f9b2de6db6fc8053fce4352b8014c0c`, taban `83459242c791f171a911cccc86137cc54e82e6eb`. Test birleşimi `7f39e8bf7d126c7c6709062ab2c3cf433d8a23dc` ve main `5e6bbfde7f63f0a488a844d003bda65de691f9bf` aynı ebeveynleri ve `a9e00a3679c8c4ed8dc6459e1f128fef13be2c7d` ağacını taşıyor.
+  - [Ders gruplama](https://github.com/SXQHex/FtkSaaS/pull/630#discussion_r5000379286) ve [rapor önbelleği](https://github.com/SXQHex/FtkSaaS/pull/630#discussion_r5000379291) bulguları son adayda düzeltildi ve kapatıldı. [Frontend kontrolleri ve 13 tarayıcı işi](https://github.com/SXQHex/FtkSaaS/actions/runs/50789982919), [sözleşme uyumluluğu](https://github.com/SXQHex/FtkSaaS/actions/runs/50789982806), [backend](https://github.com/SXQHex/FtkSaaS/actions/runs/50789983057) ve [iş akışı kontrolleri](https://github.com/SXQHex/FtkSaaS/actions/runs/50789982843) geçti.
+  - [Main kabulü](https://github.com/SXQHex/FtkSaaS/actions/runs/50795099641) ve [birleşim kanıtı](https://github.com/SXQHex/FtkSaaS/actions/runs/50795099902) başarılı. [Cloudflare](https://github.com/SXQHex/FtkSaaS/actions/runs/50795193659) aynı kaynağı derledi ve yayımladı. [Development](https://github.com/SXQHex/FtkSaaS/actions/runs/50795193597) kaynağı doğruladı, Supabase dağıtımı atlandı. [Raporlar kabulü](remaining-work.md#raporlar-kabulu)
+
 <a id="pr-623-finans-kilitleri"></a>
 
 - **19 Aralık · Finans görsel kilitleri.** [PR #623](https://github.com/SXQHex/FtkSaaS/pull/623) aday head `66cb81ebfe99e95591cc4c86eb196d3848dcadd4`, taban `4f937cd7f9f1dc63da521be0447d2ff2a51e9c10`, test birleşimi `7861ff91c36c222ad5aee6e01b5feb1917170200`, main `865d5df49f74c7b817e1cbc5fccaad0697a44e87`. Test birleşimi ve main aynı parent’lara ve `ec3e5a1e1c1c60f14581f49359286c7314883f17` Git ağacına sahip. [40 Linux referansının üretimi](https://github.com/SXQHex/FtkSaaS/actions/runs/50468175715) ve [son adayda referans doğrulaması](https://github.com/SXQHex/FtkSaaS/actions/runs/50469253381) geçti. [Frontend CI](https://github.com/SXQHex/FtkSaaS/actions/runs/50468923607) ilk denemede dört profilde 13 tarayıcı işiyle başarılı. [Main kabulünde kaynak ve belge doğrulaması](https://github.com/SXQHex/FtkSaaS/actions/runs/50476340883) ve [birleşim doğrulaması](https://github.com/SXQHex/FtkSaaS/actions/runs/50476340852) geçti.
   - [Cloudflare](https://github.com/SXQHex/FtkSaaS/actions/runs/50476384905) ve [Development](https://github.com/SXQHex/FtkSaaS/actions/runs/50476384968) aynı main kaynağını doğruladı. PR test, referans görsel ve belge içerdiği için Cloudflare build/yayın ve Supabase deploy işleri kapsam gereği atlandı. Canlıda ana sayfa, giriş, oturum dönüşü ve Finans modülleri [#622’nin Cloudflare build’iyle](https://github.com/SXQHex/FtkSaaS/actions/runs/50454828235) eşleşti. [Finans kabulü](remaining-work.md#finans-kabulu)
 
-- Açık sonraki canlı kontroller, [Ders Programı](remaining-work.md#ders-programi-cizim-uyumu) ve [Finans](remaining-work.md#finans-kabulu) kabul maddelerinde izlenir.
+- Açık canlı kontrolleri [aktif sıradaki kabul bağlantılarından](production-queue.md#aktif-sıra) izle.
 
 <a id="pr-599-otomasyon-kapanisi"></a>
 
