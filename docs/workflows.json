@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "525680d091d51d879fb385f1283b68676a8b9628e2d7b07d8c9b20806bc1a660",
-        "reason": "CalendarItem.capacity artık EventCapacity kabul ediyor; sınırsız etkinlik {kind:unlimited} ile döner. API test bölümlemesi takvim testinin yeni satırlarına göre kaydırıldı."
+        "fingerprint": "9d8e5a52825264674352b0c13483d7417660e242feb3d954cc51b6e969eff892",
+        "reason": "PR #634 için Denetim testindeki altı bulguyu kapsayan beş süreli test kaydı incelendi. Beklenen metinler ham kod yerine Türkçe ad oldu. İş akışı, ortak istemci protokolü ve kalite kuralları değişmedi."
       }
     },
     {
