@@ -154,7 +154,7 @@ test('P04 CRM/public intent -> review -> trial -> student, real Auth/Edge and is
  await mut('permission_set_v1',{person_id:staffPerson,permission:'crm.daily',enabled:true,expected_version:await grantVersion()});
  const discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'P04 dance',state:'active'},key())).primary_id;
  await mut('center_discipline_set_v1',{discipline_id:discipline,state:'active'});
- const ses=key(),start=new Date(Date.now()+86400000),end=new Date(+start+3600000);
+ const ses=key(),start=new Date(Date.now()+86400000);start.setUTCHours(10,0,0,0);const end=new Date(+start+3600000);
  await db.query("insert into core.sessions(id,org_id,center_id,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state) values($1,$2,$3,$4,'group',$5,$6,2,2,'planned','open')",[ses,org,center,discipline,start,end]);
  const publicDetails={title:'Public dance',venue_public_label:'Public studio',fee_minor:'0',currency:'TRY',public_conditions:'Application only; no seat held'};
  let publication,application,person,lead,offer,version;

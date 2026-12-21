@@ -341,8 +341,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "3b2b10f031e606f72184915997f59d9c64bf67136c2d66292f1c523e38e78873",
-        "reason": "XREQ-095 main birleştirmesi sonrası: audit/tracking SQL ve ortak test değişikliği yeniden incelendi; rehber güncel"
+        "fingerprint": "bdd1200fee0bd1a55f3929042f2fbf563f9f779748fdf57c2557cc5ab6a4487c",
+        "reason": "P04 deneme fixture seansı gece yarısı UTC'yi aşmasın diye yarın 10:00 UTC'ye sabitlendi; akış davranışı ve rehber değişmedi"
       }
     },
     {
@@ -891,8 +891,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "83976eb2fa840bd027fb52bf877a0e11c3de2232492453b1f9958cc8d16b27dd",
-        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
+        "fingerprint": "027ef2ae288d272eb145b33132facfcefe18f70c6e43e03ae707e5094b04c5ab",
+        "reason": "P04 deneme fixture seansı gece yarısı UTC'yi aşmasın diye yarın 10:00 UTC'ye sabitlendi; akış davranışı ve rehber değişmedi"
       }
     },
     {
@@ -1498,8 +1498,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "9887ff03e92753e54f281f34895c3f7699e261590df7c4a9642d627a3dc899e8",
-        "reason": "Yayın öncesi eğitmen zorunluluğu eklenmedi. Üye ve başvuru örneklerinde ücretli görevler onay sonrasında görünür."
+        "fingerprint": "82ee9de631ef65bfd6e33205275d9fb3b7e4aceea03c5feb90b8472f20a20b0a",
+        "reason": "P04 deneme fixture seansı gece yarısı UTC'yi aşmasın diye yarın 10:00 UTC'ye sabitlendi; akış davranışı ve rehber değişmedi"
       }
     },
     {
@@ -2209,8 +2209,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "f71fb7bbae4bf87aa836d239ed48318186ae5d26d9a3da148c92013ebfe62cd9",
-        "reason": "CRM ve kişi testlerinde onaylı görevle kapanış yapılıyor. Otomasyon işlemlerine yeni yetki eklenmedi."
+        "fingerprint": "a2f85b55ad9485bbf414b5257fe6da3603646360e630ff2088b5b11709fe555d",
+        "reason": "P04 deneme fixture seansı gece yarısı UTC'yi aşmasın diye yarın 10:00 UTC'ye sabitlendi; akış davranışı ve rehber değişmedi"
       }
     },
     {

@@ -577,7 +577,7 @@
     },
     {
       "path": "apps/backend/tests/person-registry.test.mjs",
-      "sha256": "b8ab19146e2735a235781c0a26af8ed8ab97d7e51ad0716ce5948fef855cc059",
+      "sha256": "fe513b9dc7a71e0cc6ba4131193b7a80fa75c60c0176cb69b32ed526aaac2cf4",
       "shared": [
         [
           7,
