@@ -67,7 +67,7 @@ test('W1-BE-33 manager directory discovers historical instructor ledgers and pre
 test('W1-BE-30 native reports keep gross sales separate from collections and expose scoped import discovery',async t=>{
  const f=await preparationFixture({schedule:true}),{db,org,center,api}=f;t.after(()=>db.end());
  const start=Date.parse(f.day(4)+'T12:00:00Z'),session=(await api('session_create_v1',{discipline_id:f.discipline,format:'group',interval:{starts_at:new Date(start).toISOString(),ends_at:new Date(start+3600000).toISOString()},resources:[{kind:'room',id:f.room}],assignments:[{person_id:f.person,duty:'instructor'}],capacity:{total:8}})).primary_id;
- await db.query("update core.saas_plan_versions set name='business',features=(select array_agg(distinct x) from unnest(features||array['F28','F31','F33','F06','F19']) x) where id=$1",[f.plan]);
+ await db.query("update core.saas_plan_versions set name='business',features=(select array_agg(distinct x) from unnest(features||array['F28','F31','F33','F06','F19','F29','F20']) x) where id=$1",[f.plan]);
  const person=(await api('person_create_v1',{display_name:'Synthetic report buyer',contacts:[]})).primary_id;await api('student_activate_v1',{person_id:person});
  const product=(await api('product_publish_v1',{terms:{name:'Immutable report package',kind:'credits',booking_mode:'flexible',credits:1,price_minor:'100',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'center_discipline',center_id:center,discipline_id:f.discipline,usage_targets:['lesson']}]}})).primary_id;
  const interval={starts_at:'2026-01-01T00:00:00Z',ends_at:'2027-01-01T00:00:00Z'},sale=key();
@@ -89,6 +89,36 @@ test('W1-BE-30 native reports keep gross sales separate from collections and exp
  const packages=await report('sales',{breakdown:'product'});assert.equal(packages.rows.items[0].product_name,'Immutable report package');assert.equal(packages.rows.items[0].product_version_id,product);
  const debt=key();await db.query("insert into core.debts(id,org_id,center_id,person_id,sale_id,amount_minor,currency,due_at,state) values($1,$2,$3,$4,$5,100,'TRY','2026-01-12','open')",[debt,org,center,person,sale]);
  await api('collection_record_v1',{person_id:person,amount_minor:'50',currency:'TRY',occurred_at:'2026-01-12T12:00:00Z',debt_ids:[debt],payment:{method:'cash'}});
+ // XREQ-094. A package-backed registration is still a registration, never another package sale.
+ await db.query("insert into core.entitlement_accounts(id,org_id,sale_id,person_id,state,balance_version) values($1,$2,$3,$4,'active',1)",[key(),org,sale,person]);
+ await db.query(`insert into core.entitlement_movements(id,org_id,sale_id,person_id,kind,quantity,operation_id)
+  select $1,$2,$3,$4,'grant',1,id from core.operation_receipts where org_id=$2 order by id limit 1`,[key(),org,sale,person]);
+ const debtor=(await report('collections_debts',{detail:'debtors',currency:'TRY'})).rows.items[0];
+ assert.equal(debtor.person_id,person);
+ assert.equal(debtor.display_name,'Synthetic report buyer');
+ assert.equal(debtor.amount_minor,'50');
+ assert.equal(Date.parse(debtor.last_payment_at),Date.parse('2026-01-12T12:00:00Z'));
+ assert.equal(Date.parse(debtor.due_at),Date.parse('2026-01-12T00:00:00Z'));
+ assert.deepEqual([debtor.credits,debtor.timed_count],[1,0]);
+ for(const [linked,state] of [[null,'active'],[sale,'completed'],[null,'cancelled']]){
+  const event=key();
+  await db.query(`insert into core.events(id,org_id,center_id,name,starts_at,ends_at,timezone,venue,nominal,maximum,state,terms,published,attendance_state,attendance_revision)
+   values($1,$2,$3,'Report event','2026-01-15','2026-01-16','UTC',$4,6,6,'published',$5,true,'open',0)`,
+   [event,org,center,{kind:'external',timezone:'UTC',name:'Event',address:'Venue'},{fee_minor:'35',currency:'TRY'}]);
+  await db.query(`insert into core.event_registrations(id,org_id,center_id,event_id,person_id,amount_minor,currency,terms_hash,state,attendance_result,terms_snapshot,package_sale_id,created_at)
+   values($1,$2,$3,$4,$5,35,'TRY',$6,$7,'unmarked','{}',$8,'2026-01-12T11:00:00Z')`,
+   [key(),org,center,event,person,'a'.repeat(64),state,linked]);
+ }
+ const combined=await report('sales',{detail:'weekly_sales',currency:'TRY',person_ids:[person]});
+ assert.deepEqual(combined.totals.map(x=>[x.group_key,x.count,x.amount_minor]),[['event_registrations',2,'35'],['package_sales',2,'300']]);
+ assert.equal(combined.rows.items[0].period_start,'2026-01-12');
+ assert(combined.rows.next_cursor);
+ const more=await api('report_get_v1',{report:'sales',filters:{interval,center_ids:[center],detail:'weekly_sales',currency:'TRY',person_ids:[person]},
+  page:{limit:1,cursor:combined.rows.next_cursor}});
+ assert.equal(more.rows.items[0].group_key,'package_sales');
+ assert.deepEqual(more.totals,combined.totals);
+ assert.equal((await call(f.owner,'report_get_v1',{org_id:org,center_id:center,report:'sales',
+  filters:{interval,center_ids:[center],detail:'debtors'},page:{}})).result.error.code,'VALIDATION_FAILED');
  const collections=await report('collection_breakdown',{breakdown:'product'});assert.equal(collections.totals[0].amount_minor,'50');assert.equal(collections.rows.items[0].product_version_id,product);assert.equal((await report('sales')).totals[0].amount_minor,'300');
  const product2=(await api('product_publish_v1',{terms:{name:'Second immutable report package',kind:'credits',booking_mode:'flexible',credits:1,price_minor:'80',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'center_discipline',center_id:center,discipline_id:f.discipline,usage_targets:['lesson']}]}})).primary_id;
  const sale2=key(),debt2=key();await db.query("insert into core.sales(id,org_id,center_id,person_id,product_version_id,net_minor,currency,valid_from,state,terms_hash,start_date,end_date,timezone,paid_days,created_at) values($1,$2,$3,$4,$5,80,'TRY','2026-01-01','active',$6,'2026-01-01','2026-02-01','UTC',31,'2026-01-12T10:00:00Z')",[sale2,org,center,person,product2,'b'.repeat(64)]);await db.query("insert into core.debts(id,org_id,center_id,person_id,sale_id,amount_minor,currency,due_at,state) values($1,$2,$3,$4,$5,80,'TRY','2026-01-12','open')",[debt2,org,center,person,sale2]);
@@ -125,6 +155,35 @@ test('W1-BE-30 native reports keep gross sales separate from collections and exp
  const staleMetrics=await call(f.owner,'report_get_v1',{org_id:org,center_id:center,report:'session_metrics',
   filters:{interval,center_ids:[center]},page:{limit:1,cursor:metrics.rows.next_cursor}});
  assert.equal(staleMetrics.result.error.code,'VERSION_CONFLICT');
+ const closed=()=>report('session_metrics',{detail:'attendance'});
+ const byInstructor=()=>report('session_metrics',{detail:'instructors',currency:'TRY'});
+ const empty=(await closed()).rows.items[0];
+ assert.deepEqual([empty.discipline_id,empty.class_id,empty.count,empty.basis_count,empty.ratio_bps],[f.discipline,null,0,0,null]);
+ const policy=(await f.rows('select id from core.policy_versions where org_id=$1 limit 1',[org]))[0].id;
+ const reservation=key(),missing=key();
+ for(const [id,p,result] of [[reservation,person,'attended'],[missing,f.person,'no_show']]){
+  await db.query("insert into core.reservations(id,org_id,center_id,session_id,person_id,mode,state,policy_version_id) values($1,$2,$3,$4,$5,'flexible','completed',$6)",[id,org,center,session,p,policy]);
+  await db.query('insert into core.attendance_entries(id,org_id,center_id,reservation_id,result) values($1,$2,$3,$4,$5)',[key(),org,center,id,result]);
+ }
+ const actual=await closed();
+ assert.equal(actual.rows.items[0].session_id,session);
+ assert.deepEqual(actual.totals.map(x=>[x.count,x.basis_count,x.ratio_bps]),[[1,2,5000]]);
+ const revision=async (n,teachers,price)=>{
+  const snapshot=teachers.map(person_id=>({person_id,performed:true,participants:[
+   {reservation_id:reservation,quantity:2,unit_minor:price,currency:'TRY',trial:false},
+   {reservation_id:missing,quantity:1,unit_minor:'500',currency:'TRY',trial:false}]}));
+  await db.query(`insert into core.attendance_closures(id,org_id,center_id,session_id,revision,closed_by,closed_at,plan_snapshot,rights_snapshot,earnings_snapshot)
+   values($1,$2,$3,$4,$5,$6,now(),'{}','[]',$7)`,[key(),org,center,session,n,f.person,JSON.stringify(snapshot)]);
+ };
+ await revision(1,[f.person],'45');
+ const single=(await byInstructor()).rows.items[0];
+ assert.deepEqual([single.person_id,single.count,single.session_count,single.amount_minor],[f.person,1,1,'90']);
+ await revision(2,[f.person,person],'45');
+ const multiple=(await byInstructor()).rows.items[0];
+ assert.deepEqual([multiple.group_key,multiple.person_id,multiple.count,multiple.amount_minor],['unallocated',null,1,'90']);
+ await revision(3,[f.person],null);
+ const unknown=(await byInstructor()).rows.items[0];
+ assert.deepEqual([unknown.group_key,unknown.person_id,unknown.count,unknown.amount_minor],['unpriced',null,1,null]);
  for(const amount of [10,20])await db.query("insert into core.earnings(id,org_id,center_id,person_id,session_id,amount_minor,currency,basis,operation_id,direction,created_at) values($1,$2,$3,$4,$5,$6,'TRY',$7,$8,'add','2026-01-12T10:00:00Z')",[key(),org,center,f.person,session,amount,{source:'event_fee',currency:'TRY',quantity:1,excluded_blocked:0},receipt]);
  const balances=await api('report_get_v1',{report:'instructor_balances',filters:{interval,center_ids:[center]},page:{limit:1}});assert.equal(balances.totals.find(x=>x.group_key==='closed_sessions').count,1);assert.equal(balances.totals.find(x=>x.group_key==='earning_accrual').amount_minor,'30');assert.equal(balances.rows.items.length,1);
 
@@ -136,7 +195,7 @@ test('W1-BE-30 native reports keep gross sales separate from collections and exp
 });
 test('W1-BE-30/34 real private CSV worker exposes whole-file filters and only the original account jobs',async t=>{
  const {createHash}=await import('node:crypto'),{context}=await import('./api-client.mjs'),{reportWorker}=await import('./report-worker-fixture.mjs');
- const f=await preparationFixture(),{db,org,center,api}=f;await db.query("update core.saas_plan_versions set name='business',features=(select array_agg(distinct x) from unnest(features||array['F28','F31','F33','F06','F19']) x) where id=$1",[f.plan]);await db.query('insert into private.p06_configuration values($1,2097152,5000,16777216)',[org]);
+ const f=await preparationFixture(),{db,org,center,api}=f;await db.query("update core.saas_plan_versions set name='business',features=(select array_agg(distinct x) from unnest(features||array['F28','F31','F33','F06','F19','F29','F20']) x) where id=$1",[f.plan]);await db.query('insert into private.p06_configuration values($1,2097152,5000,16777216)',[org]);
  const worker=await reportWorker(t,db,org),text='source_key,display_name,email\r\na,Synthetic CSV first,first@example.invalid\r\nb,Synthetic CSV second,second@example.invalid\r\n',checksum=createHash('sha256').update(text).digest('hex');
  const file=await api('import_upload_prepare_v1',{filename:'discovery.csv',mime:'text/csv',bytes:Buffer.byteLength(text),checksum});const sent=await fetch(new URL(file.upload_url,context().env.API_URL),{method:'PUT',headers:{apikey:context().env.ANON_KEY,'content-type':'text/csv'},body:text});assert.equal(sent.ok,true);await api('file_upload_complete_v1',{file_id:file.file_id,checksum});
  const mapping={columns:[{source_column:'source_key',target:'source_key'},{source_column:'display_name',target:'display_name'},{source_column:'email',target:'email'}]},job=await api('import_preview_v1',{file_id:file.file_id,mapping,source_namespace:'discovery-test'});
@@ -188,6 +247,28 @@ test('W1-BE-30/34 real private CSV worker exposes whole-file filters and only th
  const csvBuyer=(await api('person_create_v1',{display_name:'Synthetic CSV export buyer',contacts:[]})).primary_id;const csvProduct=(await api('product_publish_v1',{terms:{name:'=Synthetic, "CSV" package',kind:'credits',booking_mode:'flexible',credits:1,price_minor:'100',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'center_all_disciplines',center_id:center,discipline_id:null,usage_targets:['lesson']}]}})).primary_id;
  await db.query("insert into core.sales(id,org_id,center_id,person_id,product_version_id,net_minor,currency,valid_from,state,terms_hash,start_date,end_date,timezone,paid_days,created_at) values($1,$2,$3,$4,$5,100,'TRY','2026-01-01','active',$6,'2026-01-01','2026-02-01','UTC',31,'2026-01-12T10:00:00Z')",[key(),org,center,csvBuyer,csvProduct,'c'.repeat(64)]);
  const interval={starts_at:'2026-01-01T00:00:00Z',ends_at:'2027-01-01T00:00:00Z'};const exported=await api('report_export_start_v1',{report:'sales',filters:{interval,center_ids:[center],breakdown:'product'},format:'csv',columns:['group_key','product_name','currency','amount_minor']});await worker.drain();assert.equal((await api('job_status_get_v1',{job_id:exported.job_id})).state,'succeeded');const descriptor=await api('report_file_get_v1',{job_id:exported.job_id});assert(descriptor.file_id);const bytes=(await db.query('select body from private.p06_export_files where file_id=$1',[descriptor.file_id])).rows[0].body.toString();assert.equal(bytes,`group_key,product_name,currency,amount_minor\r\n"gross_sales:${csvProduct}","'=Synthetic, ""CSV"" package","TRY","100"\r\n`);
+ const metadata=(await trackJob(exported.job_id)).report_file;
+ assert.equal(metadata.report_kind,'sales');
+ assert.deepEqual(metadata.interval,interval);
+ assert.equal(metadata.filename,'report-'+exported.job_id+'.csv');
+ assert.equal(metadata.expires_at,descriptor.expires_at);
+ assert(Math.abs(Date.parse(metadata.expires_at)-Date.parse(metadata.ready_at)-7*86400000)<10000);
+ assert.deepEqual([metadata.exported_rows,metadata.skipped_rows,metadata.deleted_at],[1,0,null]);
+ const reportCsv=async(report,detail,columns)=>{
+  const queued=await api('report_export_start_v1',{report,filters:{interval,center_ids:[center],detail,currency:'TRY'},format:'csv',columns});
+  assert.equal((await trackJob(queued.job_id)).report_file.ready_at,null);
+  await worker.drain();
+  const file=await api('report_file_get_v1',{job_id:queued.job_id});
+  const info=(await trackJob(queued.job_id)).report_file;
+  assert.equal(info.detail,detail??null);
+  assert.equal(info.currency,'TRY');
+  const body=(await db.query('select body from private.p06_export_files where file_id=$1',[file.file_id])).rows[0].body.toString();
+  assert.equal(body.split('\r\n').length-2,info.exported_rows);
+  return body;
+ };
+ assert.match(await reportCsv('sales','weekly_sales'),/"package_sales".*"TRY","1","100"/);
+ assert.match(await reportCsv('session_metrics',undefined,['group_key','session_id','count','basis_count']),/^group_key,session_id,count,basis_count\r\n/);
+ assert.match(await reportCsv('collections_debts','debtors',['display_name','last_payment_at','credits']),/^display_name,last_payment_at,credits\r\n/);
  await api('student_activate_v1',{person_id:csvBuyer});
  // The same instant belongs to different business weeks on the two sides of the Atlantic.
  const datedSale=key();
@@ -230,6 +311,22 @@ test('W1-BE-30/34 real private CSV worker exposes whole-file filters and only th
   'select body from private.p06_export_files where file_id=$1',[collectionFile.file_id]
  );
  assert.equal(collectionCsv.toString(),'group_key,currency,count,amount_minor\r\n"collections","TRY","1","25"\r\n');
+ await db.query("insert into core.debts(id,org_id,center_id,person_id,sale_id,amount_minor,currency,due_at,state) values($1,$2,$3,$4,$5,118,'TRY','2026-04-01','open')",[key(),org,center,csvBuyer,datedSale]);
+ assert.match(await reportCsv('collections_debts','debtors'),/"Synthetic CSV export buyer".*"TRY","118".*"2026-01-12/);
+ const discipline=(await must(f.owner,'discipline_save_v1',{org_id:org,name:'CSV lesson',state:'active'},key())).primary_id;
+ await api('center_discipline_set_v1',{discipline_id:discipline,state:'active'});
+ await db.query(`insert into core.sessions(id,org_id,center_id,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state)
+  values($1,$2,$3,$4,'group','2026-02-01','2026-02-01T01:00:00Z',8,8,'occurred','closed')`,[key(),org,center,discipline]);
+ assert.match(await reportCsv('session_metrics',undefined,['group_key','session_id','count','basis_count']),/"occupancy","[^"]+","0","8"/);
+ const summaryCsv=await reportCsv('sales','sales_occupancy');
+ assert.match(summaryCsv,/"package_sales".*"TRY","1","100"/);
+ assert.match(summaryCsv,/"occupancy".*"0","","8","0"/);
+ assert.equal(summaryCsv.includes(csvBuyer),false);
+ await db.query("update core.files set expires_at=clock_timestamp()-interval '1 second' where id=$1",[descriptor.file_id]);
+ assert.equal((await trackJob(exported.job_id)).report_file.deleted_at,null);
+ assert.equal((await call(f.owner,'report_file_get_v1',{org_id:org,center_id:center,job_id:exported.job_id},key())).result.error.code,'OPERATION_RESULT_EXPIRED');
+ await db.query("select private.p06_export_purge($1,'expired')",[descriptor.file_id]);
+ assert(Date.parse((await trackJob(exported.job_id)).report_file.deleted_at)>=Date.parse(metadata.ready_at));
  const earningPerson=(await api('person_create_v1',{display_name:'Synthetic CSV instructor',contacts:[]})).primary_id;
  const {rows:[receipt]}=await db.query('select id from core.operation_receipts where org_id=$1 order by id limit 1',[org]);
  const chain=[key(),key(),key()];
@@ -287,6 +384,10 @@ test('W1-BE-34 center audit keeps per-subject financial gates and tracking reche
  const interval={starts_at:new Date(Date.now()-86400000).toISOString(),ends_at:new Date(Date.now()+86400000).toISOString()},job=await api('report_export_start_v1',{report:'collections_debts',filters:{interval,center_ids:[center]},format:'csv'},key(),staff);
  const own=await api('tracking_directory_get_v1',{kind:'job',page:{}},key(),staff);assert(own.items.some(x=>x.id===job.job_id));assert.equal(own.summary.running,1);assert(!(await api('tracking_directory_get_v1',{kind:'job',page:{}})).items.some(x=>x.id===job.job_id));
  const trackingFor=async id=>(await api('tracking_directory_get_v1',{kind:'job',query:id,page:{}},key(),staff)).items[0];
+ const privateExport=await call(staff,'report_export_start_v1',{org_id:org,center_id:center,report:'collections_debts',
+  filters:{interval,center_ids:[center],detail:'debtors'},format:'csv'},key());
+ assert.equal(privateExport.result.error.code,'FORBIDDEN');
+ assert.equal((await trackingFor(job.job_id)).report_file.filename,null);
  await db.query("update core.outbox_jobs set state='retry_wait',attempts=1 where id=$1",[job.job_id]);
  await db.query("update core.report_jobs set state='retry_wait' where id=$1",[job.job_id]);
  assert.equal((await trackingFor(job.job_id)).retry_mode,'automatic');

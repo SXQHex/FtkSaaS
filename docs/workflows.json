@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "30f25734175cd1e28247462a46de942be8b5926e96de442ae78904eb81cd47fe",
-        "reason": "Starter plan geçiş testinde eğitmen onayı için eklenen satırlar mevcut test bölümüne dahil edildi. Komut ve yanıt sözleşmeleri korunuyor."
+        "fingerprint": "8a22f0595cbd559b04148d6685de7fff341ef00142f6b64648dc1aead5d1e49d",
+        "reason": "Kendi iş dizini raporun tarihlerini ve satır sayılarını güncel erişim kontrolünden sonra gösterir. İçe aktarma sonucu ve tekrar kapsamı korunur."
       }
     },
     {
@@ -1370,8 +1370,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "f9d99942a666cb3abcb5de467966a9492ed755b7a85e791a1e3b63493e451d52",
-        "reason": "Tahsilat iptali kök harekette kalıcı olarak okunuyor. Eski sayfa anahtarı ve yöntem aktarımı kontrol edildi."
+        "fingerprint": "9601e798d31f5e86dc9b975dd069566f875650f69c6a3426f3a3cb7d4e8ee5e2",
+        "reason": "Borçlu üye raporu vade kapsamındaki kalan borcu ve net etkisi pozitif son tahsilatı okur. Tahsilat iptali ve yöntem aktarımı değişmedi."
       }
     },
     {
@@ -1585,7 +1585,8 @@
         "apps/backend/supabase/migrations/20261201000551_build_bounded_csv_once.sql",
         "apps/backend/supabase/migrations/20261201000930_compress_new_report_and_media_payloads.sql",
         "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql",
-        "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql"
+        "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql",
+        "apps/backend/supabase/migrations/20261221001350_report_details_and_export_tracking.sql"
       ],
       "operations": [
         "report_get_v1",
@@ -1599,8 +1600,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "2f1775cdbc74e2c5b6db9a42b567bd771b3f5ea28b92d493aa978876ce549ed0",
-        "reason": "Bekleyen işin eski seans sürümü onay sonrası geçersiz. Güncel sürümle kapanış ve kaynak işlerinin kaldırılması korunuyor."
+        "fingerprint": "2c8fe46a1b8bc50943cb75a2cf92b3eb651938aaf6cdfd68a1fc249443526637",
+        "reason": "XREQ-094 ayrıntıları için dönem, para birimi, ders bedeli, etkinlik tutarı, CSV sütunları ve dosya takibi kaynak ve kabul testleriyle eşleştirildi."
       }
     },
     {
@@ -2018,8 +2019,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "ef65b6ae49d6f6a7b5a321dc010993bf42e89f1eb1ef608c275e3ccb561fb8a9",
-        "reason": "Eğitmen teklif ve onayı, seans sabiti, asgari ücret farkı, revizyon dökümü, avans ve düzeltme tahsisi belgelendi."
+        "fingerprint": "23f49f61e1592c0fac76168c0ee0331c706b7231c78029e0b44be1fdf8866e67",
+        "reason": "Fiilî eğitmenler son kapanıştan okunur. Birden fazla eğitmende ciro dağıtılmaz. Teklif onayı ve hakediş ödemeleri bağımsız kalır."
       }
     },
     {

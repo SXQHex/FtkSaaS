@@ -2932,6 +2932,9 @@
             "product",
             "person"
           ]
+        },
+        "detail": {
+          "$ref": "#/$defs/ReportDetail"
         }
       },
       "required": [
@@ -5617,6 +5620,66 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "discipline_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "class_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_payment_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "due_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timed_count": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "session_count": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
             },
             {
               "type": "null"
@@ -16766,19 +16829,44 @@
         },
         {
           "if": {
-            "required": [
-              "report"
-            ],
-            "properties": {
-              "report": {
-                "enum": [
-                  "sales",
-                  "session_metrics",
-                  "collection_breakdown",
-                  "instructor_balances"
-                ]
+            "anyOf": [
+              {
+                "required": [
+                  "report"
+                ],
+                "properties": {
+                  "report": {
+                    "enum": [
+                      "sales",
+                      "session_metrics",
+                      "collection_breakdown",
+                      "instructor_balances"
+                    ]
+                  }
+                }
+              },
+              {
+                "required": [
+                  "report",
+                  "filters"
+                ],
+                "properties": {
+                  "report": {
+                    "const": "collections_debts"
+                  },
+                  "filters": {
+                    "required": [
+                      "detail"
+                    ],
+                    "properties": {
+                      "detail": {
+                        "const": "debtors"
+                      }
+                    }
+                  }
+                }
               }
-            }
+            ]
           },
           "else": {
             "properties": {
@@ -16891,19 +16979,44 @@
         },
         {
           "if": {
-            "required": [
-              "report"
-            ],
-            "properties": {
-              "report": {
-                "enum": [
-                  "sales",
-                  "session_metrics",
-                  "collection_breakdown",
-                  "instructor_balances"
-                ]
+            "anyOf": [
+              {
+                "required": [
+                  "report"
+                ],
+                "properties": {
+                  "report": {
+                    "enum": [
+                      "sales",
+                      "session_metrics",
+                      "collection_breakdown",
+                      "instructor_balances"
+                    ]
+                  }
+                }
+              },
+              {
+                "required": [
+                  "report",
+                  "filters"
+                ],
+                "properties": {
+                  "report": {
+                    "const": "collections_debts"
+                  },
+                  "filters": {
+                    "required": [
+                      "detail"
+                    ],
+                    "properties": {
+                      "detail": {
+                        "const": "debtors"
+                      }
+                    }
+                  }
+                }
               }
-            }
+            ]
           },
           "else": {
             "properties": {
@@ -68159,6 +68272,9 @@
             "automatic",
             "report_export"
           ]
+        },
+        "report_file": {
+          "$ref": "#/$defs/TrackingReportFile"
         }
       },
       "required": [
@@ -68334,7 +68450,13 @@
           "product_name",
           "display_name",
           "session_id",
-          "session_name"
+          "session_name",
+          "discipline_id",
+          "class_id",
+          "last_payment_at",
+          "due_at",
+          "timed_count",
+          "session_count"
         ]
       },
       "minItems": 1,
@@ -72637,6 +72759,119 @@
       "required": [
         "operation",
         "values"
+      ],
+      "additionalProperties": false
+    },
+    "ReportDetail": {
+      "enum": [
+        "attendance",
+        "weekly_sales",
+        "sales_occupancy",
+        "debtors",
+        "instructors"
+      ]
+    },
+    "TrackingReportFile": {
+      "type": "object",
+      "properties": {
+        "report_kind": {
+          "$ref": "#/$defs/ReportKind"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReportDetail"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interval": {
+          "$ref": "#/$defs/Interval"
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Currency"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ready_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deleted_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "filename": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exported_rows": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "skipped_rows": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "report_kind",
+        "detail",
+        "interval",
+        "currency",
+        "ready_at",
+        "expires_at",
+        "deleted_at",
+        "filename",
+        "exported_rows",
+        "skipped_rows"
       ],
       "additionalProperties": false
     }
@@ -123134,6 +123369,18 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ReportRow/properties/discipline_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ReportRow/properties/class_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -123647,7 +123894,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 368,
+      "migration_count": 369,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
