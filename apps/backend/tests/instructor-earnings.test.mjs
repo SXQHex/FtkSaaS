@@ -38,7 +38,16 @@ async function earningsFixture(t){
  await publish('student_cancel_group',{kind:'cancellation',terms:{cutoff_minutes:0,before_cutoff:'release',after_cutoff:'release',no_show:'release'}});
  await publish('reservation_window',{kind:'window',opens_minutes_before:60000,closes_minutes_before:0,manager_exception:false});
  await publish('negative_valuation',{kind:'valuation',discipline_id:discipline,format:'group',amount_minor:'100',currency:'TRY'});
- let sequence=0;const proposeSession=async(extra={})=>{sequence++;return mut('session_create_v1',{discipline_id:discipline,format:'group',interval:{starts_at:new Date(new Date().setUTCHours(10,0,0,0)+sequence*86400000).toISOString(),ends_at:new Date(new Date().setUTCHours(11,0,0,0)+sequence*86400000).toISOString()},resources:[],capacity:{total:8},assignments:[{person_id:instructor.p,duty:'instructor'}],...extra});};
+ // Anchor sales and sessions to the same day, including when a run crosses year-end.
+ const anchor=new Date().setUTCHours(10,0,0,0);
+ const day=offset=>new Date(anchor+offset*86400000).toISOString().slice(0,10);
+ let sequence=0;
+ const proposeSession=async(extra={})=>{
+  const date=day(++sequence);
+  return mut('session_create_v1',{discipline_id:discipline,format:'group',
+   interval:{starts_at:date+'T10:00:00.000Z',ends_at:date+'T11:00:00.000Z'},
+   resources:[],capacity:{total:8},assignments:[{person_id:instructor.p,duty:'instructor'}],...extra});
+ };
  const pending=(sid,p=instructor.p)=>must(accounts.get(p),'instructor_offers_list_v1',scope({person_id:p,session_id:sid,state:'pending',page:{}}));
  const accept=async(sid,p=instructor.p)=>{
   const offers=await pending(sid,p);assert.equal(offers.total_count,1);
@@ -61,7 +70,7 @@ async function earningsFixture(t){
  const agree=(t,extra={},k=key())=>mut('instructor_agreement_publish_v1',agreementRequest(t,extra),k);
  const list=()=>must(owner,'instructor_agreements_list_v1',scope({person_id:instructor.p,page:{}}));
  const product=async(kind='credits',extras={})=>mut('product_publish_v1',{terms:{name:'Earning source',kind,booking_mode:'flexible',...(kind==='credits'?{credits:2}:{}),price_minor:'1000',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson']}],...extras}});
- const sell=async(p,version,net_minor)=>{const pr=await must(owner,'sale_preview_v1',scope({person_id:p,product_version_id:version,start_date:'2026-01-01',end_date:'2027-01-01',net_minor}));return (await mut('sale_apply_v1',{preview:token(pr)})).primary_id;};
+ const sell=async(p,version,net_minor)=>{const pr=await must(owner,'sale_preview_v1',scope({person_id:p,product_version_id:version,start_date:day(-1),end_date:day(364),net_minor}));return (await mut('sale_apply_v1',{preview:token(pr)})).primary_id;};
  // Keep the scheduled interval inside configured availability even when CI runs
  // across local midnight. Record the synthetic early start through the real API.
  const mark=async(sid)=>{
@@ -158,7 +167,7 @@ async function earningsFixture(t){
   assert.deepEqual((await duty()).assignments.map(x=>x.person_id),[cover.p]);
   await fail('session_get_v1',{session_id:original.primary_id},'NOT_FOUND',instructor.u);
   for(const duration of [40,50,90]){
-   const start=new Date(new Date().setUTCHours(12,0,0,0)+(sequence+1)*86400000);
+   const start=new Date(day(sequence+1)+'T12:00:00Z');
    const lesson=await makeSession({interval:{starts_at:start.toISOString(),ends_at:new Date(+start+duration*60000).toISOString()},
     assignments:[{person_id:instructor.p,duty:'instructor',offer_terms:fixedTerms}]});
    await mark(lesson.primary_id);await close(lesson.primary_id);
@@ -446,9 +455,17 @@ async function earningsFixture(t){
   const room=order=>({kind:'percentage',rate_bps:2000,basis:{mode:'sale_unit'},order});
   let next=await agree(terms([fixed(100),personFee(50),component],{room_fee:room('after_instructor_share')}),{format:'private',supersedes_id:prior.id,expected_version:prior.version,valid:{starts_at:'2022-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'}});
   const p=await linked('earning-room'),prod=await product(),sale=await sell(p.p,prod.primary_id,'1000');
+  const assertSaleConsumed=async session=>{
+   const allocations=await rows(`select a.sale_id,a.state,a.quantity from core.reservations r
+    join core.entitlement_allocations a on a.org_id=r.org_id and a.reservation_id=r.id
+    where r.org_id=$1 and r.session_id=$2 and r.person_id=$3`,[org,session,p.p]);
+   assert.deepEqual(allocations,[{sale_id:sale,state:'consumed',quantity:'1'}]);
+  };
   let ses=(await makeSession({format:'private'})).primary_id;await mut('reservation_create_v1',{session_id:ses,person_id:p.p,source_sale_id:sale,mode:'flexible'});await mark(ses);await close(ses);assert.equal((await earningRows(ses))[0].amount_minor,'350');
+  await assertSaleConsumed(ses);
   next=await agree(terms([component],{room_fee:room('before_instructor_share')}),{format:'private',supersedes_id:next.primary_id,expected_version:next.version,valid:{starts_at:'2023-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'}});
   ses=(await makeSession({format:'private'})).primary_id;await mut('reservation_create_v1',{session_id:ses,person_id:p.p,source_sale_id:sale,mode:'flexible'});await mark(ses);await close(ses);assert.equal((await earningRows(ses))[0].amount_minor,'250');
+  await assertSaleConsumed(ses);
  });
  await t.test('center-only manager cannot read or publish another center financial conditions',async()=>{
   const c2=(await mut('center_create_v1',{name:'Other earning center',timezone:'Europe/Istanbul'})).primary_id;

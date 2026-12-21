@@ -340,8 +340,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "8a22f0595cbd559b04148d6685de7fff341ef00142f6b64648dc1aead5d1e49d",
-        "reason": "Kendi iş dizini raporun tarihlerini ve satır sayılarını güncel erişim kontrolünden sonra gösterir. İçe aktarma sonucu ve tekrar kapsamı korunur."
+        "fingerprint": "edab1be78d554474f0a10bf5aa6e2ff276e8e00b341ed0b34d447f3a7dd9ce5b",
+        "reason": "Hakediş testinde tarih ve paket tüketimi doğrulandı. Kimlik, tekrar ve canlı yetki kontrollerinin sözleşmesi aynı kaldı."
       }
     },
     {
@@ -1276,8 +1276,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "37a55f5f3f8f00656296f5dbf7439846a43f19ca017b73146ca860a940fa0e12",
-        "reason": "Taslak ve başlatma açık. Kapanışta onaylı eğitmen ve ilgili teklifin ücret kaynağı doğrulanıyor."
+        "fingerprint": "01ccab6b7e1e51145eafa39ce2afd560310bc05024119ef46d9df01873886dc3",
+        "reason": "Kapanışta iki seansın her birinde seçilen paketin bir hakkı tüketiliyor. Test satış dönemi ile seanslar aynı güne göre kuruluyor."
       }
     },
     {
@@ -2019,8 +2019,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "23f49f61e1592c0fac76168c0ee0331c706b7231c78029e0b44be1fdf8866e67",
-        "reason": "Fiilî eğitmenler son kapanıştan okunur. Birden fazla eğitmende ciro dağıtılmaz. Teklif onayı ve hakediş ödemeleri bağımsız kalır."
+        "fingerprint": "fa46bfc665afe5f4e254df00329652efb46828886c1cc4cfa40dcdb2239a6bb5",
+        "reason": "Salon kesintisinin iki sırası yıl sınırında geçerli satıştan hesaplanıyor. Teklif kabulü, 350 ve 250 tutar kontrolleri korunuyor."
       }
     },
     {

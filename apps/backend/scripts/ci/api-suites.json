@@ -402,15 +402,15 @@
     },
     {
       "path": "apps/backend/tests/instructor-earnings.test.mjs",
-      "sha256": "1375ad9e1f8e9f15c31c75896132952b34b9a5946b609e01a0f7a7cc44a646fc",
+      "sha256": "e3a7439c05f11b7d2211b793ace1c1b9a02945c3ffbd5a27bf1914a672a3a6ca",
       "shared": [
         [
           2,
-          170
+          179
         ],
         [
-          521,
-          522
+          538,
+          539
         ]
       ],
       "parts": [
@@ -418,12 +418,12 @@
           "id": "earnings-publication",
           "ranges": [
             [
-              171,
-              219
+              180,
+              228
             ],
             [
-              523,
-              523
+              540,
+              540
             ]
           ]
         },
@@ -431,12 +431,12 @@
           "id": "earnings-packages-corrections",
           "ranges": [
             [
-              220,
-              306
+              229,
+              315
             ],
             [
-              524,
-              524
+              541,
+              541
             ]
           ]
         },
@@ -444,12 +444,12 @@
           "id": "earnings-valuation-closure",
           "ranges": [
             [
-              307,
-              362
+              316,
+              371
             ],
             [
-              525,
-              525
+              542,
+              542
             ]
           ]
         },
@@ -457,12 +457,12 @@
           "id": "earnings-occurrence-authority",
           "ranges": [
             [
-              363,
-              488
+              372,
+              505
             ],
             [
-              526,
-              526
+              543,
+              543
             ]
           ]
         },
@@ -470,12 +470,12 @@
           "id": "earnings-pilot",
           "ranges": [
             [
-              489,
-              520
+              506,
+              537
             ],
             [
-              527,
-              527
+              544,
+              544
             ]
           ]
         }
