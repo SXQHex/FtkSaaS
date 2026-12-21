@@ -14,10 +14,8 @@ import { StateView } from "../states/state-view";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { readPerson } from "../people/people";
 import { automationDiscoveryKey, type AutomationQueueJob } from "./automation-discovery";
+import { automationJobReason } from "./automation-presentation";
 import type { AutomationHistoryRow } from "./automation-view";
-import type common from "../../locales/tr/common.json";
-
-type JobReason = keyof typeof common.automation.jobReasons;
 
 export function AutomationJobDetails({
   scope,
@@ -127,7 +125,7 @@ export function AutomationJobDetails({
                       ) : null}
                       {reason &&
                         `${job.email_job || job.result_reference ? " · " : ": "}${t(
-                          ($) => $.automation.jobReasons[jobReason(reason)],
+                          ($) => $.automation.jobReasons[automationJobReason(reason)],
                         )}`}
                     </span>
                   </div>
@@ -182,29 +180,6 @@ export function AutomationJobDetails({
       </DialogFooter>
     </Dialog>
   );
-}
-
-const jobReasons = new Map<string, JobReason>([
-  ["SERVICE_UNAVAILABLE", "temporary"],
-  ["TEMPORARY_FAILURE", "temporary"],
-  ["FORBIDDEN", "forbidden"],
-  ["NOT_FOUND", "sourceMissing"],
-  ["VALIDATION_FAILED", "invalid"],
-  ["POLICY_NOT_CONFIGURED", "settingsMissing"],
-  ["PLAN_FEATURE_UNAVAILABLE", "planUnavailable"],
-  ["PLAN_LIMIT_REACHED", "planLimit"],
-  ["BILLING_OPERATION_RESTRICTED", "subscription"],
-  ["SUBSCRIPTION_NOT_STARTED", "subscription"],
-  ["INVALID_STATE_TRANSITION", "sourceChanged"],
-  ["AUTOMATION_DELETED", "deleted"],
-  ["NOTIFICATION_UNAVAILABLE", "notificationUnavailable"],
-  ["EMAIL_REJECTED", "emailRejected"],
-  ["DELIVERY_OUTCOME_UNKNOWN", "emailOutcomeUnknown"],
-]);
-
-function jobReason(code: string | null | undefined) {
-  // Worker reasons can expand independently of the application.
-  return jobReasons.get(code ?? "") ?? "unknown";
 }
 
 const deliveryLabels = {

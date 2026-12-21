@@ -341,8 +341,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "9ae81e28b44a8e2a2492bd747e8e825c3fc6f9b7f1ef70439761b800f540a421",
-        "reason": "XREQ-095: audit_list_v1 query_actions, created_at_desc ve total_count; ilgili nesne/üye adı; tracking_directory_get_v1 sıralama ve total_count; sayfa sıralama ifadesindeki operatör önceliği düzeltildi"
+        "fingerprint": "3b2b10f031e606f72184915997f59d9c64bf67136c2d66292f1c523e38e78873",
+        "reason": "XREQ-095 main birleştirmesi sonrası: audit/tracking SQL ve ortak test değişikliği yeniden incelendi; rehber güncel"
       }
     },
     {
@@ -1373,7 +1373,7 @@
       ],
       "review": {
         "fingerprint": "a64f2a319ed2628410624998dc0eef83b6e56a2c3a16b3b190de689c2d250cfe",
-        "reason": "XREQ-095 yalnız ortak test dosyasındaki W1-BE-34 denetim/işlem keşfi assertion'larını ekledi; bu akışın davranışı ve rehberi değişmedi"
+        "reason": "XREQ-095 main birleştirmesi sonrası: audit/tracking SQL ve ortak test değişikliği yeniden incelendi; rehber güncel"
       }
     },
     {
@@ -1603,7 +1603,7 @@
       ],
       "review": {
         "fingerprint": "e84e61a5b4de1461962cef0060041df30ff6aed5ac52ad622da133aa84d81369",
-        "reason": "XREQ-095 yalnız ortak test dosyasındaki W1-BE-34 denetim/işlem keşfi assertion'larını ekledi; bu akışın davranışı ve rehberi değişmedi"
+        "reason": "XREQ-095 main birleştirmesi sonrası: audit/tracking SQL ve ortak test değişikliği yeniden incelendi; rehber güncel"
       }
     },
     {
@@ -2022,7 +2022,7 @@
       ],
       "review": {
         "fingerprint": "12e1e7b8f6358653578b7cfedd60a74f69928e6c1d4feacf075849ef1f415d71",
-        "reason": "XREQ-095 yalnız ortak test dosyasındaki W1-BE-34 denetim/işlem keşfi assertion'larını ekledi; bu akışın davranışı ve rehberi değişmedi"
+        "reason": "XREQ-095 main birleştirmesi sonrası: audit/tracking SQL ve ortak test değişikliği yeniden incelendi; rehber güncel"
       }
     },
     {

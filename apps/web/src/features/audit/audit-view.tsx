@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { SearchIcon } from "lucide-react";
 import {
@@ -34,6 +34,9 @@ import {
   ItemActions,
 } from "@ftksaas/ui/components/item";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
+import { resultTone } from "./audit-labels";
+import type { AuditResult } from "./audit-log";
+
 export interface AuditFilter {
   query: string;
   module: string;
@@ -47,19 +50,22 @@ export interface AuditRow {
   actor: string;
   action: string;
   subject: string;
-  result: string;
-  resultTone?: "default" | "destructive" | "secondary" | "outline";
+  result: AuditResult;
 }
 export interface AuditOperationRow {
   id: string;
   title: string;
   context: string;
+  detail?: ReactNode;
   state: string;
+  stateTone: "success" | "destructive-outline" | "secondary" | "outline";
   note?: string;
-  definitiveResult?: string;
   action?: ReactNode;
-  progress?: { count: number; total: number; label: string };
+  progress?: { count: number; total?: number; label: string; ratio?: string };
 }
+const selectClass =
+  "max-w-full [&_select]:rounded-md [&_select]:pl-3 [&_select]:border-(--control-outline-border)";
+
 export function AuditView({
   tab,
   headerAction,
@@ -68,13 +74,14 @@ export function AuditView({
   onFilter,
   modules,
   results,
+  emptyText,
   rows,
   operations,
   summary,
   attentionCount,
   count,
   notice,
-  trackingFilters,
+  focusOperation,
   refresh,
   pagination,
   onOpen,
@@ -89,14 +96,15 @@ export function AuditView({
   onFilter: (value: AuditFilter) => void;
   modules: { id: string; label: string }[];
   results: { id: string; label: string }[];
+  emptyText: string;
   rows: AuditRow[] | null;
   operations: AuditOperationRow[] | null;
   summary: Record<"attention" | "running" | "retry" | "completed", string | null>;
   attentionCount?: string;
   count?: string;
   notice?: ReactNode;
-  trackingFilters?: ReactNode;
-  refresh: ReactNode;
+  focusOperation?: string;
+  refresh?: ReactNode;
   pagination?: ReactNode;
   onOpen: (id: string) => void;
   locked?: boolean;
@@ -104,18 +112,25 @@ export function AuditView({
   loading?: boolean;
 }) {
   const { t } = useTranslation();
+  const operationId = useId();
+  useEffect(() => {
+    if (tab !== "operations" || !focusOperation) return;
+    const row = document.getElementById(`${operationId}${focusOperation}`);
+    row?.scrollIntoView({ block: "center" });
+    row?.focus({ preventScroll: true });
+  }, [tab, focusOperation, operationId]);
   return (
-    <div className="@container flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4 text-sm leading-normal [&_[data-slot=card]]:rounded-[0.75rem] [&_[data-slot=card]]:shadow-[0_1px_2px_rgb(0_0_0/4%)] [&_[data-slot=tabs-trigger][data-selected]]:shadow-[0_1px_2px_rgb(0_0_0/8%)]!">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl leading-tight font-semibold tracking-tight">
+          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em]">
             {t(($) => $.audit.title)}
           </h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+          <p className="mt-1 leading-normal text-muted-foreground">
             {t(($) => $.audit.description)}
           </p>
         </div>
-        {headerAction}
+        <div className="flex items-center gap-2">{headerAction}</div>
       </header>
       <Tabs
         className="min-w-0 gap-4"
@@ -124,21 +139,29 @@ export function AuditView({
           if (!locked && (key === "records" || key === "operations")) onTab(key);
         }}
       >
-        <TabsList variant="segmented" aria-label={t(($) => $.audit.tabsLabel)}>
+        <TabsList
+          variant="segmented"
+          aria-label={t(($) => $.audit.tabsLabel)}
+          className="max-w-full rounded-md"
+        >
           <TabsTrigger id="records" isDisabled={locked}>
             {t(($) => $.audit.records)}
           </TabsTrigger>
           <TabsTrigger id="operations" isDisabled={locked}>
             {t(($) => $.audit.operations)}
-            {attentionCount !== undefined && <Badge variant="secondary">{attentionCount}</Badge>}
+            {attentionCount !== undefined && (
+              <Badge variant="counter" className="ml-0.5 font-medium">
+                {attentionCount}
+              </Badge>
+            )}
           </TabsTrigger>
         </TabsList>
         <TabsContent id="records">
           <Card className="min-w-0 gap-0 pt-0">
             <CardHeader className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-              <InputGroup className="h-8 w-full max-w-56 border-border">
+              <InputGroup variant="outline" className="h-8 w-full rounded-md min-[761px]:w-56">
                 <InputGroupAddon>
-                  <SearchIcon />
+                  <SearchIcon className="relative top-0.5 left-px" />
                 </InputGroupAddon>
                 <InputGroupInput
                   aria-label={t(($) => $.audit.searchLabel)}
@@ -154,7 +177,7 @@ export function AuditView({
                 value={filter.module}
                 disabled={locked || !filtersAvailable}
                 onChange={(event) => onFilter({ ...filter, module: event.target.value })}
-                className="w-40 max-w-full"
+                className={`w-40 ${selectClass}`}
               >
                 <NativeSelectOption value="">{t(($) => $.audit.allModules)}</NativeSelectOption>
                 {modules.map((row) => (
@@ -168,7 +191,7 @@ export function AuditView({
                 value={filter.result}
                 disabled={locked || !filtersAvailable}
                 onChange={(event) => onFilter({ ...filter, result: event.target.value })}
-                className="w-36 max-w-full"
+                className={`w-36 ${selectClass}`}
               >
                 <NativeSelectOption value="">{t(($) => $.audit.allResults)}</NativeSelectOption>
                 {results.map((row) => (
@@ -182,6 +205,7 @@ export function AuditView({
                 variant="segmented"
                 size="segmented"
                 spacing={0.5}
+                className="rounded-md"
                 selectionMode="single"
                 disallowEmptySelection
                 selectedKeys={[filter.period]}
@@ -193,13 +217,17 @@ export function AuditView({
                 }}
               >
                 {(["1", "7", "30", "all"] as const).map((key) => (
-                  <ToggleGroupItem key={key} id={key}>
+                  <ToggleGroupItem
+                    key={key}
+                    id={key}
+                    className="rounded-sm data-selected:shadow-[0_1px_2px_rgb(0_0_0/8%)]"
+                  >
                     {t(($) => $.audit.periods[key])}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
             </CardHeader>
-            <CardContent className="min-w-0 pt-3 *:data-[slot=table-container]:max-h-[min(65dvh,36rem)]">
+            <CardContent className="min-w-0 pt-3.5 pb-4 *:data-[slot=table-container]:-mx-(--card-spacing) *:data-[slot=table-container]:w-auto *:data-[slot=table-container]:px-(--card-spacing)">
               {notice}
               {loading ? (
                 <div role="status" className="grid gap-3 py-3">
@@ -211,10 +239,10 @@ export function AuditView({
                   <Table
                     aria-label={t(($) => $.audit.records)}
                     scrollRegionLabel={t(($) => $.audit.records)}
-                    className="min-w-136"
+                    className="min-w-[34rem] leading-normal [&_td]:whitespace-normal [&_th]:leading-normal"
                   >
-                    <TableHeader className="sticky top-0 z-20 bg-card">
-                      <TableHead isRowHeader className="sticky inset-s-0 z-30 bg-card">
+                    <TableHeader>
+                      <TableHead isRowHeader className="sticky inset-s-0 z-20 bg-card">
                         {t(($) => $.audit.time)}
                       </TableHead>
                       <TableHead>{t(($) => $.audit.actor)}</TableHead>
@@ -227,7 +255,7 @@ export function AuditView({
                     <TableBody
                       renderEmptyState={() => (
                         <Empty>
-                          <EmptyDescription>{t(($) => $.audit.empty)}</EmptyDescription>
+                          <EmptyDescription>{emptyText}</EmptyDescription>
                         </Empty>
                       )}
                     >
@@ -239,14 +267,14 @@ export function AuditView({
                           onAction={locked ? undefined : () => onOpen(row.id)}
                           className="cursor-pointer"
                         >
-                          <TableCell className="sticky inset-s-0 z-10 bg-card tabular-nums text-muted-foreground">
+                          <TableCell className="sticky inset-s-0 z-10 bg-card whitespace-nowrap! tabular-nums text-muted-foreground">
                             <time dateTime={row.dateTime}>{row.date}</time>
                           </TableCell>
                           <TableCell>{row.actor}</TableCell>
                           <TableCell focusMode="child">
                             <Button
                               variant="link"
-                              className="h-auto min-h-6 px-0 py-0 text-left whitespace-normal"
+                              className="h-auto min-h-5 border-0 px-0 py-0 text-left font-normal whitespace-normal text-foreground"
                               onPress={() => onOpen(row.id)}
                               isDisabled={locked}
                             >
@@ -255,7 +283,9 @@ export function AuditView({
                           </TableCell>
                           <TableCell className="text-muted-foreground">{row.subject}</TableCell>
                           <TableCell className="last:pr-3 last:text-left">
-                            <Badge variant={row.resultTone ?? "secondary"}>{row.result}</Badge>
+                            <Badge variant={resultTone[row.result]}>
+                              {t(($) => $.audit.results[row.result])}
+                            </Badge>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -264,8 +294,8 @@ export function AuditView({
                 )
               )}
             </CardContent>
-            <CardFooter className="flex flex-wrap items-center justify-between gap-3 pt-2.5!">
-              <p role="status" className="text-xs text-muted-foreground">
+            <CardFooter className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-2.5!">
+              <p role="status" className="text-[0.8125rem] text-muted-foreground">
                 {count ?? t(($) => $.audit.nativeRecords)}
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -277,32 +307,31 @@ export function AuditView({
         </TabsContent>
         <TabsContent id="operations">
           <div className="flex min-w-0 flex-col gap-4">
-            <div className="grid min-w-0 grid-cols-2 gap-3 @4xl:grid-cols-4">
+            <div className="grid min-w-0 grid-cols-2 gap-3 min-[901px]:grid-cols-4">
               {(["attention", "running", "retry", "completed"] as const).map((key) => (
-                <Card key={key} size="sm" className="min-w-0 py-3">
-                  <CardHeader>
-                    <CardDescription className="text-xs leading-normal">
-                      {t(($) => $.audit.metrics[key])}
-                    </CardDescription>
-                    <CardTitle className="text-[1.375rem]/[1.3] tabular-nums wrap-anywhere">
-                      {summary[key] ?? "—"}
-                    </CardTitle>
-                    <CardDescription className="text-xs leading-normal">
-                      {t(($) => $.audit.metricHints[key])}
-                    </CardDescription>
-                  </CardHeader>
+                <Card key={key} className="grid min-w-0 gap-0.5 px-4 py-3">
+                  <CardDescription className="text-xs leading-normal">
+                    {t(($) => $.audit.metrics[key])}
+                  </CardDescription>
+                  <b className="text-[1.375rem]/[1.3] font-semibold wrap-anywhere tabular-nums">
+                    {summary[key] ?? "—"}
+                  </b>
+                  <p className="text-xs leading-normal font-medium text-muted-foreground">
+                    {t(($) => $.audit.metricHints[key])}
+                  </p>
                 </Card>
               ))}
             </div>
-            <Card className="min-w-0">
-              <CardHeader>
-                <CardTitle>
+            <Card className="min-w-0 gap-3.5">
+              <CardHeader className="gap-0.5">
+                <CardTitle className="text-base leading-[1.4] tracking-[-0.01em]">
                   <h2>{t(($) => $.audit.operations)}</h2>
                 </CardTitle>
-                <CardDescription>{t(($) => $.audit.operationsDescription)}</CardDescription>
+                <CardDescription className="leading-normal">
+                  {t(($) => $.audit.operationsDescription)}
+                </CardDescription>
               </CardHeader>
               <CardContent>
-                {trackingFilters}
                 {notice}
                 {loading ? (
                   <div role="status" className="grid gap-3 py-3">
@@ -315,34 +344,54 @@ export function AuditView({
                   </Empty>
                 ) : (
                   operations && (
-                    <ItemGroup className="divide-y">
+                    <ItemGroup className="gap-0 has-data-[size=sm]:gap-0">
                       {operations.map((row) => (
                         <Item
                           key={row.id}
+                          id={`${operationId}${row.id}`}
+                          tabIndex={row.id === focusOperation ? -1 : undefined}
                           role="listitem"
-                          className="flex-col items-start px-0 @sm:flex-row @sm:items-center"
+                          className="flex-col items-start gap-x-3 gap-y-2 rounded-none border-0 border-t border-border px-0 py-3 first:border-t-0 min-[601px]:flex-row min-[601px]:flex-nowrap min-[601px]:items-center"
                         >
-                          <ItemContent className="w-full min-w-0">
-                            <ItemTitle className="wrap-anywhere">{row.title}</ItemTitle>
-                            <ItemDescription className="wrap-anywhere">
+                          <ItemContent className="w-full min-w-0 gap-0">
+                            <ItemTitle className="leading-normal wrap-anywhere">
+                              {row.title}
+                            </ItemTitle>
+                            <ItemDescription size="sm" className="wrap-anywhere">
                               {row.context}
                               {row.note ? ` · ${row.note}` : ""}
                             </ItemDescription>
-                            {row.definitiveResult && (
-                              <p className="text-sm wrap-anywhere">{row.definitiveResult}</p>
+                            {row.detail && (
+                              <ItemDescription size="sm" className="mt-1.5 tabular-nums">
+                                {row.detail}
+                              </ItemDescription>
                             )}
                             {row.progress && (
-                              <Progress
-                                className="max-w-44"
-                                aria-label={t(($) => $.audit.progress)}
-                                value={row.progress.count}
-                                maxValue={row.progress.total}
-                                valueLabel={row.progress.label}
-                              />
+                              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                                {row.progress.total !== undefined && (
+                                  <Progress
+                                    className="w-40 shrink-0 [&_[data-slot=progress-indicator]]:rounded-full [&_[data-slot=progress-track]]:h-1"
+                                    aria-label={t(($) => $.audit.progress)}
+                                    value={row.progress.count}
+                                    maxValue={row.progress.total}
+                                    valueLabel={row.progress.label}
+                                  />
+                                )}
+                                <span className="leading-normal text-muted-foreground tabular-nums">
+                                  {row.progress.ratio ? (
+                                    <>
+                                      <span aria-hidden="true">{row.progress.ratio}</span>
+                                      <span className="sr-only">{row.progress.label}</span>
+                                    </>
+                                  ) : (
+                                    row.progress.label
+                                  )}
+                                </span>
+                              </div>
                             )}
                           </ItemContent>
-                          <ItemActions className="flex-wrap">
-                            <Badge variant="secondary">{row.state}</Badge>
+                          <ItemActions className="flex-wrap min-[601px]:justify-end">
+                            <Badge variant={row.stateTone}>{row.state}</Badge>
                             {row.action}
                           </ItemActions>
                         </Item>
@@ -351,13 +400,12 @@ export function AuditView({
                   )
                 )}
               </CardContent>
-              <CardFooter className="flex-wrap justify-between gap-3 pt-2.5!">
-                <p className="text-xs text-muted-foreground">{t(($) => $.audit.nativeTracking)}</p>
-                <div className="flex flex-wrap items-center gap-2">
+              {(refresh || pagination) && (
+                <CardFooter className="flex-wrap justify-end gap-2 pt-2.5!">
                   {refresh}
                   {pagination}
-                </div>
-              </CardFooter>
+                </CardFooter>
+              )}
             </Card>
           </div>
         </TabsContent>

@@ -2,7 +2,12 @@ import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
-import type { RequestAuditCenterExport, TrackingDirectory } from "@ftksaas/api-contracts";
+import { readNewest, type AuditRange } from "./audit-newest";
+import type {
+  RequestAuditCenterExport,
+  TrackingDirectory,
+  TrackingDirectoryItem,
+} from "@ftksaas/api-contracts";
 export const auditModules = [
   "M01",
   "M02",
@@ -28,11 +33,15 @@ export type AuditInput = {
   module?: string;
   result?: string;
   cursor?: string;
+  limit?: number;
+  /** Dönemin yerine geçen açık aralık. */
+  range?: AuditRange;
 } & (
   | { period: "all"; anchor?: string; timezone?: string }
   | { period: "1" | "7" | "30"; anchor: string; timezone: string }
 );
-async function interval(input: AuditInput) {
+export async function auditInterval(input: AuditInput): Promise<AuditRange | undefined> {
+  if (input.range) return input.range;
   if (input.period === "all") return undefined;
   const temporal = await getTemporal();
   const end = temporal.Instant.from(input.anchor);
@@ -55,15 +64,16 @@ function auditScope(scope: ClientScope) {
     center_id: scope.centerId,
   };
 }
-function pageFor(cursor?: string) {
-  return { limit: 20, ...(cursor ? { cursor } : {}) };
+function pageFor(cursor?: string, limit = 20) {
+  return { limit, ...(cursor ? { cursor } : {}) };
 }
 function validatePage(
   data: { as_of: string; next_cursor?: string | null; items: { id: string; created_at: string }[] },
   cursor?: string,
+  limit = 20,
 ) {
   instant.parse(data.as_of);
-  if (data.items.length > 20 || (cursor && data.next_cursor === cursor))
+  if (data.items.length > limit || (cursor && data.next_cursor === cursor))
     throw Error("AUDIT_SOURCE_INVALID");
   for (const item of data.items) {
     z.uuid().parse(item.id);
@@ -75,7 +85,7 @@ async function auditRequest(
   input: AuditInput,
 ): Promise<RequestAuditCenterExport> {
   const request: RequestAuditCenterExport = auditScope(scope);
-  const range = await interval(input);
+  const range = await auditInterval(input);
   if (range) request.interval = range;
   if (input.query?.trim()) request.query = z.string().max(200).parse(input.query.trim());
   if (input.module) request.module = z.enum(auditModules).parse(input.module);
@@ -92,9 +102,9 @@ export async function readAudit(
     await scopedBackend(scope, undefined, context)
   ).call("audit_list_v1", {
     ...request,
-    page: pageFor(input.cursor),
+    page: pageFor(input.cursor, input.limit),
   });
-  validatePage(data, input.cursor);
+  validatePage(data, input.cursor, input.limit);
   if (new Set(data.items.map((row) => row.id)).size !== data.items.length)
     throw Error("AUDIT_SOURCE_INVALID");
   for (const row of data.items) {
@@ -117,21 +127,24 @@ export async function readAuditCsv(scope: ClientScope, input: AuditInput) {
 }
 export async function readTracking(
   scope: ClientScope,
-  input: AuditInput & { kind?: "all" | "operation" | "preview" | "job"; state?: string },
+  input: AuditInput & {
+    kind?: "all" | "operation" | "preview" | "job";
+    state?: string;
+  },
   context?: AccountReadContext,
 ): Promise<TrackingDirectory> {
-  const range = await interval(input);
+  const range = await auditInterval(input);
   const data = await (
     await scopedBackend(scope, undefined, context)
   ).call("tracking_directory_get_v1", {
     ...auditScope(scope),
-    page: pageFor(input.cursor),
+    page: pageFor(input.cursor, input.limit),
     kind: input.kind ?? "all",
     ...(range ? { interval: range } : {}),
     ...(input.query?.trim() ? { query: z.string().max(200).parse(input.query.trim()) } : {}),
     ...(input.state?.trim() ? { state: input.state.trim() } : {}),
   });
-  validatePage(data, input.cursor);
+  validatePage(data, input.cursor, input.limit);
   if (new Set(data.items.map((row) => `${row.kind}:${row.id}`)).size !== data.items.length)
     throw Error("AUDIT_SOURCE_INVALID");
   for (const value of Object.values(data.summary)) count.parse(value);
@@ -173,4 +186,56 @@ export async function readTracking(
       throw Error("AUDIT_SOURCE_INVALID");
   }
   return data;
+}
+/** Süresi dolmamış kendi önizlemesi; kaynak özgün yetkiyi yeniden denetler. */
+export async function readOwnPreview(scope: ClientScope, id: string, context?: AccountReadContext) {
+  const data = await (
+    await scopedBackend(scope, undefined, context)
+  ).call("preview_get_v1", { ...auditScope(scope), preview_id: id });
+  if (data.id !== id) throw Error("AUDIT_SOURCE_INVALID");
+  instant.parse(data.expires_at);
+  return data;
+}
+
+/** Tek istekte okunabilen en çok satır; en yeni kayıtlar için aralığı daraltan okumalar bunu kullanır. */
+const newestLimit = 200;
+
+export async function readNewestAudit(
+  scope: ClientScope,
+  input: AuditInput,
+  range?: AuditRange,
+  context?: AccountReadContext,
+) {
+  return readNewest(
+    (window, cursor) =>
+      readAudit(scope, { ...input, range: window, cursor, limit: newestLimit }, context),
+    range ?? (await auditInterval(input)),
+  );
+}
+
+export function readNewestTracking(
+  scope: ClientScope,
+  range?: AuditRange,
+  context?: AccountReadContext,
+) {
+  return readNewest(
+    (window, cursor) =>
+      readTracking(scope, { period: "all", range: window, cursor, limit: newestLimit }, context),
+    range,
+  );
+}
+
+export async function readTrackingJobs(scope: ClientScope, context?: AccountReadContext) {
+  const items: TrackingDirectoryItem[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await readTracking(
+      scope,
+      { period: "all", kind: "job", cursor, limit: newestLimit },
+      context,
+    );
+    items.push(...page.items);
+    cursor = page.next_cursor ?? undefined;
+  } while (cursor);
+  return items;
 }
