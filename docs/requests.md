@@ -92,7 +92,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-092 | Frontend · Finans | Backend | [Tahsilat düzeltmesi](#xreq-092) · [WF08](workflows.md#wf08) | Ortak sayfalama, iptal, yöntem aktarımı ve kalıcı iptal bilgisi | Backend main’de | [PR 621](https://github.com/SXQHex/FtkSaaS/pull/621) ve [PR 627](https://github.com/SXQHex/FtkSaaS/pull/627) · Frontend uygulaması [PR 628](https://github.com/SXQHex/FtkSaaS/pull/628) |
 | XREQ-093 | Frontend · Hakediş | Backend | [Yönetici hakediş satırları ve ödeme](#xreq-093) · [WF14](workflows.md#wf14) | Kapanış bağlamı, sayım, güncel zincir, ödeme notu ve avans | Backend main’de | [PR 627](https://github.com/SXQHex/FtkSaaS/pull/627) · Frontend uygulaması [PR 628](https://github.com/SXQHex/FtkSaaS/pull/628) |
 | XREQ-094 | Frontend · Raporlar | Backend | [Rapor kırılımları ve dosya kapsamı](#xreq-094) · [WF10](workflows.md#wf10) | Gerçek katılım, etkinlik cirosu, son ödeme ve dosya bilgileri | Backend kapalı · Frontend kabulü açık | [Okuma, CSV, yetki ve saklama sözleşmesi](workflows.md#wf10) |
-| XREQ-095 | Frontend · Denetim | Backend | [Denetimde arama, nesne adı ve işlem alanları](#xreq-095) · [WF00](workflows.md#wf00) | Cihaz, maskeli IP ve yaklaşık konum, en yeniden eskiye sıralama, görünen adla arama, kayıt ayrıntısı ve hedefteki eksik alan ve eylemler | Backend değerlendirmesi bekleniyor | – |
+| XREQ-095 | Frontend · Denetim | Backend | [Denetimde arama, nesne adı ve işlem alanları](#xreq-095) · [WF00](workflows.md#wf00) | Cihaz, maskeli IP ve yaklaşık konum, en yeniden eskiye sıralama, görünen adla arama, kayıt ayrıntısı ve hedefteki eksik alan ve eylemler | Birinci backend dilimi adayda · karar bekleyen ve sonraki dilimler açık | [Backend değerlendirmesi](#xreq-095-backend) · [PR 635](https://github.com/SXQHex/FtkSaaS/pull/635) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1398,3 +1398,17 @@ Satışa kapatma mevcut `product_state_set_v1(action:'close')` ile yapılır; sa
 - **Kayıt alanları.** Hedef, kısa kayıt numarasını, başarısız ve reddedilen denemeleri ve saklama süresini gösterir. `audit_list_v1` bunları döndürmüyor. Ekran kısa kodu kaydın kimliğinden türetiyor, bu kodla arama yapılamıyor. Mevcut `reason`, `subject_title` ve `operation_state` alanları dolduğunda ekran gerekçeyi, tam adı ve başarısız/reddedilen sonucu ek bir değişiklik olmadan gösterir.
 - **İşlem alanları.** `tracking_directory_get_v1` satırında içe aktarma dosyasının adı, deneme sayısı ve üst deneme sınırı yok. Hedef başarısızlığın nedenini söyler (“Dosya okunamadı, zaman aşımı”, “geçersiz adres”), `safe_error_code` ve otomasyon kuyruğunun kodları bunu ayırt etmiyor. Otomasyon çalışmaları bu dizinde bulunmadığı için ayrı okunup birleştiriliyor. Dikkat gerektirenlerin toplamı önizleme, kısmi iş ve yeniden başlatılabilen raporu birlikte vermiyor.
 - **İşlem eylemleri.** Başarısız içe aktarmayı kayıtlı dosyasıyla yeniden çalıştırma (ekran şimdilik içe aktarma ekranını açıyor) ve süresi dolan önizlemeyi yenileme için genel bir yol yok. `preview_get_v1` bildirim gidecek üye sayısını döndürmüyor, ekran sayıyı etkin rezervasyonlardan buluyor. Hedef seans değişikliğinde üyeye e-posta gideceğini söyler, `session_changed_for_participant` bugün yalnız uygulama içi bildirimdir.
+
+<a id="xreq-095-backend"></a>
+
+### Backend değerlendirmesi — XREQ-095, 22 Aralık 2026
+
+**Birinci dilim ([PR 635](https://github.com/SXQHex/FtkSaaS/pull/635)).** Kesin tüketim [WF00](workflows.md#wf00) sahibindedir.
+
+- **Arama.** İşlemlerin görünen adları frontend çevirisidir; backend Türkçe ad tutmaz. `audit_list_v1` ve `audit_center_export_v1` isteğe bağlı `query_actions` alır. Alan yalnız `query` ile gönderilir. Satır `query` ile eşleşirse veya işlemi listedeyse sonuca girer.
+- **Sıralama.** Merkez denetimi ve `tracking_directory_get_v1` `page.sort: created_at_desc` kabul eder. İkisi de imleçten önce filtreye uyan satır sayısını `total_count` olarak döndürür. Sıralama imleç kapsamına girer.
+- **Nesne adı.** `subject_title` satış, hak, dondurma, rezervasyon, bekleme, yoklama, seans, görevlendirme, etkinlik kaydı, belge sürümü ve onayında bağlı paket, ders, etkinlik veya belge adını verir. Tahsilat, borç, alacak, hakediş ödemesi, rol, talep ve aday kayıtlarında üyenin adını verir. Yeni `subject_person_display` bağlı üye adıdır. Adlar satırın mevcut nesne yetkisinden sonra okunur. Ayar değişikliğinde bölüm adı bu dilimde yoktur.
+
+**Kullanıcı kararı gerekenler.** Cihaz, maskeli IP ve yaklaşık konum yeni kişisel veri toplar; saklama süresi, maskeleme ve görünürlük kararı gerekir. Serbest metin `reason` bugün bilerek boş döner; yönetime açılması ayrı karardır. `session_changed_for_participant` için e-posta yeni dış gönderimdir.
+
+**Sonraki dilimler.** İşleme özgü eski ve yeni değer farkı, başarısız ve reddedilen denemeler, kısa kayıt numarası ve saklama süresi, iş satırında dosya adı ve deneme sınırı, ayrıntılı hata nedeni, otomasyon çalışmalarının dizine katılması, dikkat sayacının kapsamı, içe aktarmayı yeniden çalıştırma, önizlemeyi yenileme ve bildirim alacak üye sayısı. Sıra [backend yol haritasındadır](../apps/backend/docs/remaining-work.md#xreq-095-backend).
