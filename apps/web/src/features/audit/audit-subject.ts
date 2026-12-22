@@ -1,7 +1,8 @@
 import { useQueries } from "@tanstack/react-query";
 import { v7 as uuidv7 } from "uuid";
 import type { FinanceDirectoryEntry, Role, TrackingDirectoryItem } from "@ftksaas/api-contracts";
-import { scopedBackend, type AccountReadContext, type ClientScope } from "../../lib/scoped-backend";
+import type { AccountReadContext, ClientScope } from "../../lib/scoped-backend";
+import { readTogether } from "../../lib/page-reads";
 import { createReadSlots } from "../../lib/read-slots";
 import { getTemporal } from "../../lib/temporal";
 import { readEarningsDirectory } from "../earnings/earnings-read";
@@ -9,7 +10,7 @@ import { directoryDocuments, readDocumentDirectory } from "../documents/document
 import { readFinanceDirectory, type DirectoryKind } from "../finance/finance-directory";
 import { readProductHistory, readProductsManagementPage } from "../products/products";
 import { readOwnPreview, readAudit } from "./audit-read";
-import { readScheduleSession } from "../schedule/schedule-read";
+import { sessionIdentity } from "../schedule/calendar-session";
 import { actionKey } from "./audit-labels";
 
 export type AuditSubjectRef = {
@@ -50,17 +51,25 @@ export const namedSubjects = [
 ];
 const maxPages = 5;
 const subjectStaleTime = 60_000;
-// Satırların okumaları listeyi ve birbirini yavaşlatmasın diye az sayıda yürür.
+// Tek başına çağrılması gereken dizin okumaları, listeyi yavaşlatmasın diye az sayıda yürür.
 const withSubjectSlot = createReadSlots(3);
+/** Okumaları tek istekte toplanan konular; sıra beklemezler. */
+const gatheredSubjects = ["sessions", "reservations", "role_assignments"];
+
+const centerRequest = (scope: ClientScope) => ({
+  client_api_version: 1 as const,
+  request_id: uuidv7(),
+  org_id: scope.orgId,
+  center_id: scope.centerId,
+});
 
 /** Aynı kaynağı isteyen satırlar tek okumayı paylaşır. */
 function shared<T>(
   scope: ClientScope,
   key: readonly unknown[],
-  read: (context?: AccountReadContext) => Promise<T>,
-  context?: AccountReadContext,
+  read: (context: AccountReadContext) => Promise<T>,
+  context: AccountReadContext,
 ): Promise<T> {
-  if (!context) return read();
   return context.client.fetchQuery({
     queryKey: ["audit-subject", scope, "source", ...key],
     queryFn: (inner) => read(inner),
@@ -101,7 +110,7 @@ async function readProductVersion(
   scope: ClientScope,
   id: string,
   name: string,
-  context?: AccountReadContext,
+  context: AccountReadContext,
 ) {
   const page = await readProductsManagementPage(scope, "all", name, undefined, context);
   const current = page.items.find((row) => row.version_id === id);
@@ -114,7 +123,7 @@ async function readProductVersion(
   return undefined;
 }
 
-async function readDocumentName(scope: ClientScope, id: string, context?: AccountReadContext) {
+async function readDocumentName(scope: ClientScope, id: string, context: AccountReadContext) {
   for (const level of ["center", "organization"] as const) {
     const row = await findPage(
       (cursor) =>
@@ -136,15 +145,24 @@ async function readDocumentName(scope: ClientScope, id: string, context?: Accoun
   return null;
 }
 
-const readTitledSession = (scope: ClientScope, id: string, context?: AccountReadContext) =>
+const readTitledSession = (scope: ClientScope, id: string, context: AccountReadContext) =>
   shared(
     scope,
     ["session", id],
-    (inner) => readScheduleSession(scope, id, false, inner, { include_title: true }),
+    async (inner) =>
+      sessionIdentity(
+        await readTogether(
+          scope,
+          "session_get_v1",
+          { ...centerRequest(scope), session_id: id, include_title: true },
+          inner,
+        ),
+        id,
+      ),
     context,
   );
 
-async function readSession(scope: ClientScope, id: string, context?: AccountReadContext) {
+async function readSession(scope: ClientScope, id: string, context: AccountReadContext) {
   const session = await readTitledSession(scope, id, context);
   return { kind: "session" as const, title: session.title, startsAt: session.starts_at };
 }
@@ -153,7 +171,7 @@ async function readSession(scope: ClientScope, id: string, context?: AccountRead
 export async function readAuditSubject(
   scope: ClientScope,
   ref: AuditSubjectRef,
-  context?: AccountReadContext,
+  context: AccountReadContext,
 ): Promise<AuditSubject | null> {
   if (ref.type === "cash_movements" || ref.type === "sales") {
     const interval = await around(ref.at);
@@ -170,7 +188,7 @@ export async function readAuditSubject(
               interval,
               kind ? { kind } : {},
               cursor,
-              inner?.signal,
+              inner.signal,
               inner,
               100,
             ),
@@ -213,21 +231,18 @@ export async function readAuditSubject(
       : null;
   }
   if (ref.type === "sessions") return readSession(scope, ref.id, context);
-  const request = {
-    client_api_version: 1 as const,
-    org_id: scope.orgId,
-    center_id: scope.centerId,
-  };
   if (ref.type === "reservations") {
-    const page = await (
-      await scopedBackend(scope, undefined, context)
-    ).call("reservation_list_v1", {
-      ...request,
-      request_id: uuidv7(),
-      reservation_id: ref.id,
-      include_person_display_names: true,
-      page: { limit: 1 },
-    });
+    const page = await readTogether(
+      scope,
+      "reservation_list_v1",
+      {
+        ...centerRequest(scope),
+        reservation_id: ref.id,
+        include_person_display_names: true,
+        page: { limit: 1 },
+      },
+      context,
+    );
     const row = page.items.find(({ id }) => id === ref.id);
     return row
       ? {
@@ -242,13 +257,17 @@ export async function readAuditSubject(
         shared(
           scope,
           ["roles", cursor],
-          async (inner) =>
-            (await scopedBackend(scope, undefined, inner)).call("roles_list_v1", {
-              ...request,
-              request_id: uuidv7(),
-              include_person_display_names: true,
-              page: { limit: 100, ...(cursor ? { cursor } : {}) },
-            }),
+          (inner) =>
+            readTogether(
+              scope,
+              "roles_list_v1",
+              {
+                ...centerRequest(scope),
+                include_person_display_names: true,
+                page: { limit: 100, ...(cursor ? { cursor } : {}) },
+              },
+              inner,
+            ),
           context,
         ),
       (item) => item.id === ref.id,
@@ -298,10 +317,12 @@ export function useAuditSubjects(scope: ClientScope, refs: AuditSubjectRef[]) {
     queries: unique.map((ref) => ({
       queryKey: ["audit-subject", scope, ref] as const,
       queryFn: (context: AccountReadContext) =>
-        withSubjectSlot(async () => {
-          context.signal.throwIfAborted();
-          return readAuditSubject(scope, ref, context);
-        }),
+        gatheredSubjects.includes(ref.type)
+          ? readAuditSubject(scope, ref, context)
+          : withSubjectSlot(async () => {
+              context.signal.throwIfAborted();
+              return readAuditSubject(scope, ref, context);
+            }),
       retry: false,
       staleTime: subjectStaleTime,
       refetchOnWindowFocus: false,
@@ -322,7 +343,7 @@ export function useAuditSubjects(scope: ClientScope, refs: AuditSubjectRef[]) {
 export async function readSessionChange(
   scope: ClientScope,
   previewId: string,
-  context?: AccountReadContext,
+  context: AccountReadContext,
 ) {
   const preview = await readOwnPreview(scope, previewId, context);
   const first = preview.sessions?.[0];

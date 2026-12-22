@@ -596,7 +596,7 @@ test("audit restarts a failed export with its original scope after review", asyn
 });
 
 test("audit names every subject from its own authorized source", async ({ page }) => {
-  await mockAuditTarget(page);
+  const f = await mockAuditTarget(page);
   await page.goto(completionUrl("audit"));
   const row = (text: string) => page.getByRole("row").filter({ hasText: text });
   await expect(row("Tahsilat kaydedildi")).toContainText("Burak Kaya · ₺1.800");
@@ -616,6 +616,12 @@ test("audit names every subject from its own authorized source", async ({ page }
   await closeWithDevice(detail.getByRole("button", { name: "Kapat", exact: true }).first());
   await activate(page.getByRole("button", { name: "Daha fazla göster", exact: true }));
   await expect(row("Seans değiştirildi")).toContainText("Bachata orta · 14 Eki 20:00");
+  // Satır adları tek tek değil, aynı istekte toplanarak okunur.
+  const gathered = requestsFor(f.requests, "page_reads_get_v1").map(({ r }) =>
+    r.reads.map(({ operation }) => operation),
+  );
+  expect(gathered.some((operations) => operations.length > 1)).toBe(true);
+  expect(gathered.flat()).toContain("session_get_v1");
 });
 
 test("audit lists runs with operations and retries only the failed recipients", async ({

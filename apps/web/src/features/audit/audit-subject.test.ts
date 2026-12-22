@@ -2,10 +2,9 @@ import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { readAuditSubject } from "./audit-subject";
 
-const reads = vi.hoisted(() => ({ finance: vi.fn(), session: vi.fn(), call: vi.fn() }));
+const reads = vi.hoisted(() => ({ finance: vi.fn(), together: vi.fn() }));
 vi.mock("../finance/finance-directory", () => ({ readFinanceDirectory: reads.finance }));
-vi.mock("../schedule/schedule-read", () => ({ readScheduleSession: reads.session }));
-vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: async () => ({ call: reads.call }) }));
+vi.mock("../../lib/page-reads", () => ({ readTogether: reads.together }));
 
 const id = (n: number) => `019ab7b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
 const scope = { accountId: id(1), orgId: id(2), centerId: id(3) };
@@ -55,10 +54,25 @@ it("reads one day's movements once for all of its rows", async () => {
 
 it("reads a session once for its own row and its reservations", async () => {
   const shared = context();
-  reads.session.mockResolvedValue({ title: "Pilates", starts_at: "2026-12-22T09:00:00Z" });
-  reads.call.mockImplementation(async (_: string, request: { reservation_id: string }) => ({
-    items: [{ id: request.reservation_id, session_id: id(20), person_display_name: "Üye" }],
-  }));
+  reads.together.mockImplementation(
+    async (
+      _: unknown,
+      operation: string,
+      request: { reservation_id: string; session_id: string },
+    ) =>
+      operation === "session_get_v1"
+        ? {
+            id: request.session_id,
+            title: "Pilates",
+            starts_at: "2026-12-22T09:00:00Z",
+            version: 1,
+            state: "planned",
+            capacity: { total: 8, held: 2, remaining: 6 },
+          }
+        : {
+            items: [{ id: request.reservation_id, session_id: id(20), person_display_name: "Üye" }],
+          },
+  );
   const at = "2026-12-22T09:00:00Z";
   const read = (type: string, n: number) =>
     readAuditSubject(scope, { type, id: id(n), operation: "x", at }, shared);
@@ -68,5 +82,9 @@ it("reads a session once for its own row and its reservations", async () => {
     read("reservations", 22),
   ]);
   expect(found.map((row) => row?.kind)).toEqual(["session", "session", "session"]);
-  expect(reads.session).toHaveBeenCalledTimes(1);
+  expect(reads.together.mock.calls.map(([, operation]) => operation)).toEqual([
+    "session_get_v1",
+    "reservation_list_v1",
+    "reservation_list_v1",
+  ]);
 });
