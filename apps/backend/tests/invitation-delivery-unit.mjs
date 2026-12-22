@@ -118,3 +118,17 @@ test('transactional sender activation is explicit and never silently changes an 
  assert(configurationSql({...source,transactional:true}).includes('set transactional_enabled=true'));
  assert(configurationSql({...source,transactional:true}).includes('ACCEPTED_TRANSACTIONAL_SOURCE_REQUIRED'));
 });
+test('signed tick delivers a platform warning that belongs to no organization',async()=>{
+ const email={job_id:id(),org_id:null,lease_token:'synthetic-lease',api_key:'synthetic-provider',payload:{from:'sender@ftksaas.invalid',to:['recipient@ftksaas.invalid'],subject:'Synthetic warning',text:'Synthetic text'}};
+ const run=async item=>{
+  let sends=0;const bodies=[];
+  const response=await invitationTick(await request(),env,async(url,options)=>{
+   if(url==='https://api.resend.com/emails'){sends++;return Response.json({id:id()});}
+   const body=JSON.parse(options.body);if(body.p_aux.invitation_phase==='claim')return Response.json({_internal_email:item});bodies.push(body);return Response.json({authorized:true,state:'succeeded'});
+  },now);
+  return {status:response.status,sends,bodies};
+ };
+ const warned=await run(email);assert.equal(warned.status,200);assert.equal(warned.sends,1);
+ assert.deepEqual(warned.bodies.map(body=>[body.p_aux.email_phase,body.p_request.job_id,body.p_request.org_id]),[['authorize',email.job_id,null],['finish',email.job_id,null]]);
+ for(const org_id of [undefined,'not-an-organization']){const refused=await run({...email,org_id});assert.equal(refused.status,503);assert.equal(refused.sends,0);}
+});

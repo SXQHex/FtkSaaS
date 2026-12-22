@@ -830,7 +830,7 @@
         {
           "line": 7,
           "path": "apps/backend/tests/transactional-email-acceptance.mjs",
-          "sha256": "aa9a0e0b128f5d268020ce38329059332009161d8027b74e2291225d7a0ea3bd"
+          "sha256": "f26eecfd27211368dee21ca0e3fa5a350660746c9cb9db5d5b0c345086424d5b"
         },
         {
           "line": 8,
@@ -1001,7 +1001,7 @@
         {
           "line": 137,
           "path": "apps/backend/tests/ops-hosted-acceptance.mjs",
-          "sha256": "18c4c4de63a2cc206ab5919eb9020d692159b2bc6334de86b17ebc5139c53142"
+          "sha256": "05b382fc927363a39cf21c1d0d76d03bf0c9408b011b71b51e0c9b380e3cce09"
         },
         {
           "line": 138,

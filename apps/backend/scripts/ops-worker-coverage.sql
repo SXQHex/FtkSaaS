@@ -5,7 +5,8 @@ select r.id request_id,r.kind,r.state,r.requested_at,r.requested_at+interval '30
  r.requested_at+interval '30 days'<clock_timestamp() overdue,
  exists(select 1 from private.p07_privacy_worker_scopes s where s.db_role='ftk_ops_p07_privacy' and s.org_id is not distinct from r.org_id) worker_bound,
  case when r.org_id is null then null else private.organization_erasure_fence_ready(r.id,r.org_id) end register_started,
- j.state job_state,m.updated_at last_progress_at
+ j.state job_state,m.updated_at last_progress_at,
+ (select array_agg(e.stage||':'||e.state order by e.stage,e.id) from private.erasure_deadline_emails e where e.request_id=r.id) warnings
 from core.privacy_requests r left join private.p07_privacy_jobs j on j.request_id=r.id
 left join private.p07_privacy_manifests m on m.request_id=r.id
 where r.kind in ('organization_delete','account_delete') and r.completed_at is null
