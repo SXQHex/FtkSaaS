@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { countUnstartedImports, readAudit, readAuditCsv, readTracking } from "./audit-read";
+import { readAudit, readAuditCsv, readNewestTracking, readTracking } from "./audit-read";
 const call = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: async () => ({ call }) }));
 const id = (n: number) => `019ab7b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
@@ -246,33 +246,39 @@ it("asks for attempts, action codes and the short record code, and rejects a for
   expect(call.mock.calls[1]![1]).not.toHaveProperty("query_actions");
   await expect(readAudit(scope, input)).rejects.toThrow("AUDIT_SOURCE_INVALID");
 });
-it("counts only the failed imports that never reached their rows", async () => {
-  const failed = {
-    ...tracking,
-    operation: "import_rows_process_v1",
-    state: "failed",
-    progress_count: null,
-    next_attempt_at: null,
-  };
-  const import_result = {
-    outcome: "not_applied",
-    total_rows: 7,
-    applied_rows: 0,
-    replayed_rows: 0,
-    skipped_rows: 0,
-    failed_rows: 0,
-    unprocessed_rows: 7,
-  };
-  call.mockResolvedValue({
-    items: [
-      failed,
-      { ...failed, id: id(5), import_result },
-      { ...failed, id: id(6), operation: "report_build_v1" },
-    ],
-    summary: totals,
+it("asks the source for one card's rows and validates every card count", async () => {
+  const cards = { attention: 1, running: 0, retry: 0, completed: 8 };
+  const page = {
+    items: [tracking],
+    summary: { ...totals, cards },
     as_of: input.anchor,
     next_cursor: null,
+  };
+  call.mockResolvedValue(page);
+  const data = await readNewestTracking(
+    scope,
+    "all",
+    undefined,
+    undefined,
+    { query: "uyeler" },
+    "attention",
+  );
+  expect(data.items).toHaveLength(1);
+  expect(data.first.summary.cards).toEqual(cards);
+  expect(call).toHaveBeenCalledTimes(1);
+  expect(call.mock.calls[0]![1]).toMatchObject({ kind: "all", card: "attention", query: "uyeler" });
+  expect(call.mock.calls[0]![1]).not.toHaveProperty("state");
+  call.mockResolvedValue({ ...page, summary: { ...totals, cards: { ...cards, retry: -1 } } });
+  await expect(readTracking(scope, { ...input, card: "retry" })).rejects.toThrow();
+});
+it("exports the outcome chosen in the list", async () => {
+  call.mockResolvedValue({
+    filename: `audit-${scope.centerId}.csv`,
+    mime: "text/csv",
+    csv: "id\r\n",
+    row_count: 0,
+    as_of: input.anchor,
   });
-  await expect(countUnstartedImports(scope)).resolves.toEqual({ count: 1, more: false });
-  expect(call.mock.calls[0]![1]).toMatchObject({ kind: "job", state: "failed" });
+  await readAuditCsv(scope, { ...input, outcome: "rejected" });
+  expect(call.mock.calls[0]![1]).toMatchObject({ outcome: "rejected" });
 });

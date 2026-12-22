@@ -1695,3 +1695,15 @@ Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planı
 - Önizleme satırında `diff.changes`, `effects`, `blockers` ve `amount` alanlarını göster; `applied_operation_id` ile uygulayan işlemi tek satırda birleştir. 22 Aralık 2026 tesliminden önceki önizlemelerde bu ayrıntılar null'dır.
 - Tanınmayan `field` kodunu ham gösterme, genel etiket kullan.
 - CSV'de `outcome` ile denemeleri iste. Yerelde 7.400 satır 5,4 saniye sürdü; sınır 8 saniyedir, bu yüzden büyük merkezde dönem seçtir.
+
+### Frontend değerlendirmesi — XREQ-098, 22 Aralık 2026
+
+Üç dilim de tüketildi. İşlemler sekmesi `own`, `subject`, `subject_title`, `subject_person_display`, `subject_context`, `subject_deleted`, `actor_display`, `actor_state`, `recorded_state`, `can_apply` ve `can_retry` alanlarını okur, `query` ile `query_actions` birlikte aranır.
+
+- **Adsız konu.** İki listede de başlığı olmayan veya null dönen satır aynı genel konu metniyle görünür. Tablo koduyla karşılaştırma ve test verisindeki tablo kodu kaldırıldı.
+- **Raporlar.** Dosyalar sekmesinde başkasının raporu yapanıyla görünür. İndirme, durum ve yeniden deneme yalnız isteyen kişiye açılır.
+- **Değişiklik, tutar ve etki.** İşlem satırları `diff.changes`, `amount` ve `effects` alanlarından yazılır. Tanınmayan alan "Diğer bilgiler değişti" olarak, `hidden` alan eski ve yeni değeri olmadan görünür. Bu alanları taşıyan satır için ayrı kaynak okuması yapılmaz.
+- **Önizleme, neden ve kart sayıları.** Engeller, uygulayan işlem ve başarısızlık nedenleri satırdan, kart sayıları `summary.cards` değerinden, kart süzgeci `card` girdisinden okunur. Denetim kaydı dışa aktarımı sonuç süzgecini `outcome` ile gönderir.
+- **Uygulanan önizleme.** `applied_operation_id` listede olan işlemi gösteriyorsa önizleme ayrı satır olmaz. İşlem henüz listede değilse önizleme uygulayan işlemin numarasını yazar. `summary.cards.completed` ikisini ayrı saydığı için Tamamlanan sayısı görünen satırdan fazla olabilir.
+- **Otomasyon ve CSV.** Tanım ve kuyruk okumaları kaldırıldı, eylem türü ve nedenler satırdan gelir. Bütün dönem indirilemezse ekran daha kısa dönem seçtirir.
+- **Kabul.** Sentetik veriyle doğrulandı. Gerçek ortam kabulü açık.

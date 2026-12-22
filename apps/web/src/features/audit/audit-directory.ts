@@ -7,8 +7,6 @@ import type {
 } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import type { AccountReadContext, ClientScope } from "../../lib/scoped-backend";
-import { automationAt } from "../automation/automation";
-import { readAutomationQueue } from "../automation/automation-discovery";
 import { automationJobReason } from "../automation/automation-presentation";
 import {
   accountModule,
@@ -23,13 +21,11 @@ import {
 import { mergeNewest, type AuditRange } from "./audit-newest";
 import {
   auditInterval,
-  countRuns,
-  countUnstartedImports,
-  readFilteredTracking,
   readNewestAudit,
   readNewestTracking,
   readOperationRecords,
   type AuditInput,
+  type AuditSearch,
   type OperationFilter,
 } from "./audit-read";
 
@@ -187,7 +183,7 @@ export function useAuditRecords(
 
 export type AuditOperation =
   | { source: "tracking"; created_at: string; row: TrackingDirectoryItem }
-  | { source: "run"; created_at: string; row: AutomationRunSummary };
+  | { source: "run"; created_at: string; row: AutomationRunSummary; canRetry?: boolean };
 
 export const isPartialImport = (row: TrackingDirectoryItem) =>
   row.import_result?.outcome === "partial";
@@ -199,17 +195,25 @@ export const isRetryable = (row: TrackingDirectoryItem) =>
   (row.state === "failed" && row.retry_mode === "report_export") || isImportRestart(row);
 
 export const trackingKey = (scope: ClientScope) => ["tracking-directory", scope] as const;
-export const auditRunsKey = (scope: ClientScope) =>
-  ["automation", scope.accountId, scope.orgId, scope.centerId, "audit-runs"] as const;
 
-/** İşlemler listesi: kişinin kendi işlemleri ile merkezin otomasyon çalışmaları, en yeniden eskiye. */
+/** Başkasının işi görünür, fakat onun adına yürütülmez. Kaynak bu alanları vermiyorsa satır kişinindir. */
+export const isOwn = (row: TrackingDirectoryItem) => row.own !== false;
+
+/** Uygulanan önizleme, onu uygulayan işlem listedeyse ayrı satır olmaz; ayrıntıyı işlem taşır. */
+function joinApplied(rows: TrackingDirectoryItem[]) {
+  const operations = new Set(rows.flatMap((row) => (row.kind === "operation" ? [row.id] : [])));
+  return rows.filter(({ applied_operation_id: applied }) => !applied || !operations.has(applied));
+}
+
+/** İşlemler listesi: kişinin görme yetkisi olan bütün merkez işlemleri, en yeniden eskiye. */
 export function useAuditOperations(
   scope: ClientScope,
   enabled: boolean,
   visible: boolean,
   filter: OperationFilter | undefined,
+  search?: AuditSearch,
 ) {
-  const reveal = useReveal(JSON.stringify([scope, filter]), operationStep);
+  const reveal = useReveal(JSON.stringify([scope, filter, search]), operationStep);
   const tracking = useInfiniteQuery({
     queryKey: [...trackingKey(scope), "list"],
     initialPageParam: undefined as AuditRange | undefined,
@@ -230,76 +234,58 @@ export function useAuditOperations(
   });
   const directoryFailed = isBlocked(tracking);
   const summary = directoryFailed ? undefined : tracking.data?.pages[0]?.first.summary;
-  const hasRuns = !!summary?.automation_runs;
-  // Kaynağın çalışıyor ve tamamlandı sayıları otomasyon çalışmalarını içermez.
-  const [running, succeeded] = useQueries({
-    queries: (["in_progress", "succeeded"] as const).map((state) => ({
-      queryKey: [...trackingKey(scope), "run-count", state],
-      queryFn: (context: AccountReadContext) => countRuns(scope, state, context),
-      enabled: enabled && visible && hasRuns,
-      ...options,
-    })),
-  });
-  const imports = useQuery({
-    queryKey: [...trackingKey(scope), "unstarted-imports"],
-    queryFn: (context) => countUnstartedImports(scope, context),
-    enabled,
-    ...options,
-  });
-  const filtered = useQuery({
-    queryKey: [...trackingKey(scope), "filtered", filter, hasRuns],
-    queryFn: async (context) => {
-      const rows = filter ? await readFilteredTracking(scope, filter, hasRuns, context) : [];
-      return filter === "attention"
-        ? rows.filter((row) => row.kind !== "job" || isRetryable(row))
-        : rows;
-    },
-    enabled: enabled && visible && !!filter && !!summary,
+  // Kart sayıları aramadan ve süzgeçten etkilenmesin diye daraltılmış liste ayrı okunur.
+  const isNarrowed = !!filter || !!search;
+  const narrowed = useInfiniteQuery({
+    queryKey: [...trackingKey(scope), "narrowed", filter, search],
+    initialPageParam: undefined as AuditRange | undefined,
+    queryFn: (context) =>
+      readNewestTracking(scope, "all", context.pageParam, context, search, filter),
+    getNextPageParam: (last) => last.rest,
+    enabled: enabled && visible && isNarrowed,
     refetchInterval: ({ state }) =>
-      filter === "running" && !state.error && state.data?.length ? liveInterval : false,
+      filter === "running" &&
+      !state.error &&
+      state.data?.pages.length === 1 &&
+      state.data.pages[0]?.items.length
+        ? liveInterval
+        : false,
     ...options,
   });
-  const failed = directoryFailed || (!!filter && isBlocked(filtered));
-  const loaded = filter ? filtered.data : tracking.data && rangePages(tracking.data);
-  const rows = failed ? undefined : loaded;
+  const paged = isNarrowed ? narrowed : tracking;
+  const failed = directoryFailed || (isNarrowed && isBlocked(narrowed));
+  const rows = failed || !paged.data ? undefined : joinApplied(rangePages(paged.data));
   const items = rows?.map((row): AuditOperation =>
     row.automation_run
-      ? { source: "run", created_at: row.created_at, row: row.automation_run }
+      ? {
+          source: "run",
+          created_at: row.created_at,
+          row: row.automation_run,
+          canRetry: row.can_retry,
+        }
       : { source: "tracking", created_at: row.created_at, row },
   );
-  const add = (left: number | undefined, right: number | undefined, more = false) =>
-    left === undefined || right === undefined ? undefined : { count: left + right, more };
-  const runCount = (query: typeof running) =>
-    !hasRuns ? 0 : query && !query.isError ? query.data : undefined;
   return {
     isError: failed,
-    isOutdated: !failed && (tracking.isError || (!!filter && filtered.isError)),
-    isFetching: tracking.isFetching || filtered.isFetching,
+    isOutdated: !failed && (tracking.isError || (isNarrowed && narrowed.isError)),
+    isFetching: tracking.isFetching || narrowed.isFetching,
     runs: runsOf(rows ?? []),
     items: items?.slice(0, reveal.shown),
-    isPending: tracking.isPending || (!failed && !!filter && filtered.isPending),
-    hasMore: !!items && (items.length > reveal.shown || (!filter && tracking.hasNextPage)),
+    isPending: tracking.isPending || (!failed && isNarrowed && narrowed.isPending),
+    hasMore: !!items && (items.length > reveal.shown || paged.hasNextPage),
     showMore: () => {
-      if (!filter && items && items.length < reveal.shown + operationStep && tracking.hasNextPage)
-        void tracking.fetchNextPage();
+      if (items && items.length < reveal.shown + operationStep && paged.hasNextPage)
+        void paged.fetchNextPage();
       reveal.more();
     },
-    counts: {
-      attention: add(
-        summary?.needs_attention?.total,
-        imports.isError ? undefined : imports.data?.count,
-        imports.data?.more,
-      ),
-      running: add(summary?.running, runCount(running)),
-      retry: add(summary?.retry, 0),
-      completed: add(summary?.completed, runCount(succeeded)),
-    },
+    counts: summary?.cards,
   };
 }
 
 /** Tamamlanan işlemlerin denetim kayıtları, listenin her bölümü için tek okumada. */
 export function useOperationRecords(scope: ClientScope, rows: TrackingDirectoryItem[]) {
-  const operations = rows.filter((row) => row.kind === "operation");
+  // Kaynak ayrıntıyı satırla birlikte veriyorsa kayıt ayrıca okunmaz.
+  const operations = rows.filter((row) => row.kind === "operation" && row.diff === undefined);
   const parts = Array.from({ length: Math.ceil(operations.length / operationStep) }, (_, index) =>
     operations.slice(index * operationStep, (index + 1) * operationStep),
   );
@@ -320,51 +306,24 @@ export function useOperationRecords(scope: ClientScope, rows: TrackingDirectoryI
 
 export type RunReason = Exclude<ReturnType<typeof automationJobReason>, "unknown">;
 
-/** Çalışmanın türü otomasyon tanımından, başarısızlık nedeni kişi satırlarından okunur. */
-export function useRunFacts(scope: ClientScope, rows: AutomationRunSummary[]) {
-  const automations = [...new Set(rows.map((row) => row.automation_id))];
-  const kinds = useQueries({
-    queries: automations.map((id) => ({
-      queryKey: [...auditRunsKey(scope), "definition", id],
-      queryFn: () => automationAt(scope, id),
-      staleTime: 60_000,
-      ...options,
-    })),
-    combine: (results) =>
-      new Map(
-        results.flatMap((result, index) =>
-          result.data && !result.isError
-            ? [[automations[index]!, result.data.definition.action.kind] as const]
-            : [],
-        ),
-      ),
-  });
-  const failing = rows.filter((row) => row.failed_count > 0);
-  const reasons = useQueries({
-    queries: failing.map((row) => ({
-      queryKey: [...auditRunsKey(scope), "reason", row.run_id, row.failed_count],
-      queryFn: async (context: AccountReadContext) => {
-        const page = await readAutomationQueue(
-          scope,
-          { runId: row.run_id, state: "failed" },
-          undefined,
-          context,
-          100,
-        );
-        const codes = new Set(page.items.map((job) => automationJobReason(job.safe_error_code)));
-        const [reason] = codes;
-        // Tek neden bütün başarısız satırlar için geçerliyse yazılır.
-        return !page.nextCursor && codes.size === 1 && reason !== "unknown" ? reason : null;
-      },
-      staleTime: 60_000,
-      ...options,
-    })),
-    combine: (results) =>
-      new Map(
-        results.flatMap((result, index) =>
-          result.data && !result.isError ? [[failing[index]!.run_id, result.data] as const] : [],
-        ),
-      ),
-  });
+/** Çalışmanın eylem türü ve başarısızlık nedenleri, kaynağın satırla verdiği bilgiden. */
+export function runFacts(rows: AutomationRunSummary[]) {
+  const kinds = new Map(
+    rows.flatMap((row) => (row.action_kind ? [[row.run_id, row.action_kind] as const] : [])),
+  );
+  const reasons = new Map(
+    rows.flatMap((row) =>
+      row.failed_count > 0 && row.failure_reasons
+        ? [[row.run_id, knownReasons(row.failure_reasons.map(({ code }) => code))] as const]
+        : [],
+    ),
+  );
   return { kinds, reasons };
+}
+
+/** Nedenlerin tümü biliniyorsa yazılır; bilinmeyen neden kalanları bütünün nedeni gibi gösterir. */
+function knownReasons(codes: (string | null | undefined)[]): RunReason[] {
+  const reasons = [...new Set(codes.map(automationJobReason))];
+  const known = reasons.filter((reason) => reason !== "unknown");
+  return known.length === reasons.length ? known : [];
 }

@@ -357,8 +357,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "c8dcee04877935777f82942a7a664b78aaa54adc5e8372bf08651460bc15b0ea",
-        "reason": "Adı bilinmeyen konuda denetim listesi başlık alanını atlar, CSV hücresi boş kalır, tablo kodu dönmez; rehber bunu söyler, diğer kurallar değişmedi."
+        "fingerprint": "a6f0a1a7091a718cae0537edcd087b781abf474e9b8f1c3993f3a0a0e3cea4f2",
+        "reason": "PR 654 yalnız dört değişen Denetim test beklentisi için 14 günlük istisna ekler; iş akışı, API ve yetki kuralları değişmedi."
       }
     },
     {

@@ -879,6 +879,7 @@ test("member document acceptance reads stored text and requires a new booking re
   await expect(d.getByText("Kabul edildi", { exact: true })).toBeVisible();
   await expect(d.getByRole("checkbox", { name: review, exact: true })).not.toBeChecked();
   expect(state.writes.map((r) => r.op)).toEqual(["document_accept_v1"]);
+  await expect(d.getByRole("checkbox", { name: review, exact: true })).toBeEnabled();
   await activate(d.getByRole("checkbox", { name: review, exact: true }), "Space");
   await activate(d.getByRole("button", { name: "Kaydı onayla", exact: true }));
   await expect.poll(() => state.reservation?.state).toBe("active");
@@ -993,6 +994,8 @@ test("member offer exposes actual flexible-right document contexts without chang
   await activate(d.getByRole("checkbox", { name: documentReview, exact: true }), "Space");
   await activate(d.getByRole("button", { name: "Belgeyi kabul et", exact: true }));
   await expect(d.getByText("Kabul edildi", { exact: true })).toBeVisible();
+  // Kabul yazısı kutunun kilidinden bir kare önce gelir; tuş basışı kilidi beklemez.
+  await expect(d.getByRole("checkbox", { name: review, exact: true })).toBeEnabled();
   await activate(d.getByRole("checkbox", { name: review, exact: true }), "Space");
   await activate(d.getByRole("button", { name: "Teklifi kabul et", exact: true }));
   await expect.poll(() => state.entry?.state).toBe("converted");

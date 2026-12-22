@@ -134,6 +134,122 @@ describe("audit entry text", () => {
     expect(attempt(null).subject).toBe("Sentetik üye");
   });
 
+  it("names each changed field and translates its value", () => {
+    const saved = read(
+      {
+        action: "event_save_v1",
+        subject: { type: "events", id: row.subject.id },
+        subject_title: "Tango atölyesi",
+        subject_person_display: null,
+      },
+      [
+        { field: "capacity", old_value: 20, new_value: 30 },
+        { field: "capacity_maximum", old_value: 20, new_value: 30 },
+        { field: "price_minor", old_value: "50000", new_value: "65000" },
+        { field: "currency", old_value: "TRY", new_value: "TRY" },
+        { field: "published", old_value: false, new_value: true },
+        {
+          field: "starts_at",
+          old_value: "2026-11-06T15:00:00+00:00",
+          new_value: "2026-11-06T16:00:00+00:00",
+        },
+        { field: "state", old_value: "draft", new_value: "published" },
+      ],
+    );
+    // Başlangıcı değişen etkinlik, taşınmış seans değildir.
+    expect(saved.action).toBe("Etkinlik kaydedildi");
+    expect(saved.subject).toBe("Tango atölyesi");
+    expect(saved.details).toEqual([
+      "Durum: Taslak → Yayında",
+      "Başlangıç: 6 Kas 18:00 → 6 Kas 19:00",
+      "Kontenjan: 20 → 30",
+      "Fiyat: ₺500 → ₺650",
+      "Yayında: Hayır → Evet",
+    ]);
+  });
+
+  it("never shows a raw code or a hidden value", () => {
+    const secret = read({ action: "person_update_v1", subject: { type: "people", id: row.id } }, [
+      { field: "person.contacts", old_value: null, new_value: null },
+      { field: "future_field", old_value: "raw_old", new_value: "raw_new" },
+      { field: "another_field", old_value: null, new_value: 7 },
+      { field: "state", old_value: "active", new_value: "future_state" },
+      // Para birimi bilinmeyen tutar yazılmaz.
+      { field: "remaining_minor", old_value: "5000", new_value: "0" },
+    ]);
+    expect(secret.details).toEqual([
+      "Durum değişti",
+      "İletişim bilgisi değişti",
+      "Diğer bilgiler değişti",
+      "Kalan borç değişti",
+    ]);
+  });
+
+  it("reads permissions, weekdays, rates and policy values in Turkish", () => {
+    const lines = (changes: Change[]) => read({ action: "policy_publish_v1" }, changes).details;
+    expect(
+      lines([
+        { field: "permission", old_value: null, new_value: true, label: "finance.read" },
+        { field: "permission", old_value: true, new_value: null, label: "attendance.draft" },
+        { field: "permission", old_value: null, new_value: true, label: "future.grant" },
+      ]),
+    ).toEqual([
+      "Finansı görüntüleme: açık",
+      "Yoklama taslağı: açık → varsayılan",
+      "Diğer bilgiler değişti",
+    ]);
+    expect(
+      lines([
+        { field: "weekdays", old_value: "1,3", new_value: "2" },
+        { field: "rate_bps", old_value: null, new_value: "4000, 1250" },
+        { field: "value.after_cutoff", old_value: "release", new_value: "consume" },
+        { field: "required_for", old_value: null, new_value: "attendance, sale" },
+      ]),
+    ).toEqual([
+      "Günler: Pzt, Çar → Sal",
+      "Oran: %40, %12,5",
+      "Sınırdan sonra iptal: Hak iade edilir → Hak düşülür",
+      "Zorunlu olduğu işlem: Yoklama, Satış",
+    ]);
+  });
+
+  it("adds the amount, its method and what the operation touched", () => {
+    const debt = read(
+      {
+        action: "debt_adjust_v1",
+        subject: { type: "debt_adjustments", id: row.subject.id },
+        subject_title: "Sentetik üye",
+        amount: { amount_minor: "25000", currency: "TRY", method: null },
+        reason: "İndirim",
+      },
+      [{ field: "remaining_minor", old_value: "100000", new_value: "75000" }],
+    );
+    expect(debt.subject).toBe("Sentetik üye · ₺250");
+    expect(debt.details).toEqual(["Kalan borç: ₺1.000 → ₺750 · Gerekçe: İndirim"]);
+    const cancelled = read({
+      action: "session_cancel_apply_v1",
+      effects: { reservations_cancelled: 12, credits_returned: 11, members_notified: 0 },
+    });
+    expect(cancelled.details).toEqual(["Etki: 12 rezervasyon iptali, 11 iade edilen ders hakkı"]);
+  });
+
+  it("gathers a whole class's results by result", () => {
+    const mark = (label: string, new_value: string): Change => ({
+      field: "attendance_result",
+      old_value: null,
+      new_value,
+      label,
+    });
+    expect(
+      read({ action: "attendance_mark_v1" }, [
+        mark("Üye 1", "attended"),
+        mark("Üye 2", "no_show"),
+        mark("Üye 3", "attended"),
+        mark("Üye 4", "attended"),
+      ]).details,
+    ).toEqual(["Geldi: Üye 1, Üye 3, Üye 4", "Gelmedi: Üye 2"]);
+  });
+
   it("warns about a new country and leaves an unknown device empty", () => {
     expect(read({}).device).toBeUndefined();
     expect(read({ actor_display: "System" }).device).toBe("Sistem işi");

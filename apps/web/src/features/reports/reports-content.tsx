@@ -20,6 +20,8 @@ import type {
   JobStatusView,
 } from "@ftksaas/api-contracts";
 
+import { isOwn } from "../audit/audit-directory";
+import { auditLabels } from "../audit/audit-labels";
 import { readTracking } from "../audit/audit-read";
 import { ProfilePagination } from "../../components/profile-pagination";
 import {
@@ -523,7 +525,7 @@ export function ReportsContent({
     }
     setFileError(false);
   }
-  async function file(id: string, action: ReportFileRow["action"]) {
+  async function file(id: string, action: NonNullable<ReportFileRow["action"]>) {
     if (locked) return;
     setFileError(false);
     setCheckedExport(undefined);
@@ -785,6 +787,11 @@ export function ReportsContent({
               name: meta ? reportFileName(meta, t) : t(($) => $.reports.exportTitle),
               pending: ["running", "pending", "retry_wait"].includes(row.state),
               detail: [
+                !isOwn(row) &&
+                  auditLabels(t).actor(
+                    row.actor_display ?? t(($) => $.audit.unknownActor),
+                    row.actor_state,
+                  ),
                 meta ? reportFilePeriod(meta, timezone!) : date(row.created_at),
                 meta?.currency,
                 meta?.filename === `report-${row.id}.csv` ? meta.filename : "CSV",
@@ -809,8 +816,13 @@ export function ReportsContent({
                 .filter(Boolean)
                 .join(" · "),
               state: ended ?? jobState(row.state),
-              action: row.state === "succeeded" && !ended ? "download" : "status",
+              action: !isOwn(row)
+                ? undefined
+                : row.state === "succeeded" && !ended
+                  ? "download"
+                  : "status",
               canRetry:
+                (row.can_retry ?? isOwn(row)) &&
                 row.state === "failed" &&
                 (row.retry_mode == null || row.retry_mode === "report_export"),
               progress:

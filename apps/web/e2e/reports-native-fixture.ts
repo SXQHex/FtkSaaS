@@ -15,6 +15,8 @@ import { studioIds as I } from "./studio-fixture.js";
 export async function mockReports(
   page: Page,
   options: {
+    /** Dosyaları merkezin başka bir kişisi istemiştir. */
+    othersExport?: boolean;
     unknownExport?: boolean;
     basicSales?: boolean;
     retention?: "expired" | "deleted";
@@ -426,47 +428,64 @@ export async function mockReports(
       });
     if (op === "tracking_directory_get_v1")
       await send({
-        items: exportStarted
-          ? [
-              {
-                kind: "job",
-                ...exportJob(),
-                report_file: {
-                  report_kind: exported.report,
-                  detail: exported.filters?.detail ?? null,
-                  interval: exported.filters?.interval,
-                  currency: null,
-                  deleted_at: options.retention === "deleted" ? "2026-11-25T15:30:00Z" : null,
-                  ready_at: exportState === "succeeded" ? at : null,
-                  filename: exportState === "succeeded" ? `report-${exportId}.csv` : null,
-                  expires_at: exportState === "succeeded" ? "2026-11-24T12:00:00Z" : null,
-                  exported_rows:
-                    exportState === "succeeded"
-                      ? options.basicSales || exported.filters?.detail === "debtors"
-                        ? 2
-                        : 4
-                      : null,
-                  skipped_rows: exportState === "succeeded" ? 0 : null,
+        items: options.othersExport
+          ? (["succeeded", "failed"] as const).map((state, index) => ({
+              ...exportJob(),
+              kind: "job",
+              id: `${exportId.slice(0, -2)}e${index}`,
+              state,
+              retry_mode: state === "failed" ? "report_export" : "none",
+              created_at: at,
+              operation: "report_build_v1",
+              expires_at: null,
+              next_attempt_at: null,
+              own: false,
+              actor_display: "Elif K.",
+              actor_state: "active",
+              can_apply: false,
+              can_retry: false,
+            }))
+          : exportStarted
+            ? [
+                {
+                  kind: "job",
+                  ...exportJob(),
+                  report_file: {
+                    report_kind: exported.report,
+                    detail: exported.filters?.detail ?? null,
+                    interval: exported.filters?.interval,
+                    currency: null,
+                    deleted_at: options.retention === "deleted" ? "2026-11-25T15:30:00Z" : null,
+                    ready_at: exportState === "succeeded" ? at : null,
+                    filename: exportState === "succeeded" ? `report-${exportId}.csv` : null,
+                    expires_at: exportState === "succeeded" ? "2026-11-24T12:00:00Z" : null,
+                    exported_rows:
+                      exportState === "succeeded"
+                        ? options.basicSales || exported.filters?.detail === "debtors"
+                          ? 2
+                          : 4
+                        : null,
+                    skipped_rows: exportState === "succeeded" ? 0 : null,
+                  },
+                  created_at: at,
+                  operation: "report_build_v1",
+                  expires_at: null,
+                  next_attempt_at: exportState === "retry_wait" ? "2026-11-16T13:00:00Z" : null,
                 },
-                created_at: at,
-                operation: "report_build_v1",
-                expires_at: null,
-                next_attempt_at: exportState === "retry_wait" ? "2026-11-16T13:00:00Z" : null,
-              },
-              ...(retryStarted
-                ? [
-                    {
-                      ...retryJob,
-                      kind: "job",
-                      created_at: at,
-                      operation: "report_build_v1",
-                      expires_at: null,
-                      next_attempt_at: null,
-                    },
-                  ]
-                : []),
-            ]
-          : [],
+                ...(retryStarted
+                  ? [
+                      {
+                        ...retryJob,
+                        kind: "job",
+                        created_at: at,
+                        operation: "report_build_v1",
+                        expires_at: null,
+                        next_attempt_at: null,
+                      },
+                    ]
+                  : []),
+              ]
+            : [],
         as_of: options.retention ? "2026-11-26T12:00:00Z" : at,
         next_cursor: null,
         summary: {
