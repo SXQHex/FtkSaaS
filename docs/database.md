@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `8d13be9cb4989673ce49b83fa2dc919cba86254170fbe6c3147b3ca3f87e8387`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `25a35dd1ec96a95dbf50eb658207c7e805ce228188b03327d68e0856bfe36bb0`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 378. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 379. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -386,3 +386,4 @@ Sıralı migration: 378. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261222050000_audit_attempt_request_fields.sql](../apps/backend/supabase/migrations/20261222050000_audit_attempt_request_fields.sql) | `3c52de39cb0f5905f7675f31113a7de964acc195673c772b0ccc397c765953a9` |
 | [20261222060000_tracking_directory_read_cost.sql](../apps/backend/supabase/migrations/20261222060000_tracking_directory_read_cost.sql) | `99a49232ee1e6a8063254e78a33b4bee6cead2d5f70313aabc26f54cc28ecbab` |
 | [20261222070000_empty_worker_tick_cost.sql](../apps/backend/supabase/migrations/20261222070000_empty_worker_tick_cost.sql) | `55fe8eac66b207e825102962e076571f9d8ab5c8a0bd6221d99a327f28f48b02` |
+| [20261222080000_page_reads.sql](../apps/backend/supabase/migrations/20261222080000_page_reads.sql) | `ad78fa0785285801aa931d002e0969fc79985e1a73bdc1ddb41e36470ccae7a6` |
