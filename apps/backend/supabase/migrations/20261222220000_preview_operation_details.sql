@@ -505,9 +505,6 @@ begin
  a:='when r->''export_csv''=''true''::jsonb then array[''recorded''] when r->>''outcome''=''all''';
  if cardinality(string_to_array(b,a))<>2 then raise exception 'XREQ-098 export outcome anchor';end if;
  b:=replace(b,a,'when r->>''outcome''=''all''');
- a:='coalesce(label.title,label.person_display,a.subject_table) subject_title';
- if cardinality(string_to_array(b,a))<>2 then raise exception 'XREQ-098 title anchor';end if;
- b:=replace(b,a,'coalesce(label.title,label.person_display) subject_title');
  a:='to_jsonb(x.item)-''subject_person_display''-''actor_session''-''record_code''-''settings_sections''-''error_code''-''failure_reason''-''request_fields'' order by';
  if cardinality(string_to_array(b,a))<>2 then raise exception 'XREQ-098 export row anchor';end if;
  b:=replace(b,a,'to_jsonb(x.item)-''actor_session''||case when (to_jsonb(x.item)->>''result'')=''recorded'' then jsonb_build_object(''diff'',private.audit_event_details(p_org,x.id,to_jsonb(x.item)->''diff'',finance)->''diff'') else ''{}'' end order by');

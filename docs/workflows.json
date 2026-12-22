@@ -356,7 +356,7 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "1d0ef5bfb14c436f4fc3a6de770bdcaf17bcc8f4da4da829f6695ef18bfb28fa",
+        "fingerprint": "c1a3893728f42f308452bd8767b522375f134914487d441945f40dca2f9c16d8",
         "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
       }
     },
@@ -1390,7 +1390,7 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "dd4c62afd20deb5a320e3d7fe91daf47bba7f9a0101b339231d99a97ea43a653",
+        "fingerprint": "5505b5560b1bc0f5a3aed21bfa2af3b563798377b232533ec58baa782bd4c14e",
         "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
       }
     },
@@ -1620,7 +1620,7 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "8c93f03dc5cf691de24b7f7ef953195462831f4a7e0335a0a56ab9343d391590",
+        "fingerprint": "1ab14ab2ea4c34398d02a4dfbaf5beb574896a1c5a623dafa5a2a744daca3b04",
         "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
       }
     },
@@ -2039,7 +2039,7 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "d01e69f63758ce29a5f51c70dda251a3858e72def89bcb236897fcf89b0ab443",
+        "fingerprint": "c8ed98e271c682cb5b59d3eb61fcf78ae6e406b15516e6225554cb84c2b27a2f",
         "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
       }
     },

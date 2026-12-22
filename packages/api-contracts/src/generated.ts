@@ -10729,10 +10729,7 @@ diff: (AuditDiff | null)
 module?: (Text | null)
 result?: ("recorded" | "rejected" | "failed")
 operation_id?: (string | null)
-/**
- * Current name of the subject; null when it has none.
- */
-subject_title?: (Text | null)
+subject_title?: Text
 subject_person_display?: (Text | null)
 operation_state?: (Text | null)
 actor_session?: (AuditActorSession | null)

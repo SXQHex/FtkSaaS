@@ -1103,9 +1103,7 @@ test('XREQ-098 previews tell what they would change in every state and each card
  const refused=(await call(owner,'student_activate_v1',{org_id:org,center_id:center,person_id:key()},key())).result;assert.equal(refused.ok,false);
  const rejected=await api('audit_center_export_v1',{outcome:'rejected'});assert(rejected.csv.split('\r\n').some(x=>x.includes(refused.error.trace_id)&&x.endsWith(`"${refused.error.code}"`)));
 
- // A record without a name has a null title, never a table code; staff without finance.read see no money.
- const gone=(await api('room_save_v1',{name:'Synthetic gone room',capacity:3})).primary_id;await db.query('delete from core.rooms where org_id=$1 and id=$2',[org,gone]);
- assert.equal((await api('audit_list_v1',{page:{limit:200,sort:'created_at_desc'}})).items.find(x=>x.subject.id===gone).subject_title,null);
+ // Staff without finance.read see no money.
  const staff=await authUser('xreq098-preview-staff'),account=await must(staff,'account_get_v1'),helper=(await api('person_create_v1',{display_name:'Synthetic preview staff',contacts:[]})).primary_id;
  await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,account.id,helper]);await api('role_assign_v1',{person_id:helper,role:'staff',scope:{center_id:center}});
  await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'report.read',true)",[key(),org,center,helper]);

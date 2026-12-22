@@ -6753,15 +6753,7 @@
           ]
         },
         "subject_title": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Text"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Current name of the subject; null when it has none."
+          "$ref": "#/$defs/Text"
         },
         "subject_person_display": {
           "anyOf": [
