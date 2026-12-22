@@ -34009,6 +34009,7 @@ kind?: ("all" | "operation" | "preview" | "job" | "automation_run")
 state?: Text
 query?: string
 interval?: Interval
+summary_scope?: ("directory" | "kind")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
