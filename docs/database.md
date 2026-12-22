@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `938ba4ceb871434a5e426df87832de53498fbce3d0e19b1cfa91a3a445717f11`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `21dd4f628a48e285411a3bedb1f291acfd905a33903cf6d622d718bcdcd0ac0c`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 375. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 376. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -383,3 +383,4 @@ Sıralı migration: 375. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261222020000_account_session_location.sql](../apps/backend/supabase/migrations/20261222020000_account_session_location.sql) | `3e3462f66045f8856265f01edbae2886062e9e3ca090b7d92a728e1687eab663` |
 | [20261222030000_audit_record_details.sql](../apps/backend/supabase/migrations/20261222030000_audit_record_details.sql) | `519d0e613af742274cdb7dc5793baa0d3b75b5758720fdec9b6754b257e8b660` |
 | [20261222040000_import_failure_reason.sql](../apps/backend/supabase/migrations/20261222040000_import_failure_reason.sql) | `687df1fe17a6637037a55df9b450db117857586a50019b6eb49cde60c2b0f3f1` |
+| [20261222050000_audit_attempt_request_fields.sql](../apps/backend/supabase/migrations/20261222050000_audit_attempt_request_fields.sql) | `3c52de39cb0f5905f7675f31113a7de964acc195673c772b0ccc397c765953a9` |
