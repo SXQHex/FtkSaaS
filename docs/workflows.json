@@ -331,7 +331,8 @@
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261221230000_audit_search_titles_sort.sql",
         "apps/backend/supabase/migrations/20261222010000_audit_actor_session.sql",
-        "apps/backend/supabase/migrations/20261222030000_audit_record_details.sql"
+        "apps/backend/supabase/migrations/20261222030000_audit_record_details.sql",
+        "apps/backend/supabase/migrations/20261222040000_import_failure_reason.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -343,8 +344,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "bc13c5d0bc8be1b8eb38bbc298e0410da21fad583d7da76c46bc1ff610522f1a",
-        "reason": "XREQ-095 kayıt ayrıntısı: işleme özgü farklar, ayar bölümü, record_code araması, 90 gün deneme kaydı, saklama, iş satırı deneme/dosya/zaman aşımı, otomasyon çalışmaları, needs_attention ve import_source; WF00 rehberi güncellendi"
+        "fingerprint": "282ac604832dd12f1023b0f817a3dd91dc44b43407f840f6d4b73706768eb5ec",
+        "reason": "XREQ-095 dosya hatası nedeni: import_preview_v1 ret kaydında failure_reason ve depolama kesintisinde SERVICE_UNAVAILABLE; WF00 rehberi güncellendi"
       }
     },
     {
@@ -1377,8 +1378,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "1dab0d2537dc45aaa1a6e837d3e30455fdbff082430a7e0ba3d930acb8222c31",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
+        "fingerprint": "89f1d3d9f4ff38795ad872d3140a1d908e5e18ab0867401a914d5b73b86a3606",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 dosya hatası nedeni); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1607,8 +1608,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "61c7fc2af1e7080b05e427c5c54b2f658343d09521daebd8e7895cee24412ea4",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
+        "fingerprint": "9c3cc7a77f881815c368caadb7ed79060116856ec5ae025af990adb2ceab86fa",
+        "reason": "XREQ-095: okunamayan import dosyası ve depolama kesintisi hata/kurtarma paragrafı güncellendi; failure_reason WF00 denetiminde"
       }
     },
     {
@@ -2026,8 +2027,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "4a17d2659d74d25da165a8d3e9dc0e2f13a6a360099be2c2c88c748cab63ec30",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
+        "fingerprint": "21cdd2543e7d21708ab93beee285a2331836b0eba67eeb33d09c1bbbfd55072a",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 dosya hatası nedeni); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -2402,8 +2403,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "2c7aaf1553da9bdd199f43b72a98a7acaa24133eac16bb805a91ccf9127cbd8f",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "e3727824c3cfedec802550f10d94dab2f22fad3a436c922e90de42a22f749ece",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 dosya hatası nedeni); bu akışın rehberi değişmedi"
       }
     },
     {

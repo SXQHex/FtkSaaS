@@ -10504,6 +10504,10 @@ actor_session?: (AuditActorSession | null)
 record_code?: string
 settings_sections?: (Text[] | null)
 error_code?: (Text | null)
+/**
+ * Why an import file was refused, on import_preview_v1 attempts; null otherwise.
+ */
+failure_reason?: (("file_unreadable" | "file_format" | "row_limit" | "mapping_mismatch" | "storage_unavailable") | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
