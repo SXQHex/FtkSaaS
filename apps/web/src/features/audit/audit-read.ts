@@ -149,17 +149,6 @@ export async function readAuditCsv(scope: ClientScope, input: AuditInput) {
   z.string().min(1).parse(data.csv);
   return data;
 }
-let lastTracking: Promise<unknown> = Promise.resolve();
-/** Kaynak her okumada dizinin tümünü hesaplar; eş zamanlı okumalar süre sınırını aştığı için sıraya girer. */
-function inTrackingTurn<T>(read: () => Promise<T>, signal?: AbortSignal) {
-  const turn = lastTracking.then(() => {
-    signal?.throwIfAborted();
-    return read();
-  });
-  lastTracking = turn.catch(() => undefined);
-  return turn;
-}
-
 export async function readTracking(
   scope: ClientScope,
   input: AuditInput & {
@@ -169,18 +158,18 @@ export async function readTracking(
   context?: AccountReadContext,
 ): Promise<TrackingDirectory> {
   const range = await auditInterval(input);
-  const data = await inTrackingTurn(
-    async () =>
-      (await scopedBackend(scope, undefined, context)).call("tracking_directory_get_v1", {
-        ...auditScope(scope),
-        page: pageFor(input),
-        kind: input.kind ?? "all",
-        ...(range ? { interval: range } : {}),
-        ...(input.query?.trim() ? { query: z.string().max(200).parse(input.query.trim()) } : {}),
-        ...(input.state?.trim() ? { state: input.state.trim() } : {}),
-      }),
-    context?.signal,
-  );
+  const data = await (
+    await scopedBackend(scope, undefined, context)
+  ).call("tracking_directory_get_v1", {
+    ...auditScope(scope),
+    page: pageFor(input),
+    kind: input.kind ?? "all",
+    // Özeti yalnız dizinin tamamını listeleyen okuma kullanır; tek türü okuyan, diğer satırları okutmaz.
+    ...(input.kind && input.kind !== "all" ? { summary_scope: "kind" as const } : {}),
+    ...(range ? { interval: range } : {}),
+    ...(input.query?.trim() ? { query: z.string().max(200).parse(input.query.trim()) } : {}),
+    ...(input.state?.trim() ? { state: input.state.trim() } : {}),
+  });
   validatePage(data, input.cursor, input.limit);
   if (new Set(data.items.map((row) => `${row.kind}:${row.id}`)).size !== data.items.length)
     throw Error("AUDIT_SOURCE_INVALID");

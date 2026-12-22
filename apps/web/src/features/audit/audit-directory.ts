@@ -220,7 +220,7 @@ export function useAuditOperations(scope: ClientScope, enabled: boolean, visible
   const imports = useQuery({
     queryKey: [...trackingKey(scope), "unstarted-imports"],
     queryFn: (context) => countUnstartedImports(scope, context),
-    enabled: enabled && !!summary,
+    enabled,
     ...options,
   });
   const rows = tracking.isError || !tracking.data ? undefined : rangePages(tracking.data);
