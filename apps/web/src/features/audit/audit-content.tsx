@@ -1,7 +1,7 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { saveDownload } from "../../lib/save-download";
 import { BackendError } from "../../lib/backend";
-import type { PlanLimitRejection } from "@ftksaas/api-contracts";
+import type { AutomationRunSummary, PlanLimitRejection } from "@ftksaas/api-contracts";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -15,20 +15,24 @@ import {
   trackingKey,
   useAuditOperations,
   useAuditRecords,
+  useAuditRuns,
   useRunFacts,
   type AuditOperation,
 } from "./audit-directory";
 import { auditEntryText } from "./audit-entry-text";
-import { accountModule, auditResults } from "./audit-log";
+import { auditLabels } from "./audit-labels";
+import { accountModule, auditResults, type AuditEntry } from "./audit-log";
 import { auditOperationRows, operationRowId, type PreviewItem } from "./audit-operation-rows";
+import { auditOperations } from "./audit-operations";
 import { auditModules, readAuditCsv, readTracking } from "./audit-read";
-import { useAuditSubjects, useSessionChanges } from "./audit-subject";
+import { detailedSubjects, useAuditSubjects, useSessionChanges } from "./audit-subject";
 import { auditText, shortCode } from "./audit-text";
 import { AuditPreviewSheet } from "./audit-preview-sheet";
 import { automationAt, type AutomationRecord } from "../automation/automation";
 import { AutomationAction } from "../automation/automation-action";
-import { readAutomationQueue, type AutomationRunRow } from "../automation/automation-discovery";
+import { readAutomationQueue } from "../automation/automation-discovery";
 import { ReportExportEditor } from "../reports/report-export-editor";
+import { ReportImportEditor, type ImportRerun } from "../reports/report-import-editor";
 import { retainFirstInfinitePage } from "../../lib/cache-invalidation";
 import { PlanLimitMessage } from "../states/plan-limit-state";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -77,6 +81,7 @@ export function AuditContent({
     before: AutomationRecord;
     job: { id: string; fingerprint: string; count: number };
   }>();
+  const [importRerun, setImportRerun] = useState<ImportRerun>();
   const [runRetryFailed, setRunRetryFailed] = useState(false);
   const [locked, setLocked] = useState(false);
   const queries = useQueryClient();
@@ -100,10 +105,21 @@ export function AuditContent({
     setExportFailed(undefined);
     setRunRetryFailed(false);
   };
+  const labels = auditLabels(t);
+  const search = query.toLocaleLowerCase("tr");
   const input = {
     query,
+    // The source knows only operation codes; the searched text is matched to their visible names here.
+    actions: search
+      ? auditOperations.filter((name) =>
+          [
+            labels.done(name),
+            t(($) => $.audit.attempted, { name: labels.operation(name) }),
+            ...(name.startsWith("session_change_") ? [t(($) => $.audit.sessionMoved)] : []),
+          ].some((label) => label.toLocaleLowerCase("tr").includes(search)),
+        )
+      : undefined,
     module: filter.module,
-    result: filter.result,
     period: filter.period,
     anchor,
     timezone: timezone ?? "UTC",
@@ -116,40 +132,35 @@ export function AuditContent({
     .sort((left, right) => left.label.localeCompare(right.label, "tr"));
   const moduleLabel = (id?: string) => modules.find((row) => row.id === id)?.label ?? id;
   // Runs appear in both tabs and are searchable by their visible action, so their facts are read first.
-  const facts = useRunFacts(
-    scope,
-    operations.runs.isError
-      ? []
-      : (operations.runs.data?.pages.flatMap((page) => page.items) ?? []),
-  );
+  const runs = useAuditRuns(scope, input, !!timezone && tab === "records");
+  const facts = useRunFacts(scope, [
+    ...new Map([...runs.rows, ...operations.runs].map((row) => [row.run_id, row])).values(),
+  ]);
   const entryText = { t, text, facts, self: accountName };
   const plain = auditEntryText({ ...entryText, subjects: new Map() });
   const records = useAuditRecords(
     scope,
     input,
-    operations.runs,
+    filter.result,
+    runs,
     // The source searches its own records; the merged rows are matched by their visible text.
     (entry) => {
       const { action, actor, subject, module } = plain(entry);
       return [actor, action, subject, moduleLabel(module)]
         .join(" ")
         .toLocaleLowerCase("tr")
-        .includes(query.toLocaleLowerCase("tr"));
+        .includes(search);
     },
     !!timezone && tab === "records",
   );
   const refreshOperations = () => {
     retainFirstInfinitePage(queries, [...trackingKey(scope), "list"]);
-    retainFirstInfinitePage(queries, [...auditRunsKey(scope), "list"]);
     void queries.invalidateQueries({ queryKey: trackingKey(scope) });
     void queries.invalidateQueries({ queryKey: auditRunsKey(scope) });
     void queries.invalidateQueries({ queryKey: ["audit-subject", scope] });
   };
   const failed = tab === "records" ? records.isError : operations.tracking.isError;
-  const fetching =
-    tab === "records"
-      ? records.isFetching
-      : operations.tracking.isFetching || operations.runs.isFetching;
+  const fetching = tab === "records" ? records.isFetching : operations.tracking.isFetching;
   const loading =
     workspace.isPending ||
     (!!timezone && (tab === "records" ? records.isPending : operations.isPending));
@@ -166,8 +177,8 @@ export function AuditContent({
       if (entry.source !== "record") return [];
       const { row } = entry;
       const title = row.subject_title !== row.subject.type ? row.subject_title : undefined;
-      // A record that carries its own title needs no second read, except for a package's version number.
-      return title && row.subject.type !== "product_versions"
+      // The source's title is enough unless the row also shows an amount, a time, a role or a version.
+      return title && !detailedSubjects.includes(row.subject.type)
         ? []
         : [{ ...row.subject, operation: row.action, at: row.created_at, title }];
     }),
@@ -225,7 +236,7 @@ export function AuditContent({
       setExporting(false);
     }
   }
-  async function prepareRunRetry(run: AutomationRunRow) {
+  async function prepareRunRetry(run: AutomationRunSummary) {
     if (locked) return;
     lock(true);
     setRunRetryFailed(false);
@@ -256,6 +267,12 @@ export function AuditContent({
       : null;
   const describe = auditEntryText({ ...entryText, subjects: recordSubjects });
   const description = detail && describe(detail);
+  function retention(entry: AuditEntry) {
+    if (entry.source !== "record" || !records.retention) return undefined;
+    return entry.row.result === "recorded"
+      ? t(($) => $.audit.retainedUntilErasure)
+      : t(($) => $.audit.retainedDays, { count: records.retention.attempt_days });
+  }
   const linked: AuditOperation | undefined =
     detail?.source === "run"
       ? { source: "run", created_at: detail.created_at, row: detail.row }
@@ -297,9 +314,7 @@ export function AuditContent({
         }}
         modules={modules}
         results={auditResults.map((id) => ({ id, label: t(($) => $.audit.results[id]) }))}
-        emptyText={
-          filter.result === "denied" ? t(($) => $.audit.emptyDenied) : t(($) => $.audit.empty)
-        }
+        emptyText={t(($) => $.audit.empty)}
         filtersAvailable={!!timezone}
         loading={loading}
         rows={
@@ -332,6 +347,7 @@ export function AuditContent({
                 onPreviewEnd: refreshOperations,
                 onRetryReport: setRetryItem,
                 onRetryRun: (run) => void prepareRunRetry(run),
+                onRerunImport: setImportRerun,
               })
             : null
         }
@@ -391,8 +407,8 @@ export function AuditContent({
           (failed ||
             !timezone ||
             exportFailed ||
-            (tab === "records" && (records.ownFailed || operations.runsFailed)) ||
-            (tab === "operations" && (operations.runsFailed || runRetryFailed))) && (
+            (tab === "records" && (records.ownFailed || runs.isError)) ||
+            (tab === "operations" && runRetryFailed)) && (
             <div className="space-y-3 pb-3">
               {(failed || !timezone) && (
                 <Alert variant="destructive">
@@ -404,7 +420,7 @@ export function AuditContent({
                   <AlertDescription role="alert">{t(($) => $.audit.ownUnread)}</AlertDescription>
                 </Alert>
               )}
-              {!failed && operations.runsFailed && (
+              {tab === "records" && !failed && runs.isError && (
                 <Alert variant="destructive">
                   <AlertDescription role="alert">{t(($) => $.audit.runs.unread)}</AlertDescription>
                 </Alert>
@@ -437,6 +453,7 @@ export function AuditContent({
             date: `${text.date(detail.created_at)} (${timezone})`,
             module: moduleLabel(description.module),
             result: detail.result,
+            retention: retention(detail),
           }}
           action={
             linked
@@ -490,6 +507,20 @@ export function AuditContent({
           }}
           onLockChange={lock}
           onAccessLost={accessLost}
+        />
+      )}
+      {importRerun && (
+        <ReportImportEditor
+          key={importRerun.file_id}
+          scope={scope}
+          limits={null}
+          rerun={importRerun}
+          onClose={() => {
+            if (!locked) setImportRerun(undefined);
+          }}
+          onLockChange={lock}
+          onAccessLost={accessLost}
+          onSaved={async () => refreshOperations()}
         />
       )}
       {retryItem && (

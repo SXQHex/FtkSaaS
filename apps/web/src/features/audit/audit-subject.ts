@@ -219,8 +219,9 @@ export async function readAuditSubject(
   return null;
 }
 
-const readable = new Set([
-  ...namedSubjects,
+/** Kaynağın verdiği ad yeterli olmayan konular: tutar, saat, rol veya sürüm kendi okumasından gelir. */
+export const detailedSubjects = [
+  "product_versions",
   "cash_movements",
   "sales",
   "instructor_payments",
@@ -228,7 +229,8 @@ const readable = new Set([
   "reservations",
   "role_assignments",
   "document_versions",
-]);
+];
+const readable = new Set([...namedSubjects, ...detailedSubjects]);
 
 /** Okunamayan veya yetki dışı konu satırı engellemez; satır genel nesne adıyla kalır. */
 export function useAuditSubjects(scope: ClientScope, refs: AuditSubjectRef[]) {
@@ -259,36 +261,6 @@ export function useAuditSubjects(scope: ClientScope, refs: AuditSubjectRef[]) {
   });
 }
 
-/** Seans değişikliğinden bildirim alacak üyeler: seanslarda etkin rezervasyonu olan kişiler. */
-export async function readChangeRecipients(
-  scope: ClientScope,
-  sessionIds: string[],
-  context?: AccountReadContext,
-) {
-  const backend = await scopedBackend(scope, undefined, context);
-  const people = new Set<string>();
-  for (const sessionId of sessionIds) {
-    let cursor: string | undefined;
-    do {
-      const page = await backend.call("reservation_list_v1", {
-        client_api_version: 1,
-        request_id: uuidv7(),
-        org_id: scope.orgId,
-        center_id: scope.centerId,
-        session_id: sessionId,
-        page: { limit: 100, ...(cursor ? { cursor } : {}) },
-      });
-      if (cursor && page.next_cursor === cursor) throw Error("AUDIT_SOURCE_INVALID");
-      for (const row of page.items) {
-        if (row.session_id !== sessionId) throw Error("AUDIT_SOURCE_INVALID");
-        if (row.state === "active") people.add(row.person_id);
-      }
-      cursor = page.next_cursor ?? undefined;
-    } while (cursor);
-  }
-  return people.size;
-}
-
 /** Önizlemenin seansı, bildirim alacak üye sayısı ve engelleri tek okumada. */
 export async function readSessionChange(
   scope: ClientScope,
@@ -298,20 +270,15 @@ export async function readSessionChange(
   const preview = await readOwnPreview(scope, previewId, context);
   const first = preview.sessions?.[0];
   if (!preview.sessions || !first) return null;
-  const [session, recipients] = await Promise.all([
-    readScheduleSession(scope, first.session_id, false, context, { include_title: true }),
-    readChangeRecipients(
-      scope,
-      preview.sessions.map((row) => row.session_id),
-      context,
-    ),
-  ]);
+  const session = await readScheduleSession(scope, first.session_id, false, context, {
+    include_title: true,
+  });
   return {
     title: session.title,
     from: session.starts_at,
     to: first.interval.starts_at,
     count: preview.sessions.length,
-    recipients,
+    recipients: preview.notify_member_count,
     conflict: preview.blockers.some(({ code }) => code === "RESOURCE_CONFLICT"),
     blocked: preview.blockers.length > 0,
   };

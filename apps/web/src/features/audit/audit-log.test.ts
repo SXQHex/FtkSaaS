@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TrackingDirectoryItem } from "@ftksaas/api-contracts";
 import { isImportRestart, isRetryable } from "./audit-directory";
-import { deviceName, inRange, recordResult } from "./audit-log";
+import { deviceName, inRange, placeName, recordResult } from "./audit-log";
 
 describe("audit log", () => {
   it.each([
@@ -36,6 +36,23 @@ describe("audit log", () => {
     expect(recordResult("failed")).toBe("failed");
     expect(recordResult("failed_final")).toBe("failed");
     expect(recordResult("denied")).toBe("denied");
+  });
+
+  it("names the approximate place and adds the country when it matters", () => {
+    const location = {
+      country: "TR",
+      city: "İstanbul",
+      asn: 9121,
+      provider: "Sentetik Sağlayıcı",
+      country_changed: false,
+    };
+    expect(placeName(location)).toBe("İstanbul");
+    expect(placeName({ ...location, city: null })).toBe("Türkiye");
+    expect(placeName({ ...location, country: "DE", city: "Berlin", country_changed: true })).toBe(
+      "Berlin, Almanya",
+    );
+    expect(placeName({ ...location, country: null, city: null })).toBeUndefined();
+    expect(placeName(null)).toBeUndefined();
   });
 
   it("keeps the source's half-open interval", () => {

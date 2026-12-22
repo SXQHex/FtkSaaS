@@ -28,7 +28,6 @@ import { readScheduleSession } from "../schedule/schedule-read";
 import { sessionDetailKeys } from "../session-detail/session-detail-query";
 import { auditLabels } from "./audit-labels";
 import { readOwnPreview } from "./audit-read";
-import { readChangeRecipients } from "./audit-subject";
 import { shortCode } from "./audit-text";
 import { sessionChangeTime, useRemaining } from "./audit-time";
 
@@ -85,20 +84,6 @@ export function AuditPreviewSheet({
     gcTime: 0,
     refetchOnWindowFocus: false,
   });
-  const recipients = useQuery({
-    queryKey: ["audit-preview", scope, item.id, "recipients"],
-    queryFn: (context) =>
-      readChangeRecipients(
-        scope,
-        change!.map((row) => row.session_id),
-        context,
-      ),
-    enabled: !!firstChange,
-    retry: false,
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnWindowFocus: false,
-  });
   const current = session.isError ? undefined : session.data;
   const command = useMemberCommand({
     write: writeSchedule,
@@ -122,7 +107,7 @@ export function AuditPreviewSheet({
 
   // Bildirim ve onay koşulları işlemin kendi ekranında kalır; burada yalnız seans değişikliği uygulanır.
   const applicable = !!change?.length;
-  const settled = !firstChange || (!session.isPending && !recipients.isPending);
+  const settled = !firstChange || !session.isPending;
   const canApply =
     applicable &&
     settled &&
@@ -173,7 +158,7 @@ export function AuditPreviewSheet({
           .filter(Boolean)
           .join(", "),
       });
-      const count = recipients.isError ? undefined : recipients.data;
+      const count = source.notify_member_count;
       rows.push({
         id: "notify",
         title: t(($) => $.audit.previewNotify),

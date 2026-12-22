@@ -2,6 +2,7 @@ import contract from "@ftksaas/api-contracts/schema";
 import { describe, expect, it } from "vitest";
 import { i18n } from "../../i18n";
 import { auditLabels, trackingTone } from "./audit-labels";
+import { auditOperations } from "./audit-operations";
 
 const labels = auditLabels(i18n.getFixedT("tr"));
 
@@ -13,6 +14,22 @@ describe("audit labels", () => {
     expect(recorded.length).toBeGreaterThan(150);
     expect(recorded.filter((name) => labels.done(name) === name)).toEqual([]);
     expect(recorded.filter((name) => labels.operation(name) === name)).toEqual([]);
+  });
+
+  it("searches exactly the operations the contract can record", () => {
+    expect([...auditOperations].sort()).toEqual(
+      contract.$defs.OperationName.enum
+        .filter((name) => !/_(?:get|list|resolve|export)_v1$/.test(name))
+        .sort(),
+    );
+  });
+
+  it("names every error and settings group the source can return", () => {
+    const codes = contract.$defs.SafeError.properties.code.enum;
+    expect(codes.length).toBeGreaterThan(40);
+    expect(codes.filter((code) => labels.error(code) === code)).toEqual([]);
+    expect(labels.settingsSection("M14")).toBe("Üye hatırlatmaları");
+    expect(labels.settingsSection("Z99")).toBe("Z99");
   });
 
   it("shares one name between a preview and its application", () => {

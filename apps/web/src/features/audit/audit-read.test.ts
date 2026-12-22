@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { readAudit, readAuditCsv, readTracking } from "./audit-read";
+import { countUnstartedImports, readAudit, readAuditCsv, readTracking } from "./audit-read";
 const call = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: async () => ({ call }) }));
 const id = (n: number) => `019ab7b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
@@ -223,4 +223,56 @@ it("reads the published attention breakdown and automation runs, and validates b
     items: [{ ...runRow, automation_run: { ...run, run_id: id(9) } }],
   });
   await expect(readTracking(scope, input)).rejects.toThrow("AUDIT_SOURCE_INVALID");
+});
+
+it("asks for attempts, action codes and the short record code, and rejects a foreign outcome", async () => {
+  const denied = { ...audit, result: "rejected", error_code: "FORBIDDEN" };
+  call.mockResolvedValue({ items: [denied], as_of: input.anchor, next_cursor: null });
+  await readAudit(scope, {
+    ...input,
+    query: "AU-1A2B",
+    actions: ["freeze_apply_v1"],
+    outcome: "rejected",
+    newestFirst: true,
+  });
+  expect(call.mock.calls[0]![1]).toMatchObject({
+    query: "#1A2B",
+    query_actions: ["freeze_apply_v1"],
+    outcome: "rejected",
+    page: { sort: "created_at_desc" },
+  });
+  await expect(readAudit(scope, { ...input, outcome: "all" })).resolves.toBeDefined();
+  // İşlem kodları arama metni olmadan gönderilmez; kaynak bunu reddeder.
+  expect(call.mock.calls[1]![1]).not.toHaveProperty("query_actions");
+  await expect(readAudit(scope, input)).rejects.toThrow("AUDIT_SOURCE_INVALID");
+});
+it("counts only the failed imports that never reached their rows", async () => {
+  const failed = {
+    ...tracking,
+    operation: "import_rows_process_v1",
+    state: "failed",
+    progress_count: null,
+    next_attempt_at: null,
+  };
+  const import_result = {
+    outcome: "not_applied",
+    total_rows: 7,
+    applied_rows: 0,
+    replayed_rows: 0,
+    skipped_rows: 0,
+    failed_rows: 0,
+    unprocessed_rows: 7,
+  };
+  call.mockResolvedValue({
+    items: [
+      failed,
+      { ...failed, id: id(5), import_result },
+      { ...failed, id: id(6), operation: "report_build_v1" },
+    ],
+    summary: totals,
+    as_of: input.anchor,
+    next_cursor: null,
+  });
+  await expect(countUnstartedImports(scope)).resolves.toEqual({ count: 1, more: false });
+  expect(call.mock.calls[0]![1]).toMatchObject({ kind: "job", state: "failed" });
 });

@@ -11,10 +11,12 @@ function source(all = rows, limit = 10) {
   return vi.fn((range?: AuditRange, cursor?: string) => {
     const from = range?.starts_at ? Date.parse(range.starts_at) : -Infinity;
     const to = range ? Date.parse(range.ends_at) : Infinity;
-    const matched = all.filter(({ created_at }) => {
-      const at = Date.parse(created_at);
-      return at >= from && at < to;
-    });
+    const matched = all
+      .filter(({ created_at }) => {
+        const at = Date.parse(created_at);
+        return at >= from && at < to;
+      })
+      .toReversed();
     const offset = Number(cursor ?? 0);
     return Promise.resolve({
       items: matched.slice(offset, offset + limit),

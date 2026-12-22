@@ -198,6 +198,7 @@ export interface ImportSummary {
 export function ReportImportSheet({
   step,
   fileName,
+  storedFile,
   limits,
   rows,
   summary,
@@ -225,6 +226,8 @@ export function ReportImportSheet({
 }: {
   step: ImportStep;
   fileName: string;
+  /** Yeniden yüklenmeden denetlenecek kayıtlı dosyanın adı. */
+  storedFile?: string;
   limits: string;
   rows: ImportDisplayRow[];
   summary?: ImportSummary;
@@ -283,7 +286,12 @@ export function ReportImportSheet({
       </SheetHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
         {notice}
-        {step === "file" ? (
+        {step === "file" && storedFile !== undefined ? (
+          <div>
+            <p className="font-medium wrap-anywhere">{storedFile}</p>
+            <p className="text-sm text-muted-foreground">{t(($) => $.reports.storedFileHint)}</p>
+          </div>
+        ) : step === "file" ? (
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor={`${id}-file`}>{t(($) => $.reports.importFile)}</FieldLabel>

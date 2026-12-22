@@ -40,7 +40,7 @@ import type { AuditResult } from "./audit-log";
 export interface AuditFilter {
   query: string;
   module: string;
-  result: string;
+  result: AuditResult | "";
   period: "1" | "7" | "30" | "all";
 }
 export interface AuditRow {
@@ -95,7 +95,7 @@ export function AuditView({
   filter: AuditFilter;
   onFilter: (value: AuditFilter) => void;
   modules: { id: string; label: string }[];
-  results: { id: string; label: string }[];
+  results: { id: AuditResult; label: string }[];
   emptyText: string;
   rows: AuditRow[] | null;
   operations: AuditOperationRow[] | null;
@@ -190,7 +190,10 @@ export function AuditView({
                 aria-label={t(($) => $.audit.result)}
                 value={filter.result}
                 disabled={locked || !filtersAvailable}
-                onChange={(event) => onFilter({ ...filter, result: event.target.value })}
+                onChange={(event) => {
+                  const result = results.find(({ id }) => id === event.target.value)?.id ?? "";
+                  onFilter({ ...filter, result });
+                }}
                 className={`w-36 ${selectClass}`}
               >
                 <NativeSelectOption value="">{t(($) => $.audit.allResults)}</NativeSelectOption>
