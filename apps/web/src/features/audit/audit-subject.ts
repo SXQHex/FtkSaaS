@@ -61,10 +61,9 @@ type NamedRow = {
   amount?: AuditView["amount"];
 };
 
-/** Satırın kendi adları: konu ve bağlı kişi. Kaynak adsız konuda tablo kodunu veya boş değer döndürür. */
+/** Satırın kendi adları: konu ve bağlı kişi. Adı bilinmeyen konuda kaynak başlık vermez. */
 export function sourceNames(row: NamedRow) {
-  const title =
-    row.subject_title && row.subject_title !== row.subject?.type ? row.subject_title : undefined;
+  const title = row.subject_title || undefined;
   const person = row.subject_person_display ?? undefined;
   return { title, person: person === title ? undefined : person };
 }
@@ -348,7 +347,7 @@ export async function readAuditSubject(
     if (!name) {
       const data = await readAudit(scope, { query: ref.id, period: "all", limit: 1 }, context);
       const row = data.items.find(({ subject }) => subject.id === ref.id);
-      if (row?.subject_title !== ref.type) name = row?.subject_title ?? undefined;
+      name = row?.subject_title ?? undefined;
     }
     if (!name) return null;
     if (ref.type !== "product_versions") return { kind: "name", name };

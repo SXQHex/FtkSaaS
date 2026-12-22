@@ -9,7 +9,7 @@ const row = (type: "sessions" | "role_assignments" | "product_versions", extra: 
 
 describe("audit source subject", () => {
   it("does not read a table code or a repeated name as a title", () => {
-    expect(sourceNames(row("sessions", { subject_title: "sessions" }))).toEqual({});
+    expect(sourceNames(row("sessions", {}))).toEqual({});
     expect(sourceNames(row("sessions", { subject_title: null }))).toEqual({});
     expect(
       sourceNames(row("role_assignments", { subject_title: "Ada", subject_person_display: "Ada" })),

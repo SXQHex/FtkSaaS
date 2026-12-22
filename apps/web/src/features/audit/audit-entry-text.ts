@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { RunReason, useRunFacts } from "./audit-directory";
+import type { RunReason, runFacts } from "./audit-directory";
 import type { SessionLocation } from "@ftksaas/api-contracts";
 import {
   accountModule,
@@ -145,7 +145,7 @@ export function auditEntryText({
   t: TFunction;
   text: AuditText;
   subjects: Map<string, AuditSubject>;
-  facts: ReturnType<typeof useRunFacts>;
+  facts: ReturnType<typeof runFacts>;
   self: string;
 }) {
   const labels = auditLabels(t);

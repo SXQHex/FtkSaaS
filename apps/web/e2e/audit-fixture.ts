@@ -104,7 +104,7 @@ const record = (
   module,
   result: "recorded",
   operation_id: operation,
-  subject_title: title ?? type,
+  ...(title ? { subject_title: title } : {}),
   subject_person_display: null,
   operation_state: operation ? "succeeded" : null,
   actor_session: {
@@ -358,6 +358,8 @@ const run = {
   retry_available_count: 4,
   email_accepted_count: 38,
   email_delivered_count: 38,
+  action_kind: "send_reminder",
+  failure_reasons: [{ code: "EMAIL_REJECTED", count: 4 }],
 };
 const failedJobs = Array.from({ length: 4 }, (_, index) => ({
   id: uid(710 + index),
@@ -676,6 +678,20 @@ const detailedRows = [
       },
     }),
   }),
+  row(uid(3208), "2026-10-06T06:30:00Z", "operation", "person_update_v1", "succeeded", {
+    ...detail({
+      subject: { type: "people", id: uid(3306) },
+      subject_title: "Üye 3",
+      diff: { changes: [change("name", "Üye 3", "Üye 3 yeni")] },
+    }),
+  }),
+  row(uid(3209), "2026-10-06T06:25:00Z", "preview", "credit_adjust_v1", "applied", {
+    ...detail({
+      subject: { type: "people", id: uid(3306) },
+      subject_title: "Üye 3",
+      applied_operation_id: uid(3208),
+    }),
+  }),
   row(uid(3207), "2026-10-06T07:00:00Z", "automation_run", "automation_run_v1", "partial", {
     progress_count: 5,
     total_count: 5,
@@ -894,7 +910,7 @@ export async function mockAuditTarget(
           (!r.module || item.module === r.module) &&
           (!r.query ||
             item.subject.id === r.query ||
-            text(item.subject_title) ||
+            text(item.subject_title ?? null) ||
             text(item.subject_person_display) ||
             text(item.actor_display) ||
             (r.query_actions ?? []).some((name: string) => name === item.action) ||

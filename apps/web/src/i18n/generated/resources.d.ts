@@ -1007,6 +1007,7 @@ export default interface Resources {
       "expiredNote": "İşlem yapılmadı.",
       "exportCsv": "Kaydı dışa aktar",
       "exportFailed": "Bu kapsamdaki denetim kayıtları indirilemedi.",
+      "exportTooLong": "Denetim kayıtları indirilemedi. Daha kısa bir dönem seçip yeniden dene.",
       "fieldChanged": "{{label}} değişti",
       "fieldValue": "{{label}}: {{value}}",
       "fields": {

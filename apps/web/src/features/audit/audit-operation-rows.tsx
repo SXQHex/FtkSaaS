@@ -15,7 +15,7 @@ import {
   isPartialImport,
   isRetryable,
   type AuditOperation,
-  type useRunFacts,
+  type runFacts,
 } from "./audit-directory";
 import { runFailure, type AuditEntryText } from "./audit-entry-text";
 import { actionKey, auditLabels, trackingTone } from "./audit-labels";
@@ -89,7 +89,7 @@ export function auditOperationRows(
     records: Map<string, AuditView>;
     describe: (entry: AuditEntry) => AuditEntryText;
     changes: Map<string, SessionChange>;
-    facts: ReturnType<typeof useRunFacts>;
+    facts: ReturnType<typeof runFacts>;
     onPreview: (item: PreviewItem) => void;
     onPreviewEnd: () => void;
     onRetryReport: (item: { id: string; date: string }) => void;

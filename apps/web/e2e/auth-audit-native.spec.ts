@@ -768,7 +768,7 @@ test("audit explains each operation from its own row without further reads", asy
   await activate(page.getByRole("tab", { name: /^İşlemler/ }));
   const items = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
   const item = (code: string) => items.filter({ hasText: code });
-  await expect(items).toHaveCount(13);
+  await expect(items).toHaveCount(14);
   const sale = item("OP-3201");
   await expect(sale).toContainText("Satış: Derya Sönmez · ₺1.800");
   await expect(sale).toContainText("Paket: 8 derslik paket · Başlangıç: 1 Eki · Bitiş: 30 Kas");
@@ -785,6 +785,9 @@ test("audit explains each operation from its own row without further reads", asy
   await expect(change).toContainText("Üye 1");
   await expect(change).toContainText("Engel: Çakışma var, Kontenjan dolu");
   await expect(change).toContainText("Uygulayan işlem: OP-3205");
+  // Uygulayan işlem listedeyse önizleme ayrıca satır olmaz.
+  await expect(item("OP-3208")).toContainText("Üye 3");
+  await expect(item("OP-3209")).toHaveCount(0);
   await expect(item("OP-3206")).toContainText("Diğer bilgiler değişti · İletişim bilgisi değişti");
   await expect(item("OP-3207")).toContainText(
     "2 üye için görev oluşturulamadı (bağlı kayıt bulunamadı, gereken yetki bulunamadı).",

@@ -15,14 +15,13 @@ import type { ClientScope } from "../../lib/scoped-backend";
 import { AuditView, type AuditFilter } from "./audit-view";
 import { AuditDetailSheet } from "./audit-detail-sheet";
 import {
-  auditRunsKey,
   trackingKey,
   tabRereadAfter,
   useAuditOperations,
   useAuditRecords,
   useAuditRuns,
   useOperationRecords,
-  useRunFacts,
+  runFacts,
   type AuditOperation,
 } from "./audit-directory";
 import { auditEntryText } from "./audit-entry-text";
@@ -174,7 +173,7 @@ export function AuditContent({
   const moduleLabel = (id?: string) => modules.find((row) => row.id === id)?.label ?? id;
   // Runs appear in both tabs and are searchable by their visible action, so their facts are read first.
   const runs = useAuditRuns(scope, input, !!timezone && tab === "records");
-  const facts = useRunFacts(scope, [
+  const facts = runFacts([
     ...new Map([...runs.rows, ...operations.runs].map((row) => [row.run_id, row])).values(),
   ]);
   const entryText = { t, text, facts, self: accountName };
@@ -197,7 +196,6 @@ export function AuditContent({
   const refreshOperations = () => {
     retainFirstInfinitePage(queries, [...trackingKey(scope), "list"]);
     void queries.invalidateQueries({ queryKey: trackingKey(scope) });
-    void queries.invalidateQueries({ queryKey: auditRunsKey(scope) });
     void queries.invalidateQueries({ queryKey: ["audit-subject", scope] });
   };
   const {
@@ -521,7 +519,9 @@ export function AuditContent({
                   <AlertDescription role={exportFailed === true ? undefined : "status"}>
                     <PlanLimitMessage
                       limit={timezone && exportFailed !== true ? exportFailed : undefined}
-                      fallback={t(($) => $.audit.exportFailed)}
+                      fallback={t(($) =>
+                        filter.period === "all" ? $.audit.exportTooLong : $.audit.exportFailed,
+                      )}
                     />
                   </AlertDescription>
                 </Alert>

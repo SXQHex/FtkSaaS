@@ -6037,6 +6037,7 @@
     "processedRatio": "{{processed}} / {{total}}",
     "exportCsv": "Kaydı dışa aktar",
     "exportFailed": "Bu kapsamdaki denetim kayıtları indirilemedi.",
+    "exportTooLong": "Denetim kayıtları indirilemedi. Daha kısa bir dönem seçip yeniden dene.",
     "nextAttempt": "Sonraki deneme {{time}}",
     "modules": {
       "M01": "Ayarlar",

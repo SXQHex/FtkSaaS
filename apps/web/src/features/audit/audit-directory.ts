@@ -7,8 +7,6 @@ import type {
 } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import type { AccountReadContext, ClientScope } from "../../lib/scoped-backend";
-import { automationAt } from "../automation/automation";
-import { readAutomationQueue } from "../automation/automation-discovery";
 import { automationJobReason } from "../automation/automation-presentation";
 import {
   accountModule,
@@ -197,11 +195,15 @@ export const isRetryable = (row: TrackingDirectoryItem) =>
   (row.state === "failed" && row.retry_mode === "report_export") || isImportRestart(row);
 
 export const trackingKey = (scope: ClientScope) => ["tracking-directory", scope] as const;
-export const auditRunsKey = (scope: ClientScope) =>
-  ["automation", scope.accountId, scope.orgId, scope.centerId, "audit-runs"] as const;
 
 /** Başkasının işi görünür, fakat onun adına yürütülmez. Kaynak bu alanları vermiyorsa satır kişinindir. */
 export const isOwn = (row: TrackingDirectoryItem) => row.own !== false;
+
+/** Uygulanan önizleme, onu uygulayan işlem listedeyse ayrı satır olmaz; ayrıntıyı işlem taşır. */
+function joinApplied(rows: TrackingDirectoryItem[]) {
+  const operations = new Set(rows.flatMap((row) => (row.kind === "operation" ? [row.id] : [])));
+  return rows.filter(({ applied_operation_id: applied }) => !applied || !operations.has(applied));
+}
 
 /** İşlemler listesi: kişinin görme yetkisi olan bütün merkez işlemleri, en yeniden eskiye. */
 export function useAuditOperations(
@@ -252,7 +254,7 @@ export function useAuditOperations(
   });
   const paged = isNarrowed ? narrowed : tracking;
   const failed = directoryFailed || (isNarrowed && isBlocked(narrowed));
-  const rows = failed || !paged.data ? undefined : rangePages(paged.data);
+  const rows = failed || !paged.data ? undefined : joinApplied(rangePages(paged.data));
   const items = rows?.map((row): AuditOperation =>
     row.automation_run
       ? {
@@ -304,65 +306,18 @@ export function useOperationRecords(scope: ClientScope, rows: TrackingDirectoryI
 
 export type RunReason = Exclude<ReturnType<typeof automationJobReason>, "unknown">;
 
-/** Çalışmanın eylem türü ve başarısızlık nedenleri. Kaynağın eski yanıtında olmayan bilgi tanımdan ve kişi satırlarından okunur. */
-export function useRunFacts(scope: ClientScope, rows: AutomationRunSummary[]) {
-  const automations = [
-    ...new Set(rows.flatMap((row) => (row.action_kind === undefined ? [row.automation_id] : []))),
-  ];
-  const definitions = useQueries({
-    queries: automations.map((id) => ({
-      queryKey: [...auditRunsKey(scope), "definition", id],
-      queryFn: () => automationAt(scope, id),
-      staleTime: 60_000,
-      ...options,
-    })),
-    combine: (results) =>
-      new Map(
-        results.flatMap((result, index) =>
-          result.data && !result.isError
-            ? [[automations[index]!, result.data.definition.action.kind] as const]
-            : [],
-        ),
-      ),
-  });
-  const failing = rows.filter((row) => row.failed_count > 0 && row.failure_reasons === undefined);
-  const read = useQueries({
-    queries: failing.map((row) => ({
-      queryKey: [...auditRunsKey(scope), "reason", row.run_id, row.failed_count],
-      queryFn: async (context: AccountReadContext) => {
-        const page = await readAutomationQueue(
-          scope,
-          { runId: row.run_id, state: "failed" },
-          undefined,
-          context,
-          100,
-        );
-        return page.nextCursor ? null : knownReasons(page.items.map((job) => job.safe_error_code));
-      },
-      staleTime: 60_000,
-      ...options,
-    })),
-    combine: (results) =>
-      new Map(
-        results.flatMap((result, index) =>
-          result.data && !result.isError ? [[failing[index]!.run_id, result.data] as const] : [],
-        ),
-      ),
-  });
+/** Çalışmanın eylem türü ve başarısızlık nedenleri, kaynağın satırla verdiği bilgiden. */
+export function runFacts(rows: AutomationRunSummary[]) {
   const kinds = new Map(
-    rows.flatMap((row) => {
-      const kind = row.action_kind ?? definitions.get(row.automation_id);
-      return kind ? [[row.run_id, kind] as const] : [];
-    }),
+    rows.flatMap((row) => (row.action_kind ? [[row.run_id, row.action_kind] as const] : [])),
   );
-  const reasons = new Map([
-    ...read,
-    ...rows.flatMap((row) =>
+  const reasons = new Map(
+    rows.flatMap((row) =>
       row.failed_count > 0 && row.failure_reasons
         ? [[row.run_id, knownReasons(row.failure_reasons.map(({ code }) => code))] as const]
         : [],
     ),
-  ]);
+  );
   return { kinds, reasons };
 }
 
