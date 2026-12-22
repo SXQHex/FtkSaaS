@@ -350,8 +350,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "4e85d145c57b74df417f56eb35287dd3dae475cbd542e5387b26f1d7dbfd02be",
-        "reason": "Otomatik işçi bağlantısı: yeni organizasyon p01/p05/p06/p07 işçilerine açılışta, kesinleşen silme talebi yalnız kendi organizasyonunu privacy işçisine bağlar; WF20 rehberi güncellendi, bu akışın kullanıcı kuralı değişmedi"
+        "fingerprint": "4d282fc96382b15af3ba686a180a958f54946e2857c8d0d74e8966d8533ca293",
+        "reason": "Rapor ve dizin kabul testinin zaman ve plan kataloğu yarışı giderildi, XREQ-096 backend değerlendirmesi eklendi; bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -1384,8 +1384,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "fb687d07e217d47d16c40ff3ef2437230305ebb234c5ff6ce032405ff6f4bb0d",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "96e0864a8fd1612dcb4598d7c07f6e9e52b52594291ef82ee59813690d19d633",
+        "reason": "Rapor ve dizin kabul testinin zaman ve plan kataloğu yarışı giderildi, XREQ-096 backend değerlendirmesi eklendi; bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -1614,8 +1614,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "9106ef1b456634c947f07804ed82ea2eee1c21d72436633da60590170cbcc74d",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "12386d447e0b8027e90e87e4804c30fb7503e86d544e10dc6d2259729b6af2e0",
+        "reason": "Rapor ve dizin kabul testinin zaman ve plan kataloğu yarışı giderildi, XREQ-096 backend değerlendirmesi eklendi; bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -2033,8 +2033,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "dda0e873556455c80a05859c062ce64e39d06a264d9eb584910ffd3c3a9cd7d6",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "fa7d3f15c0c6ce06a63f4ed1add8678efec303ff8127fc63130d6df386a1658e",
+        "reason": "Rapor ve dizin kabul testinin zaman ve plan kataloğu yarışı giderildi, XREQ-096 backend değerlendirmesi eklendi; bu akışın iş kuralı değişmedi"
       }
     },
     {
