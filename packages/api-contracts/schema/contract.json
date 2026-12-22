@@ -6589,6 +6589,89 @@
       "additionalProperties": false,
       "description": "The subject of an audit or operation row. content_templates has no table of its own in the entity catalogue."
     },
+    "AuditAmount": {
+      "type": "object",
+      "properties": {
+        "amount_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "currency": {
+          "$ref": "#/$defs/Currency"
+        },
+        "method": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "amount_minor",
+        "currency",
+        "method"
+      ],
+      "additionalProperties": false,
+      "description": "What the recorded operation was worth; null for a reader without finance.read."
+    },
+    "AuditEffects": {
+      "type": "object",
+      "properties": {
+        "reservations_cancelled": {
+          "$ref": "#/$defs/Count"
+        },
+        "reservations_kept": {
+          "$ref": "#/$defs/Count"
+        },
+        "registrations_cancelled": {
+          "$ref": "#/$defs/Count"
+        },
+        "credits_returned": {
+          "$ref": "#/$defs/Count"
+        },
+        "credits_consumed": {
+          "$ref": "#/$defs/Count"
+        },
+        "attended": {
+          "$ref": "#/$defs/Count"
+        },
+        "no_show": {
+          "$ref": "#/$defs/Count"
+        },
+        "blocked": {
+          "$ref": "#/$defs/Count"
+        },
+        "sessions_created": {
+          "$ref": "#/$defs/Count"
+        },
+        "sessions_changed": {
+          "$ref": "#/$defs/Count"
+        },
+        "sessions_cancelled": {
+          "$ref": "#/$defs/Count"
+        },
+        "sessions_offered": {
+          "$ref": "#/$defs/Count"
+        },
+        "members_notified": {
+          "$ref": "#/$defs/Count"
+        },
+        "rows_applied": {
+          "$ref": "#/$defs/Count"
+        },
+        "rows_skipped": {
+          "$ref": "#/$defs/Count"
+        },
+        "rows_failed": {
+          "$ref": "#/$defs/Count"
+        }
+      },
+      "additionalProperties": false,
+      "description": "How many records the operation touched. Only the counts that apply to the operation are present."
+    },
     "AuditView": {
       "type": "object",
       "properties": {
@@ -6772,6 +6855,26 @@
           "anyOf": [
             {
               "$ref": "#/$defs/AuditSubjectContext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AuditAmount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effects": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AuditEffects"
             },
             {
               "type": "null"
@@ -68656,6 +68759,46 @@
         "can_retry": {
           "type": "boolean",
           "description": "The caller may run this row again; never true for another person's job."
+        },
+        "diff": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AuditDiff"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AuditAmount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effects": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AuditEffects"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -126044,7 +126187,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 384,
+      "migration_count": 385,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {

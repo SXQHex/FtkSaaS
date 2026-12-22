@@ -118,6 +118,8 @@ for(const planName of ['pro','business'])test('XREQ029 '+planName+' discovers ex
  const latest=await read(sale);assert(latest.items.some(x=>x.entity.id===additional.primary_id));assert(!latest.items.some(x=>x.entity.id===registration.primary_id));
  const finalChoice={...choice,keep_reservation_ids:[one.primary_id,two.primary_id,additional.primary_id]},confirmed=await api('sale_change_preview_v1',finalChoice);assert.deepEqual(confirmed.blockers,[]);
  const changed=await api('sale_change_apply_v1',{preview:token(confirmed)});
+ // XREQ-098: reservations moved to the new package are kept, not cancelled.
+ assert.deepEqual((await db.query("select private.audit_event_details(org_id,id,null,true)->'effects' e from core.audit_events where org_id=$1 and action='sale_change_apply_v1' and subject_id=$2",[org,changed.primary_id])).rows[0].e,{reservations_cancelled:0,reservations_kept:3});
  assert.equal((await db.query('select state from core.sales where org_id=$1 and id=$2',[org,sale])).rows[0].state,'terminated');
  assert.deepEqual((await db.query('select distinct source_sale_id from core.reservations where org_id=$1 and id=any($2::uuid[])',[org,finalChoice.keep_reservation_ids])).rows.map(x=>x.source_sale_id),[changed.primary_id]);
  const activeSale=changed.primary_id;

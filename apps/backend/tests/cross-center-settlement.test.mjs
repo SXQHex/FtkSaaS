@@ -122,6 +122,9 @@ test('Cross-center payment, correction, reversal and scope chain',async t=>{
   await fail('settlement_authority_get_v1',{person_id:person},'FORBIDDEN',A,student.u);
   await fail('settlement_authority_get_v1',{person_id:person},'NOT_FOUND',A,outside);
   await grant(person,A);await grant(person,B);await grant(person,C);await grant(manager.p,A);
+  // XREQ-098: the record says whose authority was granted or removed, and nothing about the organization itself.
+  const told=async()=>{const {changes}=(await rows("select private.audit_event_details(org_id,id,null,true)->'diff' d from core.audit_events where org_id=$1 and action='settlement_authority_set_v1' order by created_at desc,id desc limit 1",[org]))[0].d;assert(!changes.some(x=>['name','state'].includes(x.field)));return changes.find(x=>x.field==='granted');};
+  assert.equal((await told()).new_value,true);await grant(manager.p,A,false);assert.deepEqual([(await told()).old_value,(await told()).new_value],[true,false]);await grant(manager.p,A);
   assert.equal((await movements()).items.length,0);
   await fail('settlement_authority_set_v1',{person_id:student.p,expected_version:(await authority()).version,granted:true,reason:'invalid target'},'NOT_FOUND');
   await fail('settlement_delegation_set_v1',{person_id:om.p,expected_version:(await authority()).version,granted:true,reason:'forbidden'},'FORBIDDEN',null,manager.u);

@@ -114,6 +114,7 @@ async function apiFixture(t){
   assert.equal((await db.query("select count(*)::int n from core.entitlement_movements where org_id=$1 and kind='consume'",[org])).rows[0].n,0);
   const view=await must(owner,'event_get_v1',scoped({event_id:eventA}));
   await mutate(owner,'event_attendance_close_v1',{event_id:eventA,expected_version:view.version});
+  assert.deepEqual((await db.query("select private.audit_event_details(org_id,id,null,true)->'effects' e from core.audit_events where org_id=$1 and action='event_attendance_close_v1' and subject_id=$2",[org,eventA])).rows[0].e,{attended:1,no_show:0,blocked:0});
   let balance=await must(owner,'entitlements_get_v1',scoped({person_id:studentPerson}));assert.equal(balance.find(x=>x.sale_id===sale).consumed,1);
   await mutate(owner,'event_attendance_correct_v1',{registration_id:registration,expected_version:3,result:'no_show',reason:'synthetic correction'});
   balance=await must(owner,'entitlements_get_v1',scoped({person_id:studentPerson}));assert.equal(balance.find(x=>x.sale_id===sale).available,1);
