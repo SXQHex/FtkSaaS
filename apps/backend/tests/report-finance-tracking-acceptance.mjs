@@ -1107,6 +1107,30 @@ test('XREQ-098 previews tell what they would change in every state and each card
  const newest=await api('tracking_directory_get_v1',{card:'completed',page:{limit:2,sort:'created_at_desc'}});assert.equal(newest.total_count,cards.completed.length);assert.deepEqual(newest.items.map(x=>x.id),cards.completed.toReversed().slice(0,2).map(x=>x.id));
  assert.equal((await call(owner,'tracking_directory_get_v1',{org_id:org,center_id:center,card:'unknown',page:{}})).result.error.code,'VALIDATION_FAILED');
 
+ // XREQ-099: the tracked set is every job, run and preview, the operations that applied one and package publications.
+ const legacy=await preview('sale_preview_v1',{person_id:studentPerson,product_version_id:small,start_date:f.day(61),end_date:f.day(90)}),early=await apply(legacy);
+ await db.query('update core.previews set record=null where id=$1',[legacy.id]);// as stored before previews kept a record
+ const everything=(await read()).items,requests=new Map((await rows('select receipt_id,request from private.p06_contexts where org_id=$1',[org])).map(x=>[x.receipt_id,x.request]));
+ const settles=x=>{const r=requests.get(x.id);return x.operation.endsWith('_approve_v1')?undefined:r.preview?.id??r.impact_approval?.id??r.impact_approval?.preview?.id;};
+ const operations=everything.filter(x=>x.kind==='operation'),settledPreviews=new Set(operations.map(settles).filter(Boolean));
+ const trackedSet=everything.filter(x=>x.kind==='operation'?settles(x)||x.operation==='product_publish_v1':x.kind!=='preview'||!settledPreviews.has(x.id)).map(x=>x.id);
+ const tracked=async(extra={},as)=>read({kind:'tracked',summary_scope:'kind',...extra},as),list=await tracked(),ids=x=>x.items.map(y=>y.id);
+ assert.deepEqual(ids(list),trackedSet);assert.equal(list.summary.total,trackedSet.length);assert.deepEqual((await read({kind:'tracked'})).summary,list.summary);
+ for(const operation of ['reservation_create_v1','person_create_v1','collection_record_v1','session_create_v1','settings_update_v1']){assert(operations.some(x=>x.operation===operation),operation);assert(!list.items.some(x=>x.operation===operation),operation);}
+ for(const id of [sale.operation_id,done.operation_id,decided.operation_id,early.operation_id,failed,retrying,pending,drop.id])assert(ids(list).includes(id),id);
+ for(const id of [offer.id,reset.id,limit.id,legacy.id,move.id])assert(!ids(list).includes(id),id);
+ // A row is the same row as in the whole directory, and each card counts the rows it lists.
+ assert.deepEqual(list.items.find(x=>x.id===sale.operation_id),everything.find(x=>x.id===sale.operation_id));
+ for(const card of ['attention','running','retry','completed']){const only=await tracked({card});assert.equal(only.items.length,list.summary.cards[card],card);assert(only.items.length>0,card);assert(only.items.every(x=>trackedSet.includes(x.id)),card);}
+ // Search and period narrow the same set; an applied preview does not return because its operation is left out.
+ assert.deepEqual(ids(await tracked({query:offer.id})),[]);assert.deepEqual(ids(await tracked({query:sale.operation_id})),[sale.operation_id]);assert.deepEqual(ids(await tracked({query:'reservation_create'})),[]);
+ const found=await tracked({query:'sale_'});assert.deepEqual(ids(found),list.items.filter(x=>x.operation.includes('sale_')).map(x=>x.id));assert.equal(found.summary.total,found.items.length);
+ const between=new Date(Math.ceil(Date.parse(everything.find(x=>x.id===offer.id).created_at))).toISOString(),earlier=await tracked({interval:{starts_at:'2000-01-01T00:00:00Z',ends_at:between}});
+ assert.deepEqual(ids(earlier),list.items.filter(x=>Date.parse(x.created_at)<Date.parse(between)).map(x=>x.id));assert(!ids(earlier).includes(offer.id));assert.equal(earlier.summary.total,earlier.items.length);
+ const firstPage=await api('tracking_directory_get_v1',{kind:'tracked',page:{limit:3,sort:'created_at_desc'}});assert.equal(firstPage.total_count,trackedSet.length);assert.deepEqual(firstPage.items.map(x=>x.id),trackedSet.toReversed().slice(0,3));
+ // The whole directory still returns single writes and both rows of applied work.
+ for(const id of [offer.id,legacy.id,sale.operation_id])assert(everything.some(x=>x.id===id));
+
  // The exported file explains each row and the export itself is on record.
  const exported=await api('audit_center_export_v1',{interval:{starts_at:f.day(-1)+'T00:00:00Z',ends_at:f.day(2)+'T00:00:00Z'}}),lines=exported.csv.split('\r\n');
  assert.equal(lines[0],'id,created_at,module,action,actor_display,subject_type,subject_id,subject_title,result,operation_state,subject_person_display,reason,record_code,changes,error_code');
@@ -1128,6 +1152,11 @@ test('XREQ-098 previews tell what they would change in every state and each card
  await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'report.read',true)",[key(),org,center,helper]);
  const limited=(await read({kind:'preview'},staff)).items;assert(limited.some(x=>x.id===move.id));assert(!limited.some(x=>[offer.id,correction.id,reset.id].includes(x.id)));
  for(const item of limited){assert.equal(item.amount,null);assert(!(item.diff?.changes??[]).some(x=>/minor$|bps$|payment_method|currency/.test(x.field)),item.operation);}
+
+ // An applied preview stays when its reader cannot see the operation, and never brings one they cannot see.
+ const theirs=(await read({},staff)).items,theirTracked=(await tracked({},staff)).items;assert(theirTracked.some(x=>x.id===decided.operation_id));assert(!theirTracked.some(x=>x.id===limit.id));
+ for(const item of theirTracked)assert(theirs.some(x=>x.id===item.id),item.operation);
+ for(const item of theirs.filter(x=>x.kind==='preview'))assert(theirTracked.some(x=>x.id===item.id||x.kind==='operation'&&settles(x)===item.id),item.operation);
 
  // Reception reads a member's negative limit; the member, another member and an instructor do not,
  // not even with a stored report.read choice.

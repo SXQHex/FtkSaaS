@@ -346,7 +346,8 @@
         "apps/backend/supabase/migrations/20261222220000_preview_operation_details.sql",
         "apps/backend/supabase/migrations/20261222230000_audit_unnamed_subjects.sql",
         "apps/backend/supabase/migrations/20261222240000_tracking_applied_previews.sql",
-        "apps/backend/supabase/migrations/20261222250000_tracking_reference_types_and_settings_cost.sql"
+        "apps/backend/supabase/migrations/20261222250000_tracking_reference_types_and_settings_cost.sql",
+        "apps/backend/supabase/migrations/20261223000000_tracking_tracked_set.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -359,8 +360,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "ff19aa47c985bf19ba6cdb1a2f7774dbe1117fe3ea9a03b494fc2edb729d3566",
-        "reason": "Paket taslağı ve içerik şablonu kendi türü ve kimliğiyle döner, ayar bölümleri birlikte okunur; rehber result_reference kuralını söyler, diğer kurallar değişmedi."
+        "fingerprint": "1fad4b6feacc0bf4fc475170cd28155b042c11a3eb19a162b3ec6b9907bd7caa",
+        "reason": "kind tracked İşlemler listesinin kümesini, özetini ve uygulanan önizleme kuralını ekler; rehber bunları söyler, diğer türler ve satır yetkisi değişmedi."
       }
     },
     {
@@ -1393,8 +1394,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "62968e247e7eb3a4b42f36c6e85d08110b580d5c31a27a2324b248eb799d68e5",
-        "reason": "Paket taslağı ve içerik şablonu kendi türü ve kimliğiyle döner, ayar bölümleri birlikte okunur; rehber result_reference kuralını söyler, diğer kurallar değişmedi."
+        "fingerprint": "7e5f41b731318de518eb5eaf8c514769039cae0c11d8f2d6f7ba76d5c80b303b",
+        "reason": "kind tracked İşlemler listesinin kümesini, özetini ve uygulanan önizleme kuralını ekler; rehber bunları söyler, diğer türler ve satır yetkisi değişmedi."
       }
     },
     {
@@ -1623,8 +1624,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "398c78e09679ea5540b448e10ec114fed593f7cbd5db8f7dca8e2e07d0d1a36a",
-        "reason": "Paket taslağı ve içerik şablonu kendi türü ve kimliğiyle döner, ayar bölümleri birlikte okunur; rehber result_reference kuralını söyler, diğer kurallar değişmedi."
+        "fingerprint": "889da3cb866dcecf080b38ca3116bfc6e3367018cbf24247fe19c2d266b121b4",
+        "reason": "kind tracked İşlemler listesinin kümesini, özetini ve uygulanan önizleme kuralını ekler; rehber bunları söyler, diğer türler ve satır yetkisi değişmedi."
       }
     },
     {
@@ -2042,8 +2043,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "07319e5435b67f7204a30faffab02d3ac0716773d4103c7cef2a3b5752b30d68",
-        "reason": "Paket taslağı ve içerik şablonu kendi türü ve kimliğiyle döner, ayar bölümleri birlikte okunur; rehber result_reference kuralını söyler, diğer kurallar değişmedi."
+        "fingerprint": "9e035c7a3c883536063a256b9830afb8f70c310831fa8f67458087ece96836b3",
+        "reason": "kind tracked İşlemler listesinin kümesini, özetini ve uygulanan önizleme kuralını ekler; rehber bunları söyler, diğer türler ve satır yetkisi değişmedi."
       }
     },
     {
