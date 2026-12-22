@@ -343,7 +343,7 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "9d4994b19a345fb6b9a35f22da3706d9fea228eda59623ec0f81197c2aa594cc",
+        "fingerprint": "bc13c5d0bc8be1b8eb38bbc298e0410da21fad583d7da76c46bc1ff610522f1a",
         "reason": "XREQ-095 kayıt ayrıntısı: işleme özgü farklar, ayar bölümü, record_code araması, 90 gün deneme kaydı, saklama, iş satırı deneme/dosya/zaman aşımı, otomasyon çalışmaları, needs_attention ve import_source; WF00 rehberi güncellendi"
       }
     },
@@ -1377,7 +1377,7 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "abde6a1c88e7487e72b3666486b4467582a0c38f7c789ced48c8aca1c9f0e137",
+        "fingerprint": "1dab0d2537dc45aaa1a6e837d3e30455fdbff082430a7e0ba3d930acb8222c31",
         "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
       }
     },
@@ -1607,7 +1607,7 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "f4651db28ffdf21887174aac99c61eb8372c7b5eed9dc291d000d327b35ac2b2",
+        "fingerprint": "61c7fc2af1e7080b05e427c5c54b2f658343d09521daebd8e7895cee24412ea4",
         "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
       }
     },
@@ -2026,7 +2026,7 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "6ce676746b66d486708d5cdf8d9011ec8b9784cde4c786bd07ec70cee14d0b2a",
+        "fingerprint": "4a17d2659d74d25da165a8d3e9dc0e2f13a6a360099be2c2c88c748cab63ec30",
         "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
       }
     },

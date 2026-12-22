@@ -234,9 +234,11 @@ begin
   if r->>'query' is null or jsonb_typeof(r->'query_actions')<>'array' then perform private.fail('VALIDATION_FAILED');end if;
   select array_agg(x) into actions from jsonb_array_elements_text(r->'query_actions') x;
  end if;
- if r?'result' and r->>'result' not in ('recorded','rejected','failed','all') then perform private.fail('VALIDATION_FAILED');end if;
- results:=case when r->'export_csv'='true'::jsonb then array['recorded'] when r->>'result'='all' then array['recorded','rejected','failed']
-  else array[coalesce(r->>'result','recorded')] end;
+ -- result keeps its recorded-only meaning; outcome selects attempts too.
+ if r?'result' and r->>'result'<>'recorded' then perform private.fail('VALIDATION_FAILED');end if;
+ if r?'outcome' and r->>'outcome' not in ('recorded','rejected','failed','all') then perform private.fail('VALIDATION_FAILED');end if;
+ results:=case when r->'export_csv'='true'::jsonb then array['recorded'] when r->>'outcome'='all' then array['recorded','rejected','failed']
+  else array[coalesce(r->>'outcome','recorded')] end;
  code_query:=lower(ltrim(btrim(r->>'query'),'#'));
  if code_query !~ '^[0-9a-f]{4,32}$' then code_query:=null;end if;
  org_reader:=private.is_org_reader(p_org,p_actor);

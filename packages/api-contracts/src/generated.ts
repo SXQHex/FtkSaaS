@@ -2253,7 +2253,8 @@ query?: string
  */
 query_actions?: [OperationName, ...(OperationName)[]]
 module?: ("M01" | "M02" | "M03" | "M04" | "M05" | "M06" | "M07" | "M08" | "M09" | "M10" | "M11" | "M12" | "M13" | "M14" | "M17" | "X")
-result?: ("recorded" | "rejected" | "failed" | "all")
+result?: "recorded"
+outcome?: ("recorded" | "rejected" | "failed" | "all")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

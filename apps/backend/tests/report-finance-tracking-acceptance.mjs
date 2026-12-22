@@ -431,12 +431,12 @@ test('W1-BE-34 center audit keeps per-subject financial gates and tracking reche
  assert((await api('audit_list_v1',{query:'#'+cashRow.record_code.slice(-4).toLowerCase(),page:{limit:200}})).items.some(x=>x.id===cashRow.id));
  const listed=await api('audit_list_v1',{page:{limit:200}});assert.deepEqual(listed.retention,{recorded:'until_organization_erasure',attempt_days:90});assert(listed.items.every(x=>x.result==='recorded'));
  const refused=(await call(f.owner,'student_activate_v1',{org_id:org,center_id:center,person_id:buyer},key())).result;assert.equal(refused.ok,false);
- const attempts=await api('audit_list_v1',{result:'rejected',page:{limit:200}});const attempt=attempts.items.find(x=>x.id===refused.error.trace_id);
+ const attempts=await api('audit_list_v1',{outcome:'rejected',page:{limit:200}});const attempt=attempts.items.find(x=>x.id===refused.error.trace_id);
  assert.equal(attempt.action,'student_activate_v1');assert.equal(attempt.result,'rejected');assert.equal(attempt.error_code,refused.error.code);assert.equal(attempt.diff,null);
  assert.deepEqual(attempt.subject,{type:'people',id:buyer});assert.equal(attempt.actor_session.active,true);assert.equal(attempt.operation_id,null);
- assert.equal((await api('audit_list_v1',{page:{limit:200}})).total_count,listed.total_count);assert((await api('audit_list_v1',{result:'all',page:{limit:200}})).items.some(x=>x.id===attempt.id));
+ assert.equal((await api('audit_list_v1',{page:{limit:200}})).total_count,listed.total_count);assert((await api('audit_list_v1',{outcome:'all',page:{limit:200}})).items.some(x=>x.id===attempt.id));
  const stored=(await db.query('select to_jsonb(t) row from private.audit_attempts t where t.id=$1',[attempt.id])).rows[0].row;assert(!('request' in stored));assert.equal(stored.center_id,center);
- await db.query("update private.audit_attempts set created_at=now()-interval '91 days' where id=$1",[attempt.id]);assert(!(await api('audit_list_v1',{result:'rejected',page:{limit:200}})).items.some(x=>x.id===attempt.id));
+ await db.query("update private.audit_attempts set created_at=now()-interval '91 days' where id=$1",[attempt.id]);assert(!(await api('audit_list_v1',{outcome:'rejected',page:{limit:200}})).items.some(x=>x.id===attempt.id));
  const strangerUser=await authUser('audit-attempt-stranger');const strangerTry=(await call(strangerUser,'student_activate_v1',{org_id:org,center_id:center,person_id:buyer},key())).result;assert.equal(strangerTry.ok,false);
  assert.equal((await db.query('select count(*)::int n from private.audit_attempts where id=$1',[strangerTry.error.trace_id])).rows[0].n,0);
  assert.equal((await call(f.owner,'student_activate_v1',{org_id:org,center_id:center,person_id:buyer},key())).result.ok,false);
