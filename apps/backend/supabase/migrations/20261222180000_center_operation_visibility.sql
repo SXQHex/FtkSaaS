@@ -58,13 +58,15 @@ $$;
 --  relation  center: the center's own record; shared: an organization record that
 --            this center works under; organization: only for organization readers;
 --            missing: the row no longer exists; null: another center's record.
---  gate      what a staff reader needs besides report.read; 'manager' keeps the
+--  gate      what a staff reader needs besides report.read; import.execute covers
+--            uploaded import files and their jobs; 'manager' keeps the
 --            row for managers and organization readers.
 create function private.audit_subject_scope(p_org uuid,p_center uuid,p_table text,p_id uuid) returns table(relation text,gate text)
 language plpgsql stable security invoker set search_path='' as $$
 declare c uuid;n int;shared boolean:=false;pid uuid;
 begin
- gate:=case when p_table in ('sales','debts','debt_adjustments','cash_movements','student_credit_movements','earnings','instructor_payments','instructor_agreements') then 'finance.read'
+ gate:=case when p_table in ('import_jobs','import_rows') then 'import.execute'
+  when p_table in ('event_payment_preparations','sales','debts','debt_adjustments','cash_movements','student_credit_movements','earnings','instructor_payments','instructor_agreements') then 'finance.read'
   when p_table in ('organizations','account_links','invitations','permission_overrides','settlement_requests','instructor_offers','negative_limit_overrides','merge_approvals','report_jobs','automations','segments','content_templates') then 'manager' end;
  case
  when p_table='centers' then select x.id into c from core.centers x where x.org_id=p_org and x.id=p_id;
@@ -74,7 +76,7 @@ begin
   'waitlist_entries','seat_offers','trial_offers','publications','public_applications','merge_approvals','session_assignments') then
   execute format('select x.center_id from core.%I x where x.org_id=$1 and x.id=$2',p_table) into c using p_org,p_id;
   get diagnostics n=row_count;if n>0 and c is null then return query select 'organization'::text,'manager'::text;return;end if;
- when p_table='files' then select x.center_id into c from core.files x where x.org_id=p_org and x.id=p_id;if found and c is null then return query select 'organization'::text,'manager'::text;return;end if;
+ when p_table='files' then select x.center_id,case when x.purpose='import' then 'import.execute' end into c,gate from core.files x where x.org_id=p_org and x.id=p_id;if found and c is null then return query select 'organization'::text,'manager'::text;return;end if;
  when p_table='role_assignments' then select x.scope_center_id into c from core.role_assignments x where x.org_id=p_org and x.id=p_id;if found and c is null then return query select 'organization'::text,'manager'::text;return;end if;
  when p_table='documents' then select x.scope_center_id into c from core.documents x where x.org_id=p_org and x.id=p_id;shared:=found and c is null;
  when p_table='document_versions' then select d.scope_center_id into c from core.document_versions x join core.documents d on d.org_id=x.org_id and d.id=x.document_id where x.org_id=p_org and x.id=p_id;shared:=found and c is null;
@@ -121,10 +123,10 @@ begin
  elsif c=p_center then return query select 'center'::text,gate;end if;
 end$$;
 
-create function private.audit_scope_readable(relation text,gate text,p_org_reader boolean,p_manager boolean,p_finance boolean) returns boolean
+create function private.audit_scope_readable(relation text,gate text,p_org_reader boolean,p_manager boolean,p_finance boolean,p_import boolean) returns boolean
 language sql immutable security invoker set search_path='' as $$
  select coalesce(case when p_org_reader then relation in ('center','shared','organization') when p_manager then relation in ('center','shared')
-  else relation='center' and (gate is null or gate='finance.read' and p_finance) end,false)
+  else relation='center' and (gate is null or gate='finance.read' and p_finance or gate='import.execute' and p_import) end,false)
 $$;
 
 -- The one row decision of the audit list and the operations list. A record whose
@@ -132,11 +134,12 @@ $$;
 create function private.audit_visible_events(p_org uuid,p_center uuid,p_actor uuid,p_ids uuid[])
 returns table(event_id uuid,subject_table text,subject_id uuid,scope text,deleted boolean,settings_sections jsonb)
 language plpgsql stable security invoker set search_path='' as $$
-declare org_reader boolean:=private.is_org_reader(p_org,p_actor);manager boolean:=private.is_manager(p_org,p_actor,p_center);reports boolean;finance boolean;
+declare org_reader boolean:=private.is_org_reader(p_org,p_actor);manager boolean:=private.is_manager(p_org,p_actor,p_center);reports boolean;finance boolean;imports boolean;
 begin
  reports:=org_reader or manager or private.p06_granted(p_org,p_actor,p_center,'report.read');
  if not reports then return;end if;
  finance:=org_reader or manager or private.p06_granted(p_org,p_actor,p_center,'finance.read');
+ imports:=org_reader or manager or private.tracking_import_viewer(p_org,p_center,p_actor,false);
  return query
  with events as materialized (
   select a.id,a.action,a.operation_id,n.subject_table t,n.subject_id i from unnest(p_ids) k join core.audit_events a on a.org_id=p_org and a.id=k
@@ -147,7 +150,7 @@ begin
  )
  select e.id,e.t,e.i,case when s.relation='missing' then 'center' else s.relation end,s.relation='missing',null::jsonb
  from events e join scopes s on s.t=e.t and s.i=e.i
- where private.audit_scope_readable(s.relation,s.gate,org_reader,manager,finance)
+ where private.audit_scope_readable(s.relation,s.gate,org_reader,manager,finance,imports)
   or s.relation='missing' and (org_reader or manager) and exists(select 1 from private.p06_contexts c where c.receipt_id=e.operation_id and c.org_id=p_org and c.request->>'center_id'=p_center::text)
  union all
  -- Settings rows name the acting account; they are shown for the center's
@@ -345,7 +348,7 @@ CREATE OR REPLACE FUNCTION private.audit_discovery(r jsonb, p_org uuid, p_center
  SET search_path TO ''
 AS $function$
 declare data jsonb; bounds private.offset_page_cursor; stamp timestamptz:=statement_timestamp(); descending boolean:=false; actions text[];
- results text[]; code_query text; org_reader boolean; manager boolean; finance boolean;
+ results text[]; code_query text; org_reader boolean; manager boolean; finance boolean; imports boolean;
 begin
  if p_center is null then perform private.fail('VALIDATION_FAILED');end if;
  perform private.assert_center(p_org,p_center);
@@ -370,6 +373,7 @@ begin
  org_reader:=private.is_org_reader(p_org,p_actor);
  manager:=private.is_manager(p_org,p_actor,p_center);
  finance:=org_reader or manager or private.p06_granted(p_org,p_actor,p_center,'finance.read');
+ imports:=org_reader or manager or private.tracking_import_viewer(p_org,p_center,p_actor,false);
  if r->'export_csv' is distinct from 'true'::jsonb then
   descending:=private.audit_page_sort(r->'page')='created_at_desc';
   bounds:=private.offset_page_bounds((r->'page')-'sort',encode(extensions.digest(jsonb_build_object('account',p_account,'actor',p_actor,
@@ -383,6 +387,7 @@ begin
   select x.* from private.audit_visible_events(p_org,p_center,p_actor,(select array_agg(e.id) from events e)) x
  ), attempts as materialized (
   select t.* from private.audit_attempts t where t.org_id=p_org and t.center_id=p_center
+   and private.audit_operation_visibility(t.action) is distinct from 'hidden'
    and t.created_at>=stamp-interval '90 days'
    and (case when t.error_code in ('INTEGRITY_VIOLATION','SERVICE_UNAVAILABLE') then 'failed' else 'rejected' end)=any(results)
    and (not r?'interval' or t.created_at>=(r#>>'{interval,starts_at}')::timestamptz and t.created_at<(r#>>'{interval,ends_at}')::timestamptz)
@@ -390,7 +395,7 @@ begin
  ), attempt_subjects as materialized (
   select s.subject_table,s.subject_id,x.relation from (select distinct t.subject_table,t.subject_id from attempts t where t.subject_id is not null) s
   cross join lateral private.audit_subject_scope(p_org,p_center,s.subject_table,s.subject_id) x
-  where private.audit_scope_readable(x.relation,x.gate,org_reader,manager,finance)
+  where private.audit_scope_readable(x.relation,x.gate,org_reader,manager,finance,imports)
  ), candidates as materialized (
   select a.id,a.org_id,a.action,case when a.subject_table='product_drafts' then st.subject_table else a.subject_table end subject_table,
    case when a.subject_table='product_drafts' then st.subject_id else a.subject_id end subject_id,st.subject_table label_table,st.subject_id label_id,st.scope,st.deleted subject_deleted,coalesce(a.reason,a.diff#>>'{request,reason}') reason,a.diff,a.operation_id,a.actor_account_id,a.actor_person_id,
@@ -402,7 +407,9 @@ begin
   left join private.audit_event_sessions actor_session on actor_session.audit_event_id=a.id and actor_session.org_id=a.org_id
   union all
   select t.id,t.org_id,t.action,case when z.subject_table in ('settlement_requests','instructor_offers') then 'centers' else coalesce(z.subject_table,'centers') end,case when z.subject_table in ('settlement_requests','instructor_offers') then p_center else coalesce(z.subject_id,p_center) end,coalesce(z.subject_table,'centers'),coalesce(z.subject_id,p_center),coalesce(z.relation,'center'),false,null,null,null,t.actor_account_id,t.actor_person_id,
-   t.created_at,case when t.error_code in ('INTEGRITY_VIOLATION','SERVICE_UNAVAILABLE') then 'failed' else 'rejected' end,t.error_code,t.failure_reason,t.request_fields,null::jsonb,
+   t.created_at,case when t.error_code in ('INTEGRITY_VIOLATION','SERVICE_UNAVAILABLE') then 'failed' else 'rejected' end,t.error_code,t.failure_reason,
+   -- A refused money command keeps its amounts from readers without finance.read.
+   case when finance then t.request_fields else (select jsonb_agg(x order by n) from jsonb_array_elements(t.request_fields) with ordinality f(x,n) where x->>'path' !~ '(^|[._])(minor|currency)$') end,null::jsonb,
    t.session_id,t.actor_account_id,t.session_id is not null,t.session_started_at,t.device,
    (select private.session_location_view(l.country,l.city,l.asn,l.provider,l.country_changed) from private.account_session_locations l
     where l.session_id=t.session_id and l.account_id=t.actor_account_id)
@@ -460,12 +467,23 @@ create function private.tracking_actor_person(p_org uuid,p_account uuid) returns
  select l.person_id from core.account_links l where l.org_id=p_org and l.account_id=p_account order by (l.state='active') desc,l.created_at desc,l.id desc limit 1
 $$;
 
-create function private.tracking_import_viewer(p_org uuid,p_center uuid,p_actor uuid) returns boolean language plpgsql stable security invoker set search_path='' as $$
+create function private.tracking_import_viewer(p_org uuid,p_center uuid,p_actor uuid,p_writing boolean) returns boolean language plpgsql stable security invoker set search_path='' as $$
 begin
- perform private.p06_import_access(p_org,p_center,p_actor,false);return true;
+ perform private.p06_import_access(p_org,p_center,p_actor,p_writing);return true;
 exception when sqlstate 'P0001' then
  if sqlerrm in ('FORBIDDEN','NOT_FOUND','PLAN_FEATURE_UNAVAILABLE','BILLING_OPERATION_RESTRICTED','SERVICE_UNAVAILABLE') then return false;end if;raise;
 end$$;
+
+-- A report that can no longer be repeated, whatever rule stops it, is a row
+-- without a retry; it must not fail the list of everyone who sees the row.
+do $patch$
+declare b text:=pg_get_functiondef('private.tracking_job_result(private.p06_jobs,text,uuid)'::regprocedure);
+ a text:=$a$if sqlerrm not in ('NOT_FOUND','FORBIDDEN','OPERATION_IN_PROGRESS','VERSION_CONFLICT') then raise;end if;$a$;
+begin
+ if cardinality(string_to_array(b,a))<>2 then raise exception 'XREQ-098 report retry anchor';end if;
+ execute replace(b,a,$n$if sqlerrm in ('INTEGRITY_VIOLATION','SERVICE_UNAVAILABLE') then raise;end if;$n$);
+end
+$patch$;
 
 CREATE OR REPLACE FUNCTION private.tracking_directory(r jsonb, p_org uuid, p_center uuid, p_actor uuid, p_account uuid, p_auth uuid, p_session uuid, ids uuid[])
  RETURNS jsonb
@@ -473,7 +491,7 @@ CREATE OR REPLACE FUNCTION private.tracking_directory(r jsonb, p_org uuid, p_cen
  SET search_path TO ''
 AS $function$
 declare data jsonb;summary jsonb;stamp timestamptz:=statement_timestamp();bounds private.offset_page_cursor;descending boolean;manager boolean;starter boolean;shown text;
- org_reader boolean;center_viewer boolean;staff_reader boolean;finance boolean;import_viewer boolean:=false;actions text[];pattern text;code_query text;starts timestamptz;ends timestamptz;
+ org_reader boolean;center_viewer boolean;staff_reader boolean;finance boolean;import_viewer boolean:=false;import_writer boolean;actions text[];pattern text;code_query text;starts timestamptz;ends timestamptz;
 begin
  if p_center is null then perform private.fail('VALIDATION_FAILED');end if;perform private.assert_center(p_org,p_center);
  starts:=(r#>>'{interval,starts_at}')::timestamptz;ends:=(r#>>'{interval,ends_at}')::timestamptz;
@@ -494,7 +512,8 @@ begin
  center_viewer:=manager or org_reader;
  staff_reader:=not center_viewer and private.p06_granted(p_org,p_actor,p_center,'report.read');
  finance:=center_viewer or private.p06_granted(p_org,p_actor,p_center,'finance.read');
- if staff_reader then import_viewer:=private.tracking_import_viewer(p_org,p_center,p_actor);end if;
+ if staff_reader then import_viewer:=private.tracking_import_viewer(p_org,p_center,p_actor,false);end if;
+ import_writer:=private.tracking_import_viewer(p_org,p_center,p_actor,true);
  starter:=private.current_plan_name(p_org) is not distinct from 'starter';
  -- The summary counts the whole directory unless the caller asks only for its own kind.
  shown:=case when r->>'summary_scope'='kind' then coalesce(r->>'kind','all') else 'all' end;
@@ -530,7 +549,7 @@ begin
   where v.event_id is not null or q.account_id=p_account and q.request->>'center_id'=p_center::text
   union all
   select 'preview',p.id,p.operation,p.request,p.account_id=p_account,case when p.operation='settings_reset_preview_v1' then center_viewer and (p.request->>'scope'='center' or org_reader and p.request->>'scope'='organization')
-    else center_viewer or staff_reader and private.audit_scope_readable(s.relation,s.gate,false,false,finance) end,
+    else center_viewer or staff_reader and private.audit_scope_readable(s.relation,s.gate,false,false,finance,import_viewer) and (finance or p.operation not like 'sale\_%') end,
    p.subject_table,p.subject_id,case when p.request->>'scope'='organization' then 'organization' else 'center' end,false,null,p.account_id,private.tracking_actor_person(p_org,p.account_id)
   from previews p left join preview_scopes s on s.subject_table=p.subject_table and s.subject_id=p.subject_id
   union all
@@ -569,7 +588,7 @@ begin
   union all
   select p.id,p.created_at,'preview',p.operation,case when p.state='current' and p.expires_at<=stamp then 'expired' else p.state end,p.state,
    p.expires_at,null,null,null,null,null,null,
-   case when p.operation='import_preview_v1' then coalesce((select jsonb_build_object('import_source',s||jsonb_build_object('rerun_available',p.account_id=p_account and (s->>'rerun_available')::boolean))
+   case when p.operation='import_preview_v1' then coalesce((select jsonb_build_object('import_source',s||jsonb_build_object('rerun_available',import_writer and p.account_id=p_account and (s->>'rerun_available')::boolean))
     from private.tracking_import_source(p_org,p_center,p.account_id,p.request) s),'{}') else '{}' end
   from previews p where p.id in (select a.id from authorized a where a.kind='preview')
   union all
@@ -577,7 +596,7 @@ begin
    case when q.state in ('pending','retry_wait') then q.next_attempt_at end,c.result_reference,c,
    jsonb_build_object('attempts',q.attempts,'max_attempts',3)
    ||case when c.failure_reason is not null then jsonb_build_object('failure_reason',c.failure_reason) else '{}' end
-   ||case when c.operation='import_rows_process_v1' then coalesce((select jsonb_build_object('import_source',s||jsonb_build_object('rerun_available',c.account_id=p_account and (s->>'rerun_available')::boolean))
+   ||case when c.operation='import_rows_process_v1' then coalesce((select jsonb_build_object('import_source',s||jsonb_build_object('rerun_available',import_writer and c.account_id=p_account and (s->>'rerun_available')::boolean))
      ||case when s->>'file_name' is not null then jsonb_build_object('file_name',s->'file_name') else '{}' end from private.tracking_import_source(p_org,p_center,c.account_id,c.request) s),'{}') else '{}' end
   from private.p06_jobs c join core.outbox_jobs q on q.org_id=c.org_id and q.id=c.job_id
   where c.org_id=p_org and c.job_id in (select a.id from authorized a where a.kind='job')
@@ -647,8 +666,8 @@ do $grants$
 declare f regprocedure;
 begin
  foreach f in array array['private.audit_operation_visibility(text)','private.audit_named_subject(text,text,uuid,jsonb)','private.audit_subject_scope(uuid,uuid,text,uuid)',
-  'private.audit_scope_readable(text,text,boolean,boolean,boolean)','private.audit_visible_events(uuid,uuid,uuid,uuid[])','private.audit_file_name(uuid,uuid)','private.audit_subject_context(uuid,text,uuid)',
-  'private.audit_attempt_subject(text,jsonb)','private.audit_actor_state(uuid,uuid)','private.tracking_actor_person(uuid,uuid)','private.tracking_import_viewer(uuid,uuid,uuid)']::regprocedure[] loop
+  'private.audit_scope_readable(text,text,boolean,boolean,boolean,boolean)','private.audit_visible_events(uuid,uuid,uuid,uuid[])','private.audit_file_name(uuid,uuid)','private.audit_subject_context(uuid,text,uuid)',
+  'private.audit_attempt_subject(text,jsonb)','private.audit_actor_state(uuid,uuid)','private.tracking_actor_person(uuid,uuid)','private.tracking_import_viewer(uuid,uuid,uuid,boolean)']::regprocedure[] loop
   execute format('revoke all on function %s from public,anon,authenticated',f);
   execute format('grant execute on function %s to service_role',f);
  end loop;
