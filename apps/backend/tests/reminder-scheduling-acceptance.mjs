@@ -65,6 +65,23 @@ test('P15 native settings inheritance, scheduler freshness and independent remin
   const job=await targetClaim(registration);assert(job);assert.equal((await invoke(job)).data.result_reference.type,'notifications');const row=(await db.query("select payload from core.notifications where org_id=$1 and subject_id=$2 and kind='reminder'",[org,registration])).rows[0];assert.equal(row.payload.template_key,'p05.event');
   const cancellation=await api('event_cancel_preview_v1',{event_id:event,reason:'P15 cancellation'});await api('event_cancel_apply_v1',{preview:{id:cancellation.id,token:cancellation.token}});assert.equal((await db.query("select private.reminder_context($1,$2,$3,'event',$4) ctx",[org,center,ownerPerson,registration])).rows[0].ctx,null);
  });
+ await t.test('empty reminder discovery does not rebuild the context of sources that are not due or already queued',async()=>{
+  await write(orgScope,{lesson_reminders_enabled:true,lesson_reminder_hours:24});
+  await db.query('begin');
+  try{
+   await db.query("set local track_functions='pl'");
+   const contexts=async()=>Number((await db.query("select coalesce((select calls from pg_stat_xact_user_functions where funcid='private.reminder_context(uuid,uuid,uuid,text,uuid)'::regprocedure),0)::int n")).rows[0].n);
+   const seed=async()=>{const before=await contexts();await db.query('select private.reminder_jobs_seed($1,$2)',[org,Array.from({length:200},()=>id())]);return await contexts()-before;};
+   const queued=async rid=>(await db.query("select count(*)::int n from private.p05_jobs where org_id=$1 and target_id=$2 and operation='reminder_schedule_v1'",[org,rid])).rows[0].n;
+   await seed();
+   const later=[];for(let i=0;i<25;i++)later.push(await session(48+i));
+   assert.equal(await seed(),0);for(const row of later)assert.equal(await queued(row.rid),0);
+   const due=await session(23);assert.equal(await seed(),2);assert.equal(await queued(due.rid),1);
+   assert.equal(await seed(),0);assert.equal(await queued(due.rid),1);
+   await db.query("update core.sessions set starts_at=starts_at-interval '1 hour',ends_at=ends_at-interval '1 hour',version=version+1 where id=$1",[due.sid]);
+   assert.equal(await seed(),2);assert.equal(await queued(due.rid),2);
+  }finally{await db.query('rollback');}
+ });
  await t.test('historical paid plan cannot reopen current F27 loss or Starter; mandatory F26 remains claimable',async()=>{
   const historicalPlan=id(),historicalSubscription=id(),future=await session(8);
   await db.query("insert into core.saas_plan_versions select (jsonb_populate_record(null::core.saas_plan_versions,to_jsonb(p)||jsonb_build_object('id',$2::uuid))).* from core.saas_plan_versions p where p.id=$1",[plan,historicalPlan]);

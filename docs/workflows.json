@@ -334,7 +334,8 @@
         "apps/backend/supabase/migrations/20261222030000_audit_record_details.sql",
         "apps/backend/supabase/migrations/20261222040000_import_failure_reason.sql",
         "apps/backend/supabase/migrations/20261222050000_audit_attempt_request_fields.sql",
-        "apps/backend/supabase/migrations/20261222060000_tracking_directory_read_cost.sql"
+        "apps/backend/supabase/migrations/20261222060000_tracking_directory_read_cost.sql",
+        "apps/backend/supabase/migrations/20261222070000_empty_worker_tick_cost.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -346,8 +347,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "f2084861e7a006c322196cd8d361f46a0d607f0082b4d70ac1de47f3502b6c47",
-        "reason": "XREQ-096: dizin yetki kararini paylasir, filtre once daralir, summary_scope eklenir; WF00 rehberi guncellendi"
+        "fingerprint": "d1de65d88ca717a8b35a1eac2e3921598a69173a5757f922d5f919ce70705bfc",
+        "reason": "Boş işçi turu maliyeti: hatırlatma keşfi yalnız vakti gelen kaynağı hesaplar, iş alma gereken kadar kimlik üretir; iş kuralı, zamanlama ve bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1860,8 +1861,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "8cd3da69874ec17c14ce3ac7d2b0a547ca03db7fb5041ca0a28f969547574f6e",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "d36d87beaf55d55d918cc1d77af526e3b1c287097b4aacbc620412c95fd3bf95",
+        "reason": "Boş işçi turu maliyeti: hatırlatma keşfi yalnız vakti gelen kaynağı hesaplar, iş alma gereken kadar kimlik üretir; iş kuralı, zamanlama ve bu akışın rehberi değişmedi"
       }
     },
     {
@@ -2688,8 +2689,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "b381eb572506644604140f6ab125a6837d585c241386fe4b3edef127769e2950",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
+        "fingerprint": "a3d6c52ab8a64fda7867120a4f271bf47c2aca769a822574cb616a674dd6a969",
+        "reason": "Boş işçi turu maliyeti: hatırlatma keşfi yalnız vakti gelen kaynağı hesaplar, iş alma gereken kadar kimlik üretir; iş kuralı, zamanlama ve bu akışın rehberi değişmedi"
       }
     }
   ]
