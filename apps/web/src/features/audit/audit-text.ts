@@ -18,12 +18,28 @@ export function auditText(t: TFunction, timeZone: string | undefined, now: strin
   const date = (value: string) => `${day(value)} ${time(value)}`;
   const join = (first: string, second?: string | null) =>
     second ? t(($) => $.audit.joined, { first, second }) : first;
+  const amount = (value: string, currency: string) =>
+    formatMinorAmount(value.replace(/^-/, ""), currency, { trimZeroFraction: true });
   const money = (subject: Extract<AuditSubject, { kind: "money" }>) =>
-    formatMinorAmount(subject.amount.replace(/^-/, ""), subject.currency, {
-      trimZeroFraction: true,
-    });
+    amount(subject.amount, subject.currency);
   return {
     date,
+    join,
+    amount,
+    /** Saat taşımayan takvim günü, saat diliminden etkilenmez. */
+    calendarDay: (value: string) =>
+      new Intl.DateTimeFormat("tr-TR", {
+        timeZone: "UTC",
+        day: "numeric",
+        month: "short",
+        ...(value.slice(0, 4) === format(now, { year: "numeric" }) ? {} : { year: "numeric" }),
+      }).format(new Date(`${value}T00:00:00Z`)),
+    /** Aynı günde kalan taşımada gün bir kez yazılır. */
+    range: (from: string, to: string) =>
+      t(($) => $.audit.changed, {
+        from: date(from),
+        to: day(from) === day(to) ? time(to) : date(to),
+      }),
     /** Bugünse yalnız saat. */
     near: (value: string) =>
       same(value, { year: "numeric", month: "numeric", day: "numeric" })

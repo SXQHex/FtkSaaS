@@ -22,6 +22,8 @@ export interface AuditDetail {
   result: AuditResult;
   device?: string;
   details: string[];
+  /** Kaydın ne kadar saklandığı; kaynağın söylemediği kayıtta boş kalır. */
+  retention?: string;
 }
 export function AuditDetailSheet({
   detail,
@@ -110,7 +112,7 @@ export function AuditDetailSheet({
         )}
         <p className="mt-3.5 flex items-center text-[0.8125rem] text-muted-foreground">
           <LockIcon aria-hidden className="relative -top-1 size-4 shrink-0" />
-          {t(($) => $.audit.immutable)}
+          {[t(($) => $.audit.immutable), detail.retention].filter(Boolean).join(" ")}
         </p>
       </div>
       <SheetFooter>

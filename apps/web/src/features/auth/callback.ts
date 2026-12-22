@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
+import { recordSessionLocation } from "../../lib/public-gateway";
 import { getSupabaseClient } from "../../lib/supabase";
 import { queryClient } from "../../lib/query-client";
 import { hasDeletionReceipt } from "../account/deletion";
@@ -67,6 +68,7 @@ export function completeCallback(
     const { data, error } = response;
     if (error) throw error;
     if (!data.session) throw new Error("AUTH_REQUIRED");
+    void recordSessionLocation(data.session.access_token);
     // A completed native exchange starts a new private Query lifetime, even
     // when this browser signs in as the same user again.
     queries.clear();

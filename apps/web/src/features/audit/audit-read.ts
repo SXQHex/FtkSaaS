@@ -3,7 +3,9 @@ import { z } from "zod";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
 import { readNewest, type AuditRange } from "./audit-newest";
+import { runIsConsistent } from "../automation/automation-discovery";
 import type {
+  OperationName,
   RequestAuditCenterExport,
   TrackingDirectory,
   TrackingDirectoryItem,
@@ -28,10 +30,17 @@ export const auditModules = [
 ] as const;
 const instant = z.iso.datetime({ offset: true });
 const count = z.number().int().nonnegative().safe();
+export type AuditOutcome = "recorded" | "rejected" | "failed" | "all";
+const maxActions = 100;
 export type AuditInput = {
   query?: string;
+  /** Türkçe adı aranan metne uyan işlemler; kaynak yalnız kodları bilir. */
+  actions?: OperationName[];
   module?: string;
   result?: string;
+  outcome?: AuditOutcome;
+  /** Yalnız en yeni sayfayı isteyen okumalar kullanır; kaynağın varsayılanı eskiden yeniyedir. */
+  newestFirst?: boolean;
   cursor?: string;
   limit?: number;
   /** Dönemin yerine geçen açık aralık. */
@@ -64,8 +73,12 @@ function auditScope(scope: ClientScope) {
     center_id: scope.centerId,
   };
 }
-function pageFor(cursor?: string, limit = 20) {
-  return { limit, ...(cursor ? { cursor } : {}) };
+function pageFor({ cursor, limit = 20, newestFirst }: AuditInput) {
+  return {
+    limit,
+    ...(newestFirst ? { sort: "created_at_desc" as const } : {}),
+    ...(cursor ? { cursor } : {}),
+  };
 }
 function validatePage(
   data: { as_of: string; next_cursor?: string | null; items: { id: string; created_at: string }[] },
@@ -87,7 +100,15 @@ async function auditRequest(
   const request: RequestAuditCenterExport = auditScope(scope);
   const range = await auditInterval(input);
   if (range) request.interval = range;
-  if (input.query?.trim()) request.query = z.string().max(200).parse(input.query.trim());
+  if (input.query?.trim()) {
+    // Ekrandaki kısa kod "AU-1A2B" biçimindedir; kaynak kodu # ile arar.
+    request.query = z
+      .string()
+      .max(200)
+      .parse(input.query.trim().replace(/^AU-(?=[0-9a-f]{4,32}$)/i, "#"));
+    const [first, ...rest] = (input.actions ?? []).slice(0, maxActions);
+    if (first) request.query_actions = [first, ...rest];
+  }
   if (input.module) request.module = z.enum(auditModules).parse(input.module);
   if (input.result) request.result = z.literal("recorded").parse(input.result);
   return request;
@@ -98,17 +119,20 @@ export async function readAudit(
   context?: AccountReadContext,
 ) {
   const request = await auditRequest(scope, input);
+  const outcome = input.outcome ?? "recorded";
   const data = await (
     await scopedBackend(scope, undefined, context)
   ).call("audit_list_v1", {
     ...request,
-    page: pageFor(input.cursor, input.limit),
+    outcome,
+    page: pageFor(input),
   });
   validatePage(data, input.cursor, input.limit);
   if (new Set(data.items.map((row) => row.id)).size !== data.items.length)
     throw Error("AUDIT_SOURCE_INVALID");
   for (const row of data.items) {
-    if (row.result !== "recorded") throw Error("AUDIT_SOURCE_INVALID");
+    const result = z.enum(["recorded", "rejected", "failed"]).parse(row.result);
+    if (outcome !== "all" && result !== outcome) throw Error("AUDIT_SOURCE_INVALID");
     if (input.module && row.module !== input.module) throw Error("AUDIT_SOURCE_INVALID");
     z.string().parse(row.actor_display);
     z.string().optional().parse(row.subject_title);
@@ -128,7 +152,7 @@ export async function readAuditCsv(scope: ClientScope, input: AuditInput) {
 export async function readTracking(
   scope: ClientScope,
   input: AuditInput & {
-    kind?: "all" | "operation" | "preview" | "job";
+    kind?: "all" | TrackingDirectoryItem["kind"];
     state?: string;
   },
   context?: AccountReadContext,
@@ -138,7 +162,7 @@ export async function readTracking(
     await scopedBackend(scope, undefined, context)
   ).call("tracking_directory_get_v1", {
     ...auditScope(scope),
-    page: pageFor(input.cursor, input.limit),
+    page: pageFor(input),
     kind: input.kind ?? "all",
     ...(range ? { interval: range } : {}),
     ...(input.query?.trim() ? { query: z.string().max(200).parse(input.query.trim()) } : {}),
@@ -154,7 +178,9 @@ export async function readTracking(
     z.enum(["operation", "preview", "job", "automation_run"]).parse(row.kind);
     if (
       row.kind === "automation_run"
-        ? row.automation_run?.run_id !== row.id || row.automation_run.center_id !== scope.centerId
+        ? row.automation_run?.run_id !== row.id ||
+          row.automation_run.center_id !== scope.centerId ||
+          !runIsConsistent(row.automation_run)
         : row.automation_run
     )
       throw Error("AUDIT_SOURCE_INVALID");
@@ -165,6 +191,8 @@ export async function readTracking(
     if (row.next_attempt_at) instant.parse(row.next_attempt_at);
     if (row.progress_count !== null) count.parse(row.progress_count);
     if (row.total_count !== null) count.parse(row.total_count);
+    if (row.attempts !== undefined) count.parse(row.attempts);
+    if (row.max_attempts !== undefined) count.parse(row.max_attempts);
     const result = row.import_result;
     if (result) {
       const {
@@ -205,7 +233,7 @@ export async function readOwnPreview(scope: ClientScope, id: string, context?: A
   return data;
 }
 
-/** Tek istekte okunabilen en çok satır; en yeni kayıtlar için aralığı daraltan okumalar bunu kullanır. */
+/** Tek istekte okunabilen en çok satır. */
 const newestLimit = 200;
 
 export async function readNewestAudit(
@@ -216,34 +244,59 @@ export async function readNewestAudit(
 ) {
   return readNewest(
     (window, cursor) =>
-      readAudit(scope, { ...input, range: window, cursor, limit: newestLimit }, context),
+      readAudit(
+        scope,
+        { ...input, range: window, cursor, limit: newestLimit, newestFirst: true },
+        context,
+      ),
     range ?? (await auditInterval(input)),
   );
 }
 
 export function readNewestTracking(
   scope: ClientScope,
+  kind: "all" | "automation_run",
   range?: AuditRange,
   context?: AccountReadContext,
 ) {
   return readNewest(
     (window, cursor) =>
-      readTracking(scope, { period: "all", range: window, cursor, limit: newestLimit }, context),
+      readTracking(
+        scope,
+        { period: "all", kind, range: window, cursor, limit: newestLimit, newestFirst: true },
+        context,
+      ),
     range,
   );
 }
 
-export async function readTrackingJobs(scope: ClientScope, context?: AccountReadContext) {
-  const items: TrackingDirectoryItem[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await readTracking(
-      scope,
-      { period: "all", kind: "job", cursor, limit: newestLimit },
-      context,
-    );
-    items.push(...page.items);
-    cursor = page.next_cursor ?? undefined;
-  } while (cursor);
-  return items;
+/** Kaynağın özetinde ayrı yazılmayan çalışma sayısı. */
+export async function countRuns(
+  scope: ClientScope,
+  state: "in_progress" | "succeeded",
+  context?: AccountReadContext,
+) {
+  const page = await readTracking(
+    scope,
+    { period: "all", kind: "automation_run", state, limit: 1 },
+    context,
+  );
+  return count.parse(page.total_count);
+}
+
+/**
+ * Satırlarına geçilmeden başarısız olan içe aktarmalar. Yeniden denenebilirler, fakat sonucu
+ * oluşmadığı için kaynağın dikkat sayısına girmezler.
+ */
+export async function countUnstartedImports(scope: ClientScope, context?: AccountReadContext) {
+  const operation = "import_rows_process_v1";
+  const page = await readTracking(
+    scope,
+    { period: "all", kind: "job", state: "failed", query: operation, limit: newestLimit },
+    context,
+  );
+  return {
+    count: page.items.filter((row) => row.operation === operation && !row.import_result).length,
+    more: !!page.next_cursor,
+  };
 }

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
-import type { TrackingDirectoryItem } from "@ftksaas/api-contracts";
+import type { AutomationRunSummary, TrackingDirectoryItem } from "@ftksaas/api-contracts";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
-import type { AutomationRunRow } from "../automation/automation-discovery";
+import type { ImportRerun } from "../reports/report-import-editor";
 import { reportFileName } from "../reports/reports-presentation";
 import { PreviewCountdown } from "./audit-countdown";
 import {
@@ -46,6 +46,7 @@ export function auditOperationRows(
     onPreviewEnd,
     onRetryReport,
     onRetryRun,
+    onRerunImport,
   }: {
     t: TFunction;
     text: AuditText;
@@ -59,7 +60,8 @@ export function auditOperationRows(
     onPreview: (item: PreviewItem) => void;
     onPreviewEnd: () => void;
     onRetryReport: (item: { id: string; date: string }) => void;
-    onRetryRun: (run: AutomationRunRow) => void;
+    onRetryRun: (run: AutomationRunSummary) => void;
+    onRerunImport: (source: ImportRerun) => void;
   },
 ): AuditOperationRow[] {
   const labels = auditLabels(t);
@@ -89,7 +91,7 @@ export function auditOperationRows(
       total: formatCount(total),
     });
 
-  function runRow(row: AutomationRunRow): AuditOperationRow {
+  function runRow(row: AutomationRunSummary): AuditOperationRow {
     const kind = facts.kinds.get(row.automation_id);
     const reason = facts.reasons.get(row.run_id);
     const state = row.state === "in_progress" ? "running" : row.state;
@@ -132,6 +134,8 @@ export function auditOperationRows(
     if (row.report_file)
       return t(($) => $.audit.reportTitle, { name: reportFileName(row.report_file!, t) });
     const name = labels.operation(row.operation);
+    const file = row.file_name ?? row.import_source?.file_name;
+    if (file) return t(($) => $.audit.titled, { name, subject: file });
     const change = changes.get(row.id);
     if (change?.title && change.count === 1) {
       const subject = t(($) => $.audit.sessionOn, {
@@ -150,9 +154,12 @@ export function auditOperationRows(
   }
 
   function changeNote(change: SessionChange) {
-    const notify = change.recipients
-      ? t(($) => $.audit.changeNotify, { count: change.recipients })
-      : t(($) => $.audit.changeNotifyNone);
+    const notify =
+      change.recipients === undefined
+        ? t(($) => $.audit.changeNotifyUnread)
+        : change.recipients
+          ? t(($) => $.audit.changeNotify, { count: change.recipients })
+          : t(($) => $.audit.changeNotifyNone);
     return change.conflict
       ? t(($) => $.audit.changeConflict, { notify })
       : change.blocked
@@ -174,8 +181,19 @@ export function auditOperationRows(
     const subject =
       row.result_reference && subjects.get(`${row.operation}:${row.result_reference.id}`);
     const version = subject?.kind === "name" ? subject.version : undefined;
+    const source = row.import_source?.rerun_available ? row.import_source : undefined;
     let action: ReactNode;
-    if (isImportRestart(row))
+    if (source && isImportRestart(row))
+      action = button(
+        t(($) => $.audit.retry),
+        () => onRerunImport(source),
+      );
+    else if (source && row.kind === "preview" && row.state === "expired")
+      action = button(
+        t(($) => $.audit.renewPreview),
+        () => onRerunImport(source),
+      );
+    else if (isImportRestart(row))
       action = locked ? undefined : (
         <LinkButton variant="outline-subtle" size="sm" className="rounded-md" href={importHref}>
           {t(($) => $.audit.retry)}
@@ -200,7 +218,11 @@ export function auditOperationRows(
       action,
       note: note([
         change && changeNote(change),
-        row.safe_error_code && `${labels.error(row.safe_error_code)}.`,
+        row.failure_reason === "timeout"
+          ? result?.outcome === "not_applied"
+            ? t(($) => $.audit.importTimeout)
+            : t(($) => $.audit.timeout)
+          : row.safe_error_code && `${labels.error(row.safe_error_code)}.`,
         row.state === "retry_wait" && t(($) => $.audit.autoRetryNote),
         result &&
           (partial
@@ -210,7 +232,7 @@ export function auditOperationRows(
               })
             : result.outcome === "complete"
               ? t(($) => $.audit.importApplied, { applied: formatCount(applied) })
-              : !row.safe_error_code && t(($) => $.audit.importNone)),
+              : !row.safe_error_code && !row.failure_reason && t(($) => $.audit.importNone)),
         row.state === "succeeded" &&
           !!reportFile?.expires_at &&
           !reportFile.deleted_at &&
@@ -229,7 +251,12 @@ export function auditOperationRows(
       detail: currentUntil ? (
         <PreviewCountdown until={currentUntil} onEnd={onPreviewEnd} />
       ) : row.next_attempt_at ? (
-        t(($) => $.audit.nextAttempt, { time: text.near(row.next_attempt_at) })
+        [
+          t(($) => $.audit.nextAttempt, { time: text.near(row.next_attempt_at) }),
+          !!row.attempts && !!row.max_attempts && ratio(row.attempts, row.max_attempts),
+        ]
+          .filter(Boolean)
+          .join(" · ")
       ) : undefined,
       progress:
         (partial || row.state === "running" || (row.state === "retry_wait" && total === null)) &&

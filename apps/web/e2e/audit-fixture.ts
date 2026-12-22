@@ -14,11 +14,14 @@ export const auditNow = "2026-11-04T11:20:00Z";
 const plus = (value: string, minutes: number) =>
   new Date(Date.parse(value) + minutes * 60_000).toISOString();
 
-/** Kaynak yalnız eskiden yeniye sayfalar; aralık ve imleç kaynağın kurallarıyla uygulanır. */
-export function ascendingPage<Row extends { created_at: string }>(
+/** Kaynağın varsayılanı eskiden yeniyedir; sıralama, aralık ve imleç kaynağın kurallarıyla uygulanır. */
+export function directoryPage<Row extends { created_at: string }>(
   rows: Row[],
-  request: { interval?: { starts_at: string; ends_at: string }; page: { cursor?: string | null } },
-  limit = 200,
+  request: {
+    interval?: { starts_at: string; ends_at: string };
+    page: { cursor?: string | null; limit?: number; sort?: string };
+  },
+  limit = request.page.limit ?? 200,
 ) {
   const range = request.interval;
   const inside = rows
@@ -29,10 +32,12 @@ export function ascendingPage<Row extends { created_at: string }>(
           Date.parse(row.created_at) < Date.parse(range.ends_at)),
     )
     .sort((left, right) => Date.parse(left.created_at) - Date.parse(right.created_at));
+  if (request.page.sort === "created_at_desc") inside.reverse();
   const start = Number(request.page.cursor ?? 0);
   return {
     items: inside.slice(start, start + limit),
     next_cursor: inside.length > start + limit ? String(start + limit) : null,
+    total_count: inside.length,
   };
 }
 
@@ -67,6 +72,16 @@ export const auditTarget = {
 } as const;
 const T = auditTarget;
 
+const chrome =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
+const istanbul = {
+  country: "TR",
+  city: "İstanbul",
+  asn: 9121,
+  provider: "Sentetik Sağlayıcı",
+  country_changed: false,
+};
+type FieldChange = { field: string; old_value: unknown; new_value: unknown; label?: string };
 const record = (
   id: number,
   created_at: string,
@@ -77,9 +92,7 @@ const record = (
   subject: string,
   title?: string,
   operation: string | null = null,
-  changes: { field: string; old_value: unknown; new_value: unknown }[] = [
-    { field: "version", old_value: null, new_value: 2 },
-  ],
+  details: { changes?: FieldChange[]; [field: string]: unknown } = {},
 ) => ({
   id: uid(id),
   action,
@@ -87,13 +100,28 @@ const record = (
   actor_display,
   created_at,
   reason: null,
-  diff: { changes },
+  diff: { changes: [{ field: "version", old_value: null, new_value: 2 }] },
   module,
   result: "recorded",
   operation_id: operation,
   subject_title: title ?? type,
+  subject_person_display: null,
   operation_state: operation ? "succeeded" : null,
+  actor_session: {
+    device: chrome,
+    label: null,
+    started_at: plus(created_at, -30),
+    active: true,
+    location: istanbul,
+  },
+  record_code: uid(id).replaceAll("-", "").slice(-8).toUpperCase(),
+  settings_sections: null,
+  error_code: null,
+  failure_reason: null,
+  ...details,
+  ...(details.changes ? { changes: undefined, diff: { changes: details.changes } } : {}),
 });
+const person = (name: string) => ({ subject_person_display: name });
 const collection = uid(501),
   payment = uid(502),
   sale = uid(503),
@@ -107,6 +135,9 @@ const records = [
     "M07",
     "cash_movements",
     collection,
+    "Burak Kaya",
+    null,
+    person("Burak Kaya"),
   ),
   record(
     4057,
@@ -116,6 +147,19 @@ const records = [
     "M05",
     "sessions",
     uid(81),
+    "Salsa orta",
+    null,
+    {
+      reason: "Yanlış işaretlendi",
+      changes: [
+        {
+          field: "attendance_result",
+          old_value: "no_show",
+          new_value: "attended",
+          label: "Derya Sönmez",
+        },
+      ],
+    },
   ),
   record(
     4896,
@@ -125,6 +169,9 @@ const records = [
     "M02",
     "role_assignments",
     role,
+    "Merve Tan",
+    null,
+    person("Merve Tan"),
   ),
   record(
     4816,
@@ -134,6 +181,9 @@ const records = [
     "M14",
     "document_versions",
     uid(505),
+    "Sağlık ve sorumluluk beyanı",
+    null,
+    {},
   ),
   record(
     4781,
@@ -143,6 +193,16 @@ const records = [
     "M06",
     "entitlement_accounts",
     uid(506),
+    "8 derslik paket",
+    null,
+    {
+      ...person("Onur Çelik"),
+      reason: "Telafi",
+      changes: [
+        { field: "credit_change", old_value: null, new_value: 1 },
+        { field: "remaining", old_value: 1, new_value: 2 },
+      ],
+    },
   ),
   record(
     4592,
@@ -152,10 +212,29 @@ const records = [
     "M07",
     "sales",
     sale,
-    undefined,
+    "8 derslik paket",
     T.refund,
+    person("Mert Aydın"),
   ),
-  record(4258, "2026-11-02T11:10:00Z", "Ayşe Y.", "freeze_apply_v1", "M06", "freezes", uid(507)),
+  record(
+    4258,
+    "2026-11-02T11:10:00Z",
+    "Ayşe Y.",
+    "freeze_apply_v1",
+    "M06",
+    "freezes",
+    uid(507),
+    "8 derslik paket",
+    null,
+    {
+      ...person("Nehir Gür"),
+      changes: [
+        { field: "freeze_start_date", old_value: null, new_value: "2026-11-05" },
+        { field: "freeze_end_date", old_value: null, new_value: "2026-11-10" },
+        { field: "freeze_days", old_value: null, new_value: 5 },
+      ],
+    },
+  ),
   record(
     4532,
     "2026-11-01T06:30:00Z",
@@ -166,6 +245,12 @@ const records = [
     uid(508),
     "12 derslik paket",
     T.product,
+    {
+      changes: [
+        { field: "price_minor", old_value: "170000", new_value: "180000" },
+        { field: "currency", old_value: "TRY", new_value: "TRY" },
+      ],
+    },
   ),
   record(
     4116,
@@ -175,8 +260,9 @@ const records = [
     "M08",
     "instructor_payments",
     payment,
-    undefined,
+    "Ceren Bulut",
     T.payment,
+    person("Ceren Bulut"),
   ),
   record(
     4521,
@@ -197,6 +283,8 @@ const records = [
     "people",
     uid(510),
     "Aylin Polat",
+    null,
+    { ...person("Aylin Polat"), reason: "Taşındı" },
   ),
   record(
     4086,
@@ -206,6 +294,9 @@ const records = [
     "M04",
     "sessions",
     uid(82),
+    "Bachata orta",
+    null,
+    {},
   ),
   ...Array.from({ length: 6 }, (_, index) =>
     record(
@@ -298,6 +389,7 @@ const signIn = (id: number, created_at: string, user_agent: string, current: boo
   user_agent,
   label: null,
   version: 0,
+  location: istanbul,
 });
 const signIns = [
   signIn(
@@ -344,42 +436,47 @@ const sessions = [
   session(uid(82), "Bachata orta", "2026-10-14T17:00:00Z"),
 ];
 
-const changed = (field: string, old_value: string, new_value: string) => ({
-  changes: [{ field, old_value, new_value }],
-});
-/**
- * Yayımlanmış sözleşmenin taşıyabildiği, kaynağın bugün boş bıraktığı alanlar (XREQ-095).
- * Yalnız arayüzün bu alanları geldiğinde doğru gösterdiğini sınar; bugünkü yanıtı temsil etmez.
- */
+/** Hedefin başarısız, reddedilmiş ve taşınmış satırları. */
 const supplied: Record<string, object> = {
-  [uid(4057)]: {
-    subject_title: "Salsa orta, 3 Kas · Derya Sönmez",
-    reason: "Yanlış işaretlendi",
-  },
-  [uid(4781)]: { subject_title: "Onur Çelik · 8 derslik paket", reason: "Telafi" },
   [uid(4592)]: { operation_state: "failed" },
-  [uid(4258)]: { subject_title: "Nehir Gür · 5 gün" },
   [uid(4116)]: { operation_state: "failed" },
   [uid(4086)]: {
-    subject_title: "Bachata orta · 14 Eki 19:00 → 20:00",
-    diff: changed("starts_at", "2026-10-14T16:00:00Z", "2026-10-14T17:00:00Z"),
+    diff: {
+      changes: [
+        {
+          field: "starts_at",
+          old_value: "2026-10-14T16:00:00Z",
+          new_value: "2026-10-14T17:00:00Z",
+        },
+        { field: "ends_at", old_value: "2026-10-14T17:00:00Z", new_value: "2026-10-14T18:00:00Z" },
+      ],
+    },
   },
 };
 const suppliedRecords = [
   ...records.slice(0, -2).map((item) => ({ ...item, ...supplied[item.id] })),
-  {
-    ...record(
-      4969,
-      "2026-11-04T08:15:00Z",
-      "Elif K.",
-      "instructor_payment_record_v1",
-      "M08",
-      "instructor_payments",
-      uid(514),
-      "Elif Kara · ₺1.800",
-    ),
-    operation_state: "denied",
-  },
+  record(
+    4969,
+    "2026-11-04T08:15:00Z",
+    "Elif K.",
+    "instructor_payment_record_v1",
+    "M08",
+    "people",
+    uid(514),
+    "Elif Kara",
+    null,
+    {
+      ...person("Elif Kara"),
+      diff: null,
+      result: "rejected",
+      error_code: "FORBIDDEN",
+      request_fields: [
+        { path: "amount_minor", value: "180000" },
+        { path: "currency", value: "TRY" },
+        { path: "occurred_at", value: "2026-11-04T08:10:00Z" },
+      ],
+    },
+  ),
   record(
     4911,
     "2026-11-03T14:40:00Z",
@@ -388,14 +485,31 @@ const suppliedRecords = [
     "M01",
     "accounts",
     I.self,
-    "Rezervasyon",
+    undefined,
+    null,
+    { settings_sections: ["M14"] },
   ),
 ];
 
+const importJob = uid(531);
+export const importSource = {
+  file_id: uid(530),
+  file_name: "uyeler-ornek.csv",
+  mapping: {
+    kind: "students",
+    delimiter: ";",
+    columns: [
+      { source_column: "no", target: "source_key" },
+      { source_column: "ad", target: "display_name" },
+    ],
+  },
+  source_namespace: "eski-sistem",
+  rerun_available: true,
+};
 /** Hedef çizimin satırları: aynı adlar, tutarlar ve saatlerle, yayımlanmış yanıt biçiminde. */
 export async function mockAuditTarget(
   page: Page,
-  options: { runs?: "forbidden" | "error"; supplied?: boolean } = {},
+  options: { runs?: "forbidden" | "error"; supplied?: boolean; importFile?: "removed" } = {},
 ) {
   await page.clock.install({ time: auditNow });
   const expires_at = plus(auditNow, 15);
@@ -416,6 +530,8 @@ export async function mockAuditTarget(
             result_reference: { type: "instructor_payments", id: payment },
             safe_error_code: "SERVICE_UNAVAILABLE",
             next_attempt_at: "2026-11-04T11:35:00Z",
+            attempts: 2,
+            max_attempts: 3,
             retry_mode: "automatic",
           },
         )
@@ -429,6 +545,11 @@ export async function mockAuditTarget(
         ),
     row(T.importJob, "2026-11-03T15:18:00Z", "job", "import_rows_process_v1", "failed", {
       safe_error_code: "TEMPORARY_FAILURE",
+      failure_reason: "timeout",
+      attempts: 3,
+      max_attempts: 3,
+      file_name: "uyeler-ornek.csv",
+      import_source: { ...importSource, rerun_available: options.importFile !== "removed" },
       import_result: {
         outcome: "not_applied",
         total_rows: 7,
@@ -501,10 +622,41 @@ export async function mockAuditTarget(
   ];
   const fixture = await mockCompletion(page, async ({ op, r, send, fail }) => {
     if (op === "audit_list_v1") {
-      const named = audited.filter((item) => !r.query || item.subject.id === r.query);
-      await send({ ...ascendingPage(named, r), as_of: auditNow });
+      const outcome = r.outcome ?? "recorded";
+      const text = (value: string | null) =>
+        (value ?? "").toLocaleLowerCase("tr").includes((r.query ?? "").toLocaleLowerCase("tr"));
+      const named = audited.filter(
+        (item) =>
+          (outcome === "all" || item.result === outcome) &&
+          (!r.module || item.module === r.module) &&
+          (!r.query ||
+            item.subject.id === r.query ||
+            text(item.subject_title) ||
+            text(item.subject_person_display) ||
+            text(item.actor_display) ||
+            (r.query_actions ?? []).some((name: string) => name === item.action) ||
+            (/^#[0-9a-f]{4,32}$/i.test(r.query) &&
+              item.record_code.endsWith(r.query.slice(1).toUpperCase()))),
+      );
+      await send({
+        ...directoryPage(named, r),
+        retention: { recorded: "until_organization_erasure", attempt_days: 90 },
+        as_of: auditNow,
+      });
     }
+    if (op === "import_preview_v1") await send({ job_id: importJob });
+    if (op === "job_status_get_v1" && r.job_id === importJob)
+      await send({
+        id: importJob,
+        state: "pending",
+        progress_count: 0,
+        total_count: null,
+        safe_error_code: null,
+        result_reference: null,
+      });
     if (op === "tracking_directory_get_v1") {
+      if (options.runs === "error" && r.kind === "automation_run")
+        return fail("SERVICE_UNAVAILABLE");
       // Dizin, çalışmaları yalnız otomasyonu okuyabilen yöneticiye verir.
       const directory = options.runs
         ? operations
@@ -518,10 +670,13 @@ export async function mockAuditTarget(
             }),
           ];
       const found = directory.filter(
-        (item) => (r.kind === "all" || item.kind === r.kind) && (!r.query || item.id === r.query),
+        (item) =>
+          (r.kind === "all" || item.kind === r.kind) &&
+          (!r.state || item.state === r.state) &&
+          (!r.query || item.id === r.query || item.operation === r.query),
       );
       await send({
-        ...ascendingPage(found, r),
+        ...directoryPage(found, r),
         summary: {
           total: directory.length,
           previews: 1,
@@ -645,6 +800,7 @@ export async function mockAuditTarget(
         effects: [],
         blockers: [],
         expires_at,
+        notify_member_count: 12,
         sessions: [
           {
             session_id: T.session,

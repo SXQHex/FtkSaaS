@@ -10,6 +10,7 @@ import type {
   ImportMapping,
   ImportTarget,
   ImportRowState,
+  TrackingDirectoryItem,
 } from "@ftksaas/api-contracts";
 import { formatMinorAmount } from "../../lib/money";
 import { cacheVerifiedReadback, capturePrivateReadback } from "../../lib/cache-invalidation";
@@ -69,10 +70,16 @@ const crmTargets: ImportTarget[] = [
   "consents",
   "source_url",
 ];
+/** Kaynağın sakladığı dosya: aynı eşleme ve kaynak adıyla yeniden denetlenir. */
+export type ImportRerun = Pick<
+  NonNullable<TrackingDirectoryItem["import_source"]>,
+  "file_id" | "file_name" | "mapping" | "source_namespace"
+>;
 export function ReportImportEditor({
   scope,
   limits,
   initial,
+  rerun,
   onClose,
   onLockChange,
   onAccessLost,
@@ -81,6 +88,7 @@ export function ReportImportEditor({
   scope: ClientScope;
   limits: { max_bytes: number; max_rows: number } | null;
   initial?: ImportDirectoryItem;
+  rerun?: ImportRerun;
   onClose: () => void;
   onLockChange: (value: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
@@ -89,8 +97,10 @@ export function ReportImportEditor({
   const { t } = useTranslation();
   const queries = useQueryClient();
   const [file, setFile] = useState<File>(),
-    [kind, setKind] = useState<"students" | "crm_applications">(initial?.kind ?? "students"),
-    [namespace, setNamespace] = useState(""),
+    [kind, setKind] = useState<"students" | "crm_applications">(
+      initial?.kind ?? rerun?.mapping.kind ?? "students",
+    ),
+    [namespace, setNamespace] = useState(rerun?.source_namespace ?? ""),
     [delimiter, setDelimiter] = useState<"," | ";">(",");
   const [jobId, setJob] = useState(initial?.job_id),
     [phase, setPhase] = useState<"preview" | "apply">(initial?.phase ?? "preview"),
@@ -110,7 +120,7 @@ export function ReportImportEditor({
     [unavailable, setUnavailable] = useState(false);
   const upload = useRef<ImportUploadIntent | undefined>(undefined),
     complete = useRef<CompleteIntent | undefined>(undefined),
-    ready = useRef<string | undefined>(undefined),
+    ready = useRef<string | undefined>(rerun?.file_id),
     executing = useRef(false),
     mounted = useRef(true),
     previewIntent = useRef<ReportJobIntent | undefined>(undefined),
@@ -123,7 +133,7 @@ export function ReportImportEditor({
     phone: "phone",
     email: "email",
   });
-  const mapping: ImportMapping = {
+  const mapping: ImportMapping = rerun?.mapping ?? {
     kind,
     delimiter,
     columns: targets.flatMap((target) =>
@@ -280,14 +290,15 @@ export function ReportImportEditor({
   async function prepare() {
     if (executing.current || completion.locked || command.locked || unavailable) return;
     if (
-      !file ||
-      (!limits && !upload.current) ||
-      !namespace.trim() ||
-      namespace.trim().length > 100 ||
-      !mapping.columns.some((row) => row.target === "source_key") ||
-      !mapping.columns.some((row) => row.target === "display_name") ||
-      (kind === "crm_applications" && !mapping.columns.some((row) => row.target === "phone")) ||
-      new Set(mapping.columns.map((row) => row.source_column)).size !== mapping.columns.length
+      !rerun &&
+      (!file ||
+        (!limits && !upload.current) ||
+        !namespace.trim() ||
+        namespace.trim().length > 100 ||
+        !mapping.columns.some((row) => row.target === "source_key") ||
+        !mapping.columns.some((row) => row.target === "display_name") ||
+        (kind === "crm_applications" && !mapping.columns.some((row) => row.target === "phone")) ||
+        new Set(mapping.columns.map((row) => row.source_column)).size !== mapping.columns.length)
     ) {
       setError(true);
       return;
@@ -297,6 +308,7 @@ export function ReportImportEditor({
     setError(false);
     try {
       if (!ready.current) {
+        if (!file) throw Error("IMPORT_FILE_CHANGED");
         if (!upload.current) {
           upload.current = await importUploadIntent(scope, file, limits!.max_bytes);
           setUploadStarted(true);
@@ -428,7 +440,9 @@ export function ReportImportEditor({
   return (
     <ReportImportSheet
       step={step}
-      fileName={file?.name ?? (initial ? t(($) => $.reports.existingImport) : "")}
+      fileName={
+        file?.name ?? rerun?.file_name ?? (initial ? t(($) => $.reports.existingImport) : "")
+      }
       limits={
         limits
           ? t(($) => $.reports.importLimits, {
@@ -508,7 +522,8 @@ export function ReportImportEditor({
           : undefined
       }
       locked={locked}
-      canPreview={!!file && !!limits && !unavailable}
+      canPreview={(!!rerun || (!!file && !!limits)) && !unavailable}
+      storedFile={rerun && (rerun.file_name ?? t(($) => $.reports.existingImport))}
       canApply={
         validPreview &&
         reviewed &&
@@ -525,7 +540,7 @@ export function ReportImportEditor({
       }
       notice={
         <div className="space-y-3">
-          {step === "file" && !uploadStarted && (
+          {step === "file" && !uploadStarted && !rerun && (
             <>
               <Field>
                 <FieldLabel htmlFor="import-kind">{t(($) => $.reports.importKind)}</FieldLabel>

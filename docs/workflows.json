@@ -345,8 +345,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "4f3bac78b9779878bd96b37dd2d8cf707faf2d15d54169d5d9b169b3399df53b",
-        "reason": "XREQ-095: reddedilen denemede yalnız tutar, para birimi, adet ve tarih değerleri request_fields olarak tutulur; WF00 rehberi güncellendi"
+        "fingerprint": "df9ea930d0c051f145db74b6ded8cff9b84e198221deca14a5abb7a1e00778c7",
+        "reason": "PR 642 yalnız floor-exceptions.json dosyasına kullanıcının onayladığı, 5 Ocak 2027'de biten iki Denetim metin istisnasını ekledi. Çalışan backend davranışı, API sözleşmesi ve WF00 rehberi değişmedi; istemci WF00'daki yayımlanmış alanları kullanır."
       }
     },
     {

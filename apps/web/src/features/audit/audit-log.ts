@@ -1,7 +1,12 @@
-import type { AccountSecurityEvent, AccountSessionView, AuditView } from "@ftksaas/api-contracts";
+import type {
+  AccountSecurityEvent,
+  AccountSessionView,
+  AuditView,
+  AutomationRunSummary,
+  SessionLocation,
+} from "@ftksaas/api-contracts";
 import { readSecurityHistory } from "../account/security";
 import { readSessions } from "../account/sessions";
-import type { AutomationRunRow } from "../automation/automation-discovery";
 import type { AuditRange } from "./audit-newest";
 
 export type AuditResult = "recorded" | "failed" | "denied";
@@ -12,9 +17,9 @@ export const automationModule = "M17";
 
 export type AuditEntry = { id: string; created_at: string; result: AuditResult } & (
   | { source: "record"; row: AuditView }
-  | { source: "run"; row: AutomationRunRow }
+  | { source: "run"; row: AutomationRunSummary }
   | { source: "session"; row: AccountSessionView }
-  | { source: "security"; row: AccountSecurityEvent; userAgent: string | null }
+  | { source: "security"; row: AccountSecurityEvent; session?: AccountSessionView }
 );
 
 /** Kaynak kaydın kendisini kesinleşmiş sayar; işin sonucu ayrı alandan okunur. */
@@ -27,12 +32,18 @@ export const recordEntry = (row: AuditView): AuditEntry => ({
   source: "record",
   id: row.id,
   created_at: row.created_at,
-  result: recordResult(row.operation_state),
+  // Reddedilen ve başarısız denemeler kaynakta ayrı tutulur; kesinleşmiş kayıt kendi işinin sonucunu taşır.
+  result:
+    row.result === "rejected"
+      ? "denied"
+      : row.result === "failed"
+        ? "failed"
+        : recordResult(row.operation_state),
   row,
 });
 
 /** Süren çalışma henüz bir sonuç değildir; bitince kayda girer. */
-export const runEntries = (rows: AutomationRunRow[]): AuditEntry[] =>
+export const runEntries = (rows: AutomationRunSummary[]): AuditEntry[] =>
   rows.flatMap((row) =>
     row.state === "in_progress" || row.state === "cancelled"
       ? []
@@ -69,7 +80,7 @@ export async function readOwnSecurity(signal?: AbortSignal): Promise<AuditEntry[
     readAll((cursor) => readSessions(cursor, signal)),
     readAll((cursor) => readSecurityHistory(cursor, signal)),
   ]);
-  const agents = new Map(sessions.map((row) => [row.session_id, row.user_agent]));
+  const opened = new Map(sessions.map((row) => [row.session_id, row]));
   return [
     ...sessions.map((row): AuditEntry => ({
       source: "session",
@@ -84,7 +95,7 @@ export async function readOwnSecurity(signal?: AbortSignal): Promise<AuditEntry[
       created_at: row.at,
       result: "recorded",
       row,
-      userAgent: (row.session_id && agents.get(row.session_id)) || null,
+      session: row.session_id ? opened.get(row.session_id) : undefined,
     })),
   ].sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at));
 }
@@ -116,4 +127,16 @@ export function deviceName(userAgent: string | null) {
   if (!userAgent) return undefined;
   const find = (rows: [RegExp, string][]) => rows.find(([pattern]) => pattern.test(userAgent))?.[1];
   return [find(browsers), find(systems)].filter(Boolean).join(", ") || userAgent;
+}
+
+/** Oturumun yaklaşık yeri. Ülke, şehir bilinmiyorsa veya önceki girişten farklıysa yazılır. */
+export function placeName(location: SessionLocation | null | undefined) {
+  if (!location) return undefined;
+  const country =
+    location.country && new Intl.DisplayNames(["tr"], { type: "region" }).of(location.country);
+  return (
+    [location.city, (!location.city || location.country_changed) && country]
+      .filter(Boolean)
+      .join(", ") || undefined
+  );
 }

@@ -1,14 +1,10 @@
 import { useState } from "react";
 import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
-import type { TrackingDirectoryItem } from "@ftksaas/api-contracts";
+import type { AutomationRunSummary, TrackingDirectoryItem } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import type { AccountReadContext, ClientScope } from "../../lib/scoped-backend";
 import { automationAt } from "../automation/automation";
-import {
-  readAutomationQueue,
-  readAutomationRuns,
-  type AutomationRunRow,
-} from "../automation/automation-discovery";
+import { readAutomationQueue } from "../automation/automation-discovery";
 import { automationJobReason } from "../automation/automation-presentation";
 import {
   accountModule,
@@ -18,13 +14,15 @@ import {
   recordEntry,
   runEntries,
   type AuditEntry,
+  type AuditResult,
 } from "./audit-log";
 import { mergeNewest, type AuditRange } from "./audit-newest";
 import {
   auditInterval,
+  countRuns,
+  countUnstartedImports,
   readNewestAudit,
   readNewestTracking,
-  readTrackingJobs,
   type AuditInput,
 } from "./audit-read";
 
@@ -43,22 +41,60 @@ function useReveal(resetKey: string, step: number) {
   return { shown, more: () => setState({ key: resetKey, shown: shown + step }) };
 }
 
-type RunSource = ReturnType<typeof useAuditOperations>["runs"];
+/** Bir listenin sayfaları: en yeniden eskiye, kalan aralıkla sürer. */
+function rangePages(data: { pages: { items: TrackingDirectoryItem[] }[] } | undefined) {
+  return data?.pages.flatMap((page) => page.items) ?? [];
+}
+const runsOf = (rows: TrackingDirectoryItem[]) =>
+  rows.flatMap((row) => (row.automation_run ? [row.automation_run] : []));
 
-/** Denetim kaydı: merkezin kayıtları, biten otomasyon çalışmaları ve kişinin kendi hesap kayıtları. */
+/** Denetim kaydına giren otomasyon çalışmaları, kayıtlarla aynı dönemden. */
+export function useAuditRuns(scope: ClientScope, input: AuditInput, enabled: boolean) {
+  const query = useInfiniteQuery({
+    queryKey: [
+      ...trackingKey(scope),
+      "runs",
+      input.period,
+      input.period === "all" ? "" : input.anchor,
+      input.timezone,
+    ],
+    initialPageParam: undefined as AuditRange | undefined,
+    queryFn: async (context) =>
+      readNewestTracking(
+        scope,
+        "automation_run",
+        context.pageParam ?? (await auditInterval(input)),
+        context,
+      ),
+    getNextPageParam: (last) => last.rest,
+    enabled: enabled && (!input.module || input.module === automationModule),
+    ...options,
+  });
+  return { ...query, rows: query.isError ? [] : runsOf(rangePages(query.data)) };
+}
+
+/** Denetim kaydı: merkezin kayıtları ve denemeleri, biten çalışmalar ve kişinin kendi hesap kayıtları. */
 export function useAuditRecords(
   scope: ClientScope,
-  { result, ...input }: AuditInput,
-  runs: RunSource,
+  input: AuditInput,
+  result: AuditResult | "",
+  runs: ReturnType<typeof useAuditRuns>,
   matches: (entry: AuditEntry) => boolean,
   enabled: boolean,
 ) {
   const reveal = useReveal(JSON.stringify([scope, input, result]), recordStep);
   const center = input.module !== accountModule;
+  const outcome =
+    result === "denied"
+      ? ("rejected" as const)
+      : result === "recorded"
+        ? ("recorded" as const)
+        : ("all" as const);
+  const request: AuditInput = { ...input, outcome };
   const source = useInfiniteQuery({
-    queryKey: ["audit-directory", scope, input],
+    queryKey: ["audit-directory", scope, request],
     initialPageParam: undefined as AuditRange | undefined,
-    queryFn: (context) => readNewestAudit(scope, input, context.pageParam, context),
+    queryFn: (context) => readNewestAudit(scope, request, context.pageParam, context),
     getNextPageParam: (last) => last.rest,
     enabled: enabled && center,
     ...options,
@@ -76,17 +112,19 @@ export function useAuditRecords(
     ...options,
   });
   const range = interval.data?.range;
+  const withRuns = !runs.isError && (!input.module || input.module === automationModule);
   const failed = source.isError || interval.isError;
   const isPending =
     interval.isPending ||
     (center ? source.isPending : own.isPending) ||
-    (!input.module && own.isPending);
+    (!input.module && own.isPending) ||
+    (withRuns && runs.isPending);
   const wanted = (entry: AuditEntry) => !result || entry.result === result;
-  const withRuns = !runs.isError && (!input.module || input.module === automationModule);
-  const runRows = withRuns ? (runs.data?.pages.flatMap((page) => page.items) ?? []) : [];
-  const oldestRun = runRows.at(-1);
   const ownRows = !own.isError && (!input.module || !center) ? (own.data ?? []) : [];
-  const extra = (rows: AuditEntry[]) => rows.filter((row) => inRange(row, range) && matches(row));
+  const extra = [...runEntries(withRuns ? runs.rows : []), ...ownRows].filter(
+    (row) => inRange(row, range) && matches(row) && wanted(row),
+  );
+  const moreRuns = withRuns && runs.hasNextPage;
   const merged =
     failed || isPending
       ? undefined
@@ -97,23 +135,28 @@ export function useAuditRecords(
               : [],
             more: center && source.hasNextPage,
           },
-          {
-            items: [...extra(runEntries(runRows)), ...extra(ownRows)],
-            // Yüklü en eski çalışma dönemin öncesindeyse gerisi bu dönemi etkilemez.
-            more: withRuns && runs.hasNextPage && !!oldestRun && inRange(oldestRun, range),
-          },
+          { items: extra, more: moreRuns },
         );
   const items = merged?.items.filter(wanted);
   const loaded = items?.length ?? 0;
   const more = !!merged && (merged.fetchLeft || merged.fetchRight);
+  // Kaynağın sayısı, yalnız ekranda ayrıca elenmeyen sonuçlarda listenin toplamıdır.
+  const counted = !result || result === "denied";
+  const sourceTotal = center ? source.data?.pages[0]?.first.total_count : 0;
   return {
     isError: failed,
     isPending: !failed && isPending,
-    isFetching: source.isFetching || interval.isFetching || own.isFetching,
+    isFetching: source.isFetching || interval.isFetching || own.isFetching || runs.isFetching,
     ownFailed: own.isError && !failed,
+    retention: source.data?.pages[0]?.first.retention,
     visible: items?.slice(0, reveal.shown),
-    // Toplam yalnız dönemin bütün kayıtları okunduysa bilinir.
-    total: items && !more ? loaded : undefined,
+    total: !items
+      ? undefined
+      : !more
+        ? loaded
+        : counted && !moreRuns && sourceTotal !== undefined
+          ? sourceTotal + extra.length
+          : undefined,
     hasMore: loaded > reveal.shown || more,
     showMore: () => {
       if (merged && loaded < reveal.shown + recordStep) {
@@ -127,7 +170,7 @@ export function useAuditRecords(
 
 export type AuditOperation =
   | { source: "tracking"; created_at: string; row: TrackingDirectoryItem }
-  | { source: "run"; created_at: string; row: AutomationRunRow };
+  | { source: "run"; created_at: string; row: AutomationRunSummary };
 
 export const isPartialImport = (row: TrackingDirectoryItem) =>
   row.import_result?.outcome === "partial";
@@ -142,134 +185,74 @@ export const trackingKey = (scope: ClientScope) => ["tracking-directory", scope]
 export const auditRunsKey = (scope: ClientScope) =>
   ["automation", scope.accountId, scope.orgId, scope.centerId, "audit-runs"] as const;
 
-const attentionStates = ["partial", "failed", "in_progress"] as const;
-
-/** İşlemler listesi: kaynağın kendi işlemleri ile otomasyon çalışmaları, en yeniden eskiye. */
+/** İşlemler listesi: kişinin kendi işlemleri ile merkezin otomasyon çalışmaları, en yeniden eskiye. */
 export function useAuditOperations(scope: ClientScope, enabled: boolean, visible: boolean) {
   const reveal = useReveal(JSON.stringify(scope), operationStep);
   const tracking = useInfiniteQuery({
     queryKey: [...trackingKey(scope), "list"],
     initialPageParam: undefined as AuditRange | undefined,
-    queryFn: (context) => readNewestTracking(scope, context.pageParam, context),
+    queryFn: (context) => readNewestTracking(scope, "all", context.pageParam, context),
     getNextPageParam: (last) => last.rest,
     enabled,
-    refetchInterval: ({ state }) =>
-      visible &&
-      !state.error &&
-      state.data?.pages.length === 1 &&
-      (state.data.pages[0]?.first.summary.running ?? 0) > 0
+    refetchInterval: ({ state }) => {
+      const page = state.data?.pages.length === 1 ? state.data.pages[0] : undefined;
+      return visible &&
+        !state.error &&
+        page &&
+        (page.first.summary.running > 0 ||
+          page.items.some((row) => row.automation_run?.state === "in_progress"))
         ? liveInterval
-        : false,
+        : false;
+    },
     ...options,
   });
-  // Kaynağın dikkat sayısı yalnız geçerli önizlemelerdir; kısmi ve yeniden başlatılabilir işler eklenir.
-  const jobs = useQuery({
-    queryKey: [...trackingKey(scope), "jobs"],
-    queryFn: (context) => readTrackingJobs(scope, context),
-    enabled,
-    ...options,
-  });
-  const runs = useInfiniteQuery({
-    queryKey: [...auditRunsKey(scope), "list"],
-    initialPageParam: undefined as string | undefined,
-    queryFn: (context) => readAutomationRuns(scope, { state: "all" }, context.pageParam, context),
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-    enabled,
-    refetchInterval: ({ state }) =>
-      visible &&
-      !state.error &&
-      state.data?.pages.length === 1 &&
-      state.data.pages[0]?.items.some((row) => row.state === "in_progress")
-        ? liveInterval
-        : false,
-    ...options,
-  });
-  const openRuns = useQueries({
-    queries: attentionStates.map((state) => ({
-      queryKey: [...auditRunsKey(scope), state],
-      queryFn: (context: AccountReadContext) =>
-        readAutomationRuns(scope, { state }, undefined, context),
-      // Çalışma yoksa durum okumaları da boştur.
-      enabled: enabled && !!runs.data?.pages[0]?.items.length,
+  const summary = tracking.isError ? undefined : tracking.data?.pages[0]?.first.summary;
+  const hasRuns = !!summary?.automation_runs;
+  // Kaynağın çalışıyor ve tamamlandı sayıları otomasyon çalışmalarını içermez.
+  const [running, succeeded] = useQueries({
+    queries: (["in_progress", "succeeded"] as const).map((state) => ({
+      queryKey: [...trackingKey(scope), "run-count", state],
+      queryFn: (context: AccountReadContext) => countRuns(scope, state, context),
+      enabled: enabled && hasRuns,
       ...options,
     })),
   });
-  // Otomasyon planda veya yetkide yoksa bu satırlar da yoktur; bu bir okuma hatası değildir.
-  const runsHidden = isCode(runs.error, ["FORBIDDEN", "NOT_FOUND", "PLAN_FEATURE_UNAVAILABLE"]);
-  const runItems = runs.isError ? [] : (runs.data?.pages.flatMap((page) => page.items) ?? []);
-  const trackingItems = tracking.isError
-    ? undefined
-    : tracking.data?.pages.flatMap((page) =>
-        // Otomasyon çalışmaları kendi okumasından gelir; dizindeki kopyaları ikinci satır olmaz.
-        page.items.filter((row) => row.kind !== "automation_run"),
-      );
-  const merged =
-    trackingItems &&
-    mergeNewest(
-      {
-        items: trackingItems.map((row): AuditOperation => ({
-          source: "tracking",
-          created_at: row.created_at,
-          row,
-        })),
-        more: tracking.hasNextPage,
-      },
-      {
-        items: runItems.map((row): AuditOperation => ({
-          source: "run",
-          created_at: row.created_at,
-          row,
-        })),
-        more: !runs.isError && runs.hasNextPage,
-      },
-    );
-  const summary = trackingItems && tracking.data?.pages[0]?.first.summary;
-  const [partial, failed, running] = openRuns.map((query) =>
-    query.isError ? undefined : query.data,
+  const imports = useQuery({
+    queryKey: [...trackingKey(scope), "unstarted-imports"],
+    queryFn: (context) => countUnstartedImports(scope, context),
+    enabled,
+    ...options,
+  });
+  const rows = tracking.isError || !tracking.data ? undefined : rangePages(tracking.data);
+  const items = rows?.map((row): AuditOperation =>
+    row.automation_run
+      ? { source: "run", created_at: row.created_at, row: row.automation_run }
+      : { source: "tracking", created_at: row.created_at, row },
   );
-  const runCounts =
-    runs.isError || !runItems.length
-      ? { attention: 0, running: 0, completed: 0 }
-      : {
-          attention:
-            partial && failed
-              ? partial.items.length +
-                failed.items.filter((row) => row.retry_available_count > 0).length
-              : undefined,
-          running: running?.items.length,
-          completed: runItems.filter((row) => row.state === "succeeded").length,
-        };
   const add = (left: number | undefined, right: number | undefined, more = false) =>
     left === undefined || right === undefined ? undefined : { count: left + right, more };
-  const hasMore =
-    !!merged && (merged.items.length > reveal.shown || merged.fetchLeft || merged.fetchRight);
+  const runCount = (query: typeof running) =>
+    !hasRuns ? 0 : query && !query.isError ? query.data : undefined;
   return {
     tracking,
-    runs,
-    runsFailed: (runs.isError && !runsHidden) || openRuns.some((query) => query.isError),
-    items: merged?.items.slice(0, reveal.shown),
-    isPending: tracking.isPending || runs.isPending,
-    isFetchingMore: tracking.isFetchingNextPage || runs.isFetchingNextPage,
-    hasMore,
+    runs: runsOf(rows ?? []),
+    items: items?.slice(0, reveal.shown),
+    isPending: tracking.isPending,
+    hasMore: !!items && (items.length > reveal.shown || tracking.hasNextPage),
     showMore: () => {
-      if (merged && merged.items.length < reveal.shown + operationStep) {
-        if (merged.fetchLeft) void tracking.fetchNextPage();
-        if (merged.fetchRight) void runs.fetchNextPage();
-      }
+      if (items && items.length < reveal.shown + operationStep && tracking.hasNextPage)
+        void tracking.fetchNextPage();
       reveal.more();
     },
     counts: {
       attention: add(
-        summary && jobs.data && !jobs.isError
-          ? summary.attention +
-              jobs.data.filter((row) => isPartialImport(row) || isRetryable(row)).length
-          : undefined,
-        runCounts.attention,
-        !!(partial?.nextCursor || failed?.nextCursor),
+        summary?.needs_attention?.total,
+        imports.isError ? undefined : imports.data?.count,
+        imports.data?.more,
       ),
-      running: add(summary?.running, runCounts.running, !!running?.nextCursor),
+      running: add(summary?.running, runCount(running)),
       retry: add(summary?.retry, 0),
-      completed: add(summary?.completed, runCounts.completed, !runs.isError && runs.hasNextPage),
+      completed: add(summary?.completed, runCount(succeeded)),
     },
   };
 }
@@ -277,7 +260,7 @@ export function useAuditOperations(scope: ClientScope, enabled: boolean, visible
 export type RunReason = Exclude<ReturnType<typeof automationJobReason>, "unknown">;
 
 /** Çalışmanın türü otomasyon tanımından, başarısızlık nedeni kişi satırlarından okunur. */
-export function useRunFacts(scope: ClientScope, rows: AutomationRunRow[]) {
+export function useRunFacts(scope: ClientScope, rows: AutomationRunSummary[]) {
   const automations = [...new Set(rows.map((row) => row.automation_id))];
   const kinds = useQueries({
     queries: automations.map((id) => ({
