@@ -146,7 +146,7 @@ for(const planName of ['pro','business']){
   const f=await fixture(planName),{db,org,api,linked,product,sell,session,fail}=f;
   try{
    const student=await linked('paid-learner-'+planName),teacher=await linked('paid-teacher-'+planName,'instructor');
-   await api('availability_save_v1',{resource:{kind:'person',id:teacher.person},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+   await api('availability_save_v1',{resource:{kind:'person',id:teacher.person},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
    const terms={model:'explicit_mixed',currency:'TRY',components:[{kind:'session_fixed',amount_minor:'100'},{kind:'per_person',amount_minor:'50'}],room_fee:{kind:'free',order:'before_instructor_share'}};
    const agreement={person_id:teacher.person,discipline_id:f.discipline,format:'group',valid:{starts_at:'2020-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'},terms,reason:'Synthetic explicit paid lesson'};
    const original=await api('instructor_agreement_publish_v1',agreement);
@@ -248,7 +248,7 @@ test('G02 Pro imported application becomes the same documented paid learner in l
   await api('collection_record_v1',collectionBody,collectionKey);assert.equal((await api('collection_record_v1',collectionBody,collectionKey)).replayed,true);
   const finance=await api('finance_get_v1',{person_id:person,currency:'TRY',page:{}});assert.equal(finance.subscriber_number,number);assert.equal(finance.debts.find(x=>x.id===debt).remaining_minor,'0');
   const teacher=await f.linked('g02-instructor','instructor');
-  await api('availability_save_v1',{resource:{kind:'person',id:teacher.person},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+  await api('availability_save_v1',{resource:{kind:'person',id:teacher.person},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
   const agreement=(await api('instructor_agreement_publish_v1',{person_id:teacher.person,discipline_id:f.discipline,format:'group',valid:{starts_at:'2020-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'},terms:{model:'explicit_mixed',currency:'TRY',components:[{kind:'session_fixed',amount_minor:'100'},{kind:'per_person',amount_minor:'50'}],room_fee:{kind:'free',order:'before_instructor_share'}},reason:'Synthetic G02 lesson terms'})).primary_id;
   const lesson=(await f.session(2,{assignments:[{person_id:teacher.person,duty:'instructor'}]})).primary_id;
    await acceptSessionOffer(teacher.user,f.org,f.center,teacher.person,lesson);

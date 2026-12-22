@@ -147,7 +147,7 @@ test('ST-02 import, entitlement consumption, quota and live revocation',{timeout
    const discipline=(await rows('select id from core.disciplines where org_id=$1',[org]))[0].id;
    await api('role_assign_v1',{person_id:ownerPerson,role:'instructor',scope:{center_id:center}});
    const room=(await api('room_save_v1',{name:'Starter room',capacity:10})).primary_id;
-   for(const resource of [{kind:'room',id:room},{kind:'person',id:ownerPerson}])await api('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+   for(const resource of [{kind:'room',id:room},{kind:'person',id:ownerPerson}])await api('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
    for(const [name,value] of Object.entries({negative_upper:{kind:'integer',value:0},participation_block_credit:{kind:'blocked_credit',effect:'release'},reservation_window:{kind:'window',opens_minutes_before:10080,closes_minutes_before:0,manager_exception:false},student_cancel_group:{kind:'cancellation',terms:{cutoff_minutes:0,before_cutoff:'release',after_cutoff:'release',no_show:'release'}}}))await api('policy_publish_v1',{center_id:null,key:name,value,effective_at:new Date(Date.now()-1000).toISOString(),mandatory:false});
    const start=new Date(Date.now()+86400000);start.setUTCHours(9,0,0,0);
    const session=(await api('session_create_v1',{discipline_id:discipline,format:'group',interval:{starts_at:start.toISOString(),ends_at:new Date(+start+3600000).toISOString()},resources:[{kind:'room',id:room}],assignments:[{person_id:ownerPerson,duty:'instructor'}],capacity:{total:10}})).primary_id;

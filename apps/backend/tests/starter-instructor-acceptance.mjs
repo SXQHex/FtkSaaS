@@ -109,7 +109,7 @@ test('Starter instructor discovery, revoke and replacement preserve one live slo
    const discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'Synthetic instructor discipline',state:'active'},key())).primary_id;
    await mut('center_discipline_set_v1',{discipline_id:discipline,state:'active'});
    const room=(await mut('room_save_v1',{name:'Synthetic room',capacity:8})).primary_id;
-   for(const resource of [{kind:'person',id:winner.p},{kind:'room',id:room}])await mut('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+   for(const resource of [{kind:'person',id:winner.p},{kind:'room',id:room}])await mut('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
    const cls=(await mut('class_save_v1',{name:'Synthetic class',discipline_id:discipline,external_open:true})).primary_id;
    await mut('class_assignment_set_v1',{class_id:cls,person_id:winner.p,duty:'instructor',state:'active'});
    const start=new Date(Date.now()+86400000);start.setUTCHours(10,0,0,0);
@@ -204,7 +204,7 @@ test('Starter instructor discovery, revoke and replacement preserve one live slo
    assert.equal((await rows('select state from core.reservations where id=$1',[booked.primary_id]))[0].state,'active');
 
    const next=winner.p===b.p?c:b;await assign(next.p);assert.deepEqual((await mut('session_get_v1',{session_id:session})).assignments,[]);
-   await mut('availability_save_v1',{resource:{kind:'person',id:next.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+   await mut('availability_save_v1',{resource:{kind:'person',id:next.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
    await fail('session_assignment_set_v1',{session_id:session,person_id:next.p,duty:'instructor',expected_version:view.version-1},'VERSION_CONFLICT');
    await mut('session_assignment_set_v1',{session_id:session,person_id:next.p,duty:'instructor',expected_version:view.version});
    const fixed=await mut('session_get_v1',{session_id:session});assert.equal(fixed.management_attention,undefined);assert.equal(fixed.assignments[0].person_id,next.p);

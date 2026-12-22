@@ -6595,6 +6595,16 @@
               "type": "null"
             }
           ]
+        },
+        "actor_session": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AuditActorSession"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -72916,6 +72926,53 @@
         "skipped_rows"
       ],
       "additionalProperties": false
+    },
+    "AuditActorSession": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 400
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "device",
+        "label",
+        "started_at",
+        "active"
+      ],
+      "additionalProperties": false
     }
   },
   "x-contract": {
@@ -92894,7 +92951,8 @@
           "Development/test only; final source candidate/main clean required.",
           "Explicit tenant limits and dedicated scoped worker; hosted scheduling remains OPS-W01.",
           "Center discovery accepts page.sort created_at_asc or created_at_desc and returns total_count for all rows matching the filters before the cursor. query_actions requires query; a row matches when it matches query or its action is one of query_actions. subject_title names the record or its related package, class, event or document when a safe source exists; subject_person_display names the related member. Both stay inside the existing subject authorization.",
-          "Center discovery returns the stored audit reason to every actor who can read the row; the CSV export does not include it."
+          "Center discovery returns the stored audit reason to every actor who can read the row; the CSV export does not include it.",
+          "actor_session links a row to the native Auth session that performed the operation: device is the sanitized user agent captured when the row was written, label is the account owner's current session label, started_at is the session start and active says whether the session is still valid. Worker and system rows return null; IP is never stored or returned. Account security history minimization clears device, start and the session link. The CSV export does not include it."
         ]
       },
       {
@@ -123940,7 +123998,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 371,
+      "migration_count": 372,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {

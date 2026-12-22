@@ -37,7 +37,7 @@ test('Starter studio setup: one room, timed sales and immutable published names'
   await mut('center_discipline_set_v1',{discipline_id:discipline,state:'active'});
   await mut('role_assign_v1',{person_id:person,role:'instructor',scope:{center_id:center}});
   room=(await mut('room_save_v1',{name:'Only logical room',capacity:50})).primary_id;
-  for(const resource of [{kind:'room',id:room},{kind:'person',id:person}])await mut('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+  for(const resource of [{kind:'room',id:room},{kind:'person',id:person}])await mut('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
   const policy=(key,value)=>mut('policy_publish_v1',{center_id:null,key,value,effective_at:new Date().toISOString(),mandatory:false});
   await t.test('new Starter inherits the approved zero credit default; unconfigured policies and center overrides stay closed',async()=>{
    assert.equal((await must(platform,'organization_create_v1',creationBody,creationKey)).primary_id,org);
@@ -244,7 +244,7 @@ test('Starter attendance: credit and timed memberships survive discipline rename
   await mut('center_discipline_set_v1',{discipline_id:discipline,state:'active'});
   await mut('role_assign_v1',{person_id:person,role:'instructor',scope:{center_id:center}});
   room=(await mut('room_save_v1',{name:'Attendance room',capacity:50})).primary_id;
-  for(const resource of [{kind:'room',id:room},{kind:'person',id:person}])await mut('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+  for(const resource of [{kind:'room',id:room},{kind:'person',id:person}])await mut('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
   const policy=(key,value)=>mut('policy_publish_v1',{center_id:null,key,value,effective_at:new Date().toISOString(),mandatory:false});
   await policy('negative_upper',{kind:'integer',value:0});
   await policy('participation_block_credit',{kind:'blocked_credit',effect:'release'});
@@ -309,7 +309,7 @@ test('Starter bookings: quota, immutable names and publication rollback',{timeou
   await mut('center_discipline_set_v1',{discipline_id:discipline,state:'active'});
   await mut('role_assign_v1',{person_id:person,role:'instructor',scope:{center_id:center}});
   room=(await mut('room_save_v1',{name:'Attendance room',capacity:50})).primary_id;
-  for(const resource of [{kind:'room',id:room},{kind:'person',id:person}])await mut('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+  for(const resource of [{kind:'room',id:room},{kind:'person',id:person}])await mut('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
   const policy=(key,value)=>mut('policy_publish_v1',{center_id:null,key,value,effective_at:new Date().toISOString(),mandatory:false});
   await policy('negative_upper',{kind:'integer',value:0});
   await policy('participation_block_credit',{kind:'blocked_credit',effect:'release'});

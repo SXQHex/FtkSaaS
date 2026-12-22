@@ -33,9 +33,9 @@ async function attendanceFixture(t){
   return {p,u,a,grant};
  }
  const student=await linked('starter-student'),instructor=await linked('starter-instructor','instructor');
- await mut('availability_save_v1',{resource:{kind:'person',id:instructor.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+ await mut('availability_save_v1',{resource:{kind:'person',id:instructor.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
  const room=(await mut('room_save_v1',{name:'Starter single room',capacity:50})).primary_id;
- await mut('availability_save_v1',{resource:{kind:'room',id:room},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+ await mut('availability_save_v1',{resource:{kind:'room',id:room},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
  let sessionIndex=0,pastSessionIndex=0;
  const syncFixtureBookings=async sid=>{
   // Keep every open reservation's resource evidence intact; each elapsed fixture gets its own day.

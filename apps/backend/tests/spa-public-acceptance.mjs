@@ -23,7 +23,7 @@ test('static SPA public ingress uses native publication routing, counted limits 
   const payment=await api('saas_payment_submit_v1',{amount_minor:'1000',currency:'TRY',reference:'Synthetic SPA',occurred_at:new Date().toISOString()});await must(platform,'saas_payment_verify_v1',{org_id:org,payment_id:payment.primary_id,accepted:true},id());
   const discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'Yoga',state:'active'},id())).primary_id;await api('center_discipline_set_v1',{discipline_id:discipline,state:'active'});
   const room=(await api('room_save_v1',{name:'SPA room',capacity:10})).primary_id;await api('role_assign_v1',{person_id:person,role:'instructor',scope:{center_id:center}});
-  for(const resource of [{kind:'room',id:room},{kind:'person',id:person}])await api('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+  for(const resource of [{kind:'room',id:room},{kind:'person',id:person}])await api('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
   const starts=new Date();starts.setUTCDate(starts.getUTCDate()+2);starts.setUTCHours(10,0,0,0);
   const interval={starts_at:starts.toISOString(),ends_at:new Date(+starts+3600000).toISOString()};
   const session=(await api('session_create_v1',{discipline_id:discipline,format:'group',interval,resources:[{kind:'room',id:room}],assignments:[{person_id:person,duty:'instructor'}],capacity:{total:10}})).primary_id;

@@ -109,7 +109,7 @@
     },
     {
       "path": "apps/backend/tests/cross-center-settlement.test.mjs",
-      "sha256": "1243d9c53858d36467ec45828a7b24de6fc32a04b6f8fc3d90b870951a59dbdf",
+      "sha256": "cee69414a623ff7f65db05d40881c14de7f0dc6ed5b9deea9639fe0da5cf74c4",
       "shared": [
         [
           1,
@@ -390,7 +390,7 @@
         {
           "line": 528,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
-          "sha256": "6247527dabdc44c625127b8c92890064a81036858cbb61979855a29a608fc4b8"
+          "sha256": "a95401166b051beea02625993d8dd86f3442785f3e443a344baf0a321119cf5e"
         },
         {
           "line": 529,
@@ -402,7 +402,7 @@
     },
     {
       "path": "apps/backend/tests/instructor-earnings.test.mjs",
-      "sha256": "e3a7439c05f11b7d2211b793ace1c1b9a02945c3ffbd5a27bf1914a672a3a6ca",
+      "sha256": "a4007381ae000b74b0f069017647b94dc888d70b8697d3598ad7f4d4ed701e19",
       "shared": [
         [
           2,
@@ -484,7 +484,7 @@
         {
           "line": 1,
           "path": "apps/backend/tests/pro-lifecycle-earnings-acceptance.mjs",
-          "sha256": "fd63e27d5c0dc442a49ad11f01f133661fe43521d12ecce20a98c6a392296464"
+          "sha256": "c4ae94159019e21c2c8d41ce3f19d52d259c1e877edf13cfc2b1e748caf90052"
         }
       ],
       "estimated_seconds": 780.97
@@ -577,7 +577,7 @@
     },
     {
       "path": "apps/backend/tests/person-registry.test.mjs",
-      "sha256": "fe513b9dc7a71e0cc6ba4131193b7a80fa75c60c0176cb69b32ed526aaac2cf4",
+      "sha256": "ecbee8cfd2492322a51142ff21ec5e808c570b7c2dac69414844a025628c5c82",
       "shared": [
         [
           7,
@@ -703,7 +703,7 @@
     },
     {
       "path": "apps/backend/tests/program-session-lifecycle.test.mjs",
-      "sha256": "4166eeeb388588599dbb654293d2a6f63a4cbee1c01187e56e7702f68052fae7",
+      "sha256": "e95d4eaf564a27c7a4719d095b91c3c404466735f48875a493a2823a8d894c52",
       "shared": [
         [
           1,
@@ -742,12 +742,12 @@
         {
           "line": 2,
           "path": "apps/backend/tests/class-duty-management-acceptance.mjs",
-          "sha256": "6f3c9b8951e84dd63a2892df2d966ffb0b4b20a2fd1d557f62dac25aa6819d2e"
+          "sha256": "24d162aeb3a8abd9fc69f12372e9d136a2df57bd26b09556e33807ba293f962c"
         },
         {
           "line": 3,
           "path": "apps/backend/tests/program-configuration-acceptance.mjs",
-          "sha256": "f30004f3e7b3722ed94e3fa341d786ab71ba02d4131511dae935bc29c8c0c50e"
+          "sha256": "bfe793d6fa606d0b6bfec8eb8300a4d93ef7da68daa05d7ebf5eb0caacd7ce36"
         }
       ],
       "estimated_seconds": 813.86
@@ -845,7 +845,7 @@
         {
           "line": 10,
           "path": "apps/backend/tests/starter-document-acceptance.mjs",
-          "sha256": "a4ebf457a587121b29cd56ce41c4dcfadae0efc91426ca2dc52fab4890c5c8de"
+          "sha256": "d035eca44ab6980ec1c149c825f8124d8854e329cfa64c07fffab3729fbf564e"
         },
         {
           "line": 11,
@@ -929,7 +929,7 @@
         {
           "line": 15,
           "path": "apps/backend/tests/starter-operations-acceptance.mjs",
-          "sha256": "9eba90c529f4cda60ad56ab9254f5dde38bb4edf9bb35bf1726faddb65d78737",
+          "sha256": "b8173cd2056ec62af1b88db77f5f9b1483680ba35e52289fa8bcb61f9dda8ad5",
           "shared": [
             [
               1,
@@ -1021,12 +1021,12 @@
         {
           "line": 141,
           "path": "apps/backend/tests/p07-lifecycle-acceptance.mjs",
-          "sha256": "85de7b06226b4df61ad6a0f10aa3e3ea903b5d401809adc0a26672478f5d27d8"
+          "sha256": "f7caf3563c4c7db82f25ed2debd410b46afe57229a64d870b7ff3f8a68a43e0d"
         },
         {
           "line": 143,
           "path": "apps/backend/tests/starter-plan-gates-acceptance.mjs",
-          "sha256": "fc5421b44139cdb48a8b8c286e06546522f3326f4613e1c80b30c7fe430270d9",
+          "sha256": "e13b8c86efc5fe4d95fd15270d6b521e9dea6a86029ac381883bb68ce85f883b",
           "shared": [
             [
               1,
@@ -1066,7 +1066,7 @@
         {
           "line": 145,
           "path": "apps/backend/tests/starter-studio-acceptance.mjs",
-          "sha256": "7f012973b49b58118841a6664443748e24549f0e40670c235d08a31667247ab7"
+          "sha256": "ef125f51554d83a4aefe55f263251ebff746c7d5ba49a09a03b54d2a62d96bb7"
         },
         {
           "line": 147,
@@ -1232,7 +1232,7 @@
         {
           "line": 168,
           "path": "apps/backend/tests/spa-public-acceptance.mjs",
-          "sha256": "d8a977949582899122d2bb7b5973d45e04975b9e954ca337df98245be990e519"
+          "sha256": "664389293186d5505c39282ad1ceb028a2d444a1ab8762e4d7c07476a1f6e235"
         },
         {
           "line": 169,
@@ -1276,7 +1276,7 @@
         {
           "line": 1,
           "path": "apps/backend/tests/starter-instructor-acceptance.mjs",
-          "sha256": "c751eb4f6f337cc95bef8227a9e4f38d43e296e27d49ffbdfe2fae1b650eb7ab"
+          "sha256": "3cab3efa3f617ae6a1baf5deab78654c0d983d8974f5f706c4c4610c14513607"
         },
         {
           "line": 316,
@@ -1335,7 +1335,7 @@
         {
           "line": 3,
           "path": "apps/backend/tests/personal-calendar-acceptance.mjs",
-          "sha256": "a292b77b9265a39a6dab14f93def4f9020bb7ff5f282c16f9b1cc123eaab16e2"
+          "sha256": "c8984f5d9e691348647109455faf04219d60f7c0dfd18af5b5075cd001b42f10"
         },
         {
           "line": 4,
@@ -1357,7 +1357,7 @@
     },
     {
       "path": "apps/backend/tests/starter-attendance-protection.test.mjs",
-      "sha256": "f57d37a051bdc271be50c3f19c5f5276153c0f240c2b8ac5027bf987d3ddd7d5",
+      "sha256": "a094f879f20b11bcbfad48ffe93cd1267ff1b49eeb9ad0459c964c8f57427a7d",
       "shared": [
         [
           3,
@@ -1805,7 +1805,7 @@
       },
       "starter-instructor-acceptance": {
         "seconds": 283.81,
-        "sha256": "c751eb4f6f337cc95bef8227a9e4f38d43e296e27d49ffbdfe2fae1b650eb7ab",
+        "sha256": "3cab3efa3f617ae6a1baf5deab78654c0d983d8974f5f706c4c4610c14513607",
         "job_id": 126971318324
       },
       "starter-operations-acceptance": {

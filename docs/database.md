@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `b53ecec2bbfc4dace7a8218c6b7f8db5e44728e59a145981495a9939b36940df`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `c9e9e9716d9988a1960c9215b2eb57274558f01520b91c6dadc160f564aff8a3`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 371. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 372. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -379,3 +379,4 @@ Sıralı migration: 371. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261221001350_report_details_and_export_tracking.sql](../apps/backend/supabase/migrations/20261221001350_report_details_and_export_tracking.sql) | `2cba96cd9d45ff6b2ed30f95e2ed21f15b7de0f5c13f903840266ec6ad96a9a4` |
 | [20261221133000_calendar_unlimited_event_capacity.sql](../apps/backend/supabase/migrations/20261221133000_calendar_unlimited_event_capacity.sql) | `28c986376a7149e6400d7f1e211c37c24ac1d3bc9a321372eb95e7e9dcc0e30c` |
 | [20261221230000_audit_search_titles_sort.sql](../apps/backend/supabase/migrations/20261221230000_audit_search_titles_sort.sql) | `985d2107a2d2c8403ee4b5217ac0c620973a4c660f14689c256046a76275be30` |
+| [20261222010000_audit_actor_session.sql](../apps/backend/supabase/migrations/20261222010000_audit_actor_session.sql) | `dc46acf19fe9495f6e4b38687c4b5bd8c31982e1e46bc07e4a1032216dab39b8` |
