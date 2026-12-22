@@ -47,6 +47,9 @@ test('P14 native transactional email: opt-in, source freshness, leases, retry, d
    const next=await notice(),turkish=await claim();assert.equal(turkish.job_id,next);assert.equal(turkish.payload.subject,'[P14 synthetic] Ders değişikliği');
    assert.equal(turkish.payload.text,'Yeni işlem bildiriminizi uygulamadan görüntüleyebilirsiniz: https://p14.ftksaas.invalid');
    await worker(turkish,{email_phase:'finish',retryable:false});
+   const participant=await notice('session_changed_for_participant'),participantEmail=await claim();assert.equal(participantEmail.job_id,participant);
+   assert.equal(participantEmail.payload.subject,'[P14 synthetic] Ders değişikliği');assert.equal(participantEmail.payload.text,turkish.payload.text);
+   await worker(participantEmail,{email_phase:'finish',retryable:false});
    const titles=['Rezervasyon sonucu','Ders talebi sonucu','Ders iptali','Ders değişikliği','Yer teklifi sonucu','Tahsilat sonucu','İade sonucu','Erişim değişikliği','Ders hatırlatması','Etkinlik hatırlatması','Paket bitişi hatırlatması','Ödeme vadesi hatırlatması'];
    for(const title of titles){
     const render=async language=>(await db.query('select private.notification_email_copy($1,$2) value',[language,title])).rows[0].value;

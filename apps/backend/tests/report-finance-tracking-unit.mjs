@@ -24,7 +24,8 @@ test('audit discovery and own tracking directory do not request secrets or anoth
  assert(valid('Request_audit_list',base));assert(valid('Request_audit_list',{...base,query:'Synthetic',module:'M08',result:'recorded'}));
  assert(valid('Request_audit_list',{...base,module:'X'}));assert(!valid('Request_audit_list',{...base,module:'M99'}));
  const mapping=JSON.parse(fs.readFileSync('database/tracking-discovery.sql','utf8').split("as $$select '")[1].split("'::jsonb->>op")[0]);for(const [operation,module] of Object.entries(mapping))assert.equal(module,c['x-contract'].operations.find(o=>o.name===operation)?.module);for(const operation of c['x-contract'].operations.filter(o=>o.audit))assert.equal(mapping[operation.name],operation.module);
- assert(!valid('Request_audit_list',{...base,result:'failed'}));
+ assert(!valid('Request_audit_list',{...base,result:'deleted'}));
+ for(const result of ['rejected','failed','all'])assert(valid('Request_audit_list',{...base,result}));
  assert(valid('Request_tracking_directory_get',{...base,kind:'preview'}));
  assert(!valid('Request_tracking_directory_get',{...base,account_id:id}));
 });
