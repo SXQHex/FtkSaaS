@@ -126,15 +126,20 @@ begin
  execute replace(b,a,' left join private.account_session_labels l on l.session_id=s.id and l.account_id=account
   left join private.account_session_locations place on place.session_id=s.id and place.account_id=account;');
 
+ -- Keep minimized_rows counting security events: the audit session link
+ -- cleanup runs after the row count instead of before it.
  b:=pg_get_functiondef('private.account_security_history_minimize(uuid)'::regprocedure);
- a:=' update private.audit_event_sessions set session_id=null,session_started_at=null,device=null';
+ a:=$old$ update private.account_security_events set session_id=null where account_id=a.id and session_id is not null;
+ update private.audit_event_sessions set session_id=null,session_started_at=null,device=null
+ where account_id=a.id and (session_id is not null or session_started_at is not null or device is not null);
+ get diagnostics n=row_count;$old$;
  if cardinality(string_to_array(b,a))<>2 then raise exception 'Audit session location minimization anchor drift';end if;
- b:=replace(b,a,a||',country=null,city=null,asn=null,provider=null,country_changed=false');
- a:='where account_id=a.id and (session_id is not null or session_started_at is not null or device is not null);';
- if cardinality(string_to_array(b,a))<>2 then raise exception 'Audit session location minimization filter drift';end if;
- execute replace(b,a,'where account_id=a.id and (session_id is not null or session_started_at is not null or device is not null
+ execute replace(b,a,$new$ update private.account_security_events set session_id=null where account_id=a.id and session_id is not null;
+ get diagnostics n=row_count;
+ update private.audit_event_sessions set session_id=null,session_started_at=null,device=null,country=null,city=null,asn=null,provider=null,country_changed=false
+ where account_id=a.id and (session_id is not null or session_started_at is not null or device is not null
   or country is not null or city is not null or asn is not null or provider is not null or country_changed);
- delete from private.account_last_countries where account_id=a.id;');
+ delete from private.account_last_countries where account_id=a.id;$new$);
 end
 $patch$;
 

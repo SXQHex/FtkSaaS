@@ -342,7 +342,7 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "27dbb7cd38a3123f6718c4276ff18a6426c5753e45b3268d9ef41ad8197b3bbb",
+        "fingerprint": "fef9894ddba86991e21dfe5946febf36868dc6b6dd06d06deae8d2bab3163bba",
         "reason": "XREQ-095 oturum konumu: denetimde actor_session.location; sözleşme kaynakları değişti, WF00 rehberi güncel"
       }
     },
@@ -442,7 +442,7 @@
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "a1717be1d871eac0fefd1aeaeeb95d9e0383a1d4f6e48ed783d600577a4d2eeb",
+        "fingerprint": "98425325fa849d68891a67d7f69d2046be60c39bbde5bedf23aedcdc4ec58cbf",
         "reason": "XREQ-095 oturum konumu: Cloudflare ingress imzalı account_session_location_record_v1, AccountSessionView.location ve ülke değişimi sinyali; WF01 rehberi güncellendi"
       }
     },

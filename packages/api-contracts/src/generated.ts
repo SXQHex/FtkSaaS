@@ -6130,6 +6130,7 @@ SessionLocation?: SessionLocation
 IngressSessionLocation?: IngressSessionLocation
 Request_account_session_location_record?: RequestAccountSessionLocationRecord
 Success_account_session_location_record?: SuccessAccountSessionLocationRecord
+SessionLocationRecord?: SessionLocationRecord
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -34308,6 +34309,18 @@ location: IngressSessionLocation
  * via the `definition` "Success_account_session_location_record".
  */
 export interface SuccessAccountSessionLocationRecord {
+ok: true
+data: SessionLocationRecord
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+trace_id: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "SessionLocationRecord".
+ */
+export interface SessionLocationRecord {
 recorded_at: Instant
 location: (SessionLocation | null)
 }

@@ -73141,6 +73141,26 @@
     "Success_account_session_location_record": {
       "type": "object",
       "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/SessionLocationRecord"
+        },
+        "trace_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "ok",
+        "data",
+        "trace_id"
+      ],
+      "additionalProperties": false
+    },
+    "SessionLocationRecord": {
+      "type": "object",
+      "properties": {
         "recorded_at": {
           "$ref": "#/$defs/Instant"
         },
@@ -120664,6 +120684,12 @@
       },
       {
         "path": "#/$defs/Request_account_session_location_record/properties/request_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Success_account_session_location_record/properties/trace_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
