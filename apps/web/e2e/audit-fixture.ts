@@ -505,13 +505,25 @@ export async function mockAuditTarget(
       await send({ ...ascendingPage(named, r), as_of: auditNow });
     }
     if (op === "tracking_directory_get_v1") {
-      const found = operations.filter(
+      // Dizin, çalışmaları yalnız otomasyonu okuyabilen yöneticiye verir.
+      const directory = options.runs
+        ? operations
+        : [
+            ...operations,
+            row(run.run_id, run.created_at, "automation_run", "automation_run_v1", run.state, {
+              progress_count: run.succeeded_count + run.failed_count + run.cancelled_count,
+              total_count: run.job_count,
+              result_reference: { type: "automations", id: run.automation_id },
+              automation_run: run,
+            }),
+          ];
+      const found = directory.filter(
         (item) => (r.kind === "all" || item.kind === r.kind) && (!r.query || item.id === r.query),
       );
       await send({
         ...ascendingPage(found, r),
         summary: {
-          total: 6,
+          total: directory.length,
           previews: 1,
           operations: 3,
           jobs: 2,
@@ -519,6 +531,14 @@ export async function mockAuditTarget(
           running: 1,
           retry: options.supplied ? 1 : 0,
           completed: options.supplied ? 1 : 3,
+          automation_runs: options.runs ? 0 : 1,
+          needs_attention: {
+            total: options.runs ? 2 : 3,
+            previews: 1,
+            partial_imports: 1,
+            report_retries: 0,
+            automation_runs: options.runs ? 0 : 1,
+          },
         },
         as_of: auditNow,
       });
