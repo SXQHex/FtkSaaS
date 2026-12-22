@@ -48,6 +48,9 @@ const roles: readonly string[] = [
   "assistant",
   "student",
 ] satisfies Role[];
+const methods: readonly string[] = ["cash", "bank_transfer", "card_pos"] satisfies PaymentMethod[];
+export const isMethod = (value: string | null | undefined): value is PaymentMethod =>
+  !!value && methods.includes(value);
 const isRole = (value: string | undefined): value is Role => !!value && roles.includes(value);
 
 type NamedRow = {
@@ -55,6 +58,7 @@ type NamedRow = {
   subject_title?: string | null;
   subject_person_display?: string | null;
   subject_context?: AuditView["subject_context"];
+  amount?: AuditView["amount"];
 };
 
 /** Satırın kendi adları: konu ve bağlı kişi. Kaynak adsız konuda tablo kodunu veya boş değer döndürür. */
@@ -65,11 +69,23 @@ export function sourceNames(row: NamedRow) {
   return { title, person: person === title ? undefined : person };
 }
 
-/** Kaynağın satırla birlikte verdiği saat, sürüm veya rol; varsa ayrıca okuma gerekmez. */
+/** Adı yanında tutarıyla tanınan konular. */
+const moneySubjects = ["cash_movements", "sales", "instructor_payments"];
+
+/** Kaynağın satırla birlikte verdiği tutar, saat, sürüm veya rol; varsa ayrıca okuma gerekmez. */
 export function sourceSubject(row: NamedRow): AuditSubject | undefined {
   const context = row.subject_context;
-  if (!context) return undefined;
   const { title, person } = sourceNames(row);
+  if (row.amount && row.subject && moneySubjects.includes(row.subject.type))
+    return {
+      kind: "money",
+      name: person ?? title ?? null,
+      product: null,
+      amount: row.amount.amount_minor,
+      currency: row.amount.currency,
+      method: isMethod(row.amount.method) ? row.amount.method : null,
+    };
+  if (!context) return undefined;
   if (isRole(context.role)) return { kind: "role", name: person ?? title, role: context.role };
   if (context.starts_at) return { kind: "session", title, startsAt: context.starts_at, person };
   if (context.version_label && title)
@@ -332,7 +348,7 @@ export async function readAuditSubject(
     if (!name) {
       const data = await readAudit(scope, { query: ref.id, period: "all", limit: 1 }, context);
       const row = data.items.find(({ subject }) => subject.id === ref.id);
-      if (row?.subject_title !== ref.type) name = row?.subject_title;
+      if (row?.subject_title !== ref.type) name = row?.subject_title ?? undefined;
     }
     if (!name) return null;
     if (ref.type !== "product_versions") return { kind: "name", name };
@@ -413,8 +429,37 @@ export async function readSessionChange(
 }
 export type SessionChange = NonNullable<Awaited<ReturnType<typeof readSessionChange>>>;
 
-export function useSessionChanges(scope: ClientScope, rows: TrackingDirectoryItem[]) {
-  return useQueries({
+/** Aynı bilgi satırın kendi ayrıntısındaysa önizleme ve seans ayrıca okunmaz. */
+export function sourceSessionChange(row: TrackingDirectoryItem): SessionChange | undefined {
+  const start = row.diff?.changes.find(({ field }) => field === "starts_at");
+  const { title } = sourceNames(row);
+  if (
+    !row.blockers ||
+    !title ||
+    typeof start?.new_value !== "string" ||
+    typeof start.old_value !== "string"
+  )
+    return undefined;
+  return {
+    title,
+    from: start.old_value,
+    to: start.new_value,
+    count: row.effects?.sessions_changed ?? 1,
+    recipients: row.effects?.members_notified,
+    conflict: row.blockers.codes.includes("RESOURCE_CONFLICT"),
+    blocked: row.blockers.count > 0,
+  };
+}
+
+export function useSessionChanges(scope: ClientScope, previews: TrackingDirectoryItem[]) {
+  const known = previews.flatMap((row) => {
+    const change = sourceSessionChange(row);
+    return change ? [[row.id, change] as const] : [];
+  });
+  const found = new Set(known.map(([id]) => id));
+  // Başkasının önizlemesi onun adına okunmaz.
+  const rows = previews.filter((row) => row.own !== false && !found.has(row.id));
+  const read = useQueries({
     queries: rows.map((row) => ({
       queryKey: ["audit-subject", scope, "session-change", row.id] as const,
       queryFn: (context: AccountReadContext) =>
@@ -434,4 +479,5 @@ export function useSessionChanges(scope: ClientScope, rows: TrackingDirectoryIte
         }),
       ),
   });
+  return new Map([...read, ...known]);
 }

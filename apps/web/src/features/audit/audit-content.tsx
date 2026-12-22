@@ -16,7 +16,6 @@ import { AuditView, type AuditFilter } from "./audit-view";
 import { AuditDetailSheet } from "./audit-detail-sheet";
 import {
   auditRunsKey,
-  isOwn,
   trackingKey,
   tabRereadAfter,
   useAuditOperations,
@@ -51,6 +50,13 @@ import { retainFirstInfinitePage } from "../../lib/cache-invalidation";
 import { PlanLimitMessage } from "../states/plan-limit-state";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
+/** Dosya, listede seçilen sonucu taşır. */
+const csvOutcomes = {
+  all: "all",
+  recorded: "recorded",
+  failed: "failed",
+  denied: "rejected",
+} as const;
 const accessCodes = ["AUTH_REQUIRED", "SESSION_REVOKED", "FORBIDDEN", "NOT_FOUND"];
 function useSettled(value: string) {
   const [settled, setSettled] = useState(value);
@@ -258,8 +264,7 @@ export function AuditContent({
   const changes = useSessionChanges(
     scope,
     trackingRows.filter(
-      (row) =>
-        isOwn(row) && row.operation === "session_change_preview_v1" && row.state === "current",
+      (row) => row.operation === "session_change_preview_v1" && row.state === "current",
     ),
   );
   const detail = tab === "records" ? rows?.find((row) => row.id === detailId) : undefined;
@@ -291,7 +296,10 @@ export function AuditContent({
     setExporting(true);
     setExportFailed(undefined);
     try {
-      const data = await readAuditCsv(scope, input);
+      const data = await readAuditCsv(scope, {
+        ...input,
+        outcome: csvOutcomes[filter.result || "all"],
+      });
       saveDownload(new Blob([data.csv], { type: data.mime }), data.filename);
     } catch (error) {
       setExportFailed(error instanceof BackendError ? (error.planLimit ?? true) : true);
@@ -322,12 +330,7 @@ export function AuditContent({
       lock(false);
     }
   }
-  const metric = (value?: { count: number; more: boolean }) =>
-    value
-      ? value.more
-        ? t(($) => $.audit.atLeast, { value: formatCount(value.count) })
-        : formatCount(value.count)
-      : null;
+  const metric = (value?: number) => (value === undefined ? null : formatCount(value));
   const describe = auditEntryText({ ...entryText, subjects: recordSubjects });
   const description = detail && describe(detail);
   function retention(entry: AuditEntry) {
@@ -419,10 +422,10 @@ export function AuditContent({
             : null
         }
         summary={{
-          attention: metric(operations.counts.attention),
-          running: metric(operations.counts.running),
-          retry: metric(operations.counts.retry),
-          completed: metric(operations.counts.completed),
+          attention: metric(operations.counts?.attention),
+          running: metric(operations.counts?.running),
+          retry: metric(operations.counts?.retry),
+          completed: metric(operations.counts?.completed),
         }}
         operationFilter={operationFilter}
         onOperationFilter={(value) => {
@@ -435,9 +438,7 @@ export function AuditContent({
           setFocusItem(undefined);
         }}
         attentionCount={
-          operations.counts.attention?.count
-            ? (metric(operations.counts.attention) ?? undefined)
-            : undefined
+          operations.counts?.attention ? formatCount(operations.counts.attention) : undefined
         }
         count={
           rows

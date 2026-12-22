@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import type { RunReason, useRunFacts } from "./audit-directory";
-import type { AuditView, SessionLocation } from "@ftksaas/api-contracts";
+import type { SessionLocation } from "@ftksaas/api-contracts";
 import {
   accountModule,
   automationModule,
@@ -8,20 +8,23 @@ import {
   placeName,
   type AuditEntry,
 } from "./audit-log";
-import { auditLabels } from "./audit-labels";
+import {
+  auditChangeText,
+  isMoved,
+  isStated,
+  plainFields,
+  type FieldChange,
+} from "./audit-change-text";
+import { actionKey, auditLabels } from "./audit-labels";
 import { requestText } from "./audit-request";
-import { sourceNames, type AuditSubject } from "./audit-subject";
+import { isMethod, sourceNames, type AuditSubject } from "./audit-subject";
 import { shortCode, type AuditText } from "./audit-text";
-
-const instantPattern = /^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})$/;
-const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-type Change = NonNullable<AuditView["diff"]>["changes"][number];
 
 export function runFailure(
   t: TFunction,
   kind: "send_reminder" | "create_followup" | undefined,
   count: number,
-  reason: RunReason | undefined,
+  reasons: RunReason[] | undefined,
 ) {
   const failed = { count };
   const text =
@@ -30,69 +33,92 @@ export function runFailure(
       : kind === "create_followup"
         ? t(($) => $.audit.runs.followupFailed, failed)
         : t(($) => $.audit.runs.unknownFailed, failed);
-  return reason
-    ? t(($) => $.audit.runs.because, { text, reason: t(($) => $.audit.runs.reasons[reason]) })
+  return reasons?.length
+    ? t(($) => $.audit.runs.because, {
+        text,
+        reason: reasons.map((reason) => t(($) => $.audit.runs.reasons[reason])).join(", "),
+      })
     : text;
 }
 
-/** İşlemin eski ve yeni değerleri. Her satır bir değişikliktir; kaynağın vermediği değer yazılmaz. */
-function changeLines(t: TFunction, text: AuditText, changes: Change[]) {
+/** Aynı sonucu alan üyeler, sayıları çoksa tek satırda toplanır. */
+const maxResultLines = 3;
+
+/** Kendi cümlesi olan değişiklikler. Yazılan alanlar `written` içindedir, diğerleri genel satırla yazılır. */
+function changeSentences(t: TFunction, text: AuditText, changes: FieldChange[], action: string) {
   const labels = auditLabels(t);
-  const find = (field: string) => changes.find((change) => change.field === field);
-  const show = (field: string, value: Change["new_value"]) => {
-    if (value === null) return t(($) => $.audit.notProvided);
-    if (field === "state") return labels.recordState(String(value));
-    if (typeof value === "string" && instantPattern.test(value)) return text.date(value);
-    if (typeof value === "string" && datePattern.test(value)) return text.calendarDay(value);
-    return typeof value === "number" ? value.toLocaleString("tr-TR") : String(value);
-  };
-  const moved = (field: string) => {
-    const change = find(field);
-    return change?.old_value != null && change.old_value !== change.new_value
-      ? { from: show(field, change.old_value), to: show(field, change.new_value) }
-      : undefined;
-  };
+  const written = new Set<string>();
   const lines: string[] = [];
+  const find = (field: string) => changes.find((change) => change.field === field);
   const results = changes.filter(({ field }) => field === "attendance_result");
-  for (const { old_value, new_value, label } of results) {
-    const change = t(($) => $.audit.changed, {
-      from: labels.attendance(String(old_value)),
-      to: labels.attendance(String(new_value)),
-    });
-    // Tek üyede ad kaydın konusunda yazar.
-    lines.push(
-      results.length > 1 && label
-        ? t(($) => $.audit.titled, { name: label, subject: change })
-        : change,
-    );
-  }
-  const remaining = moved("remaining");
+  const outcome = ({ old_value, new_value }: FieldChange) => {
+    const to = new_value === null ? t(($) => $.audit.none) : labels.attendance(String(new_value));
+    return old_value === null || old_value === new_value
+      ? to
+      : t(($) => $.audit.changed, { from: labels.attendance(String(old_value)), to });
+  };
+  if (results.length > maxResultLines) {
+    const groups = Map.groupBy(results, outcome);
+    for (const [name, members] of groups)
+      lines.push(
+        t(($) => $.audit.fieldValue, {
+          label: name,
+          value: members.flatMap(({ label }) => label ?? []).join(", ") || members.length,
+        }),
+      );
+  } else
+    for (const change of results)
+      // Tek üyede ad kaydın konusunda yazar.
+      lines.push(
+        results.length > 1 && change.label
+          ? t(($) => $.audit.titled, { name: change.label, subject: outcome(change) })
+          : outcome(change),
+      );
+  if (results.length) written.add("attendance_result");
+  const remaining = find("remaining");
   const credit = find("credit_change")?.new_value;
-  if (remaining) lines.push(t(($) => $.audit.remaining, remaining));
-  else if (typeof credit === "number")
+  if (remaining && isMoved(remaining)) {
+    lines.push(
+      t(($) => $.audit.remaining, {
+        from: Number(remaining.old_value).toLocaleString("tr-TR"),
+        to: Number(remaining.new_value).toLocaleString("tr-TR"),
+      }),
+    );
+    written.add("remaining").add("credit_change");
+  } else if (typeof credit === "number") {
     lines.push(
       t(($) => $.audit.creditChange, {
         value: credit.toLocaleString("tr-TR", { signDisplay: "always" }),
       }),
     );
-  const start = find("freeze_start_date")?.new_value;
-  const end = find("freeze_end_date")?.new_value;
-  if (start != null && end != null)
+    written.add("credit_change");
+  }
+  const start = find("freeze_start_date");
+  const end = find("freeze_end_date");
+  if (
+    start &&
+    end &&
+    isStated(start) &&
+    isStated(end) &&
+    typeof start.new_value === "string" &&
+    typeof end.new_value === "string"
+  ) {
     lines.push(
       t(($) => $.audit.freezeDates, {
-        from: show("freeze_start_date", start),
-        to: show("freeze_end_date", end),
+        from: text.calendarDay(start.new_value),
+        to: text.calendarDay(end.new_value),
       }),
     );
-  for (const field of ["end_date", "freeze_end_date", "ends_at"] as const) {
-    const change = moved(field);
-    // Başlangıcı taşınan seansın bitişi de taşınır; başlangıç kaydın konusunda yazar.
-    if (change && !(field === "ends_at" && moved("starts_at")))
-      lines.push(t(($) => $.audit.endMoved, change));
+    written.add("freeze_start_date").add("freeze_end_date");
   }
   const price = find("price_minor");
   const currency = find("currency");
-  if (typeof price?.new_value === "string" && typeof currency?.new_value === "string") {
+  if (
+    actionKey(action) === "product_publish" &&
+    typeof price?.new_value === "string" &&
+    typeof currency?.new_value === "string"
+  ) {
+    written.add("price_minor");
     const to = text.amount(price.new_value, currency.new_value);
     if (typeof price.old_value !== "string" || typeof currency.old_value !== "string")
       lines.push(t(($) => $.audit.price, { value: to }));
@@ -105,24 +131,8 @@ function changeLines(t: TFunction, text: AuditText, changes: Change[]) {
       );
     }
   }
-  return lines;
+  return { lines, written };
 }
-
-const describedFields = new Set([
-  "attendance_result",
-  "credit_change",
-  "remaining",
-  "freeze_start_date",
-  "freeze_end_date",
-  "freeze_days",
-  "starts_at",
-  "ends_at",
-  "end_date",
-  "price_minor",
-  "currency",
-  // Satır sürümü depolama sayacıdır.
-  "version",
-]);
 
 /** Kaydın listede ve ayrıntıda görünen metinleri; kaynağın vermediği alan boş kalır. */
 export function auditEntryText({
@@ -139,6 +149,7 @@ export function auditEntryText({
   self: string;
 }) {
   const labels = auditLabels(t);
+  const changeText = auditChangeText(t, text);
   /** Cihaz ile oturumun yaklaşık yeri; ikisi de bilinmiyorsa boş kalır. */
   const origin = (userAgent: string | null, location: SessionLocation | null | undefined) => {
     const place = placeName(location);
@@ -173,8 +184,8 @@ export function auditEntryText({
     }
     if (entry.source === "run") {
       const { row } = entry;
-      const kind = facts.kinds.get(row.automation_id);
-      const reason = facts.reasons.get(row.run_id);
+      const kind = facts.kinds.get(row.run_id);
+      const reasons = facts.reasons.get(row.run_id);
       const name = { name: row.automation_name, count: row.target_count };
       return {
         code,
@@ -196,7 +207,7 @@ export function auditEntryText({
             kind === "send_reminder"
               ? t(($) => $.audit.runs.sent, { count: row.succeeded_count })
               : t(($) => $.audit.runs.completed, { count: row.succeeded_count }),
-            ...(row.failed_count ? [runFailure(t, kind, row.failed_count, reason)] : []),
+            ...(row.failed_count ? [runFailure(t, kind, row.failed_count, reasons)] : []),
           ].join(" "),
         ],
       };
@@ -207,13 +218,10 @@ export function auditEntryText({
     const request = requestText(row.request_fields ?? [], labels, text);
     const changes = row.diff?.changes ?? [];
     const find = (field: string) => changes.find((change) => change.field === field);
-    const known = [
-      ...changeLines(t, text, changes),
-      ...request.lines,
-      ...text.details(subject, row.action),
-    ];
     const start = find("starts_at");
+    // Etkinlik ve kapalı saat de başlangıç taşır; konusunda saat yazan yalnız seanstır.
     const moved =
+      row.subject.type === "sessions" &&
       typeof start?.old_value === "string" &&
       typeof start.new_value === "string" &&
       start.old_value !== start.new_value
@@ -222,7 +230,8 @@ export function auditEntryText({
     const { title } = sourceNames(row);
     const days = find("freeze_days")?.new_value;
     const members = changes.filter(({ field }) => field === "attendance_result");
-    const member = members.length === 1 ? members[0]?.label : row.subject_person_display;
+    const member =
+      (members.length === 1 ? members[0]?.label : undefined) ?? row.subject_person_display;
     function name() {
       if (row.settings_sections?.length)
         return [...new Set(row.settings_sections.map(labels.settingsSection))]
@@ -249,22 +258,41 @@ export function auditEntryText({
       ? t(($) => $.audit.deletedSubject, { subject: name() })
       : name();
     const reason = row.reason && t(($) => $.audit.reasonLine, { reason: row.reason });
-    const other = changes.flatMap(({ field, old_value, new_value }) =>
-      // İlk durum, bilinen bir ayrıntıya bir şey eklemez.
-      describedFields.has(field) || (known.length && old_value === null)
-        ? []
-        : [
-            `${labels.field(field)}: ${
-              old_value === null
-                ? showState(labels, field, new_value)
-                : t(($) => $.audit.changed, {
-                    from: showState(labels, field, old_value),
-                    to: showState(labels, field, new_value),
-                  })
-            }`,
-          ],
-    );
-    const lines = [...other, ...known];
+    const amount = row.amount && text.amount(row.amount.amount_minor, row.amount.currency);
+    const heading =
+      subject?.kind === "money" ? shown : text.join(shown, request.amount ?? amount ?? undefined);
+    const sentences = changeSentences(t, text, changes, row.action);
+    const method = isMethod(row.amount?.method) ? row.amount.method : undefined;
+    /** Konuda veya kendi cümlesinde yazan bilgi ikinci kez yazılmaz. */
+    const repeated = (change: FieldChange) => {
+      const { field, new_value } = change;
+      if (sentences.written.has(field)) return true;
+      // Satır sürümü depolama sayacıdır; para birimi tutarın içinde yazar.
+      if (field === "version" || field === "currency" || field === "value.currency") return true;
+      if (field === "freeze_days") return typeof days === "number" && !!member;
+      if (field === "starts_at" || field === "ends_at")
+        return moved ? !!title : subject?.kind === "session" && isStated(change);
+      if (field === "capacity_maximum") {
+        const capacity = find("capacity");
+        return capacity?.new_value === new_value && capacity.old_value === change.old_value;
+      }
+      if (!isStated(change)) return false;
+      if (field === "payment_method") return !!method;
+      if (field === "role") return subject?.kind === "role";
+      return typeof new_value === "string" && plainFields.has(field) && heading.includes(new_value);
+    };
+    const left = changes.filter((change) => !repeated(change));
+    const known = [
+      ...sentences.lines,
+      ...request.lines,
+      ...(subject?.kind !== "money" && method
+        ? [t(($) => $.audit.method, { name: t(($) => $.audit.methods[method]) })]
+        : text.details(subject, row.action)),
+    ];
+    // İlk durum, bilinen bir ayrıntıya bir şey eklemez.
+    const news = left.filter(({ field, old_value }) => field !== "state" || old_value !== null);
+    const other = changeText.lines(known.length || news.length ? news : left, changes, row.amount);
+    const lines = [...other, ...known, ...changeText.effects(row.effects)];
     return {
       code,
       action: attempt
@@ -272,7 +300,7 @@ export function auditEntryText({
         : moved
           ? t(($) => $.audit.sessionMoved)
           : labels.done(row.action),
-      subject: subject?.kind === "money" ? shown : text.join(shown, request.amount),
+      subject: heading,
       actor: labels.actor(row.actor_display, row.actor_state),
       module: row.module ?? undefined,
       device: row.actor_session
@@ -296,12 +324,4 @@ export function auditEntryText({
   };
 }
 
-function showState(
-  labels: ReturnType<typeof auditLabels>,
-  field: string,
-  value: Change["new_value"],
-) {
-  if (field === "state") return labels.recordState(String(value));
-  return typeof value === "number" ? value.toLocaleString("tr-TR") : String(value);
-}
 export type AuditEntryText = ReturnType<ReturnType<typeof auditEntryText>>;

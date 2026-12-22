@@ -2,7 +2,6 @@ import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
-import { createReadSlots } from "../../lib/read-slots";
 import { readNewest, type AuditRange } from "./audit-newest";
 import { runIsConsistent } from "../automation/automation-discovery";
 import type {
@@ -32,6 +31,8 @@ export const auditModules = [
 ] as const;
 const instant = z.iso.datetime({ offset: true });
 const count = z.number().int().nonnegative().safe();
+/** Durum kartları; kaynak her kartın saydığı satırları aynı adla listeler. */
+export type OperationFilter = "attention" | "running" | "retry";
 export type AuditOutcome = "recorded" | "rejected" | "failed" | "all";
 const maxActions = 100;
 /** Aranan metin ve görünen adı ona uyan işlem kodları. */
@@ -149,7 +150,12 @@ export async function readAudit(
 }
 export async function readAuditCsv(scope: ClientScope, input: AuditInput) {
   const request = await auditRequest(scope, input);
-  const data = await (await scopedBackend(scope)).call("audit_center_export_v1", request);
+  const data = await (
+    await scopedBackend(scope)
+  ).call("audit_center_export_v1", {
+    ...request,
+    ...(input.outcome ? { outcome: input.outcome } : {}),
+  });
   if (data.filename !== `audit-${scope.centerId}.csv` || data.mime !== "text/csv")
     throw Error("AUDIT_SOURCE_INVALID");
   instant.parse(data.as_of);
@@ -162,6 +168,7 @@ export async function readTracking(
   input: AuditInput & {
     kind?: "all" | TrackingDirectoryItem["kind"];
     state?: string;
+    card?: OperationFilter;
   },
   context?: AccountReadContext,
 ): Promise<TrackingDirectory> {
@@ -179,12 +186,17 @@ export async function readTracking(
       ? { query: z.string().max(200).parse(input.query.trim()), ...actionsFor(input) }
       : {}),
     ...(input.state?.trim() ? { state: input.state.trim() } : {}),
+    ...(input.card ? { card: input.card } : {}),
   });
   validatePage(data, input.cursor, input.limit);
   if (new Set(data.items.map((row) => `${row.kind}:${row.id}`)).size !== data.items.length)
     throw Error("AUDIT_SOURCE_INVALID");
-  const { needs_attention: attention, ...totals } = data.summary;
-  for (const value of [...Object.values(totals), ...Object.values(attention ?? {})])
+  const { needs_attention: attention, cards, ...totals } = data.summary;
+  for (const value of [
+    ...Object.values(totals),
+    ...Object.values(attention ?? {}),
+    ...Object.values(cards ?? {}),
+  ])
     count.parse(value);
   for (const row of data.items) {
     z.enum(["operation", "preview", "job", "automation_run"]).parse(row.kind);
@@ -271,6 +283,7 @@ export function readNewestTracking(
   range?: AuditRange,
   context?: AccountReadContext,
   search?: AuditSearch,
+  card?: OperationFilter,
 ) {
   return readNewest(
     (window, cursor) =>
@@ -279,6 +292,7 @@ export function readNewestTracking(
         {
           period: "all",
           ...search,
+          card,
           kind,
           range: window,
           cursor,
@@ -321,95 +335,4 @@ export async function readOperationRecords(
     if (!cursor) break;
   }
   return records;
-}
-
-export type OperationFilter = "attention" | "running" | "retry";
-type StateRead = {
-  kind: TrackingDirectoryItem["kind"];
-  state: string;
-  query?: string;
-};
-const filterReads: Record<OperationFilter, StateRead[]> = {
-  attention: [
-    { kind: "preview", state: "current" },
-    { kind: "job", state: "failed" },
-    // Tamamlanan içe aktarmanın bir bölümü uygulanmamış olabilir.
-    { kind: "job", state: "succeeded", query: "import_rows_process_v1" },
-    { kind: "automation_run", state: "failed" },
-    { kind: "automation_run", state: "partial" },
-  ],
-  running: [
-    { kind: "job", state: "pending" },
-    { kind: "job", state: "running" },
-    { kind: "automation_run", state: "in_progress" },
-  ],
-  retry: [{ kind: "job", state: "retry_wait" }],
-};
-const maxFilterPages = 5;
-const withFilterSlot = createReadSlots(3);
-
-/** Durum kartının saydığı işlemler, en yeniden eskiye. Kart ile liste aynı durumları kapsar. */
-export async function readFilteredTracking(
-  scope: ClientScope,
-  filter: OperationFilter,
-  hasRuns: boolean,
-  context?: AccountReadContext,
-  search?: AuditSearch,
-) {
-  const reads = filterReads[filter].filter(({ kind }) => hasRuns || kind !== "automation_run");
-  const lists = await Promise.all(
-    reads.map((read) =>
-      withFilterSlot(async () => {
-        const items: TrackingDirectoryItem[] = [];
-        let cursor: string | undefined;
-        for (let page = 0; page < maxFilterPages; page += 1) {
-          const data = await readTracking(
-            scope,
-            { period: "all", ...read, ...search, cursor, limit: newestLimit, newestFirst: true },
-            context,
-          );
-          items.push(...data.items);
-          cursor = data.next_cursor ?? undefined;
-          if (!cursor) break;
-        }
-        return items;
-      }),
-    ),
-  );
-  // Okumalar arasında durumu değişen satır iki listede de bulunabilir.
-  const rows = new Map(lists.flat().map((row) => [`${row.kind}:${row.id}`, row]));
-  return [...rows.values()].sort(
-    (left, right) => Date.parse(right.created_at) - Date.parse(left.created_at),
-  );
-}
-
-/** Kaynağın özetinde ayrı yazılmayan çalışma sayısı. */
-export async function countRuns(
-  scope: ClientScope,
-  state: "in_progress" | "succeeded",
-  context?: AccountReadContext,
-) {
-  const page = await readTracking(
-    scope,
-    { period: "all", kind: "automation_run", state, limit: 1 },
-    context,
-  );
-  return count.parse(page.total_count);
-}
-
-/**
- * Satırlarına geçilmeden başarısız olan içe aktarmalar. Yeniden denenebilirler, fakat sonucu
- * oluşmadığı için kaynağın dikkat sayısına girmezler.
- */
-export async function countUnstartedImports(scope: ClientScope, context?: AccountReadContext) {
-  const operation = "import_rows_process_v1";
-  const page = await readTracking(
-    scope,
-    { period: "all", kind: "job", state: "failed", query: operation, limit: newestLimit },
-    context,
-  );
-  return {
-    count: page.items.filter((row) => row.operation === operation && !row.import_result).length,
-    more: !!page.next_cursor,
-  };
 }

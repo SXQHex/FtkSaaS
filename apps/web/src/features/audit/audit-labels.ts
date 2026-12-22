@@ -2,9 +2,9 @@ import type { AuditResult } from "./audit-log";
 import type { TFunction } from "i18next";
 import type { AuditActorState } from "@ftksaas/api-contracts";
 
-type Labels<Value> = Readonly<Partial<Record<string, Value>>>;
+export type Labels<Value> = Readonly<Partial<Record<string, Value>>>;
 
-function own<Value>(labels: Labels<Value>, key: string): Value | undefined {
+export function own<Value>(labels: Labels<Value>, key: string): Value | undefined {
   return Object.hasOwn(labels, key) ? labels[key] : undefined;
 }
 
@@ -19,7 +19,6 @@ export function auditLabels(t: TFunction) {
     returnObjects: true,
   });
   const subjects: Labels<string> = t(($) => $.audit.subjects, { returnObjects: true });
-  const fields: Labels<string> = t(($) => $.audit.fields, { returnObjects: true });
   const requestFields: Labels<string> = t(($) => $.audit.requestFields, { returnObjects: true });
   const states: Labels<string> = t(($) => $.audit.trackingStates, { returnObjects: true });
   const recordStates: Labels<string> = t(($) => $.audit.recordStates, { returnObjects: true });
@@ -41,7 +40,6 @@ export function auditLabels(t: TFunction) {
         : state === "system" || name === "System"
           ? t(($) => $.audit.system)
           : name,
-    field: (name: string) => own(fields, name) ?? name,
     requestField: (name: string) => own(requestFields, name) ?? name,
     state: (state: string) => own(states, state) ?? state,
     recordState: (state: string) => own(recordStates, state) ?? own(states, state) ?? state,

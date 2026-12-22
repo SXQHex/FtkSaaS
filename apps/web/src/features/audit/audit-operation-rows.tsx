@@ -43,6 +43,21 @@ const formatProgress = (processed: number, total: number) =>
     Math.floor((processed / total) * 100) / 100,
   );
 
+/** Satır kendi ayrıntısını taşıyorsa denetim kaydı gibi anlatılır. */
+const detailOf = (row: TrackingDirectoryItem): AuditView | undefined =>
+  row.diff === undefined || !row.subject
+    ? undefined
+    : {
+        ...row,
+        failure_reason: undefined,
+        action: row.operation,
+        subject: row.subject,
+        subject_title: row.subject_title ?? undefined,
+        actor_display: row.actor_display ?? "",
+        reason: row.reason ?? null,
+        diff: row.diff,
+      };
+
 export function auditOperationRows(
   operations: AuditOperation[],
   {
@@ -110,8 +125,8 @@ export function auditOperationRows(
     });
 
   function runRow(row: AutomationRunSummary, canRetry = true): AuditOperationRow {
-    const kind = facts.kinds.get(row.automation_id);
-    const reason = facts.reasons.get(row.run_id);
+    const kind = facts.kinds.get(row.run_id);
+    const reasons = facts.reasons.get(row.run_id);
     const state = row.state === "in_progress" ? "running" : row.state;
     const partial = state === "partial";
     const processed = partial ? row.succeeded_count : row.job_count - row.in_progress_count;
@@ -127,7 +142,7 @@ export function auditOperationRows(
       context: code(row.run_id),
       state: labels.state(state),
       stateTone: trackingTone(state),
-      note: row.failed_count > 0 ? `${runFailure(t, kind, row.failed_count, reason)}.` : "",
+      note: row.failed_count > 0 ? `${runFailure(t, kind, row.failed_count, reasons)}.` : "",
       progress:
         (partial || state === "running") && row.job_count > 0
           ? {
@@ -148,6 +163,8 @@ export function auditOperationRows(
     };
   }
 
+  const recordOf = (row: TrackingDirectoryItem) => detailOf(row) ?? records.get(row.id);
+
   function subjectOf(row: TrackingDirectoryItem) {
     const reference = operationReference(row, records.get(row.id));
     return reference && subjects.get(`${row.operation}:${reference.id}`);
@@ -156,8 +173,9 @@ export function auditOperationRows(
   /** Satırın konusu; kaydın adı bilinmiyorsa boş kalır. */
   function trackingSubject(row: TrackingDirectoryItem) {
     const subject = subjectOf(row);
-    if (subject) return text.title(subject, row.operation);
-    const record = records.get(row.id);
+    const detail = detailOf(row);
+    if (subject && (!detail || subject.kind === "money")) return text.title(subject, row.operation);
+    const record = detail ?? records.get(row.id);
     if (record && isNamed(record)) return describe(recordEntry(record)).subject;
     const { title, person } = sourceNames(row);
     const name = person ? text.join(person, title) : title;
@@ -198,6 +216,32 @@ export function auditOperationRows(
       : change.blocked
         ? t(($) => $.audit.changeBlocked, { notify })
         : t(($) => $.audit.changeClear, { notify });
+  }
+
+  /** Önizlemeyi uygulatmayan nedenler; tanınmayan kod yazılmaz. */
+  function blockers(row: TrackingDirectoryItem) {
+    if (!row.blockers?.count) return [];
+    const reasons = row.blockers.codes.flatMap((name) => {
+      const reason = labels.error(name);
+      return reason === name ? [] : [reason];
+    });
+    return [
+      reasons.length
+        ? t(($) => $.audit.blockersLine, { reasons: reasons.join(", ") })
+        : t(($) => $.audit.blocked),
+    ];
+  }
+
+  /** Değişiklikler, tutar, etki ve gerekçe; önizlemede engeller ile uygulayan işlem de. */
+  function trackingDetails(row: TrackingDirectoryItem) {
+    const record = recordOf(row);
+    return [
+      ...(record ? describe(recordEntry(record)).details : []),
+      ...blockers(row),
+      ...(row.applied_operation_id
+        ? [t(($) => $.audit.appliedBy, { code: code(row.applied_operation_id) })]
+        : []),
+    ].join(" · ");
   }
 
   function trackingRow(row: TrackingDirectoryItem): AuditOperationRow {
@@ -284,6 +328,7 @@ export function auditOperationRows(
         t(($) => $.audit.refundFailed),
       row.kind === "preview" && row.state === "expired" && t(($) => $.audit.expiredNote),
     ]);
+    const expired = row.kind === "preview" && row.state === "expired";
     return {
       id: operationRowId({ source: "tracking", id: row.id }),
       title: trackingTitle(row),
@@ -292,7 +337,7 @@ export function auditOperationRows(
       stateTone: trackingTone(state),
       action,
       // İşleme özgü açıklama yoksa kaydın değişiklikleri ve gerekçesi yazar.
-      note: notes || (record ? describe(recordEntry(record)).details.join(" · ") : ""),
+      note: expired ? note([notes, trackingDetails(row)]) : notes || trackingDetails(row),
       detail: currentUntil ? (
         <PreviewCountdown until={currentUntil} onEnd={onPreviewEnd} />
       ) : row.next_attempt_at ? (

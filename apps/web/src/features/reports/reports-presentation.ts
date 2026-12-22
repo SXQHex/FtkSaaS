@@ -102,7 +102,10 @@ export function reportFilePeriod(meta: TrackingReportFile, timeZone: string) {
     day.format(new Date(Date.parse(meta.interval.ends_at) - 1))
   );
 }
-export function reportFileName(meta: TrackingReportFile, t: TFunction) {
+export function reportFileName(
+  meta: Pick<TrackingReportFile, "detail" | "report_kind">,
+  t: TFunction,
+) {
   switch (meta.detail) {
     case "sales_occupancy":
       return t(($) => $.reports.reportKinds.summary);

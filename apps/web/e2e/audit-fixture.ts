@@ -592,6 +592,147 @@ const centerRows = [
   }),
 ];
 
+const detail = (extra: object) =>
+  other("Mehmet K.", { diff: null, amount: null, effects: null, reason: null, ...extra });
+const change = (field: string, old_value: unknown, new_value: unknown) => ({
+  field,
+  old_value,
+  new_value,
+});
+const detailedRows = [
+  row(uid(3201), "2026-10-06T12:00:00Z", "operation", "sale_apply_v1", "succeeded", {
+    ...detail({
+      subject: { type: "sales", id: uid(3301) },
+      subject_title: "8 derslik paket",
+      subject_person_display: "Derya Sönmez",
+      amount: { amount_minor: "180000", currency: "TRY", method: null },
+      diff: {
+        changes: [
+          change("end_date", null, "2026-11-30"),
+          change("package", null, "8 derslik paket"),
+          change("start_date", null, "2026-10-01"),
+        ],
+      },
+    }),
+  }),
+  row(uid(3202), "2026-10-06T11:00:00Z", "preview", "session_cancel_preview_v1", "expired", {
+    expires_at: "2026-10-06T11:15:00Z",
+    ...detail({
+      subject: { type: "sessions", id: uid(3302) },
+      subject_title: "Salsa orta",
+      subject_context: { starts_at: "2026-11-06T15:00:00Z", ends_at: "2026-11-06T16:00:00Z" },
+      diff: {
+        changes: [
+          change("state", "planned", "cancelled"),
+          change("starts_at", "2026-11-06T15:00:00+00:00", "2026-11-06T15:00:00+00:00"),
+          change("ends_at", "2026-11-06T16:00:00+00:00", "2026-11-06T16:00:00+00:00"),
+        ],
+      },
+      effects: {
+        sessions_cancelled: 1,
+        reservations_cancelled: 12,
+        credits_returned: 12,
+        members_notified: 12,
+      },
+      reason: "Eğitmen hasta",
+      blockers: { count: 0, codes: [] },
+    }),
+  }),
+  row(uid(3203), "2026-10-06T10:00:00Z", "preview", "session_change_preview_v1", "current", {
+    expires_at: "2026-11-04T11:35:00Z",
+    ...detail({
+      subject: { type: "sessions", id: uid(3303) },
+      subject_title: "Bachata orta",
+      subject_context: { starts_at: "2026-11-07T15:00:00Z", ends_at: "2026-11-07T16:00:00Z" },
+      diff: {
+        changes: [
+          change("starts_at", "2026-11-07T15:00:00+00:00", "2026-11-07T16:00:00+00:00"),
+          change("ends_at", "2026-11-07T16:00:00+00:00", "2026-11-07T17:00:00+00:00"),
+        ],
+      },
+      effects: { sessions_changed: 1, members_notified: 3 },
+      blockers: { count: 1, codes: ["RESOURCE_CONFLICT"] },
+    }),
+  }),
+  row(uid(3204), "2026-10-06T09:00:00Z", "preview", "credit_adjust_v1", "applied", {
+    ...detail({
+      subject: { type: "entitlement_accounts", id: uid(3304) },
+      subject_title: "8 derslik paket",
+      subject_person_display: "Üye 1",
+      diff: { changes: [change("remaining", 3, 5)] },
+      blockers: { count: 3, codes: ["RESOURCE_CONFLICT", "CAPACITY_FULL", "FUTURE_BLOCKER"] },
+      applied_operation_id: uid(3205),
+    }),
+  }),
+  row(uid(3206), "2026-10-06T08:00:00Z", "operation", "person_update_v1", "succeeded", {
+    ...detail({
+      subject: { type: "people", id: uid(3306) },
+      subject_title: "Üye 2",
+      diff: {
+        changes: [
+          change("future_field", "future_old", "future_new"),
+          change("person.contacts", null, null),
+        ],
+      },
+    }),
+  }),
+  row(uid(3207), "2026-10-06T07:00:00Z", "automation_run", "automation_run_v1", "partial", {
+    progress_count: 5,
+    total_count: 5,
+    result_reference: { type: "automations", id: uid(3307) },
+    automation_run: {
+      ...run,
+      run_id: uid(3207),
+      automation_id: uid(3307),
+      automation_name: "Pasif üye takibi",
+      created_at: "2026-10-06T07:00:00Z",
+      target_count: 5,
+      job_count: 5,
+      succeeded_count: 3,
+      failed_count: 2,
+      retry_available_count: 0,
+      email_accepted_count: 0,
+      email_delivered_count: 0,
+      action_kind: "create_followup",
+      failure_reasons: [
+        { code: "NOT_FOUND", count: 1 },
+        { code: "FORBIDDEN", count: 1 },
+      ],
+    },
+  }),
+];
+
+type DirectoryRow = { kind: string; operation: string; state: string; recorded_state?: unknown };
+/** Satırın sayıldığı durum kartı; kaynağın kuralı. */
+export function cardOf(item: DirectoryRow & { [field: string]: unknown }) {
+  const { kind, state } = item;
+  const outcome = (item.import_result as { outcome?: string } | undefined)?.outcome;
+  if (
+    (kind === "preview" && state === "current") ||
+    (kind === "automation_run" && ["failed", "partial"].includes(state)) ||
+    (kind === "job" &&
+      (outcome === "partial" ||
+        outcome === "not_applied" ||
+        item.retry_mode === "report_export" ||
+        (item.operation === "import_rows_process_v1" && state === "failed")))
+  )
+    return "attention";
+  if (["pending", "running", "in_progress"].includes(state)) return "running";
+  if (state === "retry_wait") return "retry";
+  return state === "succeeded" || state === "applied" || item.recorded_state === "succeeded"
+    ? "completed"
+    : undefined;
+}
+export function cardCounts(rows: (DirectoryRow & { [field: string]: unknown })[]) {
+  const count = (card: string) => rows.filter((item) => cardOf(item) === card).length;
+  return {
+    attention: count("attention"),
+    running: count("running"),
+    retry: count("retry"),
+    completed: count("completed"),
+  };
+}
+
 const importJob = uid(531);
 export const importSource = {
   file_id: uid(530),
@@ -618,6 +759,8 @@ export async function mockAuditTarget(
     past?: boolean;
     /** Merkezin başka kişilerince başlatılan işlemler. */
     others?: boolean;
+    /** Ayrıntısını kendi satırında taşıyan işlemler. */
+    detailed?: boolean;
   } = {},
 ) {
   await page.clock.install({ time: auditNow });
@@ -712,6 +855,7 @@ export async function mockAuditTarget(
       ),
     );
   if (options.others) operations.push(...centerRows);
+  if (options.detailed) operations.push(...detailedRows);
   const movement = (
     id: string,
     name: string,
@@ -788,8 +932,10 @@ export async function mockAuditTarget(
               automation_run: run,
             }),
           ];
+      const cards = cardCounts(directory);
       const found = directory.filter(
         (item) =>
+          (!r.card || cardOf(item) === r.card) &&
           (r.kind === "all" || item.kind === r.kind) &&
           (!r.state || item.state === r.state) &&
           (!r.query ||
@@ -824,6 +970,7 @@ export async function mockAuditTarget(
             report_retries: 0,
             automation_runs: options.runs ? 0 : 1,
           },
+          cards,
         },
         as_of: auditNow,
       });

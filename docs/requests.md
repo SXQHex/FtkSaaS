@@ -1690,8 +1690,10 @@ Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planı
 
 ### Frontend değerlendirmesi — XREQ-098, 22 Aralık 2026
 
-Birinci dilim tüketildi. İşlemler sekmesi `own`, `subject`, `subject_title`, `subject_person_display`, `subject_context`, `subject_deleted`, `actor_display`, `actor_state`, `recorded_state`, `can_apply` ve `can_retry` alanlarını okur, `query` ile `query_actions` birlikte aranır.
+Üç dilim de tüketildi. İşlemler sekmesi `own`, `subject`, `subject_title`, `subject_person_display`, `subject_context`, `subject_deleted`, `actor_display`, `actor_state`, `recorded_state`, `can_apply` ve `can_retry` alanlarını okur, `query` ile `query_actions` birlikte aranır.
 
 - **Adsız konu.** Denetim kaydı ekranı null `subject_title` değerini kabul eder. `audit_list_v1` üçüncü dilimde null döndürebilir.
 - **Raporlar.** Dosyalar sekmesinde başkasının raporu yapanıyla görünür. İndirme, durum ve yeniden deneme yalnız isteyen kişiye açılır.
-- **Bekleyen.** İkinci dilimin alanları ve alan adlarının Türkçesi ayrı frontend değişikliğinde bağlanır. Üçüncü dilim yayımlanınca eklenir.
+- **Değişiklik, tutar ve etki.** İşlem satırları `diff.changes`, `amount` ve `effects` alanlarından yazılır. Tanınmayan alan "Diğer bilgiler değişti" olarak, `hidden` alan eski ve yeni değeri olmadan görünür. Bu alanları taşıyan satır için ayrı kaynak okuması yapılmaz.
+- **Önizleme, neden ve kart sayıları.** Engeller, uygulayan işlem ve başarısızlık nedenleri satırdan, kart sayıları `summary.cards` değerinden, kart süzgeci `card` girdisinden okunur. Denetim kaydı dışa aktarımı sonuç süzgecini `outcome` ile gönderir.
+- **Kabul.** Sentetik veriyle doğrulandı. Gerçek ortam kabulü açık.
