@@ -343,7 +343,8 @@
         "apps/backend/supabase/migrations/20261222160000_account_erasure_completion.sql",
         "apps/backend/supabase/migrations/20261222180000_center_operation_visibility.sql",
         "apps/backend/supabase/migrations/20261222200000_operation_change_details.sql",
-        "apps/backend/supabase/migrations/20261222220000_preview_operation_details.sql"
+        "apps/backend/supabase/migrations/20261222220000_preview_operation_details.sql",
+        "apps/backend/supabase/migrations/20261222230000_audit_unnamed_subjects.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -356,8 +357,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "7d414763f2b5997d5f726ad9aa0b635fc5ce9bc9772d161015802f6f80bf5e89",
-        "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
+        "fingerprint": "a486cbe2722bdbbc135f9c92f80ab8d067c6e8f2461ce3d3b62470e5e11829a7",
+        "reason": "Adı bilinmeyen konuda denetim listesi başlık alanını atlar, CSV hücresi boş kalır, tablo kodu dönmez; rehber bunu söyler, diğer kurallar değişmedi."
       }
     },
     {
@@ -1390,8 +1391,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "374e8c98723a9a4410b6482a359aae30e1803a2fdc4ba136c96232f296ad9168",
-        "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
+        "fingerprint": "3aaaa03c58e88852c0796216aed4b0764126ed0eb613f042a94f40a2c1e29d81",
+        "reason": "Adı bilinmeyen konuda denetim listesi başlık alanını atlar, CSV hücresi boş kalır, tablo kodu dönmez; rehber bunu söyler, diğer kurallar değişmedi."
       }
     },
     {
@@ -1620,8 +1621,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "9942a780091da550d72cb73d4cf40e53175b704a0a2519fa8f9a98bca68867b4",
-        "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
+        "fingerprint": "35c286d3df17d93695894dfb59ae0f6f347d257ff3460e20e709b126309f315b",
+        "reason": "Adı bilinmeyen konuda denetim listesi başlık alanını atlar, CSV hücresi boş kalır, tablo kodu dönmez; rehber bunu söyler, diğer kurallar değişmedi."
       }
     },
     {
@@ -2039,8 +2040,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "cd13ec06991ce38aa79b22b32e45a674d163ff5f94386c2dacd9477c444e5170",
-        "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
+        "fingerprint": "e2c2c2009fd5e9e77273fb6cf21b8e27e033cde3d6d7d94fe84fbb96e7c1b8bf",
+        "reason": "Adı bilinmeyen konuda denetim listesi başlık alanını atlar, CSV hücresi boş kalır, tablo kodu dönmez; rehber bunu söyler, diğer kurallar değişmedi."
       }
     },
     {
