@@ -94,7 +94,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-094 | Frontend · Raporlar | Backend | [Rapor kırılımları ve dosya kapsamı](#xreq-094) · [WF10](workflows.md#wf10) | Gerçek katılım, etkinlik cirosu, son ödeme ve dosya bilgileri | Backend kapalı · Frontend kabulü açık | [Okuma, CSV, yetki ve saklama sözleşmesi](workflows.md#wf10) |
 | XREQ-095 | Frontend · Denetim | Backend | [Denetimde arama, nesne adı ve işlem alanları](#xreq-095) · [WF00](workflows.md#wf00) | Cihaz, maskeli IP ve yaklaşık konum, en yeniden eskiye sıralama, görünen adla arama, kayıt ayrıntısı ve hedefteki eksik alan ve eylemler | Kayıt ayrıntısı, denemeler, işlem alanları ve dosya hatası nedeni ve denemede tutar ile tarih alanları main'de | [Backend değerlendirmesi](#xreq-095-backend) · [PR 635](https://github.com/SXQHex/FtkSaaS/pull/635) · [PR 636](https://github.com/SXQHex/FtkSaaS/pull/636) · [PR 637](https://github.com/SXQHex/FtkSaaS/pull/637) · [PR 638](https://github.com/SXQHex/FtkSaaS/pull/638) · [PR 639](https://github.com/SXQHex/FtkSaaS/pull/639) · [PR 641](https://github.com/SXQHex/FtkSaaS/pull/641) |
 | XREQ-096 | Frontend · Denetim | Backend | [İşlem dizininin süre sınırını aşması](#xreq-096) · [WF00](workflows.md#wf00) | Gerçek kayıt sayısında dizin okuması süre sınırının güvenle altında kalır, eş zamanlı okumalar hata vermez | Backend main'de · gerçek ortam kabulü açık | [PR 644](https://github.com/SXQHex/FtkSaaS/pull/644) · Frontend uygulaması [PR 643](https://github.com/SXQHex/FtkSaaS/pull/643) |
-| XREQ-097 | Frontend · Denetim | Backend | [İşlem satırlarının konusu ve araması](#xreq-097) · [WF00](workflows.md#wf00) | Önizleme dahil her işlem satırı kimin veya neyin üzerinde yapıldığını söyler, liste kişi ve nesne adıyla aranır | Talep edildi | Frontend tarafı aynı PR’da |
+| XREQ-097 | Frontend · Denetim | Backend | [Denetim ve işlem satırlarının bütün bilgi ihtiyacı](#xreq-097) · [WF00](workflows.md#wf00) | 186 işlemin ve önizlemenin her biri konusunu, kişisini ve ne değiştiğini söyler, iki sekme de adla aranır | Talep edildi | Frontend tarafı [PR 649](https://github.com/SXQHex/FtkSaaS/pull/649) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1451,12 +1451,167 @@ Denetim ekranı dört dilimin alanlarını kullanır: `created_at_desc` ve `tota
 
 ## XREQ-097
 
-**Frontend talebi · [Denetim](../apps/web/design-reference/index.html#denetim).** [WF00](workflows.md#wf00) kapsamındaki yetki ve finans süzmesi korunarak işlem satırlarının konusunun okunabilmesi isteniyor. Kullanıcı, “Satış”, “Seans iptali” veya “Rezervasyon etkisi” yazan ve kiminle ilgili olduğunu söylemeyen satırı anlamsız buluyor.
+**Frontend talebi · [Denetim](../apps/web/design-reference/index.html#denetim).** Kullanıcı, “Satış”, “Seans iptali” veya “Rezervasyon etkisi” yazıp kiminle ve neyle ilgili olduğunu söylemeyen satırı anlamsız buluyor ve bütün ihtiyacın tek seferde karşılanmasını istiyor. Liste, yayımlanmış sözleşmedeki 186 yazma ve önizleme işleminin tamamını kapsar. Kaynak, çalışan veritabanındaki `p06_audit_scope`, `audit_subject_label`, `audit_detail_changes`, `audit_attempt_subject` ve `tracking_directory` tanımlarıyla 22 Aralık 2026'da karşılaştırıldı. [WF00](workflows.md#wf00) kapsamındaki yetki ve finans süzmesi korunur. Saklama biçimi ve teknik yol backend değerlendirmesindedir.
 
-- **Bugünkü okuma.** Ekran biten işlemin adını, eski ve yeni değerini ve gerekçesini `audit_list_v1` satırından `operation_id` ile eşleştirir. Bu yol önizlemeleri ve aşağıdaki konuları kapsamıyor.
-- **Önizlemeler.** `kind: preview` satırı konu taşımaz, uygulanan veya süresi dolan önizleme `preview_get_v1` ile de okunamaz. Satış, seans iptali, rezervasyon etkisi, ders programı, rol kaldırma, dondurma ve tahsilat düzeltmesi önizlemeleri bu yüzden yalnız işlem adıyla görünüyor. Önizleme satırında kişi, paket, ders veya etkinlik adı, varsa seans saati, tutar ve uygulanan işlemin kimliği gerekiyor.
-- **Adı dönmeyen konular.** `center_relationships` satırı denetimde okunuyor ama `subject_title` tablo adıyla, `subject_person_display` boş dönüyor. Üye aktifleştirme ve pasifleştirme bu nedenle üyenin adını göstermiyor. `crm_activities` satırı da ad taşımıyor.
-- **Denetimde okunmayan konular.** `student_credit_movements`, `debt_adjustments`, `instructor_payments`, `instructor_agreements`, `waitlist_entries`, `class_assignments`, `program_versions`, `person_disciplines`, `center_disciplines`, `availability_rules`, `availability_exceptions`, `negative_limit_overrides`, `automations`, `segments` ve `publications` merkez denetiminin konu listesinde yok. Bu kayıtlar Denetim kaydında da görünmüyor. Hangilerinin hangi yetkiyle açılacağı backend değerlendirmesindedir.
-- **Tercih edilen biçim.** `tracking_directory_get_v1` satırının `subject_title`, `subject_person_display` ve `diff.changes` alanlarını denetim satırıyla aynı anlamda vermesi ayrı denetim okumasını da gereksiz kılar.
-- **Arama.** `query` işlem kodu, satır kimliği ve dosya adıyla eşleşiyor. Kullanıcı bir üyeyle ilgili işlemleri bulmak istiyor. Konu ve kişi adıyla arama ile `audit_list_v1` içindeki gibi `query_actions` gerekiyor.
-- **Kabul.** Kullanıcının merkezindeki ilk sayfada kişiyle ilgili her işlem ve önizleme üyenin adını gösterir, üyenin adı arandığında yalnız onunla ilgili satırlar döner, dizinin okuma süresi [XREQ-096](#xreq-096) kabulünün altında kalır.
+### 1. Her satırda ortak ihtiyaç
+
+`audit_list_v1` ile `tracking_directory_get_v1` satırları aynı alanları aynı anlamda taşır. Böylece ekran tek satırı adlandırmak için finans, seans, rol, belge ve hakediş dizinlerini ayrıca okumaz.
+
+| Bilgi | İhtiyaç |
+|---|---|
+| Konu | `subject_title` ve `subject_person_display` her işlemde dolar. Ad bilinmiyorsa tablo adı değil null döner. |
+| Konunun bağlamı | Seans başlangıcı ve bitişi, etkinlik günü, paket veya belge sürüm numarası, rol kodu |
+| Dersi olmayan seans | Özel ders gibi `class_id` taşımayan seansta disiplin adı, seans biçimi ve üye. Bugün bu seansların başlığı boş. |
+| Tutar | Tutar, para birimi ve yöntem. Finans yetkisi olmayan kişide alan null döner, satır kalır. |
+| Değişiklik | `diff.changes` içinde aşağıdaki tablolarda yazan alanların eski ve yeni değeri. İlk kayıtta eski değer null. |
+| Bağlı kişi veya nesne | Eğitmen, salon, disiplin ve segment kimlikle değil görünen adla. `label` alanı kullanılabilir. |
+| Etki | İşlemin etkilediği seans, rezervasyon, kayıt veya kişi sayısı ve bildirim giden üye sayısı |
+| Gerekçe | İstekte gerekçe varsa `reason` |
+| Silinmiş konu | Kaydın nesnesi sonradan silindiyse satır düşmez, silindiği ayrı bir alanla belli olur. Silinen kişinin adı geri getirilmez. |
+
+E-posta, telefon, belge içeriği, not metni ve gizli değer istenmiyor. Kişi bilgisi güncellemesinde yalnız değişen alanın adı yeterli.
+
+### 2. İşlem bazında eksikler
+
+**Kayıt:** satır merkez denetiminde hiç görünmüyor. **Ad:** satır görünüyor, kişi veya nesne adı dönmüyor. **Ayrıntı:** ad var, ne değiştiği dönmüyor. † işaretli işlemlerin canlı örneği yok, eksik kaynaktan okundu ve backend doğrulamasına açık. İşlem adları `_v1` eki olmadan yazıldı.
+
+| İşlem | Eksik | Gereken ad | Gereken ayrıntı |
+|---|---|---|---|
+| `student_activate`, `student_deactivate` | Ad | Üye | Eski ve yeni durum |
+| `person_create` | Yok | Üye | Yok |
+| `person_update` | Ayrıntı | Üye | Değişen alanların adı |
+| `person_merge_approve`†, `person_merge_apply` | Ayrıntı | Kalan ve birleşen kişi | Karar, onaylayan merkez |
+| `person_discipline_set` | Kayıt | Üye veya eğitmen | Disiplin, ilişki türü, eski ve yeni durum |
+| `sale_apply` | Ayrıntı | Üye ve paket | Tutar, hak sayısı, başlangıç ve bitiş |
+| `sale_renew_apply` | Ayrıntı | Üye ve paket | Önceki paket, tutar, başlangıç ve bitiş |
+| `sale_change_apply` | Ayrıntı | Üye ve paket | Eski ve yeni paket, fark tutarı, bitiş |
+| `sale_terminate_apply` | Ayrıntı | Üye ve paket | Eski ve yeni bitiş, kalan hak, iade veya alacak tutarı |
+| `sale_refund_apply`† | Ayrıntı | Üye ve paket | Tutar, yöntem, sonuç |
+| `credit_adjust`, `entitlement_extend`, `freeze_apply`, `freeze_end_apply` | Yok | Üye ve paket | Dondurmada hak bitişinin eski ve yeni değeri |
+| `freeze_cancel_apply`† | Ayrıntı | Üye ve paket | İptal edilen dondurmanın günleri, hak bitişinin eski ve yeni değeri |
+| `negative_limit_set`, `negcredit_valuation_set`† | Kayıt | Üye | Disiplin, eski ve yeni sınır veya değer |
+| `reservation_impact_apply`† | Ayrıntı | Üye, paket veya kural | Yapılan değişiklik, korunan ve iptal edilen rezervasyon sayısı |
+| `product_publish` | Taslakta kayıt, yayında ayrıntı | Paket ve sürüm numarası | Taslak veya yayın, eski ve yeni hak sayısı, geçerlilik günü, kota |
+| `product_state_set` | Ayrıntı | Paket | Eski ve yeni durum |
+| `collection_record` | Ayrıntı | Üye | Tutar, yöntem, ödeme günü, kapanan borç |
+| `collection_correct_apply` | Ayrıntı | Üye | Düzeltme türü, eski ve yeni tutar ve yöntem |
+| `student_credit_refund` | Ayrıntı | Üye | Tutar, yöntem |
+| `student_credit_offset` | Kayıt | Üye | Tutar, kapanan borç, eski ve yeni alacak |
+| `debt_adjust` | Kayıt | Üye | Borcun konusu, eski ve yeni tutar |
+| `settlement_request_submit`†, `settlement_request_withdraw`†, `settlement_request_decide`†, `settlement_delegation_set`†, `settlement_authority_set`† | Kayıt | Merkez veya yetkilendirilen kişi | Tutar, karar, eski ve yeni yetki |
+| `instructor_payment_record`, `instructor_payment_correct`† | Kayıt | Eğitmen | Tutar, yöntem, dönem, düzeltmede eski ve yeni tutar |
+| `instructor_agreement_publish`, `instructor_agreement_accept` | Kayıt | Eğitmen | Disiplin, ders biçimi, ücret modeli, geçerlilik, eski ve yeni ücret |
+| `instructor_offer_send`, `instructor_offer_decide` | Ad | Eğitmen ve seans | Karar, seans sayısı, süresi dolduysa belirtilmesi |
+| `session_create`, `replacement_session_create` | Dersi olmayan seansta ad, diğerinde ayrıntı | Ders veya disiplin, seans saati | Eğitmen, salon, kontenjan, telafide asıl seans |
+| `session_change_apply` | Ayrıntı | Ders ve seans saati | Eski ve yeni eğitmen, salon ve kontenjan, seride değişen seans sayısı, bildirim giden üye sayısı |
+| `session_cancel_apply` | Ayrıntı | Ders ve seans saati | İptal edilen rezervasyon, geri verilen hak ve bildirim giden üye sayısı |
+| `session_capacity_set`†, `reservation_capacity_override`† | Ayrıntı | Ders ve seans saati, varsa üye | Eski ve yeni kontenjan |
+| `session_assignment_set` | Ad ve ayrıntı | Ders ve seans saati | Eski ve yeni eğitmen, görev |
+| `class_save` | Ayrıntı | Ders | Eski ve yeni ad, disiplin, bekleme listesi ve dış kayıt durumu |
+| `class_assignment_set` | Kayıt | Ders ve eğitmen | Görev, eski ve yeni durum, etkilenen seans sayısı |
+| `program_apply` | Kayıt | Ders | Eski ve yeni gün, saat ve tarih aralığı, oluşan ve kaldırılan seans sayısı |
+| `lesson_request_create`, `lesson_request_withdraw`, `lesson_request_reject`, `lesson_request_offer_alternative`, `lesson_request_accept_alternative`, `lesson_request_approve`, `request_expire`† | Ayrıntı | Üye | Disiplin, istenen saat, önerilen veya kabul edilen saat, eğitmen |
+| `reservation_create`, `reservation_cancel` | Ayrıntı | Üye, ders ve seans saati | Katılım türü, kullanılan paket, iptalde hakkın iade edilip edilmediği |
+| `waitlist_join`, `waitlist_leave`, `seat_offer_issue`, `seat_offer_accept`†, `seat_offer_reject`†, `seat_offer_expire`† | Kayıt | Üye, ders ve seans saati | Eski ve yeni durum, teklifin son saati |
+| `attendance_start` | Ayrıntı | Ders ve seans saati | Planlanan ve gerçek başlangıç |
+| `attendance_mark` | Ayrıntı | Ders ve seans saati, tek üyede üye | Üye başına eski ve yeni sonuç |
+| `attendance_close` | Ayrıntı | Ders ve seans saati | Geldi, gelmedi ve diğer sonuçların sayısı, düşen hak |
+| `attendance_correct_apply` | Yok | Ders ve seans saati, üye | Yok |
+| `attendance_correction_request`†, `attendance_block`† | Ayrıntı | Ders ve seans saati, üye | İstenen sonuç veya engelin nedeni |
+| `event_save` | Ayrıntı | Etkinlik | Eski ve yeni ad, tarih, kontenjan, ücret ve yer |
+| `event_publish` | Ayrıntı | Etkinlik | Yayın durumu, kontenjan, ücret |
+| `event_cancel_apply` | Ayrıntı | Etkinlik | İptal edilen kayıt sayısı, iade toplamı |
+| `event_register`, `event_registration_cancel` | Ayrıntı | Üye ve etkinlik | Tutar veya kullanılan paket, iptalde iade tutarı |
+| `event_payment_prepare`†, `event_duty_verify`† | Kayıt | Kişi ve etkinlik | Tutar veya görev, doğrulama sonucu |
+| `event_actual_start_record`†, `event_actual_start_correct`†, `event_complete`† | Ayrıntı | Etkinlik | Eski ve yeni başlangıç, durum |
+| `event_attendance_mark`†, `event_attendance_close`†, `event_attendance_correct`† | Ayrıntı | Etkinlik, tek kişide kişi | Kişi başına eski ve yeni sonuç, kapanışta sayılar |
+| `lead_save`, `lead_convert` | Ayrıntı | Aday | Eski ve yeni aşama, sorumlu ve kaynak |
+| `crm_activity_save` | Ad | Aday | Takip türü, tarihi ve sonucu |
+| `trial_offer_create`†, `trial_registration_confirm`† | Kayıt | Aday, ders ve seans saati | Teklifin son saati, durum |
+| `public_application_submit`†, `public_application_review` | Kayıt | Başvuran | Başvurulan ders veya etkinlik, karar |
+| `publication_set` | Kayıt | Ders veya etkinlik, saat | Eski ve yeni yayın durumu |
+| `segment_save` | Kayıt | Segment | Eski ve yeni ad ve durum |
+| `automation_save` | Kayıt | Otomasyon | Kaydetme, silme veya şimdi çalıştırma, eski ve yeni durum, tetikleyici ve eylem türü |
+| `document_version_publish` | Kayıt | Belge ve sürüm | Yeniden kabul istenip istenmediği, kapsam |
+| `document_accept` | Kayıt | Üye, belge ve sürüm | Kabul bağlamı |
+| `content_catalog_save` | Kayıt | İçerik adı | Kanal, dil, yapılan işlem |
+| `room_save` | Ayrıntı | Salon | Eski ve yeni ad, kapasite, konum ve durum |
+| `availability_save`, `availability_exception_save` | Kayıt | Eğitmen veya salon | Eski ve yeni gün, saat ve tarih aralığı, durum |
+| `center_create` | Yok | Merkez | Yok |
+| `center_update`† | Ayrıntı | Merkez | Eski ve yeni ad, saat dilimi ve durum |
+| `center_discipline_set`, `discipline_save` | Kayıt | Disiplin | Eski ve yeni ad ve durum |
+| `policy_publish` | Kayıt | Kuralın kodu | Eski ve yeni değer, yürürlük tarihi |
+| `settings_update`, `settings_reset_apply` | Ayrıntı | Ayar bölümü | Her ayarın katalog anahtarı, eski ve yeni değeri. Hedef bunu satır satır gösterir. |
+| `role_assign`, `role_revoke`, `center_manager_assign`, `center_manager_revoke`, `manager_self_assign_center` | Ayrıntı | Kişi | Rol, eski ve yeni durum |
+| `org_manager_assign`, `org_manager_revoke` | Kayıt | Kişi | Rol, eski ve yeni durum |
+| `permission_set`† | Kayıt | Kişi | Yetki kodu, eski ve yeni değer |
+| `account_access_send`, `account_access_revoke`†, `account_access_accept`, `account_link_remove`† | Kayıt | Kişi | Davet edilen roller, durum. E-posta adresi yazılmaz. |
+| `report_export_start`, `report_build` | Kayıt | Rapor türü | Dönem, satır sayısı, sonuç |
+| `import_apply`, `import_rows_process` | Ad | Dosya adı | Uygulanan, atlanan ve başarısız satır sayısı |
+| `import_upload_prepare`, `document_upload_prepare`, `file_upload_complete` | Ad | Dosya adı ve amacı | Yok |
+| `automation_run` | Kayıt | Otomasyon | Dizindeki çalışma satırı yeterli, ikinci satır istenmiyor |
+
+**Organizasyon düzeyindeki işlemler.** Bunlar hiçbir merkez listesinde görünmüyor ve merkezsiz `audit_list_v1` tek nesne istiyor. Yalnız organizasyonu okuyabilen kişiye, organizasyon ayarlarında olduğu gibi listede ve kapsamı belli olarak dönmeleri isteniyor.
+
+| İşlem | Gereken bilgi |
+|---|---|
+| `organization_create`, `organization_update`†, `organization_close_apply`, `organization_reopen`†, `organization_billing_tax_set`†, `platform_organization_suspension_set`† | Organizasyon adı, değişen alanların adı, eski ve yeni durum. Vergi numarası yazılmaz. |
+| `subscription_upgrade_quote`†, `subscription_downgrade_request`, `subscription_change_cancel`, `subscription_period_change_request`†, `subscription_renewal_set`†, `subscription_boundary_apply`, `saas_grace_extend` | Eski ve yeni plan veya dönem, yürürlük tarihi |
+| `saas_payment_submit`, `saas_payment_verify`, `platform_invoice_publish`† | Tutar, dönem, karar |
+| `account_delete_apply`†, `organization_delete_apply`†, `privacy_execute`† | Talebin türü ve durumu, kişisel içerik yok |
+
+**İstenmeyenler.** Aşağıdakiler kişisel hesap, teknik gönderim veya platform yönetimi kayıtlarıdır, merkez denetiminde satır olmaları beklenmiyor: `account_profile_update`, `account_session_label`, `account_session_location_record`, `account_sessions_revoke`, `account_signup_check`, `calendar_link_create`, `calendar_link_rotate`, `calendar_link_revoke`, `notification_mark_read`, `notifications_read_set`, `notification_preferences_set`, `outbox_deliver`, `reminder_schedule`, `studio_setup_open`, `platform_invoice_upload_prepare`, `platform_operator_access_set`, `platform_owner_set`, `platform_owner_remove`.
+
+### 3. Önizlemeler
+
+`kind: preview` satırı bugün yalnız işlem adını taşıyor. Süresi dolan veya uygulanan önizleme `preview_get_v1` ile de okunamıyor. Aşağıdaki bilgi önizlemenin her durumunda, yani onay beklerken, uygulandığında, süresi dolduğunda, geçersiz kılındığında ve yerine yenisi geldiğinde gerekiyor.
+
+| Önizleme | Gereken bilgi |
+|---|---|
+| Hepsi | Bölüm 1'deki ortak alanlar, engel sayısı ve kodları, bildirim gidecek üye sayısı, uygulandıysa uygulayan işlemin kimliği |
+| `sale_preview`, `sale_renew_preview`, `sale_change_preview`, `sale_terminate_preview`, `sale_refund_preview` | Üye, paket, tutar veya fark, başlangıç ve bitiş |
+| `freeze_preview`, `freeze_end_preview`, `freeze_cancel_preview` | Üye, paket, dondurma günleri |
+| `collection_correct_preview` | Üye, düzeltme türü, eski ve yeni tutar ve yöntem |
+| `reservation_impact_preview` | Değişikliğin türü ve konusu (üye, paket, belge veya kural), etkilenen rezervasyon sayısı |
+| `program_preview` | Ders, gün ve saat, seans sayısı |
+| `session_change_preview`, `session_cancel_preview` | Ders veya disiplin, eski ve yeni saat, seans sayısı, etkilenen rezervasyon |
+| `attendance_correct_preview` | Ders ve seans saati, üye, eski ve yeni sonuç |
+| `event_cancel_preview`, `event_registration_preview` | Etkinlik, varsa üye, etkilenen kayıt sayısı veya tutar |
+| `role_revoke_preview` | Kişi, rol, etkilenen seans sayısı |
+| `person_merge_preview` | Kalan ve birleşen kişi, karar |
+| `document_publication_preview` | Belge, sürüm |
+| `import_preview` | Dosya adı, geçerli ve hatalı satır sayısı |
+| `settings_reset_preview` | Ayar bölümleri |
+| `account_delete_preview`, `organization_close_preview`, `organization_delete_preview` | Merkez listesinde istenmiyor |
+
+Uygulanan önizleme ile uygulayan işlem bugün iki ilgisiz satır gibi duruyor. İşlemin kimliği dönünce ekran ikisini tek satırda gösterir.
+
+### 4. İşlemler sekmesi
+
+- **Sonucu saklanmayan işlem.** `result_expired` satırı `result_reference` alanını kaybediyor. Konu, ayrıntı ve asıl sonuç bu durumda da dönmeli. Saklama süresinin dolması ayrı bir bilgi olarak kalabilir.
+- **Kayıt bağlantısı.** İşlem satırı denetim kaydının kimliğini de verirse iki sekme arasındaki geçiş aramasız olur.
+- **Arama.** `query` konu, kişi ve `OP-` kısa koduyla eşleşir, `query_actions` `audit_list_v1` ile aynı anlamda kabul edilir. Bugün yalnız ham işlem kodu, tam kimlik, dosya ve otomasyon adı eşleşiyor.
+- **Kart süzgeci.** Dikkat gerektiren, çalışan ve yeniden denenecek satırlar tek parametreyle, en yeniden eskiye ve sayfalı okunur. Ekran bugün bunun için beş ayrı okuma yapıyor.
+- **Kart sayıları.** `summary.running` ve `summary.completed` otomasyon çalışmalarını, `needs_attention` satırlarına geçilmeden başarısız olan içe aktarmaları da sayar. Kartın sayısı ile süzülen satır sayısı eşit olur.
+- **Otomasyon çalışması.** Satır eylem türünü (hatırlatma veya takip) ve başarısızlık nedenlerini sayılarıyla verir. Ekran bugün her çalışma için tanımı ve kuyruğu ayrıca okuyor.
+- **Kapsam.** İşlemler sekmesi kişinin kendi işlemlerini ve merkezin otomasyon çalışmalarını listeler. Bu talep o sınırı değiştirmez.
+
+### 5. Reddedilen ve başarısız denemeler
+
+- **Konu.** `audit_attempt_subject` 11 istek alanını tanıyor. `assignment_id`, `registration_id`, `lesson_request_id`, `entry_id`, `offer_id`, `cash_movement_id`, `agreement_id`, `rule_id`, `exception_id`, `automation_id`, `activity_id` ve `file_id` taşıyan istek merkez adıyla görünüyor.
+- **Önizlemeden uygulanan işlem.** `sale_apply_v1`, `session_cancel_apply_v1` gibi istekler yalnız önizleme kimliğini taşır. Reddedilen denemenin konusu ve tutarı bu önizlemeden okunmalı.
+- **Oluşturma istekleri.** Yeni satış veya ödeme denemesinde nesne henüz yoktur. Kişi, paket ve istenen tutar yine görünmeli.
+
+### 6. Arama, dışa aktarma ve eski kayıtlar
+
+- **Denetim araması** bu talepte eklenen her konu ve kişi adıyla eşleşir.
+- **CSV** kişi adı, gerekçe, kayıt kodu, değişiklikler ve hata kodunu da içerir. Cihaz ve konum dosyaya yazılmaz.
+- **Eski kayıtlar.** Saklanan `before`, `after`, `request` ve `quote` verisinden okunabilen ayrıntı eski satırlarda da görünür. Kaydedilmemiş değer tahmin edilmez, boş kalır.
+
+### Kabul
+
+- Bölüm 2 ve 3'teki her işlemde satır konusunu ve varsa ayrıntısını gösterir. İstenmeyenler listesindekiler satır üretmez.
+- Adı veya ayrıntısı tanımlanmamış yeni bir yazma ya da önizleme işlemi backend testinde yakalanır. Böylece aynı eksik yeni işlemlerle geri gelmez.
+- Finans yetkisi olmayan, başka merkezden ve yalnız merkez yetkisi olan kişiyle okuma testleri tutar, ad ve organizasyon satırı sızdırmaz.
+- Üyenin adı arandığında iki sekmede de yalnız onunla ilgili satırlar döner.
+- Okuma süreleri [XREQ-096](#xreq-096) kabulünün altında kalır.
