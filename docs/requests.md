@@ -94,7 +94,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-094 | Frontend · Raporlar | Backend | [Rapor kırılımları ve dosya kapsamı](#xreq-094) · [WF10](workflows.md#wf10) | Gerçek katılım, etkinlik cirosu, son ödeme ve dosya bilgileri | Backend kapalı · Frontend kabulü açık | [Okuma, CSV, yetki ve saklama sözleşmesi](workflows.md#wf10) |
 | XREQ-095 | Frontend · Denetim | Backend | [Denetimde arama, nesne adı ve işlem alanları](#xreq-095) · [WF00](workflows.md#wf00) | Cihaz, maskeli IP ve yaklaşık konum, en yeniden eskiye sıralama, görünen adla arama, kayıt ayrıntısı ve hedefteki eksik alan ve eylemler | Kayıt ayrıntısı, denemeler, işlem alanları ve dosya hatası nedeni ve denemede tutar ile tarih alanları main'de | [Backend değerlendirmesi](#xreq-095-backend) · [PR 635](https://github.com/SXQHex/FtkSaaS/pull/635) · [PR 636](https://github.com/SXQHex/FtkSaaS/pull/636) · [PR 637](https://github.com/SXQHex/FtkSaaS/pull/637) · [PR 638](https://github.com/SXQHex/FtkSaaS/pull/638) · [PR 639](https://github.com/SXQHex/FtkSaaS/pull/639) · [PR 641](https://github.com/SXQHex/FtkSaaS/pull/641) |
 | XREQ-096 | Frontend · Denetim | Backend | [İşlem dizininin süre sınırını aşması](#xreq-096) · [WF00](workflows.md#wf00) | Gerçek kayıt sayısında dizin okuması süre sınırının güvenle altında kalır, eş zamanlı okumalar hata vermez | Backend main'de · gerçek ortam kabulü açık | [PR 644](https://github.com/SXQHex/FtkSaaS/pull/644) · Frontend uygulaması [PR 643](https://github.com/SXQHex/FtkSaaS/pull/643) |
-| XREQ-097 | Backend · Hesap silme | Frontend | [Silme talebinden vazgeçme ekranı](#xreq-097) · [WF17](workflows.md#hesap-silme-kapanisi) | Silinmeyi bekleyen hesapla giriş yapan üye süreyi görür ve talebini iptal edebilir | Backend kaynağı hazır · frontend değerlendirmesi bekleniyor | [Kapsam ve kabul](#xreq-097) |
+| XREQ-098 | Backend · Hesap silme | Frontend | [Silme talebinden vazgeçme ekranı](#xreq-098) · [WF17](workflows.md#hesap-silme-kapanisi) | Silinmeyi bekleyen hesapla giriş yapan üye süreyi görür ve talebini iptal edebilir | Backend kaynağı hazır · frontend değerlendirmesi bekleniyor | [Kapsam ve kabul](#xreq-098) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1447,7 +1447,7 @@ Denetim ekranı dört dilimin alanlarını kullanır: `created_at_desc` ve `tota
 - **Toplu okuma.** `page_reads_get_v1` 20'ye kadar izinli hafif okumayı tek istekte, her birinin kendi yetkisi ve sonucuyla döndürür. Dizin okumaları bu uca girmez ([PR 646](https://github.com/SXQHex/FtkSaaS/pull/646)).
 - **Durum.** İki değişiklik de main'de ve geliştirme ortamında. Gerçek merkezde ilk sayfa ve eş zamanlı okuma süresi ölçülmeden kabul kapanmaz; izlem [backend işindedir](../apps/backend/docs/remaining-work.md#xreq-096-backend).
 
-## XREQ-097
+## XREQ-098
 
 ### Silme talebinden vazgeçme ekranı — Backend, 22 Aralık 2026
 
