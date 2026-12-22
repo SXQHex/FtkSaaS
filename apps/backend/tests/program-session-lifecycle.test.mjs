@@ -283,6 +283,9 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   const anchor=transition.sessions[0].session_id;
   const cp=await must(owner,'session_change_preview_v1',scope({center_id:c2,session_id:anchor,patch:{interval:interval('2027-03-21T12:00:00Z','2027-03-21T13:00:00Z')},scope:'this_and_future',reason:'Wall time shift'}));
   assert.deepEqual(cp.sessions.map(x=>new Date(x.interval.starts_at).getUTCHours()),[12,11,11]);await mut('session_change_apply_v1',{center_id:c2,preview:token(cp)});
+  assert.equal(cp.notify_member_count,0);const details=async op=>(await rows('select private.audit_detail_changes(a.org_id,a.action,a.subject_table,a.subject_id,a.diff) v from core.audit_events a where a.org_id=$1 and a.action=$2 order by a.created_at desc,a.id desc limit 1',[org,op]))[0].v;
+  const moved=await details('session_change_apply_v1');assert.deepEqual(moved.map(x=>x.field),['starts_at','ends_at']);
+  assert.equal(Date.parse(moved[0].new_value)-Date.parse(moved[0].old_value),3600000);assert.equal(Date.parse(moved[1].new_value)-Date.parse(moved[1].old_value),3600000);
  });
  await t.test('idempotent concurrent program apply and optimistic session writes admit one committed effect',async()=>{
   const cl=await cls('Races'),p=await preview(cl,spec({local_start:'21:00:00'})),k=key();
@@ -478,6 +481,10 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   const extend={sale_id:sale,expected_version:view.version,end_date:ext.end_date,reason,impact_approval:token(e.preview),accepted_reservation_ids:[]};
   await fail('entitlement_extend_v1',{...extend,expected_version:1},'VERSION_CONFLICT');await mut('entitlement_extend_v1',extend);
   const after=(await must(owner,'entitlements_get_v1',scope({person_id:student.p}))).find(x=>x.sale_id===sale);assert.equal(after.end_date,'2027-03-01');assert.equal(after.available,2);assert.equal(after.reserved,1);assert.equal(after.sale_state,'active');
+  const details=async op=>(await rows('select private.audit_detail_changes(a.org_id,a.action,a.subject_table,a.subject_id,a.diff) v from core.audit_events a where a.org_id=$1 and a.action=$2 order by a.created_at desc,a.id desc limit 1',[org,op]))[0].v;
+  const credit=await details('credit_adjust_v1');assert.equal(credit.find(x=>x.field==='credit_change').new_value,-10);
+  const remaining=credit.find(x=>x.field==='remaining');assert.equal(typeof remaining.old_value,'number');assert(remaining.old_value>remaining.new_value);
+  const extended=await details('entitlement_extend_v1');assert.equal(extended.length,1);assert.equal(extended[0].field,'end_date');assert.equal(extended[0].new_value,'2027-03-01');assert.notEqual(extended[0].old_value,'2027-03-01');
   await fail('reservation_impact_preview_v1',{change:{...ext,end_date:'2026-01-01'},reason},'VALIDATION_FAILED');
  });
  await t.test('planned freeze cancellation uses explicit preview, restores eligibility and replays the same intent',async()=>{
@@ -509,6 +516,9 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   const view=()=>must(owner,'entitlements_get_v1',scope({person_id:learner.p}));let v=(await view()).find(x=>x.sale_id===sold);assert.equal(v.end_date,'2027-04-11');assert.equal(v.freezes[0].id,f.primary_id);
   const blocked=(await session(null,'2027-03-13T11:00:00Z')).primary_id;await fail('reservation_create_v1',{session_id:blocked,person_id:learner.p,mode:'flexible',source_sale_id:sold},'ENTITLEMENT_UNAVAILABLE');
   const end={freeze_id:f.primary_id,end_date:'2027-03-15',reason:'Explicit early end'},e=await must(owner,'freeze_end_preview_v1',scope(end));await mut('freeze_end_apply_v1',{preview:token(e)});v=(await view()).find(x=>x.sale_id===sold);assert.equal(v.end_date,'2027-04-06');assert.equal(v.freezes[0].actual_end,'2027-03-14T21:00:00+00:00');assert.deepEqual(await ledger(),before);
+  const details=async op=>(await rows('select private.audit_detail_changes(a.org_id,a.action,a.subject_table,a.subject_id,a.diff) v from core.audit_events a where a.org_id=$1 and a.action=$2 order by a.created_at desc,a.id desc limit 1',[org,op]))[0].v;
+  assert.deepEqual(await details('freeze_apply_v1'),[{field:'freeze_start_date',old_value:null,new_value:'2027-03-10'},{field:'freeze_end_date',old_value:null,new_value:'2027-03-20'},{field:'freeze_days',old_value:null,new_value:10}]);
+  assert.deepEqual(await details('freeze_end_apply_v1'),[{field:'freeze_end_date',old_value:'2027-03-20',new_value:'2027-03-15'},{field:'freeze_days',old_value:10,new_value:5}]);
   const resourceOnly=await change(sid,{resources:[]});assert.deepEqual(resourceOnly.blockers,[]);await applyChange(resourceOnly);
   await mut('instructor_offer_send_v1',{person_id:i1.p,agreement_id:i1.agreement,sessions:[{session_id:sid,expected_version:(await get(sid)).version}]});await acceptSessionOffer(i1.u,org,c1,i1.p,sid);  await mut('attendance_start_v1',{session_id:sid,expected_version:(await get(sid)).version,actual_started_at:new Date(Date.now()-1000).toISOString(),reason:'Explicit start of protected frozen obligation'});
   await mut('attendance_mark_v1',{reservation_id:rid,expected_version:Number((await rows('select version from core.reservations where id=$1',[rid]))[0].version),result:'attended'});await mut('attendance_close_v1',{session_id:sid,expected_version:(await get(sid)).version,performed:false,performed_instructor_ids:[]});assert.equal((await rows('select state from core.entitlement_allocations where reservation_id=$1',[rid]))[0].state,'consumed');

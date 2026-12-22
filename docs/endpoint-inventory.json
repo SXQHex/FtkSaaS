@@ -1294,7 +1294,8 @@
       },
       "billing_class": "maintenance",
       "limits": [
-        "25 October session capacity revision: single total/category limits and physical room ceiling; acceptance pending."
+        "25 October session capacity revision: single total/category limits and physical room ceiling; acceptance pending.",
+        "notify_member_count counts the active members, other than the actor, with an active reservation in a session in the change scope. On apply they get the in-app notice and, when their transactional email preference and the organization's email delivery allow it, the existing approved Ders değişikliği email."
       ]
     },
     {
@@ -4115,7 +4116,11 @@
         "Explicit tenant limits and dedicated scoped worker; hosted scheduling remains OPS-W01.",
         "Center discovery accepts page.sort created_at_asc or created_at_desc and returns total_count for all rows matching the filters before the cursor. query_actions requires query; a row matches when it matches query or its action is one of query_actions. subject_title names the record or its related package, class, event or document when a safe source exists; subject_person_display names the related member. Both stay inside the existing subject authorization.",
         "Center discovery returns the stored audit reason to every actor who can read the row; the CSV export does not include it.",
-        "actor_session links a row to the native Auth session that performed the operation: device is the sanitized user agent captured when the row was written, label is the account owner's current session label, started_at is the session start and active says whether the session is still valid. Worker and system rows return null; IP is never stored or returned. Account security history minimization clears device, start and the session link. The CSV export does not include it."
+        "actor_session links a row to the native Auth session that performed the operation: device is the sanitized user agent captured when the row was written, label is the account owner's current session label, started_at is the session start and active says whether the session is still valid. Worker and system rows return null; IP is never stored or returned. Account security history minimization clears device, start and the session link. The CSV export does not include it.",
+        "Each row carries record_code, the last eight hexadecimal digits of its id in upper case; a query of four to 32 hexadecimal digits, optionally prefixed with #, also matches rows whose id ends with it.",
+        "diff.changes adds named old and new values for credit_adjust_v1 (credit_change, remaining), entitlement_extend_v1 (end_date), freeze_apply_v1 and freeze_end_apply_v1 (freeze dates and days), session_change_apply_v1 (starts_at, ends_at of the subject session), attendance_correct_apply_v1 (attendance_result per member, with label) and product_publish_v1 (price_minor as a string and currency against the previous version). remaining is written only by corrections made after this release. A missing reason falls back to the reason stored with the operation request.",
+        "Credit corrections, entitlement movements, freezes and attendance closures are visible under the center of their sale or session. Settings changes are visible for the center's own settings and, to organization readers, for organization settings; settings_sections lists the catalog groups of the changed fields.",
+        "result stays recorded only; outcome selects attempts and defaults to recorded. outcome rejected and failed return write attempts that were refused or failed after the transaction rolled back: action, actor, subject when it is readable (otherwise the center), error_code and session; no request body is stored. failed covers INTEGRITY_VIOLATION and SERVICE_UNAVAILABLE, every other refusal is rejected. Only attempts of actors linked to the organization with an operation key are kept, and they are deleted after 90 days. outcome all returns recorded rows and attempts together. retention reports that recorded rows stay until organization erasure and attempts for 90 days."
       ]
     },
     {
@@ -6496,7 +6501,9 @@
       "limits": [
         "Development/test only; final source candidate/main clean required.",
         "Explicit tenant limits and dedicated scoped worker; hosted scheduling remains OPS-W01.",
-        "page.sort accepts created_at_asc or created_at_desc; total_count counts rows matching kind, state, query and interval before the cursor."
+        "page.sort accepts created_at_asc or created_at_desc; total_count counts rows matching kind, state, query and interval before the cursor.",
+        "Job rows add attempts and max_attempts (3, the queue's existing limit); failure_reason is timeout only when the last lease expired, otherwise the safe_error_code stays the only reason. Import rows add file_name and import_source with the stored file, mapping and namespace; rerun_available is true while the actor's own file is ready, and a new import_preview_v1 with these values reruns or refreshes an expired preview.",
+        "kind automation_run lists the center's automation runs to its managers, with progress over the run's jobs and the same automation_run summary as the automation page. summary.needs_attention counts current previews, partial or not applied imports, report exports that can be restarted and failed or partial automation runs; attention keeps its earlier meaning."
       ]
     },
     {
@@ -6705,7 +6712,8 @@
       "billing_class": "read",
       "limits": [
         "Only recorded center audit rows visible to the current actor and within the requested filters. Requires existing report export configuration.",
-        "query_actions requires query and widens the query match with the listed operation codes, as in audit_list_v1."
+        "query_actions requires query and widens the query match with the listed operation codes, as in audit_list_v1.",
+        "The CSV export stays recorded-only and omits record_code, settings_sections and error_code."
       ]
     },
     {

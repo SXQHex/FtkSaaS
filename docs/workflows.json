@@ -330,7 +330,8 @@
         "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261221230000_audit_search_titles_sort.sql",
-        "apps/backend/supabase/migrations/20261222010000_audit_actor_session.sql"
+        "apps/backend/supabase/migrations/20261222010000_audit_actor_session.sql",
+        "apps/backend/supabase/migrations/20261222030000_audit_record_details.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -342,8 +343,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "fef9894ddba86991e21dfe5946febf36868dc6b6dd06d06deae8d2bab3163bba",
-        "reason": "XREQ-095 oturum konumu: denetimde actor_session.location; sözleşme kaynakları değişti, WF00 rehberi güncel"
+        "fingerprint": "bc13c5d0bc8be1b8eb38bbc298e0410da21fad583d7da76c46bc1ff610522f1a",
+        "reason": "XREQ-095 kayıt ayrıntısı: işleme özgü farklar, ayar bölümü, record_code araması, 90 gün deneme kaydı, saklama, iş satırı deneme/dosya/zaman aşımı, otomasyon çalışmaları, needs_attention ve import_source; WF00 rehberi güncellendi"
       }
     },
     {
@@ -743,8 +744,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "bc3429599d1b09a5c5e2a5d05b22e106644644ff585ff6434c9c7c406381005d",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "d20088c5adc58ac2472e8bc0780fe329d4c531c9c6b00e469d1ebab5bb87786f",
+        "reason": "XREQ-095: session_change_preview_v1 notify_member_count ve katılımcıya mevcut Ders değişikliği e-postası; WF03 bildirim paragrafı güncellendi"
       }
     },
     {
@@ -1050,8 +1051,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "8dcc98d3be100f1489b1891bf80ca436eecc63e9da08864169cbbbfb2d9beb2d",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "72141f146494be187f95921ca1319f57e5c610b73fc8b7411025c3baf9d0eaa5",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1193,8 +1194,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "28a41d5dbea12b72f8261ced3fb8b97271582d3ab8703f28a368b32917e2597a",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "9f2f606c4f0ca63082e385c4ede6e58e6ceeb0d5a513545f3f281fb77983caee",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1376,8 +1377,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "df2bb592e73cea23d03dcfca0fdab4d91038c1cbfba8c1419cebbb4ea3eac234",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "1dab0d2537dc45aaa1a6e837d3e30455fdbff082430a7e0ba3d930acb8222c31",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1606,8 +1607,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "f6bc94e54a9cbd66a89e322520b3ee458890b9503208e6b711be50f86a9f97c5",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "61c7fc2af1e7080b05e427c5c54b2f658343d09521daebd8e7895cee24412ea4",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1709,8 +1710,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "87d19fb38a816e68e24b237b7f60b5313d85f380c4fb9e64a96caa70c30e619d",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "59edd6b7a4af34e6d2125834b6e04dbcdc6758e4995ab4e73fb7d2e25f2c9d7a",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -2025,8 +2026,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "a0864d33ffe25b39aab98dcfda8bcc914bc773a91347bc3b18eedbb648d9d617",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "4a17d2659d74d25da165a8d3e9dc0e2f13a6a360099be2c2c88c748cab63ec30",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -2684,8 +2685,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "04c9d826311d4002216055932522db19c6c5d081ad93846b98104671f471d32d",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "b381eb572506644604140f6ab125a6837d585c241386fe4b3edef127769e2950",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
       }
     }
   ]

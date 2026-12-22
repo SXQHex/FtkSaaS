@@ -214,6 +214,9 @@ test('W1-BE-30/34 real private CSV worker exposes whole-file filters and only th
  const filtered=await api('import_rows_list_v1',{job_id:job.job_id,include_details:true,query:'second',state:'valid',page:{limit:1}});assert.equal(filtered.items.length,1);assert.equal(filtered.items[0].row_number,2);assert.equal(filtered.next_cursor,null);
  const jobs=await api('tracking_directory_get_v1',{kind:'job',page:{limit:1}});assert.equal(jobs.items[0].id,job.job_id);assert.equal(jobs.items[0].progress_count,2);assert.equal(jobs.summary.jobs,1);assert.equal(jobs.summary.attention,1);assert.equal(jobs.summary.running,0);assert.equal(jobs.summary.retry,0);assert(jobs.summary.completed>0);const previews=await api('tracking_directory_get_v1',{kind:'preview',page:{}});assert(previews.items.some(x=>x.id===status.result_reference.id));assert(!JSON.stringify(previews).includes(preview.token));
  const trackJob=async id=>(await api('tracking_directory_get_v1',{kind:'job',query:id,page:{}})).items[0];
+ const tracked=await trackJob(job.job_id);assert.equal(tracked.file_name,'discovery.csv');assert(tracked.attempts>=1);assert.equal(tracked.max_attempts,3);assert.equal(tracked.failure_reason,undefined);
+ assert.deepEqual(tracked.import_source,{file_id:file.file_id,file_name:'discovery.csv',mapping,source_namespace:'discovery-test',rerun_available:true});
+ assert((await api('tracking_directory_get_v1',{query:'discovery.csv',page:{}})).items.some(x=>x.id===job.job_id));
  assert.equal((await trackJob(job.job_id)).import_result,undefined);
  const partialCsv='source_key,display_name,email\r\nc,Synthetic CSV valid,valid@example.invalid\r\nd,Synthetic CSV invalid,invalid-email\r\n';
  const partialChecksum=createHash('sha256').update(partialCsv).digest('hex');
@@ -242,9 +245,19 @@ test('W1-BE-30/34 real private CSV worker exposes whole-file filters and only th
  assert.equal(failed.state,'failed');
  assert.deepEqual(failed.import_result,{outcome:'partial',total_rows:2,applied_rows:1,replayed_rows:0,skipped_rows:0,failed_rows:0,unprocessed_rows:1});
  assert.equal(failed.retry_mode,'none');
+ assert.equal(failed.import_source.rerun_available,true);assert.equal(failed.file_name,'partial.csv');
+ const attention=(await api('tracking_directory_get_v1',{page:{limit:200}})).summary.needs_attention;assert(attention.partial_imports>=1);
+ assert.equal(attention.total,attention.previews+attention.partial_imports+attention.report_retries+attention.automation_runs);
+ const rerun=await api('import_preview_v1',{file_id:failed.import_source.file_id,mapping:failed.import_source.mapping,source_namespace:failed.import_source.source_namespace});
+ assert.notEqual(rerun.job_id,partialJob.job_id);assert.equal((await trackJob(rerun.job_id)).import_source.file_id,partialFile.file_id);
+ await db.query("update core.outbox_jobs set state='running',lease_until=now()-interval '1 minute' where id=$1",[rerun.job_id]);
+ await db.query("update core.outbox_jobs set state='failed',lease_until=null where id=$1",[rerun.job_id]);
+ assert.equal((await trackJob(rerun.job_id)).failure_reason,'timeout');
  const outsider=await authUser('tracking-other-account');assert.equal((await call(outsider,'tracking_directory_get_v1',{org_id:org,center_id:center,page:{}})).result.ok,false);
  const moduleX=await api('audit_list_v1',{module:'X',page:{limit:200}});assert(moduleX.items.some(x=>x.action==='import_upload_prepare_v1'));assert(moduleX.items.every(x=>x.module==='X'));
  const csvBuyer=(await api('person_create_v1',{display_name:'Synthetic CSV export buyer',contacts:[]})).primary_id;const csvProduct=(await api('product_publish_v1',{terms:{name:'=Synthetic, "CSV" package',kind:'credits',booking_mode:'flexible',credits:1,price_minor:'100',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'center_all_disciplines',center_id:center,discipline_id:null,usage_targets:['lesson']}]}})).primary_id;
+ const published=(await api('audit_list_v1',{query:'product_publish_v1',page:{limit:200}})).items.find(x=>x.subject.id===csvProduct);
+ assert.deepEqual(published.diff.changes.filter(x=>['price_minor','currency'].includes(x.field)),[{field:'price_minor',old_value:null,new_value:'100'},{field:'currency',old_value:null,new_value:'TRY'}]);
  await db.query("insert into core.sales(id,org_id,center_id,person_id,product_version_id,net_minor,currency,valid_from,state,terms_hash,start_date,end_date,timezone,paid_days,created_at) values($1,$2,$3,$4,$5,100,'TRY','2026-01-01','active',$6,'2026-01-01','2026-02-01','UTC',31,'2026-01-12T10:00:00Z')",[key(),org,center,csvBuyer,csvProduct,'c'.repeat(64)]);
  const interval={starts_at:'2026-01-01T00:00:00Z',ends_at:'2027-01-01T00:00:00Z'};const exported=await api('report_export_start_v1',{report:'sales',filters:{interval,center_ids:[center],breakdown:'product'},format:'csv',columns:['group_key','product_name','currency','amount_minor']});await worker.drain();assert.equal((await api('job_status_get_v1',{job_id:exported.job_id})).state,'succeeded');const descriptor=await api('report_file_get_v1',{job_id:exported.job_id});assert(descriptor.file_id);const bytes=(await db.query('select body from private.p06_export_files where file_id=$1',[descriptor.file_id])).rows[0].body.toString();assert.equal(bytes,`group_key,product_name,currency,amount_minor\r\n"gross_sales:${csvProduct}","'=Synthetic, ""CSV"" package","TRY","100"\r\n`);
  const metadata=(await trackJob(exported.job_id)).report_file;
@@ -414,6 +427,23 @@ test('W1-BE-34 center audit keeps per-subject financial gates and tracking reche
  await grant('finance.read',false);const staffReasons=await audit({query:'Synthetic audit buyer'});assert.equal(staffReasons.items.find(x=>x.id===noted).reason,'Synthetic visible reason');assert(!staffReasons.items.some(x=>x.id===financeNote));
  assert.equal(staffReasons.items.find(x=>x.id===noted).actor_session,null);
  assert.equal((await api('audit_list_v1',{query:'Synthetic audit buyer',page:{limit:200}})).items.find(x=>x.id===financeNote).reason,'Synthetic finance reason');
+ assert.match(cashRow.record_code,/^[0-9A-F]{8}$/);assert.equal(cashRow.record_code,cashRow.id.replaceAll('-','').slice(-8).toUpperCase());
+ assert((await api('audit_list_v1',{query:'#'+cashRow.record_code.slice(-4).toLowerCase(),page:{limit:200}})).items.some(x=>x.id===cashRow.id));
+ const listed=await api('audit_list_v1',{page:{limit:200}});assert.deepEqual(listed.retention,{recorded:'until_organization_erasure',attempt_days:90});assert(listed.items.every(x=>x.result==='recorded'));
+ const refused=(await call(f.owner,'student_activate_v1',{org_id:org,center_id:center,person_id:buyer},key())).result;assert.equal(refused.ok,false);
+ const attempts=await api('audit_list_v1',{outcome:'rejected',page:{limit:200}});const attempt=attempts.items.find(x=>x.id===refused.error.trace_id);
+ assert.equal(attempt.action,'student_activate_v1');assert.equal(attempt.result,'rejected');assert.equal(attempt.error_code,refused.error.code);assert.equal(attempt.diff,null);
+ assert.deepEqual(attempt.subject,{type:'people',id:buyer});assert.equal(attempt.actor_session.active,true);assert.equal(attempt.operation_id,null);
+ assert.equal((await api('audit_list_v1',{page:{limit:200}})).total_count,listed.total_count);assert((await api('audit_list_v1',{outcome:'all',page:{limit:200}})).items.some(x=>x.id===attempt.id));
+ const stored=(await db.query('select to_jsonb(t) row from private.audit_attempts t where t.id=$1',[attempt.id])).rows[0].row;assert(!('request' in stored));assert.equal(stored.center_id,center);
+ await db.query("update private.audit_attempts set created_at=now()-interval '91 days' where id=$1",[attempt.id]);assert(!(await api('audit_list_v1',{outcome:'rejected',page:{limit:200}})).items.some(x=>x.id===attempt.id));
+ const strangerUser=await authUser('audit-attempt-stranger');const strangerTry=(await call(strangerUser,'student_activate_v1',{org_id:org,center_id:center,person_id:buyer},key())).result;assert.equal(strangerTry.ok,false);
+ assert.equal((await db.query('select count(*)::int n from private.audit_attempts where id=$1',[strangerTry.error.trace_id])).rows[0].n,0);
+ assert.equal((await call(f.owner,'student_activate_v1',{org_id:org,center_id:center,person_id:buyer},key())).result.ok,false);
+ assert.equal((await db.query('select count(*)::int n from private.audit_attempts where id=$1',[attempt.id])).rows[0].n,0);
+ const centerSettings=await api('settings_get_v1',{scope:'center'});await api('settings_update_v1',{scope:'center',expected_version:centerSettings.version,patch:{description:'Synthetic audit settings'}});
+ const settingsRow=(await api('audit_list_v1',{query:'settings_update_v1',page:{limit:200}})).items.find(x=>x.action==='settings_update_v1');
+ assert.equal(settingsRow.subject.type,'accounts');assert(settingsRow.settings_sections.length>=1);assert(settingsRow.settings_sections.every(x=>typeof x==='string'));
 });
 
 test('XREQ-092 native finance groups refunds and corrections and applies the approved collection action once',async t=>{

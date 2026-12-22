@@ -390,7 +390,7 @@
         {
           "line": 528,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
-          "sha256": "a95401166b051beea02625993d8dd86f3442785f3e443a344baf0a321119cf5e"
+          "sha256": "fefd101aa392b8daf3ebc1722f4c5f8737885923b6a28489db0f74d8416ab69f"
         },
         {
           "line": 529,
@@ -703,7 +703,7 @@
     },
     {
       "path": "apps/backend/tests/program-session-lifecycle.test.mjs",
-      "sha256": "e95d4eaf564a27c7a4719d095b91c3c404466735f48875a493a2823a8d894c52",
+      "sha256": "6d271e4421bbc5d14c2dd3d8895184ff3da9cd042cfcb9b6993454b0ee12ab61",
       "shared": [
         [
           1,
@@ -714,8 +714,8 @@
           10
         ],
         [
-          596,
-          596
+          606,
+          606
         ]
       ],
       "parts": [
@@ -724,7 +724,7 @@
           "ranges": [
             [
               11,
-              595
+              605
             ]
           ]
         },
@@ -732,8 +732,8 @@
           "id": "program-session-lifecycle-root-2",
           "ranges": [
             [
-              597,
-              716
+              607,
+              726
             ]
           ]
         }
@@ -830,7 +830,7 @@
         {
           "line": 7,
           "path": "apps/backend/tests/transactional-email-acceptance.mjs",
-          "sha256": "55abd5f3566d109c774abfd555c2de53588e5e21f632bf8c2a8d05ebd936e111"
+          "sha256": "aa9a0e0b128f5d268020ce38329059332009161d8027b74e2291225d7a0ea3bd"
         },
         {
           "line": 8,

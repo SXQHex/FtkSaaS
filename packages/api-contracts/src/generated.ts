@@ -690,6 +690,7 @@ lifecycle_impact?: LifecycleImpact
 configuration_requirement?: ScheduleConfigurationRequirement
 freeze_cancellation?: FreezeCancellationImpact
 collection_action?: CollectionActionImpact
+notify_member_count?: Count
 }
 /**
  * Organization-scoped immutable student number, starting at 1001. Decimal string preserves bigint precision; never an authentication proof.
@@ -2253,6 +2254,7 @@ query?: string
 query_actions?: [OperationName, ...(OperationName)[]]
 module?: ("M01" | "M02" | "M03" | "M04" | "M05" | "M06" | "M07" | "M08" | "M09" | "M10" | "M11" | "M12" | "M13" | "M14" | "M17" | "X")
 result?: "recorded"
+outcome?: ("recorded" | "rejected" | "failed" | "all")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -10355,6 +10357,7 @@ export interface AuditFieldChange {
 field: Text
 old_value: (string | number | boolean | null)
 new_value: (string | number | boolean | null)
+label?: (string | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -10492,12 +10495,15 @@ created_at: Instant
 reason: (Text | null)
 diff: (AuditDiff | null)
 module?: (Text | null)
-result?: "recorded"
+result?: ("recorded" | "rejected" | "failed")
 operation_id?: (string | null)
 subject_title?: Text
 subject_person_display?: (Text | null)
 operation_state?: (Text | null)
 actor_session?: (AuditActorSession | null)
+record_code?: string
+settings_sections?: (Text[] | null)
+error_code?: (Text | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -11015,6 +11021,10 @@ items: AuditView[]
 next_cursor?: (OpaqueToken | null)
 total_count?: Count
 as_of: Instant
+retention?: {
+recorded: "until_organization_erasure"
+attempt_days: 90
+}
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -33248,7 +33258,7 @@ trace_id: string
  * via the `definition` "TrackingDirectoryItem".
  */
 export interface TrackingDirectoryItem {
-kind: ("operation" | "preview" | "job")
+kind: ("operation" | "preview" | "job" | "automation_run")
 /**
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
@@ -33265,6 +33275,21 @@ result_reference: (EntityRef | null)
 import_result?: TrackingImportResult
 retry_mode?: ("none" | "automatic" | "report_export")
 report_file?: TrackingReportFile
+attempts?: Count
+max_attempts?: Count
+failure_reason?: "timeout"
+file_name?: Text
+import_source?: {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+file_id: string
+file_name: (Text | null)
+mapping: ImportMapping
+source_namespace: Text
+rerun_available: boolean
+}
+automation_run?: AutomationRunSummary
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -33313,6 +33338,14 @@ attention: Count
 running: Count
 retry: Count
 completed: Count
+automation_runs?: Count
+needs_attention?: {
+total: Count
+previews: Count
+partial_imports: Count
+report_retries: Count
+automation_runs: Count
+}
 }
 }
 /**
@@ -33334,7 +33367,7 @@ org_id: string
  */
 center_id: string
 page: Page
-kind?: ("all" | "operation" | "preview" | "job")
+kind?: ("all" | "operation" | "preview" | "job" | "automation_run")
 state?: Text
 query?: string
 interval?: Interval
