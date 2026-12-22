@@ -340,7 +340,8 @@
         "apps/backend/supabase/migrations/20261222090000_automatic_worker_scopes.sql",
         "apps/backend/supabase/migrations/20261222100000_delivered_notification_erasure.sql",
         "apps/backend/supabase/migrations/20261222110000_erasure_deadline_emails.sql",
-        "apps/backend/supabase/migrations/20261222160000_account_erasure_completion.sql"
+        "apps/backend/supabase/migrations/20261222160000_account_erasure_completion.sql",
+        "apps/backend/supabase/migrations/20261222180000_center_operation_visibility.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -353,8 +354,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "dfb1570cd20c79193b1ad102d609d9f65e0c34c026c683ccd6584b1a7400fbb9",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "6f5cf301f33e55154f5a78ceb3dd0674d9510d191d9e080ed57603aef0cd88c9",
+        "reason": "Denetim ve işlem dizini merkezin bütün kayıtlarını rolün kapsamıyla, yapan ve konuyla döndürür; başkasının işini yürütme izni vermez."
       }
     },
     {
@@ -1387,8 +1388,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "e20385b37bbe84535b589744867842f30bf10afdc5378811bab98e24af298920",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "ea25b823309a9dfdda4fb52d9a3ad303fe3c884c8f06853e6157c7bb2992a52b",
+        "reason": "Denetim ve işlem dizini merkezin bütün kayıtlarını rolün kapsamıyla, yapan ve konuyla döndürür; başkasının işini yürütme izni vermez."
       }
     },
     {
@@ -1617,8 +1618,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "538f18eb47797d1435ff6c0f07f9facbd36618af884a422bac82624fd08e1285",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "eed8077bc6347f18e7780e2152a108869a303ec859f2788492272c727d387d29",
+        "reason": "Denetim ve işlem dizini merkezin bütün kayıtlarını rolün kapsamıyla, yapan ve konuyla döndürür; başkasının işini yürütme izni vermez."
       }
     },
     {
@@ -2036,8 +2037,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "570073ba54e5746a27e745fd31f9b940d5118f6124078170617e0f7fee59dbe2",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "6013313cb5bc03047cb881acafdd4ee50be3696f8e6bb03e769f73a0072acefd",
+        "reason": "Denetim ve işlem dizini merkezin bütün kayıtlarını rolün kapsamıyla, yapan ve konuyla döndürür; başkasının işini yürütme izni vermez."
       }
     },
     {

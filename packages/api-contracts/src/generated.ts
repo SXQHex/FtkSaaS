@@ -976,6 +976,20 @@ export type PlanLimit = (FinitePlanLimit | UnlimitedPlanLimit)
  */
 export type PlanLimitKey = ("active_students" | "instructors" | "centers" | "rooms" | "disciplines")
 /**
+ * deleted: the account was removed; system: a worker wrote the row.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditActorState".
+ */
+export type AuditActorState = ("active" | "deleted" | "system")
+/**
+ * center: the center's own record; shared: an organization record the center works under; organization: visible to organization readers only.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditScope".
+ */
+export type AuditScope = ("center" | "shared" | "organization")
+/**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Request_availability_save".
  */
@@ -4859,6 +4873,10 @@ OperationStatusView?: OperationStatusView
 JobStatusView?: JobStatusView
 AuditFieldChange?: AuditFieldChange
 AuditDiff?: AuditDiff
+AuditSubjectContext?: AuditSubjectContext
+AuditActorState?: AuditActorState
+AuditScope?: AuditScope
+AuditSubject?: AuditSubject
 AuditView?: AuditView
 PrivacyScope?: PrivacyScope
 EligibilitySnapshot?: EligibilitySnapshot
@@ -10626,6 +10644,31 @@ result_available: Bool
 result_reference: (EntityRef | null)
 }
 /**
+ * What tells two subjects with the same name apart: the lesson's or event's time, the package's or document's version, or the assigned role.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditSubjectContext".
+ */
+export interface AuditSubjectContext {
+starts_at?: Instant
+ends_at?: Instant
+version_label?: Text
+role?: Text
+}
+/**
+ * The subject of an audit or operation row. content_templates has no table of its own in the entity catalogue.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditSubject".
+ */
+export interface AuditSubject {
+type: (EntityType | "content_templates")
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+id: string
+}
+/**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "AuditView".
  */
@@ -10635,7 +10678,7 @@ export interface AuditView {
  */
 id: string
 action: OperationName
-subject: EntityRef
+subject: AuditSubject
 actor_display: Text
 created_at: Instant
 reason: (Text | null)
@@ -11288,6 +11331,10 @@ value: Text
 path: Text
 value: Text
 }] | null)
+actor_state?: AuditActorState
+scope?: AuditScope
+subject_deleted?: Bool
+subject_context?: (AuditSubjectContext | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -34074,6 +34121,28 @@ source_namespace: Text
 rerun_available: boolean
 }
 automation_run?: AutomationRunSummary
+/**
+ * The caller started this row.
+ */
+own?: boolean
+scope?: AuditScope
+recorded_state?: Text
+subject?: (AuditSubject | null)
+subject_title?: (Text | null)
+subject_person_display?: (Text | null)
+subject_deleted?: Bool
+subject_context?: (AuditSubjectContext | null)
+actor_display?: (Text | null)
+actor_state?: AuditActorState
+audit_event_id?: (string | null)
+/**
+ * The caller may still apply this preview; never true for another person's preview.
+ */
+can_apply?: boolean
+/**
+ * The caller may run this row again; never true for another person's job.
+ */
+can_retry?: boolean
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -34156,6 +34225,11 @@ state?: Text
 query?: string
 interval?: Interval
 summary_scope?: ("directory" | "kind")
+/**
+ * @minItems 1
+ * @maxItems 100
+ */
+query_actions?: [OperationName, ...(OperationName)[]]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
