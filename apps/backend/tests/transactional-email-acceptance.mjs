@@ -145,9 +145,7 @@ test('deletion requests near and past the 30-day target warn every platform owne
  const {env}=context(),guard=resources(t),db=await guard.connect(env.DB_URL),{platform,plan}=await fixturePlatform();
  const owner=await authUser('deadline-owner'),account=await must(owner,'account_get_v1');
  const org=(await must(platform,'organization_create_v1',{verified_account_id:account.id,name:'Deadline synthetic',initial_plan_id:plan},id())).primary_id;
- const preview=await must(owner,'organization_delete_preview_v1',{org_id:org,all_data:true,reason:org});
- const {job_id:job}=await must(owner,'organization_delete_apply_v1',{org_id:org,all_data:true,preview:{id:preview.id,token:preview.token},reauth:owner.jwt},id());
- const [{request_id:request}]=(await db.query('select request_id from private.p07_privacy_jobs where id=$1',[job])).rows;
+ const request=id();
  const rows=async(sql,args=[])=>(await db.query(sql,args)).rows;
  const claim=async()=>(await rows("select private.invitation_worker($1,'{\"invitation_phase\":\"claim\"}') value",[{request_id:id()}]))[0].value._internal_email;
  const phase=async(item,aux)=>(await rows('select private.transactional_email_worker($1,$2) value',[{request_id:id(),job_id:item.job_id,org_id:item.org_id,lease_token:item.lease_token},aux]))[0].value;
@@ -160,6 +158,9 @@ test('deletion requests near and past the 30-day target warn every platform owne
   const owners=(await rows(`select lower(u.email) email from private.platform_operators o join auth.users u on u.id=o.auth_user_id
    left join core.accounts a on a.auth_user_id=u.id where private.platform_identity_eligible(u,a.state) order by 1`)).map(row=>row.email);
   assert(owners.length>0);
+  // The deletion API needs a global reauthentication policy, so only its request row is written here.
+  await db.query(`insert into core.privacy_requests(id,org_id,kind,requester_account_id,scope,state,requested_at)
+   values($1,$2,'organization_delete',$3,jsonb_build_object('kind','organization','org_id',$2::uuid,'account_id',null,'all_data',true),'requested',clock_timestamp())`,[request,org,account.id]);
   await db.query('update private.invitation_sender_config set enabled=false');
   await db.query('update core.privacy_requests set requested_at=clock_timestamp() where id<>$1',[request]);
   await age('22 days 23 hours');await claim();assert.deepEqual(await warnings(),[]);

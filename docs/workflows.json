@@ -352,7 +352,7 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "78156b27720b2fc8014c59f8268fd6d12a4b31b892ff557e880feb019ac5cae7",
+        "fingerprint": "5db209ff99362911df43e086f31d21e07f81d2e3c25369db213c73a88951c627",
         "reason": "Teslim edilmiş bildirim kayıtlarının silme aşaması ve silme süresi e-posta uyarısı eklendi; WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
@@ -1719,7 +1719,7 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "b41685d278182ad9a53462d2dbee12eb71a8f93ae5b26079ae44b385aa2a6796",
+        "fingerprint": "020b996695764e409b5747afed56c48215b05d616ad9d630be867aba9d0a263f",
         "reason": "Teslim edilmiş bildirim kayıtlarının silme aşaması ve silme süresi e-posta uyarısı eklendi; WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
@@ -2697,7 +2697,7 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "5ca4966e496492e94edcc85357f852e83c0b27988930bd2c6e2bdc715d31344c",
+        "fingerprint": "deea876f38879d42eb96809400107ff87f0231c0f1d55d75582aaf8dd0bbd39a",
         "reason": "Teslim edilmiş bildirim kayıtlarının silme aşaması ve silme süresi e-posta uyarısı eklendi; WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     }
