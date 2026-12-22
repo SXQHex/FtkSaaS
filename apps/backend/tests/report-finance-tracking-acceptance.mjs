@@ -221,7 +221,7 @@ test('W1-BE-30/34 real private CSV worker exposes whole-file filters and only th
  const refusedFile=(await call(f.owner,'import_preview_v1',{org_id:org,center_id:center,file_id:file.file_id,mapping:badMapping,source_namespace:'discovery-test'},key())).result;
  assert.equal(refusedFile.ok,false);assert.equal(refusedFile.error.code,'VALIDATION_FAILED');
  const fileAttempt=(await api('audit_list_v1',{outcome:'rejected',page:{limit:200}})).items.find(x=>x.id===refusedFile.error.trace_id);
- assert.equal(fileAttempt.action,'import_preview_v1');assert.equal(fileAttempt.failure_reason,'mapping_mismatch');assert.deepEqual(fileAttempt.subject,{type:'centers',id:center});
+ assert.equal(fileAttempt.action,'import_preview_v1');assert.equal(fileAttempt.failure_reason,'mapping_mismatch');assert.deepEqual(fileAttempt.subject,{type:'files',id:file.file_id});assert.equal(fileAttempt.subject_title,'discovery.csv');
  assert((await api('audit_list_v1',{page:{limit:200}})).items.every(x=>x.failure_reason===null));
  assert.equal((await trackJob(job.job_id)).import_result,undefined);
  const partialCsv='source_key,display_name,email\r\nc,Synthetic CSV valid,valid@example.invalid\r\nd,Synthetic CSV invalid,invalid-email\r\n';

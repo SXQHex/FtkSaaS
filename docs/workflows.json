@@ -354,7 +354,7 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "3e7039315d5dbe5306776b90f9aaeb4bcaabfc9aadbb2dc4a80f755cb3014682",
+        "fingerprint": "48d1cdff2899dbddb15aaee185f77cccb8ffe08de05fe0af05114f6b03158bea",
         "reason": "Denetim ve işlem dizini merkezin bütün kayıtlarını rolün kapsamıyla, yapan ve konuyla döndürür; başkasının işini yürütme izni vermez."
       }
     },
@@ -1388,7 +1388,7 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "bb7cc9e69631b99d4d9e0ce497c1624cfbd7980232066e144f71d65dca47b692",
+        "fingerprint": "81b934224468c09458e8b945a2d2d8cf05c7a51d22134becf7eccfc0bc69ff39",
         "reason": "Denetim ve işlem dizini merkezin bütün kayıtlarını rolün kapsamıyla, yapan ve konuyla döndürür; başkasının işini yürütme izni vermez."
       }
     },
@@ -1618,7 +1618,7 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "4eb02d769d7a287877d6bf7dc09a2351220c79775d67d6370fc4fe50a21877c5",
+        "fingerprint": "229c938ad375571a3692ad74db716de632af23a4c72dc60841b00a4f867f788d",
         "reason": "Denetim ve işlem dizini merkezin bütün kayıtlarını rolün kapsamıyla, yapan ve konuyla döndürür; başkasının işini yürütme izni vermez."
       }
     },
@@ -2037,7 +2037,7 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "a377a36e6ad7c8f774a4bf5a10df89e0ef4f306fb24475adabe6a38fec8028ac",
+        "fingerprint": "fe944e1c88ce720ae261d5be15de7ea452b3a177afbaf11d05525237fceca7ec",
         "reason": "Denetim ve işlem dizini merkezin bütün kayıtlarını rolün kapsamıyla, yapan ve konuyla döndürür; başkasının işini yürütme izni vermez."
       }
     },
