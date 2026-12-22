@@ -52,7 +52,7 @@ export async function readFinanceDirectory(
   cursor?: string,
   signal?: AbortSignal,
   readContext?: AccountReadContext,
-  limit: 1 | 20 = 20,
+  limit: 1 | 20 | 100 = 20,
 ) {
   const backend = await scopedBackend(scope, signal, readContext);
   const data = await queryBackendRead(

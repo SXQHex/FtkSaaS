@@ -145,6 +145,11 @@ export async function readEnvelope(response: Response, signal?: AbortSignal): Pr
     throw new BackendError();
   }
   signal?.throwIfAborted();
+  return openEnvelope(result, response.ok);
+}
+
+/** Yayımlanan başarı veya hata zarfını açar; `delivered` yanıtın HTTP başarısıdır. */
+export function openEnvelope(result: unknown, delivered = true): unknown {
   if (!result || typeof result !== "object" || !("ok" in result)) throw new BackendError();
   if (
     result.ok === false &&
@@ -161,7 +166,7 @@ export async function readEnvelope(response: Response, signal?: AbortSignal): Pr
     throw new BackendError(result.error as SafeError);
   }
   if (
-    !response.ok ||
+    !delivered ||
     result.ok !== true ||
     !("data" in result) ||
     result.data === null ||

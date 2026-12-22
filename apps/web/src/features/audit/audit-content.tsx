@@ -13,6 +13,7 @@ import { AuditDetailSheet } from "./audit-detail-sheet";
 import {
   auditRunsKey,
   trackingKey,
+  tabRereadAfter,
   useAuditOperations,
   useAuditRecords,
   useAuditRuns,
@@ -159,8 +160,11 @@ export function AuditContent({
     void queries.invalidateQueries({ queryKey: auditRunsKey(scope) });
     void queries.invalidateQueries({ queryKey: ["audit-subject", scope] });
   };
-  const failed = tab === "records" ? records.isError : operations.tracking.isError;
-  const fetching = tab === "records" ? records.isFetching : operations.tracking.isFetching;
+  const {
+    isError: failed,
+    isOutdated: outdated,
+    isFetching: fetching,
+  } = tab === "records" ? records : operations;
   const loading =
     workspace.isPending ||
     (!!timezone && (tab === "records" ? records.isPending : operations.isPending));
@@ -302,9 +306,11 @@ export function AuditContent({
         onTab={(value) => {
           setTab(value);
           setFocusItem(undefined);
-          setAnchor(new Date().toISOString());
           reset();
-          if (value === "operations") refreshOperations();
+          const old = Date.now() - Date.parse(anchor) > tabRereadAfter;
+          if (old) setAnchor(new Date().toISOString());
+          if (value === "operations" && (old || operations.isError || operations.isOutdated))
+            refreshOperations();
         }}
         filter={filter}
         onFilter={(value) => {
@@ -375,7 +381,7 @@ export function AuditContent({
         locked={locked}
         onOpen={setDetail}
         refresh={
-          (failed || !timezone) && (
+          (failed || outdated || !timezone) && (
             <Button
               variant="outline-subtle"
               size="sm"
@@ -405,6 +411,7 @@ export function AuditContent({
         notice={
           !loading &&
           (failed ||
+            outdated ||
             !timezone ||
             exportFailed ||
             (tab === "records" && (records.ownFailed || runs.isError)) ||
@@ -413,6 +420,11 @@ export function AuditContent({
               {(failed || !timezone) && (
                 <Alert variant="destructive">
                   <AlertDescription role="alert">{t(($) => $.audit.unread)}</AlertDescription>
+                </Alert>
+              )}
+              {outdated && timezone && (
+                <Alert>
+                  <AlertDescription role="alert">{t(($) => $.audit.outdated)}</AlertDescription>
                 </Alert>
               )}
               {tab === "records" && records.ownFailed && (

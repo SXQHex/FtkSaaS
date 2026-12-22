@@ -5997,6 +5997,7 @@
     "subject": "Nesne",
     "loading": "Denetim bilgileri yükleniyor.",
     "unread": "Bu kapsamın kayıtları henüz okunamadı.",
+    "outdated": "Liste yenilenemedi. Son okunan kayıtlar gösteriliyor.",
     "empty": "Bu filtreye uyan kayıt yok.",
     "emptyOperations": "Bu kapsamda işlem yok.",
     "operationsDescription": "Önizleme, onay ve uzun süren işler. Kısmen tamamlanan ve yeniden denenecek işler tamamlanmış sayılmaz.",

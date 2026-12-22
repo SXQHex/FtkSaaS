@@ -133,74 +133,100 @@ async function readWorkspaceProjection(
     : organizations.length === 1
       ? organizations[0]
       : undefined;
-  const centers: CenterView[] = [],
-    roles: RoleView[] = [];
-  if (selected) {
-    cursors.clear();
-    do {
-      const page = await backend.read(
-        "centers_list_v1",
-        {
-          client_api_version: 1,
-          request_id: uuidv7(),
-          org_id: selected.id,
-          page: { limit: 50, ...(cursor ? { cursor } : {}) },
-        },
-        signal,
-      );
-      if (
-        !Array.isArray(page.items) ||
-        !page.items.every((center) => centerAuthority.safeParse(center).success)
-      )
-        throw new Error("WORKSPACE_PROJECTION_INVALID");
-      centers.push(...page.items.filter((center) => center.accessible));
-      cursor = nextWorkspaceCursor(page.next_cursor, cursors);
-    } while (cursor);
-    const personId = selected.self_context?.person_id;
-    if (personId) {
-      cursors.clear();
-      try {
-        do {
-          const page = await backend.read(
-            "roles_list_v1",
-            {
-              client_api_version: 1,
-              request_id: uuidv7(),
-              org_id: selected.id,
-              person_id: personId,
-              page: { limit: 50, ...(cursor ? { cursor } : {}) },
-            },
-            signal,
-          );
-          if (
-            !Array.isArray(page.items) ||
-            !page.items.every((role) => roleAuthority.safeParse(role).success)
-          )
-            throw new Error("WORKSPACE_PROJECTION_INVALID");
-          roles.push(...page.items.filter((role) => role.state === "active"));
-          cursor = nextWorkspaceCursor(page.next_cursor, cursors);
-        } while (cursor);
-      } catch (error) {
-        if (!(error instanceof BackendError)) throw error;
-        const ownScopeAvailable =
-          selected.self_management_scope !== undefined ||
-          selected.self_context?.centers.some(
-            (self) =>
-              (self.instructor || self.student) &&
-              centers.some((center) => center.id === self.center_id),
-          );
-        if (
-          error.code !== "FORBIDDEN" &&
-          !(error.code === "PLAN_FEATURE_UNAVAILABLE" && ownScopeAvailable) &&
-          !(error.code === "SUBSCRIPTION_NOT_STARTED" && selected.access_mode === "bootstrap")
+  const nothing: { centers: CenterView[]; roles: RoleView[] } = { centers: [], roles: [] };
+  if (!selected) return { organizations, selected, ...nothing };
+  const personId = selected.self_context?.person_id;
+  // Merkez ve rol okumaları birbirine bağlı değildir; sayfa açılışında ikisi birlikte başlar.
+  const [centers, own] = await Promise.all([
+    readWorkspaceCenters(backend, selected.id, signal),
+    personId
+      ? readWorkspaceRoles(backend, selected.id, personId, signal).then(
+          (roles) => ({ roles }),
+          (error: unknown) => ({ roles: nothing.roles, error }),
         )
-          throw error;
-        // The denied directory contributes no roles. Native own scope remains authoritative.
-        roles.length = 0;
-      }
-    }
+      : { roles: nothing.roles },
+  ]);
+  if ("error" in own) {
+    const { error } = own;
+    if (!(error instanceof BackendError)) throw error;
+    const ownScopeAvailable =
+      selected.self_management_scope !== undefined ||
+      selected.self_context?.centers.some(
+        (self) =>
+          (self.instructor || self.student) &&
+          centers.some((center) => center.id === self.center_id),
+      );
+    if (
+      error.code !== "FORBIDDEN" &&
+      !(error.code === "PLAN_FEATURE_UNAVAILABLE" && ownScopeAvailable) &&
+      !(error.code === "SUBSCRIPTION_NOT_STARTED" && selected.access_mode === "bootstrap")
+    )
+      throw error;
+    // The denied directory contributes no roles. Native own scope remains authoritative.
   }
-  return { organizations, selected, centers, roles };
+  return { organizations, selected, centers, roles: own.roles };
+}
+
+async function readWorkspaceCenters(
+  backend: ReturnType<typeof getBackend>,
+  organizationId: string,
+  signal?: AbortSignal,
+) {
+  const centers: CenterView[] = [];
+  const cursors = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const page = await backend.read(
+      "centers_list_v1",
+      {
+        client_api_version: 1,
+        request_id: uuidv7(),
+        org_id: organizationId,
+        page: { limit: 50, ...(cursor ? { cursor } : {}) },
+      },
+      signal,
+    );
+    if (
+      !Array.isArray(page.items) ||
+      !page.items.every((center) => centerAuthority.safeParse(center).success)
+    )
+      throw new Error("WORKSPACE_PROJECTION_INVALID");
+    centers.push(...page.items.filter((center) => center.accessible));
+    cursor = nextWorkspaceCursor(page.next_cursor, cursors);
+  } while (cursor);
+  return centers;
+}
+
+async function readWorkspaceRoles(
+  backend: ReturnType<typeof getBackend>,
+  organizationId: string,
+  personId: string,
+  signal?: AbortSignal,
+) {
+  const roles: RoleView[] = [];
+  const cursors = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const page = await backend.read(
+      "roles_list_v1",
+      {
+        client_api_version: 1,
+        request_id: uuidv7(),
+        org_id: organizationId,
+        person_id: personId,
+        page: { limit: 50, ...(cursor ? { cursor } : {}) },
+      },
+      signal,
+    );
+    if (
+      !Array.isArray(page.items) ||
+      !page.items.every((role) => roleAuthority.safeParse(role).success)
+    )
+      throw new Error("WORKSPACE_PROJECTION_INVALID");
+    roles.push(...page.items.filter((role) => role.state === "active"));
+    cursor = nextWorkspaceCursor(page.next_cursor, cursors);
+  } while (cursor);
+  return roles;
 }
 
 type Workspace = Awaited<ReturnType<typeof readWorkspace>>;

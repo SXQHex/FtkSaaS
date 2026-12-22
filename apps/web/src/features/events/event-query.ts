@@ -2,6 +2,7 @@ import { v7 as uuidv7 } from "uuid";
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { invalidateCachedFamilies } from "../../lib/cache-invalidation";
 import { BackendError, queryBackendRead } from "../../lib/backend";
+import { createReadSlots } from "../../lib/read-slots";
 import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
 import { invalidateEarningsViews } from "../earnings/earnings-query";
 import { reportCollectionFamilies } from "../reports/reports-query";
@@ -22,21 +23,7 @@ export function eventDetailQuery(scope: ClientScope, eventId: string) {
   });
 }
 
-let activeDutyReads = 0;
-const waitingDutyReads: (() => void)[] = [];
-
-async function withDutyReadSlot<T>(read: () => Promise<T>) {
-  if (activeDutyReads < 4) activeDutyReads += 1;
-  else await new Promise<void>((resolve) => waitingDutyReads.push(resolve));
-  try {
-    return await read();
-  } finally {
-    // Transfer the slot before a new query can start ahead of the waiting reads.
-    const next = waitingDutyReads.shift();
-    if (next) next();
-    else activeDutyReads -= 1;
-  }
-}
+const withDutyReadSlot = createReadSlots(4);
 
 export function eventDutyNameQuery(scope: ClientScope, personId: string) {
   return queryOptions({
