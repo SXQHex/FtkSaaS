@@ -680,6 +680,61 @@ test("audit hides unavailable automation but reports an unread one", async ({ pa
   );
 });
 
+test("audit keeps the read operations when a later refresh is unavailable, but not when access is lost", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date(at) });
+  let refusal: "SERVICE_UNAVAILABLE" | "FORBIDDEN" | undefined;
+  const f = await mockAudit(page, async ({ op, r, send, fail }) => {
+    if (op === "audit_list_v1") await send(nativePage([]));
+    if (op === "tracking_directory_get_v1") {
+      if (refusal && r.kind === "all") return fail(refusal);
+      await send({
+        ...directoryPage(r.kind === "all" ? [tracking] : [], r),
+        summary: {
+          total: 1,
+          previews: 0,
+          operations: 0,
+          jobs: 1,
+          attention: 0,
+          running: 0,
+          retry: 1,
+          completed: 0,
+        },
+        as_of: at,
+      });
+    }
+  });
+  const lists = () =>
+    requestsFor(f.requests, "tracking_directory_get_v1").filter(({ r }) => r.kind === "all").length;
+  const open = async (name: RegExp) => activate(page.getByRole("tab", { name }));
+  await page.goto(completionUrl("audit"));
+  await open(/^İşlemler/);
+  const rows = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
+  const alert = page.locator('[data-slot="alert-description"]');
+  await expect(rows).toHaveCount(1);
+  // Az önce okunan liste sekme değişince yeniden istenmez.
+  await open(/^Denetim kaydı/);
+  await open(/^İşlemler/);
+  await expect(rows).toHaveCount(1);
+  expect(lists()).toBe(1);
+  refusal = "SERVICE_UNAVAILABLE";
+  await page.clock.fastForward(60_000);
+  await open(/^Denetim kaydı/);
+  await page.clock.fastForward(60_000);
+  await open(/^İşlemler/);
+  await expect(alert).toHaveText("Liste yenilenemedi. Son okunan kayıtlar gösteriliyor.");
+  await expect(rows).toHaveCount(1);
+  refusal = "FORBIDDEN";
+  await activate(page.getByRole("button", { name: "Yeniden oku", exact: true }));
+  await expect(alert).toHaveText("Bu kapsamın kayıtları henüz okunamadı.");
+  await expect(rows).toHaveCount(0);
+  refusal = undefined;
+  await activate(page.getByRole("button", { name: "Yeniden oku", exact: true }));
+  await expect(rows).toHaveCount(1);
+  await expect(alert).toHaveCount(0);
+});
+
 test("audit without the automation feature shows only its own operations", async ({ page }) => {
   await mockAuditTarget(page, { runs: "forbidden" });
   await page.goto(completionUrl("audit"));

@@ -29,11 +29,17 @@ import {
 const recordStep = 12;
 const operationStep = 20;
 const liveInterval = 10_000;
+/** Sekme değişiminde bu süreden yeni okunan listeler yeniden istenmez. */
+export const tabRereadAfter = 30_000;
 const isCode = (error: unknown, codes: string[]) =>
   error instanceof BackendError && codes.includes(error.code);
 // Okuma sürerken liste değiştiyse kaynak imleci reddeder; okuma en baştan bir kez yinelenir.
 const retry = (count: number, error: unknown) => count < 1 && isCode(error, ["VERSION_CONFLICT"]);
 const options = { retry, retryDelay: 0, refetchOnWindowFocus: false } as const;
+
+/** Geçici bir kesinti, daha önce okunan listeyi ekrandan kaldırmaz; yetki reddi kaldırır. */
+const isBlocked = (query: { isError: boolean; error: unknown; data: unknown }) =>
+  query.isError && (!query.data || !isCode(query.error, ["SERVICE_UNAVAILABLE"]));
 
 function useReveal(resetKey: string, step: number) {
   const [state, setState] = useState({ key: resetKey, shown: step });
@@ -68,6 +74,7 @@ export function useAuditRuns(scope: ClientScope, input: AuditInput, enabled: boo
       ),
     getNextPageParam: (last) => last.rest,
     enabled: enabled && (!input.module || input.module === automationModule),
+    staleTime: tabRereadAfter,
     ...options,
   });
   return { ...query, rows: query.isError ? [] : runsOf(rangePages(query.data)) };
@@ -97,6 +104,7 @@ export function useAuditRecords(
     queryFn: (context) => readNewestAudit(scope, request, context.pageParam, context),
     getNextPageParam: (last) => last.rest,
     enabled: enabled && center,
+    staleTime: tabRereadAfter,
     ...options,
   });
   const interval = useQuery({
@@ -109,11 +117,12 @@ export function useAuditRecords(
     queryKey: ["audit-own-security", scope.accountId],
     queryFn: ({ signal }) => readOwnSecurity(signal),
     enabled: enabled && (!input.module || input.module === accountModule),
+    staleTime: tabRereadAfter,
     ...options,
   });
   const range = interval.data?.range;
   const withRuns = !runs.isError && (!input.module || input.module === automationModule);
-  const failed = source.isError || interval.isError;
+  const failed = isBlocked(source) || interval.isError;
   const isPending =
     interval.isPending ||
     (center ? source.isPending : own.isPending) ||
@@ -145,6 +154,7 @@ export function useAuditRecords(
   const sourceTotal = center ? source.data?.pages[0]?.first.total_count : 0;
   return {
     isError: failed,
+    isOutdated: !failed && source.isError,
     isPending: !failed && isPending,
     isFetching: source.isFetching || interval.isFetching || own.isFetching || runs.isFetching,
     ownFailed: own.isError && !failed,
@@ -206,7 +216,8 @@ export function useAuditOperations(scope: ClientScope, enabled: boolean, visible
     },
     ...options,
   });
-  const summary = tracking.isError ? undefined : tracking.data?.pages[0]?.first.summary;
+  const failed = isBlocked(tracking);
+  const summary = failed ? undefined : tracking.data?.pages[0]?.first.summary;
   const hasRuns = !!summary?.automation_runs;
   // Kaynağın çalışıyor ve tamamlandı sayıları otomasyon çalışmalarını içermez.
   const [running, succeeded] = useQueries({
@@ -223,7 +234,7 @@ export function useAuditOperations(scope: ClientScope, enabled: boolean, visible
     enabled,
     ...options,
   });
-  const rows = tracking.isError || !tracking.data ? undefined : rangePages(tracking.data);
+  const rows = failed || !tracking.data ? undefined : rangePages(tracking.data);
   const items = rows?.map((row): AuditOperation =>
     row.automation_run
       ? { source: "run", created_at: row.created_at, row: row.automation_run }
@@ -234,7 +245,9 @@ export function useAuditOperations(scope: ClientScope, enabled: boolean, visible
   const runCount = (query: typeof running) =>
     !hasRuns ? 0 : query && !query.isError ? query.data : undefined;
   return {
-    tracking,
+    isError: failed,
+    isOutdated: !failed && tracking.isError,
+    isFetching: tracking.isFetching,
     runs: runsOf(rows ?? []),
     items: items?.slice(0, reveal.shown),
     isPending: tracking.isPending,

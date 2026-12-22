@@ -1040,6 +1040,7 @@ export default interface Resources {
       "operationCode": "OP-{{code}}",
       "operations": "İşlemler",
       "operationsDescription": "Önizleme, onay ve uzun süren işler. Kısmen tamamlanan ve yeniden denenecek işler tamamlanmış sayılmaz.",
+      "outdated": "Liste yenilenemedi. Son okunan kayıtlar gösteriliyor.",
       "ownUnread": "Kendi giriş ve güvenlik kayıtların okunamadı. Liste bu kayıtları içermiyor.",
       "period": "Dönem",
       "periods": {
