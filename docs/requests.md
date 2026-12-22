@@ -1462,7 +1462,8 @@ Kullanıcı kararı (22 Aralık 2026): Bu sayfa merkezin denetim kaydıdır. İ�
 | Merkez yöneticisi | Kendi merkezinin bütün işlemleri, önizlemeleri, içe aktarmaları, raporları, otomasyon çalışmaları ve denemeleri. Tutar, yöntem, ad, değişiklik, gerekçe ve hata nedeni gizlenmez. |
 | Sahip ve organizasyon yöneticisi | Organizasyonun merkezlerinde aynı kapsam ve organizasyon düzeyindeki işlemler |
 | Personel | Denetimi okuma izni varsa yalnız izinlerinin kapsadığı işlemler. Finans izni yoksa tutar alanları null döner. |
-| Eğitmen, üye ve başka merkezin kullanıcısı | Bu merkezin denetiminden satır almaz |
+| Eğitmen ve üye | Bugünkü gibi yalnız kendi başlattığı ve hâlâ yetkili olduğu işlemler. Başkasının satırı ve merkez toplamı dönmez. |
+| Başka merkezin kullanıcısı | Kendi merkezinde rolünün kapsamı. Bu merkezde yalnız kendi başlattığı ve hâlâ yetkili olduğu işlemler. |
 
 Bugün bunu engelleyen yerler:
 
@@ -1635,7 +1636,7 @@ Uygulanan önizleme ile uygulayan işlem bugün iki ilgisiz satır gibi duruyor.
 ### Kabul
 
 - Merkez yöneticisi, aynı merkezde başka bir hesabın yaptığı satış, seans iptali, içe aktarma, rapor ve önizlemeyi iki sekmede de yapan kişi, konu, tutar ve değişiklikle görür. Kart sayıları bu satırları içerir.
-- Sahip ve organizasyon yöneticisi aynı satırları okur. Eğitmen, üye ve başka merkezin yöneticisi okuyamaz.
+- Sahip ve organizasyon yöneticisi aynı satırları okur. Eğitmen, üye ve başka merkezin yöneticisi başkasının satırını okuyamaz, kendi başlattığı işlemleri bugünkü gibi okumaya devam eder.
 - Başkasının satırında uygulama ve yeniden deneme izni ayrı alanla döner, yetkisiz komut reddedilir.
 - Bölüm 2 ve 3'teki her işlemde satır konusunu ve varsa ayrıntısını gösterir. İstenmeyenler listesindekiler satır üretmez.
 - Adı veya ayrıntısı tanımlanmamış yeni bir yazma ya da önizleme işlemi backend testinde yakalanır. Böylece aynı eksik yeni işlemlerle geri gelmez.
