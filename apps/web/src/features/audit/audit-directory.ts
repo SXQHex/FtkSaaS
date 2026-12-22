@@ -1,6 +1,10 @@
 import { useState } from "react";
-import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
-import type { AutomationRunSummary, TrackingDirectoryItem } from "@ftksaas/api-contracts";
+import { keepPreviousData, useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
+import type {
+  AuditView,
+  AutomationRunSummary,
+  TrackingDirectoryItem,
+} from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import type { AccountReadContext, ClientScope } from "../../lib/scoped-backend";
 import { automationAt } from "../automation/automation";
@@ -21,9 +25,12 @@ import {
   auditInterval,
   countRuns,
   countUnstartedImports,
+  readFilteredTracking,
   readNewestAudit,
   readNewestTracking,
+  readOperationRecords,
   type AuditInput,
+  type OperationFilter,
 } from "./audit-read";
 
 const recordStep = 12;
@@ -196,8 +203,13 @@ export const auditRunsKey = (scope: ClientScope) =>
   ["automation", scope.accountId, scope.orgId, scope.centerId, "audit-runs"] as const;
 
 /** İşlemler listesi: kişinin kendi işlemleri ile merkezin otomasyon çalışmaları, en yeniden eskiye. */
-export function useAuditOperations(scope: ClientScope, enabled: boolean, visible: boolean) {
-  const reveal = useReveal(JSON.stringify(scope), operationStep);
+export function useAuditOperations(
+  scope: ClientScope,
+  enabled: boolean,
+  visible: boolean,
+  filter: OperationFilter | undefined,
+) {
+  const reveal = useReveal(JSON.stringify([scope, filter]), operationStep);
   const tracking = useInfiniteQuery({
     queryKey: [...trackingKey(scope), "list"],
     initialPageParam: undefined as AuditRange | undefined,
@@ -216,8 +228,8 @@ export function useAuditOperations(scope: ClientScope, enabled: boolean, visible
     },
     ...options,
   });
-  const failed = isBlocked(tracking);
-  const summary = failed ? undefined : tracking.data?.pages[0]?.first.summary;
+  const directoryFailed = isBlocked(tracking);
+  const summary = directoryFailed ? undefined : tracking.data?.pages[0]?.first.summary;
   const hasRuns = !!summary?.automation_runs;
   // Kaynağın çalışıyor ve tamamlandı sayıları otomasyon çalışmalarını içermez.
   const [running, succeeded] = useQueries({
@@ -234,7 +246,22 @@ export function useAuditOperations(scope: ClientScope, enabled: boolean, visible
     enabled,
     ...options,
   });
-  const rows = failed || !tracking.data ? undefined : rangePages(tracking.data);
+  const filtered = useQuery({
+    queryKey: [...trackingKey(scope), "filtered", filter, hasRuns],
+    queryFn: async (context) => {
+      const rows = filter ? await readFilteredTracking(scope, filter, hasRuns, context) : [];
+      return filter === "attention"
+        ? rows.filter((row) => row.kind !== "job" || isRetryable(row))
+        : rows;
+    },
+    enabled: enabled && visible && !!filter && !!summary,
+    refetchInterval: ({ state }) =>
+      filter === "running" && !state.error && state.data?.length ? liveInterval : false,
+    ...options,
+  });
+  const failed = directoryFailed || (!!filter && isBlocked(filtered));
+  const loaded = filter ? filtered.data : tracking.data && rangePages(tracking.data);
+  const rows = failed ? undefined : loaded;
   const items = rows?.map((row): AuditOperation =>
     row.automation_run
       ? { source: "run", created_at: row.created_at, row: row.automation_run }
@@ -246,14 +273,14 @@ export function useAuditOperations(scope: ClientScope, enabled: boolean, visible
     !hasRuns ? 0 : query && !query.isError ? query.data : undefined;
   return {
     isError: failed,
-    isOutdated: !failed && tracking.isError,
-    isFetching: tracking.isFetching,
+    isOutdated: !failed && (tracking.isError || (!!filter && filtered.isError)),
+    isFetching: tracking.isFetching || filtered.isFetching,
     runs: runsOf(rows ?? []),
     items: items?.slice(0, reveal.shown),
-    isPending: tracking.isPending,
-    hasMore: !!items && (items.length > reveal.shown || tracking.hasNextPage),
+    isPending: tracking.isPending || (!failed && !!filter && filtered.isPending),
+    hasMore: !!items && (items.length > reveal.shown || (!filter && tracking.hasNextPage)),
     showMore: () => {
-      if (items && items.length < reveal.shown + operationStep && tracking.hasNextPage)
+      if (!filter && items && items.length < reveal.shown + operationStep && tracking.hasNextPage)
         void tracking.fetchNextPage();
       reveal.more();
     },
@@ -268,6 +295,27 @@ export function useAuditOperations(scope: ClientScope, enabled: boolean, visible
       completed: add(summary?.completed, runCount(succeeded)),
     },
   };
+}
+
+/** Tamamlanan işlemlerin denetim kayıtları, listenin her bölümü için tek okumada. */
+export function useOperationRecords(scope: ClientScope, rows: TrackingDirectoryItem[]) {
+  const operations = rows.filter((row) => row.kind === "operation");
+  const parts = Array.from({ length: Math.ceil(operations.length / operationStep) }, (_, index) =>
+    operations.slice(index * operationStep, (index + 1) * operationStep),
+  );
+  return useQueries({
+    queries: parts.map((part) => ({
+      queryKey: ["audit-subject", scope, "operation-records", part.map(({ id }) => id)],
+      queryFn: (context: AccountReadContext) => readOperationRecords(scope, part, context),
+      staleTime: 60_000,
+      // Yeni bir işlem listeyi kaydırınca okunmuş adlar ekrandan düşmez.
+      placeholderData: keepPreviousData<Map<string, AuditView>>,
+      ...options,
+    })),
+    // Kayıtları okuyamayan kişi için satır, işlemin kendi adıyla kalır.
+    combine: (results) =>
+      new Map(results.flatMap((result) => (result.isError ? [] : [...(result.data ?? [])]))),
+  });
 }
 
 export type RunReason = Exclude<ReturnType<typeof automationJobReason>, "unknown">;

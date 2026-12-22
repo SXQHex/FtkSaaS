@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
-import type { AutomationRunSummary, TrackingDirectoryItem } from "@ftksaas/api-contracts";
+import type {
+  AuditView,
+  AutomationRunSummary,
+  TrackingDirectoryItem,
+} from "@ftksaas/api-contracts";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
 import type { ImportRerun } from "../reports/report-import-editor";
 import { reportFileName } from "../reports/reports-presentation";
@@ -12,8 +16,9 @@ import {
   type AuditOperation,
   type useRunFacts,
 } from "./audit-directory";
-import { runFailure } from "./audit-entry-text";
+import { runFailure, type AuditEntryText } from "./audit-entry-text";
 import { actionKey, auditLabels, trackingTone } from "./audit-labels";
+import { recordEntry, type AuditEntry } from "./audit-log";
 import type { AuditSubject, SessionChange } from "./audit-subject";
 import { shortCode, type AuditText } from "./audit-text";
 import { sessionChangeTime } from "./audit-time";
@@ -23,6 +28,11 @@ export const operationRowId = (operation: Pick<AuditOperation, "source"> & { id:
   `${operation.source}:${operation.id}`;
 export type PreviewItem = TrackingDirectoryItem & { expires_at: string };
 
+/** Kaynak, adını bilmediği konuda başlık yerine tablo kodunu döndürür. */
+const isNamed = (row: AuditView) =>
+  (!!row.subject_title && row.subject_title !== row.subject.type) ||
+  !!row.subject_person_display ||
+  !!row.settings_sections?.length;
 const formatCount = (value: number) => value.toLocaleString("tr-TR");
 // Rounded down so that an unfinished job never reads as %100.
 const formatProgress = (processed: number, total: number) =>
@@ -40,6 +50,8 @@ export function auditOperationRows(
     locked,
     importHref,
     subjects,
+    records,
+    describe,
     changes,
     facts,
     onPreview,
@@ -55,6 +67,9 @@ export function auditOperationRows(
     locked: boolean;
     importHref: string;
     subjects: Map<string, AuditSubject>;
+    /** İşlemin denetim kaydı; konusu ve ayrıntısı oradan okunur. */
+    records: Map<string, AuditView>;
+    describe: (entry: AuditEntry) => AuditEntryText;
     changes: Map<string, SessionChange>;
     facts: ReturnType<typeof useRunFacts>;
     onPreview: (item: PreviewItem) => void;
@@ -130,6 +145,11 @@ export function auditOperationRows(
     };
   }
 
+  function subjectOf(row: TrackingDirectoryItem) {
+    const reference = row.result_reference ?? records.get(row.id)?.subject;
+    return reference && subjects.get(`${row.operation}:${reference.id}`);
+  }
+
   function trackingTitle(row: TrackingDirectoryItem) {
     if (row.report_file)
       return t(($) => $.audit.reportTitle, { name: reportFileName(row.report_file!, t) });
@@ -146,10 +166,12 @@ export function auditOperationRows(
         ? t(($) => $.audit.titled, { name, subject })
         : t(($) => $.audit.sessionMove, { subject });
     }
-    const subject =
-      row.result_reference && subjects.get(`${row.operation}:${row.result_reference.id}`);
-    return subject
-      ? t(($) => $.audit.titled, { name, subject: text.title(subject, row.operation) })
+    const subject = subjectOf(row);
+    if (subject)
+      return t(($) => $.audit.titled, { name, subject: text.title(subject, row.operation) });
+    const record = records.get(row.id);
+    return record && isNamed(record)
+      ? t(($) => $.audit.titled, { name, subject: describe(recordEntry(record)).subject })
       : name;
   }
 
@@ -168,18 +190,20 @@ export function auditOperationRows(
   }
 
   function trackingRow(row: TrackingDirectoryItem): AuditOperationRow {
+    const record = records.get(row.id);
     const result = row.import_result;
     const partial = isPartialImport(row);
     const applied = result ? result.applied_rows + result.replayed_rows : 0;
     const processed = partial ? applied : row.progress_count;
     const total = partial && result ? result.total_rows : row.total_count;
     const reportFile = row.report_file;
-    const state = partial ? "partial" : row.state;
+    // Yanıtı artık saklanmayan işlem, kaydı kesinleşmişse tamamlanmıştır.
+    const completed = row.state === "result_expired" && record?.operation_state === "succeeded";
+    const state = partial ? "partial" : completed ? "succeeded" : row.state;
     const currentUntil =
       row.kind === "preview" && row.state === "current" ? row.expires_at : undefined;
     const change = currentUntil ? changes.get(row.id) : undefined;
-    const subject =
-      row.result_reference && subjects.get(`${row.operation}:${row.result_reference.id}`);
+    const subject = subjectOf(row);
     const version = subject?.kind === "name" ? subject.version : undefined;
     const source = row.import_source?.rerun_available ? row.import_source : undefined;
     let action: ReactNode;
@@ -209,6 +233,38 @@ export function auditOperationRows(
         t(($) => $.audit.openPreview),
         () => onPreview({ ...row, expires_at: currentUntil }),
       );
+    const notes = note([
+      change && changeNote(change),
+      row.failure_reason === "timeout"
+        ? result?.outcome === "not_applied"
+          ? t(($) => $.audit.importTimeout)
+          : t(($) => $.audit.timeout)
+        : row.safe_error_code && `${labels.error(row.safe_error_code)}.`,
+      row.state === "retry_wait" && t(($) => $.audit.autoRetryNote),
+      result &&
+        (partial
+          ? t(($) => $.audit.importPartial, {
+              applied: formatCount(applied),
+              left: formatCount(result.total_rows - applied),
+            })
+          : result.outcome === "complete"
+            ? t(($) => $.audit.importApplied, { applied: formatCount(applied) })
+            : !row.safe_error_code && !row.failure_reason && t(($) => $.audit.importNone)),
+      row.state === "succeeded" &&
+        !!reportFile?.expires_at &&
+        !reportFile.deleted_at &&
+        Date.parse(reportFile.expires_at) > Date.parse(now) &&
+        t(($) => $.audit.reportReady),
+      row.state === "succeeded" &&
+        actionKey(row.operation) === "product_publish" &&
+        (version === undefined
+          ? t(($) => $.audit.productPublished)
+          : t(($) => $.audit.productPublishedVersion, { version })),
+      row.state === "failed" &&
+        actionKey(row.operation) === "sale_refund" &&
+        t(($) => $.audit.refundFailed),
+      row.kind === "preview" && row.state === "expired" && t(($) => $.audit.expiredNote),
+    ]);
     return {
       id: operationRowId({ source: "tracking", id: row.id }),
       title: trackingTitle(row),
@@ -216,38 +272,8 @@ export function auditOperationRows(
       state: labels.state(state),
       stateTone: trackingTone(state),
       action,
-      note: note([
-        change && changeNote(change),
-        row.failure_reason === "timeout"
-          ? result?.outcome === "not_applied"
-            ? t(($) => $.audit.importTimeout)
-            : t(($) => $.audit.timeout)
-          : row.safe_error_code && `${labels.error(row.safe_error_code)}.`,
-        row.state === "retry_wait" && t(($) => $.audit.autoRetryNote),
-        result &&
-          (partial
-            ? t(($) => $.audit.importPartial, {
-                applied: formatCount(applied),
-                left: formatCount(result.total_rows - applied),
-              })
-            : result.outcome === "complete"
-              ? t(($) => $.audit.importApplied, { applied: formatCount(applied) })
-              : !row.safe_error_code && !row.failure_reason && t(($) => $.audit.importNone)),
-        row.state === "succeeded" &&
-          !!reportFile?.expires_at &&
-          !reportFile.deleted_at &&
-          Date.parse(reportFile.expires_at) > Date.parse(now) &&
-          t(($) => $.audit.reportReady),
-        row.state === "succeeded" &&
-          actionKey(row.operation) === "product_publish" &&
-          (version === undefined
-            ? t(($) => $.audit.productPublished)
-            : t(($) => $.audit.productPublishedVersion, { version })),
-        row.state === "failed" &&
-          actionKey(row.operation) === "sale_refund" &&
-          t(($) => $.audit.refundFailed),
-        row.kind === "preview" && row.state === "expired" && t(($) => $.audit.expiredNote),
-      ]),
+      // İşleme özgü açıklama yoksa kaydın değişiklikleri ve gerekçesi yazar.
+      note: notes || (record ? describe(recordEntry(record)).details.join(" · ") : ""),
       detail: currentUntil ? (
         <PreviewCountdown until={currentUntil} onEnd={onPreviewEnd} />
       ) : row.next_attempt_at ? (

@@ -918,6 +918,7 @@ export default interface Resources {
       },
       "details": "Ayrıntı",
       "empty": "Bu filtreye uyan kayıt yok.",
+      "emptyFilteredOperations": "Bu durumda işlem yok.",
       "emptyOperations": "Bu kapsamda işlem yok.",
       "endMoved": "Bitiş: {{from}} → {{to}}",
       "errors": {
@@ -985,6 +986,7 @@ export default interface Resources {
         "row_limit": "Dosyadaki satır sayısı sınırı aşıyor",
         "storage_unavailable": "Dosya deposuna ulaşılamadı"
       },
+      "filterOperations": "Yalnız {{name}} işlemleri göster",
       "freezeDates": "Başlangıç {{from}}, bitiş {{to}}",
       "immutable": "Bu kayıt değiştirilemez ve silinemez.",
       "importApplied": "{{applied}} satır aktarıldı.",
@@ -1214,6 +1216,7 @@ export default interface Resources {
         "O19": "Eğitmen anlaşması",
         "O20": "Etkinlikler"
       },
+      "showAllOperations": "Tümünü göster",
       "showMore": "Daha fazla göster",
       "shownCount": "{{count}} kayıt gösteriliyor." | "{{count}} kayıt gösteriliyor.",
       "shownOf": "{{total}} kayıttan {{shown}} tanesi gösteriliyor.",

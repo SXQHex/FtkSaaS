@@ -491,6 +491,49 @@ const suppliedRecords = [
   ),
 ];
 
+const pastRecords = [
+  record(
+    3901,
+    "2026-10-08T09:00:00Z",
+    "Ayşe Y.",
+    "credit_adjust_v1",
+    "M06",
+    "entitlement_accounts",
+    uid(506),
+    "8 derslik paket",
+    uid(2101),
+    {
+      ...person("Onur Çelik"),
+      reason: "Telafi",
+      changes: [{ field: "remaining", old_value: 1, new_value: 2 }],
+    },
+  ),
+  record(
+    3902,
+    "2026-10-08T08:00:00Z",
+    "Ayşe Y.",
+    "event_register_v1",
+    "M13",
+    "event_registrations",
+    uid(520),
+    "Tango Milonga Atölyesi",
+    uid(2102),
+    person("Derya Sönmez"),
+  ),
+  // Kaynağın adını vermediği konu, tablo adıyla doldurulmaz.
+  record(
+    3903,
+    "2026-10-08T07:00:00Z",
+    "Ayşe Y.",
+    "student_activate_v1",
+    "M03",
+    "center_relationships",
+    uid(521),
+    undefined,
+    uid(2103),
+  ),
+];
+
 const importJob = uid(531);
 export const importSource = {
   file_id: uid(530),
@@ -509,12 +552,21 @@ export const importSource = {
 /** Hedef çizimin satırları: aynı adlar, tutarlar ve saatlerle, yayımlanmış yanıt biçiminde. */
 export async function mockAuditTarget(
   page: Page,
-  options: { runs?: "forbidden" | "error"; supplied?: boolean; importFile?: "removed" } = {},
+  options: {
+    runs?: "forbidden" | "error";
+    supplied?: boolean;
+    importFile?: "removed";
+    /** Sonucu artık saklanmayan ve yalnız denetim kaydından okunabilen işlemler. */
+    past?: boolean;
+  } = {},
 ) {
   await page.clock.install({ time: auditNow });
   const expires_at = plus(auditNow, 15);
   const retries: unknown[] = [];
-  const audited = options.supplied ? suppliedRecords : records;
+  const audited = [
+    ...(options.supplied ? suppliedRecords : records),
+    ...(options.past ? pastRecords : []),
+  ];
   const operations = [
     row(T.preview, "2026-11-04T11:09:00Z", "preview", "session_change_preview_v1", "current", {
       expires_at,
@@ -593,6 +645,12 @@ export async function mockAuditTarget(
       done("product_versions", uid(508)),
     ),
   ];
+  if (options.past)
+    operations.push(
+      ...pastRecords.map((item) =>
+        row(item.operation_id!, item.created_at, "operation", item.action, "result_expired"),
+      ),
+    );
   const movement = (
     id: string,
     name: string,

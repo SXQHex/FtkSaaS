@@ -6000,6 +6000,9 @@
     "outdated": "Liste yenilenemedi. Son okunan kayıtlar gösteriliyor.",
     "empty": "Bu filtreye uyan kayıt yok.",
     "emptyOperations": "Bu kapsamda işlem yok.",
+    "emptyFilteredOperations": "Bu durumda işlem yok.",
+    "filterOperations": "Yalnız {{name}} işlemleri göster",
+    "showAllOperations": "Tümünü göster",
     "operationsDescription": "Önizleme, onay ve uzun süren işler. Kısmen tamamlanan ve yeniden denenecek işler tamamlanmış sayılmaz.",
     "metrics": {
       "attention": "Dikkat gerektiren",
