@@ -355,7 +355,7 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "fa311d5e16e6f922543f4b0418bfb15a772ea01df0f463933cf71044f9286ccc",
+        "fingerprint": "3512e75a6539425a0a510eb7a6cd2be2f7357a60838b7be946e5854cc030dd76",
         "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
@@ -1063,7 +1063,7 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "57c93ee26ba9ab394c756b086b8bf76f9bcf66f7b1616edf643a66547eff7858",
+        "fingerprint": "c7e06ffc6b5cb0b832df5e4d2245e54b17199a824e334620fb5bf560cb8b37f1",
         "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
@@ -1206,7 +1206,7 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "f7534d599766fb80eeb756f48ab9b3dc10db0957446da4f9ae197cb07ff893b5",
+        "fingerprint": "ab617a31edcf1915ef2a222147635bc7ac486237d6b06a7d2ff6d0978ca75a1f",
         "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
@@ -1389,7 +1389,7 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "437ca0b71762dad07e2580ddcfd45e29da3bef7b7bac6da17464b3851ce15806",
+        "fingerprint": "27864fbf1c25c449b5f25c56458cbfa6b5c716b21015f4ca5bd3e46818ec90ce",
         "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
@@ -1619,7 +1619,7 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "5b127f4857b41427112d5103a05be8b21d908bbaa070b721ab0868c1650ceb83",
+        "fingerprint": "73ca43e5bf125734ad33207d05b9d0d78eac04f02062c0c1104bb3db730d03e7",
         "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
@@ -2038,7 +2038,7 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "9a2330293d522f5b910458e2ae56f9f54a12d59d37251646eceb7526f569b22c",
+        "fingerprint": "78615dcf545c8b9787425152ba1b21fd6e705a75f984eb8053ff19a7b5190b5c",
         "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
@@ -2455,8 +2455,8 @@
         "settlement_authority_set_v1"
       ],
       "review": {
-        "fingerprint": "3b8e12e1711c982330ef0b75f20fdc437c09c7754c8e400e5803aa78a932e6f1",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "6d29e26bae99b0ed70eb3571ad195ab3457c76ac0d6f3e88c9be04d70f2b5717",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {

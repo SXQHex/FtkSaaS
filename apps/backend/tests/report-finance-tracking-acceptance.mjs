@@ -967,6 +967,21 @@ test('XREQ-098 every recorded operation tells its old and new values, its amount
  const left=await byOperation((await api('student_deactivate_v1',{person_id:leaver,reason:'Synthetic leave'})).operation_id);
  assert.deepEqual(value(left,'state'),['active','inactive']);
 
+ // A record the request reaches by its natural key still shows the value it had.
+ await api('center_manager_assign_v1',{person_id:helper});const duty=(await rows("select version::int v from core.role_assignments where org_id=$1 and person_id=$2 and role='center_manager' and state='active'",[org,helper]))[0].v;
+ const ended=await byOperation((await api('center_manager_revoke_v1',{person_id:helper,expected_version:duty,reason:'Synthetic revoke'})).operation_id);
+ assert.deepEqual(value(ended,'state'),['active','inactive']);assert(!ended.diff.changes.some(x=>x.field==='role'));
+ // A follow-up's result is free text: the row names the field and never keeps the words.
+ const lead=(await api('lead_save_v1',{person_id:(await api('person_create_v1',{display_name:'Synthetic candidate',contacts:[]})).primary_id,source:'Synthetic arbitrary origin',interest:'Synthetic interest'})).primary_id;
+ const task=(await api('crm_activity_save_v1',{lead_id:lead,kind:'followup',due_at:new Date(Date.now()-60000).toISOString(),note:'Synthetic private note'})).primary_id,taskVersion=(await rows('select version::int v from core.crm_activities where id=$1',[task]))[0].v;
+ const spoken=await byOperation((await api('crm_activity_save_v1',{lead_id:lead,activity_id:task,expected_version:taskVersion,kind:'outcome',outcome:'Synthetic private words',note:'Synthetic private note'})).operation_id);
+ assert.deepEqual(value(spoken,'outcome'),[null,null]);
+ const kept098=JSON.stringify(await rows('select diff from core.audit_events where org_id=$1',[org]));for(const words of ['Synthetic private words','Synthetic private note','Synthetic arbitrary origin'])assert(!kept098.includes(words),words);
+ // After a merge the row still names the person who was merged away.
+ const twin=(await api('person_create_v1',{display_name:'Synthetic twin away',contacts:[]})).primary_id,stays=(await api('person_create_v1',{display_name:'Synthetic twin stays',contacts:[]})).primary_id;
+ const joined=await byOperation((await apply('person_merge_apply_v1',{source_id:twin,target_id:stays})).operation_id);
+ assert.deepEqual(value(joined,'merged_person'),[null,'Synthetic twin away']);assert.equal(joined.subject_person_display,'Synthetic twin stays');
+
  // The operations list says the same as the audit list.
  const recorded=await audit({}),listed=(await operations({kind:'operation'})).filter(x=>x.audit_event_id);assert(listed.length>20);
  for(const row of listed){const event=recorded.find(x=>x.id===row.audit_event_id);assert(event,row.operation);for(const field of ['amount','effects','reason'])assert.deepEqual(row[field],event[field],row.operation+' '+field);

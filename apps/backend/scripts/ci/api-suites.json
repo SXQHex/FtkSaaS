@@ -109,7 +109,7 @@
     },
     {
       "path": "apps/backend/tests/cross-center-settlement.test.mjs",
-      "sha256": "cee69414a623ff7f65db05d40881c14de7f0dc6ed5b9deea9639fe0da5cf74c4",
+      "sha256": "e0750d5ea98d0b4fdbcb24500328838dcaa438924b9bfcca68fc40530e0dca71",
       "shared": [
         [
           1,
@@ -122,7 +122,7 @@
           "ranges": [
             [
               115,
-              240
+              243
             ]
           ]
         },
@@ -130,8 +130,8 @@
           "id": "cross-center-deficit-sources",
           "ranges": [
             [
-              241,
-              261
+              244,
+              264
             ]
           ]
         },
@@ -139,8 +139,8 @@
           "id": "cross-center-no-transfer",
           "ranges": [
             [
-              262,
-              283
+              265,
+              286
             ]
           ]
         },
@@ -148,8 +148,8 @@
           "id": "cross-center-rounding",
           "ranges": [
             [
-              284,
-              300
+              287,
+              303
             ]
           ]
         },
@@ -157,8 +157,8 @@
           "id": "cross-center-source-scope",
           "ranges": [
             [
-              301,
-              360
+              304,
+              363
             ]
           ]
         },
@@ -166,8 +166,8 @@
           "id": "cross-center-authority",
           "ranges": [
             [
-              361,
-              440
+              364,
+              443
             ]
           ]
         },
@@ -175,8 +175,8 @@
           "id": "cross-center-atomic",
           "ranges": [
             [
-              441,
-              500
+              444,
+              503
             ]
           ]
         }
@@ -390,7 +390,7 @@
         {
           "line": 528,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
-          "sha256": "49e3a2726ad67ffbd30969d2c65f59ee202438f933bea12e41ea29b3d10aa33b"
+          "sha256": "8d99e3d656b24b267ac5b6756fff6f9e017eda460199b15a3730576d83efe5d6"
         },
         {
           "line": 529,
@@ -1176,7 +1176,7 @@
         },
         {
           "path": "apps/backend/tests/sale-change-inventory-acceptance.mjs",
-          "sha256": "cd89e826dc31e6e6c63089d66bbdcc3c38243a27f0a74603bf1f1ce849aee82d",
+          "sha256": "577470a363e491ccb724ca16079c3746cf881f18fef02e1ebfa3dc4dd01b76cd",
           "line": 164
         },
         {

@@ -103,10 +103,10 @@ begin
  when 'seat_offers' then select jsonb_build_object('state',x.state,'expires_at',x.expires_at) into v from core.seat_offers x where x.org_id=p_org and x.id=p_id;
  when 'trial_offers' then select jsonb_build_object('state',x.state,'expires_at',x.expires_at) into v from core.trial_offers x where x.org_id=p_org and x.id=p_id;
  when 'leads' then
-  select jsonb_build_object('state',x.state,'stage',coalesce(x.pipeline_stage_key,x.pipeline->>'stage'),'source',x.source,'assignee',private.audit_people(array_remove(array[x.assigned_person_id],null)))
+  select jsonb_build_object('state',x.state,'stage',coalesce(x.pipeline_stage_key,x.pipeline->>'stage'),'source',case when x.source in ('manual','phone','whatsapp','center','public','public_application') then x.source end,'assignee',private.audit_people(array_remove(array[x.assigned_person_id],null)))
   into v from core.leads x where x.org_id=p_org and x.id=p_id;
  when 'crm_activities' then
-  select jsonb_build_object('kind',x.kind,'due_at',coalesce(x.followup_due_at,x.due_at),'completed_at',x.completed_at,'outcome',x.outcome) into v from core.crm_activities x where x.org_id=p_org and x.id=p_id;
+  select jsonb_build_object('kind',x.kind,'due_at',coalesce(x.followup_due_at,x.due_at),'completed_at',x.completed_at) into v from core.crm_activities x where x.org_id=p_org and x.id=p_id;
  when 'public_applications' then select jsonb_build_object('state',x.state) into v from core.public_applications x where x.org_id=p_org and x.id=p_id;
  when 'publications' then select jsonb_build_object('published',x.published) into v from core.publications x where x.org_id=p_org and x.id=p_id;
  when 'segments' then select jsonb_build_object('name',x.name,'state',x.state) into v from core.segments x where x.org_id=p_org and x.id=p_id;
@@ -169,7 +169,13 @@ begin
   return query select 'content_templates'::text,x.id from private.content_templates x where x.scope_key=r->>'scope_key' and x.code=r->>'code' and x.channel=r->>'channel' and x.language=r->>'language' order by x.revision desc,x.id desc limit 1;
  when op='subscription_renewal_set_v1' or op='saas_grace_extend_v1' then
   return query select 'saas_subscriptions'::text,x.id from core.saas_subscriptions x where x.org_id=p_org order by x.created_at desc,x.id desc limit 1;
- when op in ('organization_update_v1','organization_close_apply_v1','organization_reopen_v1','platform_organization_suspension_set_v1') then return query select 'organizations'::text,p_org;
+ when op in ('organization_update_v1','organization_close_apply_v1','organization_reopen_v1','platform_organization_suspension_set_v1','settlement_delegation_set_v1','settlement_authority_set_v1') then return query select 'organizations'::text,p_org;
+ when op in ('center_manager_revoke_v1','org_manager_revoke_v1') and r->>'person_id' is not null then
+  return query select 'role_assignments'::text,x.id from core.role_assignments x where x.org_id=p_org and x.person_id=(r->>'person_id')::uuid and x.state='active'
+   and case when op='org_manager_revoke_v1' then x.role='org_manager' else x.role='center_manager' and x.scope_center_id=p_center end order by x.created_at desc,x.id desc limit 1;
+ when op='publication_set_v1' then
+  return query select 'publications'::text,x.id from core.publications x where x.org_id=p_org and (x.session_id=(r->>'session_id')::uuid or x.event_id=(r->>'event_id')::uuid) limit 1;
+ when op='event_registration_cancel_v1' and r->>'preparation_id' is not null then return query select 'event_payment_preparations'::text,(r->>'preparation_id')::uuid;
  when op='center_update_v1' then return query select 'centers'::text,p_center;
  else return query select a.subject_table,a.subject_id from private.audit_attempt_subject(op,r) a;
  end case;
@@ -227,14 +233,14 @@ begin
   select jsonb_build_object('#reservations_cancelled',count(*)) into v from core.reservations x where x.org_id=p_org and x.session_id=(r->>'session_id')::uuid and x.state='active';
  when op='event_cancel_apply_v1' then
   select jsonb_build_object('#registrations_cancelled',count(*)) into v from core.event_registrations x where x.org_id=p_org and x.event_id=(r->>'event_id')::uuid and x.state<>'cancelled';
- when op in ('sale_change_apply_v1','sale_terminate_apply_v1','reservation_impact_apply_v1') then
+ when op='reservation_impact_apply_v1' then
   sale:=coalesce((r->>'sale_id')::uuid,(r#>>'{change,sale_id}')::uuid);
   if sale is not null then select jsonb_build_object('#reservations_cancelled',count(*)) into v from core.reservations x where x.org_id=p_org and x.source_sale_id=sale and x.state='active';end if;
  when op in ('attendance_mark_v1','attendance_block_v1') then
   select jsonb_object_agg('attendance_result:'||x.person_id,a.result) into v from core.reservations x join core.attendance_entries a on a.org_id=x.org_id and a.center_id=x.center_id and a.reservation_id=x.id
   where x.org_id=p_org and x.id in (select (e->>'reservation_id')::uuid from jsonb_array_elements(case when r?'entries' then r->'entries' else jsonb_build_array(r) end) e);
  when op in ('settlement_delegation_set_v1','settlement_authority_set_v1') then
-  select jsonb_build_object('granted',x.granted) into v from private.settlement_grants x where x.org_id=p_org and x.person_id=(r->>'person_id')::uuid and x.center_id is not distinct from case when op='settlement_delegation_set_v1' then p_center end;
+  select jsonb_build_object('granted',x.granted) into v from private.settlement_grants x where x.org_id=p_org and x.person_id=(r->>'person_id')::uuid and x.center_id is not distinct from (r->>'center_id')::uuid;
  else null;
  end case;
  return v;
@@ -294,6 +300,9 @@ begin
  case op
  when 'person_update_v1' then
   select coalesce(jsonb_agg(jsonb_build_object('field','person.'||f,'old_value',null,'new_value',null) order by f),'[]') into extra from jsonb_object_keys(source->'patch') f;
+ when 'crm_activity_save_v1' then
+  -- A follow-up's result is the staff member's own words, so only the field is named.
+  if nullif(source->'outcome','null') is not null then extra:=jsonb_build_array(jsonb_build_object('field','outcome','old_value',null,'new_value',null));end if;
  when 'product_publish_v1' then extra:=jsonb_build_array(jsonb_build_object('field','publication','old_value',null,'new_value',case when p_table='product_drafts' then 'draft' else 'published' end));
  when 'instructor_offer_decide_v1' then extra:=jsonb_build_array(jsonb_build_object('field','decision','old_value',null,'new_value',source->'decision'));
  when 'settlement_request_decide_v1' then extra:=jsonb_build_array(jsonb_build_object('field','decision','old_value',null,'new_value',source->'decision'));
@@ -310,7 +319,7 @@ begin
  when 'automation_save_v1' then
   extra:=jsonb_build_array(jsonb_build_object('field','automation_command','old_value',null,'new_value',case when source->'delete'='true'::jsonb then 'delete' when source->'run_now'='true'::jsonb then 'run_now' when source?'retry_job' or source?'retry_run' then 'retry' else 'save' end));
  when 'person_merge_apply_v1','person_merge_approve_v1' then
-  extra:=jsonb_build_array(jsonb_build_object('field','merged_person','old_value',null,'new_value',private.audit_people(array_remove(array[(source->>'source_id')::uuid],null))),
+  extra:=jsonb_build_array(jsonb_build_object('field','merged_person','old_value',null,'new_value',case when source->>'source_id' is not null then jsonb_build_object('merged',source->'source_id') end),
    jsonb_build_object('field','decision','old_value',null,'new_value',coalesce(source->'decision','"merge"')));
  when 'attendance_correction_request_v1' then
   if source?'decision' then extra:=jsonb_build_array(jsonb_build_object('field','decision','old_value',null,'new_value',source->'decision'));end if;
@@ -347,6 +356,12 @@ begin
   if op='instructor_offer_send_v1' then effects:=jsonb_build_object('sessions_offered',jsonb_array_length(coalesce(p_diff->'sessions','[]')));end if;
  elsif op='instructor_offer_decide_v1' then
   effects:=jsonb_build_object('sessions_offered',(select jsonb_array_length(o.sessions) from private.instructor_offers o where o.org_id=p_org and o.id=named.subject_id));
+ elsif op='sale_change_apply_v1' then
+  -- The command settles exactly the reservations its preview listed; kept ones move to the new package.
+  effects:=effects||jsonb_build_object('reservations_cancelled',jsonb_array_length(coalesce(nullif(source->'cancel_reservation_ids','null'),'[]')),'reservations_kept',jsonb_array_length(coalesce(nullif(source->'keep_reservation_ids','null'),'[]')));
+ elsif op='sale_terminate_apply_v1' then
+  select count(*) into n from core.reservations x where x.org_id=p_org and x.source_sale_id=(source->>'sale_id')::uuid and x.state='active';
+  effects:=effects||jsonb_build_object('reservations_kept',n);
  elsif op='reservation_impact_apply_v1' and jsonb_typeof(p_diff->'protected_obligations')='array' then
   effects:=effects||jsonb_build_object('reservations_kept',jsonb_array_length(p_diff->'protected_obligations'));
  end if;
@@ -370,7 +385,9 @@ $$;
 create function private.audit_shown_value(p_org uuid,v jsonb) returns jsonb language sql stable security invoker set search_path='' as $$
  select case jsonb_typeof(v)
   when 'object' then case when v?'people' then (select to_jsonb(left(string_agg(p.display_name,', ' order by p.display_name),200)) from (select distinct private.p07_person_root(p_org,(x#>>'{}')::uuid) id from jsonb_array_elements(v->'people') x) i
-    join core.people p on p.org_id=p_org and p.id=i.id) end
+    join core.people p on p.org_id=p_org and p.id=i.id)
+   -- A merged person keeps its own row; its name is the one that was merged away.
+   when v?'merged' then (select to_jsonb(left(p.display_name,200)) from core.people p where p.org_id=p_org and p.id=(v->>'merged')::uuid) end
   when 'array' then to_jsonb(left((select string_agg(x#>>'{}',', ' order by n) from jsonb_array_elements(v) with ordinality z(x,n) where jsonb_typeof(x) in ('string','number','boolean')),200))
   when 'string' then to_jsonb(left(v#>>'{}',200))
   when 'number' then case when v#>>'{}' ~ '^-?[0-9]+$' then v else to_jsonb(v#>>'{}') end
@@ -436,9 +453,14 @@ begin
   -- Worker records have no command around them; their single step is known.
   case e.action
   when 'seat_offer_issue_v1' then
-   select jsonb_build_array(jsonb_build_object('field','state','old_value',null,'new_value','offered'),jsonb_build_object('field','expires_at','old_value',null,'new_value',x.expires_at)) into fresh from core.seat_offers x where x.org_id=p_org and x.id=e.subject_id and e.subject_table='seat_offers';
-  when 'seat_offer_expire_v1' then if e.subject_table='seat_offers' then fresh:=jsonb_build_array(jsonb_build_object('field','state','old_value','offered','new_value','expired'));end if;
+   select jsonb_build_array(jsonb_build_object('field','state','old_value',null,'new_value','active'),jsonb_build_object('field','expires_at','old_value',null,'new_value',x.expires_at)) into fresh from core.seat_offers x where x.org_id=p_org and x.id=e.subject_id and e.subject_table='seat_offers';
+  when 'seat_offer_expire_v1' then if e.subject_table='seat_offers' then fresh:=jsonb_build_array(jsonb_build_object('field','state','old_value','active','new_value','expired'));end if;
   when 'request_expire_v1' then fresh:=jsonb_build_array(jsonb_build_object('field','state','old_value',null,'new_value','expired'));
+  when 'platform_organization_suspension_set_v1' then
+   if jsonb_typeof(e.diff->'platform_suspended')='boolean' then fresh:=jsonb_build_array(jsonb_build_object('field','platform_suspended','old_value',not (e.diff->>'platform_suspended')::boolean,'new_value',e.diff->'platform_suspended'));end if;
+  when 'subscription_upgrade_quote_v1' then
+   select jsonb_build_array(jsonb_build_object('field','plan','old_value',a.name,'new_value',b.name),jsonb_build_object('field','plan_period','old_value',a.period,'new_value',b.period)) into fresh
+   from core.saas_quotes x join core.saas_plan_versions a on a.id=x.from_plan_id join core.saas_plan_versions b on b.id=x.to_plan_id where e.subject_table='saas_quotes' and x.org_id=p_org and x.id=e.subject_id;
   when 'subscription_boundary_apply_v1' then
    select jsonb_build_array(jsonb_build_object('field','plan','old_value',(select p.name from core.saas_plan_versions p where p.id::text=e.diff->>'old_plan_id'),
     'new_value',(select p.name from core.saas_change_requests c join core.saas_plan_versions p on p.id=c.target_plan_id where c.org_id=p_org and c.id::text=e.diff->>'change_id'))) into fresh;
@@ -471,7 +493,9 @@ begin
   when e.subject_table='debt_adjustments' then select jsonb_build_object('amount_minor',x.amount_minor::text,'currency',d.currency,'method',null) into amount from core.debt_adjustments x join core.debts d on d.org_id=x.org_id and d.id=x.debt_id where x.org_id=p_org and x.id=e.subject_id;
   when e.subject_table='student_credit_movements' then select jsonb_build_object('amount_minor',x.amount_minor::text,'currency',x.currency,'method',null) into amount from core.student_credit_movements x where x.org_id=p_org and x.id=e.subject_id;
   when e.subject_table='instructor_payments' then select jsonb_build_object('amount_minor',x.amount_minor::text,'currency',x.currency,'method',x.payment_details->>'method') into amount from core.instructor_payments x where x.org_id=p_org and x.id=e.subject_id;
-  when e.subject_table='event_registrations' and e.action in ('event_register_v1','event_registration_cancel_v1') then select jsonb_build_object('amount_minor',x.amount_minor::text,'currency',x.currency,'method',null) into amount from core.event_registrations x where x.org_id=p_org and x.id=e.subject_id and x.currency is not null;
+  when e.subject_table='event_registrations' and e.action='event_register_v1' then select jsonb_build_object('amount_minor',x.amount_minor::text,'currency',x.currency,'method',null) into amount from core.event_registrations x where x.org_id=p_org and x.id=e.subject_id and x.currency is not null;
+  when e.action='event_registration_cancel_v1' then if (e.diff->>'student_credit_added_minor')::bigint>0 then amount:=jsonb_build_object('amount_minor',e.diff->>'student_credit_added_minor','currency',e.diff->>'currency','method',null);end if;
+  when e.subject_table='saas_quotes' then select jsonb_build_object('amount_minor',x.amount_minor::text,'currency',x.currency,'method',null) into amount from core.saas_quotes x where x.org_id=p_org and x.id=e.subject_id;
   when e.subject_table='event_payment_preparations' then select jsonb_build_object('amount_minor',d.amount_minor::text,'currency',d.currency,'method',null) into amount from core.event_payment_preparations x join core.debts d on d.org_id=x.org_id and d.id=x.debt_id where x.org_id=p_org and x.id=e.subject_id;
   when e.subject_table='saas_payment_verifications' then select jsonb_build_object('amount_minor',x.amount_minor::text,'currency',x.currency,'method',null) into amount from core.saas_payment_verifications x where x.org_id=p_org and x.id=e.subject_id;
   when named.subject_table='settlement_requests' then select jsonb_build_object('amount_minor',x.proposal->>'amount_minor','currency',x.currency,'method',null) into amount from private.settlement_requests x where x.org_id=p_org and x.id=named.subject_id and x.proposal->>'amount_minor' is not null;
