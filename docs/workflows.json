@@ -342,8 +342,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "21506e0ad6f634341d5481f4cd5a0369b1d53246ce706c014f519270e5085fb6",
-        "reason": "XREQ-095 oturum bağı: organizasyon silme ayak izi yalnız saklanan create/delete denetim satırlarının oturum bağına izin verir; rehber güncel"
+        "fingerprint": "fef9894ddba86991e21dfe5946febf36868dc6b6dd06d06deae8d2bab3163bba",
+        "reason": "XREQ-095 oturum konumu: denetimde actor_session.location; sözleşme kaynakları değişti, WF00 rehberi güncel"
       }
     },
     {
@@ -427,20 +427,23 @@
         "apps/backend/supabase/migrations/20261120145403_account_display_label.sql",
         "apps/backend/supabase/functions/backend-v1/auth-payload.ts",
         "apps/backend/supabase/migrations/20261125133000_reduce_account_projection_reads.sql",
-        "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql"
+        "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql",
+        "apps/backend/supabase/migrations/20261222020000_account_session_location.sql",
+        "apps/backend/transports/session-location-gateway.mjs"
       ],
       "operations": [
         "account_get_v1",
         "account_profile_update_v1",
         "account_sessions_list_v1",
         "account_session_label_v1",
+        "account_session_location_record_v1",
         "account_sessions_revoke_v1",
         "account_security_history_get_v1",
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "bf14deaaf59a88fcc08ca7e1adaa5939a7ebe48c5a7da3132865a4ff46d4ff4c",
-        "reason": "Paylaşılan hizmet sarmalayıcılarına yalnız WF14 kapsamındaki üç eğitmen teklifi işlemi eklendi. Kimlik ve hesap güvenliği için giriş, yetki ve sonuç değişmedi."
+        "fingerprint": "98425325fa849d68891a67d7f69d2046be60c39bbde5bedf23aedcdc4ec58cbf",
+        "reason": "XREQ-095 oturum konumu: Cloudflare ingress imzalı account_session_location_record_v1, AccountSessionView.location ve ülke değişimi sinyali; WF01 rehberi güncellendi"
       }
     },
     {
@@ -598,8 +601,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "b43b955892c13222a829ce46ab2a788863db643ee044de44432f17817ec77102",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "38c15fdda8ff90a87ce9398769e311517fc633e8b9d1384771fe1b8ea2442b4d",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -740,8 +743,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "3276598062169c5a4466a8f63a8218fda002ac175fc391b97b34c94ce8ff81f6",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "bc3429599d1b09a5c5e2a5d05b22e106644644ff585ff6434c9c7c406381005d",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -892,8 +895,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "3ada4c25ea7c11dd74c8566c48cff88f14d10eafc3796d6b338690f45287846e",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "27de6744059b1892331903da64e84dcb5a38fa5f3dbbfe1847b5aab9804a3ef7",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1047,8 +1050,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "91c7da284bbc7951200be29e6bb8b3bad8c806ffef83780821155aa96cf28cbc",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "8dcc98d3be100f1489b1891bf80ca436eecc63e9da08864169cbbbfb2d9beb2d",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1190,8 +1193,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "0fbb123adffac504b43fad04a9a88f0be71700b4b2979c4089a5e7bfbd89eadd",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "28a41d5dbea12b72f8261ced3fb8b97271582d3ab8703f28a368b32917e2597a",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1279,8 +1282,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "6313f4174553468991af99dc098439843ada8039bbcd6f2eda2f01842fec9375",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "a087fc3ecebf3b9003202c2e3c40144021fb3c0cb7a5171a7422a001c0f0344b",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1373,8 +1376,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "b6faebfe884abef9155efe060d1848832f52fb55a42f0bdd9f9410f9b25a72c7",
-        "reason": "Paylaşılan test dosyasında denetim oturum bağı ve güvenlik geçmişi minimizasyonu assertion'ları eklendi; bu akışın rehberi değişmedi"
+        "fingerprint": "df2bb592e73cea23d03dcfca0fdab4d91038c1cbfba8c1419cebbb4ea3eac234",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1499,8 +1502,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "314fd818ac57d15610b2a2edfb9532f4baaafaf36eb43ac1a2de39ed2fe67c0f",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "ce4fb0f6fbc3a6cc2194dac8f5f4f55364c48debb7f52cdb30de4febb1851d3f",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1603,8 +1606,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "8ee0a11e47ffced539354a812eff3d496c189949f90b5a8d21578f8444bd5ccf",
-        "reason": "Paylaşılan test dosyasında denetim oturum bağı ve güvenlik geçmişi minimizasyonu assertion'ları eklendi; bu akışın rehberi değişmedi"
+        "fingerprint": "f6bc94e54a9cbd66a89e322520b3ee458890b9503208e6b711be50f86a9f97c5",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1706,8 +1709,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "0c599667e32fe280051c156c9130b2574c88b23225448154835d2960d0b451b2",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "87d19fb38a816e68e24b237b7f60b5313d85f380c4fb9e64a96caa70c30e619d",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1853,8 +1856,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "32bdb8e40d3eb32d609c47d71cde63714fa798be9c341a863fb193cd227188de",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "8cd3da69874ec17c14ce3ac7d2b0a547ca03db7fb5041ca0a28f969547574f6e",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1941,8 +1944,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "1bfd9f9cd8b8ed13dcd737dd51aff7041e0ef7ce217a6c4714ce47b1c5d11788",
-        "reason": "Paylaşılan test dosyasında denetim oturum bağı ve güvenlik geçmişi minimizasyonu assertion'ları eklendi; bu akışın rehberi değişmedi"
+        "fingerprint": "2c8482e71df900b0877f350596b3b3cfc5852796f1106813237a8d8288f4fc0a",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -2022,8 +2025,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "7d9ef4c13285f57523ec9c279930438b43287a0230d58c0ec5e4e032d7623e94",
-        "reason": "Paylaşılan test dosyasında denetim oturum bağı ve güvenlik geçmişi minimizasyonu assertion'ları eklendi; bu akışın rehberi değişmedi"
+        "fingerprint": "a0864d33ffe25b39aab98dcfda8bcc914bc773a91347bc3b18eedbb648d9d617",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -2116,8 +2119,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "78951e9f33ac35c937f9fe4555ec09d356854a5912aa0869e11eeb5531a02405",
-        "reason": "Paylaşılan hizmet sarmalayıcılarına yalnız WF14 kapsamındaki üç eğitmen teklifi işlemi eklendi. Etkinlik kayıt, ödeme ve iptal için giriş, yetki ve sonuç değişmedi."
+        "fingerprint": "febb276a9172d81ac56b1a20972a0fd588c4fddd8898665e016163ad995b59ef",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -2210,8 +2213,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "b0085d5fce9198b934f77fde8c8eb35983dc281b0d45d871f6bac86725046d78",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "135da715218ef5153a59aa8e37a6a483dd6a8ff4fb479027a69ae5d0fa23da22",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -2398,8 +2401,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "bc1b4e47b9c2dca63b8c01f382a85aa6d21553fd2246dbc6a7a954d6e77c2788",
-        "reason": "Paylaşılan test dosyasında denetim oturum bağı ve güvenlik geçmişi minimizasyonu assertion'ları eklendi; bu akışın rehberi değişmedi"
+        "fingerprint": "2c7aaf1553da9bdd199f43b72a98a7acaa24133eac16bb805a91ccf9127cbd8f",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -2434,8 +2437,8 @@
         "settlement_authority_set_v1"
       ],
       "review": {
-        "fingerprint": "d3256a261b6deeda4c571c3e7411ccaec8c2d19719d329287a51862f115f0b4b",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "03b9443b345a61b94d9e3bef4a0cc98657c171a2ae14b771ec78a5a0dd3215f6",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -2488,8 +2491,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "e605129386e646f0ad288bb1ca95bbed576e1f451308682d69c37fad0b7722e9",
-        "reason": "Test fixture'larında kesintisiz gün uygunluğu sözleşmedeki 24:00:00 bitişine çevrildi; 23:59:59 gece yarısında bir saniyelik boşluk bırakıp saate bağlı RESOURCE_CONFLICT üretiyordu. Assertion ve akış rehberi değişmedi"
+        "fingerprint": "d5a52d2e580cd2a5cb7f4d7738be6c194ccd4c9b517c7a214031673cc270e322",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -2681,8 +2684,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "6102c61f2ecadc1eadad8d10a3e85f31dc62c7e6b5794a3de7de4b109dffca2b",
-        "reason": "Paylaşılan test dosyasında denetim oturum bağı ve güvenlik geçmişi minimizasyonu assertion'ları eklendi; bu akışın rehberi değişmedi"
+        "fingerprint": "04c9d826311d4002216055932522db19c6c5d081ad93846b98104671f471d32d",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
       }
     }
   ]

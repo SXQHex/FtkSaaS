@@ -147,6 +147,13 @@ const handleRequest=async(req:Request):Promise<Response>=>{
   // Native Auth owns factor state. Never read user_metadata for assurance.
   if(user.hasVerifiedFactor&&claims.aal!=='aal2'&&!(operation==='account_sessions_revoke_v1'&&request.mode==='current'))return failure('AUTH_REQUIRED',401);
   const authAux={verified_aal:claims.aal==='aal2'?'aal2':'aal1'};
+  // Session location is accepted only from the signed Cloudflare ingress body.
+  let locationAux:Record<string,unknown>={};
+  if(operation==='account_session_location_record_v1'){
+   const ingress=await publicIngress(req,body,n=>Deno.env.get(n));if(!ingress)return failure('FORBIDDEN',403);
+   if(!isRecord(request.location))return failure('VALIDATION_FAILED');
+   locationAux={session_location:request.location};
+  }
   let calendarCredential:{token:string;hash:string}|undefined;let calendarPublicOrigin:string|undefined;
   if(operation==='calendar_link_create_v1'||operation==='calendar_link_rotate_v1'){
    try{
@@ -271,7 +278,7 @@ const handleRequest=async(req:Request):Promise<Response>=>{
   for(let attempt=0;attempt<4;attempt++){
   const ids=Array.from({length:Math.max(count*2**attempt,requiredCount)},()=>v7());
   const rpc=await fetch(base+"/rest/v1/rpc/"+operation,{method:"POST",headers:{authorization:"Bearer "+key,apikey:key,"content-type":"application/json","Content-Profile":"api_v1"},
-   body:JSON.stringify({p_request:request,p_actor_auth_id:user.id,p_session_id:claims.session_id,p_ids:ids,p_aux:{...(invite??{}),...authAux,...imageAux,...(calendarCredential?{calendar_token_hash:calendarCredential.hash}:{})}})});
+   body:JSON.stringify({p_request:request,p_actor_auth_id:user.id,p_session_id:claims.session_id,p_ids:ids,p_aux:{...(invite??{}),...authAux,...imageAux,...locationAux,...(calendarCredential?{calendar_token_hash:calendarCredential.hash}:{})}})});
   if(!rpc.ok)return failure("TEMPORARY_FAILURE",503);
   const result=requireRecord(await responseJson(rpc));if(result._internal_retry==="uuid_bank_exhausted"){
    // Trusted RPC preflight derives size from the stored immutable selection.

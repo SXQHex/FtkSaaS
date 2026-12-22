@@ -915,6 +915,7 @@
         "reservation_capacity_override_v1",
         "account_sessions_list_v1",
         "account_session_label_v1",
+        "account_session_location_record_v1",
         "account_sessions_revoke_v1",
         "account_security_history_get_v1",
         "media_get_v1",
@@ -54730,6 +54731,16 @@
         },
         "version": {
           "$ref": "#/$defs/SettingsVersion"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SessionLocation"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -72964,13 +72975,209 @@
         },
         "active": {
           "type": "boolean"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SessionLocation"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
         "device",
         "label",
         "started_at",
-        "active"
+        "active",
+        "location"
+      ],
+      "additionalProperties": false
+    },
+    "SessionLocation": {
+      "type": "object",
+      "properties": {
+        "country": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "city": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "asn": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "country_changed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "country",
+        "city",
+        "asn",
+        "provider",
+        "country_changed"
+      ],
+      "additionalProperties": false
+    },
+    "IngressSessionLocation": {
+      "type": "object",
+      "properties": {
+        "country": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "city": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "asn": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "country",
+        "city",
+        "asn",
+        "provider"
+      ],
+      "additionalProperties": false
+    },
+    "Request_account_session_location_record": {
+      "type": "object",
+      "properties": {
+        "client_api_version": {
+          "const": 1
+        },
+        "request_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "location": {
+          "$ref": "#/$defs/IngressSessionLocation"
+        }
+      },
+      "required": [
+        "client_api_version",
+        "request_id",
+        "location"
+      ],
+      "additionalProperties": false
+    },
+    "Success_account_session_location_record": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/SessionLocationRecord"
+        },
+        "trace_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "ok",
+        "data",
+        "trace_id"
+      ],
+      "additionalProperties": false
+    },
+    "SessionLocationRecord": {
+      "type": "object",
+      "properties": {
+        "recorded_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SessionLocation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "recorded_at",
+        "location"
       ],
       "additionalProperties": false
     }
@@ -99716,7 +99923,7 @@
         "runtime_transport": "authenticated Edge adapter -> service-only RPC; rules/transaction in PostgreSQL",
         "runtime_external_path": "/functions/v1/backend-v1/account_sessions_list_v1",
         "runtime_limits": [
-          "Self-only native Auth sessions; no IP, location, token or refresh secret in output."
+          "Self-only native Auth sessions; no IP, token or refresh secret in output. location is the approximate session location recorded once from the Cloudflare ingress (country, city, ASN, provider) or null; country_changed marks a country different from the account's last known country."
         ],
         "required_features": [
           "F06"
@@ -99843,6 +100050,97 @@
         "runtime_external_path": "/functions/v1/backend-v1/account_session_label_v1",
         "runtime_limits": [
           "Self-only native Auth sessions; no IP, location, token or refresh secret in output."
+        ]
+      },
+      {
+        "name": "account_session_location_record_v1",
+        "module": "M02",
+        "features": [
+          "F06"
+        ],
+        "permission": "account.self",
+        "actor_source": "server_verified",
+        "transport": "E",
+        "billing_class": "exempt",
+        "request": {
+          "$ref": "#/$defs/Request_account_session_location_record"
+        },
+        "success": {
+          "$ref": "#/$defs/Success_account_session_location_record"
+        },
+        "errors": [
+          "AUTH_REQUIRED",
+          "CLIENT_UPDATE_REQUIRED",
+          "FORBIDDEN",
+          "INTEGRITY_VIOLATION",
+          "SERVICE_UNAVAILABLE",
+          "SESSION_REVOKED",
+          "TEMPORARY_FAILURE",
+          "VALIDATION_FAILED"
+        ],
+        "transaction_class": "auth",
+        "transaction_guarantee": "Same PostgreSQL transaction: first location of the own live session, last known country and existing audit session links. No IP stored.",
+        "transition": {
+          "effect": "account_session_location",
+          "from": [],
+          "to": [],
+          "invariant": "Verified own live session; location only from the signed Cloudflare ingress; first location wins."
+        },
+        "semantic_guards": [
+          "live_actor_and_scope",
+          "billing_gate_exempt"
+        ],
+        "audit": false,
+        "notification": null,
+        "concurrency": "Account advisory lock; first recorded location per session is kept and returned on repeats.",
+        "expected_version_subject": null,
+        "acceptance_scenario_ids": [
+          "A01",
+          "A02",
+          "A03",
+          "A23",
+          "A24",
+          "A25",
+          "A46",
+          "A47",
+          "A55"
+        ],
+        "configuration_policy": "numeric plan limits/prices and legal approval are deployment configuration, never arbitrary allow/deny",
+        "implementation_status": "operational_development_limited",
+        "required_features": [
+          "F06"
+        ],
+        "runtime_required_features": [],
+        "conditional_features": [],
+        "operation_contract": {
+          "kind": "auth",
+          "target_entity": "accounts",
+          "version_mode": "none",
+          "version_field": null,
+          "read_operation": "account_sessions_list_v1",
+          "atomic_effects": [
+            "session_location"
+          ],
+          "business_commit": false,
+          "read_path_status": "implemented",
+          "source_decision": "XREQ-095"
+        },
+        "decision_delivery": {
+          "accepted_contract": "DS-2026-10-17",
+          "runtime_conformance": "implemented_pending_ci",
+          "open_dependencies": [
+            "frontend_session_location_call",
+            "hosted_cloudflare_location_acceptance"
+          ],
+          "target_request": {
+            "$ref": "#/$defs/Request_account_session_location_record"
+          }
+        },
+        "runtime_path": null,
+        "runtime_rpc": "api_v1.account_session_location_record_v1",
+        "runtime_external_path": "/api/account/session-location",
+        "runtime_limits": [
+          "The browser calls the Cloudflare ingress path /api/account/session-location with {client_api_version, request_id} and its native Auth bearer token. The ingress adds location from request.cf (country, approximate city, ASN, provider) and signs the exact body; unsigned direct calls are FORBIDDEN. The IP is never stored or returned. The first location of a session is kept; country_changed is true only when the country differs from the account's last known country. City is approximate."
         ]
       },
       {
@@ -120385,6 +120683,18 @@
         "generation": "uuidv7"
       },
       {
+        "path": "#/$defs/Request_account_session_location_record/properties/request_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Success_account_session_location_record/properties/trace_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
         "path": "#/$defs/Success_account_signup_check/properties/trace_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
@@ -123947,6 +124257,7 @@
         "reservation_capacity_override_v1",
         "account_sessions_list_v1",
         "account_session_label_v1",
+        "account_session_location_record_v1",
         "account_sessions_revoke_v1",
         "account_security_history_get_v1",
         "media_get_v1",
@@ -123998,7 +124309,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 372,
+      "migration_count": 373,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
@@ -124684,6 +124995,7 @@
         "reservation_capacity_override_v1",
         "account_sessions_list_v1",
         "account_session_label_v1",
+        "account_session_location_record_v1",
         "account_sessions_revoke_v1",
         "account_security_history_get_v1",
         "media_get_v1",
@@ -125121,6 +125433,7 @@
           "report_build_v1",
           "account_sessions_list_v1",
           "account_session_label_v1",
+          "account_session_location_record_v1",
           "account_sessions_revoke_v1",
           "account_security_history_get_v1",
           "account_signup_check_v1",
@@ -125131,7 +125444,9 @@
         "dependencies": [
           "plan_gate_alignment",
           "frontend_signup_proxy_integration",
-          "hosted_signup_acceptance"
+          "hosted_signup_acceptance",
+          "frontend_session_location_call",
+          "hosted_cloudflare_location_acceptance"
         ],
         "implementation": "source_operations_present",
         "acceptance": "pending_feature_acceptance",
@@ -125154,6 +125469,7 @@
           "report_build_v1",
           "account_sessions_list_v1",
           "account_session_label_v1",
+          "account_session_location_record_v1",
           "account_sessions_revoke_v1",
           "account_security_history_get_v1",
           "account_signup_check_v1",

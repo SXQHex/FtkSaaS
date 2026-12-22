@@ -1,6 +1,6 @@
 # API ve iş akışı haritası
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `c9e9e9716d9988a1960c9215b2eb57274558f01520b91c6dadc160f564aff8a3`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `0feddc491fb98c2638dd987a77992b4f8cde1ebd8c3f055e5df1d8a4f5e6a687`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 DTO/izin/hata/yan etkiler [üretilmiş API kataloğu](contracts/05-FtkSaaS-O4-API-katalogu.md) ve [makine sözleşmesinden](../packages/api-contracts/schema/contract.json) gelir. Edge kodu [backend-v1](../apps/backend/supabase/functions/backend-v1/index.js) altındadır; SQL domain davranışını Edge dosyasından tek başına çıkarma. `implemented.json` içindeki varlık tüm selector/provider/ürün kabulünün tamamlandığı anlamına gelmez. Backend-only satırları tarayıcı endpoint önerisi değildir.
 
@@ -213,6 +213,7 @@ DTO/izin/hata/yan etkiler [üretilmiş API kataloğu](contracts/05-FtkSaaS-O4-AP
 | `reservation_capacity_override_v1` | runtime (sınırları oku) | command | reservation.capacity_override | [WF06](workflows.md#wf06) / starter |
 | `account_sessions_list_v1` | runtime (sınırları oku) | read | account.self | [WF01](workflows.md#wf01) / starter |
 | `account_session_label_v1` | runtime (sınırları oku) | auth | account.self | [WF01](workflows.md#wf01) / starter |
+| `account_session_location_record_v1` | runtime (sınırları oku) | auth | account.self | [WF01](workflows.md#wf01) / starter |
 | `account_sessions_revoke_v1` | runtime (sınırları oku) | auth | account.self | [WF01](workflows.md#wf01) / starter |
 | `account_security_history_get_v1` | runtime (sınırları oku) | read | account.self | [WF01](workflows.md#wf01) / starter |
 | `media_get_v1` | runtime (sınırları oku) | read | media.read | [WF12](workflows.md#wf12) / starter |
