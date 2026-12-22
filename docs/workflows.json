@@ -358,7 +358,7 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "f5dabbdecc53f139a333470632d129afc0f6cd3f7e7060b0da68c22613e43846",
+        "fingerprint": "bbaa35a94ca8b09feca5f5340ed864517a0c611d22620474814f85e85ef8c652",
         "reason": "Uygulanan önizleme, uygulayan işlem de okunuyorsa Tamamlanan kartında sayılmaz ve listelenmez; rehber bunu söyler, diğer kurallar değişmedi."
       }
     },

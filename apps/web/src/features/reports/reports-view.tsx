@@ -42,7 +42,8 @@ export interface ReportFileRow {
   detail: string;
   state: string;
   progress?: number;
-  action: "download" | "status" | "rows" | "retry";
+  /** Başkasının dosyasında boş kalır; dosyayı yalnız isteyen kişi açar. */
+  action?: "download" | "status" | "rows" | "retry";
   canRetry?: boolean;
   pending?: boolean;
 }
@@ -199,7 +200,7 @@ export function ReportsView({
   after?: Partial<Record<ReportTab, ReactNode>>;
   onExport: () => void;
   onPeople: () => void;
-  onFile: (id: string, action: ReportFileRow["action"]) => void;
+  onFile: (id: string, action: NonNullable<ReportFileRow["action"]>) => void;
   locked?: boolean;
   notice?: ReactNode;
 }) {
@@ -579,14 +580,16 @@ export function ReportsView({
                               value={row.progress}
                             />
                           )}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            isDisabled={locked}
-                            onPress={() => onFile(row.id, row.action)}
-                          >
-                            {t(($) => $.reports.fileActions[row.action])}
-                          </Button>
+                          {row.action && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              isDisabled={locked}
+                              onPress={() => onFile(row.id, row.action!)}
+                            >
+                              {t(($) => $.reports.fileActions[row.action!])}
+                            </Button>
+                          )}
                           {row.canRetry && (
                             <Button
                               variant="outline-subtle"

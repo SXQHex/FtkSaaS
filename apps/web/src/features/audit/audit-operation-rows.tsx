@@ -11,15 +11,21 @@ import { reportFileName } from "../reports/reports-presentation";
 import { PreviewCountdown } from "./audit-countdown";
 import {
   isImportRestart,
+  isOwn,
   isPartialImport,
   isRetryable,
   type AuditOperation,
-  type useRunFacts,
+  type runFacts,
 } from "./audit-directory";
 import { runFailure, type AuditEntryText } from "./audit-entry-text";
 import { actionKey, auditLabels, trackingTone } from "./audit-labels";
 import { recordEntry, type AuditEntry } from "./audit-log";
-import type { AuditSubject, SessionChange } from "./audit-subject";
+import {
+  operationReference,
+  sourceNames,
+  type AuditSubject,
+  type SessionChange,
+} from "./audit-subject";
 import { shortCode, type AuditText } from "./audit-text";
 import { sessionChangeTime } from "./audit-time";
 import type { AuditOperationRow } from "./audit-view";
@@ -28,17 +34,29 @@ export const operationRowId = (operation: Pick<AuditOperation, "source"> & { id:
   `${operation.source}:${operation.id}`;
 export type PreviewItem = TrackingDirectoryItem & { expires_at: string };
 
-/** Kaynak, adını bilmediği konuda başlık yerine tablo kodunu döndürür. */
 const isNamed = (row: AuditView) =>
-  (!!row.subject_title && row.subject_title !== row.subject.type) ||
-  !!row.subject_person_display ||
-  !!row.settings_sections?.length;
+  !!sourceNames(row).title || !!row.subject_person_display || !!row.settings_sections?.length;
 const formatCount = (value: number) => value.toLocaleString("tr-TR");
 // Rounded down so that an unfinished job never reads as %100.
 const formatProgress = (processed: number, total: number) =>
   new Intl.NumberFormat("tr-TR", { style: "percent" }).format(
     Math.floor((processed / total) * 100) / 100,
   );
+
+/** Satır kendi ayrıntısını taşıyorsa denetim kaydı gibi anlatılır. */
+const detailOf = (row: TrackingDirectoryItem): AuditView | undefined =>
+  row.diff === undefined || !row.subject
+    ? undefined
+    : {
+        ...row,
+        failure_reason: undefined,
+        action: row.operation,
+        subject: row.subject,
+        subject_title: row.subject_title ?? undefined,
+        actor_display: row.actor_display ?? "",
+        reason: row.reason ?? null,
+        diff: row.diff,
+      };
 
 export function auditOperationRows(
   operations: AuditOperation[],
@@ -71,7 +89,7 @@ export function auditOperationRows(
     records: Map<string, AuditView>;
     describe: (entry: AuditEntry) => AuditEntryText;
     changes: Map<string, SessionChange>;
-    facts: ReturnType<typeof useRunFacts>;
+    facts: ReturnType<typeof runFacts>;
     onPreview: (item: PreviewItem) => void;
     onPreviewEnd: () => void;
     onRetryReport: (item: { id: string; date: string }) => void;
@@ -106,9 +124,9 @@ export function auditOperationRows(
       total: formatCount(total),
     });
 
-  function runRow(row: AutomationRunSummary): AuditOperationRow {
-    const kind = facts.kinds.get(row.automation_id);
-    const reason = facts.reasons.get(row.run_id);
+  function runRow(row: AutomationRunSummary, canRetry = true): AuditOperationRow {
+    const kind = facts.kinds.get(row.run_id);
+    const reasons = facts.reasons.get(row.run_id);
     const state = row.state === "in_progress" ? "running" : row.state;
     const partial = state === "partial";
     const processed = partial ? row.succeeded_count : row.job_count - row.in_progress_count;
@@ -124,7 +142,7 @@ export function auditOperationRows(
       context: code(row.run_id),
       state: labels.state(state),
       stateTone: trackingTone(state),
-      note: row.failed_count > 0 ? `${runFailure(t, kind, row.failed_count, reason)}.` : "",
+      note: row.failed_count > 0 ? `${runFailure(t, kind, row.failed_count, reasons)}.` : "",
       progress:
         (partial || state === "running") && row.job_count > 0
           ? {
@@ -137,7 +155,7 @@ export function auditOperationRows(
             }
           : undefined,
       action:
-        (partial || state === "failed") && row.retry_available_count > 0
+        canRetry && (partial || state === "failed") && row.retry_available_count > 0
           ? button(partial ? t(($) => $.audit.runs.retryFailed) : t(($) => $.audit.retry), () =>
               onRetryRun(row),
             )
@@ -145,9 +163,25 @@ export function auditOperationRows(
     };
   }
 
+  const recordOf = (row: TrackingDirectoryItem) => detailOf(row) ?? records.get(row.id);
+
   function subjectOf(row: TrackingDirectoryItem) {
-    const reference = row.result_reference ?? records.get(row.id)?.subject;
+    const reference = operationReference(row, records.get(row.id));
     return reference && subjects.get(`${row.operation}:${reference.id}`);
+  }
+
+  /** Satırın konusu; kaydın adı bilinmiyorsa boş kalır. */
+  function trackingSubject(row: TrackingDirectoryItem) {
+    const subject = subjectOf(row);
+    const detail = detailOf(row);
+    if (subject && (!detail || subject.kind === "money")) return text.title(subject, row.operation);
+    const record = detail ?? records.get(row.id);
+    if (record && isNamed(record)) return describe(recordEntry(record)).subject;
+    const { title, person } = sourceNames(row);
+    const name = person ? text.join(person, title) : title;
+    return row.subject_deleted && row.subject
+      ? t(($) => $.audit.deletedSubject, { subject: name ?? labels.subject(row.subject.type) })
+      : name;
   }
 
   function trackingTitle(row: TrackingDirectoryItem) {
@@ -166,13 +200,8 @@ export function auditOperationRows(
         ? t(($) => $.audit.titled, { name, subject })
         : t(($) => $.audit.sessionMove, { subject });
     }
-    const subject = subjectOf(row);
-    if (subject)
-      return t(($) => $.audit.titled, { name, subject: text.title(subject, row.operation) });
-    const record = records.get(row.id);
-    return record && isNamed(record)
-      ? t(($) => $.audit.titled, { name, subject: describe(recordEntry(record)).subject })
-      : name;
+    const subject = trackingSubject(row);
+    return subject ? t(($) => $.audit.titled, { name, subject }) : name;
   }
 
   function changeNote(change: SessionChange) {
@@ -189,6 +218,32 @@ export function auditOperationRows(
         : t(($) => $.audit.changeClear, { notify });
   }
 
+  /** Önizlemeyi uygulatmayan nedenler; tanınmayan kod yazılmaz. */
+  function blockers(row: TrackingDirectoryItem) {
+    if (!row.blockers?.count) return [];
+    const reasons = row.blockers.codes.flatMap((name) => {
+      const reason = labels.error(name);
+      return reason === name ? [] : [reason];
+    });
+    return [
+      reasons.length
+        ? t(($) => $.audit.blockersLine, { reasons: reasons.join(", ") })
+        : t(($) => $.audit.blocked),
+    ];
+  }
+
+  /** Değişiklikler, tutar, etki ve gerekçe; önizlemede engeller ile uygulayan işlem de. */
+  function trackingDetails(row: TrackingDirectoryItem) {
+    const record = recordOf(row);
+    return [
+      ...(record ? describe(recordEntry(record)).details : []),
+      ...blockers(row),
+      ...(row.applied_operation_id
+        ? [t(($) => $.audit.appliedBy, { code: code(row.applied_operation_id) })]
+        : []),
+    ].join(" · ");
+  }
+
   function trackingRow(row: TrackingDirectoryItem): AuditOperationRow {
     const record = records.get(row.id);
     const result = row.import_result;
@@ -198,16 +253,24 @@ export function auditOperationRows(
     const total = partial && result ? result.total_rows : row.total_count;
     const reportFile = row.report_file;
     // Yanıtı artık saklanmayan işlem, kaydı kesinleşmişse tamamlanmıştır.
-    const completed = row.state === "result_expired" && record?.operation_state === "succeeded";
+    const completed =
+      row.state === "result_expired" &&
+      (row.recorded_state ?? record?.operation_state) === "succeeded";
     const state = partial ? "partial" : completed ? "succeeded" : row.state;
     const currentUntil =
       row.kind === "preview" && row.state === "current" ? row.expires_at : undefined;
     const change = currentUntil ? changes.get(row.id) : undefined;
     const subject = subjectOf(row);
     const version = subject?.kind === "name" ? subject.version : undefined;
-    const source = row.import_source?.rerun_available ? row.import_source : undefined;
+    const own = isOwn(row);
+    const canRetry = row.can_retry ?? own;
+    const actor = own
+      ? undefined
+      : labels.actor(row.actor_display ?? t(($) => $.audit.unknownActor), row.actor_state);
+    // Süresi dolan önizlemenin dosyası yalnız sahibinin adına yeniden okunur.
+    const source = own && row.import_source?.rerun_available ? row.import_source : undefined;
     let action: ReactNode;
-    if (source && isImportRestart(row))
+    if (source && canRetry && isImportRestart(row))
       action = button(
         t(($) => $.audit.retry),
         () => onRerunImport(source),
@@ -217,18 +280,18 @@ export function auditOperationRows(
         t(($) => $.audit.renewPreview),
         () => onRerunImport(source),
       );
-    else if (isImportRestart(row))
+    else if (own && isImportRestart(row))
       action = locked ? undefined : (
         <LinkButton variant="outline-subtle" size="sm" className="rounded-md" href={importHref}>
           {t(($) => $.audit.retry)}
         </LinkButton>
       );
-    else if (isRetryable(row))
+    else if (canRetry && isRetryable(row))
       action = button(
         t(($) => $.audit.retry),
         () => onRetryReport({ id: row.id, date: text.date(row.created_at) }),
       );
-    else if (currentUntil)
+    else if (currentUntil && (row.can_apply ?? own))
       action = button(
         t(($) => $.audit.openPreview),
         () => onPreview({ ...row, expires_at: currentUntil }),
@@ -265,15 +328,16 @@ export function auditOperationRows(
         t(($) => $.audit.refundFailed),
       row.kind === "preview" && row.state === "expired" && t(($) => $.audit.expiredNote),
     ]);
+    const expired = row.kind === "preview" && row.state === "expired";
     return {
       id: operationRowId({ source: "tracking", id: row.id }),
       title: trackingTitle(row),
-      context: code(row.id),
+      context: text.join(code(row.id), actor),
       state: labels.state(state),
       stateTone: trackingTone(state),
       action,
       // İşleme özgü açıklama yoksa kaydın değişiklikleri ve gerekçesi yazar.
-      note: notes || (record ? describe(recordEntry(record)).details.join(" · ") : ""),
+      note: expired ? note([notes, trackingDetails(row)]) : notes || trackingDetails(row),
       detail: currentUntil ? (
         <PreviewCountdown until={currentUntil} onEnd={onPreviewEnd} />
       ) : row.next_attempt_at ? (
@@ -302,6 +366,8 @@ export function auditOperationRows(
   }
 
   return operations.map((operation) =>
-    operation.source === "run" ? runRow(operation.row) : trackingRow(operation.row),
+    operation.source === "run"
+      ? runRow(operation.row, operation.canRetry)
+      : trackingRow(operation.row),
   );
 }
