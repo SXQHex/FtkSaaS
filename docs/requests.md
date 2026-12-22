@@ -95,7 +95,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-095 | Frontend · Denetim | Backend | [Denetimde arama, nesne adı ve işlem alanları](#xreq-095) · [WF00](workflows.md#wf00) | Cihaz, maskeli IP ve yaklaşık konum, en yeniden eskiye sıralama, görünen adla arama, kayıt ayrıntısı ve hedefteki eksik alan ve eylemler | Kayıt ayrıntısı, denemeler, işlem alanları ve dosya hatası nedeni ve denemede tutar ile tarih alanları main'de | [Backend değerlendirmesi](#xreq-095-backend) · [PR 635](https://github.com/SXQHex/FtkSaaS/pull/635) · [PR 636](https://github.com/SXQHex/FtkSaaS/pull/636) · [PR 637](https://github.com/SXQHex/FtkSaaS/pull/637) · [PR 638](https://github.com/SXQHex/FtkSaaS/pull/638) · [PR 639](https://github.com/SXQHex/FtkSaaS/pull/639) · [PR 641](https://github.com/SXQHex/FtkSaaS/pull/641) |
 | XREQ-096 | Frontend · Denetim | Backend | [İşlem dizininin süre sınırını aşması](#xreq-096) · [WF00](workflows.md#wf00) | Gerçek kayıt sayısında dizin okuması süre sınırının güvenle altında kalır, eş zamanlı okumalar hata vermez | Backend main'de · gerçek ortam kabulü açık | [PR 644](https://github.com/SXQHex/FtkSaaS/pull/644) · Frontend uygulaması [PR 643](https://github.com/SXQHex/FtkSaaS/pull/643) |
 | XREQ-097 | Backend · Hesap silme | Frontend | [Silme talebinden vazgeçme ekranı](#xreq-097) · [WF17](workflows.md#hesap-silme-kapanisi) | Silinmeyi bekleyen hesapla giriş yapan üye süreyi görür ve talebini iptal edebilir | Backend kaynağı hazır · frontend değerlendirmesi bekleniyor | [Kapsam ve kabul](#xreq-097) |
-| XREQ-098 | Frontend · Denetim | Backend | [Denetim ve işlem satırlarının bütün bilgi ihtiyacı](#xreq-098) · [WF00](workflows.md#wf00) | Merkez yöneticisi, kim yapmış olursa olsun merkezin bütün işlemlerini iki sekmede kişi, konu ve değişiklikle görür ve arar | Talep edildi | Frontend tarafı [PR 649](https://github.com/SXQHex/FtkSaaS/pull/649) |
+| XREQ-098 | Frontend · Denetim | Backend | [Denetim ve işlem satırlarının bütün bilgi ihtiyacı](#xreq-098) · [WF00](workflows.md#wf00) | Merkez yöneticisi, kim yapmış olursa olsun merkezin bütün işlemlerini iki sekmede kişi, konu ve değişiklikle görür ve arar | Backend birinci dilimi [PR 652](https://github.com/SXQHex/FtkSaaS/pull/652) adayında · iki dilim açık | Frontend tarafı [PR 649](https://github.com/SXQHex/FtkSaaS/pull/649) · [Backend değerlendirmesi](#xreq-098-backend) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1659,3 +1659,16 @@ Uygulanan önizleme ile uygulayan işlem bugün iki ilgisiz satır gibi duruyor.
 - Finans izni olmayan personelin okuması tutar, başka merkez kullanıcısının okuması ad, yalnız merkez yetkisi olan kişinin okuması abonelik ve fatura satırı sızdırmaz.
 - Üyenin adı arandığında iki sekmede de yalnız onunla ilgili satırlar döner.
 - Okuma süreleri merkezin bütün satırlarıyla [XREQ-096](#xreq-096) kabulünün altında kalır.
+
+<a id="xreq-098-backend"></a>
+
+### Backend değerlendirmesi — XREQ-098, 22 Aralık 2026
+
+Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planındadır](../apps/backend/docs/remaining-work.md#xreq-098-backend). Kesin tüketim [WF00](workflows.md#wf00) sahibindedir.
+
+**Birinci dilim ([PR 652](https://github.com/SXQHex/FtkSaaS/pull/652)).** Kapsam tablosu, bölüm 1'in yapan, konu ve bağlam alanları, bölüm 4'ün kayıt bağlantısı, araması ve süresi dolan sonuçta kalan konu, bölüm 5 ve yeni işlemi yakalayan test bu dilimdedir.
+
+- **Düğmeler.** Uygulama `can_apply`, yeniden deneme `can_retry` ile gösterilir. İkisi de başkasının önizlemesi ve işinde false döner.
+- **Personel.** Finans satırları `finance.read`, içe aktarma dosyası, önizlemesi ve işi `import.execute` ister. Finans yetkisi yoksa reddedilen denemenin istek alanlarında tutar ve para birimi bulunmaz.
+- **Adsız konu.** Dizinde `subject_title` null'dır. `audit_list_v1` mevcut ekran null başlığı kabul etmediği için tablo kodunu döndürmeyi sürdürür. Ekran null'a hazır olunca üçüncü dilimde değişir.
+- **Kalan.** İkinci dilim eski ve yeni değerleri, tutarları ve etki sayılarını; üçüncü dilim önizleme ayrıntılarını, tek parametreli kart süzgecini ve sayılarını, otomasyon ayrıntısını ve CSV sütunlarını getirir.

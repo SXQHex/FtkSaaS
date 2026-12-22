@@ -6530,6 +6530,65 @@
       ],
       "additionalProperties": false
     },
+    "AuditSubjectContext": {
+      "type": "object",
+      "properties": {
+        "starts_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "ends_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "version_label": {
+          "$ref": "#/$defs/Text"
+        },
+        "role": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "additionalProperties": false,
+      "description": "What tells two subjects with the same name apart: the lesson's or event's time, the package's or document's version, or the assigned role."
+    },
+    "AuditActorState": {
+      "enum": [
+        "active",
+        "deleted",
+        "system"
+      ],
+      "description": "deleted: the account was removed; system: a worker wrote the row."
+    },
+    "AuditScope": {
+      "enum": [
+        "center",
+        "shared",
+        "organization"
+      ],
+      "description": "center: the center's own record; shared: an organization record the center works under; organization: visible to organization readers only."
+    },
+    "AuditSubject": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EntityType"
+            },
+            {
+              "const": "content_templates"
+            }
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "additionalProperties": false,
+      "description": "The subject of an audit or operation row. content_templates has no table of its own in the entity catalogue."
+    },
     "AuditView": {
       "type": "object",
       "properties": {
@@ -6540,7 +6599,7 @@
           "$ref": "#/$defs/OperationName"
         },
         "subject": {
-          "$ref": "#/$defs/EntityRef"
+          "$ref": "#/$defs/AuditSubject"
         },
         "actor_display": {
           "$ref": "#/$defs/Text"
@@ -6699,6 +6758,25 @@
             }
           ],
           "description": "Amounts, currencies, counts and dates of a refused attempt's request; null for recorded rows and when the request had none."
+        },
+        "actor_state": {
+          "$ref": "#/$defs/AuditActorState"
+        },
+        "scope": {
+          "$ref": "#/$defs/AuditScope"
+        },
+        "subject_deleted": {
+          "$ref": "#/$defs/Bool"
+        },
+        "subject_context": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AuditSubjectContext"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -68494,6 +68572,90 @@
         },
         "automation_run": {
           "$ref": "#/$defs/AutomationRunSummary"
+        },
+        "own": {
+          "type": "boolean",
+          "description": "The caller started this row."
+        },
+        "scope": {
+          "$ref": "#/$defs/AuditScope"
+        },
+        "recorded_state": {
+          "$ref": "#/$defs/Text"
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AuditSubject"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "subject_title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "subject_person_display": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "subject_deleted": {
+          "$ref": "#/$defs/Bool"
+        },
+        "subject_context": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AuditSubjectContext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actor_display": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actor_state": {
+          "$ref": "#/$defs/AuditActorState"
+        },
+        "audit_event_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "can_apply": {
+          "type": "boolean",
+          "description": "The caller may still apply this preview; never true for another person's preview."
+        },
+        "can_retry": {
+          "type": "boolean",
+          "description": "The caller may run this row again; never true for another person's job."
         }
       },
       "required": [
@@ -68659,6 +68821,15 @@
             "directory",
             "kind"
           ]
+        },
+        "query_actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OperationName"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true
         }
       },
       "required": [
@@ -68668,7 +68839,12 @@
         "center_id",
         "page"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "dependentRequired": {
+        "query_actions": [
+          "query"
+        ]
+      }
     },
     "Success_tracking_directory_get": {
       "type": "object",
@@ -106969,6 +107145,12 @@
         "generation": "uuidv7"
       },
       {
+        "path": "#/$defs/AuditSubject/properties/id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
         "path": "#/$defs/PreviewToken/properties/id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
@@ -123919,6 +124101,12 @@
         "generation": "uuidv7"
       },
       {
+        "path": "#/$defs/TrackingDirectoryItem/properties/audit_event_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
         "path": "#/$defs/TrackingDirectoryItem/properties/import_source/properties/file_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
@@ -125856,7 +126044,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 383,
+      "migration_count": 384,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
