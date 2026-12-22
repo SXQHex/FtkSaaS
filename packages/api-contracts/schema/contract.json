@@ -6667,6 +6667,21 @@
         },
         "rows_failed": {
           "$ref": "#/$defs/Count"
+        },
+        "reservations_affected": {
+          "$ref": "#/$defs/Count"
+        },
+        "sessions_affected": {
+          "$ref": "#/$defs/Count"
+        },
+        "rows_valid": {
+          "$ref": "#/$defs/Count"
+        },
+        "rows_invalid": {
+          "$ref": "#/$defs/Count"
+        },
+        "rows_exported": {
+          "$ref": "#/$defs/Count"
         }
       },
       "additionalProperties": false,
@@ -68799,6 +68814,41 @@
               "type": "null"
             }
           ]
+        },
+        "settings_sections": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Text"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "blockers": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AuditBlockers"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Preview rows only: what kept the preview from being applied when it was made."
+        },
+        "applied_operation_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Preview rows only: the operation row that applied this preview."
         }
       },
       "required": [
@@ -68898,6 +68948,31 @@
                 "automation_runs"
               ],
               "additionalProperties": false
+            },
+            "cards": {
+              "type": "object",
+              "properties": {
+                "attention": {
+                  "$ref": "#/$defs/Count"
+                },
+                "running": {
+                  "$ref": "#/$defs/Count"
+                },
+                "retry": {
+                  "$ref": "#/$defs/Count"
+                },
+                "completed": {
+                  "$ref": "#/$defs/Count"
+                }
+              },
+              "required": [
+                "attention",
+                "running",
+                "retry",
+                "completed"
+              ],
+              "additionalProperties": false,
+              "description": "Each count equals the total_count of the same read with that card."
             }
           },
           "required": [
@@ -68973,6 +69048,15 @@
           "minItems": 1,
           "maxItems": 100,
           "uniqueItems": true
+        },
+        "card": {
+          "enum": [
+            "attention",
+            "running",
+            "retry",
+            "completed"
+          ],
+          "description": "Only the rows this summary card counts; the count is summary.cards."
         }
       },
       "required": [
@@ -71025,6 +71109,14 @@
         },
         "result": {
           "const": "recorded"
+        },
+        "outcome": {
+          "enum": [
+            "recorded",
+            "rejected",
+            "failed",
+            "all"
+          ]
         }
       },
       "required": [
@@ -72488,6 +72580,47 @@
         "target_count": {
           "$ref": "#/$defs/Count",
           "description": "People the run targeted when it started."
+        },
+        "action_kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "send_reminder",
+                "create_followup"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the run did; null when neither its definition nor its results prove it."
+        },
+        "failure_reasons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Text"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "count": {
+                "$ref": "#/$defs/Count"
+              }
+            },
+            "required": [
+              "code",
+              "count"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Safe error codes of the failed and cancelled jobs, most frequent first."
         }
       },
       "required": [
@@ -74672,6 +74805,26 @@
         "ok",
         "data",
         "trace_id"
+      ],
+      "additionalProperties": false
+    },
+    "AuditBlockers": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "$ref": "#/$defs/Count"
+        },
+        "codes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "count",
+        "codes"
       ],
       "additionalProperties": false
     }
@@ -105821,9 +105974,10 @@
           }
         },
         "runtime_limits": [
-          "Only recorded center audit rows visible to the current actor and within the requested filters. Requires existing report export configuration.",
+          "Only rows visible to the current actor and within the requested filters. Requires existing report export configuration.",
           "query_actions requires query and widens the query match with the listed operation codes, as in audit_list_v1.",
-          "The CSV export stays recorded-only and omits record_code, settings_sections and error_code."
+          "The CSV lists recorded audit rows, or attempts without a record when outcome is rejected or failed. It omits settings_sections.",
+          "Each successful export writes its own audit record and operation row with the number of exported rows; that record is not part of the exported file."
         ],
         "runtime_path": "/functions/v1/backend-v1/audit_center_export_v1",
         "runtime_external_path": "/functions/v1/backend-v1/audit_center_export_v1",
@@ -124250,6 +124404,12 @@
         "generation": "uuidv7"
       },
       {
+        "path": "#/$defs/TrackingDirectoryItem/properties/applied_operation_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
         "path": "#/$defs/TrackingDirectoryItem/properties/import_source/properties/file_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
@@ -126187,7 +126347,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 385,
+      "migration_count": 386,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {

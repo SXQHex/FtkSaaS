@@ -13,7 +13,10 @@ export async function verifyAttendanceCorrectionScope(fixture) {
  const independent=await preview('attended');
  await book((await makeSession()).primary_id,student.p);
  const before=await revision();
- await apply(independent);
+ // The preview counts only the credits its application moves.
+ const corrected=await apply(independent),told=(await db.query("select record#>'{details,effects}' effects from core.previews where id=$1",[independent.id])).rows[0].effects;
+ const moved=async kinds=>(await db.query('select coalesce(sum(quantity),0)::int n from core.entitlement_movements where org_id=$1 and operation_id=$2 and kind=any($3)',[org,corrected.operation_id,kinds])).rows[0].n;
+ assert.deepEqual([told.reservations_affected,told.credits_consumed,told.credits_returned],[1,await moved(['consume']),await moved(['release'])]);
  assert.equal(await revision(),before+1);
 
  const shared=await preview();

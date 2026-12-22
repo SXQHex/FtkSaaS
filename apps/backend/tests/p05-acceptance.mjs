@@ -87,6 +87,7 @@ test('P05 actual Auth/Storage/documents/inbox/scoped worker acceptance',async t=
   await fail('document_version_publish_v1',{...request,version_label:'changed',impact_approval:approval(before)},'PREVIEW_STALE');
   const preview=await must(owner,'document_publication_preview_v1',scope(request)),k=key();
   const published=await mut('document_version_publish_v1',{...request,impact_approval:approval(preview)},owner,k);assert.equal((await mut('document_version_publish_v1',{...request,impact_approval:approval(preview)},owner,k)).replayed,true);
+  assert.deepEqual((await rows("select state,record->>'applied_operation_id' operation from core.previews where id=any($1::uuid[]) order by created_at",[[before.preview.id,preview.preview.id]])).map(x=>x.operation),[null,published.operation_id]);
   const attendance=id=>({gate:'attendance',subject:{type:'reservations',id}});
   await db.query('select private.p05_assert_documents($1,$2,$3,$4)',[org,center,person,attendance(reservation)]);
   assert.equal((await requirements(attendance(reservation)))[0].accepted,false); // protection never invents acceptance evidence
