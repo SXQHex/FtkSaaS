@@ -5656,7 +5656,7 @@
       },
       "billing_class": "exempt",
       "limits": [
-        "Self-only native Auth sessions; no IP, location, token or refresh secret in output."
+        "Self-only native Auth sessions; no IP, token or refresh secret in output. location is the approximate session location recorded once from the Cloudflare ingress (country, city, ASN, provider) or null; country_changed marks a country different from the account's last known country."
       ]
     },
     {
@@ -5682,6 +5682,34 @@
       "billing_class": "exempt",
       "limits": [
         "Self-only native Auth sessions; no IP, location, token or refresh secret in output."
+      ]
+    },
+    {
+      "name": "account_session_location_record_v1",
+      "status": "operational_development_limited",
+      "external_path": "/functions/v1/backend-v1/account_session_location_record_v1",
+      "permission": "account.self",
+      "features": [
+        "F06"
+      ],
+      "required_features": [
+        "F06"
+      ],
+      "runtime_required_features": [],
+      "decision_delivery": {
+        "accepted_contract": "DS-2026-10-17",
+        "runtime_conformance": "implemented_pending_ci",
+        "open_dependencies": [
+          "frontend_session_location_call",
+          "hosted_cloudflare_location_acceptance"
+        ],
+        "target_request": {
+          "$ref": "#/$defs/Request_account_session_location_record"
+        }
+      },
+      "billing_class": "exempt",
+      "limits": [
+        "The browser calls the Cloudflare ingress path /api/account/session-location with {client_api_version, request_id} and its native Auth bearer token. The ingress adds location from request.cf (country, approximate city, ASN, provider) and signs the exact body; unsigned direct calls are FORBIDDEN. The IP is never stored or returned. The first location of a session is kept; country_changed is true only when the country differs from the account's last known country. City is approximate."
       ]
     },
     {

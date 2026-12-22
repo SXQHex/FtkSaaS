@@ -2,7 +2,7 @@
 
 Üretilmiştir: `packages/api-contracts/schema/contract.json` ve `implemented.json` → `render_catalogs.py`. Elle düzenleme. DTO/enum/izin için makine sözleşmesi tek kaynaktır; çağrı sırası [WF rehberi](../workflows.md), transport [istemci protokolü](../client-integration.md) sahibindedir.
 
-254 sözleşme operasyonu; 254 kaynak envanterinde, 0 contract-only. Kaynakta bulunmak tüm selector/provider/özellik veya hosted kabulünün tamamlandığını göstermez. Backend-only worker işlemleri tarayıcı çağrısı değildir.
+255 sözleşme operasyonu; 255 kaynak envanterinde, 0 contract-only. Kaynakta bulunmak tüm selector/provider/özellik veya hosted kabulünün tamamlandığını göstermez. Backend-only worker işlemleri tarayıcı çağrısı değildir.
 
 | İşlem | Kaynak durumu / tüketici | İzin | Tür / abonelik | İstek | Yanıt |
 |---|---|---|---|---|---|
@@ -213,6 +213,7 @@
 | `reservation_capacity_override_v1` | runtime / ilgili WF’yi oku | `reservation.capacity_override` | W / reservation | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; person_id: FtkUuid; session_id: FtkUuid; source_sale_id?: FtkUuid ∣ null; mode: BookingMode; booking_category?: BookingCategory; reason: Text | Success_reservation_capacity_override |
 | `account_sessions_list_v1` | runtime / ilgili WF’yi oku | `account.self` | R / exempt | client_api_version: 1; request_id: FtkUuid; cursor?: string | Success_account_sessions_list |
 | `account_session_label_v1` | runtime / ilgili WF’yi oku | `account.self` | W / exempt | client_api_version: 1; request_id: FtkUuid; operation_key: FtkUuid; session_id: ProviderUuid; expected_version: SettingsVersion; label: string ∣ null | Success_account_session_label |
+| `account_session_location_record_v1` | runtime / ilgili WF’yi oku | `account.self` | E / exempt | client_api_version: 1; request_id: FtkUuid; location: IngressSessionLocation | Success_account_session_location_record |
 | `account_sessions_revoke_v1` | runtime / ilgili WF’yi oku | `account.self` | W / exempt | client_api_version: 1; request_id: FtkUuid; operation_key: FtkUuid; mode: selected / current / others; session_id?: ProviderUuid; reauth?: ReauthProof | Success_account_sessions_revoke |
 | `account_security_history_get_v1` | runtime / ilgili WF’yi oku | `account.self` | R / exempt | client_api_version: 1; request_id: FtkUuid; cursor?: string | Success_account_security_history_get |
 | `media_get_v1` | runtime / ilgili WF’yi oku | `media.read` | R / read | client_api_version: 1; request_id: FtkUuid; scope: user / organization / lesson_participant / event_participant; asset_id: FtkUuid; org_id?: FtkUuid; session_id?: FtkUuid; person_id?: FtkUuid; event_id?: FtkUuid | Success_media_get |
@@ -474,6 +475,7 @@
 | reservation_capacity_override_v1 | command | append_or_current_scope_lock | session_get_v1 | implemented | reservations.active, rights.reserve_or_deficit, capacity_override.audit |
 | account_sessions_list_v1 | read | none | None | uygulanmaz |  |
 | account_session_label_v1 | auth | row_version | account_sessions_list_v1 | implemented | auth_session_metadata_or_revocation, account_security_event, receipt |
+| account_session_location_record_v1 | auth | none | account_sessions_list_v1 | implemented | session_location |
 | account_sessions_revoke_v1 | auth | none | account_sessions_list_v1 | implemented | auth_session_metadata_or_revocation, account_security_event, receipt |
 | account_security_history_get_v1 | read | none | None | uygulanmaz |  |
 | media_get_v1 | read | none | None | not_required |  |

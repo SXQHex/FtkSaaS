@@ -207,6 +207,7 @@ export const runtimeOperationNames = [
   "reservation_capacity_override_v1",
   "account_sessions_list_v1",
   "account_session_label_v1",
+  "account_session_location_record_v1",
   "account_sessions_revoke_v1",
   "account_security_history_get_v1",
   "media_get_v1",

@@ -103,3 +103,26 @@ test('native clients share the same public ingress without Origin and cannot cho
  assert.equal(sent.headers.authorization,'Bearer synthetic-anon');assert.equal(sent.headers['x-ftk-client-ip'],'192.0.2.81');assert.equal(sent.headers.cookie,undefined);
  const bad=request();bad.headers.set('origin','null');assert.equal((await spaIngress(bad,env,()=>{throw Error('must not forward');})).status,403);
 });
+test('SPA session location signs Cloudflare location with the caller bearer and ignores body location',async()=>{
+ const path='/functions/v1/backend-v1/account_session_location_record_v1',bearer='Bearer aaa.bbb.ccc',reqId=id();
+ const located=(body,headers={},cf={country:'TR',city:'Istanbul\n',asn:9121,asOrganization:'Turk Telekom',colo:'IST'})=>{
+  const req=new Request('https://ingress.workers.dev/api/account/session-location',{method:'POST',body:JSON.stringify(body),headers:{origin:'https://app.ftksaas.invalid','content-type':'application/json','cf-connecting-ip':'192.0.2.81',authorization:bearer,...headers}});
+  if(cf)Object.defineProperty(req,'cf',{value:cf});return req;
+ };
+ let calls=0;const fetcher=async(url,init)=>{
+  calls++;assert.equal(url,env.FTK_PUBLIC_BACKEND_ORIGIN+path);
+  assert.deepEqual(JSON.parse(init.body),{client_api_version:1,request_id:reqId,location:{country:'TR',city:'Istanbul',asn:9121,provider:'Turk Telekom'}});
+  const expected=signPublicRequest(init.body,'192.0.2.81',env.FTK_PUBLIC_INGRESS_SECRET,path);
+  assert.equal(init.headers['x-ftk-ingress-signature'],expected['x-ftk-ingress-signature']);assert.equal(init.headers.authorization,bearer);assert.equal(init.headers.apikey,'synthetic-anon');
+  return Response.json({ok:true,data:{recorded_at:new Date().toISOString(),location:{country:'TR',city:'Istanbul',asn:9121,provider:'Turk Telekom',country_changed:false}},trace_id:id()});
+ };
+ const res=await spaIngress(located({client_api_version:1,request_id:reqId}),env,fetcher);assert.equal(res.status,200);assert.equal((await res.json()).data.location.country,'TR');
+ assert.equal((await spaIngress(located({client_api_version:1,request_id:reqId,location:{country:'US'}}),env,fetcher)).status,400);
+ assert.equal((await spaIngress(located({client_api_version:1,request_id:reqId},{authorization:'Bearer synthetic-anon'}),env,fetcher)).status,401);
+ assert.equal((await spaIngress(located({client_api_version:1,request_id:reqId},{},false),env,fetcher)).status,503);
+ assert.equal(calls,1);
+ const unknown=async(url,init)=>{assert.deepEqual(JSON.parse(init.body).location,{country:null,city:null,asn:null,provider:null});return Response.json({ok:true,data:{recorded_at:new Date().toISOString(),location:null},trace_id:id()});};
+ assert.equal((await spaIngress(located({client_api_version:1,request_id:id()},{},{country:'XX',asn:-1,colo:'IST'}),env,unknown)).status,200);
+ const refused=async()=>Response.json({ok:false,error:{code:'FORBIDDEN',retryable:false,trace_id:id()}},{status:403});
+ assert.equal((await spaIngress(located({client_api_version:1,request_id:id()}),env,refused)).status,403);
+});
