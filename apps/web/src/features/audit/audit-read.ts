@@ -8,8 +8,8 @@ import type {
   AuditView,
   OperationName,
   RequestAuditCenterExport,
+  RequestTrackingDirectoryGet,
   TrackingDirectory,
-  TrackingDirectoryItem,
 } from "@ftksaas/api-contracts";
 export const auditModules = [
   "M01",
@@ -163,24 +163,29 @@ export async function readAuditCsv(scope: ClientScope, input: AuditInput) {
   z.string().min(1).parse(data.csv);
   return data;
 }
+/** `tracked` önizlemeden geçen veya uzun süren işlerdir; tek adımlık yazmaları içermez. */
+type TrackingKind = NonNullable<RequestTrackingDirectoryGet["kind"]>;
+const isSet = (kind: TrackingKind) => kind === "all" || kind === "tracked";
+
 export async function readTracking(
   scope: ClientScope,
   input: AuditInput & {
-    kind?: "all" | TrackingDirectoryItem["kind"];
+    kind?: TrackingKind;
     state?: string;
     card?: OperationFilter;
   },
   context?: AccountReadContext,
 ): Promise<TrackingDirectory> {
   const range = await auditInterval(input);
+  const kind = input.kind ?? "all";
   const data = await (
     await scopedBackend(scope, undefined, context)
   ).call("tracking_directory_get_v1", {
     ...auditScope(scope),
     page: pageFor(input),
-    kind: input.kind ?? "all",
-    // Özeti yalnız dizinin tamamını listeleyen okuma kullanır; tek türü okuyan, diğer satırları okutmaz.
-    ...(input.kind && input.kind !== "all" ? { summary_scope: "kind" as const } : {}),
+    kind,
+    // Tek türü okuyan, özet için diğer satırları okutmaz; `tracked` zaten yalnız kendi kümesini sayar.
+    ...(!isSet(kind) ? { summary_scope: "kind" as const } : {}),
     ...(range ? { interval: range } : {}),
     ...(input.query?.trim()
       ? { query: z.string().max(200).parse(input.query.trim()), ...actionsFor(input) }
@@ -208,8 +213,7 @@ export async function readTracking(
         : row.automation_run
     )
       throw Error("AUDIT_SOURCE_INVALID");
-    if (input.kind && input.kind !== "all" && row.kind !== input.kind)
-      throw Error("AUDIT_SOURCE_INVALID");
+    if (!isSet(kind) && row.kind !== kind) throw Error("AUDIT_SOURCE_INVALID");
     if (input.state && row.state !== input.state) throw Error("AUDIT_SOURCE_INVALID");
     if (row.expires_at) instant.parse(row.expires_at);
     if (row.next_attempt_at) instant.parse(row.next_attempt_at);
@@ -279,7 +283,7 @@ export async function readNewestAudit(
 
 export function readNewestTracking(
   scope: ClientScope,
-  kind: "all" | "automation_run",
+  kind: TrackingKind,
   range?: AuditRange,
   context?: AccountReadContext,
   search?: AuditSearch,

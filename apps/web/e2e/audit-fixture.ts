@@ -739,6 +739,28 @@ export function cardOf(item: DirectoryRow & { [field: string]: unknown }) {
     ? "completed"
     : undefined;
 }
+/** Önizleme taşımayan tek adımlık yazma; kaynak bunu isteğinden bilir, satırda alan yoktur. */
+const singleStep = row(
+  uid(3401),
+  "2026-11-04T11:10:00Z",
+  "operation",
+  "reservation_create_v1",
+  "succeeded",
+  {
+    subject: { type: "reservations", id: uid(3402) },
+    subject_title: "Salsa orta",
+    subject_person_display: "Tek Adım",
+  },
+);
+/** `tracked` kümesi: tek adımlık yazma ile işlemi okunan uygulanmış önizleme dönmez. */
+function trackedRows<Row extends { id: string; [field: string]: unknown }>(rows: Row[]) {
+  const ids = new Set(rows.map((item) => item.id));
+  return rows.filter(
+    (item) =>
+      item.id !== singleStep.id &&
+      !(typeof item.applied_operation_id === "string" && ids.has(item.applied_operation_id)),
+  );
+}
 export function cardCounts(rows: (DirectoryRow & { [field: string]: unknown })[]) {
   const count = (card: string) => rows.filter((item) => cardOf(item) === card).length;
   return {
@@ -787,6 +809,7 @@ export async function mockAuditTarget(
     ...(options.past ? pastRecords : []),
   ];
   const operations = [
+    singleStep,
     row(T.preview, "2026-11-04T11:09:00Z", "preview", "session_change_preview_v1", "current", {
       expires_at,
     }),
@@ -948,11 +971,12 @@ export async function mockAuditTarget(
               automation_run: run,
             }),
           ];
-      const cards = cardCounts(directory);
-      const found = directory.filter(
+      const tracked = trackedRows(directory);
+      const cards = cardCounts(r.kind === "tracked" ? tracked : directory);
+      const found = (r.kind === "tracked" ? tracked : directory).filter(
         (item) =>
           (!r.card || cardOf(item) === r.card) &&
-          (r.kind === "all" || item.kind === r.kind) &&
+          (!r.kind || r.kind === "all" || r.kind === "tracked" || item.kind === r.kind) &&
           (!r.state || item.state === r.state) &&
           (!r.query ||
             item.id === r.query ||

@@ -267,11 +267,11 @@ export function AuditContent({
   );
   const detail = tab === "records" ? rows?.find((row) => row.id === detailId) : undefined;
   const operationId = (detail?.source === "record" && detail.row.operation_id) || undefined;
-  // The link is offered once the source confirms that the account may see the operation.
+  // The link is offered once the source confirms that the operation is in the list and readable.
   const detailOperation = useQuery({
     queryKey: [...trackingKey(scope), "detail", operationId],
     queryFn: (context) =>
-      readTracking(scope, { query: operationId, kind: "operation", period: "all" }, context),
+      readTracking(scope, { query: operationId, kind: "tracked", period: "all" }, context),
     enabled: !!timezone && !!operationId,
     retry: false,
     refetchOnWindowFocus: false,

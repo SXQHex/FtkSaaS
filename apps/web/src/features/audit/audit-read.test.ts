@@ -271,6 +271,21 @@ it("asks the source for one card's rows and validates every card count", async (
   call.mockResolvedValue({ ...page, summary: { ...totals, cards: { ...cards, retry: -1 } } });
   await expect(readTracking(scope, { ...input, card: "retry" })).rejects.toThrow();
 });
+it("reads the operations list from its own set and accepts every kind in it", async () => {
+  call.mockResolvedValue({
+    items: [tracking, { ...tracking, id: "01900000-0000-7000-8000-0000000000aa", kind: "preview" }],
+    summary: totals,
+    as_of: input.anchor,
+    next_cursor: null,
+  });
+  const data = await readTracking(scope, { ...input, kind: "tracked" });
+  expect(data.items).toHaveLength(2);
+  expect(call.mock.calls[0]![1]).toMatchObject({ kind: "tracked" });
+  expect(call.mock.calls[0]![1]).not.toHaveProperty("summary_scope");
+  await expect(readTracking(scope, { ...input, kind: "preview" })).rejects.toThrow(
+    "AUDIT_SOURCE_INVALID",
+  );
+});
 it("exports the outcome chosen in the list", async () => {
   call.mockResolvedValue({
     filename: `audit-${scope.centerId}.csv`,
