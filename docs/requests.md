@@ -1690,7 +1690,7 @@ Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planı
 
 **Frontend'e kalan iş.** Backend kapsamı bu teslimle tamamdır; ekran backend'den başka bir şey beklemez.
 
-- Adı olmayan satırı iki listede de aynı genel konu metniyle göster: `audit_list_v1`'de alan yoktur, dizinde null'dır. Tablo koduyla karşılaştıran eski ayrım (`subject_title !== subject.type`) artık gereksizdir.
+- Adı olmayan satırı iki listede de aynı genel konu metniyle göster: `audit_list_v1`'de alan yoktur, dizinde null'dır. Tablo koduyla karşılaştıran eski ayrım (`subject_title !== subject.type`) artık gereksizdir; `apps/web/e2e/audit-fixture.ts` da adsız satırda tablo kodu üretmemelidir.
 - Kart sayısını `summary.cards`, kart listesini aynı adlı `card` ile oku; otomasyon için tanım ve kuyruk okumalarını kaldır.
 - Önizleme satırında `diff.changes`, `effects`, `blockers` ve `amount` alanlarını göster; `applied_operation_id` ile uygulayan işlemi tek satırda birleştir. 22 Aralık 2026 tesliminden önceki önizlemelerde bu ayrıntılar null'dır.
 - Tanınmayan `field` kodunu ham gösterme, genel etiket kullan.

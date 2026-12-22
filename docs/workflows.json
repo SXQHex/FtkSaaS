@@ -357,7 +357,7 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "a486cbe2722bdbbc135f9c92f80ab8d067c6e8f2461ce3d3b62470e5e11829a7",
+        "fingerprint": "c8dcee04877935777f82942a7a664b78aaa54adc5e8372bf08651460bc15b0ea",
         "reason": "Adı bilinmeyen konuda denetim listesi başlık alanını atlar, CSV hücresi boş kalır, tablo kodu dönmez; rehber bunu söyler, diğer kurallar değişmedi."
       }
     },
