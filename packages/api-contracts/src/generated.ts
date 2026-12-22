@@ -34306,7 +34306,10 @@ org_id: string
  */
 center_id: string
 page: Page
-kind?: ("all" | "operation" | "preview" | "job" | "automation_run")
+/**
+ * tracked is the work that passes a preview or runs for a while: every job and automation run, every preview, the operations that applied a preview and product_publish_v1. An applied preview is left out when the operation that applied it is readable. Its summary always counts this set.
+ */
+kind?: ("all" | "operation" | "preview" | "job" | "automation_run" | "tracked")
 state?: Text
 query?: string
 interval?: Interval

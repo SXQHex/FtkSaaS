@@ -69023,8 +69023,10 @@
             "operation",
             "preview",
             "job",
-            "automation_run"
-          ]
+            "automation_run",
+            "tracked"
+          ],
+          "description": "tracked is the work that passes a preview or runs for a while: every job and automation run, every preview, the operations that applied a preview and product_publish_v1. An applied preview is left out when the operation that applied it is readable. Its summary always counts this set."
         },
         "state": {
           "$ref": "#/$defs/Text"
@@ -126350,7 +126352,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 389,
+      "migration_count": 390,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
