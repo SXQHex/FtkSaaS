@@ -9,7 +9,7 @@ select r.id request_id,r.kind,r.state,r.requested_at,r.requested_at+interval '30
  (select array_agg(e.stage||':'||e.state order by e.stage,e.id) from private.erasure_deadline_emails e where e.request_id=r.id) warnings
 from core.privacy_requests r left join private.p07_privacy_jobs j on j.request_id=r.id
 left join private.p07_privacy_manifests m on m.request_id=r.id
-where r.kind in ('organization_delete','account_delete') and r.completed_at is null
+where r.kind in ('organization_delete','account_delete') and r.completed_at is null and r.state<>'cancelled'
 order by r.requested_at,r.id;
 -- Organizations missing an ordinary lane. New organizations are bound at creation.
 select o.id org_id,array_agg(l.lane order by l.lane) missing_lanes

@@ -352,8 +352,8 @@ test('O02 stale worker alarms after two minutes, with equality still healthy',()
  assert.equal(result.events[0].reason,'stale');
  assert.deepEqual(keys(evaluateMonitor(result.state,snapshot(4))),[['recovery','worker:p01']]);
 });
-test('O02 five-minute p07 lanes alarm only after fifteen minutes without a heartbeat',()=>{
- for(const lane of ['p07','p07_privacy']){
+test('O02 the five-minute p07 lane alarms only after fifteen minutes without a heartbeat',()=>{
+ for(const lane of ['p07']){
   const index=lanes.indexOf(lane);
   const boundary=snapshot(15);boundary.workers[index].lastFinishedAt=new Date(start).toISOString();
   assert.deepEqual(evaluateMonitor(null,boundary).events,[]);
@@ -363,6 +363,13 @@ test('O02 five-minute p07 lanes alarm only after fifteen minutes without a heart
  // Faster lanes keep the two-minute limit.
  const fast=snapshot(3);fast.workers[lanes.indexOf('p06')].lastFinishedAt=new Date(start).toISOString();
  assert.deepEqual(keys(evaluateMonitor(null,fast)),[['alarm','worker:p06']]);
+});
+test('O02 the twice-daily privacy lane alarms only after a missed window',()=>{
+ const index=lanes.indexOf('p07_privacy');
+ const boundary=snapshot(780);boundary.workers[index].lastFinishedAt=new Date(start).toISOString();boundary.backup.usableAt=boundary.checkedAt;
+ assert.deepEqual(evaluateMonitor(null,boundary).events,[]);
+ const stale=snapshot(781);stale.workers[index].lastFinishedAt=new Date(start).toISOString();stale.backup.usableAt=stale.checkedAt;
+ assert.deepEqual(keys(evaluateMonitor(null,stale)),[['alarm','worker:p07_privacy']]);
 });
 test('O02 disabling a failed worker produces suppression, never a recovery claim',()=>{
  const failed=snapshot();failed.workers[0].lastStatus='claim_error';
