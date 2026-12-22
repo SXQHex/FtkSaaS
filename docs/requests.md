@@ -94,7 +94,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-094 | Frontend · Raporlar | Backend | [Rapor kırılımları ve dosya kapsamı](#xreq-094) · [WF10](workflows.md#wf10) | Gerçek katılım, etkinlik cirosu, son ödeme ve dosya bilgileri | Backend kapalı · Frontend kabulü açık | [Okuma, CSV, yetki ve saklama sözleşmesi](workflows.md#wf10) |
 | XREQ-095 | Frontend · Denetim | Backend | [Denetimde arama, nesne adı ve işlem alanları](#xreq-095) · [WF00](workflows.md#wf00) | Cihaz, maskeli IP ve yaklaşık konum, en yeniden eskiye sıralama, görünen adla arama, kayıt ayrıntısı ve hedefteki eksik alan ve eylemler | Kayıt ayrıntısı, denemeler, işlem alanları ve dosya hatası nedeni ve denemede tutar ile tarih alanları main'de | [Backend değerlendirmesi](#xreq-095-backend) · [PR 635](https://github.com/SXQHex/FtkSaaS/pull/635) · [PR 636](https://github.com/SXQHex/FtkSaaS/pull/636) · [PR 637](https://github.com/SXQHex/FtkSaaS/pull/637) · [PR 638](https://github.com/SXQHex/FtkSaaS/pull/638) · [PR 639](https://github.com/SXQHex/FtkSaaS/pull/639) · [PR 641](https://github.com/SXQHex/FtkSaaS/pull/641) |
 | XREQ-096 | Frontend · Denetim | Backend | [İşlem dizininin süre sınırını aşması](#xreq-096) · [WF00](workflows.md#wf00) | Gerçek kayıt sayısında dizin okuması süre sınırının güvenle altında kalır, eş zamanlı okumalar hata vermez | Backend main'de · gerçek ortam kabulü açık | [PR 644](https://github.com/SXQHex/FtkSaaS/pull/644) · Frontend uygulaması [PR 643](https://github.com/SXQHex/FtkSaaS/pull/643) |
-| XREQ-097 | Frontend · Denetim | Backend | [Denetim ve işlem satırlarının bütün bilgi ihtiyacı](#xreq-097) · [WF00](workflows.md#wf00) | 186 işlemin ve önizlemenin her biri konusunu, kişisini ve ne değiştiğini söyler, iki sekme de adla aranır | Talep edildi | Frontend tarafı [PR 649](https://github.com/SXQHex/FtkSaaS/pull/649) |
+| XREQ-097 | Frontend · Denetim | Backend | [Denetim ve işlem satırlarının bütün bilgi ihtiyacı](#xreq-097) · [WF00](workflows.md#wf00) | Merkez yöneticisi, kim yapmış olursa olsun merkezin bütün işlemlerini iki sekmede kişi, konu ve değişiklikle görür ve arar | Talep edildi | Frontend tarafı [PR 649](https://github.com/SXQHex/FtkSaaS/pull/649) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1451,7 +1451,28 @@ Denetim ekranı dört dilimin alanlarını kullanır: `created_at_desc` ve `tota
 
 ## XREQ-097
 
-**Frontend talebi · [Denetim](../apps/web/design-reference/index.html#denetim).** Kullanıcı, “Satış”, “Seans iptali” veya “Rezervasyon etkisi” yazıp kiminle ve neyle ilgili olduğunu söylemeyen satırı anlamsız buluyor ve bütün ihtiyacın tek seferde karşılanmasını istiyor. Liste, yayımlanmış sözleşmedeki 186 yazma ve önizleme işleminin tamamını kapsar. Kaynak, çalışan veritabanındaki `p06_audit_scope`, `audit_subject_label`, `audit_detail_changes`, `audit_attempt_subject` ve `tracking_directory` tanımlarıyla 22 Aralık 2026'da karşılaştırıldı. [WF00](workflows.md#wf00) kapsamındaki yetki ve finans süzmesi korunur. Saklama biçimi ve teknik yol backend değerlendirmesindedir.
+**Frontend talebi · [Denetim](../apps/web/design-reference/index.html#denetim).** Kullanıcı, “Satış”, “Seans iptali” veya “Rezervasyon etkisi” yazıp kiminle ve neyle ilgili olduğunu söylemeyen satırı anlamsız buluyor ve bütün ihtiyacın tek seferde karşılanmasını istiyor. Liste, yayımlanmış sözleşmedeki 186 yazma ve önizleme işleminin tamamını kapsar. Kaynak, çalışan veritabanındaki `p06_audit_scope`, `audit_subject_label`, `audit_detail_changes`, `audit_attempt_subject` ve `tracking_directory` tanımlarıyla 22 Aralık 2026'da karşılaştırıldı. Saklama biçimi ve teknik yol backend değerlendirmesindedir.
+
+### Kapsam: merkezin bütün işlemleri
+
+Kullanıcı kararı (22 Aralık 2026): Bu sayfa merkezin denetim kaydıdır. İşlemi görme yetkisi olan hesap, işlemi kim başlatmış olursa olsun bütün ayrıntılarıyla görür. Hedef de iki sekmede farklı kişilerin ve sistemin işlerini tek listede gösterir. Bu karar, WF00'ın işlem dizinini “kendi hesap” kayıtlarıyla sınırlayan hükmünün değişmesini gerektirir. WF00 metni backend'in aynı teslimde güncellemesine bırakıldı.
+
+| Kim | Ne görür |
+|---|---|
+| Merkez yöneticisi | Kendi merkezinin bütün işlemleri, önizlemeleri, içe aktarmaları, raporları, otomasyon çalışmaları ve denemeleri. Tutar, yöntem, ad, değişiklik, gerekçe ve hata nedeni gizlenmez. |
+| Sahip ve organizasyon yöneticisi | Organizasyonun merkezlerinde aynı kapsam ve organizasyon düzeyindeki işlemler |
+| Personel | Denetimi okuma izni varsa yalnız izinlerinin kapsadığı işlemler. Finans izni yoksa tutar alanları null döner. |
+| Eğitmen, üye ve başka merkezin kullanıcısı | Bu merkezin denetiminden satır almaz |
+
+Bugün bunu engelleyen yerler:
+
+- **Dizin.** `private.tracking_directory` işlem, önizleme ve iş satırlarını `account_id` ve `actor_account_id` ile okuyan hesaba indiriyor. Merkezin tamamı yalnız otomasyon çalışmalarında dönüyor. Kart sayıları, süzgeç ve arama da bu yüzden yalnız okuyan kişinin işlerini kapsıyor.
+- **Yapan kişi.** Dizin satırı `actor_display` taşımıyor. Başkasının işlemi listeye girince kişi adı, sistem işinde “Sistem” ayrımı ve denetim kaydındaki gibi cihaz ile yaklaşık konum gerekiyor.
+- **Önizleme ayrıntısı.** `preview_get_v1` yalnız önizlemeyi oluşturan hesaba yanıt veriyor. Görme yetkisi olan kişi içeriği okuyabilmeli.
+- **İçe aktarma ve rapor.** `tracking_import_source` dosyanın sahibini, `tracking_job_result` raporu isteyen hesabı arıyor. Dosya adı, satır sayıları, hata nedeni ve rapor durumu yetkili kişiye dönmeli.
+- **Merkezi olmayan kayıt.** Bölüm 2'de **Kayıt** yazan işlemler merkez yöneticisinin denetiminde de hiç yok. Merkezi etkileyen kural, belge, disiplin ve otomasyon değişikliği organizasyon düzeyinde saklansa da etkilediği merkezin denetiminde görünmeli.
+
+Görmek, başkasının işini yürütme izni vermez. Başkasının önizlemesini uygulama veya işini yeniden deneme yetkisi bu talepte istenmiyor. Satır, okuyan kişinin o işi uygulayıp uygulayamayacağını ve yeniden deneyip deneyemeyeceğini ayrı alanlarla bildirir, ekran düğmeyi buna göre gösterir.
 
 ### 1. Her satırda ortak ihtiyaç
 
@@ -1459,10 +1480,11 @@ Denetim ekranı dört dilimin alanlarını kullanır: `created_at_desc` ve `tota
 
 | Bilgi | İhtiyaç |
 |---|---|
+| Yapan | İki okumada da `actor_display`. Silinen hesapta hedefteki “Silinmiş kullanıcı” ayrımı için ayrı bir durum döner. |
 | Konu | `subject_title` ve `subject_person_display` her işlemde dolar. Ad bilinmiyorsa tablo adı değil null döner. |
 | Konunun bağlamı | Seans başlangıcı ve bitişi, etkinlik günü, paket veya belge sürüm numarası, rol kodu |
 | Dersi olmayan seans | Özel ders gibi `class_id` taşımayan seansta disiplin adı, seans biçimi ve üye. Bugün bu seansların başlığı boş. |
-| Tutar | Tutar, para birimi ve yöntem. Finans yetkisi olmayan kişide alan null döner, satır kalır. |
+| Tutar | Tutar, para birimi ve yöntem. Merkez yöneticisine her zaman döner. Finans izni olmayan personelde alan null olur, satır kalır. |
 | Değişiklik | `diff.changes` içinde aşağıdaki tablolarda yazan alanların eski ve yeni değeri. İlk kayıtta eski değer null. |
 | Bağlı kişi veya nesne | Eğitmen, salon, disiplin ve segment kimlikle değil görünen adla. `label` alanı kullanılabilir. |
 | Etki | İşlemin etkilediği seans, rezervasyon, kayıt veya kişi sayısı ve bildirim giden üye sayısı |
@@ -1547,11 +1569,12 @@ E-posta, telefon, belge içeriği, not metni ve gizli değer istenmiyor. Kişi b
 | `permission_set`† | Kayıt | Kişi | Yetki kodu, eski ve yeni değer |
 | `account_access_send`, `account_access_revoke`†, `account_access_accept`, `account_link_remove`† | Kayıt | Kişi | Davet edilen roller, durum. E-posta adresi yazılmaz. |
 | `report_export_start`, `report_build` | Kayıt | Rapor türü | Dönem, satır sayısı, sonuç |
+| `audit_center_export` | Kayıt | Denetim kaydı | Dönem ve satır sayısı. Hedefte dışa aktarma hem denetim kaydına hem İşlemler listesine düşer. |
 | `import_apply`, `import_rows_process` | Ad | Dosya adı | Uygulanan, atlanan ve başarısız satır sayısı |
 | `import_upload_prepare`, `document_upload_prepare`, `file_upload_complete` | Ad | Dosya adı ve amacı | Yok |
 | `automation_run` | Kayıt | Otomasyon | Dizindeki çalışma satırı yeterli, ikinci satır istenmiyor |
 
-**Organizasyon düzeyindeki işlemler.** Bunlar hiçbir merkez listesinde görünmüyor ve merkezsiz `audit_list_v1` tek nesne istiyor. Yalnız organizasyonu okuyabilen kişiye, organizasyon ayarlarında olduğu gibi listede ve kapsamı belli olarak dönmeleri isteniyor.
+**Organizasyon düzeyindeki işlemler.** Bunlar hiçbir merkez listesinde görünmüyor ve merkezsiz `audit_list_v1` tek nesne istiyor. Organizasyonu okuma yetkisi olan kişiye, organizasyon ayarlarında olduğu gibi listede ve kapsamı belli olarak dönmeleri isteniyor. Bir merkezin çalışmasını doğrudan değiştiren kayıt o merkezin yöneticisine de görünür.
 
 | İşlem | Gereken bilgi |
 |---|---|
@@ -1594,10 +1617,11 @@ Uygulanan önizleme ile uygulayan işlem bugün iki ilgisiz satır gibi duruyor.
 - **Kart süzgeci.** Dikkat gerektiren, çalışan ve yeniden denenecek satırlar tek parametreyle, en yeniden eskiye ve sayfalı okunur. Ekran bugün bunun için beş ayrı okuma yapıyor.
 - **Kart sayıları.** `summary.running` ve `summary.completed` otomasyon çalışmalarını, `needs_attention` satırlarına geçilmeden başarısız olan içe aktarmaları da sayar. Kartın sayısı ile süzülen satır sayısı eşit olur.
 - **Otomasyon çalışması.** Satır eylem türünü (hatırlatma veya takip) ve başarısızlık nedenlerini sayılarıyla verir. Ekran bugün her çalışma için tanımı ve kuyruğu ayrıca okuyor.
-- **Kapsam.** İşlemler sekmesi kişinin kendi işlemlerini ve merkezin otomasyon çalışmalarını listeler. Bu talep o sınırı değiştirmez.
+- **Merkez toplamı.** Liste, kart sayıları, süzgeç, arama ve sekmedeki sayaç yukarıdaki kapsamın tamamını sayar. Başkasının işleminde de iki sekme arasındaki bağlantı çalışır.
 
 ### 5. Reddedilen ve başarısız denemeler
 
+- **Kapsam.** Merkez yöneticisi başka kişilerin reddedilen ve başarısız denemelerini de kişi, konu ve nedeniyle görür.
 - **Konu.** `audit_attempt_subject` 11 istek alanını tanıyor. `assignment_id`, `registration_id`, `lesson_request_id`, `entry_id`, `offer_id`, `cash_movement_id`, `agreement_id`, `rule_id`, `exception_id`, `automation_id`, `activity_id` ve `file_id` taşıyan istek merkez adıyla görünüyor.
 - **Önizlemeden uygulanan işlem.** `sale_apply_v1`, `session_cancel_apply_v1` gibi istekler yalnız önizleme kimliğini taşır. Reddedilen denemenin konusu ve tutarı bu önizlemeden okunmalı.
 - **Oluşturma istekleri.** Yeni satış veya ödeme denemesinde nesne henüz yoktur. Kişi, paket ve istenen tutar yine görünmeli.
@@ -1610,8 +1634,11 @@ Uygulanan önizleme ile uygulayan işlem bugün iki ilgisiz satır gibi duruyor.
 
 ### Kabul
 
+- Merkez yöneticisi, aynı merkezde başka bir hesabın yaptığı satış, seans iptali, içe aktarma, rapor ve önizlemeyi iki sekmede de yapan kişi, konu, tutar ve değişiklikle görür. Kart sayıları bu satırları içerir.
+- Sahip ve organizasyon yöneticisi aynı satırları okur. Eğitmen, üye ve başka merkezin yöneticisi okuyamaz.
+- Başkasının satırında uygulama ve yeniden deneme izni ayrı alanla döner, yetkisiz komut reddedilir.
 - Bölüm 2 ve 3'teki her işlemde satır konusunu ve varsa ayrıntısını gösterir. İstenmeyenler listesindekiler satır üretmez.
 - Adı veya ayrıntısı tanımlanmamış yeni bir yazma ya da önizleme işlemi backend testinde yakalanır. Böylece aynı eksik yeni işlemlerle geri gelmez.
-- Finans yetkisi olmayan, başka merkezden ve yalnız merkez yetkisi olan kişiyle okuma testleri tutar, ad ve organizasyon satırı sızdırmaz.
+- Finans izni olmayan personelin okuması tutar, başka merkez kullanıcısının okuması ad, yalnız merkez yetkisi olan kişinin okuması abonelik ve fatura satırı sızdırmaz.
 - Üyenin adı arandığında iki sekmede de yalnız onunla ilgili satırlar döner.
-- Okuma süreleri [XREQ-096](#xreq-096) kabulünün altında kalır.
+- Okuma süreleri merkezin bütün satırlarıyla [XREQ-096](#xreq-096) kabulünün altında kalır.
