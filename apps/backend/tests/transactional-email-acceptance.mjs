@@ -141,3 +141,67 @@ test('P14 native transactional email: opt-in, source freshness, leases, retry, d
   });
  }finally{await db.query('delete from private.email_provider_events where event_id=any($1::text[])',[events]);await db.query('delete from private.invitation_sender_config where org_id=$1',[org]);await db.query('delete from vault.secrets where id=$1',[secret]);}
 });
+test('deletion requests near and past the 30-day target warn every platform owner once, without personal data',async t=>{
+ const {env}=context(),guard=resources(t),db=await guard.connect(env.DB_URL),{platform,plan}=await fixturePlatform();
+ const owner=await authUser('deadline-owner'),account=await must(owner,'account_get_v1');
+ const org=(await must(platform,'organization_create_v1',{verified_account_id:account.id,name:'Deadline synthetic',initial_plan_id:plan},id())).primary_id;
+ const preview=await must(owner,'organization_delete_preview_v1',{org_id:org,all_data:true,reason:org});
+ const {job_id:job}=await must(owner,'organization_delete_apply_v1',{org_id:org,all_data:true,preview:{id:preview.id,token:preview.token},reauth:owner.jwt},id());
+ const [{request_id:request}]=(await db.query('select request_id from private.p07_privacy_jobs where id=$1',[job])).rows;
+ const rows=async(sql,args=[])=>(await db.query(sql,args)).rows;
+ const claim=async()=>(await rows("select private.invitation_worker($1,'{\"invitation_phase\":\"claim\"}') value",[{request_id:id()}]))[0].value._internal_email;
+ const phase=async(item,aux)=>(await rows('select private.transactional_email_worker($1,$2) value',[{request_id:id(),job_id:item.job_id,org_id:item.org_id,lease_token:item.lease_token},aux]))[0].value;
+ const age=interval=>db.query('update core.privacy_requests set requested_at=clock_timestamp()-$2::interval where id=$1',[request,interval]);
+ const warnings=()=>rows('select stage,state,count(*)::int n from private.erasure_deadline_emails where request_id=$1 group by 1,2 order by 1,2',[request]);
+ // One rolled-back transaction keeps other suites and their ticks out of these warnings.
+ await db.query('begin');
+ try{
+  const secret=(await rows("select vault.create_secret('synthetic-deadline-key') id"))[0].id;
+  const owners=(await rows(`select lower(u.email) email from private.platform_operators o join auth.users u on u.id=o.auth_user_id
+   left join core.accounts a on a.auth_user_id=u.id where private.platform_identity_eligible(u,a.state) order by 1`)).map(row=>row.email);
+  assert(owners.length>0);
+  await db.query('update private.invitation_sender_config set enabled=false');
+  await db.query('update core.privacy_requests set requested_at=clock_timestamp() where id<>$1',[request]);
+  await age('22 days 23 hours');await claim();assert.deepEqual(await warnings(),[]);
+  await age('23 days 1 minute');await claim();assert.deepEqual(await warnings(),[],'no configured sender');
+  await db.query("insert into private.invitation_sender_config(org_id,enabled,from_email,app_origin,resend_secret_id) values($1,true,'sender@ftksaas.invalid','https://deadline.ftksaas.invalid',$2)",[org,secret]);
+  const sent=async(subject)=>{
+   const to=[];
+   for(let i=0;i<owners.length;i++){
+    const item=await claim();assert.equal(item.org_id,null);assert.equal(item.api_key,'synthetic-deadline-key');assert.equal(item.payload.from,'sender@ftksaas.invalid');
+    assert.equal(item.payload.subject,subject);assert(item.payload.text.includes(request));
+    for(const personal of [org,account.id,owner.email,'Deadline synthetic'])assert(!item.payload.text.includes(personal));
+    assert.deepEqual(await phase(item,{email_phase:'authorize'}),{authorized:true});
+    const reference=id();assert.deepEqual(await phase(item,{email_phase:'finish',provider_reference:reference}),{state:'succeeded'});
+    assert.deepEqual(await phase(item,{email_phase:'finish',provider_reference:reference}),{state:'succeeded'});
+    to.push(...item.payload.to);
+   }
+   assert.deepEqual(to.sort(),owners);assert.equal(await claim(),undefined);
+  };
+  await sent('[FtkSaaS] Silme talebinin süresi yaklaşıyor');
+  await age('29 days 23 hours');assert.equal(await claim(),undefined);
+  await age('30 days 1 minute');await sent('[FtkSaaS] Silme talebinin süresi geçti');
+  assert.deepEqual(await warnings(),['approaching','overdue'].map(stage=>({stage,state:'succeeded',n:owners.length})));
+  assert.deepEqual(await rows('select id from private.erasure_deadline_emails where payload is not null or resend_secret_id is not null'),[]);
+
+  // Retries keep the first body; a foreign lease, a lost outcome and a finished request stay closed.
+  await db.query('delete from private.erasure_deadline_emails where request_id=$1',[request]);
+  const first=await claim();
+  await db.query('savepoint foreign_lease');
+  await assert.rejects(phase({...first,lease_token:'foreign'},{email_phase:'finish',provider_reference:id()}),/FORBIDDEN/);
+  await db.query('rollback to savepoint foreign_lease');
+  assert.deepEqual(await phase(first,{email_phase:'finish',retryable:true}),{state:'retry_wait'});
+  const only=sql=>db.query(`update private.erasure_deadline_emails set ${sql} where id=$1`,[first.job_id]);
+  await db.query("update private.erasure_deadline_emails set state='cancelled' where request_id=$1 and id<>$2",[request,first.job_id]);
+  assert.equal(await claim(),undefined);await only("next_attempt_at=clock_timestamp()");
+  await db.query("update private.invitation_sender_config set from_email='changed@ftksaas.invalid' where org_id=$1",[org]);
+  const again=await claim();assert.equal(again.job_id,first.job_id);assert.deepEqual(again.payload,first.payload);assert.notEqual(again.lease_token,first.lease_token);
+  await db.query('update core.privacy_requests set completed_at=clock_timestamp() where id=$1',[request]);
+  assert.deepEqual(await phase(again,{email_phase:'authorize'}),{authorized:false});
+  assert.deepEqual(await phase(again,{email_phase:'finish',retryable:false}),{state:'cancelled'});
+  await db.query('update core.privacy_requests set completed_at=null where id=$1',[request]);
+  await only("state='retry_wait',next_attempt_at=clock_timestamp(),first_attempt_at=clock_timestamp()-interval '24 hours'");
+  assert.equal(await claim(),undefined);
+  assert.deepEqual(await rows('select state,safe_error_code from private.erasure_deadline_emails where id=$1',[first.job_id]),[{state:'failed',safe_error_code:'DELIVERY_OUTCOME_UNKNOWN'}]);
+ }finally{await db.query('rollback');}
+});

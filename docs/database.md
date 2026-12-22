@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `71f9b52066d501acd628a076740d854b893535aba72afbd3c69a7a4053893207`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `6cb7951009f592d7637cff81d9de0554da7ad657ca1aab8c9c94634cb045d624`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 380. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 382. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -388,3 +388,5 @@ Sıralı migration: 380. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261222070000_empty_worker_tick_cost.sql](../apps/backend/supabase/migrations/20261222070000_empty_worker_tick_cost.sql) | `55fe8eac66b207e825102962e076571f9d8ab5c8a0bd6221d99a327f28f48b02` |
 | [20261222080000_page_reads.sql](../apps/backend/supabase/migrations/20261222080000_page_reads.sql) | `ad78fa0785285801aa931d002e0969fc79985e1a73bdc1ddb41e36470ccae7a6` |
 | [20261222090000_automatic_worker_scopes.sql](../apps/backend/supabase/migrations/20261222090000_automatic_worker_scopes.sql) | `d5653cc4aa50b18681b371698b705e1b4e14869e28ac92683af05e96be6c0369` |
+| [20261222100000_delivered_notification_erasure.sql](../apps/backend/supabase/migrations/20261222100000_delivered_notification_erasure.sql) | `f245e59c79e5328c0f578b4bf99780dfa5e6dbf62692de65dbc01b3265f6b4f3` |
+| [20261222110000_erasure_deadline_emails.sql](../apps/backend/supabase/migrations/20261222110000_erasure_deadline_emails.sql) | `4ea758996e77fd82ad6c2c1d1588efcb2e3a586dcd5336ba0984b14386843020` |

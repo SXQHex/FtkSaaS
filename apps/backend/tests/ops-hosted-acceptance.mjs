@@ -108,6 +108,8 @@ test('WF20 organization creation and confirmed deletion bind exactly the lanes t
    assert.equal(waiting.due_at-waiting.requested_at,30*86400000);
    await db.query("update core.privacy_requests set requested_at=requested_at-interval '31 days' where id=$1",[request]);
    assert.equal((await find()).overdue,true);
+   // An overdue request left behind would add a deadline email to the next suite's ticks.
+   await db.query("update core.privacy_requests set requested_at=requested_at+interval '31 days' where id=$1",[request]);
   });
  }finally{
   if(worker)await worker.end();await db.query('alter role ftk_ops_p07_privacy password null');

@@ -10,6 +10,7 @@ import {readOrganizationRestoreProjection,readPaidErasureProjection,
  verifyCompleteOrganizationErasureRestore,verifyPaidErasureRestore} from './native-organization-erasure-restore-fixture.mjs';
 import {beginBoundR2PilotErasure,enrollSyntheticErasure,r2ErasurePilot} from './r2-erasure-pilot-fixture.mjs';
 import {verifySettledBillingErasure} from './p07-billing-archive-fixture.mjs';
+import {verifyDeliveredNotificationErasure} from './p07-delivery-erasure-fixture.mjs';
 import {verifyBillingHistoryErasure} from './p07-billing-history-fixture.mjs';
 import {verifySignedDocumentErasure} from './p07-signed-document-erasure-fixture.mjs';
 import {verifyOrganizationPaidSaleRetention} from './p07-organization-sale-fixture.mjs';
@@ -246,6 +247,8 @@ export async function verifyOrganizationErasure(t){
    t.diagnostic(JSON.stringify(paidRestore));
    assert.equal((await must(witness,'account_get_v1')).id,witnessAccount.id);
   });
+  await t.test('delivered and abandoned notifications no longer block the final database receipt',
+   ()=>verifyDeliveredNotificationErasure({db,platform,plan,login,workerRole:role,claim,execute,r2Pilot}));
   await t.test('the mixed organization proves file and database erasure before signing the same restore receipt',async()=>{
    assert(restoreControlId);
    const mixed=await verifySignedDocumentErasure({worker,attestor,workerRole:role,claim,execute,r2Pilot,
