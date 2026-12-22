@@ -4,6 +4,7 @@ import {isolateOpsScopes} from './ops-scope-fixture.mjs';
 import {eraseNativeAccount} from '../scripts/native-account-erasure.mjs';
 import {verifyNativeStorageErasure} from './p07-storage-erasure-acceptance.mjs';
 import {verifyOrganizationErasure} from './organization-erasure-acceptance.mjs';
+import {verifyAccountErasureCompletion} from './account-erasure-completion-fixture.mjs';
 import {beginBoundR2PilotErasure} from './r2-erasure-pilot-fixture.mjs';
 import test,{resources,step} from './p07-diagnostics.mjs';import assert from 'node:assert/strict';import {randomBytes} from 'node:crypto';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
@@ -37,6 +38,8 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
  try{
   await db.query('insert into private.p07_billing_config values(true,900) on conflict(singleton) do update set quote_ttl_seconds=excluded.quote_ttl_seconds');
   await db.query('insert into private.p07_lifecycle_config values(true,300) on conflict(singleton) do update set reauth_max_age_seconds=excluded.reauth_max_age_seconds');
+  // The withdrawal period has its own acceptance in the account erasure fixture.
+  await db.query('update private.account_erasure_policy set withdrawal_days=0');
   const pay=await must(owner,'saas_payment_submit_v1',{org_id:org,amount_minor:'1000',currency:'TRY',reference:'synthetic P07 initial',occurred_at:new Date().toISOString()},key());
   await must(platform,'saas_payment_verify_v1',{org_id:org,payment_id:pay.primary_id,accepted:true},key());
   const sub=(await q('select * from core.saas_subscriptions where org_id=$1',[org]))[0];
@@ -455,6 +458,7 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
   });
   await t.test('native contact and Storage receipts block pre-erasure restore and preserve the control object',{timeout:120000},verifyNativeStorageErasure);
   await t.test('organization DB and Storage discharge the same isolated deletion request',{timeout:180000},verifyOrganizationErasure);
+  await t.test('a member deletion request runs by itself through native Auth to its closing receipt',{timeout:120000},()=>verifyAccountErasureCompletion({db,connect:url=>guard.connect(url)}));
   await t.test('a shared native identity keeps the other tenant copy after scoped projection erasure',async()=>{
    const c=await native('ftk_p07_privacy_worker'),role=(await c.query('select session_user as role')).rows[0].role;
    const {owner_person_id:ownerPerson}=(await q('select owner_person_id from core.organizations where id=$1',[org]))[0];

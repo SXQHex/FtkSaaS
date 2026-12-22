@@ -6926,6 +6926,60 @@
       "limits": [
         "1-20 reads per request; results keep request order. data.results[i].result is the success or failure envelope the read would return alone. Reads not started within 4 seconds return retryable TEMPORARY_FAILURE. The 8 second database limit covers the whole request. management_state_get_v1 for waitlist_join_v1 is VALIDATION_FAILED here; call it alone. Heavy directories, reports and file reads are not accepted."
       ]
+    },
+    {
+      "name": "account_delete_status_get_v1",
+      "status": "operational_development_limited",
+      "external_path": "/functions/v1/backend-v1/account_delete_status_get_v1",
+      "permission": "account.self",
+      "features": [
+        "F06"
+      ],
+      "required_features": [
+        "F06"
+      ],
+      "runtime_required_features": [],
+      "decision_delivery": {
+        "accepted_contract": "DS-2026-10-17",
+        "runtime_conformance": "implemented_pending_ci",
+        "open_dependencies": [
+          "frontend_account_deletion_cancel"
+        ],
+        "target_request": {
+          "$ref": "#/$defs/Request_account_delete_status_get"
+        }
+      },
+      "billing_class": "exempt",
+      "limits": [
+        "Only for an account whose deletion is pending, after a fresh native login. Any other account receives NOT_FOUND. cancellable_until is null once the request can no longer be cancelled."
+      ]
+    },
+    {
+      "name": "account_delete_cancel_v1",
+      "status": "operational_development_limited",
+      "external_path": "/functions/v1/backend-v1/account_delete_cancel_v1",
+      "permission": "account.self",
+      "features": [
+        "F06"
+      ],
+      "required_features": [
+        "F06"
+      ],
+      "runtime_required_features": [],
+      "decision_delivery": {
+        "accepted_contract": "DS-2026-10-17",
+        "runtime_conformance": "implemented_pending_ci",
+        "open_dependencies": [
+          "frontend_account_deletion_cancel"
+        ],
+        "target_request": {
+          "$ref": "#/$defs/Request_account_delete_cancel"
+        }
+      },
+      "billing_class": "exempt",
+      "limits": [
+        "Only within the withdrawal period and before any erasure step; later INVALID_STATE_TRANSITION. Links closed by this deletion return; roles, permissions, settlement grants and invitations stay closed."
+      ]
     }
   ]
 }

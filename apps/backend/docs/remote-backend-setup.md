@@ -512,6 +512,26 @@ Storage API üzerinden silme sonrası yeniden başlatılmış ortamda nesne okum
 
 Runner girdileri dedicated DB bağlantısı, claim request, API URL ve native admin key'dir; çıktı yalnız güvenli state'tir. Native HTTP sonucu belirsizse immutable proof ve sağlayıcı readback uzlaştırılır; eski izinle kör tekrar yapılmaz. Provider transaction'ındaki fence yeni hold'u ve kilit beklerken dolan lease'i reddeder. Principal yokluk kanıtı transaction sonundaki ertelenmiş constraint trigger'ında, nested Auth FK cascade'leri bittikten sonra yazılır. Commit'teki proof hatası provider silmesini ve tüm çocuk kayıtlarını birlikte geri alır. Native Storage sahipliği varsa işlem durur; Storage metadata'sı SQL ile silinmez ve ticari nesneler başka kullanıcıya keyfî devredilmez. Principal silme kanıtı Auth audit verilerinin imhası veya bütün privacy talebinin kapanışı değildir.
 
+### Üye hesabı silmesinin otomatik yürütülmesi
+
+`private.account_erasure_policy` tek satırdır. Migration `automatic_from` değerini kurulum anına ayarlar; bu tarihten sonraki üye taleplerini hosted `ftk_ops_p07_privacy` rolü kendisi bağlar. Global privacy bağı (`org_id null`), etkin `private.invitation_dispatch_config`, `pg_net` ve davet tick’iyle ortak `FTK_INVITATION_TICK_SECRET` gerekir. Otomatik başlatmayı durdurmak için `automatic_from` değerini `null` yap; onaylanmış talepler yürümeye devam eder.
+
+`withdrawal_days` cayma süresidir ve yeni taleplere uygulanır; kabul edilmiş değer 14’tür. `ftksaas-ops-p07_privacy` Cron’u `*/5 0,12 * * *` (UTC) takvimiyle çalışır: Türkiye saatiyle 03.00 ve 15.00’te başlayan birer saatlik pencereler. Migration canlı görevin takvimini kendisi değiştirir; beklenmeyen sahip, komut veya takvim bulursa durur. Sağlık sorgusu bu hat için 13 saat sessizliği `stale` sayar.
+
+Daha eski bir talep için veritabanı sahibi, kullanıcının o hesaba ait açık silme onayıyla şu çağrıyı yapar. Geri alınamaz:
+
+```sql
+select private.account_erasure_approve('<talep kimliği>','<onay referansı>');
+```
+
+Talepler `managed_backup_days` belirlenmeden kapanmaz. FtkSaaS’ın kendi yönettiği veritabanı dökümü, dosya veya restore kopyalarının envanterini çıkar. Hiç kopya yoksa `0`, varsa en uzun saklama gününü yaz. Yeni bir kopya düzeni kurulursa değeri kopyadan önce güncelle:
+
+```sql
+update private.account_erasure_policy set managed_backup_days=<gün>;
+```
+
+Kapanmış hesap talebi bağımsız imha siciline kendiliğinden yazılmaz. Sağlayıcı yedeğinden dönüşte erişimi açmadan önce, yedek tarihinden sonraki `private.account_erasure_completions` kayıtlarını dönüş öncesi kaynaktan al ve bu hesapları yeniden sil. Kaynak okunamıyorsa hizmete açma ve [restore engelini](#restore-ve-yeniden-canlanma-engeli) uygula.
+
 ### Auth kalıntı aşamasının kapsamı
 
 Aynı exact Auth target binding'i yeni kalıntı aşamasını da kapsar; migration yeni hedef bağlamaz. Private helper'a service/worker/in-app execute hakkı verilmez. Native DELETE'in ertelenmiş proof trigger'ı ve mevcut leased privacy executor sınırından çalışır. Global/hesap ve somut flow/audit hold'u blokajdır; review_at expiry değildir. İki farklı Auth kimliği içeren flow veya target refresh token'ın başka kullanıcı session'ına bağlanması integrity hatasıdır; otomatik veri düzeltmesi/silme yapılmaz.

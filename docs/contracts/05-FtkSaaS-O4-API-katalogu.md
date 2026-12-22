@@ -2,7 +2,7 @@
 
 Üretilmiştir: `packages/api-contracts/schema/contract.json` ve `implemented.json` → `render_catalogs.py`. Elle düzenleme. DTO/enum/izin için makine sözleşmesi tek kaynaktır; çağrı sırası [WF rehberi](../workflows.md), transport [istemci protokolü](../client-integration.md) sahibindedir.
 
-256 sözleşme operasyonu; 256 kaynak envanterinde, 0 contract-only. Kaynakta bulunmak tüm selector/provider/özellik veya hosted kabulünün tamamlandığını göstermez. Backend-only worker işlemleri tarayıcı çağrısı değildir.
+258 sözleşme operasyonu; 258 kaynak envanterinde, 0 contract-only. Kaynakta bulunmak tüm selector/provider/özellik veya hosted kabulünün tamamlandığını göstermez. Backend-only worker işlemleri tarayıcı çağrısı değildir.
 
 | İşlem | Kaynak durumu / tüketici | İzin | Tür / abonelik | İstek | Yanıt |
 |---|---|---|---|---|---|
@@ -262,6 +262,8 @@
 | `instructor_offer_send_v1` | runtime / ilgili WF’yi oku | `earnings.manage` | W / program | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; operation_key: FtkUuid; person_id: FtkUuid; sessions: InstructorOfferTarget[]; terms?: PayTerms; agreement_id?: FtkUuid; replaces_person_id?: FtkUuid | Success_instructor_offer_send |
 | `instructor_offer_decide_v1` | runtime / ilgili WF’yi oku | `earnings.read` | W / program | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; operation_key: FtkUuid; person_id: FtkUuid; offer_id: FtkUuid; expected_version: PositiveInt; decision: accept / decline | Success_instructor_offer_decide |
 | `page_reads_get_v1` | runtime / ilgili WF’yi oku | `account.self` | R / exempt | client_api_version: 1; request_id: FtkUuid; reads: PageRead[] | Success_page_reads_get |
+| `account_delete_status_get_v1` | runtime / ilgili WF’yi oku | `account.self` | R / exempt | client_api_version: 1; request_id: FtkUuid | Success_account_delete_status_get |
+| `account_delete_cancel_v1` | runtime / ilgili WF’yi oku | `account.self` | W / exempt | client_api_version: 1; request_id: FtkUuid; operation_key: FtkUuid | Success_account_delete_cancel |
 
 ## Sürüm ve okuma desteği
 
@@ -525,6 +527,8 @@
 | instructor_offer_send_v1 | command | append_or_current_scope_lock | instructor_offers_list_v1 | implemented | offer.pending |
 | instructor_offer_decide_v1 | command | row_version | instructor_offers_list_v1 | implemented | offer.decision, session_assignments.accepted, resource_bookings.accepted |
 | page_reads_get_v1 | read | none | None | implemented |  |
+| account_delete_status_get_v1 | read | none | None | uygulanmaz |  |
+| account_delete_cancel_v1 | auth | none | account_delete_status_get_v1 | implemented | accounts.versioned_domain_change, account_links.restored, receipt |
 
 ## Sunucunun hesaplaşma yetki bağlamı
 

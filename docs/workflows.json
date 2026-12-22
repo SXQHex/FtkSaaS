@@ -339,7 +339,8 @@
         "apps/backend/supabase/migrations/20261222080000_page_reads.sql",
         "apps/backend/supabase/migrations/20261222090000_automatic_worker_scopes.sql",
         "apps/backend/supabase/migrations/20261222100000_delivered_notification_erasure.sql",
-        "apps/backend/supabase/migrations/20261222110000_erasure_deadline_emails.sql"
+        "apps/backend/supabase/migrations/20261222110000_erasure_deadline_emails.sql",
+        "apps/backend/supabase/migrations/20261222160000_account_erasure_completion.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -352,8 +353,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "5db209ff99362911df43e086f31d21e07f81d2e3c25369db213c73a88951c627",
-        "reason": "Teslim edilmiş bildirim kayıtlarının silme aşaması ve silme süresi e-posta uyarısı eklendi; WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "dfb1570cd20c79193b1ad102d609d9f65e0c34c026c683ccd6584b1a7400fbb9",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -452,8 +453,8 @@
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "63703295d27328e8989d40a71141e8f5cd031481129496573ec9c30ffdfb77c0",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "64b2282c7ad8e30a3d6d9e20a220d00f5db7638c2301d2fdd250498c8bce54e9",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -611,8 +612,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "2de7042c62a431252bf8c90199f05404a404eccbd909cdce466b2579e10139f0",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "482903025d29c72ec7b3ae44671f0b22a2e6485231e43918033125d689ab2fb8",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -753,8 +754,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "1e2a8888e5f125fd82898620c632c0f09dd64197d120a310e20a6d8daa61f9b7",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "3f91cbb40394438e4c66602aec296bdfd8a2d99991ee4e0c7bd627491cd4d543",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -905,8 +906,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "5c40b43806525fe481420600849c48d60264304ae08c2fac45e58fab906d7f18",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "f4afc383a8304285b9b19754d821f7de6e30bb0c1643c40fe424d7457b217ff9",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -1060,8 +1061,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "037b3d003b1fc03098e1020f746d7e9b0613d0b00afeb8695f376bd97070fee8",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "435dd36657b947c3b488b353b026b018b0946698485a7b242923b59cfc62ecff",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -1203,8 +1204,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "8b9613bbce31506a95ec54267c8f2c0c09d189309279351a6aecf365b726a432",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "8cb4acd9a99ff480175ca6f4ddf2613b9d441ca82d4e1ab4cf603470affa38ab",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -1292,8 +1293,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "1de9f88c789d3eb70510caffc5963a1f54339520959ca9bbea30434638b2ba92",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "0c95e98876ed3a68a0a24163c591344b741fbb4c9bec0f1ad812dc7d07ccd499",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -1386,8 +1387,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "96e0864a8fd1612dcb4598d7c07f6e9e52b52594291ef82ee59813690d19d633",
-        "reason": "Rapor ve dizin kabul testinin zaman ve plan kataloğu yarışı giderildi, XREQ-096 backend değerlendirmesi eklendi; bu akışın iş kuralı değişmedi"
+        "fingerprint": "e20385b37bbe84535b589744867842f30bf10afdc5378811bab98e24af298920",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -1512,8 +1513,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "1bad89fa45d2248bc4b4af8cb91053864970a7bbd8b8e36d9585ddbbf464a081",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "1970dc9e606cd85885de608613b0c5828df4b48689416e06fb5abda070def879",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -1616,8 +1617,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "12386d447e0b8027e90e87e4804c30fb7503e86d544e10dc6d2259729b6af2e0",
-        "reason": "Rapor ve dizin kabul testinin zaman ve plan kataloğu yarışı giderildi, XREQ-096 backend değerlendirmesi eklendi; bu akışın iş kuralı değişmedi"
+        "fingerprint": "538f18eb47797d1435ff6c0f07f9facbd36618af884a422bac82624fd08e1285",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -1719,8 +1720,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "020b996695764e409b5747afed56c48215b05d616ad9d630be867aba9d0a263f",
-        "reason": "Teslim edilmiş bildirim kayıtlarının silme aşaması ve silme süresi e-posta uyarısı eklendi; WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "99632d21e7d9688ab68a3f0efefc8b6a47a256b03e906b0f6c9bfb9ec7b2e814",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -1866,8 +1867,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "470764399290c32622c60764d96766c329034d92fc452e3d94eeb83c8c864b79",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "672b835f84ff699ee28011f50528824374ca3df4d9ba2745fab4cfff5080bee8",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -1954,8 +1955,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "e7d3c165f970439c2086369bd09513eece6c3d4b6bba1a6c8a1f505f0baccbc7",
-        "reason": "Otomatik işçi bağlantısı: yeni organizasyon p01/p05/p06/p07 işçilerine açılışta, kesinleşen silme talebi yalnız kendi organizasyonunu privacy işçisine bağlar; WF20 rehberi güncellendi, bu akışın kullanıcı kuralı değişmedi"
+        "fingerprint": "058c5a156b8cd337dc795c24937e4e7405405a5a25f25b01634b150094b373b7",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -2035,8 +2036,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "fa7d3f15c0c6ce06a63f4ed1add8678efec303ff8127fc63130d6df386a1658e",
-        "reason": "Rapor ve dizin kabul testinin zaman ve plan kataloğu yarışı giderildi, XREQ-096 backend değerlendirmesi eklendi; bu akışın iş kuralı değişmedi"
+        "fingerprint": "570073ba54e5746a27e745fd31f9b940d5118f6124078170617e0f7fee59dbe2",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -2129,8 +2130,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "1034b7938281044440c9043fe0efdfc040c05a13144a1d5d9e27e64e8e8843e4",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "a449d49bee6bb916b3f98e207b40e10489cb8432a6a9762d5936188a439c3a22",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -2223,8 +2224,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "25a1c9e10f32ec1acb395da694c8c419870cea1b21fcafbebe8d779f2bc1b76b",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "256333e9914a89b4bf3c6e6d4b1be556035d7ae15332ac65425c3a6f9f477ef8",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -2257,6 +2258,8 @@
         "apps/backend/tests/p07-billing-archive-fixture.mjs",
         "apps/backend/tests/p07-billing-history-fixture.mjs",
         "apps/backend/tests/p07-delivery-erasure-fixture.mjs",
+        "apps/backend/tests/account-erasure-completion-fixture.mjs",
+        "apps/backend/tests/account-erasure-tick-unit.mjs",
         "apps/backend/tests/p07-signed-document-erasure-fixture.mjs",
         "apps/backend/tests/p07-organization-media-fixture.mjs",
         "apps/backend/tests/p07-organization-sale-fixture.mjs",
@@ -2392,6 +2395,8 @@
       "operations": [
         "account_delete_preview_v1",
         "account_delete_apply_v1",
+        "account_delete_status_get_v1",
+        "account_delete_cancel_v1",
         "organization_close_preview_v1",
         "organization_close_apply_v1",
         "organization_reopen_v1",
@@ -2412,8 +2417,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "c0621ce33cfc6e3a4539e8ce656ec37d152000ba8d69932e88b8595422be1069",
-        "reason": "Teslim edilmiş bildirim kayıtlarının silme aşaması ve silme süresi e-posta uyarısı eklendi; WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "6bdb2a0b2f108557885f7eb6710055240c952603d129b5efe249e03afa63c642",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -2448,8 +2453,8 @@
         "settlement_authority_set_v1"
       ],
       "review": {
-        "fingerprint": "959a3b5482179deb5531d4ddd744eb662d0a6e3d99b2ad19f8f33e9fb6314b88",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "3b8e12e1711c982330ef0b75f20fdc437c09c7754c8e400e5803aa78a932e6f1",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -2502,8 +2507,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "b00fd28416950f9e613614e44308b72b6a1a281ebc53071a54b405228f187200",
-        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
+        "fingerprint": "2277960f1259466742829d2f562f93f0fc12f566699abf2f2a3aa52f0c43667a",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     },
     {
@@ -2592,6 +2597,8 @@
         "apps/backend/supabase/functions/backend-v1/email-events.ts",
         "apps/backend/supabase/functions/backend-v1/email-provider.ts",
         "apps/backend/supabase/functions/backend-v1/invitation-delivery.ts",
+        "apps/backend/supabase/functions/backend-v1/worker-tick.ts",
+        "apps/backend/supabase/functions/backend-v1/account-erasure.ts",
         "apps/backend/supabase/functions/backend-v1/transactional-email.ts",
         "apps/backend/supabase/functions/resend-webhook/handler.ts",
         "apps/backend/supabase/functions/resend-webhook/index.ts",
@@ -2697,8 +2704,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "deea876f38879d42eb96809400107ff87f0231c0f1d55d75582aaf8dd0bbd39a",
-        "reason": "Teslim edilmiş bildirim kayıtlarının silme aşaması ve silme süresi e-posta uyarısı eklendi; WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "42e1cf2c29310f58b56f464e3c4ba3b95c0c191d0ce650a8622117e5f06b37f2",
+        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
       }
     }
   ]
