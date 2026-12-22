@@ -1,4 +1,5 @@
 import {runOpsTick} from '../scripts/db.mjs';
+import {isolateOpsScopes} from './ops-scope-fixture.mjs';
 // Existing registry shard. Native Auth -> Edge -> RPC plus real dedicated LOGIN sessions.
 import {eraseNativeAccount} from '../scripts/native-account-erasure.mjs';
 import {verifyNativeStorageErasure} from './p07-storage-erasure-acceptance.mjs';
@@ -228,8 +229,9 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    assert.deepEqual(await operationalProof(),[{invitation_rows:1,activity_rows:0},{invitation_rows:0,activity_rows:1}]);
    await assert.rejects(c.query('select * from private.organization_operational_erasures'),/permission denied/);
   });
-  await t.test('P07 hosted lanes use separate native identities, serve global and tenant privacy in one tick and stop when disabled',async()=>{
+  await t.test('P07 hosted lanes use separate native identities, serve global and tenant privacy in one tick and stop when disabled',async nested=>{
    const login=async lane=>{const role='ftk_ops_'+lane,password=randomBytes(24).toString('hex');hostedRoles.push(role);await db.query(`alter role ${role} password '${password}'`);const u=new URL(context().env.DB_URL);u.username=role;u.password=password;const c=await guard.connect(u.href);clients.push(c);return c;};
+   const resumeBinding=await isolateOpsScopes(db);nested.after(resumeBinding);
    await db.query("insert into private.p07_worker_scopes values('ftk_ops_p07',$1)",[org]);await db.query("insert into private.p07_privacy_worker_scopes values('ftk_ops_p07_privacy',null),('ftk_ops_p07_privacy',$1)",[org]);await db.query("update private.ops_worker_health set enabled=true where lane in ('p07','p07_privacy')");
    const billing=await login('p07'),privacy=await login('p07_privacy');await assert.rejects(billing.query("select private.ops_tick_step('p07_privacy','start',null)"),/FORBIDDEN/);await assert.rejects(privacy.query('select * from private.ops_worker_health'),/permission denied/);
    await runOpsTick(billing,'p07');assert.equal((await q("select last_status from private.ops_worker_health where lane='p07'"))[0].last_status,'idle');

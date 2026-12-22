@@ -668,7 +668,8 @@ test('XREQ-096 directory shares equal authorization decisions, narrows before th
  const all=await listed(f.owner),whole=await api('tracking_directory_get_v1',{page:{limit:1}});
  assert.equal(whole.total_count,all.length);assert.equal(whole.summary.total,all.length);
  const byQuery=await listed(f.owner,{query:'person_'});assert.deepEqual(byQuery.map(x=>x.id),all.filter(x=>x.operation.includes('person_')).map(x=>x.id));
- const middle=all[Math.floor(all.length/2)].created_at,interval={starts_at:'2000-01-01T00:00:00Z',ends_at:middle};
+ // JavaScript dates keep milliseconds; a whole-millisecond boundary compares exactly like the stored microseconds.
+ const middle=new Date(all[Math.floor(all.length/2)].created_at).toISOString(),interval={starts_at:'2000-01-01T00:00:00Z',ends_at:middle};
  assert.deepEqual((await listed(f.owner,{interval})).map(x=>x.id),all.filter(x=>Date.parse(x.created_at)<Date.parse(middle)).map(x=>x.id));
  const jobs=await api('tracking_directory_get_v1',{kind:'job',page:{limit:1}});assert.deepEqual(jobs.summary,whole.summary);
  const narrow=await api('tracking_directory_get_v1',{kind:'preview',summary_scope:'kind',page:{limit:1}});
@@ -722,15 +723,19 @@ test('XREQ-096 page reads return in one request what each read returns alone and
  const together=async(user,list)=>{const data=await must(user,'page_reads_get_v1',{reads:list});return data.results;};
  const same=async(user,list)=>{const batch=await together(user,list);assert.deepEqual(batch.map(x=>({operation:x.operation,result:plain(x.result)})),await alone(user,list));return batch;};
 
- const owner=await same(f.owner,reads);
+ // Subscription reads list the platform plan catalog, which other suites extend in the same database.
+ // Only a mismatch that spans such a change is compared again.
+ const catalog=async()=>(await db.query('select md5(string_agg(p::text,chr(10) order by p.id)) hash from core.saas_plan_versions p')).rows[0].hash;
+ const steady=async(user,list)=>{for(let attempt=1;;attempt++){const before=await catalog();try{return await same(user,list);}catch(error){if(attempt===5||before===await catalog())throw error;}}};
+ const owner=await steady(f.owner,reads);
  for(const item of owner)assert.equal(item.result.ok,true,item.operation+' '+JSON.stringify(item.result.error));
  assert.equal(new Set(owner.map(x=>x.result.trace_id)).size,reads.length);
 
  // A person without a role keeps each original refusal; readable items still answer.
- const outsider=await authUser('page-reads-outsider'),refused=await same(outsider,reads);
+ const outsider=await authUser('page-reads-outsider'),refused=await steady(outsider,reads);
  assert.equal(refused.find(x=>x.operation==='account_get_v1').result.ok,true);
  for(const operation of ['people_list_v1','subscription_get_v1','finance_get_v1','management_state_get_v1'])assert.equal(refused.find(x=>x.operation===operation).result.ok,false,operation);
- const missing=await same(f.owner,[reads[0],{operation:'session_get_v1',request:{...base(),...scoped,session_id:key()}},reads[12]]);
+ const missing=await steady(f.owner,[reads[0],{operation:'session_get_v1',request:{...base(),...scoped,session_id:key()}},reads[12]]);
  assert.deepEqual(missing.map(x=>x.result.ok),[true,false,true]);
 
  // The page surface stays closed: no writes, heavy directories, nesting or booking simulation.

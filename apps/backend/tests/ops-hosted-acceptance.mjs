@@ -1,8 +1,10 @@
 // Existing registry shard: real LOGIN roles, native cron command and durable recovery.
 import test from 'node:test';import assert from 'node:assert/strict';import pg from 'pg';import {randomBytes} from 'node:crypto';
 import {connect,runOpsTick} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
+import {isolateOpsScopes} from './ops-scope-fixture.mjs';import {readFileSync} from 'node:fs';
 test('O01 p07 native scheduler applies one due Pro boundary without renewal or email and restores its fixture',async()=>{
  const db=await connect(),password=randomBytes(24).toString('hex');let worker,org,before,health,armed=false,roleTouched=false;
+ const resumeBinding=await isolateOpsScopes(db);
  const read=async()=> (await db.query('select to_jsonb(s) value from core.saas_subscriptions s where org_id=$1',[org])).rows[0].value;
  const money=async()=> (await db.query('select count(*)::int payments,coalesce(sum(amount_minor),0)::text amount,(select count(*)::int from private.p07_payment_allocations a where a.payment_id in (select id from core.saas_payment_verifications where org_id=$1)) allocations from core.saas_payment_verifications where org_id=$1',[org])).rows[0];
  try{
@@ -45,14 +47,77 @@ test('O01 p07 native scheduler applies one due Pro boundary without renewal or e
    }
   }finally{
    try{
+    await resumeBinding();
     if(org)await db.query("delete from private.p07_worker_scopes where db_role='ftk_ops_p07' and org_id=$1",[org]);
     if(health)await db.query("update private.ops_worker_health set enabled=$1 where lane='p07'",[health.enabled]);
    }finally{try{if(roleTouched)await db.query('alter role ftk_ops_p07 password null');}finally{await db.end();}}
   }
  }
 });
+test('WF20 organization creation and confirmed deletion bind exactly the lanes they need',async t=>{
+ const db=await connect(),q=async(sql,args=[])=>(await db.query(sql,args)).rows;
+ const lanes=['p01','p05','p06','p07','p07_privacy'],ordinary=lanes.slice(0,4);let trigger,worker;
+ const bound=async org=>(await q(lanes.map(lane=>`select '${lane}' lane,db_role from private.${lane}_worker_scopes where org_id=$1`).join(' union all ')+' order by 1,2',[org])).map(r=>[r.lane,r.db_role]);
+ const expected=names=>names.map(lane=>[lane,'ftk_ops_'+lane]);
+ const coverage=async()=>(await db.query(readFileSync(new URL('../scripts/ops-worker-coverage.sql',import.meta.url),'utf8'))).map(r=>r.rows);
+ try{
+  const {platform,plan}=await fixturePlatform(),owner=await authUser('ops-bind-owner'),other=await authUser('ops-bind-other');
+  const account=await must(owner,'account_get_v1'),otherAccount=await must(other,'account_get_v1');
+  const create=(id,name,operation=key())=>call(platform,'organization_create_v1',{verified_account_id:id,name,initial_plan_id:plan},operation);
+  const org=(await must(platform,'organization_create_v1',{verified_account_id:account.id,name:'Synthetic bound tenant',initial_plan_id:plan},key())).primary_id;
+  await t.test('creation binds the four ordinary lanes and never the erasure lane',async()=>{
+   assert.deepEqual(await bound(org),expected(ordinary));
+   for(const lane of lanes)await assert.rejects(db.query(`begin;set local role service_role;insert into private.${lane}_worker_scopes values('ftk_ops_${lane}','${org}')`),/permission denied/).finally(()=>db.query('rollback'));
+   for(const name of ['bind_new_organization_workers','bind_organization_erasure_worker'])for(const role of ['anon','authenticated','service_role'])
+    assert.equal((await q('select has_function_privilege($1,$2,$3) ok',[role,`private.${name}()`,'execute']))[0].ok,false);
+  });
+  await t.test('a failed binding rolls back the organization; the same command then succeeds once',async()=>{
+   const operation=key(),name='Synthetic atomic '+operation;trigger='ops_bind_'+key().replaceAll('-','');
+   await db.query(`create function private.${trigger}() returns trigger language plpgsql as $$begin if exists(select 1 from core.organizations where id=new.org_id and name='${name}') then raise exception using errcode='23514',message='synthetic binding failure';end if;return new;end$$`);
+   await db.query(`create trigger ${trigger} before insert on private.p07_worker_scopes for each row execute function private.${trigger}()`);
+   const failed=await create(otherAccount.id,name,operation);assert.equal(failed.result.ok,false);
+   assert.equal((await q('select count(*)::int n from core.organizations where name=$1',[name]))[0].n,0);
+   await db.query(`drop trigger ${trigger} on private.p07_worker_scopes`);await db.query(`drop function private.${trigger}()`);trigger=null;
+   const created=await create(otherAccount.id,name,operation);assert.equal(created.result.ok,true,JSON.stringify(created.result));
+   const replay=await create(otherAccount.id,name,operation);assert.equal(replay.result.data.primary_id,created.result.data.primary_id);
+   assert.deepEqual(await bound(created.result.data.primary_id),expected(ordinary));
+  });
+  await t.test('coverage lists an organization that lost a lane',async()=>{
+   assert.equal((await coverage())[1].some(r=>r.org_id===org),false);
+   await db.query('delete from private.p05_worker_scopes where org_id=$1',[org]);
+   assert.deepEqual((await coverage())[1].find(r=>r.org_id===org)?.missing_lanes,['p05']);
+   await db.query("insert into private.p05_worker_scopes values('ftk_ops_p05',$1)",[org]);
+  });
+  await t.test('confirmed deletion binds only that organization and still erases nothing before the register starts',async()=>{
+   await db.query('insert into private.p07_lifecycle_config values(true,300) on conflict(singleton) do update set reauth_max_age_seconds=excluded.reauth_max_age_seconds');
+   const control=(await q("select org_id from private.p07_privacy_worker_scopes where db_role='ftk_ops_p07_privacy' order by 1")).map(r=>r.org_id);
+   const preview=await must(owner,'organization_delete_preview_v1',{org_id:org,all_data:true,reason:org});
+   assert.deepEqual(await bound(org),expected(ordinary));
+   const {job_id:job}=await must(owner,'organization_delete_apply_v1',{org_id:org,all_data:true,preview:{id:preview.id,token:preview.token},reauth:owner.jwt},key());
+   assert.deepEqual(await bound(org),expected(lanes));
+   const granted=(await q("select org_id from private.p07_privacy_worker_scopes where db_role='ftk_ops_p07_privacy' order by 1")).map(r=>r.org_id);
+   assert.deepEqual(granted.filter(id=>!control.includes(id)),[org]);
+   const password=randomBytes(24).toString('hex');await db.query(`alter role ftk_ops_p07_privacy password '${password}'`);
+   const url=new URL(context().env.DB_URL);url.username='ftk_ops_p07_privacy';url.password=password;worker=new pg.Client({connectionString:url.href});await worker.connect();
+   assert.deepEqual((await worker.query('select private.p07_privacy_claim($1,private.ops_uuid_bank(32),1) jobs',[org])).rows[0].jobs,[]);
+   assert.deepEqual(await q('select state,attempts from private.p07_privacy_jobs where id=$1',[job]),[{state:'pending',attempts:0}]);
+   assert.equal((await q('select name from core.organizations where id=$1',[org]))[0].name,'Synthetic bound tenant');
+   const find=async()=>(await coverage())[0].find(r=>r.job_state==='pending'&&r.kind==='organization_delete'&&r.request_id===request);
+   const request=(await q('select request_id from private.p07_privacy_jobs where id=$1',[job]))[0].request_id;
+   const waiting=await find();assert.equal(waiting.overdue,false);assert.equal(waiting.worker_bound,true);assert.equal(waiting.register_started,false);
+   assert.equal(waiting.due_at-waiting.requested_at,30*86400000);
+   await db.query("update core.privacy_requests set requested_at=requested_at-interval '31 days' where id=$1",[request]);
+   assert.equal((await find()).overdue,true);
+  });
+ }finally{
+  if(worker)await worker.end();await db.query('alter role ftk_ops_p07_privacy password null');
+  if(trigger){await db.query(`drop trigger if exists ${trigger} on private.p07_worker_scopes`);await db.query(`drop function if exists private.${trigger}()`);}
+  await db.end();
+ }
+});
 test('OPS-W01 native scheduler identity, bounded heartbeat and committed lease recovery',async t=>{
  const db=await connect(),password=randomBytes(24).toString('hex');let worker,trigger;const clients=[];
+ const resumeBinding=await isolateOpsScopes(db);
  const login=async lane=>{const u=new URL(context().env.DB_URL);u.username='ftk_ops_'+lane;u.password=password;const c=new pg.Client({connectionString:u.href});await c.connect();clients.push(c);return c;};
  const q=async(sql,args=[])=> (await db.query(sql,args)).rows;
  try{
@@ -228,6 +293,7 @@ test('OPS-W01 native scheduler identity, bounded heartbeat and committed lease r
   });
  }finally{
   if(trigger){await db.query(`drop trigger if exists ${trigger} on core.audit_events`);await db.query(`drop function if exists private.${trigger}()`);}
+  await resumeBinding();
   for(const c of clients)if(!c._ending)await c.end();
   await db.query('update private.ops_worker_health set enabled=false');for(const lane of ['p01','p05','p06'])await db.query(`alter role ftk_ops_${lane} password null`);await db.end();
  }
