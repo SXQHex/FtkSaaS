@@ -465,7 +465,17 @@ const suppliedRecords = [
     uid(514),
     "Elif Kara",
     null,
-    { ...person("Elif Kara"), diff: null, result: "rejected", error_code: "FORBIDDEN" },
+    {
+      ...person("Elif Kara"),
+      diff: null,
+      result: "rejected",
+      error_code: "FORBIDDEN",
+      request_fields: [
+        { path: "amount_minor", value: "180000" },
+        { path: "currency", value: "TRY" },
+        { path: "occurred_at", value: "2026-11-04T08:10:00Z" },
+      ],
+    },
   ),
   record(
     4911,

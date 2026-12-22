@@ -771,6 +771,7 @@ test("audit shows attempts, old and new values, device and retention from the so
     await expect(detail).toHaveCount(0);
   };
   await expect(row("Hakediş ödemesi kaydı denendi")).toContainText("Reddedildi");
+  await expect(row("Hakediş ödemesi kaydı denendi")).toContainText("Elif Kara · ₺1.800");
   await expect(row("İade yapıldı")).toContainText("Başarısız");
   await activate(row("Yoklama düzeltildi").getByRole("button"));
   await expect(page.getByRole("dialog")).toContainText("Gerekçe: Yanlış işaretlendi");
@@ -788,7 +789,11 @@ test("audit shows attempts, old and new values, device and retention from the so
   ]);
   await read("Hak düzeltildi", ["Kalan ders: 1 → 2 · Gerekçe: Telafi"]);
   await read("Dondurma uygulandı", ["Başlangıç 5 Kas, bitiş 10 Kas"]);
-  await read("Hakediş ödemesi kaydı denendi", ["Bu işlem için yetkisi yok", "90 gün saklanır."]);
+  await read("Hakediş ödemesi kaydı denendi", [
+    "Bu işlem için yetkisi yok",
+    "İşlem zamanı: 4 Kas 11:10",
+    "90 gün saklanır.",
+  ]);
   await activate(page.getByRole("button", { name: "Daha fazla göster", exact: true }));
   await expect(row("Seans taşındı")).toContainText("Bachata orta · 14 Eki 19:00 → 20:00");
   await read("Paket sürümü yayınlandı", ["Fiyat ₺1.700 → ₺1.800 (yeni satışlar)"]);

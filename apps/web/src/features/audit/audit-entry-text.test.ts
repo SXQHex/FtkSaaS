@@ -97,6 +97,43 @@ describe("audit entry text", () => {
     expect(file.details).toEqual(["Dosyanın CSV yapısı bozuk"]);
   });
 
+  it("adds the requested amount and dates of an attempt, never guessing a currency", () => {
+    const attempt = (request_fields: AuditView["request_fields"]) =>
+      read({
+        action: "collection_record_v1",
+        subject: { type: "people", id: row.subject.id },
+        subject_title: "Sentetik üye",
+        result: "rejected",
+        error_code: "FORBIDDEN",
+        request_fields,
+      });
+    const paid = attempt([
+      { path: "amount_minor", value: "180000" },
+      { path: "currency", value: "TRY" },
+      { path: "occurred_at", value: "2026-11-04T08:10:00Z" },
+    ]);
+    expect(paid.subject).toBe("Sentetik üye · ₺1.800");
+    expect(paid.details).toEqual(["Bu işlem için yetkisi yok", "İşlem zamanı: 4 Kas 11:10"]);
+    const nested = attempt([
+      { path: "currency", value: "TRY" },
+      { path: "lines.0.amount_minor", value: "5000" },
+      { path: "lines.1.amount_minor", value: "7050" },
+      { path: "terms.start_date", value: "2026-11-05" },
+      { path: "terms.capacity", value: "12" },
+    ]);
+    expect(nested.subject).toBe("Sentetik üye");
+    expect(nested.details).toEqual([
+      "Bu işlem için yetkisi yok",
+      "Tutar: ₺50",
+      "Tutar: ₺70,50",
+      "Başlangıç: 5 Kas",
+      "Kontenjan: 12",
+    ]);
+    const unknown = attempt([{ path: "offset_minor", value: "5000" }]);
+    expect(unknown.details).toEqual(["Bu işlem için yetkisi yok"]);
+    expect(attempt(null).subject).toBe("Sentetik üye");
+  });
+
   it("warns about a new country and leaves an unknown device empty", () => {
     expect(read({}).device).toBeUndefined();
     expect(read({ actor_display: "System" }).device).toBe("Sistem işi");

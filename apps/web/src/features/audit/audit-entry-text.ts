@@ -9,6 +9,7 @@ import {
   type AuditEntry,
 } from "./audit-log";
 import { auditLabels } from "./audit-labels";
+import { requestText } from "./audit-request";
 import type { AuditSubject } from "./audit-subject";
 import { shortCode, type AuditText } from "./audit-text";
 
@@ -203,9 +204,14 @@ export function auditEntryText({
     const { row } = entry;
     const attempt = row.result !== undefined && row.result !== "recorded";
     const subject = subjects.get(`${row.action}:${row.subject.id}`);
+    const request = requestText(row.request_fields ?? [], labels, text);
     const changes = row.diff?.changes ?? [];
     const find = (field: string) => changes.find((change) => change.field === field);
-    const known = [...changeLines(t, text, changes), ...text.details(subject, row.action)];
+    const known = [
+      ...changeLines(t, text, changes),
+      ...request.lines,
+      ...text.details(subject, row.action),
+    ];
     const start = find("starts_at");
     const moved =
       typeof start?.old_value === "string" &&
@@ -263,7 +269,7 @@ export function auditEntryText({
         : moved
           ? t(($) => $.audit.sessionMoved)
           : labels.done(row.action),
-      subject: name(),
+      subject: subject?.kind === "money" ? name() : text.join(name(), request.amount),
       actor: labels.actor(row.actor_display),
       module: row.module ?? undefined,
       device: row.actor_session

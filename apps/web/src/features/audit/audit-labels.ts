@@ -19,6 +19,7 @@ export function auditLabels(t: TFunction) {
   });
   const subjects: Labels<string> = t(($) => $.audit.subjects, { returnObjects: true });
   const fields: Labels<string> = t(($) => $.audit.fields, { returnObjects: true });
+  const requestFields: Labels<string> = t(($) => $.audit.requestFields, { returnObjects: true });
   const states: Labels<string> = t(($) => $.audit.trackingStates, { returnObjects: true });
   const recordStates: Labels<string> = t(($) => $.audit.recordStates, { returnObjects: true });
   const settingsSections: Labels<string> = t(($) => $.audit.settingsSections, {
@@ -35,6 +36,7 @@ export function auditLabels(t: TFunction) {
     // Kaynak, kişisiz sistem kayıtlarını "System" adıyla döndürür.
     actor: (name: string) => (name === "System" ? t(($) => $.audit.system) : name),
     field: (name: string) => own(fields, name) ?? name,
+    requestField: (name: string) => own(requestFields, name) ?? name,
     state: (state: string) => own(states, state) ?? state,
     recordState: (state: string) => own(recordStates, state) ?? own(states, state) ?? state,
     settingsSection: (code: string) => own(settingsSections, code) ?? code,
