@@ -25,6 +25,7 @@ Bu rehber ekran tasarımı veya yeni ürün kararı değildir. Akışın belgele
 - **`effects`.** İşlemdeki sayılara ek olarak `reservations_affected`, `sessions_affected`, `rows_valid` ve `rows_invalid` bulunabilir. `members_notified` yalnız seans değişikliği ve iptalinde bildirim gidecek üye sayısıdır.
 - **`blockers`.** Önizleme oluştuğu andaki engellerin `count` ve `codes` değeridir; sonradan oluşan engeli göstermez.
 - **`applied_operation_id`.** Önizlemeyi uygulayan işlem satırının kimliğidir; uygulanmadıysa null'dır.
+- **`result_reference`.** İşlemin yazdığı kaydın türü ve kimliğidir. Paket taslağında `product_drafts`, içerik şablonunda `content_templates` döner. Var olan paketin taslağı `subject` alanında paketi, pakete bağlanmamış taslak kendi adını gösterir. Bu taslağı yalnız merkez yöneticisi ve organizasyon okuru görür. Taslak yayımlanınca veya silinince eski kayıt satırı `subject_deleted` olur.
 - **Ayar sıfırlama.** `settings_reset_preview_v1` satırı sıfırlanacak alanların adını ve `settings_sections` gruplarını verir. Token yalnız önizlemeyi isteyen yanıtta döndüğü için `can_apply` her zaman false'tur.
 
 Rapor işi için `report_file` alanlarının kapsamı ve saklama süresi [WF10](#wf10) altında açıklanır.

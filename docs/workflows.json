@@ -345,7 +345,8 @@
         "apps/backend/supabase/migrations/20261222200000_operation_change_details.sql",
         "apps/backend/supabase/migrations/20261222220000_preview_operation_details.sql",
         "apps/backend/supabase/migrations/20261222230000_audit_unnamed_subjects.sql",
-        "apps/backend/supabase/migrations/20261222240000_tracking_applied_previews.sql"
+        "apps/backend/supabase/migrations/20261222240000_tracking_applied_previews.sql",
+        "apps/backend/supabase/migrations/20261222250000_tracking_reference_types_and_settings_cost.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -358,8 +359,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "bbaa35a94ca8b09feca5f5340ed864517a0c611d22620474814f85e85ef8c652",
-        "reason": "Uygulanan önizleme, uygulayan işlem de okunuyorsa Tamamlanan kartında sayılmaz ve listelenmez; rehber bunu söyler, diğer kurallar değişmedi."
+        "fingerprint": "ff19aa47c985bf19ba6cdb1a2f7774dbe1117fe3ea9a03b494fc2edb729d3566",
+        "reason": "Paket taslağı ve içerik şablonu kendi türü ve kimliğiyle döner, ayar bölümleri birlikte okunur; rehber result_reference kuralını söyler, diğer kurallar değişmedi."
       }
     },
     {
@@ -1392,8 +1393,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "ca90b162b573588967d2002c555e2889349f3e340dfce6bbaf37a632dbf4a217",
-        "reason": "Uygulanan önizleme, uygulayan işlem de okunuyorsa Tamamlanan kartında sayılmaz ve listelenmez; rehber bunu söyler, diğer kurallar değişmedi."
+        "fingerprint": "62968e247e7eb3a4b42f36c6e85d08110b580d5c31a27a2324b248eb799d68e5",
+        "reason": "Paket taslağı ve içerik şablonu kendi türü ve kimliğiyle döner, ayar bölümleri birlikte okunur; rehber result_reference kuralını söyler, diğer kurallar değişmedi."
       }
     },
     {
@@ -1622,8 +1623,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "78c73cd312e7b0794ce9a31e9619bb9f6a8609f3a9e0b16714e34337cdf883b3",
-        "reason": "Uygulanan önizleme, uygulayan işlem de okunuyorsa Tamamlanan kartında sayılmaz ve listelenmez; rehber bunu söyler, diğer kurallar değişmedi."
+        "fingerprint": "398c78e09679ea5540b448e10ec114fed593f7cbd5db8f7dca8e2e07d0d1a36a",
+        "reason": "Paket taslağı ve içerik şablonu kendi türü ve kimliğiyle döner, ayar bölümleri birlikte okunur; rehber result_reference kuralını söyler, diğer kurallar değişmedi."
       }
     },
     {
@@ -2041,8 +2042,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "96a817a3cf303a7d71f05b19d4b3b2634fc55fd17d4a8a9a0424128e4b123559",
-        "reason": "Uygulanan önizleme, uygulayan işlem de okunuyorsa Tamamlanan kartında sayılmaz ve listelenmez; rehber bunu söyler, diğer kurallar değişmedi."
+        "fingerprint": "07319e5435b67f7204a30faffab02d3ac0716773d4103c7cef2a3b5752b30d68",
+        "reason": "Paket taslağı ve içerik şablonu kendi türü ve kimliğiyle döner, ayar bölümleri birlikte okunur; rehber result_reference kuralını söyler, diğer kurallar değişmedi."
       }
     },
     {
