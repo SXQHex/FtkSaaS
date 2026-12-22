@@ -356,7 +356,7 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "c1a3893728f42f308452bd8767b522375f134914487d441945f40dca2f9c16d8",
+        "fingerprint": "0d5ac254dec8a304030480d9aca40347c9623b99ca5694f80b4169d833e8f300",
         "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
       }
     },
