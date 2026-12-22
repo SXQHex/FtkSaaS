@@ -6299,6 +6299,7 @@ AccountDeletionStatus?: AccountDeletionStatus
 Success_account_delete_status_get?: SuccessAccountDeleteStatusGet
 Request_account_delete_cancel?: RequestAccountDeleteCancel
 Success_account_delete_cancel?: SuccessAccountDeleteCancel
+AuditBlockers?: AuditBlockers
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -10704,6 +10705,11 @@ members_notified?: Count
 rows_applied?: Count
 rows_skipped?: Count
 rows_failed?: Count
+reservations_affected?: Count
+sessions_affected?: Count
+rows_valid?: Count
+rows_invalid?: Count
+rows_exported?: Count
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -10723,7 +10729,10 @@ diff: (AuditDiff | null)
 module?: (Text | null)
 result?: ("recorded" | "rejected" | "failed")
 operation_id?: (string | null)
-subject_title?: Text
+/**
+ * Current name of the subject; null when it has none.
+ */
+subject_title?: (Text | null)
 subject_person_display?: (Text | null)
 operation_state?: (Text | null)
 actor_session?: (AuditActorSession | null)
@@ -22539,6 +22548,17 @@ initiator_display_name: (Text | null)
  * People the run targeted when it started.
  */
 target_count: number
+/**
+ * What the run did; null when neither its definition nor its results prove it.
+ */
+action_kind?: (("send_reminder" | "create_followup") | null)
+/**
+ * Safe error codes of the failed and cancelled jobs, most frequent first.
+ */
+failure_reasons?: {
+code: (Text | null)
+count: Count
+}[]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -34186,6 +34206,15 @@ diff?: (AuditDiff | null)
 amount?: (AuditAmount | null)
 effects?: (AuditEffects | null)
 reason?: (Text | null)
+settings_sections?: (Text[] | null)
+/**
+ * Preview rows only: what kept the preview from being applied when it was made.
+ */
+blockers?: (AuditBlockers | null)
+/**
+ * Preview rows only: the operation row that applied this preview.
+ */
+applied_operation_id?: (string | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -34218,6 +34247,14 @@ skipped_rows: (Count | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditBlockers".
+ */
+export interface AuditBlockers {
+count: Count
+codes: Text[]
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "TrackingDirectory".
  */
 export interface TrackingDirectory {
@@ -34241,6 +34278,15 @@ previews: Count
 partial_imports: Count
 report_retries: Count
 automation_runs: Count
+}
+/**
+ * Each count equals the total_count of the same read with that card.
+ */
+cards?: {
+attention: Count
+running: Count
+retry: Count
+completed: Count
 }
 }
 }
@@ -34273,6 +34319,10 @@ summary_scope?: ("directory" | "kind")
  * @maxItems 100
  */
 query_actions?: [OperationName, ...(OperationName)[]]
+/**
+ * Only the rows this summary card counts; the count is summary.cards.
+ */
+card?: ("attention" | "running" | "retry" | "completed")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -34775,6 +34825,7 @@ query?: string
 query_actions?: [OperationName, ...(OperationName)[]]
 module?: ("M01" | "M02" | "M03" | "M04" | "M05" | "M06" | "M07" | "M08" | "M09" | "M10" | "M11" | "M12" | "M13" | "M14" | "M17" | "X")
 result?: "recorded"
+outcome?: ("recorded" | "rejected" | "failed" | "all")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

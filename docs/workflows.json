@@ -342,7 +342,8 @@
         "apps/backend/supabase/migrations/20261222110000_erasure_deadline_emails.sql",
         "apps/backend/supabase/migrations/20261222160000_account_erasure_completion.sql",
         "apps/backend/supabase/migrations/20261222180000_center_operation_visibility.sql",
-        "apps/backend/supabase/migrations/20261222200000_operation_change_details.sql"
+        "apps/backend/supabase/migrations/20261222200000_operation_change_details.sql",
+        "apps/backend/supabase/migrations/20261222220000_preview_operation_details.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -355,8 +356,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "736a6b53cdbd2afa49cb509aa8fbf9cac2289d4b3e42178c2a1c5f336715087c",
-        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
+        "fingerprint": "1d0ef5bfb14c436f4fc3a6de770bdcaf17bcc8f4da4da829f6695ef18bfb28fa",
+        "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
       }
     },
     {
@@ -1389,8 +1390,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "dbcdd6b16e8371db582ed3fabc226abc9b1f4a371cf27f174d64f770f453c3fa",
-        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
+        "fingerprint": "dd4c62afd20deb5a320e3d7fe91daf47bba7f9a0101b339231d99a97ea43a653",
+        "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
       }
     },
     {
@@ -1619,8 +1620,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "924d5b4ea46485bbe8017133b18aba526452711f0f269b7dcc6e0759bfb25c42",
-        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
+        "fingerprint": "8c93f03dc5cf691de24b7f7ef953195462831f4a7e0335a0a56ab9343d391590",
+        "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
       }
     },
     {
@@ -2038,8 +2039,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "f852f8638b79c6dfff8cbc23e0215aeb0abbd418f335edd501a2fd7701002fc8",
-        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
+        "fingerprint": "d01e69f63758ce29a5f51c70dda251a3858e72def89bcb236897fcf89b0ab443",
+        "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
       }
     },
     {
@@ -2226,8 +2227,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "70a40c54524b956480161ed76914ac08bbc98477f90f509a3b0615ca8da8ce20",
-        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
+        "fingerprint": "9784a8940079f653effbd653d6e4d37bea54e29d22eaa1e0ab0faafa7345548e",
+        "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
       }
     },
     {
@@ -2706,8 +2707,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "42e1cf2c29310f58b56f464e3c4ba3b95c0c191d0ce650a8622117e5f06b37f2",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "1e88056c49b1596706d77f3e092cecd2bdd37685b8141ee7631231566040ee1d",
+        "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
       }
     }
   ]
