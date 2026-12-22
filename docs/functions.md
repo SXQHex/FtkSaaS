@@ -1,6 +1,6 @@
 # API ve iş akışı haritası
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `8d13be9cb4989673ce49b83fa2dc919cba86254170fbe6c3147b3ca3f87e8387`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `25a35dd1ec96a95dbf50eb658207c7e805ce228188b03327d68e0856bfe36bb0`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 DTO/izin/hata/yan etkiler [üretilmiş API kataloğu](contracts/05-FtkSaaS-O4-API-katalogu.md) ve [makine sözleşmesinden](../packages/api-contracts/schema/contract.json) gelir. Edge kodu [backend-v1](../apps/backend/supabase/functions/backend-v1/index.js) altındadır; SQL domain davranışını Edge dosyasından tek başına çıkarma. `implemented.json` içindeki varlık tüm selector/provider/ürün kabulünün tamamlandığı anlamına gelmez. Backend-only satırları tarayıcı endpoint önerisi değildir.
 
@@ -261,6 +261,7 @@ DTO/izin/hata/yan etkiler [üretilmiş API kataloğu](contracts/05-FtkSaaS-O4-AP
 | `instructor_offers_list_v1` | runtime (sınırları oku) | read | earnings.read | [WF14](workflows.md#wf14) / upper-plan |
 | `instructor_offer_send_v1` | runtime (sınırları oku) | command | earnings.manage | [WF14](workflows.md#wf14) / upper-plan |
 | `instructor_offer_decide_v1` | runtime (sınırları oku) | command | earnings.read | [WF14](workflows.md#wf14) / upper-plan |
+| `page_reads_get_v1` | runtime (sınırları oku) | read | account.self | [WF00](workflows.md#wf00) / common |
 
 ## Akış kanıt kaynakları
 

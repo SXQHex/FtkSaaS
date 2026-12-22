@@ -256,4 +256,5 @@ export interface Operations {
   instructor_offers_list_v1: {request: T.RequestInstructorOffersList; response: T.SuccessInstructorOffersList};
   instructor_offer_send_v1: {request: T.RequestInstructorOfferSend; response: T.SuccessInstructorOfferSend};
   instructor_offer_decide_v1: {request: T.RequestInstructorOfferDecide; response: T.SuccessInstructorOfferDecide};
+  page_reads_get_v1: {request: T.RequestPageReadsGet; response: T.SuccessPageReadsGet};
 }

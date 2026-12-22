@@ -961,7 +961,8 @@
         "platform_operator_access_set_v1",
         "instructor_offers_list_v1",
         "instructor_offer_send_v1",
-        "instructor_offer_decide_v1"
+        "instructor_offer_decide_v1",
+        "page_reads_get_v1"
       ]
     },
     "EntityType": {
@@ -73383,6 +73384,856 @@
         "location"
       ],
       "additionalProperties": false
+    },
+    "PageRead": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "account_get_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_account_get"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "organizations_list_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_organizations_list"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "centers_list_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_centers_list"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "roles_list_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_roles_list"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "subscription_get_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_subscription_get"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "settings_get_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_settings_get"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "settings_catalog_get_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_settings_catalog_get"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "policies_get_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_policies_get"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "disciplines_list_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_disciplines_list"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "people_list_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_people_list"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "person_get_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_person_get"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "calendar_get_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_calendar_get"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "session_get_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_session_get"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "reservation_list_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_reservation_list"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "attendance_get_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_attendance_get"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "products_list_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_products_list"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "products_management_list_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_products_management_list"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "finance_get_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_finance_get"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "management_state_get_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_management_state_get"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "notifications_list_v1"
+            },
+            "request": {
+              "$ref": "#/$defs/Request_notifications_list"
+            }
+          },
+          "required": [
+            "operation",
+            "request"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "PageReadResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "account_get_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_account_get"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "organizations_list_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_organizations_list"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "centers_list_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_centers_list"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "roles_list_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_roles_list"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "subscription_get_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_subscription_get"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "settings_get_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_settings_get"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "settings_catalog_get_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_settings_catalog_get"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "policies_get_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_policies_get"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "disciplines_list_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_disciplines_list"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "people_list_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_people_list"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "person_get_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_person_get"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "calendar_get_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_calendar_get"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "session_get_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_session_get"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "reservation_list_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_reservation_list"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "attendance_get_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_attendance_get"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "products_list_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_products_list"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "products_management_list_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_products_management_list"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "finance_get_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_finance_get"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "management_state_get_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_management_state_get"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "notifications_list_v1"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Success_notifications_list"
+                },
+                {
+                  "$ref": "#/$defs/FailureEnvelope"
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "result"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "PageReads": {
+      "type": "object",
+      "properties": {
+        "results": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/PageReadResult"
+          }
+        }
+      },
+      "required": [
+        "results"
+      ],
+      "additionalProperties": false
+    },
+    "Request_page_reads_get": {
+      "type": "object",
+      "properties": {
+        "client_api_version": {
+          "const": 1
+        },
+        "request_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "reads": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/PageRead"
+          }
+        }
+      },
+      "required": [
+        "client_api_version",
+        "request_id",
+        "reads"
+      ],
+      "additionalProperties": false
+    },
+    "Success_page_reads_get": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/PageReads"
+        },
+        "trace_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "ok",
+        "data",
+        "trace_id"
+      ],
+      "additionalProperties": false
     }
   },
   "x-contract": {
@@ -105363,6 +106214,96 @@
         "runtime_rpc": "api_v1.instructor_offer_decide_v1",
         "runtime_transport": "authenticated Edge adapter -> service-only RPC; rules/transaction in PostgreSQL",
         "runtime_limits": []
+      },
+      {
+        "name": "page_reads_get_v1",
+        "module": "M02",
+        "features": [
+          "F06"
+        ],
+        "permission": "account.self",
+        "actor_source": "server_verified",
+        "transport": "R",
+        "billing_class": "exempt",
+        "request": {
+          "$ref": "#/$defs/Request_page_reads_get"
+        },
+        "success": {
+          "$ref": "#/$defs/Success_page_reads_get"
+        },
+        "errors": [
+          "AUTH_REQUIRED",
+          "CLIENT_UPDATE_REQUIRED",
+          "INTEGRITY_VIOLATION",
+          "SERVICE_UNAVAILABLE",
+          "SESSION_REVOKED",
+          "TEMPORARY_FAILURE",
+          "VALIDATION_FAILED"
+        ],
+        "transaction_class": "read",
+        "transaction_guarantee": "Runs up to 20 listed page reads in one RPC transaction, in request order. Each read keeps its own published authorization, projection and result or error; no business mutation.",
+        "transition": {
+          "effect": "read_only_business",
+          "from": [],
+          "to": []
+        },
+        "semantic_guards": [
+          "live_actor_and_scope",
+          "billing_gate_exempt",
+          "no_business_commit",
+          "authorized_projection_only"
+        ],
+        "audit": false,
+        "notification": "none",
+        "concurrency": "Each read runs its live original checks under sharing organization locks; one failed read does not affect the others.",
+        "expected_version_subject": "none",
+        "acceptance_scenario_ids": [
+          "A01",
+          "A02",
+          "A03",
+          "A23",
+          "A24",
+          "A25",
+          "A46",
+          "A47",
+          "A55"
+        ],
+        "configuration_policy": "numeric plan limits/prices and legal approval are deployment configuration, never arbitrary allow/deny",
+        "implementation_status": "operational_development_limited",
+        "runtime_path": "/functions/v1/backend-v1/page_reads_get_v1",
+        "runtime_rpc": "api_v1.page_reads_get_v1",
+        "runtime_transport": "authenticated Edge adapter -> service-only RPC; rules/transaction in PostgreSQL",
+        "runtime_external_path": "/functions/v1/backend-v1/page_reads_get_v1",
+        "runtime_limits": [
+          "1-20 reads per request; results keep request order. data.results[i].result is the success or failure envelope the read would return alone. Reads not started within 4 seconds return retryable TEMPORARY_FAILURE. The 8 second database limit covers the whole request. management_state_get_v1 for waitlist_join_v1 is VALIDATION_FAILED here; call it alone. Heavy directories, reports and file reads are not accepted."
+        ],
+        "required_features": [
+          "F06"
+        ],
+        "runtime_required_features": [],
+        "conditional_features": [],
+        "operation_contract": {
+          "kind": "read",
+          "target_entity": "accounts",
+          "version_mode": "none",
+          "version_field": null,
+          "read_operation": null,
+          "atomic_effects": [],
+          "business_commit": false,
+          "read_path_status": "implemented",
+          "source_decision": "XREQ-096"
+        },
+        "decision_delivery": {
+          "accepted_contract": "DS-2026-10-17",
+          "runtime_conformance": "implemented_pending_ci",
+          "open_dependencies": [
+            "frontend_page_reads_adoption",
+            "hosted_page_open_measurement"
+          ],
+          "target_request": {
+            "$ref": "#/$defs/Request_page_reads_get"
+          }
+        }
       }
     ],
     "policy_value_map": {
@@ -124015,6 +124956,18 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_page_reads_get/properties/request_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Success_page_reads_get/properties/trace_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -124523,13 +125476,14 @@
         "platform_operator_access_set_v1",
         "instructor_offers_list_v1",
         "instructor_offer_send_v1",
-        "instructor_offer_decide_v1"
+        "instructor_offer_decide_v1",
+        "page_reads_get_v1"
       ],
       "auth": "Supabase getUser + live auth.sessions + current account/link/role; no request actor claims",
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 378,
+      "migration_count": 379,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
@@ -125262,7 +126216,8 @@
         "platform_operator_access_set_v1",
         "instructor_offers_list_v1",
         "instructor_offer_send_v1",
-        "instructor_offer_decide_v1"
+        "instructor_offer_decide_v1",
+        "page_reads_get_v1"
       ],
       "runtime_deliveries": {
         "starter_attendance_protection": {
@@ -125659,14 +126614,17 @@
           "account_signup_check_v1",
           "finance_directory_get_v1",
           "products_management_list_v1",
-          "member_finance_currencies_get_v1"
+          "member_finance_currencies_get_v1",
+          "page_reads_get_v1"
         ],
         "dependencies": [
           "plan_gate_alignment",
           "frontend_signup_proxy_integration",
           "hosted_signup_acceptance",
           "frontend_session_location_call",
-          "hosted_cloudflare_location_acceptance"
+          "hosted_cloudflare_location_acceptance",
+          "frontend_page_reads_adoption",
+          "hosted_page_open_measurement"
         ],
         "implementation": "source_operations_present",
         "acceptance": "pending_feature_acceptance",
@@ -125695,7 +126653,8 @@
           "account_signup_check_v1",
           "finance_directory_get_v1",
           "products_management_list_v1",
-          "member_finance_currencies_get_v1"
+          "member_finance_currencies_get_v1",
+          "page_reads_get_v1"
         ],
         "contract_only_operations": [],
         "acceptance_case_ids": [
