@@ -672,6 +672,57 @@ test("audit lists runs with operations and retries only the failed recipients", 
   });
 });
 
+test("audit names a past operation from its record", async ({ page }) => {
+  const f = await mockAuditTarget(page, { past: true });
+  await page.goto(completionUrl("audit"));
+  await activate(page.getByRole("tab", { name: /^İşlemler/ }));
+  const items = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
+  await expect(items).toHaveCount(10);
+  await expect(items.nth(7)).toContainText("Hak düzeltmesi: Onur Çelik · 8 derslik paket");
+  await expect(items.nth(7)).toContainText("Kalan ders: 1 → 2 · Gerekçe: Telafi");
+  await expect(items.nth(7)).toContainText("Tamamlandı");
+  await expect(items.nth(8)).toContainText(
+    "Etkinlik katılım kaydı: Derya Sönmez · Tango Milonga Atölyesi",
+  );
+  await expect(items.nth(9)).toContainText("Üye aktifleştirme");
+  await expect(items.nth(9)).not.toContainText("Merkez ilişkisi");
+  // Listenin bütün adları tek denetim okumasından gelir.
+  const reads = requestsFor(f.requests, "audit_list_v1").filter(
+    ({ r }) => r.interval?.starts_at === "2026-10-08T07:00:00.000Z",
+  );
+  expect(reads).toHaveLength(1);
+});
+
+test("audit status cards filter the operations they count", async ({ page }) => {
+  const f = await mockAuditTarget(page);
+  await page.goto(completionUrl("audit"));
+  await activate(page.getByRole("tab", { name: /^İşlemler/ }));
+  const items = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
+  await expect(items).toHaveCount(7);
+  const card = (name: string) =>
+    page.getByRole("button", { name: `Yalnız ${name} işlemleri göster`, exact: true });
+  await activate(card("Dikkat gerektiren"));
+  await expect(card("Dikkat gerektiren")).toHaveAttribute("aria-pressed", "true");
+  // Kartın üstündeki seçim alanı sayıyı örtmez.
+  await page.mouse.move(0, 0);
+  await expect(card("Dikkat gerektiren")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(items).toHaveText([/^Seans taşıma/, /^Toplu bildirim/, /^Üye içe aktarma/]);
+  expect((await scanAccessibility(page, "audit-operation-filter")).violations).toEqual([]);
+  await activate(card("Çalışıyor"));
+  await expect(card("Dikkat gerektiren")).toHaveAttribute("aria-pressed", "false");
+  await expect(items).toHaveText([/^Dışa aktarma/]);
+  await activate(card("Yeniden denenecek"));
+  await expect(page.getByText("Bu durumda işlem yok.", { exact: true })).toBeVisible();
+  await activate(page.getByRole("button", { name: "Tümünü göster", exact: true }));
+  await expect(items).toHaveCount(7);
+  await expect(card("Yeniden denenecek")).toHaveAttribute("aria-pressed", "false");
+  const narrowed = requestsFor(f.requests, "tracking_directory_get_v1").filter(
+    ({ r }) => r.state !== undefined,
+  );
+  expect(narrowed.length).toBeGreaterThan(0);
+  expect(narrowed.every(({ r }) => r.summary_scope === "kind")).toBe(true);
+});
+
 test("audit hides unavailable automation but reports an unread one", async ({ page }) => {
   await mockAuditTarget(page, { runs: "error" });
   await page.goto(completionUrl("audit"));

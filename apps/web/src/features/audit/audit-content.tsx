@@ -17,6 +17,7 @@ import {
   useAuditOperations,
   useAuditRecords,
   useAuditRuns,
+  useOperationRecords,
   useRunFacts,
   type AuditOperation,
 } from "./audit-directory";
@@ -25,7 +26,7 @@ import { auditLabels } from "./audit-labels";
 import { accountModule, auditResults, type AuditEntry } from "./audit-log";
 import { auditOperationRows, operationRowId, type PreviewItem } from "./audit-operation-rows";
 import { auditOperations } from "./audit-operations";
-import { auditModules, readAuditCsv, readTracking } from "./audit-read";
+import { auditModules, readAuditCsv, readTracking, type OperationFilter } from "./audit-read";
 import { detailedSubjects, useAuditSubjects, useSessionChanges } from "./audit-subject";
 import { auditText, shortCode } from "./audit-text";
 import { AuditPreviewSheet } from "./audit-preview-sheet";
@@ -75,6 +76,7 @@ export function AuditContent({
   const query = useSettled(filter.query);
   const [anchor, setAnchor] = useState(() => new Date().toISOString());
   const [detailId, setDetail] = useState<string>();
+  const [operationFilter, setOperationFilter] = useState<OperationFilter>();
   const [focusItem, setFocusItem] = useState<AuditOperation>();
   const [previewItem, setPreviewItem] = useState<PreviewItem>();
   const [retryItem, setRetryItem] = useState<{ id: string; date: string }>();
@@ -126,7 +128,7 @@ export function AuditContent({
     timezone: timezone ?? "UTC",
   };
   // The attention count is shown on the tab before it is opened.
-  const operations = useAuditOperations(scope, !!timezone, tab === "operations");
+  const operations = useAuditOperations(scope, !!timezone, tab === "operations", operationFilter);
   const text = auditText(t, timezone, anchor);
   const modules = [...auditModules, accountModule]
     .map((id) => ({ id, label: t(($) => $.audit.modules[id]) }))
@@ -189,13 +191,16 @@ export function AuditContent({
   );
   const visible = tab === "operations" ? (shown ?? []) : [];
   const trackingRows = visible.flatMap((item) => (item.source === "tracking" ? [item.row] : []));
+  const operationRecords = useOperationRecords(scope, trackingRows);
   const operationSubjects = useAuditSubjects(
     scope,
-    trackingRows.flatMap((row) =>
-      row.result_reference && row.operation !== "import_rows_process_v1"
-        ? [{ ...row.result_reference, operation: row.operation, at: row.created_at }]
-        : [],
-    ),
+    trackingRows.flatMap((row) => {
+      // Sonucu artık saklanmayan işlemin konusu denetim kaydında durur.
+      const reference = row.result_reference ?? operationRecords.get(row.id)?.subject;
+      return reference && row.operation !== "import_rows_process_v1"
+        ? [{ ...reference, operation: row.operation, at: row.created_at }]
+        : [];
+    }),
   );
   const changes = useSessionChanges(
     scope,
@@ -347,6 +352,8 @@ export function AuditContent({
                 locked,
                 importHref: `/o/${scope.orgId}/c/${scope.centerId}/reports?action=import`,
                 subjects: operationSubjects,
+                records: operationRecords,
+                describe: auditEntryText({ ...entryText, subjects: operationSubjects }),
                 changes,
                 facts,
                 onPreview: setPreviewItem,
@@ -362,6 +369,11 @@ export function AuditContent({
           running: metric(operations.counts.running),
           retry: metric(operations.counts.retry),
           completed: metric(operations.counts.completed),
+        }}
+        operationFilter={operationFilter}
+        onOperationFilter={(value) => {
+          setOperationFilter(value);
+          setFocusItem(undefined);
         }}
         attentionCount={
           operations.counts.attention?.count
@@ -476,6 +488,7 @@ export function AuditContent({
                     }),
                   }),
                   onAction: () => {
+                    setOperationFilter(undefined);
                     setFocusItem(linked);
                     setTab("operations");
                     reset();

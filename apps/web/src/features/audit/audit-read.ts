@@ -2,9 +2,11 @@ import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
+import { createReadSlots } from "../../lib/read-slots";
 import { readNewest, type AuditRange } from "./audit-newest";
 import { runIsConsistent } from "../automation/automation-discovery";
 import type {
+  AuditView,
   OperationName,
   RequestAuditCenterExport,
   TrackingDirectory,
@@ -269,6 +271,97 @@ export function readNewestTracking(
         context,
       ),
     range,
+  );
+}
+
+/** Kaydın işlem bittikten hemen sonra yazılabileceği süre. */
+const recordDelay = 5 * 60_000;
+const maxRecordPages = 5;
+
+/** İşlemlerin denetim kayıtları: konuyu, eski ve yeni değerleri ve gerekçeyi taşır. */
+export async function readOperationRecords(
+  scope: ClientScope,
+  operations: { id: string; created_at: string }[],
+  context?: AccountReadContext,
+) {
+  const missing = new Set(operations.map(({ id }) => id));
+  const times = operations.map(({ created_at }) => Date.parse(created_at));
+  const range = {
+    starts_at: new Date(Math.min(...times)).toISOString(),
+    ends_at: new Date(Math.max(...times) + recordDelay).toISOString(),
+  };
+  const records = new Map<string, AuditView>();
+  let cursor: string | undefined;
+  for (let page = 0; page < maxRecordPages && missing.size; page += 1) {
+    const data = await readAudit(
+      scope,
+      { period: "all", range, cursor, limit: newestLimit, newestFirst: true },
+      context,
+    );
+    for (const row of data.items)
+      if (row.operation_id && missing.delete(row.operation_id)) records.set(row.operation_id, row);
+    cursor = data.next_cursor ?? undefined;
+    if (!cursor) break;
+  }
+  return records;
+}
+
+export type OperationFilter = "attention" | "running" | "retry";
+type StateRead = {
+  kind: TrackingDirectoryItem["kind"];
+  state: string;
+  query?: string;
+};
+const filterReads: Record<OperationFilter, StateRead[]> = {
+  attention: [
+    { kind: "preview", state: "current" },
+    { kind: "job", state: "failed" },
+    // Tamamlanan içe aktarmanın bir bölümü uygulanmamış olabilir.
+    { kind: "job", state: "succeeded", query: "import_rows_process_v1" },
+    { kind: "automation_run", state: "failed" },
+    { kind: "automation_run", state: "partial" },
+  ],
+  running: [
+    { kind: "job", state: "pending" },
+    { kind: "job", state: "running" },
+    { kind: "automation_run", state: "in_progress" },
+  ],
+  retry: [{ kind: "job", state: "retry_wait" }],
+};
+const maxFilterPages = 5;
+const withFilterSlot = createReadSlots(3);
+
+/** Durum kartının saydığı işlemler, en yeniden eskiye. Kart ile liste aynı durumları kapsar. */
+export async function readFilteredTracking(
+  scope: ClientScope,
+  filter: OperationFilter,
+  hasRuns: boolean,
+  context?: AccountReadContext,
+) {
+  const reads = filterReads[filter].filter(({ kind }) => hasRuns || kind !== "automation_run");
+  const lists = await Promise.all(
+    reads.map((read) =>
+      withFilterSlot(async () => {
+        const items: TrackingDirectoryItem[] = [];
+        let cursor: string | undefined;
+        for (let page = 0; page < maxFilterPages; page += 1) {
+          const data = await readTracking(
+            scope,
+            { period: "all", ...read, cursor, limit: newestLimit, newestFirst: true },
+            context,
+          );
+          items.push(...data.items);
+          cursor = data.next_cursor ?? undefined;
+          if (!cursor) break;
+        }
+        return items;
+      }),
+    ),
+  );
+  // Okumalar arasında durumu değişen satır iki listede de bulunabilir.
+  const rows = new Map(lists.flat().map((row) => [`${row.kind}:${row.id}`, row]));
+  return [...rows.values()].sort(
+    (left, right) => Date.parse(right.created_at) - Date.parse(left.created_at),
   );
 }
 

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { SearchIcon } from "lucide-react";
 import {
   Card,
+  CardAction,
   CardHeader,
   CardTitle,
   CardDescription,
@@ -24,6 +25,7 @@ import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-grou
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Button } from "@ftksaas/ui/components/button";
 import { Skeleton } from "@ftksaas/ui/components/skeleton";
+import { Toggle } from "@ftksaas/ui/components/toggle";
 import { Progress } from "@ftksaas/ui/components/progress";
 import {
   ItemGroup,
@@ -36,6 +38,7 @@ import {
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 import { resultTone } from "./audit-labels";
 import type { AuditResult } from "./audit-log";
+import type { OperationFilter } from "./audit-read";
 
 export interface AuditFilter {
   query: string;
@@ -78,6 +81,8 @@ export function AuditView({
   rows,
   operations,
   summary,
+  operationFilter,
+  onOperationFilter,
   attentionCount,
   count,
   notice,
@@ -100,6 +105,8 @@ export function AuditView({
   rows: AuditRow[] | null;
   operations: AuditOperationRow[] | null;
   summary: Record<"attention" | "running" | "retry" | "completed", string | null>;
+  operationFilter?: OperationFilter;
+  onOperationFilter: (value: OperationFilter | undefined) => void;
   attentionCount?: string;
   count?: string;
   notice?: ReactNode;
@@ -312,7 +319,10 @@ export function AuditView({
           <div className="flex min-w-0 flex-col gap-4">
             <div className="grid min-w-0 grid-cols-2 gap-3 min-[901px]:grid-cols-4">
               {(["attention", "running", "retry", "completed"] as const).map((key) => (
-                <Card key={key} className="grid min-w-0 gap-0.5 px-4 py-3">
+                <Card
+                  key={key}
+                  className="relative grid min-w-0 gap-0.5 px-4 py-3 has-data-selected:border-primary has-data-selected:ring-1 has-data-selected:ring-primary"
+                >
                   <CardDescription className="text-xs leading-normal">
                     {t(($) => $.audit.metrics[key])}
                   </CardDescription>
@@ -322,6 +332,17 @@ export function AuditView({
                   <p className="text-xs leading-normal font-medium text-muted-foreground">
                     {t(($) => $.audit.metricHints[key])}
                   </p>
+                  {key !== "completed" && (
+                    <Toggle
+                      aria-label={t(($) => $.audit.filterOperations, {
+                        name: t(($) => $.audit.metrics[key]),
+                      })}
+                      className="absolute inset-0 h-auto rounded-[inherit] hover:bg-foreground/4 focus-visible:ring-inset aria-pressed:bg-transparent data-selected:bg-transparent"
+                      isSelected={operationFilter === key}
+                      isDisabled={locked || !filtersAvailable}
+                      onChange={(selected) => onOperationFilter(selected ? key : undefined)}
+                    />
+                  )}
                 </Card>
               ))}
             </div>
@@ -333,6 +354,19 @@ export function AuditView({
                 <CardDescription className="leading-normal">
                   {t(($) => $.audit.operationsDescription)}
                 </CardDescription>
+                {operationFilter && (
+                  <CardAction>
+                    <Button
+                      variant="outline-subtle"
+                      size="sm"
+                      className="rounded-md"
+                      isDisabled={locked}
+                      onPress={() => onOperationFilter(undefined)}
+                    >
+                      {t(($) => $.audit.showAllOperations)}
+                    </Button>
+                  </CardAction>
+                )}
               </CardHeader>
               <CardContent>
                 {notice}
@@ -343,7 +377,11 @@ export function AuditView({
                   </div>
                 ) : operations?.length === 0 ? (
                   <Empty>
-                    <EmptyDescription>{t(($) => $.audit.emptyOperations)}</EmptyDescription>
+                    <EmptyDescription>
+                      {operationFilter
+                        ? t(($) => $.audit.emptyFilteredOperations)
+                        : t(($) => $.audit.emptyOperations)}
+                    </EmptyDescription>
                   </Empty>
                 ) : (
                   operations && (
