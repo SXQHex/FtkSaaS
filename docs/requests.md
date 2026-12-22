@@ -94,7 +94,8 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-094 | Frontend · Raporlar | Backend | [Rapor kırılımları ve dosya kapsamı](#xreq-094) · [WF10](workflows.md#wf10) | Gerçek katılım, etkinlik cirosu, son ödeme ve dosya bilgileri | Backend kapalı · Frontend kabulü açık | [Okuma, CSV, yetki ve saklama sözleşmesi](workflows.md#wf10) |
 | XREQ-095 | Frontend · Denetim | Backend | [Denetimde arama, nesne adı ve işlem alanları](#xreq-095) · [WF00](workflows.md#wf00) | Cihaz, maskeli IP ve yaklaşık konum, en yeniden eskiye sıralama, görünen adla arama, kayıt ayrıntısı ve hedefteki eksik alan ve eylemler | Kayıt ayrıntısı, denemeler, işlem alanları ve dosya hatası nedeni ve denemede tutar ile tarih alanları main'de | [Backend değerlendirmesi](#xreq-095-backend) · [PR 635](https://github.com/SXQHex/FtkSaaS/pull/635) · [PR 636](https://github.com/SXQHex/FtkSaaS/pull/636) · [PR 637](https://github.com/SXQHex/FtkSaaS/pull/637) · [PR 638](https://github.com/SXQHex/FtkSaaS/pull/638) · [PR 639](https://github.com/SXQHex/FtkSaaS/pull/639) · [PR 641](https://github.com/SXQHex/FtkSaaS/pull/641) |
 | XREQ-096 | Frontend · Denetim | Backend | [İşlem dizininin süre sınırını aşması](#xreq-096) · [WF00](workflows.md#wf00) | Gerçek kayıt sayısında dizin okuması süre sınırının güvenle altında kalır, eş zamanlı okumalar hata vermez | Backend main'de · gerçek ortam kabulü açık | [PR 644](https://github.com/SXQHex/FtkSaaS/pull/644) · Frontend uygulaması [PR 643](https://github.com/SXQHex/FtkSaaS/pull/643) |
-| XREQ-097 | Frontend · Denetim | Backend | [Denetim ve işlem satırlarının bütün bilgi ihtiyacı](#xreq-097) · [WF00](workflows.md#wf00) | Merkez yöneticisi, kim yapmış olursa olsun merkezin bütün işlemlerini iki sekmede kişi, konu ve değişiklikle görür ve arar | Talep edildi | Frontend tarafı [PR 649](https://github.com/SXQHex/FtkSaaS/pull/649) |
+| XREQ-097 | Backend · Hesap silme | Frontend | [Silme talebinden vazgeçme ekranı](#xreq-097) · [WF17](workflows.md#hesap-silme-kapanisi) | Silinmeyi bekleyen hesapla giriş yapan üye süreyi görür ve talebini iptal edebilir | Backend kaynağı hazır · frontend değerlendirmesi bekleniyor | [Kapsam ve kabul](#xreq-097) |
+| XREQ-098 | Frontend · Denetim | Backend | [Denetim ve işlem satırlarının bütün bilgi ihtiyacı](#xreq-098) · [WF00](workflows.md#wf00) | Merkez yöneticisi, kim yapmış olursa olsun merkezin bütün işlemlerini iki sekmede kişi, konu ve değişiklikle görür ve arar | Talep edildi | Frontend tarafı [PR 649](https://github.com/SXQHex/FtkSaaS/pull/649) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1447,11 +1448,26 @@ Denetim ekranı dört dilimin alanlarını kullanır: `created_at_desc` ve `tota
 - **Toplu okuma.** `page_reads_get_v1` 20'ye kadar izinli hafif okumayı tek istekte, her birinin kendi yetkisi ve sonucuyla döndürür. Dizin okumaları bu uca girmez ([PR 646](https://github.com/SXQHex/FtkSaaS/pull/646)).
 - **Durum.** İki değişiklik de main'de ve geliştirme ortamında. Gerçek merkezde ilk sayfa ve eş zamanlı okuma süresi ölçülmeden kabul kapanmaz; izlem [backend işindedir](../apps/backend/docs/remaining-work.md#xreq-096-backend).
 
-<a id="xreq-097"></a>
-
 ## XREQ-097
 
-**Frontend talebi · [Denetim](../apps/web/design-reference/index.html#denetim).** Kullanıcı, “Satış”, “Seans iptali” veya “Rezervasyon etkisi” yazıp kiminle ve neyle ilgili olduğunu söylemeyen satırı anlamsız buluyor ve bütün ihtiyacın tek seferde karşılanmasını istiyor. Liste, yayımlanmış sözleşmedeki 186 yazma ve önizleme işleminin tamamını kapsar. Kaynak, çalışan veritabanındaki `p06_audit_scope`, `audit_subject_label`, `audit_detail_changes`, `audit_attempt_subject` ve `tracking_directory` tanımlarıyla 22 Aralık 2026'da karşılaştırıldı. Saklama biçimi ve teknik yol backend değerlendirmesindedir.
+### Silme talebinden vazgeçme ekranı — Backend, 22 Aralık 2026
+
+Kullanıcı 22 Aralık 2026’da üye hesabı silme talebinin 14 gün beklemesine ve üyenin bu sürede vazgeçebilmesine karar verdi. [WF17](workflows.md#hesap-silme-kapanisi) iki yeni işlemi tanımlar: `account_delete_status_get_v1` ve `account_delete_cancel_v1`.
+
+Beklenen ekran davranışı:
+
+1. Giriş yapan üyenin okuması `SESSION_REVOKED` dönerse istemci oturumu kapatmadan önce `account_delete_status_get_v1` çağırır. `NOT_FOUND` mevcut davranışı sürdürür.
+2. Talep varsa üye silinmeyi bekleyen hesabını ve `cancellable_until` zamanını görür. Değer null ise iptal seçeneği kapalıdır.
+3. İptal, üyeliğin geri geleceğini ve görev yetkilerinin kapalı kalacağını açıklar, `account_delete_cancel_v1` çağırır ve başarıdan sonra hesabı ve organizasyonları yeniden okur.
+4. Silme onay ekranı 14 günlük süreyi belirtir.
+
+Kabul: gerçek oturumda silme talebi, yeniden giriş, bekleme bilgisi, iptal ve üyeliğin geri gelmesi. Frontend değerlendirmesi ve onayı bu bölüme frontend tarafından yazılır.
+
+<a id="xreq-098"></a>
+
+## XREQ-098
+
+**Frontend talebi · [Denetim](../apps/web/design-reference/index.html#denetim).** Kullanıcı, “Satış”, “Seans iptali” veya “Rezervasyon etkisi” yazıp kiminle ve neyle ilgili olduğunu söylemeyen satırı anlamsız buluyor ve bütün ihtiyacın tek seferde karşılanmasını istiyor. Liste, yayımlanmış sözleşmedeki 187 yazma ve önizleme işleminin tamamını kapsar. Kaynak, çalışan veritabanındaki `p06_audit_scope`, `audit_subject_label`, `audit_detail_changes`, `audit_attempt_subject` ve `tracking_directory` tanımlarıyla 22 Aralık 2026'da karşılaştırıldı. Saklama biçimi ve teknik yol backend değerlendirmesindedir.
 
 ### Kapsam: merkezin bütün işlemleri
 
@@ -1582,7 +1598,7 @@ E-posta, telefon, belge içeriği, not metni ve gizli değer istenmiyor. Kişi b
 | `organization_create`, `organization_update`†, `organization_close_apply`, `organization_reopen`†, `organization_billing_tax_set`†, `platform_organization_suspension_set`† | Organizasyon adı, değişen alanların adı, eski ve yeni durum. Vergi numarası yazılmaz. |
 | `subscription_upgrade_quote`†, `subscription_downgrade_request`, `subscription_change_cancel`, `subscription_period_change_request`†, `subscription_renewal_set`†, `subscription_boundary_apply`, `saas_grace_extend` | Eski ve yeni plan veya dönem, yürürlük tarihi |
 | `saas_payment_submit`, `saas_payment_verify`, `platform_invoice_publish`† | Tutar, dönem, karar |
-| `account_delete_apply`†, `organization_delete_apply`†, `privacy_execute`† | Talebin türü ve durumu, kişisel içerik yok |
+| `account_delete_apply`†, `account_delete_cancel`†, `organization_delete_apply`†, `privacy_execute`† | Talebin türü ve durumu, kişisel içerik yok |
 
 **İstenmeyenler.** Aşağıdakiler kişisel hesap, teknik gönderim veya platform yönetimi kayıtlarıdır, merkez denetiminde satır olmaları beklenmiyor: `account_profile_update`, `account_session_label`, `account_session_location_record`, `account_sessions_revoke`, `account_signup_check`, `calendar_link_create`, `calendar_link_rotate`, `calendar_link_revoke`, `notification_mark_read`, `notifications_read_set`, `notification_preferences_set`, `outbox_deliver`, `reminder_schedule`, `studio_setup_open`, `platform_invoice_upload_prepare`, `platform_operator_access_set`, `platform_owner_set`, `platform_owner_remove`.
 

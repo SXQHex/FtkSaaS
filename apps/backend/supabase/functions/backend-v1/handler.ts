@@ -6,6 +6,7 @@ import {lifecycleReauth} from './lifecycle-auth.ts';
 import {accountSignupCheck} from './account-signup.ts';
 import {browserCors,applyBrowserCors} from '../../../transports/browser-cors.mjs';
 import {invitationTick} from './invitation-delivery.ts';
+import {accountErasureTick} from './account-erasure.ts';
 import {crmIntakeTargets,publicIngress,verifyPublicBot,publicBotHostnames} from "./public-ingress.ts";
 import {importFailureReason,importStorage,parseImportCsv} from "./import-file.ts";
 import {documentStorage} from "./document-storage.ts";
@@ -59,6 +60,7 @@ const handleRequest=async(req:Request):Promise<Response>=>{
  try{
   const operation=new URL(req.url).pathname.split("/").filter(Boolean).at(-1);
   if(operation==='invitation_delivery_tick')return invitationTick(req,n=>Deno.env.get(n));
+  if(operation==='account_erasure_tick')return accountErasureTick(req,n=>Deno.env.get(n));
   
   if(!operation||!implemented.has(operation))return failure("NOT_FOUND",404);
   const body=await req.text();if(body.length>2097152)return failure("VALIDATION_FAILED");

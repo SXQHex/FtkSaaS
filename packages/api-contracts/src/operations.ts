@@ -257,4 +257,6 @@ export interface Operations {
   instructor_offer_send_v1: {request: T.RequestInstructorOfferSend; response: T.SuccessInstructorOfferSend};
   instructor_offer_decide_v1: {request: T.RequestInstructorOfferDecide; response: T.SuccessInstructorOfferDecide};
   page_reads_get_v1: {request: T.RequestPageReadsGet; response: T.SuccessPageReadsGet};
+  account_delete_status_get_v1: {request: T.RequestAccountDeleteStatusGet; response: T.SuccessAccountDeleteStatusGet};
+  account_delete_cancel_v1: {request: T.RequestAccountDeleteCancel; response: T.SuccessAccountDeleteCancel};
 }

@@ -514,3 +514,7 @@ export declare const request_instructor_offer_decide_v1: (value: unknown) => val
 export declare const success_instructor_offer_decide_v1: (value: unknown) => value is Operations['instructor_offer_decide_v1']['response'];
 export declare const request_page_reads_get_v1: (value: unknown) => value is Operations['page_reads_get_v1']['request'];
 export declare const success_page_reads_get_v1: (value: unknown) => value is Operations['page_reads_get_v1']['response'];
+export declare const request_account_delete_status_get_v1: (value: unknown) => value is Operations['account_delete_status_get_v1']['request'];
+export declare const success_account_delete_status_get_v1: (value: unknown) => value is Operations['account_delete_status_get_v1']['response'];
+export declare const request_account_delete_cancel_v1: (value: unknown) => value is Operations['account_delete_cancel_v1']['request'];
+export declare const success_account_delete_cancel_v1: (value: unknown) => value is Operations['account_delete_cancel_v1']['response'];

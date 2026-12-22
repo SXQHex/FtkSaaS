@@ -6083,6 +6083,10 @@
         "done": "Hesap silindi",
         "name": "Hesap silme"
       },
+      "account_delete_cancel": {
+        "done": "Hesap silme talebi iptal edildi",
+        "name": "Hesap silme talebi iptali"
+      },
       "account_session_label": {
         "done": "Oturum adı değiştirildi",
         "name": "Oturum adı değişikliği"

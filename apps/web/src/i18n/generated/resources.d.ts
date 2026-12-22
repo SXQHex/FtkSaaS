@@ -242,6 +242,10 @@ export default interface Resources {
           "done": "Hesap silindi",
           "name": "Hesap silme"
         },
+        "account_delete_cancel": {
+          "done": "Hesap silme talebi iptal edildi",
+          "name": "Hesap silme talebi iptali"
+        },
         "account_link_remove": {
           "done": "Hesap bağlantısı kaldırıldı",
           "name": "Hesap bağlantısını kaldırma"
