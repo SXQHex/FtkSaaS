@@ -79,6 +79,16 @@ begin
  execute replace(b,a,a||'
  update private.audit_event_sessions set session_id=null,session_started_at=null,device=null
  where account_id=a.id and (session_id is not null or session_started_at is not null or device is not null);');
+
+ -- Organization erasure keeps only the reviewed audit footprint of the
+ -- requester's create and delete operations; their session links may remain
+ -- with them and nothing else.
+ b:=pg_get_functiondef('private.organization_live_database_footprint(text)'::regprocedure);
+ a:=$anchor$  when 'private.p05_jobs' then$anchor$;
+ if cardinality(string_to_array(b,a))<>2 then raise exception 'Organization erasure audit session footprint anchor drift';end if;
+ execute replace(b,a,$footprint$  when 'private.audit_event_sessions' then
+   'r.org_id=$2 and exists(select 1 from core.audit_events e where e.org_id=$2 and e.id=r.audit_event_id and e.operation_id=any($8))'
+$footprint$||a);
 end
 $patch$;
 

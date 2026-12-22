@@ -342,8 +342,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "b03f2c563bb7f4af8d98c1141ad2a2691b1c8186d3b454024e5ba42b2766ae8e",
-        "reason": "XREQ-095 ikinci dilim: denetim satırı işlemi yapan native oturuma bağlandı (private.audit_event_sessions, operation_auth_user GUC, AuditView.actor_session); rehber actor_session ve minimizasyon kuralıyla güncellendi"
+        "fingerprint": "21506e0ad6f634341d5481f4cd5a0369b1d53246ce706c014f519270e5085fb6",
+        "reason": "XREQ-095 oturum bağı: organizasyon silme ayak izi yalnız saklanan create/delete denetim satırlarının oturum bağına izin verir; rehber güncel"
       }
     },
     {
