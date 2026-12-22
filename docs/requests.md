@@ -95,7 +95,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-095 | Frontend · Denetim | Backend | [Denetimde arama, nesne adı ve işlem alanları](#xreq-095) · [WF00](workflows.md#wf00) | Cihaz, maskeli IP ve yaklaşık konum, en yeniden eskiye sıralama, görünen adla arama, kayıt ayrıntısı ve hedefteki eksik alan ve eylemler | Kayıt ayrıntısı, denemeler, işlem alanları ve dosya hatası nedeni ve denemede tutar ile tarih alanları main'de | [Backend değerlendirmesi](#xreq-095-backend) · [PR 635](https://github.com/SXQHex/FtkSaaS/pull/635) · [PR 636](https://github.com/SXQHex/FtkSaaS/pull/636) · [PR 637](https://github.com/SXQHex/FtkSaaS/pull/637) · [PR 638](https://github.com/SXQHex/FtkSaaS/pull/638) · [PR 639](https://github.com/SXQHex/FtkSaaS/pull/639) · [PR 641](https://github.com/SXQHex/FtkSaaS/pull/641) |
 | XREQ-096 | Frontend · Denetim | Backend | [İşlem dizininin süre sınırını aşması](#xreq-096) · [WF00](workflows.md#wf00) | Gerçek kayıt sayısında dizin okuması süre sınırının güvenle altında kalır, eş zamanlı okumalar hata vermez | Backend main'de · gerçek ortam kabulü açık | [PR 644](https://github.com/SXQHex/FtkSaaS/pull/644) · Frontend uygulaması [PR 643](https://github.com/SXQHex/FtkSaaS/pull/643) |
 | XREQ-097 | Backend · Hesap silme | Frontend | [Silme talebinden vazgeçme ekranı](#xreq-097) · [WF17](workflows.md#hesap-silme-kapanisi) | Silinmeyi bekleyen hesapla giriş yapan üye süreyi görür ve talebini iptal edebilir | Backend kaynağı hazır · frontend değerlendirmesi bekleniyor | [Kapsam ve kabul](#xreq-097) |
-| XREQ-098 | Frontend · Denetim | Backend | [Denetim ve işlem satırlarının bütün bilgi ihtiyacı](#xreq-098) · [WF00](workflows.md#wf00) | Merkez yöneticisi, kim yapmış olursa olsun merkezin bütün işlemlerini iki sekmede kişi, konu ve değişiklikle görür ve arar | Backend birinci dilimi [PR 652](https://github.com/SXQHex/FtkSaaS/pull/652) ile teslim edildi · ikinci dilim [PR 655](https://github.com/SXQHex/FtkSaaS/pull/655) ile teslim edildi · üçüncü dilim adayda | Frontend tarafı [PR 649](https://github.com/SXQHex/FtkSaaS/pull/649) · [Backend değerlendirmesi](#xreq-098-backend) |
+| XREQ-098 | Frontend · Denetim | Backend | [Denetim ve işlem satırlarının bütün bilgi ihtiyacı](#xreq-098) · [WF00](workflows.md#wf00) | Merkez yöneticisi, kim yapmış olursa olsun merkezin bütün işlemlerini iki sekmede kişi, konu ve değişiklikle görür ve arar | Backend birinci dilimi [PR 652](https://github.com/SXQHex/FtkSaaS/pull/652) ile teslim edildi · ikinci dilim [PR 655](https://github.com/SXQHex/FtkSaaS/pull/655) ile teslim edildi · üçüncü dilim [PR 656](https://github.com/SXQHex/FtkSaaS/pull/656) ile teslim edildi · adsız konu adayda · [frontend işi](#xreq-098-backend) hazır | Frontend tarafı [PR 649](https://github.com/SXQHex/FtkSaaS/pull/649) · [Backend değerlendirmesi](#xreq-098-backend) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1670,7 +1670,7 @@ Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planı
 
 - **Düğmeler.** Uygulama `can_apply`, yeniden deneme `can_retry` ile gösterilir. İkisi de başkasının önizlemesi ve işinde false döner.
 - **Personel.** Finans satırları `finance.read`, içe aktarma dosyası, önizlemesi ve işi `import.execute` ister. Finans yetkisi yoksa reddedilen denemenin istek alanlarında tutar ve para birimi bulunmaz.
-- **Adsız konu.** Dizinde `subject_title` null'dır. `audit_list_v1` mevcut ekran null başlığı kabul etmediği için tablo kodunu döndürmeyi sürdürür. Ekran null'a hazır olunca üçüncü dilimde değişir.
+- **Adsız konu.** Dizinde `subject_title` null'dır. `audit_list_v1` davranışı üçüncü dilimdedir.
 
 **İkinci dilim.** Bölüm 1'in değişiklik, tutar, bağlı ad, etki ve gerekçe alanları ile bölüm 2'nin ayrıntı sütunu bu dilimdedir. Alanların kesin anlamı [WF00](workflows.md#wf00) sahibindedir.
 
@@ -1686,4 +1686,12 @@ Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planı
 - **Otomasyon.** `automation_run.action_kind` ve `automation_run.failure_reasons` tanım ve kuyruk okumalarının yerini alır.
 - **CSV.** Yeni sütunlar eski sütunların sonundadır. Reddedilen ve başarısız denemeler listedeki `outcome` ile istenir; hata kodu yalnız onlarda doludur.
 - **Eksi limit kararı.** Kullanıcı kararıyla `report.read` yetkili personel eksi limit önizlemesini ve kararını görür. Üye ve eğitmen görmez.
-- **Adsız konu.** `audit_list_v1` şimdilik tablo kodunu döndürür. [PR 654](https://github.com/SXQHex/FtkSaaS/pull/654) null değeri okur, ancak sözleşme null'a açılınca `apps/web/src/features/audit/audit-subject.ts` tip denetiminden geçmiyor (`name = row?.subject_title`, beklenen `string | undefined`). Bu satır düzelip PR birleşince backend değişikliği ayrı küçük teslimdir.
+- **Adsız konu.** `audit_list_v1` adı bilinmeyen konuda `subject_title` alanını artık hiç göndermez; tablo kodu dönmez. Alan sözleşmede zaten isteğe bağlıdır ve tipi değişmedi. İstenen null yerine alanın atlanması, null'ı kabul etmeyen bugünkü ekranı bozmamak içindir. Dizinde alan null dönmeyi sürdürür.
+
+**Frontend'e kalan iş.** Backend kapsamı bu teslimle tamamdır; ekran backend'den başka bir şey beklemez.
+
+- Adı olmayan satırı iki listede de aynı genel konu metniyle göster: `audit_list_v1`'de alan yoktur, dizinde null'dır. Tablo koduyla karşılaştıran eski ayrım (`subject_title !== subject.type`) artık gereksizdir; `apps/web/e2e/audit-fixture.ts` da adsız satırda tablo kodu üretmemelidir.
+- Kart sayısını `summary.cards`, kart listesini aynı adlı `card` ile oku; otomasyon için tanım ve kuyruk okumalarını kaldır.
+- Önizleme satırında `diff.changes`, `effects`, `blockers` ve `amount` alanlarını göster; `applied_operation_id` ile uygulayan işlemi tek satırda birleştir. 22 Aralık 2026 tesliminden önceki önizlemelerde bu ayrıntılar null'dır.
+- Tanınmayan `field` kodunu ham gösterme, genel etiket kullan.
+- CSV'de `outcome` ile denemeleri iste. Yerelde 7.400 satır 5,4 saniye sürdü; sınır 8 saniyedir, bu yüzden büyük merkezde dönem seçtir.
