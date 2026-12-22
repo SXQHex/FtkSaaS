@@ -199,7 +199,10 @@ export function useAuditOperations(scope: ClientScope, enabled: boolean, visible
   const runItems = runs.isError ? [] : (runs.data?.pages.flatMap((page) => page.items) ?? []);
   const trackingItems = tracking.isError
     ? undefined
-    : tracking.data?.pages.flatMap((page) => page.items);
+    : tracking.data?.pages.flatMap((page) =>
+        // Otomasyon çalışmaları kendi okumasından gelir; dizindeki kopyaları ikinci satır olmaz.
+        page.items.filter((row) => row.kind !== "automation_run"),
+      );
   const merged =
     trackingItems &&
     mergeNewest(

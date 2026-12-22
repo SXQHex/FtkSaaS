@@ -164,3 +164,63 @@ it("does not collapse separate operation and job entries that share a domain id"
   });
   expect((await readTracking(scope, input)).items).toHaveLength(2);
 });
+const attentionTotals = {
+  total: 4,
+  previews: 1,
+  partial_imports: 1,
+  report_retries: 1,
+  automation_runs: 1,
+};
+const run = {
+  run_id: id(7),
+  initiator_kind: "automation",
+  initiator_person_id: null,
+  initiator_display_name: null,
+  center_id: scope.centerId,
+  automation_id: id(8),
+  automation_version: 1,
+  automation_name: "Sentetik otomasyon",
+  created_at: audit.created_at,
+  state: "partial",
+  job_count: 3,
+  succeeded_count: 2,
+  failed_count: 1,
+  cancelled_count: 0,
+  in_progress_count: 0,
+  retry_available_count: 1,
+  email_accepted_count: 0,
+  email_delivered_count: 0,
+  target_count: 3,
+};
+const runRow = {
+  ...tracking,
+  kind: "automation_run",
+  id: run.run_id,
+  operation: "automation_run_v1",
+  state: run.state,
+  total_count: 3,
+  safe_error_code: null,
+  next_attempt_at: null,
+  result_reference: { type: "automations", id: run.automation_id },
+  automation_run: run,
+};
+it("reads the published attention breakdown and automation runs, and validates both", async () => {
+  const summary = { ...totals, automation_runs: 1, needs_attention: attentionTotals };
+  const page = { items: [tracking, runRow], summary, as_of: input.anchor, next_cursor: null };
+  call.mockResolvedValueOnce(page);
+  const data = await readTracking(scope, input);
+  expect(data.summary.needs_attention).toEqual(attentionTotals);
+  expect(data.items.map((row) => row.kind)).toEqual(["job", "automation_run"]);
+  call.mockResolvedValueOnce({
+    ...page,
+    summary: { ...summary, needs_attention: { ...attentionTotals, previews: -1 } },
+  });
+  await expect(readTracking(scope, input)).rejects.toThrow();
+  call.mockResolvedValueOnce({ ...page, items: [{ ...runRow, automation_run: undefined }] });
+  await expect(readTracking(scope, input)).rejects.toThrow("AUDIT_SOURCE_INVALID");
+  call.mockResolvedValueOnce({
+    ...page,
+    items: [{ ...runRow, automation_run: { ...run, run_id: id(9) } }],
+  });
+  await expect(readTracking(scope, input)).rejects.toThrow("AUDIT_SOURCE_INVALID");
+});

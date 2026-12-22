@@ -478,6 +478,14 @@ export async function mockReports(
           running: 0,
           retry: 0,
           completed: exportStarted ? 1 : 0,
+          automation_runs: 0,
+          needs_attention: {
+            total: Number(retryStarted),
+            previews: 0,
+            partial_imports: 0,
+            report_retries: Number(retryStarted),
+            automation_runs: 0,
+          },
         },
       });
     if (op === "import_directory_get_v1")
