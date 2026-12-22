@@ -344,7 +344,9 @@
         "apps/backend/supabase/migrations/20261222180000_center_operation_visibility.sql",
         "apps/backend/supabase/migrations/20261222200000_operation_change_details.sql",
         "apps/backend/supabase/migrations/20261222220000_preview_operation_details.sql",
-        "apps/backend/supabase/migrations/20261222230000_audit_unnamed_subjects.sql"
+        "apps/backend/supabase/migrations/20261222230000_audit_unnamed_subjects.sql",
+        "apps/backend/supabase/migrations/20261222240000_tracking_applied_previews.sql",
+        "apps/backend/supabase/migrations/20261222250000_tracking_reference_types_and_settings_cost.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -357,8 +359,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "a6f0a1a7091a718cae0537edcd087b781abf474e9b8f1c3993f3a0a0e3cea4f2",
-        "reason": "PR 654 yalnız dört değişen Denetim test beklentisi için 14 günlük istisna ekler; iş akışı, API ve yetki kuralları değişmedi."
+        "fingerprint": "ff19aa47c985bf19ba6cdb1a2f7774dbe1117fe3ea9a03b494fc2edb729d3566",
+        "reason": "Paket taslağı ve içerik şablonu kendi türü ve kimliğiyle döner, ayar bölümleri birlikte okunur; rehber result_reference kuralını söyler, diğer kurallar değişmedi."
       }
     },
     {
@@ -1391,8 +1393,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "3aaaa03c58e88852c0796216aed4b0764126ed0eb613f042a94f40a2c1e29d81",
-        "reason": "Adı bilinmeyen konuda denetim listesi başlık alanını atlar, CSV hücresi boş kalır, tablo kodu dönmez; rehber bunu söyler, diğer kurallar değişmedi."
+        "fingerprint": "62968e247e7eb3a4b42f36c6e85d08110b580d5c31a27a2324b248eb799d68e5",
+        "reason": "Paket taslağı ve içerik şablonu kendi türü ve kimliğiyle döner, ayar bölümleri birlikte okunur; rehber result_reference kuralını söyler, diğer kurallar değişmedi."
       }
     },
     {
@@ -1621,8 +1623,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "35c286d3df17d93695894dfb59ae0f6f347d257ff3460e20e709b126309f315b",
-        "reason": "Adı bilinmeyen konuda denetim listesi başlık alanını atlar, CSV hücresi boş kalır, tablo kodu dönmez; rehber bunu söyler, diğer kurallar değişmedi."
+        "fingerprint": "398c78e09679ea5540b448e10ec114fed593f7cbd5db8f7dca8e2e07d0d1a36a",
+        "reason": "Paket taslağı ve içerik şablonu kendi türü ve kimliğiyle döner, ayar bölümleri birlikte okunur; rehber result_reference kuralını söyler, diğer kurallar değişmedi."
       }
     },
     {
@@ -2040,8 +2042,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "e2c2c2009fd5e9e77273fb6cf21b8e27e033cde3d6d7d94fe84fbb96e7c1b8bf",
-        "reason": "Adı bilinmeyen konuda denetim listesi başlık alanını atlar, CSV hücresi boş kalır, tablo kodu dönmez; rehber bunu söyler, diğer kurallar değişmedi."
+        "fingerprint": "07319e5435b67f7204a30faffab02d3ac0716773d4103c7cef2a3b5752b30d68",
+        "reason": "Paket taslağı ve içerik şablonu kendi türü ve kimliğiyle döner, ayar bölümleri birlikte okunur; rehber result_reference kuralını söyler, diğer kurallar değişmedi."
       }
     },
     {

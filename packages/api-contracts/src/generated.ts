@@ -10659,13 +10659,13 @@ version_label?: Text
 role?: Text
 }
 /**
- * The subject of an audit or operation row. content_templates has no table of its own in the entity catalogue.
+ * The subject of an audit or operation row. content_templates and product_drafts have no table of their own in the entity catalogue.
  *
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "AuditSubject".
  */
 export interface AuditSubject {
-type: (EntityType | "content_templates")
+type: (EntityType | ("content_templates" | "product_drafts"))
 /**
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
@@ -34158,7 +34158,7 @@ progress_count: (Count | null)
 total_count: (Count | null)
 safe_error_code: (Text | null)
 next_attempt_at: (Instant | null)
-result_reference: (EntityRef | null)
+result_reference: (AuditSubject | null)
 import_result?: TrackingImportResult
 retry_mode?: ("none" | "automatic" | "report_export")
 report_file?: TrackingReportFile
@@ -34317,7 +34317,7 @@ summary_scope?: ("directory" | "kind")
  */
 query_actions?: [OperationName, ...(OperationName)[]]
 /**
- * Only the rows this summary card counts; the count is summary.cards.
+ * Only the rows this summary card counts; the count is summary.cards. An applied preview is left out of completed when the operation that applied it is among the rows.
  */
 card?: ("attention" | "running" | "retry" | "completed")
 }

@@ -1098,7 +1098,12 @@ test('XREQ-098 previews tell what they would change in every state and each card
  const failed=await imported('failed'),retrying=await imported('retry_wait'),pending=await imported('pending');
  const whole=await read(),cards=Object.fromEntries(await Promise.all(['attention','running','retry','completed'].map(async card=>[card,(await read({card})).items])));
  for(const [card,items] of Object.entries(cards)){assert.equal(whole.summary.cards[card],items.length,card);assert(items.length>0,card);}
- assert(cards.attention.some(x=>x.id===failed));assert.deepEqual(cards.retry.map(x=>x.id),[retrying]);assert(cards.running.some(x=>x.id===pending));assert(cards.completed.some(x=>x.id===offer.id));assert(!cards.attention.some(x=>x.id===correction.id));
+ assert(cards.attention.some(x=>x.id===failed));assert.deepEqual(cards.retry.map(x=>x.id),[retrying]);assert(cards.running.some(x=>x.id===pending));assert(cards.completed.some(x=>x.id===sale.operation_id));assert(!cards.attention.some(x=>x.id===correction.id));
+ // An applied preview and its operation are one completed row, as the screen shows them; the list still returns both.
+ const joined=whole.items.filter(x=>x.kind==='preview'&&x.applied_operation_id);assert(joined.length>=3);
+ for(const x of joined){assert(cards.completed.some(y=>y.id===x.applied_operation_id),x.operation);assert(!cards.completed.some(y=>y.id===x.id),x.operation);}
+ // A preview whose operation the search leaves out is still counted and listed.
+ const alone=await read({card:'completed',query:offer.id});assert.deepEqual(alone.items.map(x=>x.id),[offer.id]);
  const newest=await api('tracking_directory_get_v1',{card:'completed',page:{limit:2,sort:'created_at_desc'}});assert.equal(newest.total_count,cards.completed.length);assert.deepEqual(newest.items.map(x=>x.id),cards.completed.toReversed().slice(0,2).map(x=>x.id));
  assert.equal((await call(owner,'tracking_directory_get_v1',{org_id:org,center_id:center,card:'unknown',page:{}})).result.error.code,'VALIDATION_FAILED');
 
@@ -1143,4 +1148,78 @@ test('XREQ-098 previews tell what they would change in every state and each card
  const [{body}]=await rows("select prosrc body from pg_proc where oid='private.audit_preview_details(text,uuid,uuid,jsonb,jsonb)'::regprocedure");
  const known=await rows("select name from private.runtime_operations where name like '%\\_preview\\_v1' and private.audit_operation_visibility(name)='shown' and name<>'settings_reset_preview_v1'");assert(known.length>=20);
  for(const {name} of known)assert(body.includes(`'${name}'`),name);
+});
+
+test('XREQ-096/098 every record type is named and an unknown one never fails the directory and many settings changes stay cheap',async t=>{
+ const {default:fs}=await import('node:fs'),{preparationFixture}=await import('./starter-preparation-fixture.mjs');
+ const f=await preparationFixture({schedule:true}),{db,rows,org,center,discipline,person,api,owner}=f;t.after(()=>db.end());
+ await db.query("update core.saas_plan_versions set name='business',features=(select array_agg(distinct x) from unnest(features||array['F28','F31','F33','F06','F20','F30']) x) where id=$1",[f.plan]);
+ const contract=JSON.parse(fs.readFileSync('../../packages/api-contracts/schema/contract.json')),entityTypes=contract.$defs.EntityType.enum,ownTypes=contract.$defs.AuditSubject.properties.type.anyOf[1].enum;
+ // The directory decides by the core tables; they are exactly the types the contract lists.
+ assert.deepEqual((await rows("select tablename from pg_tables where schemaname='core' order by tablename")).map(x=>x.tablename),[...entityTypes].sort());
+ // Every record type an operation names in the database is one the contract lists.
+ const named=(await rows("select distinct m[1] t from pg_proc p join pg_namespace n on n.oid=p.pronamespace cross join lateral regexp_matches(p.prosrc,'(?:''subject'',|\\msubject:=)''([a-z_]+)''','g') m where n.nspname='private'")).map(x=>x.t);
+ assert(named.length>20);assert.deepEqual(named.filter(x=>!entityTypes.includes(x)&&!ownTypes.includes(x)&&x!=='product_version_id'),[]);
+ const page=async(body={})=>api('tracking_directory_get_v1',{kind:'operation',...body,page:{limit:200}}),row=async id=>{const found=(await page()).items.find(x=>x.id===id);assert(found,'row '+id);return found;};
+
+ const agreement=(await api('instructor_agreement_publish_v1',{person_id:person,format:'group',discipline_id:discipline,valid:{starts_at:'2030-01-01T00:00:00Z',ends_at:'2031-01-01T00:00:00Z'},terms:{model:'session_fixed',currency:'TRY',room_fee:{kind:'free',order:'before_instructor_share'},components:[{kind:'session_fixed',amount_minor:'20000'}]},reason:'Synthetic agreement'})).primary_id;
+ const template=await api('content_catalog_save_v1',{scope_key:'center:'+org+':'+center,code:'instructor.agreement',channel:'document',language:'tr',version:1,source_version:agreement,action:'publish',content:{name:'Synthetic source',language:'tr',template_id:'synthetic',template_version:'1',text:'Synthetic terms\n{{facts}}'}});
+ const templated=await row(template.operation_id);
+ for(const shown of [templated.result_reference,templated.subject])assert.deepEqual(shown,{type:'content_templates',id:template.primary_id});assert.equal(templated.subject_title,'instructor.agreement');
+ const terms={name:'Synthetic draft package',kind:'credits',booking_mode:'flexible',credits:4,price_minor:'400',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'credit_ratio'},quota:null,scopes:[{scope_kind:'center_discipline',center_id:center,discipline_id:discipline,class_id:null,event_id:null,usage_targets:['lesson']}]};
+ const draft=await api('product_publish_v1',{draft:{action:'save'},terms}),drafted=await row(draft.operation_id);
+ for(const shown of [drafted.result_reference,drafted.subject])assert.deepEqual(shown,{type:'product_drafts',id:draft.primary_id});
+ assert.equal(drafted.subject_title,terms.name);assert.equal(drafted.scope,'center');
+ const entry=(await api('audit_list_v1',{page:{limit:200}})).items.find(x=>x.id===drafted.audit_event_id);assert(entry);assert.deepEqual(entry.subject,drafted.subject);assert.equal(entry.subject_title,terms.name);
+ // An unpublished name is for the managers who can open the draft, not for staff who read reports.
+ const reader=await authUser('draft-report-reader'),readerAccount=await must(reader,'account_get_v1'),readerPerson=(await api('person_create_v1',{display_name:'Synthetic report reader',contacts:[]})).primary_id;
+ await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,readerAccount.id,readerPerson]);
+ await api('role_assign_v1',{person_id:readerPerson,role:'staff',scope:{center_id:center}});
+ await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'report.read',true)",[key(),org,center,readerPerson]);
+ for(const operation of ['tracking_directory_get_v1','audit_list_v1']){
+  const {items}=await must(reader,operation,{org_id:org,center_id:center,page:{limit:200}});assert(items.length>0);
+  assert(!items.some(x=>x.id===drafted.id||x.id===drafted.audit_event_id));assert(!JSON.stringify(items).includes(terms.name));
+ }
+ // A draft of an existing package is shown as that package, also when it is saved again or discarded.
+ const version=(await api('product_publish_v1',{terms:{...terms,name:'Synthetic live package'}})).primary_id,[{product}]=await rows('select product_id product from core.product_versions where id=$1',[version]);
+ const second=await api('product_publish_v1',{product_id:product,draft:{action:'save'},terms}),again=await api('product_publish_v1',{product_id:product,draft:{action:'save',id:second.primary_id,expected_version:1},terms});
+ const discarded=await api('product_publish_v1',{draft:{action:'discard',id:second.primary_id,expected_version:2},terms});
+ for(const {operation_id} of [second,again,discarded]){const shown=await row(operation_id);assert.deepEqual(shown.result_reference,{type:'product_drafts',id:second.primary_id});assert.deepEqual(shown.subject,{type:'products',id:product});assert.equal(shown.subject_title,'Synthetic live package');assert.equal(shown.subject_deleted,false);assert.deepEqual(shown.diff.changes,[{field:'publication',old_value:null,new_value:'draft'}]);}
+ // A discarded draft without a package stays listed as a removed record.
+ await api('product_publish_v1',{draft:{action:'discard',id:draft.primary_id,expected_version:1},terms});
+ const removed=await row(draft.operation_id);assert.deepEqual(removed.subject,drafted.subject);assert.equal(removed.subject_deleted,true);
+
+ // Every type is stored once without an audit record, so the row can only show the stored type.
+ const [{account,manager}]=await rows('select l.account_id account,l.person_id manager from core.account_links l join core.accounts a on a.id=l.account_id where l.org_id=$1 and a.auth_user_id=$2',[org,owner.id]);
+ const outside=[...ownTypes,'settlement_requests','instructor_offers','synthetic_unknown_type'],stored=new Map();
+ for(const type of [...entityTypes,...outside]){
+  const id=key(),target=key();stored.set(id,{type,target});
+  await db.query("insert into core.operation_receipts(id,org_id,actor_account_id,actor_fingerprint,operation,key_hash,payload_hash,state,result_expires_at,business_reference) values($1,$2,$3,$4,'person_create_v1',$5,'synthetic','succeeded',now()+interval '1 day',$6)",[id,org,account,owner.id,key(),target]);
+  await db.query("insert into private.p06_contexts(receipt_id,org_id,account_id,operation,request,subject) values($1,$2,$3,'person_create_v1',$4,$5)",[id,org,account,{org_id:org,center_id:center},type]);
+ }
+ const listed=(await page()).items.filter(x=>stored.has(x.id));assert.equal(listed.length,stored.size);
+ for(const item of listed){
+  const {type,target}=stored.get(item.id),known=entityTypes.includes(type)||ownTypes.includes(type),reference={type,id:target};
+  assert.deepEqual(item.result_reference,known?reference:null,type);assert.deepEqual(item.subject,known?reference:null,type);
+ }
+
+ // A center that changed its settings hundreds of times still reads far below the eight second limit.
+ const settingsRows=async()=>[(await page({query:'settings_update'})).total_count,(await api('audit_list_v1',{query:'settings_update',page:{limit:1}})).total_count],before=await settingsRows();
+ const changes=1500;
+ await db.query(`with made as materialized (select ids.id,ids.event_id,ids.history_id,(ids.n-1)::int n from unnest($5::uuid[],$7::uuid[],$8::uuid[]) with ordinality ids(id,event_id,history_id,n)),
+  receipts as (insert into core.operation_receipts(id,org_id,actor_account_id,actor_fingerprint,operation,key_hash,payload_hash,state,result_expires_at,business_reference) select id,$1,$2,$3,'settings_update_v1',id::text,'synthetic','succeeded',now()+interval '1 day',$2 from made),
+  contexts as (insert into private.p06_contexts(receipt_id,org_id,account_id,operation,request,subject) select id,$1,$2,'settings_update_v1',jsonb_build_object('scope','center','org_id',$1::uuid,'center_id',$6::uuid),'accounts' from made),
+  events as (insert into core.audit_events(id,org_id,actor_person_id,operation_id,action,subject_table,subject_id,diff) select event_id,$1,$4,id,'settings_update_v1','accounts',$2,'{}' from made)
+  insert into private.frontend_settings_history(id,scope_key,actor_account_id,before_values,after_values,reason,operation_id) select history_id,'center:'||$1::uuid||':'||$6::uuid,$2,'{}',case when n>0 then '{"program_duration_minutes":50}' else '{}' end::jsonb,'synthetic',id from made`,[org,account,owner.id,manager,Array.from({length:changes},key),center,Array.from({length:changes},key),Array.from({length:changes},key)]);
+ const reads=await Promise.all([page({query:'settings_update'}),page(),api('audit_list_v1',{query:'settings_update',page:{limit:200}})]);
+ assert.deepEqual([reads[0].total_count,reads[2].total_count],before.map(n=>n+changes));
+ // A change that touched nothing names no section; every other row names the one it changed.
+ let cursor;const sections=[];do{const next=await api('tracking_directory_get_v1',{kind:'operation',query:'settings_update',page:{limit:200,...(cursor?{cursor}:{})}});sections.push(...next.items.map(x=>x.settings_sections.length));cursor=next.next_cursor;}while(cursor);
+ assert.equal(sections.filter(n=>n===0).length,1);assert.equal(sections.filter(n=>n===1).length,before[0]+changes-1);
+ await db.query('begin');
+ try{
+  await db.query("select set_config('request.jwt.claim.role','service_role',true)");await db.query("set local statement_timeout='2s'");
+  const [{r}]=await rows("select api_v1.tracking_directory_get_v1($1,$2,$3,$4,'{}') r",[{client_api_version:1,request_id:key(),org_id:org,center_id:center,page:{limit:200}},owner.id,owner.session_id,Array.from({length:64},key)]);
+  assert.equal(r.ok,true,JSON.stringify(r.error));
+ }finally{await db.query('rollback');}
 });

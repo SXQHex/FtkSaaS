@@ -6574,7 +6574,10 @@
               "$ref": "#/$defs/EntityType"
             },
             {
-              "const": "content_templates"
+              "enum": [
+                "content_templates",
+                "product_drafts"
+              ]
             }
           ]
         },
@@ -6587,7 +6590,7 @@
         "id"
       ],
       "additionalProperties": false,
-      "description": "The subject of an audit or operation row. content_templates has no table of its own in the entity catalogue."
+      "description": "The subject of an audit or operation row. content_templates and product_drafts have no table of their own in the entity catalogue."
     },
     "AuditAmount": {
       "type": "object",
@@ -68621,7 +68624,7 @@
         "result_reference": {
           "anyOf": [
             {
-              "$ref": "#/$defs/EntityRef"
+              "$ref": "#/$defs/AuditSubject"
             },
             {
               "type": "null"
@@ -69056,7 +69059,7 @@
             "retry",
             "completed"
           ],
-          "description": "Only the rows this summary card counts; the count is summary.cards."
+          "description": "Only the rows this summary card counts; the count is summary.cards. An applied preview is left out of completed when the operation that applied it is among the rows."
         }
       },
       "required": [
@@ -126347,7 +126350,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 387,
+      "migration_count": 389,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
