@@ -254,6 +254,10 @@ export default interface Resources {
           "done": "Oturum adı değiştirildi",
           "name": "Oturum adı değişikliği"
         },
+        "account_session_location_record": {
+          "done": "Oturum konumu kaydedildi",
+          "name": "Oturum konumu kaydı"
+        },
         "account_sessions_revoke": {
           "done": "Oturumlar kapatıldı",
           "name": "Oturum kapatma"

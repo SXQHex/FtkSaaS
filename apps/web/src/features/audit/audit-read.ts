@@ -147,9 +147,17 @@ export async function readTracking(
   validatePage(data, input.cursor, input.limit);
   if (new Set(data.items.map((row) => `${row.kind}:${row.id}`)).size !== data.items.length)
     throw Error("AUDIT_SOURCE_INVALID");
-  for (const value of Object.values(data.summary)) count.parse(value);
+  const { needs_attention: attention, ...totals } = data.summary;
+  for (const value of [...Object.values(totals), ...Object.values(attention ?? {})])
+    count.parse(value);
   for (const row of data.items) {
-    z.enum(["operation", "preview", "job"]).parse(row.kind);
+    z.enum(["operation", "preview", "job", "automation_run"]).parse(row.kind);
+    if (
+      row.kind === "automation_run"
+        ? row.automation_run?.run_id !== row.id || row.automation_run.center_id !== scope.centerId
+        : row.automation_run
+    )
+      throw Error("AUDIT_SOURCE_INVALID");
     if (input.kind && input.kind !== "all" && row.kind !== input.kind)
       throw Error("AUDIT_SOURCE_INVALID");
     if (input.state && row.state !== input.state) throw Error("AUDIT_SOURCE_INVALID");
