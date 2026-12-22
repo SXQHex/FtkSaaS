@@ -1672,3 +1672,11 @@ Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planı
 - **Personel.** Finans satırları `finance.read`, içe aktarma dosyası, önizlemesi ve işi `import.execute` ister. Finans yetkisi yoksa reddedilen denemenin istek alanlarında tutar ve para birimi bulunmaz.
 - **Adsız konu.** Dizinde `subject_title` null'dır. `audit_list_v1` mevcut ekran null başlığı kabul etmediği için tablo kodunu döndürmeyi sürdürür. Ekran null'a hazır olunca üçüncü dilimde değişir.
 - **Kalan.** İkinci dilim eski ve yeni değerleri, tutarları ve etki sayılarını; üçüncü dilim önizleme ayrıntılarını, tek parametreli kart süzgecini ve sayılarını, otomasyon ayrıntısını ve CSV sütunlarını getirir.
+
+### Frontend değerlendirmesi — XREQ-098, 22 Aralık 2026
+
+Birinci dilim tüketildi. İşlemler sekmesi `own`, `subject`, `subject_title`, `subject_person_display`, `subject_context`, `subject_deleted`, `actor_display`, `actor_state`, `recorded_state`, `can_apply` ve `can_retry` alanlarını okur, `query` ile `query_actions` birlikte aranır.
+
+- **Adsız konu.** Denetim kaydı ekranı null `subject_title` değerini kabul eder. `audit_list_v1` üçüncü dilimde null döndürebilir.
+- **Raporlar.** Dosyalar sekmesinde başkasının raporu yapanıyla görünür. İndirme, durum ve yeniden deneme yalnız isteyen kişiye açılır.
+- **Bekleyen.** İkinci ve üçüncü dilimin alanları yayımlanınca ayrıntıya bağlanır.

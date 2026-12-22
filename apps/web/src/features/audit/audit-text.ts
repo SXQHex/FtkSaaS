@@ -47,9 +47,12 @@ export function auditText(t: TFunction, timeZone: string | undefined, now: strin
         : date(value),
     subject(subject: AuditSubject, operation: string) {
       if (subject.kind === "name")
-        return subject.version === undefined
-          ? subject.name
-          : t(($) => $.audit.versioned, { name: subject.name, version: subject.version });
+        return join(
+          subject.version === undefined
+            ? subject.name
+            : t(($) => $.audit.versioned, { name: subject.name, version: subject.version }),
+          subject.person,
+        );
       if (subject.kind === "role") {
         const role = t(($) => $.workspace.roles[subject.role]);
         return subject.name ? join(subject.name, role) : role;
@@ -60,7 +63,7 @@ export function auditText(t: TFunction, timeZone: string | undefined, now: strin
       }
       const title = subject.title ?? t(($) => $.audit.subjects.sessions);
       return actionKey(operation).startsWith("session_")
-        ? join(title, date(subject.startsAt))
+        ? join(join(title, date(subject.startsAt)), subject.person)
         : join(
             t(($) => $.audit.sessionOn, { title, date: day(subject.startsAt) }),
             subject.person,

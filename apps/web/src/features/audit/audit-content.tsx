@@ -1,7 +1,11 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { saveDownload } from "../../lib/save-download";
 import { BackendError } from "../../lib/backend";
-import type { AutomationRunSummary, PlanLimitRejection } from "@ftksaas/api-contracts";
+import type {
+  AutomationRunSummary,
+  OperationName,
+  PlanLimitRejection,
+} from "@ftksaas/api-contracts";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -12,6 +16,7 @@ import { AuditView, type AuditFilter } from "./audit-view";
 import { AuditDetailSheet } from "./audit-detail-sheet";
 import {
   auditRunsKey,
+  isOwn,
   trackingKey,
   tabRereadAfter,
   useAuditOperations,
@@ -27,7 +32,14 @@ import { accountModule, auditResults, type AuditEntry } from "./audit-log";
 import { auditOperationRows, operationRowId, type PreviewItem } from "./audit-operation-rows";
 import { auditOperations } from "./audit-operations";
 import { auditModules, readAuditCsv, readTracking, type OperationFilter } from "./audit-read";
-import { detailedSubjects, useAuditSubjects, useSessionChanges } from "./audit-subject";
+import {
+  detailedSubjects,
+  operationReference,
+  sourceNames,
+  sourceSubject,
+  useAuditSubjects,
+  useSessionChanges,
+} from "./audit-subject";
 import { auditText, shortCode } from "./audit-text";
 import { AuditPreviewSheet } from "./audit-preview-sheet";
 import { automationAt, type AutomationRecord } from "../automation/automation";
@@ -48,6 +60,9 @@ function useSettled(value: string) {
   }, [value]);
   return settled;
 }
+
+const isOrganizationRecord = (entry: AuditEntry) =>
+  entry.source === "record" && !!entry.row.scope && entry.row.scope !== "center";
 
 const rowKey = (item: AuditOperation) =>
   operationRowId({
@@ -77,6 +92,8 @@ export function AuditContent({
   const [anchor, setAnchor] = useState(() => new Date().toISOString());
   const [detailId, setDetail] = useState<string>();
   const [operationFilter, setOperationFilter] = useState<OperationFilter>();
+  const [operationText, setOperationText] = useState("");
+  const operationQuery = useSettled(operationText);
   const [focusItem, setFocusItem] = useState<AuditOperation>();
   const [previewItem, setPreviewItem] = useState<PreviewItem>();
   const [retryItem, setRetryItem] = useState<{ id: string; date: string }>();
@@ -110,17 +127,21 @@ export function AuditContent({
   };
   const labels = auditLabels(t);
   const search = query.toLocaleLowerCase("tr");
+  // The source knows only operation codes; the searched text is matched to their visible names here.
+  const actionsNamed = (value: string, names: (name: OperationName) => string[]) => {
+    const wanted = value.toLocaleLowerCase("tr");
+    return auditOperations.filter((name) =>
+      names(name).some((label) => label.toLocaleLowerCase("tr").includes(wanted)),
+    );
+  };
   const input = {
     query,
-    // The source knows only operation codes; the searched text is matched to their visible names here.
     actions: search
-      ? auditOperations.filter((name) =>
-          [
-            labels.done(name),
-            t(($) => $.audit.attempted, { name: labels.operation(name) }),
-            ...(name.startsWith("session_change_") ? [t(($) => $.audit.sessionMoved)] : []),
-          ].some((label) => label.toLocaleLowerCase("tr").includes(search)),
-        )
+      ? actionsNamed(query, (name) => [
+          labels.done(name),
+          t(($) => $.audit.attempted, { name: labels.operation(name) }),
+          ...(name.startsWith("session_change_") ? [t(($) => $.audit.sessionMoved)] : []),
+        ])
       : undefined,
     module: filter.module,
     period: filter.period,
@@ -128,7 +149,18 @@ export function AuditContent({
     timezone: timezone ?? "UTC",
   };
   // The attention count is shown on the tab before it is opened.
-  const operations = useAuditOperations(scope, !!timezone, tab === "operations", operationFilter);
+  const operations = useAuditOperations(
+    scope,
+    !!timezone,
+    tab === "operations",
+    operationFilter,
+    operationQuery
+      ? {
+          query: operationQuery,
+          actions: actionsNamed(operationQuery, (name) => [labels.operation(name)]),
+        }
+      : undefined,
+  );
   const text = auditText(t, timezone, anchor);
   const modules = [...auditModules, accountModule]
     .map((id) => ({ id, label: t(($) => $.audit.modules[id]) }))
@@ -177,40 +209,62 @@ export function AuditContent({
     listed && focusItem && !listed.some((item) => rowKey(item) === rowKey(focusItem))
       ? [focusItem, ...listed]
       : listed;
-  const recordSubjects = useAuditSubjects(
+  const readRecordSubjects = useAuditSubjects(
     scope,
     (rows ?? []).flatMap((entry) => {
       if (entry.source !== "record") return [];
       const { row } = entry;
-      const title = row.subject_title !== row.subject.type ? row.subject_title : undefined;
+      if (sourceSubject(row)) return [];
+      const { title } = sourceNames(row);
       // The source's title is enough unless the row also shows an amount, a time, a role or a version.
       return title && !detailedSubjects.includes(row.subject.type)
         ? []
         : [{ ...row.subject, operation: row.action, at: row.created_at, title }];
     }),
   );
+  const recordSubjects = new Map([
+    ...readRecordSubjects,
+    ...(rows ?? []).flatMap((entry) => {
+      const subject = entry.source === "record" ? sourceSubject(entry.row) : undefined;
+      return entry.source === "record" && subject
+        ? [[`${entry.row.action}:${entry.row.subject.id}`, subject] as const]
+        : [];
+    }),
+  ]);
   const visible = tab === "operations" ? (shown ?? []) : [];
   const trackingRows = visible.flatMap((item) => (item.source === "tracking" ? [item.row] : []));
   const operationRecords = useOperationRecords(scope, trackingRows);
-  const operationSubjects = useAuditSubjects(
+  const readOperationSubjects = useAuditSubjects(
     scope,
     trackingRows.flatMap((row) => {
-      // Sonucu artık saklanmayan işlemin konusu denetim kaydında durur.
-      const reference = row.result_reference ?? operationRecords.get(row.id)?.subject;
-      return reference && row.operation !== "import_rows_process_v1"
-        ? [{ ...reference, operation: row.operation, at: row.created_at }]
-        : [];
+      const reference = operationReference(row, operationRecords.get(row.id));
+      if (!reference || row.operation === "import_rows_process_v1" || sourceSubject(row)) return [];
+      // The directory names its own subjects; only an amount, a time, a role or a version is read apart.
+      if (row.subject && (row.kind === "preview" || !detailedSubjects.includes(reference.type)))
+        return [];
+      const { title } = sourceNames(row);
+      return [{ ...reference, operation: row.operation, at: row.created_at, title }];
     }),
   );
+  const operationSubjects = new Map([
+    ...readOperationSubjects,
+    ...trackingRows.flatMap((row) => {
+      const subject = sourceSubject(row);
+      return row.subject && subject
+        ? [[`${row.operation}:${row.subject.id}`, subject] as const]
+        : [];
+    }),
+  ]);
   const changes = useSessionChanges(
     scope,
     trackingRows.filter(
-      (row) => row.operation === "session_change_preview_v1" && row.state === "current",
+      (row) =>
+        isOwn(row) && row.operation === "session_change_preview_v1" && row.state === "current",
     ),
   );
   const detail = tab === "records" ? rows?.find((row) => row.id === detailId) : undefined;
   const operationId = (detail?.source === "record" && detail.row.operation_id) || undefined;
-  // Only the account's own operations are readable, so the link is offered once the source confirms it.
+  // The link is offered once the source confirms that the account may see the operation.
   const detailOperation = useQuery({
     queryKey: [...trackingKey(scope), "detail", operationId],
     queryFn: (context) =>
@@ -219,7 +273,7 @@ export function AuditContent({
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const ownOperation = detailOperation.isError
+  const readableOperation = detailOperation.isError
     ? undefined
     : detailOperation.data?.items.find((row) => row.id === operationId);
   const formatCount = (value: number) => value.toLocaleString("tr-TR");
@@ -285,10 +339,10 @@ export function AuditContent({
   const linked: AuditOperation | undefined =
     detail?.source === "run"
       ? { source: "run", created_at: detail.created_at, row: detail.row }
-      : ownOperation && {
+      : readableOperation && {
           source: "tracking",
-          created_at: ownOperation.created_at,
-          row: ownOperation,
+          created_at: readableOperation.created_at,
+          row: readableOperation,
         };
   return (
     <>
@@ -373,6 +427,11 @@ export function AuditContent({
         operationFilter={operationFilter}
         onOperationFilter={(value) => {
           setOperationFilter(value);
+          setFocusItem(undefined);
+        }}
+        operationQuery={operationText}
+        onOperationQuery={(value) => {
+          setOperationText(value);
           setFocusItem(undefined);
         }}
         attentionCount={
@@ -474,6 +533,9 @@ export function AuditContent({
         <AuditDetailSheet
           detail={{
             ...description,
+            details: isOrganizationRecord(detail)
+              ? [...description.details, t(($) => $.audit.organizationRecord)]
+              : description.details,
             date: `${text.date(detail.created_at)} (${timezone})`,
             module: moduleLabel(description.module),
             result: detail.result,
@@ -489,6 +551,7 @@ export function AuditContent({
                   }),
                   onAction: () => {
                     setOperationFilter(undefined);
+                    setOperationText("");
                     setFocusItem(linked);
                     setTab("operations");
                     reset();

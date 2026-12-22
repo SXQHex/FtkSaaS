@@ -10,7 +10,7 @@ import {
 } from "./audit-log";
 import { auditLabels } from "./audit-labels";
 import { requestText } from "./audit-request";
-import type { AuditSubject } from "./audit-subject";
+import { sourceNames, type AuditSubject } from "./audit-subject";
 import { shortCode, type AuditText } from "./audit-text";
 
 const instantPattern = /^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})$/;
@@ -219,7 +219,7 @@ export function auditEntryText({
       start.old_value !== start.new_value
         ? { from: start.old_value, to: start.new_value }
         : undefined;
-    const title = row.subject_title !== row.subject.type ? row.subject_title : undefined;
+    const { title } = sourceNames(row);
     const days = find("freeze_days")?.new_value;
     const members = changes.filter(({ field }) => field === "attendance_result");
     const member = members.length === 1 ? members[0]?.label : row.subject_person_display;
@@ -245,6 +245,9 @@ export function auditEntryText({
           : text.join(member, title);
       return labels.subject(row.subject.type, title);
     }
+    const shown = row.subject_deleted
+      ? t(($) => $.audit.deletedSubject, { subject: name() })
+      : name();
     const reason = row.reason && t(($) => $.audit.reasonLine, { reason: row.reason });
     const other = changes.flatMap(({ field, old_value, new_value }) =>
       // İlk durum, bilinen bir ayrıntıya bir şey eklemez.
@@ -269,12 +272,12 @@ export function auditEntryText({
         : moved
           ? t(($) => $.audit.sessionMoved)
           : labels.done(row.action),
-      subject: subject?.kind === "money" ? name() : text.join(name(), request.amount),
-      actor: labels.actor(row.actor_display),
+      subject: subject?.kind === "money" ? shown : text.join(shown, request.amount),
+      actor: labels.actor(row.actor_display, row.actor_state),
       module: row.module ?? undefined,
       device: row.actor_session
         ? origin(row.actor_session.device, row.actor_session.location)
-        : row.actor_display === "System"
+        : row.actor_state === "system" || row.actor_display === "System"
           ? t(($) => $.audit.systemDevice)
           : undefined,
       details: [

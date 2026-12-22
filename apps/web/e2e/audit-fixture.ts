@@ -534,6 +534,64 @@ const pastRecords = [
   ),
 ];
 
+/** Merkezde başkalarının başlattığı işler. Kaynak konuyu ve yapanı verir, yürütme iznini vermez. */
+const other = (name: string, extra: object) => ({
+  own: false,
+  scope: "center",
+  subject: null,
+  subject_title: null,
+  subject_person_display: null,
+  subject_deleted: false,
+  subject_context: null,
+  actor_display: name,
+  actor_state: "active",
+  audit_event_id: null,
+  can_apply: false,
+  can_retry: false,
+  ...extra,
+});
+const centerRows = [
+  row(uid(3001), "2026-10-07T12:00:00Z", "preview", "session_cancel_preview_v1", "current", {
+    expires_at: "2026-11-04T11:35:00Z",
+    ...other("Mehmet K.", {
+      subject: { type: "sessions", id: uid(3101) },
+      subject_title: "Salsa orta",
+      subject_context: { starts_at: "2026-11-06T15:00:00Z", ends_at: "2026-11-06T16:00:00Z" },
+    }),
+  }),
+  row(uid(3002), "2026-10-07T11:00:00Z", "operation", "student_deactivate_v1", "result_expired", {
+    ...other("Mehmet K.", {
+      subject: { type: "center_relationships", id: uid(3102) },
+      subject_title: "Derya Sönmez",
+      subject_person_display: "Derya Sönmez",
+      recorded_state: "succeeded",
+    }),
+  }),
+  row(uid(3003), "2026-10-07T10:00:00Z", "job", "report_build_v1", "failed", {
+    retry_mode: "report_export",
+    ...other("Elif K.", {}),
+  }),
+  row(uid(3004), "2026-10-07T09:00:00Z", "job", "import_rows_process_v1", "failed", {
+    file_name: "eylul-uyeleri.csv",
+    ...other("Elif K.", {}),
+  }),
+  row(uid(3005), "2026-10-07T08:00:00Z", "operation", "role_assign_v1", "succeeded", {
+    ...other("Eski Ad", {
+      actor_state: "deleted",
+      subject: { type: "role_assignments", id: uid(3105) },
+      subject_title: "Merve Tan",
+      subject_person_display: "Merve Tan",
+      subject_context: { role: "staff" },
+    }),
+  }),
+  row(uid(3006), "2026-10-07T07:00:00Z", "operation", "reservation_create_v1", "succeeded", {
+    ...other("Elif K.", {
+      subject: { type: "reservations", id: uid(3106) },
+      subject_deleted: true,
+    }),
+  }),
+];
+
 const importJob = uid(531);
 export const importSource = {
   file_id: uid(530),
@@ -558,6 +616,8 @@ export async function mockAuditTarget(
     importFile?: "removed";
     /** Sonucu artık saklanmayan ve yalnız denetim kaydından okunabilen işlemler. */
     past?: boolean;
+    /** Merkezin başka kişilerince başlatılan işlemler. */
+    others?: boolean;
   } = {},
 ) {
   await page.clock.install({ time: auditNow });
@@ -651,6 +711,7 @@ export async function mockAuditTarget(
         row(item.operation_id!, item.created_at, "operation", item.action, "result_expired"),
       ),
     );
+  if (options.others) operations.push(...centerRows);
   const movement = (
     id: string,
     name: string,
@@ -731,7 +792,18 @@ export async function mockAuditTarget(
         (item) =>
           (r.kind === "all" || item.kind === r.kind) &&
           (!r.state || item.state === r.state) &&
-          (!r.query || item.id === r.query || item.operation === r.query),
+          (!r.query ||
+            item.id === r.query ||
+            item.operation === r.query ||
+            (r.query_actions ?? []).some((name: string) => name === item.operation) ||
+            // Kaynak konu, kişi ve yapan adıyla eşleştirir.
+            ["subject_title", "subject_person_display", "actor_display"].some((field) => {
+              const value = (item as Record<string, unknown>)[field];
+              return (
+                typeof value === "string" &&
+                value.toLocaleLowerCase("tr").includes(r.query!.toLocaleLowerCase("tr"))
+              );
+            })),
       );
       await send({
         ...directoryPage(found, r),

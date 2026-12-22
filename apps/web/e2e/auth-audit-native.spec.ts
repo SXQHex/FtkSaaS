@@ -723,6 +723,67 @@ test("audit status cards filter the operations they count", async ({ page }) => 
   expect(narrowed.every(({ r }) => r.summary_scope === "kind")).toBe(true);
 });
 
+test("audit shows other people's work without offering to run it", async ({ page }) => {
+  const f = await mockAuditTarget(page, { others: true });
+  await page.goto(completionUrl("audit"));
+  await activate(page.getByRole("tab", { name: /^İşlemler/ }));
+  const items = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
+  await expect(items).toHaveCount(13);
+  await expect(items.nth(7)).toContainText(
+    "Seans iptali: Salsa orta · 6 Kas 18:00OP-3001 · Mehmet K.",
+  );
+  await expect(items.nth(7)).toContainText("Onay bekliyor");
+  await expect(items.nth(8)).toContainText("Üye pasifleştirme: Derya SönmezOP-3002 · Mehmet K.");
+  await expect(items.nth(8)).toContainText("Tamamlandı");
+  await expect(items.nth(9)).toContainText("OP-3003 · Elif K.");
+  await expect(items.nth(10)).toContainText("Üye içe aktarma: eylul-uyeleri.csvOP-3004 · Elif K.");
+  await expect(items.nth(11)).toContainText("Merve Tan · PersonelOP-3005 · Silinmiş kullanıcı");
+  await expect(items.nth(11)).not.toContainText("Eski Ad");
+  await expect(items.nth(12)).toContainText("Rezervasyon (silindi)OP-3006 · Elif K.");
+  for (const index of [7, 8, 9, 10, 11, 12]) {
+    await expect(items.nth(index).getByRole("button")).toHaveCount(0);
+    await expect(items.nth(index).getByRole("link")).toHaveCount(0);
+  }
+  // Kendi işi düğmesini korur ve yapanı ayrıca yazmaz.
+  await expect(items.first().getByRole("button", { name: "Önizlemeyi aç" })).toBeVisible();
+  // Kaynağın verdiği ad ve saat için ayrıca okuma yapılmaz, başkasının önizlemesi istenmez.
+  const previews = requestsFor(f.requests, "preview_get_v1").map(({ r }) => r.preview_id);
+  expect(previews).toEqual([auditTarget.preview]);
+  expect(
+    requestsFor(f.requests, "page_reads_get_v1").some(({ r }) =>
+      JSON.stringify(r).includes(uid(3101)),
+    ),
+  ).toBe(false);
+});
+
+test("audit searches the center's operations without changing the card counts", async ({
+  page,
+}) => {
+  const f = await mockAuditTarget(page, { others: true });
+  await page.goto(completionUrl("audit"));
+  await activate(page.getByRole("tab", { name: "İşlemler 4", exact: true }));
+  const items = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
+  await expect(items).toHaveCount(13);
+  const search = page.getByRole("textbox", { name: "İşlemlerde ara", exact: true });
+  await search.fill("Mehmet");
+  await expect(items).toHaveText([/^Seans iptali/, /^Üye pasifleştirme/]);
+  await expect(page.getByRole("tab", { name: "İşlemler 4", exact: true })).toBeVisible();
+  expect((await scanAccessibility(page, "audit-operation-search")).violations).toEqual([]);
+  // Görünen işlem adı, kaynağın bildiği kodlarla aranır.
+  await search.fill("pasifleştirme");
+  await expect(items).toHaveText([/^Üye pasifleştirme/]);
+  expect(requestsFor(f.requests, "tracking_directory_get_v1").at(-1)!.r).toMatchObject({
+    query: "pasifleştirme",
+    query_actions: ["student_deactivate_v1"],
+  });
+  await activate(
+    page.getByRole("button", { name: "Yalnız Dikkat gerektiren işlemleri göster", exact: true }),
+  );
+  await expect(page.getByText("Aramana uyan işlem yok.", { exact: true })).toBeVisible();
+  await search.fill("");
+  await expect(items.first()).toContainText("Seans taşıma");
+});
+
 test("audit hides unavailable automation but reports an unread one", async ({ page }) => {
   await mockAuditTarget(page, { runs: "error" });
   await page.goto(completionUrl("audit"));

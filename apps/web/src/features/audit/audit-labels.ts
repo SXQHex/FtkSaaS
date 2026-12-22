@@ -1,5 +1,6 @@
 import type { AuditResult } from "./audit-log";
 import type { TFunction } from "i18next";
+import type { AuditActorState } from "@ftksaas/api-contracts";
 
 type Labels<Value> = Readonly<Partial<Record<string, Value>>>;
 
@@ -34,7 +35,12 @@ export function auditLabels(t: TFunction) {
     subject: (type: string, title?: string) =>
       title && title !== type ? title : (own(subjects, type) ?? type),
     // Kaynak, kişisiz sistem kayıtlarını "System" adıyla döndürür.
-    actor: (name: string) => (name === "System" ? t(($) => $.audit.system) : name),
+    actor: (name: string, state?: AuditActorState) =>
+      state === "deleted"
+        ? t(($) => $.audit.deletedActor)
+        : state === "system" || name === "System"
+          ? t(($) => $.audit.system)
+          : name,
     field: (name: string) => own(fields, name) ?? name,
     requestField: (name: string) => own(requestFields, name) ?? name,
     state: (state: string) => own(states, state) ?? state,

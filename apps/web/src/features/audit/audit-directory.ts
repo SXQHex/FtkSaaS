@@ -30,6 +30,7 @@ import {
   readNewestTracking,
   readOperationRecords,
   type AuditInput,
+  type AuditSearch,
   type OperationFilter,
 } from "./audit-read";
 
@@ -187,7 +188,7 @@ export function useAuditRecords(
 
 export type AuditOperation =
   | { source: "tracking"; created_at: string; row: TrackingDirectoryItem }
-  | { source: "run"; created_at: string; row: AutomationRunSummary };
+  | { source: "run"; created_at: string; row: AutomationRunSummary; canRetry?: boolean };
 
 export const isPartialImport = (row: TrackingDirectoryItem) =>
   row.import_result?.outcome === "partial";
@@ -202,14 +203,18 @@ export const trackingKey = (scope: ClientScope) => ["tracking-directory", scope]
 export const auditRunsKey = (scope: ClientScope) =>
   ["automation", scope.accountId, scope.orgId, scope.centerId, "audit-runs"] as const;
 
-/** İşlemler listesi: kişinin kendi işlemleri ile merkezin otomasyon çalışmaları, en yeniden eskiye. */
+/** Başkasının işi görünür, fakat onun adına yürütülmez. Kaynak bu alanları vermiyorsa satır kişinindir. */
+export const isOwn = (row: TrackingDirectoryItem) => row.own !== false;
+
+/** İşlemler listesi: kişinin görme yetkisi olan bütün merkez işlemleri, en yeniden eskiye. */
 export function useAuditOperations(
   scope: ClientScope,
   enabled: boolean,
   visible: boolean,
   filter: OperationFilter | undefined,
+  search?: AuditSearch,
 ) {
-  const reveal = useReveal(JSON.stringify([scope, filter]), operationStep);
+  const reveal = useReveal(JSON.stringify([scope, filter, search]), operationStep);
   const tracking = useInfiniteQuery({
     queryKey: [...trackingKey(scope), "list"],
     initialPageParam: undefined as AuditRange | undefined,
@@ -246,10 +251,21 @@ export function useAuditOperations(
     enabled,
     ...options,
   });
+  // Kart sayıları aramadan etkilenmesin diye arama ayrı okunur.
+  const searched = useInfiniteQuery({
+    queryKey: [...trackingKey(scope), "search", search],
+    initialPageParam: undefined as AuditRange | undefined,
+    queryFn: (context) => readNewestTracking(scope, "all", context.pageParam, context, search),
+    getNextPageParam: (last) => last.rest,
+    enabled: enabled && visible && !!search && !filter,
+    ...options,
+  });
   const filtered = useQuery({
-    queryKey: [...trackingKey(scope), "filtered", filter, hasRuns],
+    queryKey: [...trackingKey(scope), "filtered", filter, hasRuns, search],
     queryFn: async (context) => {
-      const rows = filter ? await readFilteredTracking(scope, filter, hasRuns, context) : [];
+      const rows = filter
+        ? await readFilteredTracking(scope, filter, hasRuns, context, search)
+        : [];
       return filter === "attention"
         ? rows.filter((row) => row.kind !== "job" || isRetryable(row))
         : rows;
@@ -259,12 +275,19 @@ export function useAuditOperations(
       filter === "running" && !state.error && state.data?.length ? liveInterval : false,
     ...options,
   });
-  const failed = directoryFailed || (!!filter && isBlocked(filtered));
-  const loaded = filter ? filtered.data : tracking.data && rangePages(tracking.data);
+  const paged = search ? searched : tracking;
+  const narrowed = filter ? filtered : search ? searched : undefined;
+  const failed = directoryFailed || (!!narrowed && isBlocked(narrowed));
+  const loaded = filter ? filtered.data : paged.data && rangePages(paged.data);
   const rows = failed ? undefined : loaded;
   const items = rows?.map((row): AuditOperation =>
     row.automation_run
-      ? { source: "run", created_at: row.created_at, row: row.automation_run }
+      ? {
+          source: "run",
+          created_at: row.created_at,
+          row: row.automation_run,
+          canRetry: row.can_retry,
+        }
       : { source: "tracking", created_at: row.created_at, row },
   );
   const add = (left: number | undefined, right: number | undefined, more = false) =>
@@ -273,15 +296,15 @@ export function useAuditOperations(
     !hasRuns ? 0 : query && !query.isError ? query.data : undefined;
   return {
     isError: failed,
-    isOutdated: !failed && (tracking.isError || (!!filter && filtered.isError)),
-    isFetching: tracking.isFetching || filtered.isFetching,
+    isOutdated: !failed && (tracking.isError || !!narrowed?.isError),
+    isFetching: tracking.isFetching || filtered.isFetching || searched.isFetching,
     runs: runsOf(rows ?? []),
     items: items?.slice(0, reveal.shown),
-    isPending: tracking.isPending || (!failed && !!filter && filtered.isPending),
-    hasMore: !!items && (items.length > reveal.shown || (!filter && tracking.hasNextPage)),
+    isPending: tracking.isPending || (!failed && !!narrowed?.isPending),
+    hasMore: !!items && (items.length > reveal.shown || (!filter && paged.hasNextPage)),
     showMore: () => {
-      if (!filter && items && items.length < reveal.shown + operationStep && tracking.hasNextPage)
-        void tracking.fetchNextPage();
+      if (!filter && items && items.length < reveal.shown + operationStep && paged.hasNextPage)
+        void paged.fetchNextPage();
       reveal.more();
     },
     counts: {

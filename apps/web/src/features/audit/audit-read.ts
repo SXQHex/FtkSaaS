@@ -34,6 +34,8 @@ const instant = z.iso.datetime({ offset: true });
 const count = z.number().int().nonnegative().safe();
 export type AuditOutcome = "recorded" | "rejected" | "failed" | "all";
 const maxActions = 100;
+/** Aranan metin ve görünen adı ona uyan işlem kodları. */
+export type AuditSearch = Pick<AuditInput, "query" | "actions">;
 export type AuditInput = {
   query?: string;
   /** Türkçe adı aranan metne uyan işlemler; kaynak yalnız kodları bilir. */
@@ -95,6 +97,10 @@ function validatePage(
     instant.parse(item.created_at);
   }
 }
+function actionsFor(input: AuditInput): Pick<RequestAuditCenterExport, "query_actions"> {
+  const [first, ...rest] = (input.actions ?? []).slice(0, maxActions);
+  return first ? { query_actions: [first, ...rest] } : {};
+}
 async function auditRequest(
   scope: ClientScope,
   input: AuditInput,
@@ -108,8 +114,7 @@ async function auditRequest(
       .string()
       .max(200)
       .parse(input.query.trim().replace(/^AU-(?=[0-9a-f]{4,32}$)/i, "#"));
-    const [first, ...rest] = (input.actions ?? []).slice(0, maxActions);
-    if (first) request.query_actions = [first, ...rest];
+    Object.assign(request, actionsFor(input));
   }
   if (input.module) request.module = z.enum(auditModules).parse(input.module);
   if (input.result) request.result = z.literal("recorded").parse(input.result);
@@ -137,7 +142,8 @@ export async function readAudit(
     if (outcome !== "all" && result !== outcome) throw Error("AUDIT_SOURCE_INVALID");
     if (input.module && row.module !== input.module) throw Error("AUDIT_SOURCE_INVALID");
     z.string().parse(row.actor_display);
-    z.string().optional().parse(row.subject_title);
+    // Kaynak adsız konuda tablo kodu yerine boş değer de döndürebilir.
+    z.string().nullish().parse(row.subject_title);
   }
   return data;
 }
@@ -169,7 +175,9 @@ export async function readTracking(
     // Özeti yalnız dizinin tamamını listeleyen okuma kullanır; tek türü okuyan, diğer satırları okutmaz.
     ...(input.kind && input.kind !== "all" ? { summary_scope: "kind" as const } : {}),
     ...(range ? { interval: range } : {}),
-    ...(input.query?.trim() ? { query: z.string().max(200).parse(input.query.trim()) } : {}),
+    ...(input.query?.trim()
+      ? { query: z.string().max(200).parse(input.query.trim()), ...actionsFor(input) }
+      : {}),
     ...(input.state?.trim() ? { state: input.state.trim() } : {}),
   });
   validatePage(data, input.cursor, input.limit);
@@ -262,12 +270,21 @@ export function readNewestTracking(
   kind: "all" | "automation_run",
   range?: AuditRange,
   context?: AccountReadContext,
+  search?: AuditSearch,
 ) {
   return readNewest(
     (window, cursor) =>
       readTracking(
         scope,
-        { period: "all", kind, range: window, cursor, limit: newestLimit, newestFirst: true },
+        {
+          period: "all",
+          ...search,
+          kind,
+          range: window,
+          cursor,
+          limit: newestLimit,
+          newestFirst: true,
+        },
         context,
       ),
     range,
@@ -337,6 +354,7 @@ export async function readFilteredTracking(
   filter: OperationFilter,
   hasRuns: boolean,
   context?: AccountReadContext,
+  search?: AuditSearch,
 ) {
   const reads = filterReads[filter].filter(({ kind }) => hasRuns || kind !== "automation_run");
   const lists = await Promise.all(
@@ -347,7 +365,7 @@ export async function readFilteredTracking(
         for (let page = 0; page < maxFilterPages; page += 1) {
           const data = await readTracking(
             scope,
-            { period: "all", ...read, cursor, limit: newestLimit, newestFirst: true },
+            { period: "all", ...read, ...search, cursor, limit: newestLimit, newestFirst: true },
             context,
           );
           items.push(...data.items);

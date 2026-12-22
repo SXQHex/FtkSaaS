@@ -1,6 +1,11 @@
 import { useQueries } from "@tanstack/react-query";
 import { v7 as uuidv7 } from "uuid";
-import type { FinanceDirectoryEntry, Role, TrackingDirectoryItem } from "@ftksaas/api-contracts";
+import type {
+  AuditView,
+  FinanceDirectoryEntry,
+  Role,
+  TrackingDirectoryItem,
+} from "@ftksaas/api-contracts";
 import type { AccountReadContext, ClientScope } from "../../lib/scoped-backend";
 import { readTogether } from "../../lib/page-reads";
 import { createReadSlots } from "../../lib/read-slots";
@@ -32,7 +37,54 @@ export type AuditSubject =
     }
   | { kind: "session"; title?: string; startsAt: string; person?: string }
   | { kind: "role"; name?: string; role: Role }
-  | { kind: "name"; name: string; version?: number };
+  | { kind: "name"; name: string; version?: number | string; person?: string };
+
+const roles: readonly string[] = [
+  "owner",
+  "org_manager",
+  "center_manager",
+  "staff",
+  "instructor",
+  "assistant",
+  "student",
+] satisfies Role[];
+const isRole = (value: string | undefined): value is Role => !!value && roles.includes(value);
+
+type NamedRow = {
+  subject?: AuditView["subject"] | null;
+  subject_title?: string | null;
+  subject_person_display?: string | null;
+  subject_context?: AuditView["subject_context"];
+};
+
+/** Satırın kendi adları: konu ve bağlı kişi. Kaynak adsız konuda tablo kodunu veya boş değer döndürür. */
+export function sourceNames(row: NamedRow) {
+  const title =
+    row.subject_title && row.subject_title !== row.subject?.type ? row.subject_title : undefined;
+  const person = row.subject_person_display ?? undefined;
+  return { title, person: person === title ? undefined : person };
+}
+
+/** Kaynağın satırla birlikte verdiği saat, sürüm veya rol; varsa ayrıca okuma gerekmez. */
+export function sourceSubject(row: NamedRow): AuditSubject | undefined {
+  const context = row.subject_context;
+  if (!context) return undefined;
+  const { title, person } = sourceNames(row);
+  if (isRole(context.role)) return { kind: "role", name: person ?? title, role: context.role };
+  if (context.starts_at) return { kind: "session", title, startsAt: context.starts_at, person };
+  if (context.version_label && title)
+    return {
+      kind: "name",
+      name: title,
+      version: context.version_label.replace(/^v(?=\d)/i, ""),
+      person,
+    };
+  return undefined;
+}
+
+/** İşlemin konusu satırın kendisinden, eski kaynakta sonucundan veya denetim kaydından gelir. */
+export const operationReference = (row: TrackingDirectoryItem, record?: AuditView) =>
+  row.subject ?? row.result_reference ?? record?.subject;
 
 const movementKinds: Partial<Record<string, DirectoryKind>> = {
   collection_record: "collection",

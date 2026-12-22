@@ -83,6 +83,8 @@ export function AuditView({
   summary,
   operationFilter,
   onOperationFilter,
+  operationQuery,
+  onOperationQuery,
   attentionCount,
   count,
   notice,
@@ -107,6 +109,8 @@ export function AuditView({
   summary: Record<"attention" | "running" | "retry" | "completed", string | null>;
   operationFilter?: OperationFilter;
   onOperationFilter: (value: OperationFilter | undefined) => void;
+  operationQuery: string;
+  onOperationQuery: (value: string) => void;
   attentionCount?: string;
   count?: string;
   notice?: ReactNode;
@@ -367,6 +371,22 @@ export function AuditView({
                     </Button>
                   </CardAction>
                 )}
+                <InputGroup
+                  variant="outline"
+                  className="col-span-full mt-2.5 h-8 w-full rounded-md min-[761px]:w-56"
+                >
+                  <InputGroupAddon>
+                    <SearchIcon className="relative top-0.5 left-px" />
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    aria-label={t(($) => $.audit.searchOperations)}
+                    placeholder={t(($) => $.audit.searchPlaceholder)}
+                    value={operationQuery}
+                    maxLength={200}
+                    disabled={locked || !filtersAvailable}
+                    onChange={(event) => onOperationQuery(event.target.value)}
+                  />
+                </InputGroup>
               </CardHeader>
               <CardContent>
                 {notice}
@@ -378,9 +398,11 @@ export function AuditView({
                 ) : operations?.length === 0 ? (
                   <Empty>
                     <EmptyDescription>
-                      {operationFilter
-                        ? t(($) => $.audit.emptyFilteredOperations)
-                        : t(($) => $.audit.emptyOperations)}
+                      {operationQuery.trim()
+                        ? t(($) => $.audit.emptySearchedOperations)
+                        : operationFilter
+                          ? t(($) => $.audit.emptyFilteredOperations)
+                          : t(($) => $.audit.emptyOperations)}
                     </EmptyDescription>
                   </Empty>
                 ) : (
