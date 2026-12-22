@@ -344,7 +344,8 @@
         "apps/backend/supabase/migrations/20261222180000_center_operation_visibility.sql",
         "apps/backend/supabase/migrations/20261222200000_operation_change_details.sql",
         "apps/backend/supabase/migrations/20261222220000_preview_operation_details.sql",
-        "apps/backend/supabase/migrations/20261222230000_audit_unnamed_subjects.sql"
+        "apps/backend/supabase/migrations/20261222230000_audit_unnamed_subjects.sql",
+        "apps/backend/supabase/migrations/20261222240000_tracking_applied_previews.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -357,8 +358,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "c8dcee04877935777f82942a7a664b78aaa54adc5e8372bf08651460bc15b0ea",
-        "reason": "Adı bilinmeyen konuda denetim listesi başlık alanını atlar, CSV hücresi boş kalır, tablo kodu dönmez; rehber bunu söyler, diğer kurallar değişmedi."
+        "fingerprint": "f5dabbdecc53f139a333470632d129afc0f6cd3f7e7060b0da68c22613e43846",
+        "reason": "Uygulanan önizleme, uygulayan işlem de okunuyorsa Tamamlanan kartında sayılmaz ve listelenmez; rehber bunu söyler, diğer kurallar değişmedi."
       }
     },
     {
@@ -1391,8 +1392,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "3aaaa03c58e88852c0796216aed4b0764126ed0eb613f042a94f40a2c1e29d81",
-        "reason": "Adı bilinmeyen konuda denetim listesi başlık alanını atlar, CSV hücresi boş kalır, tablo kodu dönmez; rehber bunu söyler, diğer kurallar değişmedi."
+        "fingerprint": "ca90b162b573588967d2002c555e2889349f3e340dfce6bbaf37a632dbf4a217",
+        "reason": "Uygulanan önizleme, uygulayan işlem de okunuyorsa Tamamlanan kartında sayılmaz ve listelenmez; rehber bunu söyler, diğer kurallar değişmedi."
       }
     },
     {
@@ -1621,8 +1622,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "35c286d3df17d93695894dfb59ae0f6f347d257ff3460e20e709b126309f315b",
-        "reason": "Adı bilinmeyen konuda denetim listesi başlık alanını atlar, CSV hücresi boş kalır, tablo kodu dönmez; rehber bunu söyler, diğer kurallar değişmedi."
+        "fingerprint": "78c73cd312e7b0794ce9a31e9619bb9f6a8609f3a9e0b16714e34337cdf883b3",
+        "reason": "Uygulanan önizleme, uygulayan işlem de okunuyorsa Tamamlanan kartında sayılmaz ve listelenmez; rehber bunu söyler, diğer kurallar değişmedi."
       }
     },
     {
@@ -2040,8 +2041,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "e2c2c2009fd5e9e77273fb6cf21b8e27e033cde3d6d7d94fe84fbb96e7c1b8bf",
-        "reason": "Adı bilinmeyen konuda denetim listesi başlık alanını atlar, CSV hücresi boş kalır, tablo kodu dönmez; rehber bunu söyler, diğer kurallar değişmedi."
+        "fingerprint": "96a817a3cf303a7d71f05b19d4b3b2634fc55fd17d4a8a9a0424128e4b123559",
+        "reason": "Uygulanan önizleme, uygulayan işlem de okunuyorsa Tamamlanan kartında sayılmaz ve listelenmez; rehber bunu söyler, diğer kurallar değişmedi."
       }
     },
     {

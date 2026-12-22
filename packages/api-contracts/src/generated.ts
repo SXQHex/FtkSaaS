@@ -34317,7 +34317,7 @@ summary_scope?: ("directory" | "kind")
  */
 query_actions?: [OperationName, ...(OperationName)[]]
 /**
- * Only the rows this summary card counts; the count is summary.cards.
+ * Only the rows this summary card counts; the count is summary.cards. An applied preview is left out of completed when the operation that applied it is among the rows.
  */
 card?: ("attention" | "running" | "retry" | "completed")
 }

@@ -1098,7 +1098,12 @@ test('XREQ-098 previews tell what they would change in every state and each card
  const failed=await imported('failed'),retrying=await imported('retry_wait'),pending=await imported('pending');
  const whole=await read(),cards=Object.fromEntries(await Promise.all(['attention','running','retry','completed'].map(async card=>[card,(await read({card})).items])));
  for(const [card,items] of Object.entries(cards)){assert.equal(whole.summary.cards[card],items.length,card);assert(items.length>0,card);}
- assert(cards.attention.some(x=>x.id===failed));assert.deepEqual(cards.retry.map(x=>x.id),[retrying]);assert(cards.running.some(x=>x.id===pending));assert(cards.completed.some(x=>x.id===offer.id));assert(!cards.attention.some(x=>x.id===correction.id));
+ assert(cards.attention.some(x=>x.id===failed));assert.deepEqual(cards.retry.map(x=>x.id),[retrying]);assert(cards.running.some(x=>x.id===pending));assert(cards.completed.some(x=>x.id===sale.operation_id));assert(!cards.attention.some(x=>x.id===correction.id));
+ // An applied preview and its operation are one completed row, as the screen shows them; the list still returns both.
+ const joined=whole.items.filter(x=>x.kind==='preview'&&x.applied_operation_id);assert(joined.length>=3);
+ for(const x of joined){assert(cards.completed.some(y=>y.id===x.applied_operation_id),x.operation);assert(!cards.completed.some(y=>y.id===x.id),x.operation);}
+ // A preview whose operation the search leaves out is still counted and listed.
+ const alone=await read({card:'completed',query:offer.id});assert.deepEqual(alone.items.map(x=>x.id),[offer.id]);
  const newest=await api('tracking_directory_get_v1',{card:'completed',page:{limit:2,sort:'created_at_desc'}});assert.equal(newest.total_count,cards.completed.length);assert.deepEqual(newest.items.map(x=>x.id),cards.completed.toReversed().slice(0,2).map(x=>x.id));
  assert.equal((await call(owner,'tracking_directory_get_v1',{org_id:org,center_id:center,card:'unknown',page:{}})).result.error.code,'VALIDATION_FAILED');
 

@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `8f6d84fdb24d6f64bc7c95e934eea6cbf91e80a7c8fcc6656d74b082e2eea16e`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `488b88749551248a87ea693a0c6663e5b6f333d032625201d135c3dd148d92e5`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 387. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 388. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -395,3 +395,4 @@ Sıralı migration: 387. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261222200000_operation_change_details.sql](../apps/backend/supabase/migrations/20261222200000_operation_change_details.sql) | `97a24101a659c86ae9a065c0453ca8521a74c254bba175102e38a87e8f525201` |
 | [20261222220000_preview_operation_details.sql](../apps/backend/supabase/migrations/20261222220000_preview_operation_details.sql) | `7a594922acd9328707f05f2534a74b0a0549e8655a0251a15743ac863f82d638` |
 | [20261222230000_audit_unnamed_subjects.sql](../apps/backend/supabase/migrations/20261222230000_audit_unnamed_subjects.sql) | `b55e5782be7c5103d7f5eef55beafe00a4c13cf9b05fd039aae1cefb815f0c8d` |
+| [20261222240000_tracking_applied_previews.sql](../apps/backend/supabase/migrations/20261222240000_tracking_applied_previews.sql) | `065579934a6391dbe588486d8f70f376ae8cc0b2c8d6c8f23124173cdb132250` |
