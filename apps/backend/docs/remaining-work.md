@@ -28,6 +28,15 @@ Bu dosya **Starter, Pro ve Business’ın tamamı için backend görevlerinin te
 - [x] **Silme süresi uyarısı.** Tamamlanmamış silme talebi için platform sahiplerine 30 günlük hedefe 7 gün kala ve hedef geçince birer e-posta gider ([WF20](../../../docs/workflows.md#wf20)). PR 648 aday CI, main ve development teslimini geçti; 22 Aralık 2026’da development’taki iki uyarı ilk denemede gönderildi ve sağlayıcı ikisini de teslim edildi olarak bildirdi.
 - [ ] **Üye hesabı silmesinin otomatik tamamlanması.** Üyenin onayladığı talep 14 gün bekler, bu sürede iptal edilebilir, sonra kendiliğinden başlar, native Auth kaydını siler ve beş yüzey kanıtlanınca kapanır ([WF17](../../../docs/workflows.md#wf17), [WF20](../../../docs/workflows.md#wf20)). Yerel kabul gerçek native Auth ile bütün yolu kapsar. Kabul: aday CI, main ve development teslimi, [`managed_backup_days` kararı](remote-backend-setup.md#native-auth-principal-imhası-işletimi) günde iki pencerenin hosted’da çalışması ve kapanmış ilk gerçek talep. Vazgeçme ekranı [XREQ-097](../../../docs/requests.md#xreq-097) ile frontendden istendi. Otomatik başlangıçtan önceki iki test talebi ayrı onay bekler. Hesap kapanışlarının bağımsız imha siciline yazılması kapsam dışıdır.
 
+<a id="xreq-098-backend"></a>
+## XREQ-098 — Denetim ve işlem satırlarının bilgi ihtiyacı
+
+[Frontend talebi](https://github.com/SXQHex/FtkSaaS/pull/649) üç dilimde karşılanır. Kullanıcı kararı: denetim merkezin kaydıdır; merkez yöneticisi, kim başlatmış olursa olsun merkezinin bütün işlemlerini görür. Görmek başkasının işini yürütme izni vermez.
+
+- [ ] **Birinci dilim: kapsam, kişi ve konu.** İki liste aynı satır kararını, yapan kişiyi, konuyu ve ayırt edici bağlamı kullanır; dizin `can_apply`, `can_retry`, `audit_event_id`, `recorded_state` ve ada, koda göre arama kazanır; reddedilen uygulama denemesi konusunu önizlemeden alır. Yeni yazma veya önizleme işlemi listelerde adlandırılmadan sözleşme testinden geçmez. Sözleşme [WF00](../../../docs/workflows.md#wf00). Yerelde yaklaşık 3.700 işlemli merkezde dizin ve denetimin ilk sayfası, aramalı okuma dahil 0,4 saniyenin altında ölçüldü. Kabul: aday CI, main, development ve frontend kullanımı.
+- [ ] **İkinci dilim: ne değişti.** İşleme özgü eski ve yeni değerler, tutar, yöntem ve para birimi, etki sayıları, bağlı adlar ve satırdaki gerekçe. Tutar, finans yetkisi olmayan personelde null döner. Kabul: talebin bölüm 1 ve 2 tablolarındaki her işlem gerçek API satırıyla doğrulanır.
+- [ ] **Üçüncü dilim: önizleme ayrıntısı, kart süzgeci ve dışa aktarma.** Önizleme içeriği her durumda ve token'sız, uygulayan işlemin kimliği, engeller ve bildirim gidecek üye sayısı; tek parametreli kart süzgeci ile ona eşit, otomasyonu da sayan sayılar; otomasyonun eylem türü ve başarısızlık nedenleri; CSV'de üye, gerekçe, kayıt kodu ve değişiklikler; denetimde adsız konu için tablo kodu yerine null (frontend uyumu gerekir). Kabul: talebin bölüm 3–6 senaryoları.
+
 <a id="backend-yapisal-refaktor"></a>
 ## Backend şema ve iş kurallarını sadeleştir
 
