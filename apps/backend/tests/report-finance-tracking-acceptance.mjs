@@ -692,3 +692,70 @@ test('XREQ-096 directory shares equal authorization decisions, narrows before th
   await inTransaction(db,async()=>{await db.query("set local lock_timeout='200ms'");await assert.rejects(db.query('select 1 from core.organizations where id=$1 for update',[org]),{code:'55P03'});});
  });}finally{await other.end();}
 });
+test('XREQ-096 page reads return in one request what each read returns alone and keep every decision separate',async t=>{
+ const {default:fs}=await import('node:fs'),{performance}=await import('node:perf_hooks');
+ const f=await preparationFixture({schedule:true,session:true}),{db,org,center}=f;t.after(()=>db.end());
+ await db.query("update core.saas_plan_versions set name='business',features=$2 where id=$1",[f.plan,Array.from({length:33},(_,i)=>'F'+String(i+1).padStart(2,'0'))]);
+ const lesson=(await db.query('select id from core.sessions where org_id=$1 order by starts_at limit 1',[org])).rows[0].id;
+ const base=()=>({client_api_version:1,request_id:key()}),page={limit:20},scoped={org_id:org,center_id:center};
+ const interval={starts_at:new Date(Date.now()-86400000).toISOString(),ends_at:new Date(Date.now()+7*86400000).toISOString()};
+ const reads=[
+  ['account_get_v1',{}],['organizations_list_v1',{page}],['centers_list_v1',{org_id:org,page}],['roles_list_v1',{...scoped,page}],
+  ['subscription_get_v1',{org_id:org}],['settings_get_v1',{scope:'center',...scoped}],['settings_catalog_get_v1',{scope:'center',...scoped}],
+  ['policies_get_v1',{...scoped,keys:['reservation_window']}],['disciplines_list_v1',{org_id:org,page}],['people_list_v1',{...scoped,page}],
+  ['person_get_v1',{...scoped,person_id:f.person}],['calendar_get_v1',{...scoped,interval,page}],['session_get_v1',{...scoped,session_id:lesson}],
+  ['reservation_list_v1',{...scoped,session_id:lesson,page}],['attendance_get_v1',{...scoped,session_id:lesson}],['products_list_v1',{...scoped,page}],
+  ['products_management_list_v1',{...scoped,page}],['finance_get_v1',{...scoped,person_id:f.person,currency:'TRY',page}],
+  ['management_state_get_v1',{...scoped,operation:'room_save_v1',selector:{operation:'room_save_v1',key:{room_id:f.room}}}],
+  ['notifications_list_v1',{org_id:org,unread_only:false,page}]
+ ].map(([operation,body])=>({operation,request:{...base(),...body}}));
+ const contract=JSON.parse(fs.readFileSync('../../packages/api-contracts/schema/contract.json'));
+ const published=contract.$defs.PageRead.oneOf.map(x=>x.properties.operation.const).sort();
+ assert.deepEqual(reads.map(x=>x.operation).sort(),published);
+ for(const {operation,request} of reads)assert(validators['request_'+operation](request),operation);
+ const names=contract['x-contract'].runtime.implemented_operations;
+ assert.deepEqual((await db.query('select x from unnest($1::text[]) x where private.is_page_read_operation(x) order by x',[names])).rows.map(x=>x.x).sort(),published);
+ // Only the trace and the moment a read was taken may differ.
+ const moment=value=>JSON.parse(JSON.stringify(value,(name,x)=>name==='as_of'&&!Number.isNaN(Date.parse(x))?'read-time':x));
+ const plain=envelope=>{const {trace_id:_trace,...rest}=moment(envelope);if(rest.error){const {trace_id:_error,...error}=rest.error;return {...rest,error};}return rest;};
+ const alone=async(user,list)=>{const out=[];for(const {operation,request} of list)out.push({operation,result:plain((await call(user,operation,request)).result)});return out;};
+ const together=async(user,list)=>{const data=await must(user,'page_reads_get_v1',{reads:list});return data.results;};
+ const same=async(user,list)=>{const batch=await together(user,list);assert.deepEqual(batch.map(x=>({operation:x.operation,result:plain(x.result)})),await alone(user,list));return batch;};
+
+ const owner=await same(f.owner,reads);
+ for(const item of owner)assert.equal(item.result.ok,true,item.operation+' '+JSON.stringify(item.result.error));
+ assert.equal(new Set(owner.map(x=>x.result.trace_id)).size,reads.length);
+
+ // A person without a role keeps each original refusal; readable items still answer.
+ const outsider=await authUser('page-reads-outsider'),refused=await same(outsider,reads);
+ assert.equal(refused.find(x=>x.operation==='account_get_v1').result.ok,true);
+ for(const operation of ['people_list_v1','subscription_get_v1','finance_get_v1','management_state_get_v1'])assert.equal(refused.find(x=>x.operation===operation).result.ok,false,operation);
+ const missing=await same(f.owner,[reads[0],{operation:'session_get_v1',request:{...base(),...scoped,session_id:key()}},reads[12]]);
+ assert.deepEqual(missing.map(x=>x.result.ok),[true,false,true]);
+
+ // The page surface stays closed: no writes, heavy directories, nesting or booking simulation.
+ const rejected=async(list,user=f.owner)=>(await call(user,'page_reads_get_v1',{reads:list})).result.error?.code;
+ for(const list of [[],Array(21).fill(reads[0]),[{operation:'tracking_directory_get_v1',request:{...base(),...scoped,page}}],
+  [{operation:'room_save_v1',request:{...base(),...scoped,operation_key:key()}}],[{operation:'page_reads_get_v1',request:{...base(),reads:[reads[0]]}}],
+  [{operation:'account_get_v1',request:{...base(),actor_id:key()}}]])assert.equal(await rejected(list),'VALIDATION_FAILED');
+ const rpc=async(list,ids=Array.from({length:641},key))=>{await db.query('begin');try{await db.query("select set_config('request.jwt.claim.role','service_role',true)");
+  return (await db.query('select private.page_reads_get($1,$2,$3,$4,$5) result',[{client_api_version:1,request_id:key(),reads:list},f.owner.id,f.owner.session_id,ids,{verified_aal:'aal1'}])).rows[0].result;}finally{await db.query('rollback');}};
+ for(const operation of ['room_save_v1','tracking_directory_get_v1','page_reads_get_v1',null])assert.equal((await rpc([{operation,request:{...base(),...scoped}}])).error.code,'VALIDATION_FAILED');
+ assert.equal((await rpc([{operation:'management_state_get_v1',request:{...base(),...scoped,operation:'waitlist_join_v1'}}])).error.code,'VALIDATION_FAILED');
+ assert.deepEqual(await rpc(reads,Array.from({length:64},key)),{_internal_retry:'uuid_bank_exhausted',required_uuid_count:641});
+
+ // Without the service role the inner reads refuse, and a revoked session refuses all of them.
+ await db.query('begin');
+ try{await db.query("select set_config('request.jwt.claim.role','authenticated',true),set_config('request.jwt.claims','',true)");
+  const direct=(await db.query('select private.page_reads_get($1,$2,$3,$4,null) result',[{reads:reads.slice(0,2)},f.owner.id,f.owner.session_id,Array.from({length:65},key)])).rows[0].result;
+  assert.deepEqual(direct.data.results.map(x=>x.result.error.code),['FORBIDDEN','FORBIDDEN']);
+ }finally{await db.query('rollback');}
+ for(const role of ['anon','authenticated'])assert.equal((await db.query("select has_function_privilege($1,'api_v1.page_reads_get_v1(jsonb,uuid,uuid,uuid[],jsonb)','execute') allowed",[role])).rows[0].allowed,false);
+ await db.query('delete from auth.sessions where id=$1',[outsider.session_id]);
+ const revoked=(await call(outsider,'page_reads_get_v1',{reads:reads.slice(0,2)})).result;
+ assert(revoked.ok===false||revoked.data.results.every(x=>x.result.ok===false));
+
+ const opening=[0,1,2,3,4,5,6,12,13].map(i=>reads[i]),median=xs=>xs.sort((a,b)=>a-b)[Math.floor(xs.length/2)],timed=async work=>{const s=performance.now();await work();return performance.now()-s;};
+ const separate=[],single=[];for(let i=0;i<5;i++){separate.push(await timed(()=>Promise.all(opening.map(x=>call(f.owner,x.operation,x.request)))));single.push(await timed(()=>together(f.owner,opening)));}
+ t.diagnostic(`nine page reads: separate ${median(separate).toFixed(0)} ms, together ${median(single).toFixed(0)} ms`);
+});

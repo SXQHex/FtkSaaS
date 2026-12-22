@@ -335,7 +335,8 @@
         "apps/backend/supabase/migrations/20261222040000_import_failure_reason.sql",
         "apps/backend/supabase/migrations/20261222050000_audit_attempt_request_fields.sql",
         "apps/backend/supabase/migrations/20261222060000_tracking_directory_read_cost.sql",
-        "apps/backend/supabase/migrations/20261222070000_empty_worker_tick_cost.sql"
+        "apps/backend/supabase/migrations/20261222070000_empty_worker_tick_cost.sql",
+        "apps/backend/supabase/migrations/20261222080000_page_reads.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -344,11 +345,12 @@
         "audit_list_v1",
         "management_state_get_v1",
         "tracking_directory_get_v1",
+        "page_reads_get_v1",
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "d1de65d88ca717a8b35a1eac2e3921598a69173a5757f922d5f919ce70705bfc",
-        "reason": "Boş işçi turu maliyeti: hatırlatma keşfi yalnız vakti gelen kaynağı hesaplar, iş alma gereken kadar kimlik üretir; iş kuralı, zamanlama ve bu akışın rehberi değişmedi"
+        "fingerprint": "1dea8302a39b0bb1e59a0ae4c4e903615f7bf0834619ad938b39804f07c2139b",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -447,8 +449,8 @@
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "98425325fa849d68891a67d7f69d2046be60c39bbde5bedf23aedcdc4ec58cbf",
-        "reason": "XREQ-095 oturum konumu: Cloudflare ingress imzalı account_session_location_record_v1, AccountSessionView.location ve ülke değişimi sinyali; WF01 rehberi güncellendi"
+        "fingerprint": "63703295d27328e8989d40a71141e8f5cd031481129496573ec9c30ffdfb77c0",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -606,8 +608,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "38c15fdda8ff90a87ce9398769e311517fc633e8b9d1384771fe1b8ea2442b4d",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "2de7042c62a431252bf8c90199f05404a404eccbd909cdce466b2579e10139f0",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -748,8 +750,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "d20088c5adc58ac2472e8bc0780fe329d4c531c9c6b00e469d1ebab5bb87786f",
-        "reason": "XREQ-095: session_change_preview_v1 notify_member_count ve katılımcıya mevcut Ders değişikliği e-postası; WF03 bildirim paragrafı güncellendi"
+        "fingerprint": "1e2a8888e5f125fd82898620c632c0f09dd64197d120a310e20a6d8daa61f9b7",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -900,8 +902,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "27de6744059b1892331903da64e84dcb5a38fa5f3dbbfe1847b5aab9804a3ef7",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "5c40b43806525fe481420600849c48d60264304ae08c2fac45e58fab906d7f18",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -1055,8 +1057,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "72141f146494be187f95921ca1319f57e5c610b73fc8b7411025c3baf9d0eaa5",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
+        "fingerprint": "037b3d003b1fc03098e1020f746d7e9b0613d0b00afeb8695f376bd97070fee8",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -1198,8 +1200,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "9f2f606c4f0ca63082e385c4ede6e58e6ceeb0d5a513545f3f281fb77983caee",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
+        "fingerprint": "8b9613bbce31506a95ec54267c8f2c0c09d189309279351a6aecf365b726a432",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -1287,8 +1289,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "a087fc3ecebf3b9003202c2e3c40144021fb3c0cb7a5171a7422a001c0f0344b",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "1de9f88c789d3eb70510caffc5963a1f54339520959ca9bbea30434638b2ba92",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -1381,8 +1383,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "65bb4ea2de246d7bc0cc6e03863b98dc3f97356269bd91da37f0e8ed7c653505",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-096 dizin okuma maliyeti ve paylaşımlı okuma kilidi); bu akışın rehberi değişmedi"
+        "fingerprint": "fb687d07e217d47d16c40ff3ef2437230305ebb234c5ff6ce032405ff6f4bb0d",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -1507,8 +1509,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "ce4fb0f6fbc3a6cc2194dac8f5f4f55364c48debb7f52cdb30de4febb1851d3f",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "1bad89fa45d2248bc4b4af8cb91053864970a7bbd8b8e36d9585ddbbf464a081",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -1611,8 +1613,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "b3f9e9a14c2fcfd078445f4449e9b9b824d3d2976b0a5b7056510daf3b1810d9",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-096 dizin okuma maliyeti ve paylaşımlı okuma kilidi); bu akışın rehberi değişmedi"
+        "fingerprint": "9106ef1b456634c947f07804ed82ea2eee1c21d72436633da60590170cbcc74d",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -1714,8 +1716,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "59edd6b7a4af34e6d2125834b6e04dbcdc6758e4995ab4e73fb7d2e25f2c9d7a",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 kayıt ayrıntısı ve işlem alanları); bu akışın rehberi değişmedi"
+        "fingerprint": "f1eb0f793da2e6e62484e380318e2f808fb57ed676c7d14cb836c358176f7d23",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -1861,8 +1863,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "d36d87beaf55d55d918cc1d77af526e3b1c287097b4aacbc620412c95fd3bf95",
-        "reason": "Boş işçi turu maliyeti: hatırlatma keşfi yalnız vakti gelen kaynağı hesaplar, iş alma gereken kadar kimlik üretir; iş kuralı, zamanlama ve bu akışın rehberi değişmedi"
+        "fingerprint": "470764399290c32622c60764d96766c329034d92fc452e3d94eeb83c8c864b79",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -1949,8 +1951,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "2c8482e71df900b0877f350596b3b3cfc5852796f1106813237a8d8288f4fc0a",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "365531c66c80380a1e48d461f8270457663d40a2cc0f8c67082300e06efd988d",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -2030,8 +2032,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "95194610a530d627494a9eb5735be091597433e76e43a172ead1b44aa1ca55f3",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-096 dizin okuma maliyeti ve paylaşımlı okuma kilidi); bu akışın rehberi değişmedi"
+        "fingerprint": "dda0e873556455c80a05859c062ce64e39d06a264d9eb584910ffd3c3a9cd7d6",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -2124,8 +2126,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "febb276a9172d81ac56b1a20972a0fd588c4fddd8898665e016163ad995b59ef",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "1034b7938281044440c9043fe0efdfc040c05a13144a1d5d9e27e64e8e8843e4",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -2218,8 +2220,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "135da715218ef5153a59aa8e37a6a483dd6a8ff4fb479027a69ae5d0fa23da22",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "25a1c9e10f32ec1acb395da694c8c419870cea1b21fcafbebe8d779f2bc1b76b",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -2406,8 +2408,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "e3727824c3cfedec802550f10d94dab2f22fad3a436c922e90de42a22f749ece",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 dosya hatası nedeni); bu akışın rehberi değişmedi"
+        "fingerprint": "2b05c0632d765bff7f343df7371053c5537043e77722829b029c797da8776d7c",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -2442,8 +2444,8 @@
         "settlement_authority_set_v1"
       ],
       "review": {
-        "fingerprint": "03b9443b345a61b94d9e3bef4a0cc98657c171a2ae14b771ec78a5a0dd3215f6",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "959a3b5482179deb5531d4ddd744eb662d0a6e3d99b2ad19f8f33e9fb6314b88",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -2496,8 +2498,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "d5a52d2e580cd2a5cb7f4d7738be6c194ccd4c9b517c7a214031673cc270e322",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 oturum konumu); bu akışın rehberi değişmedi"
+        "fingerprint": "b00fd28416950f9e613614e44308b72b6a1a281ebc53071a54b405228f187200",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     },
     {
@@ -2689,8 +2691,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "a3d6c52ab8a64fda7867120a4f271bf47c2aca769a822574cb616a674dd6a969",
-        "reason": "Boş işçi turu maliyeti: hatırlatma keşfi yalnız vakti gelen kaynağı hesaplar, iş alma gereken kadar kimlik üretir; iş kuralı, zamanlama ve bu akışın rehberi değişmedi"
+        "fingerprint": "3513bf1f09b61518d46096b1da8b07f8fbe1b88ea88aa167b5fb338c511f1487",
+        "reason": "XREQ-096 sayfa okumaları: page_reads_get_v1 izinli hızlı okumaları tek istekte, her okumanın kendi yetkisi ve sonucuyla döndürür; WF00 rehberi güncellendi, bu akışın iş kuralı değişmedi"
       }
     }
   ]

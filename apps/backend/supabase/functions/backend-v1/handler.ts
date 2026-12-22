@@ -170,7 +170,8 @@ const handleRequest=async(req:Request):Promise<Response>=>{
   const readOnly=operation.endsWith("_get_v1")||operation.endsWith("_list_v1")||operation.endsWith("_preview_v1");
   const bulk=["role_revoke_v1","event_attendance_close_v1","event_cancel_apply_v1","sale_apply_v1","program_preview_v1","program_apply_v1","session_change_preview_v1","session_change_apply_v1","class_assignment_set_v1","attendance_close_v1","attendance_correct_apply_v1","reservation_impact_apply_v1","negative_limit_set_v1","policy_publish_v1"].includes(operation);
   const terms=isRecord(request.terms)?request.terms:null;
-  const count=(bulk?4096:readOnly?32:512)+2*arrayLength(request.discipline_ids)+3*arrayLength(request.assignments)+2*arrayLength(request.contacts)+2*arrayLength(terms?.scopes)+arrayLength(request.requirements);
+  // Every read of a page keeps the bank it would receive alone.
+  const count=(bulk?4096:operation==='page_reads_get_v1'?32*arrayLength(request.reads)+1:readOnly?32:512)+2*arrayLength(request.discipline_ids)+3*arrayLength(request.assignments)+2*arrayLength(request.contacts)+2*arrayLength(terms?.scopes)+arrayLength(request.requirements);
   
   let invite:null|Record<string,unknown>=null;
   if(operation==="account_access_send_v1"||operation.endsWith("_preview_v1")||operation==="sale_preview_v1"){
@@ -325,6 +326,19 @@ const handleRequest=async(req:Request):Promise<Response>=>{
     if(!data)return failure('INTEGRITY_VIOLATION',500);
     let ready=false;try{calendarOrigin(Deno.env.get('FTK_CALENDAR_ORIGIN'));calendarAppUrl(Deno.env.get('FTK_CALENDAR_SESSION_URL_TEMPLATE'),'00000000-0000-0000-0000-000000000000','00000000-0000-0000-0000-000000000000');ready=/^[a-f0-9]{64}$/.test(Deno.env.get('FTK_CALENDAR_SIGNING_KEY')??'');}catch{ready=false;}
     data.service_ready=ready;data.supported_kinds=['lessons','duties'];
+   }
+   if(operation==='page_reads_get_v1'){
+    if(!data||!isUnknownArray(data.results)||data.results.length!==arrayLength(request.reads))return failure('INTEGRITY_VIOLATION',500);
+    // A read whose result breaks its contract fails alone.
+    const checked=data.results.map((entry:unknown)=>{
+     const item=requireRecord(entry),name=requireString(item.operation);
+     return validResult(item.result,name)?item:{operation:name,result:{ok:false,error:{code:'INTEGRITY_VIOLATION',retryable:false,trace_id:v7()}}};
+    });
+    data.results=checked;
+    const broken=checked.find(item=>isRecord(item.result)&&isRecord(item.result.error)&&item.result.error.code==='INTEGRITY_VIOLATION');
+    if(!validResult(result,operation))return failure('INTEGRITY_VIOLATION',500);
+    const response=json(result,200,true);if(broken)noteGatewayError(response,broken.result);
+    return response;
    }
    if(calendarCredential&&calendarPublicOrigin){
     if(!data)return failure('INTEGRITY_VIOLATION',500);

@@ -6898,6 +6898,34 @@
       },
       "billing_class": "program",
       "limits": []
+    },
+    {
+      "name": "page_reads_get_v1",
+      "status": "operational_development_limited",
+      "external_path": "/functions/v1/backend-v1/page_reads_get_v1",
+      "permission": "account.self",
+      "features": [
+        "F06"
+      ],
+      "required_features": [
+        "F06"
+      ],
+      "runtime_required_features": [],
+      "decision_delivery": {
+        "accepted_contract": "DS-2026-10-17",
+        "runtime_conformance": "implemented_pending_ci",
+        "open_dependencies": [
+          "frontend_page_reads_adoption",
+          "hosted_page_open_measurement"
+        ],
+        "target_request": {
+          "$ref": "#/$defs/Request_page_reads_get"
+        }
+      },
+      "billing_class": "exempt",
+      "limits": [
+        "1-20 reads per request; results keep request order. data.results[i].result is the success or failure envelope the read would return alone. Reads not started within 4 seconds return retryable TEMPORARY_FAILURE. The 8 second database limit covers the whole request. management_state_get_v1 for waitlist_join_v1 is VALIDATION_FAILED here; call it alone. Heavy directories, reports and file reads are not accepted."
+      ]
     }
   ]
 }
