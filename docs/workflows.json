@@ -341,7 +341,8 @@
         "apps/backend/supabase/migrations/20261222100000_delivered_notification_erasure.sql",
         "apps/backend/supabase/migrations/20261222110000_erasure_deadline_emails.sql",
         "apps/backend/supabase/migrations/20261222160000_account_erasure_completion.sql",
-        "apps/backend/supabase/migrations/20261222180000_center_operation_visibility.sql"
+        "apps/backend/supabase/migrations/20261222180000_center_operation_visibility.sql",
+        "apps/backend/supabase/migrations/20261222200000_operation_change_details.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -354,8 +355,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "6f5cf301f33e55154f5a78ceb3dd0674d9510d191d9e080ed57603aef0cd88c9",
-        "reason": "Denetim ve işlem dizini merkezin bütün kayıtlarını rolün kapsamıyla, yapan ve konuyla döndürür; başkasının işini yürütme izni vermez."
+        "fingerprint": "fa311d5e16e6f922543f4b0418bfb15a772ea01df0f463933cf71044f9286ccc",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {
@@ -613,8 +614,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "482903025d29c72ec7b3ae44671f0b22a2e6485231e43918033125d689ab2fb8",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "e70ef8653c619fdf9dd17d8ce154b634d67b00d28d5eb7dbfd9a2be2dcf62c01",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {
@@ -755,8 +756,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "3f91cbb40394438e4c66602aec296bdfd8a2d99991ee4e0c7bd627491cd4d543",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "778fc97c17210e7987e724b1c1329982ff12c7d4ace6df4c2e401f9677c1fdff",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {
@@ -907,8 +908,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "f4afc383a8304285b9b19754d821f7de6e30bb0c1643c40fe424d7457b217ff9",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "ad0a6788d5afed5fa98cebea9eccfbc798c72913ba425262a6fe5a09fe3e2ff8",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {
@@ -1062,8 +1063,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "435dd36657b947c3b488b353b026b018b0946698485a7b242923b59cfc62ecff",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "57c93ee26ba9ab394c756b086b8bf76f9bcf66f7b1616edf643a66547eff7858",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {
@@ -1205,8 +1206,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "8cb4acd9a99ff480175ca6f4ddf2613b9d441ca82d4e1ab4cf603470affa38ab",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "f7534d599766fb80eeb756f48ab9b3dc10db0957446da4f9ae197cb07ff893b5",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {
@@ -1294,8 +1295,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "0c95e98876ed3a68a0a24163c591344b741fbb4c9bec0f1ad812dc7d07ccd499",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "cf3e9940e54f6611db5d89d084db663fc99c84cb8bb2b489a8bbe6b4544916dd",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {
@@ -1388,8 +1389,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "ea25b823309a9dfdda4fb52d9a3ad303fe3c884c8f06853e6157c7bb2992a52b",
-        "reason": "Denetim ve işlem dizini merkezin bütün kayıtlarını rolün kapsamıyla, yapan ve konuyla döndürür; başkasının işini yürütme izni vermez."
+        "fingerprint": "437ca0b71762dad07e2580ddcfd45e29da3bef7b7bac6da17464b3851ce15806",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {
@@ -1514,8 +1515,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "1970dc9e606cd85885de608613b0c5828df4b48689416e06fb5abda070def879",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "62eeb8095c85e59800343d242df8721367b216368f56dead9323ad173de9c988",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {
@@ -1618,8 +1619,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "eed8077bc6347f18e7780e2152a108869a303ec859f2788492272c727d387d29",
-        "reason": "Denetim ve işlem dizini merkezin bütün kayıtlarını rolün kapsamıyla, yapan ve konuyla döndürür; başkasının işini yürütme izni vermez."
+        "fingerprint": "5b127f4857b41427112d5103a05be8b21d908bbaa070b721ab0868c1650ceb83",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {
@@ -1721,8 +1722,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "99632d21e7d9688ab68a3f0efefc8b6a47a256b03e906b0f6c9bfb9ec7b2e814",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "37eb5a625a53bdf33cb4627c0bf2335ff8c4fed368553502aeaa151bbc712559",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {
@@ -1956,8 +1957,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "058c5a156b8cd337dc795c24937e4e7405405a5a25f25b01634b150094b373b7",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "f5ed07844ff478202578a36baba78c1621d95c04583c828db9b8a666444ca639",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {
@@ -2037,8 +2038,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "6013313cb5bc03047cb881acafdd4ee50be3696f8e6bb03e769f73a0072acefd",
-        "reason": "Denetim ve işlem dizini merkezin bütün kayıtlarını rolün kapsamıyla, yapan ve konuyla döndürür; başkasının işini yürütme izni vermez."
+        "fingerprint": "9a2330293d522f5b910458e2ae56f9f54a12d59d37251646eceb7526f569b22c",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {
@@ -2131,8 +2132,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "a449d49bee6bb916b3f98e207b40e10489cb8432a6a9762d5936188a439c3a22",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "5f51175e150d8d28375c61a6dcba90dce151799f693ad2877723644d80f7aef0",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {
@@ -2225,8 +2226,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "256333e9914a89b4bf3c6e6d4b1be556035d7ae15332ac65425c3a6f9f477ef8",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "70a40c54524b956480161ed76914ac08bbc98477f90f509a3b0615ca8da8ce20",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {
@@ -2418,8 +2419,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "6bdb2a0b2f108557885f7eb6710055240c952603d129b5efe249e03afa63c642",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "5c01ded4ffcd80d97729bf4e5b4a5ccebb3b811f642eaa1f09b8b8c6bfdedb56",
+        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
       }
     },
     {

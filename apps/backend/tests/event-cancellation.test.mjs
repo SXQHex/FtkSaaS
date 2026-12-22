@@ -375,6 +375,9 @@ async function cancellationFixture(t){
   const x=await manual(400,{prior:true}),pv=await preview(x.e),v=await view(x.e);
   await actualRecord(x.e,new Date(Date.now()-60000).toISOString(),key(),v.version);
   await fail('event_cancel_apply_v1',{preview:{id:pv.id,token:pv.token}},'PREVIEW_STALE');await apply(await preview(x.e));assert.equal(await claim(x.p),'400');
+  // XREQ-098: the record says how the unpaid and the paid part of the fee were settled.
+  const told=(await db.query("select private.audit_event_details(org_id,id,null,true) d from core.audit_events where org_id=$1 and action='event_cancel_apply_v1' and subject_id=$2",[org,x.e])).rows[0].d,at=field=>told.diff.changes.find(c=>c.field===field)?.new_value;
+  assert.deepEqual([at('credit_added_minor'),at('debt_reduction_minor'),at('currency'),told.effects],['400','600','TRY',{registrations_cancelled:1}]);
  });
  },
  event_cancellation_settlement_races: async()=>{

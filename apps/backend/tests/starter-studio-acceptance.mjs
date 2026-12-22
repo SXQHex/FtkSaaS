@@ -195,6 +195,8 @@ test('G01 same offline Starter learner keeps number, consent, paid sale and corr
  const closeKey=key(),closeBody={session_id:session,expected_version:attendance.session_version};
  await api('attendance_close_v1',closeBody,owner,closeKey);
  assert.equal((await api('attendance_close_v1',closeBody,owner,closeKey)).replayed,true);
+ // XREQ-098: the closing's record counts the results it settled.
+ const {effects}=(await db.query("select private.audit_event_details(org_id,id,null,true) d from core.audit_events where org_id=$1 and action='attendance_close_v1' and subject_id=$2",[org,session])).rows[0].d;assert.deepEqual(effects,{attended:1,no_show:0,blocked:0,credits_consumed:1});
  const allocation=()=>db.query('select state from core.entitlement_allocations where org_id=$1 and reservation_id=$2',[org,reservation]);
  assert.equal((await allocation()).rows[0].state,'consumed');
  const correction=await api('attendance_correct_preview_v1',{session_id:session,corrections:[{reservation_id:reservation,result:'no_show'}],reason:'Synthetic G01 corrected attendance'});

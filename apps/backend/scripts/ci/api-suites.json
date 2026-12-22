@@ -4,15 +4,15 @@
   "suites": [
     {
       "path": "apps/backend/tests/api-acceptance.test.mjs",
-      "sha256": "9f161e024b575469705a8c86b1294682dcac12e7a304995ae47e88c65852cb61",
+      "sha256": "f024d873e6780ed383b5069448c0c267f44331791fa728a2ef3ee647d37bcd1f",
       "shared": [
         [
           2,
           50
         ],
         [
-          388,
-          389
+          389,
+          390
         ]
       ],
       "parts": [
@@ -24,8 +24,8 @@
               77
             ],
             [
-              390,
-              390
+              391,
+              391
             ]
           ]
         },
@@ -34,20 +34,7 @@
           "ranges": [
             [
               78,
-              159
-            ],
-            [
-              391,
-              391
-            ]
-          ]
-        },
-        {
-          "id": "api-live-authority",
-          "ranges": [
-            [
-              160,
-              283
+              160
             ],
             [
               392,
@@ -56,15 +43,28 @@
           ]
         },
         {
-          "id": "api-event-finance",
+          "id": "api-live-authority",
           "ranges": [
             [
-              284,
-              387
+              161,
+              284
             ],
             [
               393,
               393
+            ]
+          ]
+        },
+        {
+          "id": "api-event-finance",
+          "ranges": [
+            [
+              285,
+              388
+            ],
+            [
+              394,
+              394
             ]
           ]
         }
@@ -186,15 +186,15 @@
     },
     {
       "path": "apps/backend/tests/event-cancellation.test.mjs",
-      "sha256": "dd3f16c3d144e8acd3c5430a60b02fd7c0d8d6a2c1f6477e7651d19133675bfa",
+      "sha256": "802afce1662d943cb1c6e6c76a7778560f3a71d901772ee5e55ec98c8327d7c1",
       "shared": [
         [
           1,
           132
         ],
         [
-          481,
-          482
+          484,
+          485
         ]
       ],
       "parts": [
@@ -206,8 +206,8 @@
               145
             ],
             [
-              483,
-              483
+              486,
+              486
             ]
           ]
         },
@@ -219,8 +219,8 @@
               158
             ],
             [
-              484,
-              484
+              487,
+              487
             ]
           ]
         },
@@ -232,8 +232,8 @@
               187
             ],
             [
-              485,
-              485
+              488,
+              488
             ]
           ]
         },
@@ -245,8 +245,8 @@
               292
             ],
             [
-              486,
-              486
+              489,
+              489
             ]
           ]
         },
@@ -255,11 +255,11 @@
           "ranges": [
             [
               293,
-              379
+              382
             ],
             [
-              487,
-              487
+              490,
+              490
             ]
           ]
         },
@@ -267,12 +267,12 @@
           "id": "event-cancellation-settlement-races",
           "ranges": [
             [
-              380,
-              480
+              383,
+              483
             ],
             [
-              488,
-              488
+              491,
+              491
             ]
           ]
         }
@@ -390,7 +390,7 @@
         {
           "line": 528,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
-          "sha256": "218bbc86ee8889f5d3915cb28a5c12607c6073651e5d0dbb05895e03fc3bea58"
+          "sha256": "49e3a2726ad67ffbd30969d2c65f59ee202438f933bea12e41ea29b3d10aa33b"
         },
         {
           "line": 529,
@@ -1066,7 +1066,7 @@
         {
           "line": 145,
           "path": "apps/backend/tests/starter-studio-acceptance.mjs",
-          "sha256": "ef125f51554d83a4aefe55f263251ebff746c7d5ba49a09a03b54d2a62d96bb7"
+          "sha256": "fbf0e5b97ddda2d4c877b3578d87f2390fe194c923b00c71bc977c3052eb6c90"
         },
         {
           "line": 147,

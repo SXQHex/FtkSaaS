@@ -4877,6 +4877,8 @@ AuditSubjectContext?: AuditSubjectContext
 AuditActorState?: AuditActorState
 AuditScope?: AuditScope
 AuditSubject?: AuditSubject
+AuditAmount?: AuditAmount
+AuditEffects?: AuditEffects
 AuditView?: AuditView
 PrivacyScope?: PrivacyScope
 EligibilitySnapshot?: EligibilitySnapshot
@@ -10669,6 +10671,41 @@ type: (EntityType | "content_templates")
 id: string
 }
 /**
+ * What the recorded operation was worth; null for a reader without finance.read.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditAmount".
+ */
+export interface AuditAmount {
+amount_minor: Money
+currency: Currency
+method: (Text | null)
+}
+/**
+ * How many records the operation touched. Only the counts that apply to the operation are present.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditEffects".
+ */
+export interface AuditEffects {
+reservations_cancelled?: Count
+reservations_kept?: Count
+registrations_cancelled?: Count
+credits_returned?: Count
+credits_consumed?: Count
+attended?: Count
+no_show?: Count
+blocked?: Count
+sessions_created?: Count
+sessions_changed?: Count
+sessions_cancelled?: Count
+sessions_offered?: Count
+members_notified?: Count
+rows_applied?: Count
+rows_skipped?: Count
+rows_failed?: Count
+}
+/**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "AuditView".
  */
@@ -11335,6 +11372,8 @@ actor_state?: AuditActorState
 scope?: AuditScope
 subject_deleted?: Bool
 subject_context?: (AuditSubjectContext | null)
+amount?: (AuditAmount | null)
+effects?: (AuditEffects | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -34143,6 +34182,10 @@ can_apply?: boolean
  * The caller may run this row again; never true for another person's job.
  */
 can_retry?: boolean
+diff?: (AuditDiff | null)
+amount?: (AuditAmount | null)
+effects?: (AuditEffects | null)
+reason?: (Text | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
