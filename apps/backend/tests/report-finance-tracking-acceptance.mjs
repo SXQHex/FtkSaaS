@@ -971,6 +971,9 @@ test('XREQ-098 every recorded operation tells its old and new values, its amount
  await api('center_manager_assign_v1',{person_id:helper});const duty=(await rows("select version::int v from core.role_assignments where org_id=$1 and person_id=$2 and role='center_manager' and state='active'",[org,helper]))[0].v;
  const ended=await byOperation((await api('center_manager_revoke_v1',{person_id:helper,expected_version:duty,reason:'Synthetic revoke'})).operation_id);
  assert.deepEqual(value(ended,'state'),['active','inactive']);assert(!ended.diff.changes.some(x=>x.field==='role'));
+ await api('org_manager_assign_v1',{person_id:helper});const wide=(await rows("select version::int v from core.role_assignments where org_id=$1 and person_id=$2 and role='org_manager' and state='active'",[org,helper]))[0].v;
+ const narrowed=await byOperation((await api('org_manager_revoke_v1',{center_id:null,person_id:helper,expected_version:wide,reason:'Synthetic revoke'})).operation_id,owner);
+ assert.deepEqual(value(narrowed,'state'),['active','inactive']);
  // A follow-up's result is free text: the row names the field and never keeps the words.
  const lead=(await api('lead_save_v1',{person_id:(await api('person_create_v1',{display_name:'Synthetic candidate',contacts:[]})).primary_id,source:'Synthetic arbitrary origin',interest:'Synthetic interest'})).primary_id;
  const task=(await api('crm_activity_save_v1',{lead_id:lead,kind:'followup',due_at:new Date(Date.now()-60000).toISOString(),note:'Synthetic private note'})).primary_id,taskVersion=(await rows('select version::int v from core.crm_activities where id=$1',[task]))[0].v;

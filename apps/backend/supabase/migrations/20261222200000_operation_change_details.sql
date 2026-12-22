@@ -319,6 +319,8 @@ begin
  when 'automation_save_v1' then
   extra:=jsonb_build_array(jsonb_build_object('field','automation_command','old_value',null,'new_value',case when source->'delete'='true'::jsonb then 'delete' when source->'run_now'='true'::jsonb then 'run_now' when source?'retry_job' or source?'retry_run' then 'retry' else 'save' end));
  when 'person_merge_apply_v1','person_merge_approve_v1' then
+  -- An approval comes from another center's manager, whose request names neither person.
+  if p_table='merge_approvals' then select jsonb_build_object('source_id',m.source_person_id,'decision',m.decision) into source from core.merge_approvals x join core.merge_requests m on m.org_id=x.org_id and m.id=x.merge_request_id where x.org_id=p_org and x.id=p_id;end if;
   extra:=jsonb_build_array(jsonb_build_object('field','merged_person','old_value',null,'new_value',case when source->>'source_id' is not null then jsonb_build_object('merged',source->'source_id') end),
    jsonb_build_object('field','decision','old_value',null,'new_value',coalesce(source->'decision','"merge"')));
  when 'attendance_correction_request_v1' then
