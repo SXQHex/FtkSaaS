@@ -891,3 +891,112 @@ test('XREQ-098 both audit lists show the whole center by role with its people an
  await db.query("insert into private.audit_attempts(id,org_id,center_id,actor_account_id,actor_person_id,action,error_code) values($1,$2,$3,$4,$5,'notifications_read_set_v1','FORBIDDEN')",[key(),org,center,staff.account_id,staff.person_id]);
  assert(!(await audit(f.owner,{outcome:'all'})).some(x=>x.action==='notifications_read_set_v1'));
 });
+test('XREQ-098 every recorded operation tells its old and new values, its amount and what it touched',async t=>{
+ const {preparationFixture}=await import('./starter-preparation-fixture.mjs');
+ const f=await preparationFixture({schedule:true,session:true,studentUser:true,studentMembership:true}),{db,rows,org,center,room,discipline,person,studentPerson,api,owner}=f;t.after(()=>db.end());
+ await db.query("update core.saas_plan_versions set name='business',features=(select array_agg(distinct x) from unnest(features||array['F28','F31','F33','F06','F19','F20','F16']) x) where id=$1",[f.plan]);
+ const all=async(op,extra={},as=owner)=>{const items=[];let cursor;do{const page=await api(op,{...extra,page:{limit:200,...(cursor?{cursor}:{})}},as);items.push(...page.items);cursor=page.next_cursor;}while(cursor);return items;};
+ const audit=(extra,as)=>all('audit_list_v1',extra,as),operations=(extra,as)=>all('tracking_directory_get_v1',extra,as);
+ const byOperation=async(id,as)=>{const row=(await audit({outcome:'recorded'},as)).find(x=>x.operation_id===id);assert(row,'audit row '+id);return row;};
+ const value=(row,field)=>{const x=(row.diff?.changes??[]).filter(c=>c.field===field);assert.equal(x.length,1,`${row.action} ${field} ${JSON.stringify(row.diff)}`);return [x[0].old_value,x[0].new_value];};
+ const apply=async(op,body)=>{const p=await api(op.replace('_apply','_preview'),body);assert.deepEqual(p.blockers,[]);return api(op,{preview:{id:p.id,token:p.token}});};
+ const names=Object.fromEntries((await rows('select id,display_name from core.people where org_id=$1',[org])).map(x=>[x.id,x.display_name]));
+
+ await api('policy_publish_v1',{center_id:null,key:'reservation_window',value:{kind:'window',opens_minutes_before:20000,closes_minutes_before:0,manager_exception:false},effective_at:new Date().toISOString(),mandatory:false});
+ await api('policy_publish_v1',{center_id:null,key:'student_cancel_group',value:{kind:'cancellation',terms:{cutoff_minutes:0,before_cutoff:'release',after_cutoff:'release',no_show:'release'}},effective_at:new Date().toISOString(),mandatory:false});
+ await api('policy_publish_v1',{center_id:null,key:'negative_upper',value:{kind:'integer',value:10},effective_at:new Date().toISOString(),mandatory:false});
+ const policy=await api('policy_publish_v1',{center_id:null,key:'negative_upper',value:{kind:'integer',value:20},effective_at:new Date().toISOString(),mandatory:false});
+ assert.deepEqual(value(await byOperation(policy.operation_id),'value'),[10,20]);
+
+ // Package: the published version is compared with the one before it.
+ const terms=(credits,price_minor)=>({name:`Yoga · ${credits} lessons`,kind:'credits',booking_mode:'flexible',credits,price_minor,currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'credit_ratio'},quota:null,scopes:[{scope_kind:'center_discipline',center_id:center,discipline_id:discipline,usage_targets:['lesson']}]});
+ const first=await api('product_publish_v1',{terms:terms(4,'400')}),productId=(await rows('select product_id from core.product_versions where id=$1',[first.primary_id]))[0].product_id;
+ const second=await byOperation((await api('product_publish_v1',{product_id:productId,terms:terms(6,'700')})).operation_id);
+ assert.deepEqual(value(second,'credits'),[4,6]);assert.deepEqual(value(second,'price_minor'),['400','700']);assert.deepEqual(value(second,'publication'),[null,'published']);
+
+ // Sale and payment carry their amount and method.
+ const sale=await apply('sale_apply_v1',{person_id:studentPerson,product_version_id:first.primary_id,start_date:f.day(0),end_date:f.day(60)}),sold=await byOperation(sale.operation_id);
+ assert.deepEqual(sold.amount,{amount_minor:'400',currency:'TRY',method:null});assert.deepEqual(value(sold,'package'),[null,'Yoga · 4 lessons']);assert.deepEqual(value(sold,'remaining'),[null,4]);assert.deepEqual(value(sold,'end_date'),[null,f.day(60)]);
+ const paid=await api('collection_record_v1',{person_id:studentPerson,amount_minor:'300',currency:'TRY',occurred_at:new Date().toISOString(),payment:{method:'cash'}}),payment=await byOperation(paid.operation_id);
+ assert.deepEqual(payment.amount,{amount_minor:'300',currency:'TRY',method:'cash'});assert.deepEqual(value(payment,'settled_debt_minor'),[null,'300']);
+ const corrected=await byOperation((await apply('collection_correct_apply_v1',{cash_movement_id:paid.primary_id,correction:{direction:'decrease',amount_minor:'100',currency:'TRY',occurred_at:new Date().toISOString()},reason:'Synthetic correction'})).operation_id);
+ assert.deepEqual(value(corrected,'amount_minor'),['300','200']);assert.equal(corrected.reason,'Synthetic correction');
+ const debt=(await rows('select id from core.debts where org_id=$1 and sale_id=$2',[org,sale.primary_id]))[0].id,remaining=(await rows('select private.debt_remaining($1,$2)::text v',[org,debt]))[0].v;
+ const adjusted=await byOperation((await api('debt_adjust_v1',{debt_id:debt,amount_minor:'50',direction:'decrease',reason:'Synthetic discount'})).operation_id);
+ assert.deepEqual(value(adjusted,'remaining_minor'),[remaining,String(Number(remaining)-50)]);
+ await api('collection_record_v1',{person_id:studentPerson,amount_minor:String(Number(remaining)-50),currency:'TRY',occurred_at:new Date().toISOString(),payment:{method:'bank_transfer',reference:'SYNTHETIC BANK'}});
+
+ // Lesson: a changed time, a booking and a cancellation with its effects.
+ const agreement={person_id:person,format:'group',discipline_id:discipline,valid:{starts_at:'2020-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'},terms:{model:'session_fixed',currency:'TRY',room_fee:{kind:'free',order:'before_instructor_share'},components:[{kind:'session_fixed',amount_minor:'9000'}]},reason:'Synthetic agreement'};
+ const agreed=await byOperation((await api('instructor_agreement_publish_v1',agreement)).operation_id);assert.deepEqual(value(agreed,'rate_minor'),[null,'9000']);assert.equal(agreed.subject_person_display,names[person]);
+ const session=(day,total)=>api('session_create_v1',{discipline_id:discipline,format:'group',interval:{starts_at:f.day(day)+'T09:00:00Z',ends_at:f.day(day)+'T10:00:00Z'},resources:[{kind:'room',id:room}],assignments:[{person_id:person,duty:'instructor'}],capacity:{total}}),later=await session(3,5),
+  lesson={id:(await session(4,10)).primary_id,starts_at:new Date(f.day(4)+'T09:00:00Z'),ends_at:new Date(f.day(4)+'T10:00:00Z')},created=await byOperation(later.operation_id);
+ assert.deepEqual(value(created,'room'),[null,'Only room']);assert.deepEqual(value(created,'offered_instructor'),[null,names[person]]);
+ const program=(await audit({})).find(x=>x.action==='program_apply_v1');assert.equal(program.effects.sessions_created,1);assert.deepEqual(value(program,'local_start'),[null,'09:00']);
+ const booked=await byOperation((await api('reservation_create_v1',{person_id:studentPerson,session_id:lesson.id,source_sale_id:sale.primary_id,mode:'flexible'})).operation_id);
+ assert.deepEqual(value(booked,'package'),[null,'Yoga · 4 lessons']);assert.deepEqual(value(booked,'mode'),[null,'flexible']);
+ const kept=(await api('reservation_create_v1',{person_id:studentPerson,session_id:later.primary_id,source_sale_id:sale.primary_id,mode:'flexible'})).primary_id;
+ const cancelled=await byOperation((await api('reservation_cancel_v1',{reservation_id:kept,expected_version:1,reason:'Synthetic change'})).operation_id);
+ assert.deepEqual(value(cancelled,'state'),['active','cancelled']);assert.deepEqual(value(cancelled,'entitlement_state'),['reserved','released']);
+ const interval={starts_at:new Date(+lesson.starts_at+3600000).toISOString(),ends_at:new Date(+lesson.ends_at+3600000).toISOString()};
+ const moved=await byOperation((await apply('session_change_apply_v1',{session_id:lesson.id,patch:{interval,capacity:{total:7}},scope:'single',reason:'Synthetic move'})).operation_id);
+ assert.deepEqual(value(moved,'capacity'),[10,7]);assert.deepEqual(value(moved,'starts_at').map(Date.parse),[+lesson.starts_at,Date.parse(interval.starts_at)]);
+ assert.equal(moved.effects.sessions_changed,1);assert.equal(moved.effects.reservations_cancelled,0);assert.equal(moved.effects.members_notified,1);
+ const dropped=await byOperation((await apply('session_cancel_apply_v1',{session_id:lesson.id,reason:'Synthetic cancellation'})).operation_id);
+ assert.deepEqual(value(dropped,'state'),['planned','cancelled']);assert.equal(dropped.effects.reservations_cancelled,1);assert.equal(dropped.effects.credits_returned,1);assert.equal(dropped.effects.members_notified,1);
+
+ // Center records: old beside new, and only what changed.
+ const roomVersion=(await rows('select version::int v from core.rooms where id=$1',[room]))[0].v;
+ const resized=await byOperation((await api('room_save_v1',{room_id:room,expected_version:roomVersion,name:'Only room',capacity:12})).operation_id);
+ assert.deepEqual(value(resized,'capacity'),[10,12]);assert(!resized.diff.changes.some(x=>x.field==='name'));
+ const setting=await f.change('center',{program_duration_minutes:50,contact_phone:'+900000000000'}),settings=await byOperation(setting.operation_id);
+ assert.deepEqual(value(settings,'program_duration_minutes'),[45,50]);assert.deepEqual(value(settings,'contact_phone'),[null,null]);
+ const helper=(await api('person_create_v1',{display_name:'Synthetic audit staff',contacts:[]})).primary_id;
+ const staff=await authUser('xreq098-money'),account=await must(staff,'account_get_v1');
+ await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,account.id,helper]);
+ await api('role_assign_v1',{person_id:helper,role:'staff',scope:{center_id:center}});
+ const allow=async(permission,enabled)=>api('permission_set_v1',{person_id:helper,expected_version:(await rows('select version::int v from core.people where id=$1',[helper]))[0].v,permission,enabled});
+ await allow('person.manage',true);const revoked=await byOperation((await allow('person.manage',false)).operation_id);
+ assert.deepEqual(value(revoked,'permission'),[true,false]);assert.equal(revoked.diff.changes.find(x=>x.field==='permission').label,'person.manage');
+ const leaver=(await api('person_create_v1',{display_name:'Synthetic leaver',contacts:[]})).primary_id;await api('student_activate_v1',{person_id:leaver});
+ // A person's change names the field, never the content; a later name is shown as it is now.
+ const personVersion=(await rows('select version::int v from core.people where id=$1',[leaver]))[0].v;
+ const renamed=await byOperation((await api('person_update_v1',{person_id:leaver,expected_version:personVersion,patch:{display_name:'Synthetic private rename'}})).operation_id);
+ assert.deepEqual(value(renamed,'person.display_name'),[null,null]);
+ const stored=await rows('select diff::text d from core.audit_events where org_id=$1',[org]);assert(!stored.some(x=>x.d?.includes('Synthetic private rename')));assert(!stored.some(x=>x.d?.includes('+900000000000')));
+ const left=await byOperation((await api('student_deactivate_v1',{person_id:leaver,reason:'Synthetic leave'})).operation_id);
+ assert.deepEqual(value(left,'state'),['active','inactive']);
+
+ // A record the request reaches by its natural key still shows the value it had.
+ await api('center_manager_assign_v1',{person_id:helper});const duty=(await rows("select version::int v from core.role_assignments where org_id=$1 and person_id=$2 and role='center_manager' and state='active'",[org,helper]))[0].v;
+ const ended=await byOperation((await api('center_manager_revoke_v1',{person_id:helper,expected_version:duty,reason:'Synthetic revoke'})).operation_id);
+ assert.deepEqual(value(ended,'state'),['active','inactive']);assert(!ended.diff.changes.some(x=>x.field==='role'));
+ await api('org_manager_assign_v1',{person_id:helper});const wide=(await rows("select version::int v from core.role_assignments where org_id=$1 and person_id=$2 and role='org_manager' and state='active'",[org,helper]))[0].v;
+ const narrowed=await byOperation((await api('org_manager_revoke_v1',{center_id:null,person_id:helper,expected_version:wide,reason:'Synthetic revoke'})).operation_id,owner);
+ assert.deepEqual(value(narrowed,'state'),['active','inactive']);
+ // A follow-up's result is free text: the row names the field and never keeps the words.
+ const lead=(await api('lead_save_v1',{person_id:(await api('person_create_v1',{display_name:'Synthetic candidate',contacts:[]})).primary_id,source:'Synthetic arbitrary origin',interest:'Synthetic interest'})).primary_id;
+ const task=(await api('crm_activity_save_v1',{lead_id:lead,kind:'followup',due_at:new Date(Date.now()-60000).toISOString(),note:'Synthetic private note'})).primary_id,taskVersion=(await rows('select version::int v from core.crm_activities where id=$1',[task]))[0].v;
+ const spoken=await byOperation((await api('crm_activity_save_v1',{lead_id:lead,activity_id:task,expected_version:taskVersion,kind:'outcome',outcome:'Synthetic private words',note:'Synthetic private note'})).operation_id);
+ assert.deepEqual(value(spoken,'outcome'),[null,null]);
+ const kept098=JSON.stringify(await rows('select diff from core.audit_events where org_id=$1',[org]));for(const words of ['Synthetic private words','Synthetic private note','Synthetic arbitrary origin'])assert(!kept098.includes(words),words);
+ // After a merge the row still names the person who was merged away.
+ const twin=(await api('person_create_v1',{display_name:'Synthetic twin away',contacts:[]})).primary_id,stays=(await api('person_create_v1',{display_name:'Synthetic twin stays',contacts:[]})).primary_id;
+ const joined=await byOperation((await apply('person_merge_apply_v1',{source_id:twin,target_id:stays})).operation_id);
+ assert.deepEqual(value(joined,'merged_person'),[null,'Synthetic twin away']);assert.equal(joined.subject_person_display,'Synthetic twin stays');
+
+ // The operations list says the same as the audit list.
+ const recorded=await audit({}),listed=(await operations({kind:'operation'})).filter(x=>x.audit_event_id);assert(listed.length>20);
+ for(const row of listed){const event=recorded.find(x=>x.id===row.audit_event_id);assert(event,row.operation);for(const field of ['amount','effects','reason'])assert.deepEqual(row[field],event[field],row.operation+' '+field);
+  const shown=event.diff?.changes.filter(x=>!['version','progress_count','total_count'].includes(x.field)&&!(x.field==='state'&&x.old_value===null))??[];for(const change of shown)assert(row.diff?.changes.some(x=>JSON.stringify(x)===JSON.stringify(change)),row.operation+' '+change.field);}
+
+ // A record written before its facts were kept still tells what its own before and after hold.
+ const older=key();await db.query("insert into core.audit_events(id,org_id,actor_account_id,actor_person_id,action,subject_table,subject_id,diff) select $1,org_id,actor_account_id,actor_person_id,action,subject_table,subject_id,diff-'facts' from core.audit_events where id=$2",[older,resized.id]);
+ const saved=(await audit({})).find(x=>x.id===older);assert.deepEqual(value(saved,'capacity'),[10,12]);assert.equal(saved.diff.changes.length,resized.diff.changes.length);
+
+ // Staff without finance.read keep the row but not its money.
+ const grant=async(permission)=>db.query('insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,$5,true)',[key(),org,center,helper,permission]);
+ await grant('report.read');const limited=await audit({},staff);assert(limited.some(x=>x.id===resized.id));assert(limited.some(x=>x.id===moved.id));
+ for(const row of limited){assert.equal(row.amount,null);assert(!(row.diff?.changes??[]).some(x=>x.field!=='price_minor'&&/minor$|bps$|payment_method/.test(x.field)),row.action);}
+ await grant('finance.read');assert.deepEqual((await byOperation(paid.operation_id,staff)).amount,payment.amount);
+});

@@ -4,15 +4,15 @@
   "suites": [
     {
       "path": "apps/backend/tests/api-acceptance.test.mjs",
-      "sha256": "9f161e024b575469705a8c86b1294682dcac12e7a304995ae47e88c65852cb61",
+      "sha256": "f024d873e6780ed383b5069448c0c267f44331791fa728a2ef3ee647d37bcd1f",
       "shared": [
         [
           2,
           50
         ],
         [
-          388,
-          389
+          389,
+          390
         ]
       ],
       "parts": [
@@ -24,8 +24,8 @@
               77
             ],
             [
-              390,
-              390
+              391,
+              391
             ]
           ]
         },
@@ -34,20 +34,7 @@
           "ranges": [
             [
               78,
-              159
-            ],
-            [
-              391,
-              391
-            ]
-          ]
-        },
-        {
-          "id": "api-live-authority",
-          "ranges": [
-            [
-              160,
-              283
+              160
             ],
             [
               392,
@@ -56,15 +43,28 @@
           ]
         },
         {
-          "id": "api-event-finance",
+          "id": "api-live-authority",
           "ranges": [
             [
-              284,
-              387
+              161,
+              284
             ],
             [
               393,
               393
+            ]
+          ]
+        },
+        {
+          "id": "api-event-finance",
+          "ranges": [
+            [
+              285,
+              388
+            ],
+            [
+              394,
+              394
             ]
           ]
         }
@@ -109,7 +109,7 @@
     },
     {
       "path": "apps/backend/tests/cross-center-settlement.test.mjs",
-      "sha256": "cee69414a623ff7f65db05d40881c14de7f0dc6ed5b9deea9639fe0da5cf74c4",
+      "sha256": "e0750d5ea98d0b4fdbcb24500328838dcaa438924b9bfcca68fc40530e0dca71",
       "shared": [
         [
           1,
@@ -122,7 +122,7 @@
           "ranges": [
             [
               115,
-              240
+              243
             ]
           ]
         },
@@ -130,8 +130,8 @@
           "id": "cross-center-deficit-sources",
           "ranges": [
             [
-              241,
-              261
+              244,
+              264
             ]
           ]
         },
@@ -139,8 +139,8 @@
           "id": "cross-center-no-transfer",
           "ranges": [
             [
-              262,
-              283
+              265,
+              286
             ]
           ]
         },
@@ -148,8 +148,8 @@
           "id": "cross-center-rounding",
           "ranges": [
             [
-              284,
-              300
+              287,
+              303
             ]
           ]
         },
@@ -157,8 +157,8 @@
           "id": "cross-center-source-scope",
           "ranges": [
             [
-              301,
-              360
+              304,
+              363
             ]
           ]
         },
@@ -166,8 +166,8 @@
           "id": "cross-center-authority",
           "ranges": [
             [
-              361,
-              440
+              364,
+              443
             ]
           ]
         },
@@ -175,8 +175,8 @@
           "id": "cross-center-atomic",
           "ranges": [
             [
-              441,
-              500
+              444,
+              503
             ]
           ]
         }
@@ -186,15 +186,15 @@
     },
     {
       "path": "apps/backend/tests/event-cancellation.test.mjs",
-      "sha256": "dd3f16c3d144e8acd3c5430a60b02fd7c0d8d6a2c1f6477e7651d19133675bfa",
+      "sha256": "802afce1662d943cb1c6e6c76a7778560f3a71d901772ee5e55ec98c8327d7c1",
       "shared": [
         [
           1,
           132
         ],
         [
-          481,
-          482
+          484,
+          485
         ]
       ],
       "parts": [
@@ -206,8 +206,8 @@
               145
             ],
             [
-              483,
-              483
+              486,
+              486
             ]
           ]
         },
@@ -219,8 +219,8 @@
               158
             ],
             [
-              484,
-              484
+              487,
+              487
             ]
           ]
         },
@@ -232,8 +232,8 @@
               187
             ],
             [
-              485,
-              485
+              488,
+              488
             ]
           ]
         },
@@ -245,8 +245,8 @@
               292
             ],
             [
-              486,
-              486
+              489,
+              489
             ]
           ]
         },
@@ -255,11 +255,11 @@
           "ranges": [
             [
               293,
-              379
+              382
             ],
             [
-              487,
-              487
+              490,
+              490
             ]
           ]
         },
@@ -267,12 +267,12 @@
           "id": "event-cancellation-settlement-races",
           "ranges": [
             [
-              380,
-              480
+              383,
+              483
             ],
             [
-              488,
-              488
+              491,
+              491
             ]
           ]
         }
@@ -390,7 +390,7 @@
         {
           "line": 528,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
-          "sha256": "218bbc86ee8889f5d3915cb28a5c12607c6073651e5d0dbb05895e03fc3bea58"
+          "sha256": "2f3b174e3026135ce2e28a780172e029d435befcd8ee85c2ecf9f15290b5b6b2"
         },
         {
           "line": 529,
@@ -1011,7 +1011,7 @@
         {
           "line": 139,
           "path": "apps/backend/tests/p07-account-profile-merge-acceptance.mjs",
-          "sha256": "ea123737fceb58a9bdf55167c1ca0d079e4cd87513592389a5bd441ee5d00df7"
+          "sha256": "4fd7d34cdd69127a69485992c8d6b8a114648523028e28639efc46f0aed95e12"
         },
         {
           "line": 140,
@@ -1066,7 +1066,7 @@
         {
           "line": 145,
           "path": "apps/backend/tests/starter-studio-acceptance.mjs",
-          "sha256": "ef125f51554d83a4aefe55f263251ebff746c7d5ba49a09a03b54d2a62d96bb7"
+          "sha256": "fbf0e5b97ddda2d4c877b3578d87f2390fe194c923b00c71bc977c3052eb6c90"
         },
         {
           "line": 147,
@@ -1176,7 +1176,7 @@
         },
         {
           "path": "apps/backend/tests/sale-change-inventory-acceptance.mjs",
-          "sha256": "cd89e826dc31e6e6c63089d66bbdcc3c38243a27f0a74603bf1f1ce849aee82d",
+          "sha256": "577470a363e491ccb724ca16079c3746cf881f18fef02e1ebfa3dc4dd01b76cd",
           "line": 164
         },
         {
