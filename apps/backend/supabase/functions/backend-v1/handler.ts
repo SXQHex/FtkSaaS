@@ -7,7 +7,7 @@ import {accountSignupCheck} from './account-signup.ts';
 import {browserCors,applyBrowserCors} from '../../../transports/browser-cors.mjs';
 import {invitationTick} from './invitation-delivery.ts';
 import {crmIntakeTargets,publicIngress,verifyPublicBot,publicBotHostnames} from "./public-ingress.ts";
-import {importStorage,parseImportCsv} from "./import-file.ts";
+import {importFailureReason,importStorage,parseImportCsv} from "./import-file.ts";
 import {documentStorage} from "./document-storage.ts";
 import {verifySettingsImage} from './settings-image.ts';
 import {noteGatewayError,reportGatewayError} from './ops-errors.ts';
@@ -231,7 +231,9 @@ const handleRequest=async(req:Request):Promise<Response>=>{
    const meta=context._internal_import;
    if(!isImportMeta(meta)||!isImportMapping(request.mapping))return failure('INTEGRITY_VIOLATION',500);
    try{const text=await imports.read(meta);const rows=parseImportCsv(text,request.mapping,meta.max_rows);invite={import_verified:true,checksum:meta.checksum,rows};}
-   catch{return failure('VALIDATION_FAILED');}
+   // The database records the refused attempt with this reason and answers
+   // VALIDATION_FAILED, or SERVICE_UNAVAILABLE when storage could not be read.
+   catch(error){invite={import_verified:false,import_failure:importFailureReason(error)};}
   }
   const download=new URL(req.url).searchParams.get('download');
   if(operation==='platform_invoice_publish_v1'||(operation==='organization_invoice_file_get_v1'&&download==='original')){

@@ -217,6 +217,12 @@ test('W1-BE-30/34 real private CSV worker exposes whole-file filters and only th
  const tracked=await trackJob(job.job_id);assert.equal(tracked.file_name,'discovery.csv');assert(tracked.attempts>=1);assert.equal(tracked.max_attempts,3);assert.equal(tracked.failure_reason,undefined);
  assert.deepEqual(tracked.import_source,{file_id:file.file_id,file_name:'discovery.csv',mapping,source_namespace:'discovery-test',rerun_available:true});
  assert((await api('tracking_directory_get_v1',{query:'discovery.csv',page:{}})).items.some(x=>x.id===job.job_id));
+ const badMapping={columns:[{source_column:'source_key',target:'source_key'},{source_column:'missing',target:'display_name'}]};
+ const refusedFile=(await call(f.owner,'import_preview_v1',{org_id:org,center_id:center,file_id:file.file_id,mapping:badMapping,source_namespace:'discovery-test'},key())).result;
+ assert.equal(refusedFile.ok,false);assert.equal(refusedFile.error.code,'VALIDATION_FAILED');
+ const fileAttempt=(await api('audit_list_v1',{outcome:'rejected',page:{limit:200}})).items.find(x=>x.id===refusedFile.error.trace_id);
+ assert.equal(fileAttempt.action,'import_preview_v1');assert.equal(fileAttempt.failure_reason,'mapping_mismatch');assert.deepEqual(fileAttempt.subject,{type:'centers',id:center});
+ assert((await api('audit_list_v1',{page:{limit:200}})).items.every(x=>x.failure_reason===null));
  assert.equal((await trackJob(job.job_id)).import_result,undefined);
  const partialCsv='source_key,display_name,email\r\nc,Synthetic CSV valid,valid@example.invalid\r\nd,Synthetic CSV invalid,invalid-email\r\n';
  const partialChecksum=createHash('sha256').update(partialCsv).digest('hex');
