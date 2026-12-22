@@ -1,3 +1,4 @@
+import { StudioList } from "../../components/studio-list";
 import { Link as AriaLink } from "react-aria-components";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -140,6 +141,7 @@ export function StudioView({
     (item) => filter === "all" || item.active === (filter === "active"),
   );
   const completed = data.setup.filter((item) => item.complete === true).length;
+  const allComplete = data.setup.length > 0 && completed === data.setup.length;
   const unknown = data.setup.filter((item) => item.complete === null).length;
   const empty =
     state === "loading"
@@ -160,13 +162,15 @@ export function StudioView({
   );
   return (
     <div
-      className="studio-view flex min-w-0 w-full max-w-304 flex-col gap-4"
+      className="studio-view flex min-w-0 w-full flex-col gap-4 text-sm leading-normal"
       aria-busy={state === "loading"}
     >
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold">{t(($) => $.studio.title)}</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em]">
+            {t(($) => $.studio.title)}
+          </h1>
+          <p className="mt-1 text-sm leading-normal text-muted-foreground">
             {t(($) => $.studio.description)}{" "}
             <AriaLink className="underline underline-offset-2" href={settingsHref}>
               {t(($) => $.studio.settings)}
@@ -193,20 +197,24 @@ export function StudioView({
           </AlertDescription>
         </Alert>
       )}
-      {!setupHidden && (
+      {!(setupHidden && allComplete) && (
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-center gap-3">
             <div className="mr-auto">
-              <h2 className="text-base font-semibold">{t(($) => $.studio.setup)}</h2>
-              <p className="text-[0.8125rem] text-muted-foreground">
-                {t(($) => $.studio.setupDescription)}
+              <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
+                {allComplete ? t(($) => $.studio.setupDone) : t(($) => $.studio.setup)}
+              </h2>
+              <p className="mt-0.5 leading-normal text-muted-foreground">
+                {allComplete
+                  ? t(($) => $.studio.setupDoneDescription)
+                  : t(($) => $.studio.setupDescription)}
               </p>
             </div>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {data.setup.length ? `${completed}/${data.setup.length}` : "—"}
+            <span className="text-[0.8125rem] leading-normal text-muted-foreground tabular-nums">
+              {data.setup.length ? `${completed} / ${data.setup.length}` : "—"}
               {unknown > 0 && ` · ${t(($) => $.studio.setupUnknownCount, { count: unknown })}`}
             </span>
-            {data.setup.length > 0 && completed === data.setup.length && (
+            {allComplete && (
               <Button variant="ghost" size="sm" onPress={() => setSetupHidden(true)}>
                 {t(($) => $.studio.hide)}
               </Button>
@@ -227,7 +235,7 @@ export function StudioView({
               {data.setup.map((item) => (
                 <li
                   key={item.key}
-                  className="flex min-h-14 items-center gap-2.5 border-t border-border py-2 text-[0.8125rem]"
+                  className="flex min-h-11 items-center gap-2.5 border-t border-border py-2 leading-normal"
                 >
                   <Badge
                     aria-hidden="true"
@@ -236,7 +244,7 @@ export function StudioView({
                   >
                     {item.complete === true ? <CheckIcon /> : item.complete === null ? "?" : null}
                   </Badge>
-                  <span className="mr-auto grid min-w-0 gap-0.5">
+                  <span className="mr-auto grid min-w-0">
                     <span
                       className={
                         item.complete ? "font-medium text-muted-foreground" : "font-semibold"
@@ -245,7 +253,9 @@ export function StudioView({
                       {item.label}
                     </span>
                     {item.description && (
-                      <span className="text-xs text-muted-foreground">{item.description}</span>
+                      <span className="text-xs leading-normal text-muted-foreground">
+                        {item.description}
+                      </span>
                     )}
                   </span>
                   {item.complete !== true && item.tab && (
@@ -307,7 +317,8 @@ export function StudioView({
         >
           <TabsList
             aria-label={t(($) => $.studio.sections)}
-            className="h-9! gap-0.5 rounded-lg **:data-[slot=tabs-trigger]:flex-none **:data-[slot=tabs-trigger]:rounded-md **:data-[slot=tabs-trigger]:px-3 **:data-[slot=tabs-trigger]:text-foreground **:data-[slot=tabs-trigger]:data-selected:after:bottom-0 **:data-[slot=tabs-trigger]:data-selected:after:border-b-2 **:data-[slot=tabs-trigger]:data-selected:after:opacity-0 **:data-[slot=tabs-trigger]:forced-colors:data-selected:after:opacity-100"
+            variant="segmented"
+            className="rounded-lg max-[640px]:[&_[role=tab]]:px-1.5!"
           >
             <TabsTrigger id="instructors">{t(($) => $.studio.instructors)}</TabsTrigger>
             <TabsTrigger id="resources" data-studio-tab="resources">
@@ -321,9 +332,11 @@ export function StudioView({
           </TabsList>
         </div>
         <TabsContent id="instructors">
-          <Card>
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-              <h2 className="text-base font-semibold">{t(($) => $.studio.instructors)}</h2>
+          <Card className="gap-0 py-0">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
+              <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
+                {t(($) => $.studio.instructors)}
+              </h2>
               <ToggleGroup
                 variant="segmented"
                 size="segmented"
@@ -338,71 +351,71 @@ export function StudioView({
                 <ToggleGroupItem id="inactive">{t(($) => $.studio.inactive)}</ToggleGroupItem>
               </ToggleGroup>
             </CardHeader>
-            <CardContent>
-              <Table
-                aria-label={t(($) => $.studio.instructors)}
-                className="**:data-[slot=table-cell]:py-2.5"
-              >
-                <TableHeader>
-                  <TableHead isRowHeader>{t(($) => $.studio.instructor)}</TableHead>
-                  <TableHead>{t(($) => $.studio.classes)}</TableHead>
-                  <TableHead className="text-right">{t(($) => $.studio.weeklySessions)}</TableHead>
-                  <TableHead className="last:text-left">{t(($) => $.studio.status)}</TableHead>
-                </TableHeader>
-                <TableBody items={instructors} renderEmptyState={() => empty}>
-                  {(item) => (
-                    <TableRow id={item.id}>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          className="h-auto justify-start gap-2.5 px-0 py-0 text-left"
-                          onPress={() => setSelection({ kind: "instructor", id: item.id })}
-                        >
-                          <Avatar className="size-6">
-                            <AvatarFallback className="text-[0.625rem]">
-                              {item.name
-                                .trim()
-                                .split(/\s+/)
-                                .slice(0, 2)
-                                .map((part) => part[0])
-                                .join("")
-                                .toLocaleUpperCase("tr")}
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="grid gap-0.5 text-[0.8125rem] font-normal">
-                            <span>{item.name}</span>
-                            <span className="text-xs font-normal text-muted-foreground">
-                              {item.email ?? "—"}
-                            </span>
+
+            <StudioList label={t(($) => $.studio.instructors)}>
+              <TableHeader>
+                <TableHead isRowHeader>{t(($) => $.studio.instructor)}</TableHead>
+                <TableHead>{t(($) => $.studio.classes)}</TableHead>
+                <TableHead className="text-right">{t(($) => $.studio.weeklySessions)}</TableHead>
+                <TableHead className="last:text-left">{t(($) => $.studio.status)}</TableHead>
+              </TableHeader>
+              <TableBody items={instructors} renderEmptyState={() => empty}>
+                {(item) => (
+                  <TableRow
+                    id={item.id}
+                    onAction={() => setSelection({ kind: "instructor", id: item.id })}
+                  >
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        className="h-auto min-h-0 justify-start gap-2.5 border-0 p-0 text-left whitespace-normal hover:bg-transparent"
+                        onPress={() => setSelection({ kind: "instructor", id: item.id })}
+                      >
+                        <Avatar className="size-6">
+                          <AvatarFallback className="text-[0.625rem]">
+                            {item.name
+                              .trim()
+                              .split(/\s+/)
+                              .slice(0, 2)
+                              .map((part) => part[0])
+                              .join("")
+                              .toLocaleUpperCase("tr")}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="grid min-w-0 leading-[1.3] font-normal">
+                          <span>{item.name}</span>
+                          <span className="truncate text-xs leading-[1.3] font-normal text-muted-foreground">
+                            {item.email ?? "—"}
                           </span>
-                        </Button>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {item.classes.length
-                            ? item.classes.map((name) => (
-                                <Badge key={name} variant="secondary">
-                                  {name}
-                                </Badge>
-                              ))
-                            : "—"}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {item.weeklySessions ?? "—"}
-                      </TableCell>
-                      <TableCell className="last:text-left">{status(item.active)}</TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </CardContent>
-            <CardFooter className="flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+                        </span>
+                      </Button>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1 pb-1">
+                        {item.classes.length
+                          ? item.classes.map((name) => (
+                              <Badge key={name} variant="secondary">
+                                {name}
+                              </Badge>
+                            ))
+                          : "—"}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {item.weeklySessions ?? "—"}
+                    </TableCell>
+                    <TableCell className="last:text-left">{status(item.active)}</TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </StudioList>
+
+            <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 text-[0.8125rem] leading-normal text-muted-foreground">
               <span>
                 {state === "ready"
                   ? t(($) => $.studio.instructorCount, {
                       count: instructors.length,
-                      active: instructors.filter((item) => item.active).length,
+                      active: data.instructors.filter((item) => item.active).length,
                     })
                   : empty}
               </span>
@@ -412,16 +425,18 @@ export function StudioView({
         </TabsContent>
         <TabsContent id="resources">
           <div className="flex flex-col gap-4">
-            <Card>
-              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+            <Card className="gap-0 py-0">
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
                 <div>
-                  <h2 className="text-base font-semibold">{t(($) => $.studio.classTypes)}</h2>
-                  <p className="text-[0.8125rem] text-muted-foreground">
+                  <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
+                    {t(($) => $.studio.classTypes)}
+                  </h2>
+                  <p className="text-[0.8125rem] leading-normal text-muted-foreground">
                     {t(($) => $.studio.classDescription)}
                   </p>
                 </div>
                 <Button
-                  isDisabled={state !== "ready"}
+                  isDisabled={state !== "ready" || interactionLocked}
                   variant="outline"
                   size="sm"
                   onPress={() => setSelection({ kind: "class" })}
@@ -430,62 +445,63 @@ export function StudioView({
                   {t(($) => $.studio.addClass)}
                 </Button>
               </CardHeader>
-              <CardContent>
-                <Table aria-label={t(($) => $.studio.classTypes)}>
-                  <TableHeader>
-                    <TableHead isRowHeader>{t(($) => $.studio.lesson)}</TableHead>
-                    <TableHead>{t(($) => $.studio.duration)}</TableHead>
-                    <TableHead className="text-right">{t(($) => $.studio.capacity)}</TableHead>
-                    <TableHead>{t(($) => $.studio.room)}</TableHead>
-                    <TableHead>{t(($) => $.studio.instructor)}</TableHead>
-                    <TableHead className="text-right">
-                      {t(($) => $.studio.weeklySessions)}
-                    </TableHead>
-                    <TableHead className="last:text-left">{t(($) => $.studio.status)}</TableHead>
-                  </TableHeader>
-                  <TableBody items={data.classes} renderEmptyState={() => empty}>
-                    {(item) => (
-                      <TableRow id={item.id}>
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            className="h-auto px-0 py-0 text-sm font-normal"
-                            onPress={() => setSelection({ kind: "class", id: item.id })}
-                          >
-                            {item.name}
-                          </Button>
-                        </TableCell>
-                        <TableCell>
-                          {item.duration === null
-                            ? "—"
-                            : t(($) => $.studio.minutes, { count: item.duration })}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {item.capacity ?? "—"}
-                        </TableCell>
-                        <TableCell>{item.room ?? "—"}</TableCell>
-                        <TableCell>{item.instructor ?? "—"}</TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {item.weeklySessions ?? "—"}
-                        </TableCell>
-                        <TableCell className="last:text-left">
-                          {status(item.active, true)}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </CardContent>
-              <CardFooter className="text-xs text-muted-foreground">
+
+              <StudioList label={t(($) => $.studio.classTypes)}>
+                <TableHeader>
+                  <TableHead isRowHeader>{t(($) => $.studio.lesson)}</TableHead>
+                  <TableHead>{t(($) => $.studio.duration)}</TableHead>
+                  <TableHead className="text-right">{t(($) => $.studio.capacity)}</TableHead>
+                  <TableHead>{t(($) => $.studio.room)}</TableHead>
+                  <TableHead>{t(($) => $.studio.instructor)}</TableHead>
+                  <TableHead className="text-right">{t(($) => $.studio.weeklySessions)}</TableHead>
+                  <TableHead className="last:text-left">{t(($) => $.studio.status)}</TableHead>
+                </TableHeader>
+                <TableBody items={data.classes} renderEmptyState={() => empty}>
+                  {(item) => (
+                    <TableRow
+                      id={item.id}
+                      onAction={() => setSelection({ kind: "class", id: item.id })}
+                    >
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          className="h-auto min-h-0 justify-start border-0 p-0 text-left text-sm leading-normal font-normal whitespace-normal hover:bg-transparent"
+                          onPress={() => setSelection({ kind: "class", id: item.id })}
+                        >
+                          {item.name}
+                        </Button>
+                      </TableCell>
+                      <TableCell>
+                        {item.duration === null
+                          ? "—"
+                          : t(($) => $.studio.minutes, { count: item.duration })}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {item.capacity ?? "—"}
+                      </TableCell>
+                      <TableCell>{item.room ?? "—"}</TableCell>
+                      <TableCell>{item.instructor ?? "—"}</TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {item.weeklySessions ?? "—"}
+                      </TableCell>
+                      <TableCell className="last:text-left">{status(item.active, true)}</TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </StudioList>
+
+              <CardFooter className="text-[0.8125rem] leading-normal text-muted-foreground">
                 {t(($) => $.studio.editHint)}
               </CardFooter>
             </Card>
-            <Card>
-              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+            <Card className="gap-0 py-0">
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
                 <div>
-                  <h2 className="text-base font-semibold">{t(($) => $.studio.rooms)}</h2>
-                  <p className="text-[0.8125rem] text-muted-foreground">
+                  <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
+                    {t(($) => $.studio.rooms)}
+                  </h2>
+                  <p className="text-[0.8125rem] leading-normal text-muted-foreground">
                     {data.roomLimit === null
                       ? t(($) => $.studio.roomCount, {
                           count: data.rooms.filter((item) => item.active).length,
@@ -502,7 +518,7 @@ export function StudioView({
                   )}
                 </div>
                 <Button
-                  isDisabled={state !== "ready"}
+                  isDisabled={state !== "ready" || interactionLocked}
                   variant="outline"
                   size="sm"
                   onPress={() => setSelection({ kind: "room" })}
@@ -511,46 +527,48 @@ export function StudioView({
                   {t(($) => $.studio.addRoom)}
                 </Button>
               </CardHeader>
-              <CardContent>
-                <Table aria-label={t(($) => $.studio.rooms)}>
-                  <TableHeader>
-                    <TableHead isRowHeader>{t(($) => $.studio.room)}</TableHead>
-                    <TableHead>{t(($) => $.studio.usage)}</TableHead>
-                    <TableHead className="text-right">{t(($) => $.studio.capacity)}</TableHead>
-                    <TableHead>{t(($) => $.studio.classes)}</TableHead>
-                    <TableHead className="last:text-left">{t(($) => $.studio.status)}</TableHead>
-                  </TableHeader>
-                  <TableBody items={data.rooms} renderEmptyState={() => empty}>
-                    {(item) => (
-                      <TableRow id={item.id}>
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            className="h-auto px-0 py-0 text-sm font-normal"
-                            onPress={() => setSelection({ kind: "room", id: item.id })}
-                          >
-                            {item.name}
-                          </Button>
-                        </TableCell>
-                        <TableCell>{item.usage ?? "—"}</TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {item.capacity ?? "—"}
-                        </TableCell>
-                        <TableCell>{item.classes.join(", ") || "—"}</TableCell>
-                        <TableCell className="last:text-left">
-                          {status(item.active, true)}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </CardContent>
+
+              <StudioList label={t(($) => $.studio.rooms)}>
+                <TableHeader>
+                  <TableHead isRowHeader>{t(($) => $.studio.room)}</TableHead>
+                  <TableHead>{t(($) => $.studio.usage)}</TableHead>
+                  <TableHead className="text-right">{t(($) => $.studio.capacity)}</TableHead>
+                  <TableHead>{t(($) => $.studio.classes)}</TableHead>
+                  <TableHead className="last:text-left">{t(($) => $.studio.status)}</TableHead>
+                </TableHeader>
+                <TableBody items={data.rooms} renderEmptyState={() => empty}>
+                  {(item) => (
+                    <TableRow
+                      id={item.id}
+                      onAction={() => setSelection({ kind: "room", id: item.id })}
+                    >
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          className="h-auto min-h-0 justify-start border-0 p-0 text-left text-sm leading-normal font-normal whitespace-normal hover:bg-transparent"
+                          onPress={() => setSelection({ kind: "room", id: item.id })}
+                        >
+                          {item.name}
+                        </Button>
+                      </TableCell>
+                      <TableCell>{item.usage ?? "—"}</TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {item.capacity ?? "—"}
+                      </TableCell>
+                      <TableCell>{item.classes.join(", ") || "—"}</TableCell>
+                      <TableCell className="last:text-left">{status(item.active, true)}</TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </StudioList>
             </Card>
             <Card>
               <CardHeader>
-                <h2 className="text-base font-semibold">{t(($) => $.studio.compatibility)}</h2>
-                <p className="text-[0.8125rem] text-muted-foreground">
+                <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
+                  {t(($) => $.studio.compatibility)}
+                </h2>
+                <p className="leading-normal text-muted-foreground">
                   {t(($) => $.studio.compatibilityDescription)}
                 </p>
               </CardHeader>
@@ -650,62 +668,66 @@ export function StudioView({
           )}
         </TabsContent>
         <TabsContent id="closures">
-          <Card>
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+          <Card className="gap-0 py-0">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
               <div>
-                <h2 className="text-base font-semibold">{t(($) => $.studio.closuresTitle)}</h2>
-                <p className="text-[0.8125rem] text-muted-foreground">
+                <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
+                  {t(($) => $.studio.closuresTitle)}
+                </h2>
+                <p className="text-[0.8125rem] leading-normal text-muted-foreground">
                   {t(($) => $.studio.closuresDescription)}
                 </p>
               </div>
               <Button
-                isDisabled={state !== "ready"}
+                isDisabled={state !== "ready" || interactionLocked}
+                size="sm"
                 onPress={() => setSelection({ kind: "closure" })}
               >
                 <PlusIcon />
                 {t(($) => $.studio.addClosure)}
               </Button>
             </CardHeader>
-            <CardContent>
-              <Table aria-label={t(($) => $.studio.closuresTitle)}>
-                <TableHeader>
-                  <TableHead isRowHeader>{t(($) => $.studio.period)}</TableHead>
-                  <TableHead>{t(($) => $.studio.scope)}</TableHead>
-                  <TableHead>{t(($) => $.studio.reason)}</TableHead>
-                  <TableHead className="text-right">
-                    {t(($) => $.studio.affectedSessions)}
-                  </TableHead>
-                  <TableHead className="last:text-left">{t(($) => $.studio.status)}</TableHead>
-                </TableHeader>
-                <TableBody items={data.closures} renderEmptyState={() => empty}>
-                  {(item) => (
-                    <TableRow id={item.id}>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          className="h-auto px-0 py-0 text-sm font-normal"
-                          onPress={() => setSelection({ kind: "closure", id: item.id })}
-                        >
-                          {item.period}
-                        </Button>
-                      </TableCell>
-                      <TableCell>{item.scope}</TableCell>
-                      <TableCell>{item.reason}</TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {item.affectedSessions ?? "—"}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={item.past || item.cancelled ? "secondary" : "outline"}>
-                          {item.status}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </CardContent>
-            <CardFooter className="flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+
+            <StudioList label={t(($) => $.studio.closuresTitle)}>
+              <TableHeader>
+                <TableHead isRowHeader>{t(($) => $.studio.period)}</TableHead>
+                <TableHead>{t(($) => $.studio.scope)}</TableHead>
+                <TableHead>{t(($) => $.studio.reason)}</TableHead>
+                <TableHead className="text-right">{t(($) => $.studio.affectedSessions)}</TableHead>
+                <TableHead className="last:text-left">{t(($) => $.studio.status)}</TableHead>
+              </TableHeader>
+              <TableBody items={data.closures} renderEmptyState={() => empty}>
+                {(item) => (
+                  <TableRow
+                    id={item.id}
+                    onAction={() => setSelection({ kind: "closure", id: item.id })}
+                  >
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        className="h-auto min-h-0 justify-start border-0 p-0 text-left text-sm leading-normal font-normal whitespace-normal hover:bg-transparent"
+                        onPress={() => setSelection({ kind: "closure", id: item.id })}
+                      >
+                        {item.period}
+                      </Button>
+                    </TableCell>
+                    <TableCell>{item.scope}</TableCell>
+                    <TableCell>{item.reason}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {item.affectedSessions ?? "—"}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={item.past || item.cancelled ? "secondary" : "outline"}>
+                        {item.status}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </StudioList>
+
+            <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 text-[0.8125rem] leading-normal text-muted-foreground">
               <span>
                 {state === "ready"
                   ? t(($) => $.studio.closureCount, {
@@ -719,11 +741,13 @@ export function StudioView({
           </Card>
         </TabsContent>
         <TabsContent id="agreements">
-          <Card>
-            <CardHeader>
-              <h2 className="text-base font-semibold">{t(($) => $.studio.agreementsTitle)}</h2>
+          <Card className="gap-0">
+            <CardHeader className="pb-3.5">
+              <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
+                {t(($) => $.studio.agreementsTitle)}
+              </h2>
               {!data.agreementsPlanBlocked && (
-                <p className="text-[0.8125rem] text-muted-foreground">
+                <p className="leading-normal text-muted-foreground">
                   {t(($) => $.studio.agreementsDescription)}{" "}
                   <AriaLink href={earningsHref} className="underline underline-offset-2">
                     {t(($) => $.studio.earnings)}
@@ -732,52 +756,55 @@ export function StudioView({
                 </p>
               )}
             </CardHeader>
-            <CardContent>
-              {data.agreementsPlanBlocked ? (
-                <Alert>
-                  <AlertDescription>{t(($) => $.studio.agreementsPlanBlocked)}</AlertDescription>
-                </Alert>
-              ) : (
-                <Table aria-label={t(($) => $.studio.agreementsTitle)}>
-                  <TableHeader>
-                    <TableHead isRowHeader>{t(($) => $.studio.instructor)}</TableHead>
-                    <TableHead>{t(($) => $.studio.model)}</TableHead>
-                    <TableHead>{t(($) => $.studio.fee)}</TableHead>
-                    <TableHead>{t(($) => $.studio.effective)}</TableHead>
-                    <TableHead>{t(($) => $.studio.version)}</TableHead>
-                    <TableHead>{t(($) => $.studio.weeklyEstimate)}</TableHead>
-                  </TableHeader>
-                  <TableBody items={data.agreements} renderEmptyState={() => empty}>
-                    {(item) => (
-                      <TableRow id={item.id}>
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            className="h-auto px-0 py-0 text-sm font-normal"
-                            onPress={() => setSelection({ kind: "agreement", id: item.id })}
-                          >
-                            <span className="grid gap-0.5 text-left">
-                              <span>{item.instructor}</span>
-                              <span className="text-xs text-muted-foreground">
-                                {item.instructor.trim().split(/\s+/).length > 1
-                                  ? `${item.instructor.trim().split(/\s+/)[0]} ${item.instructor.trim().split(/\s+/).at(-1)?.[0] ?? ""}.`
-                                  : item.instructor}
-                              </span>
+
+            {data.agreementsPlanBlocked ? (
+              <Alert>
+                <AlertDescription>{t(($) => $.studio.agreementsPlanBlocked)}</AlertDescription>
+              </Alert>
+            ) : (
+              <StudioList label={t(($) => $.studio.agreementsTitle)}>
+                <TableHeader>
+                  <TableHead isRowHeader>{t(($) => $.studio.instructor)}</TableHead>
+                  <TableHead>{t(($) => $.studio.model)}</TableHead>
+                  <TableHead>{t(($) => $.studio.fee)}</TableHead>
+                  <TableHead>{t(($) => $.studio.effective)}</TableHead>
+                  <TableHead>{t(($) => $.studio.version)}</TableHead>
+                  <TableHead>{t(($) => $.studio.weeklyEstimate)}</TableHead>
+                </TableHeader>
+                <TableBody items={data.agreements} renderEmptyState={() => empty}>
+                  {(item) => (
+                    <TableRow
+                      id={item.id}
+                      onAction={() => setSelection({ kind: "agreement", id: item.id })}
+                    >
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          className="h-auto min-h-0 justify-start border-0 p-0 text-left text-sm leading-normal font-normal whitespace-normal hover:bg-transparent"
+                          onPress={() => setSelection({ kind: "agreement", id: item.id })}
+                        >
+                          <span className="grid text-left leading-[1.3]">
+                            <span>{item.instructor}</span>
+                            <span className="text-xs leading-[1.3] text-muted-foreground">
+                              {item.instructor.trim().split(/\s+/).length > 1
+                                ? `${item.instructor.trim().split(/\s+/)[0]} ${item.instructor.trim().split(/\s+/).at(-1)?.[0] ?? ""}.`
+                                : item.instructor}
                             </span>
-                          </Button>
-                        </TableCell>
-                        <TableCell>{item.model}</TableCell>
-                        <TableCell>{item.fee}</TableCell>
-                        <TableCell>{item.effective}</TableCell>
-                        <TableCell>{item.version}</TableCell>
-                        <TableCell>{item.weeklyEstimate ?? "—"}</TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
+                          </span>
+                        </Button>
+                      </TableCell>
+                      <TableCell>{item.model}</TableCell>
+                      <TableCell>{item.fee}</TableCell>
+                      <TableCell>{item.effective}</TableCell>
+                      <TableCell>v{item.version}</TableCell>
+                      <TableCell>{item.weeklyEstimate ?? "—"}</TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </StudioList>
+            )}
+
             <CardFooter className="flex-wrap justify-between gap-3">
               {!data.agreementsPlanBlocked && (
                 <span className="text-xs text-muted-foreground">
@@ -787,7 +814,7 @@ export function StudioView({
               <Button
                 variant="outline"
                 size="sm"
-                isDisabled={state !== "ready" || data.agreementsPlanBlocked}
+                isDisabled={state !== "ready" || interactionLocked || data.agreementsPlanBlocked}
                 onPress={() => setSelection({ kind: "agreement" })}
               >
                 {t(($) => $.studio.prepareAgreement)}

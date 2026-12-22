@@ -144,26 +144,30 @@ function StudioSheetForm({
       isKeyboardDismissDisabled={preventClose}
       showCloseButton={false}
     >
-      <SheetHeader className="relative pr-14">
-        <SheetTitle>{titles[selection.kind]}</SheetTitle>
-        <SheetDescription>
+      <SheetHeader className="relative pr-16">
+        <SheetTitle className="leading-[1.4] tracking-[-0.01em] break-words">
+          {titles[selection.kind]}
+        </SheetTitle>
+        <SheetDescription className="leading-normal">
           {selection.kind === "agreement"
             ? t(($) => $.studio.agreementSheetDescription)
-            : t(($) => $.studio.sheetDescription)}
+            : selection.kind === "closure"
+              ? t(($) => $.studio.closuresDescription)
+              : t(($) => $.studio.sheetDescription)}
         </SheetDescription>
         <SheetClose
           isDisabled={preventClose}
           aria-label={t(($) => $.studio.close)}
           variant="ghost"
           size="icon-sm"
-          className="absolute top-4 right-4"
+          className="absolute top-4 right-5"
         >
           <XIcon />
         </SheetClose>
       </SheetHeader>
       <form
         id="studio-editor"
-        className="min-h-0 flex-1 overflow-y-auto px-5 py-5"
+        className="min-h-0 flex-1 overflow-y-auto px-5 py-4"
         aria-label={titles[selection.kind]}
         onSubmit={(event) => {
           event.preventDefault();
@@ -193,7 +197,7 @@ function StudioSheetForm({
           )}
           {selection.kind === "instructor" && (
             <>
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="instructor-name">{t(($) => $.studio.fullName)}</FieldLabel>
                 <Input
                   id="instructor-name"
@@ -204,7 +208,7 @@ function StudioSheetForm({
                   required
                 />
               </Field>
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="instructor-email">{t(($) => $.studio.email)}</FieldLabel>
                 <Input
                   type="email"
@@ -330,7 +334,7 @@ function StudioSheetForm({
                   </FieldDescription>
                 </Field>
                 {closureScope !== "center" && (
-                  <Field className="gap-1.5">
+                  <Field className="gap-1">
                     <FieldLabel htmlFor="closure-target">
                       {closureScope === "room"
                         ? t(($) => $.studio.room)
@@ -354,11 +358,11 @@ function StudioSheetForm({
                   </Field>
                 )}
                 <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
-                  <Field className="gap-1.5">
+                  <Field className="gap-1">
                     <FieldLabel htmlFor="closure-from">{t(($) => $.studio.start)}</FieldLabel>
                     <Input type="date" id="closure-from" name="from" required />
                   </Field>
-                  <Field className="gap-1.5">
+                  <Field className="gap-1">
                     <FieldLabel htmlFor="closure-to">{t(($) => $.studio.endInclusive)}</FieldLabel>
                     <Input type="date" id="closure-to" name="to" required />
                   </Field>
@@ -367,7 +371,7 @@ function StudioSheetForm({
                   (["startOffsets", "endOffsets"] as const).map(
                     (key) =>
                       closureControl.offsets![key].length > 0 && (
-                        <Field key={key} className="gap-1.5">
+                        <Field key={key} className="gap-1">
                           <FieldLabel htmlFor={`closure-${key}`}>
                             {key === "startOffsets"
                               ? t(($) => $.studio.closureStartOffset)
@@ -390,7 +394,7 @@ function StudioSheetForm({
                         </Field>
                       ),
                   )}
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="closure-reason">{t(($) => $.studio.reason)}</FieldLabel>
                   <NativeSelect
                     className="w-full"
@@ -487,7 +491,7 @@ function StudioSheetForm({
             ))}
           {selection.kind === "agreement" && (
             <>
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="agreement-instructor">
                   {t(($) => $.studio.instructor)}
                 </FieldLabel>
@@ -530,11 +534,11 @@ function StudioSheetForm({
                 </FieldDescription>
               </Field>
               <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="agreement-fee">{t(($) => $.studio.feeAmount)}</FieldLabel>
                   <Input id="agreement-fee" name="fee" inputMode="decimal" required />
                 </Field>
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="agreement-minimum">
                     {t(($) => $.studio.minimumFee)}
                   </FieldLabel>
@@ -544,7 +548,7 @@ function StudioSheetForm({
                   </FieldDescription>
                 </Field>
               </FieldGroup>
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="agreement-effective">
                   {t(($) => $.studio.effectiveDate)}
                 </FieldLabel>
@@ -557,11 +561,11 @@ function StudioSheetForm({
                 />
                 <FieldDescription variant="hint">{t(($) => $.studio.utcValidity)}</FieldDescription>
               </Field>
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="agreement-end">{t(($) => $.studio.validUntilUtc)}</FieldLabel>
                 <Input id="agreement-end" name="effectiveEnd" type="datetime-local" required />
               </Field>
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="agreement-discipline">
                   {t(($) => $.studio.discipline)}
                 </FieldLabel>
@@ -580,7 +584,7 @@ function StudioSheetForm({
                   ))}
                 </NativeSelect>
               </Field>
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="agreement-format">
                   {t(($) => $.studio.lessonFormat)}
                 </FieldLabel>
@@ -596,7 +600,7 @@ function StudioSheetForm({
                   <option value="private">{t(($) => $.studio.privateLesson)}</option>
                 </NativeSelect>
               </Field>
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="agreement-currency">{t(($) => $.studio.currency)}</FieldLabel>
                 <Input
                   id="agreement-currency"
@@ -607,7 +611,7 @@ function StudioSheetForm({
               </Field>
               <FieldSet className="gap-3">
                 <FieldLegend variant="label">{t(($) => $.studio.roomShare)}</FieldLegend>
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="agreement-room-share">
                     {t(($) => $.studio.roomShareKind)}
                   </FieldLabel>
@@ -624,13 +628,13 @@ function StudioSheetForm({
                     <option value="percentage">{t(($) => $.studio.roomSharePercentage)}</option>
                   </NativeSelect>
                 </Field>
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="agreement-room-amount">
                     {t(($) => $.studio.roomShareAmount)}
                   </FieldLabel>
                   <Input id="agreement-room-amount" name="roomShareAmount" inputMode="decimal" />
                 </Field>
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="agreement-room-order">
                     {t(($) => $.studio.roomShareOrder)}
                   </FieldLabel>
@@ -651,13 +655,13 @@ function StudioSheetForm({
                   </NativeSelect>
                 </Field>
               </FieldSet>
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="agreement-reason">
                   {t(($) => $.studio.publishReason)}
                 </FieldLabel>
                 <Input id="agreement-reason" name="reason" required />
               </Field>
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="agreement-note">{t(($) => $.studio.versionNote)}</FieldLabel>
                 <Input id="agreement-note" name="note" />
                 <FieldDescription variant="hint">{t(($) => $.studio.optional)}</FieldDescription>

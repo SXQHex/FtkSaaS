@@ -138,7 +138,7 @@ export function studioViewData(
         key: "details",
         label: t(($) => $.studio.setupLabels.details),
         description: center
-          ? t(($) => $.studio.setupDetailsDescription, { timezone: center.timezone })
+          ? t(($) => $.studio.setupDetailsDescription)
           : t(($) => $.studio.setupReadUnavailable),
         complete:
           center?.address == null
@@ -150,7 +150,7 @@ export function studioViewData(
       },
       {
         key: "room",
-        label: t(($) => $.studio.rooms),
+        label: t(($) => $.studio.room),
         description: t(($) => $.studio.setupRoomCount, { count: setup.activeRooms }),
         complete: setup.activeRooms > 0,
         tab: "resources",

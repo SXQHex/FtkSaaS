@@ -286,11 +286,15 @@ export function InstructorEnrollmentSheet({
         if (!open) close();
       }}
     >
-      <SheetHeader className="relative pr-14">
-        <SheetTitle>{t(($) => $.studio.enrollmentTitle)}</SheetTitle>
-        <SheetDescription>{t(($) => $.studio.enrollmentDescription)}</SheetDescription>
+      <SheetHeader className="relative pr-16">
+        <SheetTitle className="leading-[1.4] tracking-[-0.01em] break-words">
+          {t(($) => $.studio.enrollmentTitle)}
+        </SheetTitle>
+        <SheetDescription className="leading-normal">
+          {t(($) => $.studio.enrollmentDescription)}
+        </SheetDescription>
         <SheetClose
-          className="absolute top-4 right-4"
+          className="absolute top-4 right-5"
           variant="ghost"
           size="icon-sm"
           aria-label={t(($) => $.studio.close)}
@@ -299,7 +303,7 @@ export function InstructorEnrollmentSheet({
           <XIcon />
         </SheetClose>
       </SheetHeader>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5" aria-busy={busy}>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4" aria-busy={busy}>
         {!state && notice === "loading" && <Skeleton className="h-24 w-full" />}
         {state && (
           <>

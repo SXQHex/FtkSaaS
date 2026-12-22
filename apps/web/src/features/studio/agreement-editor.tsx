@@ -335,11 +335,16 @@ export function StudioAgreementEditor({
         if (!open) close();
       }}
     >
-      <SheetHeader className="relative pr-14">
-        <SheetTitle>{t(($) => $.studio.prepareAgreement)}</SheetTitle>
-        <SheetDescription>{t(($) => $.studio.agreementSheetDescription)}</SheetDescription>
+      <SheetHeader className="relative pr-16">
+        <SheetTitle className="leading-[1.4] tracking-[-0.01em] break-words">
+          {data.instructors.find((item) => item.id === personId)?.name ??
+            t(($) => $.studio.prepareAgreement)}
+        </SheetTitle>
+        <SheetDescription className="leading-normal">
+          {t(($) => $.studio.agreementSheetDescription)}
+        </SheetDescription>
         <SheetClose
-          className="absolute top-4 right-4"
+          className="absolute top-4 right-5"
           variant="ghost"
           size="icon-sm"
           aria-label={t(($) => $.studio.close)}
@@ -350,7 +355,7 @@ export function StudioAgreementEditor({
       </SheetHeader>
       <form
         id="studio-agreement"
-        className="min-h-0 flex-1 overflow-y-auto px-5 py-5"
+        className="min-h-0 flex-1 overflow-y-auto px-5 py-4"
         aria-label={t(($) => $.studio.prepareAgreement)}
         aria-busy={busy}
         noValidate
@@ -412,7 +417,7 @@ export function StudioAgreementEditor({
               <p className="text-xs text-muted-foreground">
                 {t(($) => $.studio.agreementRequiredFields)}
               </p>
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="agreement-person">{t(($) => $.studio.instructor)}</FieldLabel>
                 <NativeSelect
                   id="agreement-person"
@@ -449,7 +454,7 @@ export function StudioAgreementEditor({
                 {t(($) => $.studio.loadAgreementVersions)}
               </Button>
               {knownHistory && (
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="agreement-predecessor">
                     {t(($) => $.studio.agreementPredecessor)}
                   </FieldLabel>
@@ -495,7 +500,7 @@ export function StudioAgreementEditor({
               )}
               <FieldSet disabled={!editable} className="gap-4">
                 <FieldLegend className="sr-only">{t(($) => $.studio.agreementTerms)}</FieldLegend>
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="agreement-discipline">
                     {t(($) => $.studio.discipline)}
                   </FieldLabel>
@@ -521,7 +526,7 @@ export function StudioAgreementEditor({
                     ))}
                   </NativeSelect>
                 </Field>
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="agreement-format">
                     {t(($) => $.studio.lessonFormat)}
                   </FieldLabel>
@@ -551,7 +556,7 @@ export function StudioAgreementEditor({
                   }}
                 />
                 <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
-                  <Field className="gap-1.5">
+                  <Field className="gap-1">
                     <FieldLabel htmlFor="agreement-from">
                       {t(($) => $.studio.effectiveDate)}
                     </FieldLabel>
@@ -566,7 +571,7 @@ export function StudioAgreementEditor({
                       aria-describedby="agreement-utc-hint"
                     />
                   </Field>
-                  <Field className="gap-1.5">
+                  <Field className="gap-1">
                     <FieldLabel htmlFor="agreement-until">
                       {t(($) => $.studio.validUntilUtc)}
                     </FieldLabel>
@@ -585,7 +590,7 @@ export function StudioAgreementEditor({
                 <FieldDescription id="agreement-utc-hint" variant="hint">
                   {t(($) => $.studio.utcValidity)}
                 </FieldDescription>
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="agreement-reason">
                     {t(($) => $.studio.publishReason)}
                   </FieldLabel>

@@ -98,16 +98,18 @@ export function AvailabilityPanel({
           onSave?.({ days: week, validFrom, validUntil });
       }}
     >
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+      <Card className="pt-3">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div>
-            <h2 className="text-base font-semibold">{t(($) => $.studio.weeklyAvailability)}</h2>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
+              {t(($) => $.studio.weeklyAvailability)}
+            </h2>
+            <p className="text-[0.8125rem] leading-normal text-muted-foreground">
               {t(($) => $.studio.availabilityDescription)}
             </p>
           </div>
-          <Field className="w-full gap-1 sm:w-48">
-            <FieldLabel htmlFor="availability-instructor">
+          <Field className="w-48 max-w-full gap-1">
+            <FieldLabel className="sr-only" htmlFor="availability-instructor">
               {t(($) => $.studio.availabilityResource)}
             </FieldLabel>
             <NativeSelect
@@ -202,116 +204,119 @@ export function AvailabilityPanel({
               return (
                 <div
                   key={day}
-                  className="grid min-w-0 gap-3 py-3 sm:grid-cols-[9rem_minmax(0,1fr)]"
+                  className="grid min-w-0 grid-cols-[7rem_3rem_minmax(0,1fr)] items-center gap-3 py-2 max-[560px]:grid-cols-[4.5rem_3rem_minmax(0,1fr)] max-[560px]:gap-2"
                 >
-                  <div className="flex items-center justify-between gap-3 sm:justify-start">
-                    <span id={`availability-${day}`}>{t(($) => $.studio.days[day])}</span>
-                    <Switch
-                      aria-labelledby={`availability-${day}`}
-                      isDisabled={!enabled}
-                      isSelected={draft.enabled}
-                      onChange={(value) => changeDay(index, { ...draft, enabled: value })}
-                    />
-                  </div>
-                  <div className="flex min-w-0 flex-wrap items-start gap-3">
-                    {draft.intervals.map((interval) => (
-                      <div className="flex min-w-0 flex-wrap items-end gap-2" key={interval.id}>
-                        <Field className="w-28 gap-1">
-                          <FieldLabel
-                            className="text-xs"
-                            htmlFor={`availability-${day}-${interval.id}-from`}
-                          >
-                            {t(($) => $.studio.start)}
-                          </FieldLabel>
-                          <Input
-                            type="time"
-                            step="1"
-                            required={draft.enabled}
-                            id={`availability-${day}-${interval.id}-from`}
-                            value={interval.from}
-                            disabled={!enabled || !draft.enabled}
-                            onChange={(event) =>
+                  <span id={`availability-${day}`}>{t(($) => $.studio.days[day])}</span>
+                  <Switch
+                    aria-labelledby={`availability-${day}`}
+                    isDisabled={!enabled}
+                    isSelected={draft.enabled}
+                    onChange={(value) => changeDay(index, { ...draft, enabled: value })}
+                  />
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    {draft.enabled &&
+                      draft.intervals.map((interval) => (
+                        <div className="flex min-w-0 flex-wrap items-end gap-2" key={interval.id}>
+                          <Field className="w-28 max-w-full gap-1 max-[560px]:w-24">
+                            <FieldLabel
+                              className="text-xs"
+                              htmlFor={`availability-${day}-${interval.id}-from`}
+                            >
+                              {t(($) => $.studio.start)}
+                            </FieldLabel>
+                            <Input
+                              type="time"
+                              step="1"
+                              required={draft.enabled}
+                              id={`availability-${day}-${interval.id}-from`}
+                              value={interval.from}
+                              disabled={!enabled || !draft.enabled}
+                              onChange={(event) =>
+                                changeDay(index, {
+                                  ...draft,
+                                  intervals: draft.intervals.map((item) =>
+                                    item.id === interval.id
+                                      ? { ...item, from: event.target.value }
+                                      : item,
+                                  ),
+                                })
+                              }
+                            />
+                          </Field>
+                          <Field className="w-28 max-w-full gap-1 max-[560px]:w-24">
+                            <FieldLabel
+                              className="text-xs"
+                              htmlFor={`availability-${day}-${interval.id}-to`}
+                            >
+                              {t(($) => $.studio.end)}
+                            </FieldLabel>
+                            <Input
+                              type={onSave ? "text" : "time"}
+                              step={onSave ? undefined : "1"}
+                              pattern={
+                                onSave
+                                  ? "(([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?|24:00(:00)?)"
+                                  : undefined
+                              }
+                              aria-describedby={onSave ? "availability-time-help" : undefined}
+                              required={draft.enabled}
+                              id={`availability-${day}-${interval.id}-to`}
+                              value={interval.to}
+                              disabled={!enabled || !draft.enabled}
+                              onChange={(event) =>
+                                changeDay(index, {
+                                  ...draft,
+                                  intervals: draft.intervals.map((item) =>
+                                    item.id === interval.id
+                                      ? { ...item, to: event.target.value }
+                                      : item,
+                                  ),
+                                })
+                              }
+                            />
+                          </Field>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={t(($) => $.studio.removeInterval, {
+                              day: t(($) => $.studio.days[day]),
+                            })}
+                            isDisabled={!enabled || !draft.enabled}
+                            onPress={() =>
                               changeDay(index, {
                                 ...draft,
-                                intervals: draft.intervals.map((item) =>
-                                  item.id === interval.id
-                                    ? { ...item, from: event.target.value }
-                                    : item,
+                                intervals: draft.intervals.filter(
+                                  (item) => item.id !== interval.id,
                                 ),
                               })
                             }
-                          />
-                        </Field>
-                        <Field className="w-28 gap-1">
-                          <FieldLabel
-                            className="text-xs"
-                            htmlFor={`availability-${day}-${interval.id}-to`}
                           >
-                            {t(($) => $.studio.end)}
-                          </FieldLabel>
-                          <Input
-                            type={onSave ? "text" : "time"}
-                            step={onSave ? undefined : "1"}
-                            pattern={
-                              onSave
-                                ? "(([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?|24:00(:00)?)"
-                                : undefined
-                            }
-                            aria-describedby={onSave ? "availability-time-help" : undefined}
-                            required={draft.enabled}
-                            id={`availability-${day}-${interval.id}-to`}
-                            value={interval.to}
-                            disabled={!enabled || !draft.enabled}
-                            onChange={(event) =>
-                              changeDay(index, {
-                                ...draft,
-                                intervals: draft.intervals.map((item) =>
-                                  item.id === interval.id
-                                    ? { ...item, to: event.target.value }
-                                    : item,
-                                ),
-                              })
-                            }
-                          />
-                        </Field>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={t(($) => $.studio.removeInterval, {
-                            day: t(($) => $.studio.days[day]),
-                          })}
-                          isDisabled={!enabled || !draft.enabled}
-                          onPress={() =>
-                            changeDay(index, {
-                              ...draft,
-                              intervals: draft.intervals.filter((item) => item.id !== interval.id),
-                            })
-                          }
-                        >
-                          <XIcon />
-                        </Button>
-                      </div>
-                    ))}
+                            <XIcon />
+                          </Button>
+                        </div>
+                      ))}
                     {!draft.enabled && (
-                      <span className="py-2 text-xs text-muted-foreground">
+                      <span className="leading-normal text-muted-foreground">
                         {valuesKnown ? t(($) => $.studio.notAvailable) : "—"}
                       </span>
                     )}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      isDisabled={!enabled || !draft.enabled}
-                      onPress={() => {
-                        setSequence(sequence + 1);
-                        changeDay(index, {
-                          ...draft,
-                          intervals: [...draft.intervals, { id: sequence, from: "", to: "" }],
-                        });
-                      }}
-                    >
-                      <PlusIcon />
-                      {t(($) => $.studio.addInterval)}
-                    </Button>
+                    {draft.enabled && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t(($) => $.studio.addInterval)}
+                        isDisabled={!enabled}
+                        onPress={() => {
+                          setSequence(sequence + 1);
+                          changeDay(index, {
+                            ...draft,
+                            intervals: [...draft.intervals, { id: sequence, from: "", to: "" }],
+                          });
+                        }}
+                      >
+                        <PlusIcon />
+                      </Button>
+                    )}
                   </div>
                 </div>
               );
@@ -347,13 +352,13 @@ export function AvailabilityPanel({
             <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
               {t(($) => $.studio.programImpact)}
             </h3>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="rounded-[0.625rem] border px-3 py-2.5 text-[0.8125rem] leading-normal text-muted-foreground">
               {t(($) => $.studio.impactPending)}
             </p>
           </div>
         </CardContent>
         <CardFooter className="flex-wrap justify-between gap-3">
-          <span className="text-xs text-muted-foreground">
+          <span className="text-[0.8125rem] leading-normal text-muted-foreground">
             {dirty ? t(($) => $.studio.unsaved) : t(($) => $.studio.unchanged)}
           </span>
           {footerContent}
@@ -368,7 +373,7 @@ export function AvailabilityPanel({
             >
               {t(($) => $.studio.undo)}
             </Button>
-            <Button type="submit" size="sm" isDisabled={!onSave || !enabled}>
+            <Button type="submit" size="sm" isDisabled={!dirty || !onSave || !enabled}>
               {t(($) => $.studio.save)}
             </Button>
           </div>

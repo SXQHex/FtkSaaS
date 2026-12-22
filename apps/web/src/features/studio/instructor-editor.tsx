@@ -386,11 +386,15 @@ function InstructorEditForm({
         if (!value && !preventClose) onClose();
       }}
     >
-      <SheetHeader className="relative pr-14">
-        <SheetTitle>{t(($) => $.studio.editInstructor)}</SheetTitle>
-        <SheetDescription>{t(($) => $.studio.sheetDescription)}</SheetDescription>
+      <SheetHeader className="relative pr-16">
+        <SheetTitle className="leading-[1.4] tracking-[-0.01em] break-words">
+          {base.person.display_name}
+        </SheetTitle>
+        <SheetDescription className="leading-normal">
+          {t(($) => $.studio.sheetDescription)}
+        </SheetDescription>
         <SheetClose
-          className="absolute top-4 right-4"
+          className="absolute top-4 right-5"
           variant="ghost"
           size="icon-sm"
           aria-label={t(($) => $.studio.close)}
@@ -405,7 +409,7 @@ function InstructorEditForm({
         aria-label={t(($) => $.studio.editInstructor)}
         aria-busy={busy}
         noValidate
-        className="min-h-0 flex-1 overflow-y-auto px-5 py-5"
+        className="min-h-0 flex-1 overflow-y-auto px-5 py-4"
         onSubmit={(event) => {
           event.preventDefault();
           void form.handleSubmit();
@@ -416,7 +420,7 @@ function InstructorEditForm({
           <form.Field name="name">
             {(field) => (
               <Field
-                className="gap-1.5"
+                className="gap-1"
                 data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
               >
                 <FieldLabel htmlFor="instructor-name">
@@ -458,7 +462,7 @@ function InstructorEditForm({
           </form.Field>
           <form.Field name="emailContactIndex">
             {(field) => (
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="instructor-email-choice">
                   {t(($) => $.studio.chooseContactEmail)}
                 </FieldLabel>
@@ -496,7 +500,7 @@ function InstructorEditForm({
               <form.Field name="email">
                 {(field) => (
                   <Field
-                    className="gap-1.5"
+                    className="gap-1"
                     data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
                   >
                     <FieldLabel htmlFor="instructor-email">{t(($) => $.studio.email)}</FieldLabel>

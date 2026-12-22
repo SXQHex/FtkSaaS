@@ -178,11 +178,15 @@ export function NewInstructorPerson({
         if (!open) close();
       }}
     >
-      <SheetHeader className="relative pr-14">
-        <SheetTitle>{t(($) => $.studio.addInstructor)}</SheetTitle>
-        <SheetDescription>{t(($) => $.studio.newInstructorDescription)}</SheetDescription>
+      <SheetHeader className="relative pr-16">
+        <SheetTitle className="leading-[1.4] tracking-[-0.01em] break-words">
+          {t(($) => $.studio.addInstructor)}
+        </SheetTitle>
+        <SheetDescription className="leading-normal">
+          {t(($) => $.studio.newInstructorDescription)}
+        </SheetDescription>
         <SheetClose
-          className="absolute top-4 right-4"
+          className="absolute top-4 right-5"
           variant="ghost"
           size="icon-sm"
           aria-label={t(($) => $.studio.close)}
@@ -213,7 +217,7 @@ export function NewInstructorPerson({
           </ToggleGroupItem>
         </ToggleGroup>
       </SheetHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         {mode === "new" ? (
           <form
             id="new-instructor-person"
@@ -231,7 +235,7 @@ export function NewInstructorPerson({
               <form.Field name="name">
                 {(field) => (
                   <Field
-                    className="gap-1.5"
+                    className="gap-1"
                     data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
                   >
                     <FieldLabel htmlFor="new-instructor-name">
@@ -262,7 +266,7 @@ export function NewInstructorPerson({
               <form.Field name="email">
                 {(field) => (
                   <Field
-                    className="gap-1.5"
+                    className="gap-1"
                     data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
                   >
                     <FieldLabel htmlFor="new-instructor-email">
@@ -336,7 +340,7 @@ export function NewInstructorPerson({
               </form>
             </search>
             {searched && !failed && (
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="existing-instructor-person">
                   {t(($) => $.studio.existingPerson)}
                 </FieldLabel>

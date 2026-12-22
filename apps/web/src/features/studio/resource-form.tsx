@@ -100,11 +100,17 @@ export function StudioResourceForm({
       }}
       showCloseButton={false}
     >
-      <SheetHeader className="relative pr-14">
-        <SheetTitle>{title}</SheetTitle>
-        <SheetDescription>{t(($) => $.studio.sheetDescription)}</SheetDescription>
+      <SheetHeader className="relative pr-16">
+        <SheetTitle className="leading-[1.4] tracking-[-0.01em] break-words">
+          {selection.id ? initial.name || title : title}
+        </SheetTitle>
+        <SheetDescription className="leading-normal">
+          {kind === "class"
+            ? t(($) => $.studio.programFieldsHint)
+            : t(($) => $.studio.roomUsageHint)}
+        </SheetDescription>
         <SheetClose
-          className="absolute top-4 right-4"
+          className="absolute top-4 right-5"
           variant="ghost"
           size="icon-sm"
           aria-label={t(($) => $.studio.close)}
@@ -119,7 +125,7 @@ export function StudioResourceForm({
         aria-label={title}
         aria-busy={busy}
         noValidate
-        className="min-h-0 flex-1 overflow-y-auto px-5 py-5"
+        className="min-h-0 flex-1 overflow-y-auto px-5 py-4"
         onSubmit={(event) => {
           event.preventDefault();
           void form.handleSubmit();
@@ -130,7 +136,7 @@ export function StudioResourceForm({
           <form.Field name="name">
             {(field) => (
               <Field
-                className="gap-1.5"
+                className="gap-1"
                 data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
               >
                 <FieldLabel htmlFor={`${kind}-name`}>
@@ -165,7 +171,7 @@ export function StudioResourceForm({
                 <form.Field name="capacity">
                   {(field) => (
                     <Field
-                      className="gap-1.5"
+                      className="gap-1"
                       data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
                     >
                       <FieldLabel htmlFor="room-capacity">
@@ -194,14 +200,11 @@ export function StudioResourceForm({
                     </Field>
                   )}
                 </form.Field>
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="room-usage">{t(($) => $.studio.usage)}</FieldLabel>
                   <NativeSelect id="room-usage" className="w-full" disabled>
                     <option>—</option>
                   </NativeSelect>
-                  <FieldDescription variant="hint">
-                    {t(($) => $.studio.roomUsageHint)}
-                  </FieldDescription>
                 </Field>
               </FieldGroup>
               <form.Field name="active">
@@ -240,7 +243,7 @@ export function StudioResourceForm({
           ) : (
             <>
               <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="class-duration">{t(($) => $.studio.duration)}</FieldLabel>
                   <NativeSelect
                     id="class-duration"
@@ -267,7 +270,7 @@ export function StudioResourceForm({
                       ))}
                   </NativeSelect>
                 </Field>
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="class-capacity">{t(($) => $.studio.capacity)}</FieldLabel>
                   <Input
                     id="class-capacity"
@@ -277,19 +280,16 @@ export function StudioResourceForm({
                   />
                 </Field>
               </FieldGroup>
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="class-room">{t(($) => $.studio.defaultRoom)}</FieldLabel>
                 <NativeSelect className="w-full" id="class-room" disabled>
                   <option>{classMeta?.room ?? t(($) => $.studio.chooseRoom)}</option>
                 </NativeSelect>
-                <FieldDescription variant="hint">
-                  {t(($) => $.studio.programFieldsHint)}
-                </FieldDescription>
               </Field>
               <form.Field name="disciplineId">
                 {(field) => (
                   <Field
-                    className="gap-1.5"
+                    className="gap-1"
                     data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
                   >
                     <FieldLabel htmlFor="class-discipline">
