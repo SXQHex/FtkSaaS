@@ -613,3 +613,82 @@ test('XREQ-092 native finance groups refunds and corrections and applies the app
  assert.deepEqual((await finance()).movements.items.find(m=>m.id===older).current_payment,incoming.payment);
 
 });
+test('XREQ-096 directory shares equal authorization decisions, narrows before them and never queues readers',async t=>{
+ const {default:fs}=await import('node:fs'),{connect}=await import('../scripts/db.mjs');
+ const f=await preparationFixture({schedule:true,session:true}),{db,org,center,api}=f;t.after(()=>db.end());
+ await db.query("update core.saas_plan_versions set name='business' where id=$1",[f.plan]);
+ const lesson=(await db.query('select id from core.sessions where org_id=$1 order by starts_at limit 1',[org])).rows[0].id;
+ const staff=await authUser('tracking-cost-staff'),account=await must(staff,'account_get_v1');
+ const person=(await api('person_create_v1',{display_name:'Synthetic tracking staff',contacts:[]})).primary_id;
+ await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,account.id,person]);
+ await api('role_assign_v1',{person_id:person,role:'staff',scope:{center_id:center}});
+ const ownerAccount=(await db.query('select id from core.accounts where auth_user_id=$1',[f.owner.id])).rows[0].id;
+
+ // Each shared operation is stored with a real target, with unknown targets and for both people.
+ const contract=JSON.parse(fs.readFileSync('../../packages/api-contracts/schema/contract.json')),operations=new Map(contract['x-contract'].operations.map(x=>[x.name,x]));
+ const properties=name=>contract.$defs[operations.get(name).request.$ref.split('/').at(-1)].properties;
+ const known={person_id:person,session_id:lesson,class_id:f.classId,room_id:f.room,discipline_id:f.discipline};
+ const shared=(await db.query("select name from private.runtime_operations where private.tracking_authorization_scope(name,'{\"probe\":1}',true,false)<>'{\"probe\":1}'::jsonb order by name")).rows.map(x=>x.name);
+ assert(shared.length>=25);
+ const stored=[];
+ for(const operation of shared)for(const target of [known,{},{...known,person_id:f.person}]){
+  const request={client_api_version:1,request_id:key(),org_id:org,center_id:center,operation_key:key()};
+  for(const [name,schema] of Object.entries(properties(operation)))if(schema.$ref==='#/$defs/FtkUuid'&&!(name in request))request[name]=target[name]??key();
+  if(operation==='session_create_v1')request.capacity={total:5};
+  if(operation==='program_preview_v1')request.schedule={capacity:{total:5}};
+  if(operation==='sale_preview_v1')delete request.document_purchase_id;
+  stored.push({operation,request});
+ }
+ for(const [user,actor] of [[f.owner,ownerAccount],[staff,account.id]])for(const {operation,request} of stored){
+  const id=key();
+  await db.query("insert into core.operation_receipts(id,org_id,actor_account_id,actor_fingerprint,operation,key_hash,payload_hash,state,result_expires_at) values($1,$2,$3,$4,$5,$6,'synthetic','succeeded',now()+interval '1 day')",[id,org,actor,user.id,operation,id]);
+  await db.query("insert into private.p06_contexts(receipt_id,org_id,account_id,operation,request,subject) values($1,$2,$3,$4,$5,'people')",[id,org,actor,operation,request]);
+ }
+ const native=async(client,sql,values)=>{await client.query("select set_config('request.jwt.claim.role','service_role',true)");return (await client.query(sql,values)).rows;};
+ const inTransaction=async(client,work)=>{await client.query('begin');try{return await work();}finally{await client.query('rollback');}};
+ const directIds=(user,actor,manager)=>inTransaction(db,()=>native(db,`select c.receipt_id id,c.operation,private.tracking_authorization_scope(c.operation,c.request,$6,false) scope,
+   private.tracking_original_allowed(c.operation,c.request,$3,$4,$5) allowed from private.p06_contexts c where c.org_id=$1 and c.account_id=$2 and c.request->>'center_id'=$7`,[org,actor,user.id,user.session_id,Array.from({length:64},key),manager,center]));
+ const listed=async(user,body={})=>{const items=[];let cursor;do{const page=await api('tracking_directory_get_v1',{...body,page:{limit:200,...(cursor?{cursor}:{})}},user);items.push(...page.items);cursor=page.next_cursor;}while(cursor);return items;};
+ const compare=async(user,actor,manager)=>{
+  const direct=await directIds(user,actor,manager),decisions=new Map();
+  for(const row of direct){const group=row.operation+JSON.stringify(row.scope);if(decisions.has(group))assert.equal(row.allowed,decisions.get(group),row.operation);else decisions.set(group,row.allowed);}
+  const ids=(await listed(user,{kind:'operation'})).map(x=>x.id).sort();
+  assert.deepEqual(ids,direct.filter(x=>x.allowed).map(x=>x.id).sort());
+  return {direct,ids,decisions};
+ };
+ const owner=await compare(f.owner,ownerAccount,true);assert(owner.ids.length>=stored.length-3);assert(owner.decisions.size<owner.direct.length/2);
+ const attempts=async()=>(await db.query('select count(*)::int n from private.audit_attempts where org_id=$1',[org])).rows[0].n,before=await attempts();
+ const ungranted=await compare(staff,account.id,false);assert(ungranted.ids.length<ungranted.direct.length);
+ assert.equal(await attempts(),before);
+ await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'person.manage',true)",[key(),org,center,person]);
+ const granted=await compare(staff,account.id,false);assert(granted.ids.length>ungranted.ids.length);
+ assert.equal(await attempts(),before);
+
+ // Narrowing returns exactly the matching rows of the whole directory; the summary keeps its scope.
+ const all=await listed(f.owner),whole=await api('tracking_directory_get_v1',{page:{limit:1}});
+ assert.equal(whole.total_count,all.length);assert.equal(whole.summary.total,all.length);
+ const byQuery=await listed(f.owner,{query:'person_'});assert.deepEqual(byQuery.map(x=>x.id),all.filter(x=>x.operation.includes('person_')).map(x=>x.id));
+ const middle=all[Math.floor(all.length/2)].created_at,interval={starts_at:'2000-01-01T00:00:00Z',ends_at:middle};
+ assert.deepEqual((await listed(f.owner,{interval})).map(x=>x.id),all.filter(x=>Date.parse(x.created_at)<Date.parse(middle)).map(x=>x.id));
+ const jobs=await api('tracking_directory_get_v1',{kind:'job',page:{limit:1}});assert.deepEqual(jobs.summary,whole.summary);
+ const narrow=await api('tracking_directory_get_v1',{kind:'preview',summary_scope:'kind',page:{limit:1}});
+ assert.equal(narrow.summary.total,whole.summary.previews);assert.equal(narrow.summary.previews,whole.summary.previews);assert.equal(narrow.summary.operations,0);assert.equal(narrow.total_count,whole.summary.previews);
+ assert.deepEqual((await api('tracking_directory_get_v1',{summary_scope:'kind',page:{limit:1}})).summary,whole.summary);
+
+ // Another open read holds the organization and settings rows; every reader must still finish.
+ const reads=[['tracking_directory_get_v1',{page:{limit:1}}],['audit_list_v1',{page:{limit:1}}],['finance_directory_get_v1',{view:'movements',interval:{starts_at:'2026-01-01T00:00:00Z',ends_at:'2026-02-01T00:00:00Z'},page:{limit:1}}],['document_directory_get_v1',{view:'documents',page:{limit:1}}],
+  ['import_directory_get_v1',{page:{limit:1}}],['products_management_list_v1',{page:{limit:1}}],['management_work_list_v1',{page:{limit:1}}],['disciplines_list_v1',{page:{limit:1}}],['notifications_list_v1',{unread_only:false,page:{limit:1}}],
+  ['management_state_get_v1',{operation:'room_save_v1',selector:{operation:'room_save_v1',key:{room_id:f.room}},page:{limit:1}}]];
+ await must(f.owner,'settings_update_v1',{scope:'center',org_id:org,center_id:center,expected_version:(await f.read('center')).version,patch:{program_duration_minutes:50}},key());
+ const other=await connect();
+ try{await inTransaction(other,async()=>{
+  const invoke=(client,[operation,body])=>native(client,`select api_v1.${operation}($1,$2,$3,$4,'{}') r`,[{client_api_version:1,request_id:key(),org_id:org,center_id:center,...body},f.owner.id,f.owner.session_id,Array.from({length:64},key)]);
+  assert.equal((await invoke(other,reads[0]))[0].r.ok,true);
+  for(const read of reads)await inTransaction(db,async()=>{
+   await db.query("set local lock_timeout='500ms'");
+   const [{r}]=await invoke(db,read);assert.equal(r.ok,true,read[0]+JSON.stringify(r.error));
+  });
+  // A writer still waits for the open read.
+  await inTransaction(db,async()=>{await db.query("set local lock_timeout='200ms'");await assert.rejects(db.query('select 1 from core.organizations where id=$1 for update',[org]),{code:'55P03'});});
+ });}finally{await other.end();}
+});

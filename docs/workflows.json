@@ -333,7 +333,8 @@
         "apps/backend/supabase/migrations/20261222010000_audit_actor_session.sql",
         "apps/backend/supabase/migrations/20261222030000_audit_record_details.sql",
         "apps/backend/supabase/migrations/20261222040000_import_failure_reason.sql",
-        "apps/backend/supabase/migrations/20261222050000_audit_attempt_request_fields.sql"
+        "apps/backend/supabase/migrations/20261222050000_audit_attempt_request_fields.sql",
+        "apps/backend/supabase/migrations/20261222060000_tracking_directory_read_cost.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -345,8 +346,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "df9ea930d0c051f145db74b6ded8cff9b84e198221deca14a5abb7a1e00778c7",
-        "reason": "PR 642 yalnız floor-exceptions.json dosyasına kullanıcının onayladığı, 5 Ocak 2027'de biten iki Denetim metin istisnasını ekledi. Çalışan backend davranışı, API sözleşmesi ve WF00 rehberi değişmedi; istemci WF00'daki yayımlanmış alanları kullanır."
+        "fingerprint": "f2084861e7a006c322196cd8d361f46a0d607f0082b4d70ac1de47f3502b6c47",
+        "reason": "XREQ-096: dizin yetki kararini paylasir, filtre once daralir, summary_scope eklenir; WF00 rehberi guncellendi"
       }
     },
     {
@@ -1379,8 +1380,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "87fb8f455db9fe5173d3e298169e4b774da306a3f5780c061bfb68e345c3a982",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 deneme istek alanları); bu akışın rehberi değişmedi"
+        "fingerprint": "65bb4ea2de246d7bc0cc6e03863b98dc3f97356269bd91da37f0e8ed7c653505",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-096 dizin okuma maliyeti ve paylaşımlı okuma kilidi); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -1609,8 +1610,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "23122c247b2f3549d6da9e0e81de90e84b5a05a38d02bae524a24cb7cf9a6057",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 deneme istek alanları); bu akışın rehberi değişmedi"
+        "fingerprint": "b3f9e9a14c2fcfd078445f4449e9b9b824d3d2976b0a5b7056510daf3b1810d9",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-096 dizin okuma maliyeti ve paylaşımlı okuma kilidi); bu akışın rehberi değişmedi"
       }
     },
     {
@@ -2028,8 +2029,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "609c94f6f3e1fedc9c004ae89d6bdca19974edd3dd1960827270e17c2b558c10",
-        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-095 deneme istek alanları); bu akışın rehberi değişmedi"
+        "fingerprint": "95194610a530d627494a9eb5735be091597433e76e43a172ead1b44aa1ca55f3",
+        "reason": "Ortak sözleşme/kaynak değişimi (XREQ-096 dizin okuma maliyeti ve paylaşımlı okuma kilidi); bu akışın rehberi değişmedi"
       }
     },
     {
