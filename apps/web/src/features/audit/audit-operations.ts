@@ -8,6 +8,7 @@ export const auditOperations = [
   "account_profile_update_v1",
   "account_delete_preview_v1",
   "account_delete_apply_v1",
+  "account_delete_cancel_v1",
   "organization_create_v1",
   "organization_update_v1",
   "organization_close_preview_v1",

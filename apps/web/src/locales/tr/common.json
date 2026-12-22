@@ -6000,6 +6000,9 @@
     "outdated": "Liste yenilenemedi. Son okunan kayıtlar gösteriliyor.",
     "empty": "Bu filtreye uyan kayıt yok.",
     "emptyOperations": "Bu kapsamda işlem yok.",
+    "emptyFilteredOperations": "Bu durumda işlem yok.",
+    "filterOperations": "Yalnız {{name}} işlemleri göster",
+    "showAllOperations": "Tümünü göster",
     "operationsDescription": "Önizleme, onay ve uzun süren işler. Kısmen tamamlanan ve yeniden denenecek işler tamamlanmış sayılmaz.",
     "metrics": {
       "attention": "Dikkat gerektiren",
@@ -6079,6 +6082,10 @@
       "account_delete": {
         "done": "Hesap silindi",
         "name": "Hesap silme"
+      },
+      "account_delete_cancel": {
+        "done": "Hesap silme talebi iptal edildi",
+        "name": "Hesap silme talebi iptali"
       },
       "account_session_label": {
         "done": "Oturum adı değiştirildi",
