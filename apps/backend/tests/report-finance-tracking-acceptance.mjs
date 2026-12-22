@@ -440,6 +440,11 @@ test('W1-BE-34 center audit keeps per-subject financial gates and tracking reche
  const attempts=await api('audit_list_v1',{outcome:'rejected',page:{limit:200}});const attempt=attempts.items.find(x=>x.id===refused.error.trace_id);
  assert.equal(attempt.action,'student_activate_v1');assert.equal(attempt.result,'rejected');assert.equal(attempt.error_code,refused.error.code);assert.equal(attempt.diff,null);
  assert.deepEqual(attempt.subject,{type:'people',id:buyer});assert.equal(attempt.actor_session.active,true);assert.equal(attempt.operation_id,null);
+ assert.equal(attempt.request_fields,null);
+ const refusedPay=(await call(f.owner,'collection_record_v1',{org_id:org,center_id:center,person_id:key(),amount_minor:'4321',currency:'TRY',occurred_at:'2026-01-12T12:00:00Z',payment:{method:'cash'}},key())).result;assert.equal(refusedPay.ok,false);
+ const payAttempt=(await api('audit_list_v1',{outcome:'rejected',page:{limit:200}})).items.find(x=>x.id===refusedPay.error.trace_id);
+ assert.deepEqual(payAttempt.request_fields,[{path:'amount_minor',value:'4321'},{path:'currency',value:'TRY'},{path:'occurred_at',value:'2026-01-12T12:00:00Z'}]);assert.deepEqual(payAttempt.subject,{type:'centers',id:center});
+ assert(!JSON.stringify((await db.query('select request_fields from private.audit_attempts where id=$1',[payAttempt.id])).rows[0]).includes('cash'));
  assert.equal((await api('audit_list_v1',{page:{limit:200}})).total_count,listed.total_count);assert((await api('audit_list_v1',{outcome:'all',page:{limit:200}})).items.some(x=>x.id===attempt.id));
  const stored=(await db.query('select to_jsonb(t) row from private.audit_attempts t where t.id=$1',[attempt.id])).rows[0].row;assert(!('request' in stored));assert.equal(stored.center_id,center);
  await db.query("update private.audit_attempts set created_at=now()-interval '91 days' where id=$1",[attempt.id]);assert(!(await api('audit_list_v1',{outcome:'rejected',page:{limit:200}})).items.some(x=>x.id===attempt.id));
