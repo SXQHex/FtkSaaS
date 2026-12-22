@@ -1,14 +1,16 @@
 import { useQueries } from "@tanstack/react-query";
 import { v7 as uuidv7 } from "uuid";
 import type { FinanceDirectoryEntry, Role, TrackingDirectoryItem } from "@ftksaas/api-contracts";
-import { scopedBackend, type AccountReadContext, type ClientScope } from "../../lib/scoped-backend";
+import type { AccountReadContext, ClientScope } from "../../lib/scoped-backend";
+import { readTogether } from "../../lib/page-reads";
+import { createReadSlots } from "../../lib/read-slots";
 import { getTemporal } from "../../lib/temporal";
 import { readEarningsDirectory } from "../earnings/earnings-read";
 import { directoryDocuments, readDocumentDirectory } from "../documents/document-directory";
 import { readFinanceDirectory, type DirectoryKind } from "../finance/finance-directory";
 import { readProductHistory, readProductsManagementPage } from "../products/products";
 import { readOwnPreview, readAudit } from "./audit-read";
-import { readScheduleSession } from "../schedule/schedule-read";
+import { sessionIdentity } from "../schedule/calendar-session";
 import { actionKey } from "./audit-labels";
 
 export type AuditSubjectRef = {
@@ -48,13 +50,44 @@ export const namedSubjects = [
   "product_versions",
 ];
 const maxPages = 5;
+const subjectStaleTime = 60_000;
+// Tek başına çağrılması gereken dizin okumaları, listeyi yavaşlatmasın diye az sayıda yürür.
+const withSubjectSlot = createReadSlots(3);
+/** Okumaları tek istekte toplanan konular; sıra beklemezler. */
+const gatheredSubjects = ["sessions", "reservations", "role_assignments"];
 
-// Kaydın çevresindeki dar aralık: hareketin tarihi kullanıcı tarafından birkaç saat geriye girilebilir.
+const centerRequest = (scope: ClientScope) => ({
+  client_api_version: 1 as const,
+  request_id: uuidv7(),
+  org_id: scope.orgId,
+  center_id: scope.centerId,
+});
+
+/** Aynı kaynağı isteyen satırlar tek okumayı paylaşır. */
+function shared<T>(
+  scope: ClientScope,
+  key: readonly unknown[],
+  read: (context: AccountReadContext) => Promise<T>,
+  context: AccountReadContext,
+): Promise<T> {
+  return context.client.fetchQuery({
+    queryKey: ["audit-subject", scope, "source", ...key],
+    queryFn: (inner) => read(inner),
+    staleTime: subjectStaleTime,
+    retry: false,
+  });
+}
+
+// Kaydın gününü kapsayan aralık: hareketin tarihi kullanıcı tarafından birkaç saat geriye girilebilir.
+// Aynı günün kayıtları aynı aralığı okur.
 async function around(at: string) {
-  const instant = (await getTemporal()).Instant.from(at);
+  const day = (await getTemporal()).Instant.from(at)
+    .toZonedDateTimeISO("UTC")
+    .startOfDay()
+    .toInstant();
   return {
-    starts_at: instant.subtract({ hours: 36 }).toString(),
-    ends_at: instant.add({ minutes: 5 }).toString(),
+    starts_at: day.subtract({ hours: 36 }).toString(),
+    ends_at: day.add({ hours: 24, minutes: 5 }).toString(),
   };
 }
 
@@ -77,7 +110,7 @@ async function readProductVersion(
   scope: ClientScope,
   id: string,
   name: string,
-  context?: AccountReadContext,
+  context: AccountReadContext,
 ) {
   const page = await readProductsManagementPage(scope, "all", name, undefined, context);
   const current = page.items.find((row) => row.version_id === id);
@@ -90,13 +123,16 @@ async function readProductVersion(
   return undefined;
 }
 
-async function readDocumentName(scope: ClientScope, id: string, context?: AccountReadContext) {
+async function readDocumentName(scope: ClientScope, id: string, context: AccountReadContext) {
   for (const level of ["center", "organization"] as const) {
     const row = await findPage(
       (cursor) =>
-        readDocumentDirectory(scope, { view: "documents", level, cursor }, context).then(
-          (page) => ({ ...page, items: directoryDocuments(page) }),
-        ),
+        shared(
+          scope,
+          ["documents", level, cursor],
+          (inner) => readDocumentDirectory(scope, { view: "documents", level, cursor }, inner),
+          context,
+        ).then((page) => ({ ...page, items: directoryDocuments(page) })),
       (item) => item.latest_version?.version_id === id,
     );
     if (row)
@@ -109,8 +145,25 @@ async function readDocumentName(scope: ClientScope, id: string, context?: Accoun
   return null;
 }
 
-async function readSession(scope: ClientScope, id: string, context?: AccountReadContext) {
-  const session = await readScheduleSession(scope, id, false, context, { include_title: true });
+const readTitledSession = (scope: ClientScope, id: string, context: AccountReadContext) =>
+  shared(
+    scope,
+    ["session", id],
+    async (inner) =>
+      sessionIdentity(
+        await readTogether(
+          scope,
+          "session_get_v1",
+          { ...centerRequest(scope), session_id: id, include_title: true },
+          inner,
+        ),
+        id,
+      ),
+    context,
+  );
+
+async function readSession(scope: ClientScope, id: string, context: AccountReadContext) {
+  const session = await readTitledSession(scope, id, context);
   return { kind: "session" as const, title: session.title, startsAt: session.starts_at };
 }
 
@@ -118,20 +171,27 @@ async function readSession(scope: ClientScope, id: string, context?: AccountRead
 export async function readAuditSubject(
   scope: ClientScope,
   ref: AuditSubjectRef,
-  context?: AccountReadContext,
+  context: AccountReadContext,
 ): Promise<AuditSubject | null> {
   if (ref.type === "cash_movements" || ref.type === "sales") {
     const interval = await around(ref.at);
     const kind = movementKinds[actionKey(ref.operation)];
     const row = await findPage(
       (cursor) =>
-        readFinanceDirectory(
+        shared(
           scope,
-          "movements",
-          interval,
-          kind ? { kind } : {},
-          cursor,
-          context?.signal,
+          ["movements", kind, interval, cursor],
+          (inner) =>
+            readFinanceDirectory(
+              scope,
+              "movements",
+              interval,
+              kind ? { kind } : {},
+              cursor,
+              inner.signal,
+              inner,
+              100,
+            ),
           context,
         ),
       (item) => (kind === "refund" ? item.source_sale_id : item.id) === ref.id,
@@ -150,7 +210,13 @@ export async function readAuditSubject(
   if (ref.type === "instructor_payments") {
     const interval = await around(ref.at);
     const row = await findPage(
-      (cursor) => readEarningsDirectory(scope, "payments", { interval, cursor }, context),
+      (cursor) =>
+        shared(
+          scope,
+          ["payments", interval, cursor],
+          (inner) => readEarningsDirectory(scope, "payments", { interval, cursor }, inner),
+          context,
+        ),
       (item) => item.kind === "payment" && item.id === ref.id,
     );
     return row?.kind === "payment"
@@ -165,21 +231,18 @@ export async function readAuditSubject(
       : null;
   }
   if (ref.type === "sessions") return readSession(scope, ref.id, context);
-  const request = {
-    client_api_version: 1 as const,
-    org_id: scope.orgId,
-    center_id: scope.centerId,
-  };
   if (ref.type === "reservations") {
-    const page = await (
-      await scopedBackend(scope, undefined, context)
-    ).call("reservation_list_v1", {
-      ...request,
-      request_id: uuidv7(),
-      reservation_id: ref.id,
-      include_person_display_names: true,
-      page: { limit: 1 },
-    });
+    const page = await readTogether(
+      scope,
+      "reservation_list_v1",
+      {
+        ...centerRequest(scope),
+        reservation_id: ref.id,
+        include_person_display_names: true,
+        page: { limit: 1 },
+      },
+      context,
+    );
     const row = page.items.find(({ id }) => id === ref.id);
     return row
       ? {
@@ -189,15 +252,24 @@ export async function readAuditSubject(
       : null;
   }
   if (ref.type === "role_assignments") {
-    const backend = await scopedBackend(scope, undefined, context);
     const row = await findPage(
       (cursor) =>
-        backend.call("roles_list_v1", {
-          ...request,
-          request_id: uuidv7(),
-          include_person_display_names: true,
-          page: { limit: 100, ...(cursor ? { cursor } : {}) },
-        }),
+        shared(
+          scope,
+          ["roles", cursor],
+          (inner) =>
+            readTogether(
+              scope,
+              "roles_list_v1",
+              {
+                ...centerRequest(scope),
+                include_person_display_names: true,
+                page: { limit: 100, ...(cursor ? { cursor } : {}) },
+              },
+              inner,
+            ),
+          context,
+        ),
       (item) => item.id === ref.id,
     );
     return row ? { kind: "role", name: row.person_display_name, role: row.role } : null;
@@ -244,9 +316,15 @@ export function useAuditSubjects(scope: ClientScope, refs: AuditSubjectRef[]) {
   return useQueries({
     queries: unique.map((ref) => ({
       queryKey: ["audit-subject", scope, ref] as const,
-      queryFn: (context: AccountReadContext) => readAuditSubject(scope, ref, context),
+      queryFn: (context: AccountReadContext) =>
+        gatheredSubjects.includes(ref.type)
+          ? readAuditSubject(scope, ref, context)
+          : withSubjectSlot(async () => {
+              context.signal.throwIfAborted();
+              return readAuditSubject(scope, ref, context);
+            }),
       retry: false,
-      staleTime: 60_000,
+      staleTime: subjectStaleTime,
       refetchOnWindowFocus: false,
     })),
     combine: (results) =>
@@ -265,14 +343,12 @@ export function useAuditSubjects(scope: ClientScope, refs: AuditSubjectRef[]) {
 export async function readSessionChange(
   scope: ClientScope,
   previewId: string,
-  context?: AccountReadContext,
+  context: AccountReadContext,
 ) {
   const preview = await readOwnPreview(scope, previewId, context);
   const first = preview.sessions?.[0];
   if (!preview.sessions || !first) return null;
-  const session = await readScheduleSession(scope, first.session_id, false, context, {
-    include_title: true,
-  });
+  const session = await readTitledSession(scope, first.session_id, context);
   return {
     title: session.title,
     from: session.starts_at,
@@ -289,9 +365,13 @@ export function useSessionChanges(scope: ClientScope, rows: TrackingDirectoryIte
   return useQueries({
     queries: rows.map((row) => ({
       queryKey: ["audit-subject", scope, "session-change", row.id] as const,
-      queryFn: (context: AccountReadContext) => readSessionChange(scope, row.id, context),
+      queryFn: (context: AccountReadContext) =>
+        withSubjectSlot(async () => {
+          context.signal.throwIfAborted();
+          return readSessionChange(scope, row.id, context);
+        }),
       retry: false,
-      staleTime: 60_000,
+      staleTime: subjectStaleTime,
       refetchOnWindowFocus: false,
     })),
     combine: (results) =>

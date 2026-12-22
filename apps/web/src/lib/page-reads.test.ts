@@ -1,0 +1,78 @@
+import { QueryClient } from "@tanstack/react-query";
+import { beforeEach, expect, it, vi } from "vitest";
+import { readTogether } from "./page-reads";
+
+const call = vi.hoisted(() => vi.fn());
+vi.mock("./scoped-backend", () => ({ scopedBackend: async () => ({ call }) }));
+
+const id = (n: number) => `019ab7b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
+const scope = { accountId: id(1) };
+const client = new QueryClient();
+type Sent = { reads: { operation: string; request: { session_id: string } }[] };
+const success = (session: string) => ({ ok: true, data: { id: session }, trace_id: id(9) });
+const failure = (code: string) => ({
+  ok: false,
+  error: { code, retryable: code === "TEMPORARY_FAILURE", trace_id: id(9) },
+});
+const answer = (result: (session: string) => unknown) => async (_: string, body: Sent) => ({
+  results: body.reads.map(({ operation, request }) => ({
+    operation,
+    result: result(request.session_id),
+  })),
+});
+const session = (n: number, signal = new AbortController().signal) =>
+  readTogether(
+    scope,
+    "session_get_v1",
+    {
+      client_api_version: 1,
+      request_id: id(100 + n),
+      org_id: id(2),
+      center_id: id(3),
+      session_id: id(n),
+    },
+    { client, signal },
+  );
+const sizes = () => call.mock.calls.map(([, body]) => (body as Sent).reads.length);
+beforeEach(() => {
+  call.mockReset();
+});
+
+it("sends reads of one moment together, at most twenty per request", async () => {
+  call.mockImplementation(answer(success));
+  const rows = await Promise.all(Array.from({ length: 23 }, (_, n) => session(n)));
+  expect(rows.map((row) => row.id)).toEqual(Array.from({ length: 23 }, (_, n) => id(n)));
+  expect(call.mock.calls.map(([operation]) => operation)).toEqual([
+    "page_reads_get_v1",
+    "page_reads_get_v1",
+  ]);
+  expect(sizes()).toEqual([20, 3]);
+});
+
+it("keeps each read's own refusal and repeats an unstarted read once", async () => {
+  let late = 0;
+  call.mockImplementation(
+    answer((key) => {
+      if (key === id(2)) return failure("FORBIDDEN");
+      if (key === id(3)) return late++ ? success(key) : failure("TEMPORARY_FAILURE");
+      if (key === id(4)) return failure("TEMPORARY_FAILURE");
+      return success(key);
+    }),
+  );
+  const results = await Promise.allSettled([1, 2, 3, 4].map((n) => session(n)));
+  expect(
+    results.map((row) =>
+      row.status === "fulfilled" ? row.value.id : (row.reason as { code: string }).code,
+    ),
+  ).toEqual([id(1), "FORBIDDEN", id(3), "TEMPORARY_FAILURE"]);
+  expect(sizes()).toEqual([4, 2]);
+});
+
+it("does not send an abandoned read and rejects answers that do not match the request", async () => {
+  const left = new AbortController();
+  call.mockResolvedValue({ results: [{ operation: "roles_list_v1", result: success(id(1)) }] });
+  const reads = Promise.allSettled([session(1), session(2, left.signal)]);
+  left.abort();
+  expect((await reads).map((row) => row.status)).toEqual(["rejected", "rejected"]);
+  expect(sizes()).toEqual([1]);
+});

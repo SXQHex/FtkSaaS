@@ -164,6 +164,8 @@ export async function readTracking(
     ...auditScope(scope),
     page: pageFor(input),
     kind: input.kind ?? "all",
+    // Özeti yalnız dizinin tamamını listeleyen okuma kullanır; tek türü okuyan, diğer satırları okutmaz.
+    ...(input.kind && input.kind !== "all" ? { summary_scope: "kind" as const } : {}),
     ...(range ? { interval: range } : {}),
     ...(input.query?.trim() ? { query: z.string().max(200).parse(input.query.trim()) } : {}),
     ...(input.state?.trim() ? { state: input.state.trim() } : {}),
