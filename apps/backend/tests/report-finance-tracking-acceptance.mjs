@@ -421,7 +421,9 @@ test('W1-BE-34 center audit keeps per-subject financial gates and tracking reche
  assert.deepEqual(limited.error.plan_limit,{key:'max_export_bytes',unit:'bytes',usage:Buffer.byteLength(csv.csv),threshold:1});
  await db.query('update private.p06_configuration set max_export_bytes=16777216 where org_id=$1',[org]);
  // report.read shows the center's rows; money rows still need finance.read.
- const staffTracking=async()=>(await api('tracking_directory_get_v1',{page:{limit:200}},key(),staff)).items,withoutFinance=await staffTracking();
+ const staffTracking=async()=>(await api('tracking_directory_get_v1',{page:{limit:200}},key(),staff)).items,seenByStaff=await staffTracking(),withoutFinance=seenByStaff.filter(x=>x.operation!=='audit_center_export_v1');
+ // An export leaves its own record; the one the staff member took is theirs.
+ assert.deepEqual([...new Set(seenByStaff.filter(x=>x.own).map(x=>x.operation))],['audit_center_export_v1']);assert(seenByStaff.some(x=>x.operation==='audit_center_export_v1'&&!x.own));
  assert(withoutFinance.some(x=>x.operation==='student_activate_v1'&&x.subject_person_display==='Synthetic audit buyer'));assert(withoutFinance.every(x=>!x.own&&!x.can_apply&&!x.can_retry));
  assert(!withoutFinance.some(x=>x.subject?.id===cash.primary_id));assert(!JSON.stringify(withoutFinance).includes(cash.primary_id));
  await grant('finance.read',true);assert((await staffTracking()).some(x=>x.subject?.id===cash.primary_id));await grant('report.export',true);
@@ -999,4 +1001,141 @@ test('XREQ-098 every recorded operation tells its old and new values, its amount
  await grant('report.read');const limited=await audit({},staff);assert(limited.some(x=>x.id===resized.id));assert(limited.some(x=>x.id===moved.id));
  for(const row of limited){assert.equal(row.amount,null);assert(!(row.diff?.changes??[]).some(x=>x.field!=='price_minor'&&/minor$|bps$|payment_method/.test(x.field)),row.action);}
  await grant('finance.read');assert.deepEqual((await byOperation(paid.operation_id,staff)).amount,payment.amount);
+});
+test('XREQ-098 previews tell what they would change in every state and each card lists the rows it counts',async t=>{
+ const {preparationFixture}=await import('./starter-preparation-fixture.mjs');
+ const f=await preparationFixture({schedule:true,studentUser:true,studentMembership:true}),{db,rows,org,center,room,discipline,person,studentPerson,api,owner}=f;t.after(()=>db.end());
+ await db.query("update core.saas_plan_versions set name='business',features=(select array_agg(distinct x) from unnest(features||array['F28','F31','F33','F06','F19','F20','F16','F17','F21']) x) where id=$1",[f.plan]);
+ await db.query('insert into private.p06_configuration values($1,2097152,5000,16777216) on conflict do nothing',[org]);
+ const read=async(extra={},as)=>{const items=[];let cursor,page;do{page=await api('tracking_directory_get_v1',{...extra,page:{limit:200,...(cursor?{cursor}:{})}},as);items.push(...page.items);cursor=page.next_cursor;}while(cursor);assert.equal(page.total_count,items.length);return {items,summary:page.summary};};
+ const row=async(id,as)=>{const found=(await read({kind:'preview'},as)).items.find(x=>x.id===id);assert(found,'preview row '+id);return found;};
+ const value=(item,field)=>{const x=(item.diff?.changes??[]).filter(c=>c.field===field);assert.equal(x.length,1,`${item.operation} ${field} ${JSON.stringify(item.diff)}`);return [x[0].old_value,x[0].new_value];};
+ const apply=async p=>api(p.op.replace('_preview','_apply'),{preview:{id:p.id,token:p.token}});
+ const preview=async(op,body)=>{const out=await api(op,body),p=out.preview??out;if(p.blockers)assert.deepEqual(p.blockers,[]);return {...p,op};};
+ const names=Object.fromEntries((await rows('select id,display_name from core.people where org_id=$1',[org])).map(x=>[x.id,x.display_name]));
+ const policy=(policyKey,rule)=>api('policy_publish_v1',{center_id:null,key:policyKey,value:rule,effective_at:new Date().toISOString(),mandatory:false});
+ await policy('reservation_window',{kind:'window',opens_minutes_before:20000,closes_minutes_before:0,manager_exception:false});
+ await policy('student_cancel_group',{kind:'cancellation',terms:{cutoff_minutes:0,before_cutoff:'release',after_cutoff:'release',no_show:'release'}});
+ await policy('negative_upper',{kind:'integer',value:10});
+ await api('instructor_agreement_publish_v1',{person_id:person,format:'group',discipline_id:discipline,valid:{starts_at:'2020-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'},terms:{model:'session_fixed',currency:'TRY',room_fee:{kind:'free',order:'before_instructor_share'},components:[{kind:'session_fixed',amount_minor:'9000'}]},reason:'Synthetic agreement'});
+ const terms=(name,credits,price_minor)=>({name,kind:'credits',booking_mode:'flexible',credits,price_minor,currency:'TRY',freeze:{enabled:true,extends_validity:true,max_days:30},refund:{method:'credit_ratio'},quota:null,scopes:[{scope_kind:'center_discipline',center_id:center,discipline_id:discipline,usage_targets:['lesson']}]});
+ const small=(await api('product_publish_v1',{terms:terms('Four lessons',4,'400')})).primary_id,large=(await api('product_publish_v1',{terms:terms('Eight lessons',8,'900')})).primary_id;
+
+ // A sale waits for approval, is applied, and names the operation that applied it.
+ const offer=await preview('sale_preview_v1',{person_id:studentPerson,product_version_id:small,start_date:f.day(0),end_date:f.day(60)}),waiting=await row(offer.id);
+ assert.equal(waiting.state,'current');assert.equal(waiting.subject_person_display,names[studentPerson]);assert.deepEqual(waiting.amount,{amount_minor:'400',currency:'TRY',method:null});
+ assert.deepEqual(value(waiting,'package'),[null,'Four lessons']);assert.deepEqual(value(waiting,'credits'),[null,4]);assert.deepEqual(value(waiting,'start_date'),[null,f.day(0)]);assert.deepEqual(value(waiting,'end_date'),[null,f.day(60)]);
+ assert.deepEqual(waiting.blockers,{count:0,codes:[]});assert.equal(waiting.applied_operation_id,null);
+ const sale=await apply(offer),sold=await row(offer.id);
+ assert.equal(sold.state,'applied');assert.equal(sold.applied_operation_id,sale.operation_id);assert.deepEqual(sold.diff,waiting.diff);assert((await read({kind:'operation'})).items.some(x=>x.id===sold.applied_operation_id&&x.operation==='sale_apply_v1'));
+
+ // Expiry erases the stored request copy; the row keeps what it told, without the token.
+ const paid=await api('collection_record_v1',{person_id:studentPerson,amount_minor:'300',currency:'TRY',occurred_at:new Date().toISOString(),payment:{method:'cash'}});
+ const correction=await preview('collection_correct_preview_v1',{cash_movement_id:paid.primary_id,correction:{direction:'decrease',amount_minor:'100',currency:'TRY',occurred_at:new Date().toISOString()},reason:'Synthetic correction'}),before=await row(correction.id);
+ assert.deepEqual(value(before,'amount_minor'),['300','200']);assert.deepEqual(value(before,'correction'),[null,'decrease']);assert.deepEqual(before.amount,{amount_minor:'100',currency:'TRY',method:'cash'});assert.equal(before.reason,'Synthetic correction');
+ const method=await row((await preview('collection_correct_preview_v1',{cash_movement_id:paid.primary_id,action:'change_method',occurred_at:new Date().toISOString(),payment:{method:'bank_transfer',reference:'SYNTHETIC BANK'},reason:'Synthetic method'})).id);
+ assert.deepEqual(value(method,'payment_method'),['cash','bank_transfer']);assert.deepEqual(method.amount,{amount_minor:'300',currency:'TRY',method:'bank_transfer'});assert(!JSON.stringify(method).includes('SYNTHETIC BANK'));
+ await db.query('delete from private.p06_previews where preview_id=$1',[correction.id]);
+ await db.query("update core.previews set record=jsonb_set(record,'{expires_at}',to_jsonb(now()-interval '1 minute')) where id=$1",[correction.id]);
+ const lapsed=await row(correction.id);assert.equal(lapsed.state,'expired');assert.equal(lapsed.can_apply,false);for(const field of ['diff','amount','reason','blockers','subject','subject_person_display','actor_display'])assert.deepEqual(lapsed[field],before[field],field);
+ const stored=JSON.stringify(await rows('select record from core.previews where org_id=$1',[org]));for(const hidden of [correction.token,offer.token,'SYNTHETIC BANK',names[studentPerson]])assert(!stored.includes(hidden));
+
+ // Package decisions stand beside the package they replace.
+ const freeze=await preview('freeze_preview_v1',{sale_id:sale.primary_id,dates:{start_date:f.day(10),end_date:f.day(17)},reason:'Synthetic freeze'}),frozen=await row(freeze.id);
+ assert.deepEqual(value(frozen,'freeze_start_date'),[null,f.day(10)]);assert.deepEqual(value(frozen,'freeze_end_date'),[null,f.day(17)]);assert.deepEqual(value(frozen,'end_date'),[f.day(60),f.day(67)]);
+ const freezeId=(await apply(freeze)).primary_id;assert.equal((await rows('select end_date::text d from core.sales where id=$1',[sale.primary_id]))[0].d,f.day(67));
+ const shorter=await row((await preview('freeze_end_preview_v1',{freeze_id:freezeId,end_date:f.day(12),reason:'Synthetic early end'})).id);
+ assert.deepEqual(value(shorter,'freeze_end_date'),[f.day(17),f.day(12)]);assert.deepEqual(value(shorter,'end_date'),[f.day(67),f.day(62)]);
+ const undone=await preview('freeze_cancel_preview_v1',{freeze_id:freezeId,reason:'Synthetic freeze cancel'}),undoing=await row(undone.id);
+ assert.deepEqual(value(undoing,'state'),['scheduled','cancelled']);assert.deepEqual(value(undoing,'end_date'),[f.day(67),f.day(60)]);assert.deepEqual(value(undoing,'freeze_start_date'),[f.day(10),f.day(10)]);await apply(undone);
+ const renewed=await row((await preview('sale_renew_preview_v1',{previous_sale_id:sale.primary_id,product_version_id:large,start_date:f.day(60),end_date:f.day(90)})).id);
+ assert.deepEqual(value(renewed,'package'),['Four lessons','Eight lessons']);assert.deepEqual(value(renewed,'end_date'),[f.day(60),f.day(90)]);assert.deepEqual(renewed.amount,{amount_minor:'900',currency:'TRY',method:null});
+
+ // Lessons: day and time, the affected bookings and who will be told.
+ const lesson=async(day,hour)=>(await api('session_create_v1',{discipline_id:discipline,format:'group',interval:{starts_at:f.day(day)+`T${hour}:00:00Z`,ends_at:f.day(day)+`T${hour}:45:00Z`},resources:[{kind:'room',id:room}],assignments:[{person_id:person,duty:'instructor'}],capacity:{total:10}})).primary_id,lessonId=await lesson(4,'09');
+ const plan=await f.preview('15'),planned=await row(plan.id);
+ assert.equal(planned.subject_title,'Preparation Yoga');assert.deepEqual(value(planned,'local_start'),[null,'15:00']);assert.deepEqual(value(planned,'instructor'),[null,names[person]]);assert.equal(planned.effects.sessions_created,plan.effects.length);
+ await api('collection_record_v1',{person_id:studentPerson,amount_minor:'100',currency:'TRY',occurred_at:new Date().toISOString(),payment:{method:'cash'}});
+ await api('reservation_create_v1',{person_id:studentPerson,session_id:lessonId,source_sale_id:sale.primary_id,mode:'flexible'});
+ const interval={starts_at:f.day(4)+'T11:00:00Z',ends_at:f.day(4)+'T11:45:00Z'};
+ const move=await preview('session_change_preview_v1',{session_id:lessonId,patch:{interval,capacity:{total:7}},scope:'single',reason:'Synthetic move'}),moving=await row(move.id);
+ assert.deepEqual(value(moving,'starts_at').map(Date.parse),[Date.parse(f.day(4)+'T09:00:00Z'),Date.parse(interval.starts_at)]);assert.deepEqual(value(moving,'capacity'),[10,7]);
+ assert.deepEqual(moving.effects,{sessions_changed:1,reservations_affected:1,members_notified:1});
+ await apply(move);const settled=await row(move.id);assert.deepEqual(settled.diff,moving.diff);assert.equal(settled.state,'applied');
+ const drop=await preview('session_cancel_preview_v1',{session_id:lessonId,reason:'Synthetic cancellation'}),dropping=await row(drop.id);
+ assert.deepEqual(value(dropping,'state'),['planned','cancelled']);assert.deepEqual(dropping.effects,{sessions_cancelled:1,reservations_cancelled:1,credits_returned:1,members_notified:1});
+ const terminated=await row((await preview('sale_terminate_preview_v1',{sale_id:sale.primary_id,reason:'Synthetic termination'})).id);
+ assert.deepEqual(value(terminated,'state'),['active','terminated']);assert.deepEqual(value(terminated,'package'),['Four lessons','Four lessons']);assert.equal(terminated.effects.reservations_kept,1);
+ const impact=await row((await preview('reservation_impact_preview_v1',{change:{kind:'credit_adjust',sale_id:sale.primary_id,quantity:2,direction:'increase'},reason:'Synthetic credits'})).id);
+ assert.deepEqual(value(impact,'change_kind'),[null,'credit_adjust']);assert.deepEqual(value(impact,'remaining'),[4,6]);
+
+ // A decrease names the bookings it may touch, and a document its publication.
+ const decrease={change:{kind:'credit_adjust',sale_id:sale.primary_id,quantity:4,direction:'decrease'},reason:'Synthetic decrease'},raw=await api('reservation_impact_preview_v1',decrease);
+ assert(raw.affected.length>0);assert.equal((await row(raw.preview.id)).effects.reservations_affected,raw.affected.length);
+ await f.change('organization',{personal_negative_limits_enabled:true});
+ const limit=(await api('reservation_impact_preview_v1',{change:{kind:'negative_limit',person_id:studentPerson,discipline_id:discipline,allowed_negative_credits:2},reason:'Synthetic limit'})).preview,limiting=await row(limit.id);
+ assert.deepEqual(value(limiting,'limit_count'),[null,2]);
+ const limits=await api('negative_limits_get_v1',{person_id:studentPerson,discipline_id:discipline});
+ const decided=await api('negative_limit_set_v1',{person_id:studentPerson,discipline_id:discipline,allowed_negative_credits:2,reason:'Synthetic limit',expected_version:limits.version,impact_approval:{id:limit.id,token:limit.token},accepted_reservation_ids:[]});
+
+ // People and settings.
+ const twin=(await api('person_create_v1',{display_name:'Synthetic twin away',contacts:[]})).primary_id,stays=(await api('person_create_v1',{display_name:'Synthetic twin stays',contacts:[]})).primary_id;
+ const merge=await preview('person_merge_preview_v1',{source_id:twin,target_id:stays}),merging=await row(merge.id);
+ assert.equal(merging.subject_person_display,'Synthetic twin stays');assert.deepEqual(value(merging,'merged_person'),[null,'Synthetic twin away']);assert.deepEqual(value(merging,'decision'),[null,'merge']);
+ await f.change('center',{program_duration_minutes:50});
+ const reset=await api('settings_reset_preview_v1',{...f.q('center'),fields:['program_duration_minutes']}),resetting=await row(reset.id);
+ assert.equal(resetting.state,'current');assert.deepEqual(value(resetting,'program_duration_minutes'),[null,null]);assert.equal(resetting.settings_sections.length,1);assert.equal(resetting.can_apply,false);
+ const done=await api('settings_reset_apply_v1',{...f.q('center'),preview:{id:reset.id,token:reset.token},expected_version:reset.version});
+ const applied=await row(reset.id);assert.equal(applied.state,'applied');assert.equal(applied.applied_operation_id,done.operation_id);assert.deepEqual((await read({kind:'operation'})).items.find(x=>x.id===done.operation_id).settings_sections,resetting.settings_sections);
+
+ // An import that failed before its rows, a waiting job and a run are counted where they are listed.
+ const {createHash}=await import('node:crypto'),{context}=await import('./api-client.mjs');
+ const imported=async state=>{const csv='source_key,display_name,email\r\na,Synthetic row,row@example.invalid\r\n',checksum=createHash('sha256').update(csv).digest('hex');
+  const file=await api('import_upload_prepare_v1',{filename:state+'.csv',mime:'text/csv',bytes:Buffer.byteLength(csv),checksum});
+  const upload=await fetch(new URL(file.upload_url,context().env.API_URL),{method:'PUT',headers:{apikey:context().env.ANON_KEY,'content-type':'text/csv'},body:csv});assert.equal(upload.ok,true);await api('file_upload_complete_v1',{file_id:file.file_id,checksum});
+  const job=(await api('import_preview_v1',{file_id:file.file_id,mapping:{columns:['source_key','display_name','email'].map(x=>({source_column:x,target:x}))},source_namespace:'xreq098-'+state})).job_id;
+  await db.query('update core.import_jobs set state=$2 where id=$1',[job,state]);await db.query('update core.outbox_jobs set state=$2 where id=$1',[job,state]);return job;};
+ const failed=await imported('failed'),retrying=await imported('retry_wait'),pending=await imported('pending');
+ const whole=await read(),cards=Object.fromEntries(await Promise.all(['attention','running','retry','completed'].map(async card=>[card,(await read({card})).items])));
+ for(const [card,items] of Object.entries(cards)){assert.equal(whole.summary.cards[card],items.length,card);assert(items.length>0,card);}
+ assert(cards.attention.some(x=>x.id===failed));assert.deepEqual(cards.retry.map(x=>x.id),[retrying]);assert(cards.running.some(x=>x.id===pending));assert(cards.completed.some(x=>x.id===offer.id));assert(!cards.attention.some(x=>x.id===correction.id));
+ const newest=await api('tracking_directory_get_v1',{card:'completed',page:{limit:2,sort:'created_at_desc'}});assert.equal(newest.total_count,cards.completed.length);assert.deepEqual(newest.items.map(x=>x.id),cards.completed.toReversed().slice(0,2).map(x=>x.id));
+ assert.equal((await call(owner,'tracking_directory_get_v1',{org_id:org,center_id:center,card:'unknown',page:{}})).result.error.code,'VALIDATION_FAILED');
+
+ // The exported file explains each row and the export itself is on record.
+ const exported=await api('audit_center_export_v1',{interval:{starts_at:f.day(-1)+'T00:00:00Z',ends_at:f.day(2)+'T00:00:00Z'}}),lines=exported.csv.split('\r\n');
+ assert.equal(lines[0],'id,created_at,module,action,actor_display,subject_type,subject_id,subject_title,result,operation_state,subject_person_display,reason,record_code,changes,error_code');
+ assert(lines.some(x=>x.includes('session_change_apply_v1')&&x.includes('capacity: 10 → 7')&&x.includes('Synthetic move')));assert(!/device|location/.test(lines[0]));
+ const taken=(await api('audit_list_v1',{page:{limit:200,sort:'created_at_desc'}})).items.find(x=>x.action==='audit_center_export_v1');
+ assert.equal(taken.effects.rows_exported,exported.row_count);assert.equal(value({...taken,operation:taken.action},'period_starts_at')[1],f.day(-1)+'T00:00:00Z');assert(!exported.csv.includes(taken.id));
+ const line=(await read({kind:'operation'})).items.find(x=>x.id===taken.operation_id);assert.equal(line.operation,'audit_center_export_v1');assert.equal(line.state,'succeeded');assert.equal(line.audit_event_id,taken.id);assert.deepEqual(line.effects,taken.effects);
+ const refused=(await call(owner,'student_activate_v1',{org_id:org,center_id:center,person_id:key()},key())).result;assert.equal(refused.ok,false);
+ const rejected=await api('audit_center_export_v1',{outcome:'rejected'});assert(rejected.csv.split('\r\n').some(x=>x.includes(refused.error.trace_id)&&x.endsWith(`"${refused.error.code}"`)));
+
+ // Staff without finance.read see no money.
+ const staff=await authUser('xreq098-preview-staff'),account=await must(staff,'account_get_v1'),helper=(await api('person_create_v1',{display_name:'Synthetic preview staff',contacts:[]})).primary_id;
+ await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,account.id,helper]);await api('role_assign_v1',{person_id:helper,role:'staff',scope:{center_id:center}});
+ await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'report.read',true)",[key(),org,center,helper]);
+ const limited=(await read({kind:'preview'},staff)).items;assert(limited.some(x=>x.id===move.id));assert(!limited.some(x=>[offer.id,correction.id,reset.id].includes(x.id)));
+ for(const item of limited){assert.equal(item.amount,null);assert(!(item.diff?.changes??[]).some(x=>/minor$|bps$|payment_method|currency/.test(x.field)),item.operation);}
+
+ // Reception reads a member's negative limit; the member, another member and an instructor do not,
+ // not even with a stored report.read choice.
+ const told=limited.find(x=>x.id===limit.id);assert.deepEqual([told.state,told.subject_person_display,value(told,'limit_count')[1],told.applied_operation_id],['applied',names[studentPerson],2,decided.operation_id]);
+ const recorded=(await api('audit_list_v1',{page:{limit:200,sort:'created_at_desc'}},staff)).items.find(x=>x.operation_id===decided.operation_id);
+ assert.equal(recorded.subject_person_display,names[studentPerson]);assert.equal(value({...recorded,operation:recorded.action},'limit_count')[1],2);
+ for(const role of ['instructor','student']){
+  const user=await authUser('xreq098-limit-'+role),linked=await must(user,'account_get_v1'),other=(await api('person_create_v1',{display_name:'Synthetic limit '+role,contacts:[]})).primary_id;
+  await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,linked.id,other]);
+  if(role==='instructor')await api('role_assign_v1',{person_id:other,role,scope:{center_id:center}});else await api('student_activate_v1',{person_id:other});
+  await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'report.read',true)",[key(),org,center,other]);
+  assert.deepEqual((await read({},user)).items,[],role);
+  assert.equal((await call(user,'audit_list_v1',{org_id:org,center_id:center,page:{}})).result.error.code,'FORBIDDEN',role);
+ }
+ assert(!(await read({},f.student)).items.some(x=>[limit.id,decided.operation_id].includes(x.id)));
+
+ // A new preview command must say what it would change before it can ship.
+ const [{body}]=await rows("select prosrc body from pg_proc where oid='private.audit_preview_details(text,uuid,uuid,jsonb,jsonb)'::regprocedure");
+ const known=await rows("select name from private.runtime_operations where name like '%\\_preview\\_v1' and private.audit_operation_visibility(name)='shown' and name<>'settings_reset_preview_v1'");assert(known.length>=20);
+ for(const {name} of known)assert(body.includes(`'${name}'`),name);
 });

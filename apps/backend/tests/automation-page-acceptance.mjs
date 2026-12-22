@@ -221,6 +221,10 @@ test('XREQ-089 scheduled run reports partial when one person fails',async t=>{
  run=(await read(automation)).current.values.recent_runs[0];
  assert.equal(run.state,'partial');assert.equal(run.initiator_kind,'automation');assert.equal(run.initiator_person_id,null);
  assert.equal(run.succeeded_count,1);assert.equal(run.failed_count,1);assert.equal(run.in_progress_count,0);assert.equal(run.retry_available_count,1);
+ // The run says what it did and why a person was not reached, also after its definition changes.
+ assert.equal(run.action_kind,'create_followup');assert.deepEqual(run.failure_reasons,[{code:'INTEGRITY_VIOLATION',count:1}]);
+ await db.query('update core.automations set version=version+1 where id=$1',[automation]);
+ assert.equal((await db.query("select private.automation_run_view(r)->>'action_kind' v from private.automation_job_runs r where r.automation_id=$1",[automation])).rows[0].v,'create_followup');
  assert.equal((await db.query('select count(*)::int n from core.automation_runs where automation_id=$1 and person_id=$2',[automation,target])).rows[0].n,1);
 });
 
