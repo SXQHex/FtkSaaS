@@ -390,7 +390,7 @@
         {
           "line": 528,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
-          "sha256": "f84f3aadc55b288017790a8c2bee767214c4782264675be2cc821a1eaedfb94f"
+          "sha256": "0f307209b97934bfbaeba8449648f0f564f9e7c2dfff7ca80ee224603008f53c"
         },
         {
           "line": 529,
@@ -919,7 +919,7 @@
         {
           "line": 13,
           "path": "apps/backend/tests/p05-acceptance.mjs",
-          "sha256": "1db1d677b81c2c56dc63d5633f121cfefe0c077d91a5a9b70719d414377ddada"
+          "sha256": "6ef4be2423f98444782327e8f5cf1c58e2d5644deca52fddd8b4724ffe8c1ade"
         },
         {
           "line": 14,

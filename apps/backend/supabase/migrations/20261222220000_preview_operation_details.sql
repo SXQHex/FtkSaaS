@@ -112,7 +112,7 @@ begin
     and x.value->>'discipline_id' is not distinct from q#>>'{value,discipline_id}' and x.effective_at<=now() order by x.effective_at desc,x.created_at desc,x.id desc limit 1));
    select coalesce(jsonb_object_agg(case when k='value' then 'value' else 'value.'||k end,v),'{}')||jsonb_build_object('effective_at',(q->>'effective_at')::timestamptz) into fresh from jsonb_each(case when jsonb_typeof(q->'value')='object' then q->'value' else '{}' end) z(k,v) where k not in ('kind','discipline_id') and jsonb_typeof(v) in ('string','number','boolean');
   else null;end case;
-  select jsonb_build_object('reservations_affected',count(distinct x#>>'{entity,id}')) into effects from jsonb_array_elements(e) x where x#>>'{entity,type}'='reservations';
+  effects:=jsonb_build_object('reservations_affected',jsonb_array_length(coalesce(nullif(res->'affected','null'),'[]')));
  when 'program_preview_v1' then
   q:=r->'schedule';
   -- What the request leaves to the defaults is not a change it states.
@@ -147,8 +147,12 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('field','attendance_result:'||v.person_id,'old_value',a.result,'new_value',x->'result') order by k.n),'[]') into extra
   from jsonb_array_elements(r->'corrections') with ordinality k(x,n) join core.reservations v on v.org_id=p_org and v.id=(k.x->>'reservation_id')::uuid
   left join core.attendance_entries a on a.org_id=v.org_id and a.center_id=v.center_id and a.reservation_id=v.id;
-  select jsonb_build_object('reservations_affected',jsonb_array_length(r->'corrections'),'credits_returned',coalesce(sum((x->>'quantity')::bigint) filter(where x->>'action'='release'),0),
-   'credits_consumed',coalesce(sum((x->>'quantity')::bigint) filter(where x->>'action'='consume'),0)) into effects from jsonb_array_elements(e) x;
+  -- A right already in the corrected state does not move again.
+  select jsonb_build_object('reservations_affected',jsonb_array_length(r->'corrections'),'credits_returned',coalesce(sum((x->>'quantity')::bigint) filter(where x->>'action'='release' and h.state is distinct from 'released'),0),
+   'credits_consumed',coalesce(sum((x->>'quantity')::bigint) filter(where x->>'action'='consume' and h.state is distinct from 'consumed'),0)) into effects from jsonb_array_elements(e) x
+   left join lateral (select coalesce((select a.state from core.entitlement_allocations a where a.org_id=p_org and a.reservation_id=(x#>>'{entity,id}')::uuid order by a.created_at desc,a.id desc limit 1),
+    (select d.state from core.credit_deficits d where d.org_id=p_org and d.reservation_id=(x#>>'{entity,id}')::uuid order by d.created_at desc,d.id desc limit 1)) state) h on true
+   where x#>>'{entity,type}'='reservations';
  when 'event_cancel_preview_v1' then
   fresh:='{"state":"cancelled"}';
   select sum((x->>'amount_minor')::bigint),min(x->>'currency') into n,currency from jsonb_array_elements(e) x where x#>>'{entity,type}'='debts';
@@ -202,16 +206,16 @@ begin
  if r ? 'operation_key' then
   insert into private.p06_contexts values(receipt,org,account,op,private.p06_scrub(case when op='lesson_request_create_v1' then r-'student_note' else r end),subject) on conflict(receipt_id) do nothing;
   -- An approval also names a preview, but only the applying command settles it.
-  applied:=coalesce(r#>>'{preview,id}',r#>>'{impact_approval,id}')::uuid;
+  applied:=coalesce(r#>>'{preview,id}',r#>>'{impact_approval,id}',r#>>'{impact_approval,preview,id}')::uuid;
   if applied is not null and op not like '%\_approve\_v1' escape '\' then
-   update core.previews set record=record||jsonb_build_object('applied_operation_id',receipt) where id=applied and org_id=org and actor_account_id=account and record is not null;
+   update core.previews set record=record||jsonb_build_object('applied_operation_id',receipt) where id=applied and org_id=org and actor_account_id=account and state='applied' and record is not null;
   end if;
  end if;
  if op like '%\_preview\_v1' escape '\' and op<>'import_preview_v1' then
   preview:=case when out_data ? 'preview' then out_data->'preview' else out_data end;
   if preview ? 'token' and preview ? 'expires_at' and exists(select 1 from core.previews where id=(preview->>'id')::uuid and actor_account_id=account and org_id=org) then
    insert into private.p06_previews values((preview->>'id')::uuid,org,account,op,private.p06_scrub(r),preview,(preview->>'expires_at')::timestamptz) on conflict(preview_id) do nothing;
-   update core.previews set record=private.audit_preview_record(op,org,(r->>'center_id')::uuid,r,preview) where id=(preview->>'id')::uuid and org_id=org and record is null;
+   update core.previews set record=private.audit_preview_record(op,org,(r->>'center_id')::uuid,r,preview||case when out_data ? 'affected' then jsonb_build_object('affected',out_data->'affected') else '{}' end) where id=(preview->>'id')::uuid and org_id=org and record is null;
   end if;
  end if;
 end$function$;
@@ -514,6 +518,27 @@ $patch$;
 
 -- Taking the audit log out of the system is itself an audited act. The export
 -- reads first, so a file never lists its own record.
+-- Reception answers a member who asks whether the negative limit is set, so staff
+-- with report.read read that decision. Members and instructors still do not.
+do $patch$
+declare b text;a text:='''negative_limit_overrides'',''merge_approvals'',''report_jobs''';
+begin
+ b:=pg_get_functiondef('private.audit_subject_scope(uuid,uuid,text,uuid)'::regprocedure);
+ if cardinality(string_to_array(b,a))<>2 then raise exception 'XREQ-098 negative limit anchor';end if;
+ execute replace(b,a,'''merge_approvals'',''report_jobs''');
+end
+$patch$;
+
+-- An export's record is part of the organization's own history and does not stop its erasure.
+do $patch$
+declare b text;a text:='when ''availability_save_v1'' then ''availability_rules''';
+begin
+ b:=pg_get_functiondef('private.organization_directory_operation_subject(text)'::regprocedure);
+ if cardinality(string_to_array(b,a))<>2 then raise exception 'XREQ-098 directory subject anchor';end if;
+ execute replace(b,a,'when ''audit_center_export_v1'' then ''centers'' '||a);
+end
+$patch$;
+
 create function private.audit_export_record(r jsonb,p_org uuid,p_center uuid,p_person uuid,p_account uuid,p_operation uuid,p_event uuid,p_rows int) returns void
 language plpgsql security invoker set search_path='' as $$
 begin

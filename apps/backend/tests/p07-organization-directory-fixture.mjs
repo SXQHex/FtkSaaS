@@ -42,6 +42,17 @@ export async function verifyOrganizationDirectoryErasure({db,worker,attestor,req
  }finally{await db.query('rollback');}
  const source=await readOrganizationDirectoryArchiveScope(target);
  assert.equal(source.state,'ready',source.reason);
+ // An audit export leaves its own record; once its request copy is purged the history is still proved.
+ await db.query('begin');
+ try{
+  const exportId=key();
+  await db.query(`select private.audit_export_record('{}',$1,c.id,o.owner_person_id,p.requester_account_id,$2,$3,1)
+   from core.organizations o join core.centers c on c.org_id=o.id join core.privacy_requests p on p.id=$4 where o.id=$1`,[org,exportId,key(),requestId]);
+  await db.query('delete from private.p06_contexts where receipt_id=$1',[exportId]);
+  const exported=await readOrganizationDirectoryArchiveScope(target);
+  assert.equal(exported.state,'ready',exported.reason);
+  assert.notEqual(exported.scopeSha256,source.scopeSha256);
+ }finally{await db.query('rollback');}
  const approval={decisionId:key(),scopeSha256:source.scopeSha256,retainUntil:new Date(Date.now()+86400000).toISOString()};
  const archived=await archiveOrganizationDirectory({...target,approval});
  const bytes=(await reader.get(archived.objectKey)).bytes;

@@ -1069,6 +1069,15 @@ test('XREQ-098 previews tell what they would change in every state and each card
  const impact=await row((await preview('reservation_impact_preview_v1',{change:{kind:'credit_adjust',sale_id:sale.primary_id,quantity:2,direction:'increase'},reason:'Synthetic credits'})).id);
  assert.deepEqual(value(impact,'change_kind'),[null,'credit_adjust']);assert.deepEqual(value(impact,'remaining'),[4,6]);
 
+ // A decrease names the bookings it may touch, and a document its publication.
+ const decrease={change:{kind:'credit_adjust',sale_id:sale.primary_id,quantity:4,direction:'decrease'},reason:'Synthetic decrease'},raw=await api('reservation_impact_preview_v1',decrease);
+ assert(raw.affected.length>0);assert.equal((await row(raw.preview.id)).effects.reservations_affected,raw.affected.length);
+ await f.change('organization',{personal_negative_limits_enabled:true});
+ const limit=(await api('reservation_impact_preview_v1',{change:{kind:'negative_limit',person_id:studentPerson,discipline_id:discipline,allowed_negative_credits:2},reason:'Synthetic limit'})).preview,limiting=await row(limit.id);
+ assert.deepEqual(value(limiting,'limit_count'),[null,2]);
+ const limits=await api('negative_limits_get_v1',{person_id:studentPerson,discipline_id:discipline});
+ const decided=await api('negative_limit_set_v1',{person_id:studentPerson,discipline_id:discipline,allowed_negative_credits:2,reason:'Synthetic limit',expected_version:limits.version,impact_approval:{id:limit.id,token:limit.token},accepted_reservation_ids:[]});
+
  // People and settings.
  const twin=(await api('person_create_v1',{display_name:'Synthetic twin away',contacts:[]})).primary_id,stays=(await api('person_create_v1',{display_name:'Synthetic twin stays',contacts:[]})).primary_id;
  const merge=await preview('person_merge_preview_v1',{source_id:twin,target_id:stays}),merging=await row(merge.id);
@@ -1109,6 +1118,21 @@ test('XREQ-098 previews tell what they would change in every state and each card
  await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'report.read',true)",[key(),org,center,helper]);
  const limited=(await read({kind:'preview'},staff)).items;assert(limited.some(x=>x.id===move.id));assert(!limited.some(x=>[offer.id,correction.id,reset.id].includes(x.id)));
  for(const item of limited){assert.equal(item.amount,null);assert(!(item.diff?.changes??[]).some(x=>/minor$|bps$|payment_method|currency/.test(x.field)),item.operation);}
+
+ // Reception reads a member's negative limit; the member, another member and an instructor do not,
+ // not even with a stored report.read choice.
+ const told=limited.find(x=>x.id===limit.id);assert.deepEqual([told.state,told.subject_person_display,value(told,'limit_count')[1],told.applied_operation_id],['applied',names[studentPerson],2,decided.operation_id]);
+ const recorded=(await api('audit_list_v1',{page:{limit:200,sort:'created_at_desc'}},staff)).items.find(x=>x.operation_id===decided.operation_id);
+ assert.equal(recorded.subject_person_display,names[studentPerson]);assert.equal(value({...recorded,operation:recorded.action},'limit_count')[1],2);
+ for(const role of ['instructor','student']){
+  const user=await authUser('xreq098-limit-'+role),linked=await must(user,'account_get_v1'),other=(await api('person_create_v1',{display_name:'Synthetic limit '+role,contacts:[]})).primary_id;
+  await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,linked.id,other]);
+  if(role==='instructor')await api('role_assign_v1',{person_id:other,role,scope:{center_id:center}});else await api('student_activate_v1',{person_id:other});
+  await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'report.read',true)",[key(),org,center,other]);
+  assert.deepEqual((await read({},user)).items,[],role);
+  assert.equal((await call(user,'audit_list_v1',{org_id:org,center_id:center,page:{}})).result.error.code,'FORBIDDEN',role);
+ }
+ assert(!(await read({},f.student)).items.some(x=>[limit.id,decided.operation_id].includes(x.id)));
 
  // A new preview command must say what it would change before it can ship.
  const [{body}]=await rows("select prosrc body from pg_proc where oid='private.audit_preview_details(text,uuid,uuid,jsonb,jsonb)'::regprocedure");

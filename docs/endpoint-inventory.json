@@ -6714,9 +6714,10 @@
       },
       "billing_class": "read",
       "limits": [
-        "Only recorded center audit rows visible to the current actor and within the requested filters. Requires existing report export configuration.",
+        "Only rows visible to the current actor and within the requested filters. Requires existing report export configuration.",
         "query_actions requires query and widens the query match with the listed operation codes, as in audit_list_v1.",
-        "The CSV export stays recorded-only and omits record_code, settings_sections and error_code."
+        "The CSV lists recorded audit rows, or attempts without a record when outcome is rejected or failed. It omits settings_sections.",
+        "Each successful export writes its own audit record and operation row with the number of exported rows; that record is not part of the exported file."
       ]
     },
     {
