@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
 import { countUnstartedImports, readAudit, readAuditCsv, readTracking } from "./audit-read";
 const call = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: async () => ({ call }) }));
@@ -275,4 +276,32 @@ it("counts only the failed imports that never reached their rows", async () => {
   });
   await expect(countUnstartedImports(scope)).resolves.toEqual({ count: 1, more: false });
   expect(call.mock.calls[0]![1]).toMatchObject({ kind: "job", state: "failed" });
+});
+it("reads the operations directory one request at a time", async () => {
+  const page = { items: [tracking], summary: totals, as_of: input.anchor, next_cursor: null };
+  let release: ((value: unknown) => void) | undefined;
+  call.mockReset();
+  call.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+  call.mockRejectedValueOnce(new Error("SERVICE_UNAVAILABLE"));
+  call.mockResolvedValue(page);
+  const left = new AbortController();
+  const first = readTracking(scope, input);
+  const second = readTracking(scope, input);
+  const dropped = readTracking(scope, input, {
+    client: new QueryClient(),
+    signal: left.signal,
+  });
+  const last = readTracking(scope, input);
+  const outcomes = Promise.allSettled([first, second, dropped, last]);
+  await vi.waitFor(() => expect(call).toHaveBeenCalledTimes(1));
+  left.abort();
+  release!(page);
+  // Hata veya vazgeçilen okuma sırayı durdurmaz; vazgeçilen okuma istek göndermez.
+  expect((await outcomes).map((row) => row.status)).toEqual([
+    "fulfilled",
+    "rejected",
+    "rejected",
+    "fulfilled",
+  ]);
+  expect(call).toHaveBeenCalledTimes(3);
 });

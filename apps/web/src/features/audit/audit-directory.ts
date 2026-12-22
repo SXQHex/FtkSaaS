@@ -213,14 +213,14 @@ export function useAuditOperations(scope: ClientScope, enabled: boolean, visible
     queries: (["in_progress", "succeeded"] as const).map((state) => ({
       queryKey: [...trackingKey(scope), "run-count", state],
       queryFn: (context: AccountReadContext) => countRuns(scope, state, context),
-      enabled: enabled && hasRuns,
+      enabled: enabled && visible && hasRuns,
       ...options,
     })),
   });
   const imports = useQuery({
     queryKey: [...trackingKey(scope), "unstarted-imports"],
     queryFn: (context) => countUnstartedImports(scope, context),
-    enabled,
+    enabled: enabled && !!summary,
     ...options,
   });
   const rows = tracking.isError || !tracking.data ? undefined : rangePages(tracking.data);

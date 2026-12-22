@@ -1,3 +1,4 @@
+import type { Request } from "@playwright/test";
 import { activate, closeWithDevice, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
@@ -228,7 +229,10 @@ test("tracking preserves native global counters, nullable denominator and read-o
   await expect(page.getByRole("listitem").first()).toContainText("Yeniden denenecek");
   await expect(page.getByRole("button", { name: "Daha fazla göster", exact: true })).toHaveCount(0);
   expect(f.requests.filter((row) => !/(_get_v1|_list_v1)$/.test(row.op))).toEqual([]);
-  const native = requestsFor(f.requests, "tracking_directory_get_v1").map(({ r }) => r);
+  // Denetim kaydının çalışma okuması bu sekmenin okumalarından önce gelir ve ayrıca sınanır.
+  const native = requestsFor(f.requests, "tracking_directory_get_v1")
+    .map(({ r }) => r)
+    .filter((r) => r.kind !== "automation_run");
   expect(native.some((r) => r.kind === "all" && r.interval !== undefined)).toBe(true);
   expect(native.some((r) => r.kind === "job" && r.page.limit === 200)).toBe(true);
   // Genel sayılar aralıksız ilk okumadan gelir.
@@ -676,6 +680,36 @@ test("audit hides unavailable automation but reports an unread one", async ({ pa
   await expect(page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem")).toHaveCount(
     6,
   );
+});
+
+test("audit reads the operations directory one request at a time", async ({ page }) => {
+  const f = await mockAuditTarget(page);
+  const isDirectory = (request: Request) =>
+    request.method() === "POST" && request.url().endsWith("/tracking_directory_get_v1");
+  let open = 0;
+  let most = 0;
+  page.on("request", (request) => {
+    if (isDirectory(request)) most = Math.max(most, ++open);
+  });
+  const closed = (request: Request) => {
+    if (isDirectory(request)) open -= 1;
+  };
+  page.on("requestfinished", closed);
+  page.on("requestfailed", closed);
+  const kinds = () =>
+    requestsFor(f.requests, "tracking_directory_get_v1").map(({ r }) => [r.kind, r.state]);
+  await page.goto(completionUrl("audit"));
+  await expect(page.getByRole("tab", { name: "İşlemler 3", exact: true })).toBeVisible();
+  // Kayıt sekmesi önce kendi çalışmalarını, sonra yalnız sekmedeki sayının okumalarını ister.
+  expect(kinds()).toEqual([
+    ["automation_run", undefined],
+    ["all", undefined],
+    ["job", "failed"],
+  ]);
+  await activate(page.getByRole("tab", { name: /^İşlemler/ }));
+  await expect.poll(kinds).toContainEqual(["automation_run", "succeeded"]);
+  await expect.poll(() => open).toBe(0);
+  expect(most).toBe(1);
 });
 
 test("audit without the automation feature shows only its own operations", async ({ page }) => {

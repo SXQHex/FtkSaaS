@@ -124,8 +124,6 @@ export function AuditContent({
     anchor,
     timezone: timezone ?? "UTC",
   };
-  // The attention count is shown on the tab before it is opened.
-  const operations = useAuditOperations(scope, !!timezone, tab === "operations");
   const text = auditText(t, timezone, anchor);
   const modules = [...auditModules, accountModule]
     .map((id) => ({ id, label: t(($) => $.audit.modules[id]) }))
@@ -133,6 +131,13 @@ export function AuditContent({
   const moduleLabel = (id?: string) => modules.find((row) => row.id === id)?.label ?? id;
   // Runs appear in both tabs and are searchable by their visible action, so their facts are read first.
   const runs = useAuditRuns(scope, input, !!timezone && tab === "records");
+  // The attention count is shown on the tab before it is opened. Directory reads
+  // take turns, so on the records tab the runs above go first.
+  const operations = useAuditOperations(
+    scope,
+    !!timezone && (tab === "operations" || !runs.isLoading),
+    tab === "operations",
+  );
   const facts = useRunFacts(scope, [
     ...new Map([...runs.rows, ...operations.runs].map((row) => [row.run_id, row])).values(),
   ]);
