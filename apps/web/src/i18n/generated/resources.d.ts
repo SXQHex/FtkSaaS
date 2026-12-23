@@ -1386,13 +1386,16 @@ export default interface Resources {
       "roleAssigned": "Rol yok → {{role}}",
       "runs": {
         "because": "{{text}} ({{reason}})",
+        "cancelled": "Çalışma iptal edildi.",
         "completed": "{{count}} tamamlandı." | "{{count}} tamamlandı.",
         "followup": "Toplu takip görevi: {{name}}",
         "followupDone": "Toplu takip görevi oluşturuldu",
         "followupFailed": "{{count}} üye için görev oluşturulamadı" | "{{count}} üye için görev oluşturulamadı",
+        "followupStarted": "Toplu takip görevi başlatıldı",
         "notify": "Toplu bildirim: {{name}}",
         "notifyDone": "Toplu bildirim gönderildi",
         "notifyFailed": "{{count}} alıcıya iletilemedi" | "{{count}} alıcıya iletilemedi",
+        "notifyStarted": "Toplu bildirim başlatıldı",
         "people": "{{name}} · {{count}} üye" | "{{name}} · {{count}} üye",
         "reasons": {
           "deleted": "otomasyon silindi",
@@ -1416,6 +1419,7 @@ export default interface Resources {
         "unknown": "Otomasyon: {{name}}",
         "unknownDone": "Otomasyon çalıştı",
         "unknownFailed": "{{count}} satır tamamlanamadı" | "{{count}} satır tamamlanamadı",
+        "unknownStarted": "Otomasyon başlatıldı",
         "unread": "Toplu bildirim ve otomasyon işleri okunamadı. Liste bu çalışmaları içermiyor."
       },
       "searchLabel": "Denetim kaydında ara",

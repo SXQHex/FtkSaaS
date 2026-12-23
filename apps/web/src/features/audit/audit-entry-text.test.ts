@@ -1,8 +1,8 @@
-import type { AuditView } from "@ftksaas/api-contracts";
+import type { AuditView, AutomationRunSummary } from "@ftksaas/api-contracts";
 import { describe, expect, it } from "vitest";
 import { i18n } from "../../i18n";
 import { auditEntryText } from "./audit-entry-text";
-import { recordEntry } from "./audit-log";
+import { recordEntry, runEntries } from "./audit-log";
 import { auditText } from "./audit-text";
 
 const t = i18n.getFixedT("tr");
@@ -273,4 +273,62 @@ describe("audit entry text", () => {
       "Oturum, hesabın önceki girişinden farklı bir ülkeden açıldı.",
     ]);
   });
+
+  it.each([
+    ["in_progress", 12, 0, "Toplu bildirim başlatıldı", "recorded", []],
+    ["succeeded", 42, 0, "Toplu bildirim gönderildi", "recorded", ["42 gönderildi."]],
+    [
+      "partial",
+      38,
+      4,
+      "Toplu bildirim gönderildi",
+      "failed",
+      ["38 gönderildi. 4 alıcıya iletilemedi"],
+    ],
+    [
+      "cancelled",
+      3,
+      0,
+      "Toplu bildirim başlatıldı",
+      "recorded",
+      ["Çalışma iptal edildi. 3 gönderildi."],
+    ],
+  ] as const)(
+    "keeps one entry for a run, without its running counts: %s",
+    (state, succeeded_count, failed_count, action, result, details) => {
+      const run: AutomationRunSummary = {
+        run_id: "019ab7b0-0000-7000-8000-000000000101",
+        automation_id: "019ab7b0-0000-7000-8000-000000000102",
+        automation_name: "Yeni dönem duyurusu",
+        automation_version: 3,
+        initiator_kind: "manual",
+        initiator_person_id: "019ab7b0-0000-7000-8000-000000000103",
+        initiator_display_name: "Sentetik yönetici",
+        center_id: "019ab7b0-0000-7000-8000-000000000104",
+        created_at: "2026-11-03T15:22:00Z",
+        state,
+        target_count: 42,
+        job_count: 42,
+        succeeded_count,
+        failed_count,
+        cancelled_count: 0,
+        in_progress_count: 0,
+        retry_available_count: 0,
+        email_accepted_count: 0,
+        email_delivered_count: 0,
+      };
+      const entries = runEntries([run]);
+      expect(entries.map((entry) => entry.result)).toEqual([result]);
+      const describeRun = auditEntryText({
+        t,
+        text: auditText(t, "Europe/Istanbul", "2026-11-04T11:20:00Z"),
+        subjects: new Map(),
+        facts: { kinds: new Map([[run.run_id, "send_reminder"]]), reasons: new Map() },
+        self: "Sentetik hesap",
+      });
+      expect(entries.map(describeRun)).toMatchObject([
+        { action, subject: "Yeni dönem duyurusu · 42 alıcı", actor: "Sentetik yönetici", details },
+      ]);
+    },
+  );
 });
