@@ -4507,6 +4507,8 @@ export default interface Resources {
       "financeScope": "Finans görünümü",
       "freezeCancelImpact": "Kaldırılan uzatma: {{days}} gün. Yeni geçerlilik: {{until}}. Kesin rezervasyonlar korunur.",
       "freezeCancelUnavailable": "Başlamamış dondurma için ayrı iptal işlemini kullan.",
+      "freezeCancelled": "Dondurma iptal edildi",
+      "freezeEnded": "Dondurma bitti",
       "freezeErrors": {
         "endDate": "Başlangıçtan sonraki geçerli bitiş tarihini seç.",
         "reason": "İşlem gerekçesini gir.",
@@ -4514,10 +4516,11 @@ export default interface Resources {
       },
       "freezeNotInProduct": "Bu paket sürümünde dondurma hakkı yok.",
       "freezePeriods": "Dondurma dönemleri",
+      "freezePlanned": "Dondurma planlandı",
       "freezeReadError": "Güncel dondurma kaynağı veya işlem önizlemesi okunamadı. Yetkini ve koşulları kontrol edip yeniden incele.",
       "freezeReading": "Dondurma koşulları ve rezervasyon etkisi okunuyor.",
       "freezeRejected": "Dondurma işlemi reddedildi. Geri dönüp güncel koşulları incele.",
-      "freezeSaved": "Dondurma işlemi kaydedildi; güncel dönem, haklar ve korunan rezervasyonlar okundu.",
+      "freezeSaved": "Hak donduruldu",
       "freezeStale": "Dondurma kaynağı veya önizlemesi değişti. Geri dönüp yeniden incele ve onayla.",
       "freezeStates": {
         "active": "Etkin",
@@ -4608,7 +4611,7 @@ export default interface Resources {
       "negativeReadError": "Negatif limit kaynağı veya işlem yetkisi okunamadı. Yeniden oku.",
       "negativeReading": "Negatif limit ve rezervasyon etkisi okunuyor.",
       "negativeRejected": "Negatif limit değişikliği reddedildi. Güncel koşulları yeniden oku.",
-      "negativeSaved": "Negatif limit kaydedildi; güncel limit, haklar ve etkilenen rezervasyonlar okundu.",
+      "negativeSaved": "Negatif limit kaydedildi",
       "negativeStale": "Kaynak veya önizleme değişti. Düzenlemeye dönüp yeni önizlemeyi onayla.",
       "negativeUnread": "Negatif limit kaydedildi; güncel kaynak henüz okunamadı. Tekrar yazmadan sonucu oku.",
       "netMinor": "Satış bedeli (alt birim, isteğe bağlı)",
@@ -4664,6 +4667,7 @@ export default interface Resources {
         "quantity": "Pozitif tam sayı ders adedi gir.",
         "reason": "İşlem gerekçesini gir."
       },
+      "rightExtended": "Süre uzatıldı",
       "rightKinds": {
         "credits": "Kredili paket",
         "timed": "Süreli paket"
@@ -4671,7 +4675,7 @@ export default interface Resources {
       "rightReadError": "Güncel hak veya işlem önizlemesi okunamadı. Yetkini ve koşulları kontrol edip yeniden incele.",
       "rightReading": "Güncel hak ve rezervasyon etkisi okunuyor.",
       "rightRejected": "Hak işlemi reddedildi. Geri dönüp güncel koşulları yeniden incele.",
-      "rightSaved": "Hak işlemi kaydedildi; güncel haklar ve etkilenen rezervasyonlar okundu.",
+      "rightSaved": "Hak düzeltmesi kaydedildi",
       "rightStale": "Hak veya önizleme değişti. Geri dönüp güncel kaynağı yeniden incele ve onayla.",
       "rightStates": {
         "active": "Etkin",

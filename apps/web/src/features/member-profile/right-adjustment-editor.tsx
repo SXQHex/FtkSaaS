@@ -10,6 +10,7 @@ import {
   type RightReview,
   type RightAdjustmentResult,
 } from "./right-adjustment";
+import { useCompletion } from "@/lib/completion-notice";
 import { useMemberCommand } from "./use-member-command";
 import {
   writeRightAdjustment,
@@ -108,20 +109,26 @@ export function RightAdjustmentEditor({
       if (mounted.current) setPreparing(false);
     }
   }
-  const stateMessage =
+  useCompletion(
     command.state === "saved"
-      ? t(($) => $.memberProfile.rightSaved)
-      : command.state === "saved-unread"
-        ? t(($) => $.memberProfile.rightUnread)
-        : command.state === "unknown"
-          ? t(($) => $.finance.unknownWrite)
-          : command.state === "pending"
-            ? t(($) => $.finance.pending)
-            : command.state === "stale"
-              ? t(($) => $.memberProfile.rightStale)
-              : command.state === "rejected"
-                ? t(($) => $.memberProfile.rightRejected)
-                : undefined;
+      ? action === "extend"
+        ? t(($) => $.memberProfile.rightExtended)
+        : t(($) => $.memberProfile.rightSaved)
+      : undefined,
+    onClose,
+  );
+  const stateMessage =
+    command.state === "saved-unread"
+      ? t(($) => $.memberProfile.rightUnread)
+      : command.state === "unknown"
+        ? t(($) => $.finance.unknownWrite)
+        : command.state === "pending"
+          ? t(($) => $.finance.pending)
+          : command.state === "stale"
+            ? t(($) => $.memberProfile.rightStale)
+            : command.state === "rejected"
+              ? t(($) => $.memberProfile.rightRejected)
+              : undefined;
   const effects: MemberEffect[] = review
     ? [
         { id: "source", label: t(($) => $.memberProfile.product), value: sourceLabel },
@@ -178,6 +185,7 @@ export function RightAdjustmentEditor({
       accepted={accepted}
       errors={errors}
       pending={locked}
+      busy={preparing || command.busy}
       readOnly={command.state === "saved" || command.unavailable}
       onDraft={(value) => {
         setDraft(value);

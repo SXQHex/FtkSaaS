@@ -30,6 +30,7 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "@/components/completion-notice";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import {
   Item,
@@ -66,6 +67,7 @@ export function MemberActionSheet({
   notice,
   sourceSelection,
   pending = false,
+  busy = false,
   showDiscipline = true,
   readOnly = false,
   freezePlanned = false,
@@ -91,6 +93,8 @@ export function MemberActionSheet({
   notice?: ReactNode;
   sourceSelection?: ReactNode;
   pending?: boolean;
+  /** İş gerçekten sürüyor; `pending` sonucu bilinmeyen kilidi de kapsar. */
+  busy?: boolean;
   showDiscipline?: boolean;
   readOnly?: boolean;
   freezePlanned?: boolean;
@@ -498,19 +502,24 @@ export function MemberActionSheet({
           {t(($) => (stage === "review" ? $.memberProfile.backToEdit : $.memberProfile.cancel))}
         </Button>
         {stage === "edit" ? (
-          <Button
+          <PendingButton
             type="submit"
             form="member-lifecycle-form"
+            pending={busy}
             isDisabled={
               !onReview || pending || readOnly || (action === "change" && !inventoryAvailable)
             }
           >
             {t(($) => $.memberProfile.review)}
-          </Button>
+          </PendingButton>
         ) : (
-          <Button onPress={onConfirm} isDisabled={!onConfirm || !accepted || pending || readOnly}>
+          <PendingButton
+            pending={busy}
+            onPress={onConfirm}
+            isDisabled={!onConfirm || !accepted || pending || readOnly}
+          >
             {t(($) => $.memberProfile.confirm)}
-          </Button>
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>
