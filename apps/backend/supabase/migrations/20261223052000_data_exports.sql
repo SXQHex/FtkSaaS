@@ -321,4 +321,83 @@ begin
   execute format('revoke all on function %s from public,anon,authenticated',f);execute format('grant execute on function %s to service_role',f);
  end loop;
 end$grants$;
+
+-- A finished export no longer keeps its closed organization from being archived and erased: once the bytes are purged,
+-- the worker rows and history leave with the directory, and the file and job rows stay as empty proof of the purge.
+create function private.organization_purged_exports(target_org uuid) returns uuid[] language sql stable set search_path='' as $$
+ select coalesce(array_agg(j.id order by j.id),'{}') from core.report_jobs j
+ join private.p06_jobs w on w.job_id=j.id and w.org_id=j.org_id and w.account_id=j.requester_account_id and w.operation='report_build_v1' and w.phase='report'
+ join core.outbox_jobs q on q.id=j.id and q.org_id=j.org_id and q.kind='p06.report' and q.state=j.state and q.lease_until is null and q.provider_reference is null and q.notification_id is null
+ where j.org_id=target_org and j.state in ('succeeded','failed','cancelled') and (j.state='succeeded')=(j.file_id is not null)
+  and not exists(select 1 from private.p06_export_files x where x.job_id=j.id or x.file_id=j.file_id)
+  and (j.file_id is null or exists(select 1 from private.p06_export_purges p join core.files f on f.id=p.file_id
+   where p.file_id=j.file_id and p.job_id=j.id and p.account_id=w.account_id and f.org_id=j.org_id and f.purpose='export' and f.checksum=p.checksum and f.size_bytes=p.removed_bytes))
+$$;
+do $patch$
+declare target regprocedure;pairs text[][];pair text[];body text;
+begin
+ for target,pairs in values
+ ('private.organization_directory_operation_subject(text)'::regprocedure,array[[$a$  when 'person_create_v1' then 'people'$a$,$b$  when 'organization_export_start_v1' then 'report_jobs' when 'report_export_start_v1' then 'report_jobs' when 'report_build_v1' then 'report_jobs'
+  when 'person_create_v1' then 'people'$b$]]),
+ -- The export jobs are proved by the directory source itself.
+ ('private.organization_directory_import_sources(uuid,uuid)',array[
+  [$a$   and (w.operation='import_rows_process_v1' or cardinality(job_ids)>0))
+  or (cardinality(job_ids)>0 and exists(select 1 from core.report_jobs r where r.org_id=target_org))$a$,$b$   and w.operation='import_rows_process_v1')$b$]]),
+ ('private.organization_directory_archive_source(uuid,uuid)',array[
+  [$a$import_unaudited uuid[];
+begin$a$,$b$import_unaudited uuid[];exports uuid[];
+begin$b$],
+  [$a$ sale_subjects:=coalesce($a$,$b$ exports:=private.organization_purged_exports(target_org);
+ if exists(select 1 from core.report_jobs x where x.org_id=target_org and not x.id=any(exports))
+  or exists(select 1 from private.p06_jobs x where x.org_id=target_org and x.operation='report_build_v1' and not x.job_id=any(exports))
+ then return jsonb_build_object('state','blocked','reason','unproved_export_history');end if;
+ sale_subjects:=coalesce($b$],
+  [$a$ if cardinality(events)<>cardinality(ops)-cardinality(import_unaudited) or exists($a$,$b$ if cardinality(events)=cardinality(ops)-cardinality(import_unaudited) then
+  -- The worker records an export that gave up without an operation.
+  events:=events||array(select e.id from core.audit_events e where e.org_id=target_org and e.operation_id is null and e.action='report_build_v1'
+   and e.subject_table='report_jobs' and e.subject_id=any(exports) order by e.id);
+ else return jsonb_build_object('state','blocked','reason','unproved_directory_history');end if;
+ if exists($b$],
+  [$a$     when 'import_jobs' then not e.subject_id=any(import_jobs)$a$,$b$     when 'import_jobs' then not e.subject_id=any(import_jobs)
+     when 'report_jobs' then not e.subject_id=any(exports)$b$],
+  [$a$  and not q.id=any(import_jobs)$a$,$b$  and not q.id=any(import_jobs||exports)$b$],
+  [$a$q.id=any(job_ids||import_jobs)$a$,$b$q.id=any(job_ids||import_jobs||exports)
+  union all select 'export_jobs',x.id::text,to_jsonb(x) from core.report_jobs x where x.id=any(exports)
+  union all select 'export_workers',w.job_id::text,to_jsonb(w) from private.p06_jobs w where w.job_id=any(exports)
+  union all select 'export_files',f.id::text,to_jsonb(f) from core.files f join core.report_jobs x on x.file_id=f.id where x.id=any(exports)$b$],
+  [$a$c.org_id=target_org and cardinality(import_jobs)>0$a$,$b$c.org_id=target_org and cardinality(import_jobs||exports)>0$b$],
+  [$a$s.org_id=target_org and cardinality(import_jobs)>0$a$,$b$s.org_id=target_org and cardinality(import_jobs||exports)>0$b$]]),
+ ('private.organization_directory_erasure_stage(jsonb,text,text)',array[
+  [$a$private.preview_payloads,core.report_jobs in share mode nowait;$a$,$b$private.preview_payloads,private.p06_export_files,private.p06_export_purges in share mode nowait;$b$],
+  [$a$core.previews,core.files,private.p06_files,$a$,$b$core.previews,core.files,core.report_jobs,private.p06_files,$b$],
+  [$a$(selection->'import_workers')?job_id::text;$a$,$b$((selection->'import_workers')?job_id::text or (selection->'export_workers')?job_id::text);
+ update core.report_jobs set filters='{}',version=version+1 where org_id=j.org_id and (selection->'export_jobs')?id::text;$b$],
+  [$a$  and (selection->'import_files')?id::text;$a$,$b$  and ((selection->'import_files')?id::text or (selection->'export_files')?id::text);$b$],
+  [$a$ where org_id=j.org_id and operation='import_rows_process_v1')$a$,$b$ where org_id=j.org_id)
+  or exists(select 1 from core.report_jobs where org_id=j.org_id and filters<>'{}')$b$],
+  [$a$(selection?'import_jobs' and$a$,$b$((selection?'import_jobs' or selection?'export_jobs') and$b$],
+  [$a$core.files where (selection->'import_files')?id::text$a$,$b$core.files where ((selection->'import_files')?id::text or (selection->'export_files')?id::text)$b$]]),
+ ('private.organization_live_database_footprint(text)',array[
+  [$a$and r.object_key=($2::text||''/''||r.id::text)'$a$,$b$and r.object_key=case r.purpose when ''export'' then ''p06-db-export/'' else '''' end||$2::text||''/''||r.id::text'
+  when 'core.report_jobs' then 'r.org_id=$2 and r.filters=''{}''::jsonb and (r.file_id is null or r.file_id=any($9)) and exists(
+   select 1 from private.organization_directory_erasures a where a.org_id=$2 and a.request_id=$6 and a.completed_at is not null and r.id=any(a.erased_subject_ids))'
+  when 'private.p06_export_purges' then 'r.file_id=any($9) and exists(select 1 from core.report_jobs j where j.id=r.job_id and j.org_id=$2 and j.file_id=r.file_id)'
+  when 'private.organization_export_erasure_scopes' then
+   'r.request_id=$6 and r.db_role=session_user and r.instance_id=(pg_catalog.pg_control_system()).system_identifier::text'$b$]]),
+ ('private.organization_live_database_erasure(uuid,uuid,uuid)',array[[$a$     and a.completed_at is not null and f.id=any(a.erased_subject_ids)
+   ))) order by f.id$a$,$b$     and a.completed_at is not null and f.id=any(a.erased_subject_ids)
+   ))) union
+  select f.id from core.files f join private.p06_export_purges e on e.file_id=f.id and e.checksum=f.checksum and e.removed_bytes=f.size_bytes
+  join private.organization_directory_erasures a on a.request_id=target_request and a.org_id=f.org_id and a.completed_at is not null and f.id=any(a.erased_subject_ids)
+  where f.org_id=target_org and f.purpose='export' and f.center_id is null and f.owner_person_id is null order by 1$b$]])
+ loop
+  body:=pg_get_functiondef(target);
+  foreach pair slice 1 in array pairs loop
+   if length(body)-length(replace(body,pair[1],''))<>length(pair[1]) then raise exception 'EXPORT_ERASURE_ANCHOR %: %',target,left(pair[1],80);end if;
+   body:=replace(body,pair[1],pair[2]);
+  end loop;
+  execute body;
+ end loop;
+end$patch$;
+revoke all on function private.organization_purged_exports(uuid) from public,anon,authenticated,service_role;
 commit;

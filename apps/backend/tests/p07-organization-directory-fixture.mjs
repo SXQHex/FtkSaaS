@@ -5,7 +5,7 @@ import {newUuidV7 as key} from '../scripts/uuid.mjs';
 import {sha256} from '../scripts/restore-guard.mjs';
 
 export async function verifyOrganizationDirectoryErasure({db,worker,attestor,request,requestId,org,
- terminationReason,reader,store,sourceProjectRef,roster}){
+ terminationReason,reader,store,sourceProjectRef,roster,exports}){
  const rows=async(sql,args=[])=>(await db.query(sql,args)).rows;
  const target={db,requestId,orgId:org,store,reader,sourceProjectRef};
  const operation={worker,attestor,request,reader,sourceProjectRef};
@@ -42,17 +42,15 @@ export async function verifyOrganizationDirectoryErasure({db,worker,attestor,req
  }finally{await db.query('rollback');}
  const source=await readOrganizationDirectoryArchiveScope(target);
  assert.equal(source.state,'ready',source.reason);
- // An audit export leaves its own record; once its request copy is purged the history is still proved.
- await db.query('begin');
- try{
-  const exportId=key();
-  await db.query(`select private.audit_export_record('{}',$1,c.id,o.owner_person_id,p.requester_account_id,$2,$3,1)
-   from core.organizations o join core.centers c on c.org_id=o.id join core.privacy_requests p on p.id=$4 where o.id=$1`,[org,exportId,key(),requestId]);
-  await db.query('delete from private.p06_contexts where receipt_id=$1',[exportId]);
-  const exported=await readOrganizationDirectoryArchiveScope(target);
-  assert.equal(exported.state,'ready',exported.reason);
-  assert.notEqual(exported.scopeSha256,source.scopeSha256);
- }finally{await db.query('rollback');}
+ // Finished exports are proved by the purge of their bytes; one that still runs, or still has them, is not.
+ assert.deepEqual([source.scope.row_counts.export_jobs,source.scope.row_counts.export_workers,source.scope.row_counts.export_files],[2,2,2]);
+ for(const change of ["update core.report_jobs set state='running' where id=$1","update core.files set checksum='changed' where id=(select file_id from core.report_jobs where id=$1)"]){
+  await db.query('begin');
+  try{
+   await db.query(change,[exports[0]]);
+   assert.deepEqual(await readOrganizationDirectoryArchiveScope(target),{state:'blocked',reason:'unproved_export_history'});
+  }finally{await db.query('rollback');}
+ }
  const approval={decisionId:key(),scopeSha256:source.scopeSha256,retainUntil:new Date(Date.now()+86400000).toISOString()};
  const archived=await archiveOrganizationDirectory({...target,approval});
  const bytes=(await reader.get(archived.objectKey)).bytes;
@@ -111,6 +109,9 @@ export async function verifyOrganizationDirectoryErasure({db,worker,attestor,req
  assert.deepEqual(await rows('select id from core.import_jobs where id=$1',[roster.jobId]),[]);
  assert.deepEqual(await rows('select id from core.import_rows where job_id=$1',[roster.jobId]),[]);
  assert.deepEqual(await rows('select job_id from private.p06_jobs where job_id=$1',[roster.jobId]),[]);
+ assert.deepEqual(await rows('select job_id from private.p06_jobs where org_id=$1',[org]),[]);
+ assert.deepEqual(await rows(`select j.filters,f.center_id,f.owner_person_id,p.reason from core.report_jobs j join core.files f on f.id=j.file_id
+  join private.p06_export_purges p on p.job_id=j.id where j.org_id=$1`,[org]),exports.map(()=>({filters:{},center_id:null,owner_person_id:null,reason:'organization_delete'})));
  assert.deepEqual(await rows('select operation_id from private.p06_sources where org_id=$1',[org]),[]);
  assert.deepEqual(await rows('select file_id from private.p06_files where file_id=$1',[roster.fileId]),[]);
  assert.deepEqual(await rows('select center_id,owner_person_id,checksum from core.files where id=$1',[roster.fileId]),

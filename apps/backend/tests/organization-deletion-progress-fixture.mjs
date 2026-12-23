@@ -4,7 +4,10 @@ export async function centerManager({db,owner,org,center}){
  const user=await authUser('deletion-manager'),{id}=await must(user,'account_get_v1');
  const person_id=(await must(owner,'person_create_v1',{org_id:org,center_id:center,display_name:'Synthetic closing manager',contacts:[]},key())).primary_id;
  await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,id,person_id]);
- await must(owner,'center_manager_assign_v1',{org_id:org,center_id:center,person_id},key());return user;
+ await must(owner,'center_manager_assign_v1',{org_id:org,center_id:center,person_id},key());
+ // The contact proofs of the erasure count the members' own contacts only.
+ await db.query('delete from private.account_contact_projections where org_id=$1 and person_id=$2',[org,person_id]);await db.query('delete from core.person_contacts where org_id=$1 and person_id=$2',[org,person_id]);
+ return user;
 }
 // XREQ-104: while the organization is being erased its Owner still follows that, and only that.
 export async function verifyOrganizationDeletionProgress({db,owner,manager,org,center,erasure}){

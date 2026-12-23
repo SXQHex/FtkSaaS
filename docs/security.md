@@ -1,6 +1,6 @@
 # Güvenlik kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `d242ff60d00c2625ffdcee9a357946af81f3a492cde97717a46c08356b5b60f9`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `df4737fcb5c30d7f3a6d1299bed371b85fddfdbd8f06fde0f27deeb6dad664b3`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 İnsan istemci native Auth ile JWT doğrulanan Edge yolunu, düz merkez listesi ise [istemci protokolündeki](client-integration.md) Data API yolunu kullanır. Canlı oturum/MFA/tenant/rol/plan denetlenir. İstemci erişimi core/private ve service-only RPC dışında kalır. Worker ve public credential transport ayrı yetki yollarıdır. [Teknik sözleşme](contracts/02-FtkSaaS-teknik-sozlesme.md) ve [iş akışları](workflows.md#wf00) normatif ayrıntıyı taşır.
 
@@ -589,7 +589,7 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [20261223030000_sign_in_audit.sql](../apps/backend/supabase/migrations/20261223030000_sign_in_audit.sql) | `874b8ad68bb86124a600428f2290609673bf3c8891eb7ffd69173369270717e4` |
 | [20261223050000_notification_dispatches.sql](../apps/backend/supabase/migrations/20261223050000_notification_dispatches.sql) | `f4a82bc3d1ea6107620175cfb1dc11daeb18d4cc82d56b26d4fe6bf203da75a6` |
 | [20261223051000_deletion_and_name_records.sql](../apps/backend/supabase/migrations/20261223051000_deletion_and_name_records.sql) | `70df879a51966f57b3dd01443c25be3bf2dee1b603f5b1bb9b02fc61ec8944aa` |
-| [20261223052000_data_exports.sql](../apps/backend/supabase/migrations/20261223052000_data_exports.sql) | `074e52a4e29f52863ca1a745c9bc731e0ce1d6e123ef46ff212a3dd3c087a557` |
+| [20261223052000_data_exports.sql](../apps/backend/supabase/migrations/20261223052000_data_exports.sql) | `0ce44cc781e4a5a655a445ee96038e17a2a17cef250fc8963bd419d5068f8f52` |
 | [20261223053000_long_running_work.sql](../apps/backend/supabase/migrations/20261223053000_long_running_work.sql) | `5fa8d9bc169eea4bbf9cf22a85902d389eca9bbcf2fc2f3b2c1699c6723e7501` |
 | [member-profile-lifecycle.sql](../apps/backend/tests/fixtures/member-profile-lifecycle.sql) | `1cac25c1610482b03cb7e594e4c28a61903bd047ae86ff724623c600dbf858d0` |
 | [product-class-management-acceptance.sql](../apps/backend/tests/fixtures/product-class-management-acceptance.sql) | `54148229a6bb8a25cfb1bcaa7a65aa22cef775d030c2b1fe015510bc42187393` |

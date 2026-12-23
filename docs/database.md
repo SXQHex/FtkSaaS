@@ -1,6 +1,6 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `d242ff60d00c2625ffdcee9a357946af81f3a492cde97717a46c08356b5b60f9`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `df4737fcb5c30d7f3a6d1299bed371b85fddfdbd8f06fde0f27deeb6dad664b3`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
@@ -404,5 +404,5 @@ Sıralı migration: 398. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261223040000_sign_in_account_removal.sql](../apps/backend/supabase/migrations/20261223040000_sign_in_account_removal.sql) | `ac18e43f240284b11258a88eeeec36332e27f45e3a327a46461906b0f608211c` |
 | [20261223050000_notification_dispatches.sql](../apps/backend/supabase/migrations/20261223050000_notification_dispatches.sql) | `f4a82bc3d1ea6107620175cfb1dc11daeb18d4cc82d56b26d4fe6bf203da75a6` |
 | [20261223051000_deletion_and_name_records.sql](../apps/backend/supabase/migrations/20261223051000_deletion_and_name_records.sql) | `70df879a51966f57b3dd01443c25be3bf2dee1b603f5b1bb9b02fc61ec8944aa` |
-| [20261223052000_data_exports.sql](../apps/backend/supabase/migrations/20261223052000_data_exports.sql) | `074e52a4e29f52863ca1a745c9bc731e0ce1d6e123ef46ff212a3dd3c087a557` |
+| [20261223052000_data_exports.sql](../apps/backend/supabase/migrations/20261223052000_data_exports.sql) | `0ce44cc781e4a5a655a445ee96038e17a2a17cef250fc8963bd419d5068f8f52` |
 | [20261223053000_long_running_work.sql](../apps/backend/supabase/migrations/20261223053000_long_running_work.sql) | `5fa8d9bc169eea4bbf9cf22a85902d389eca9bbcf2fc2f3b2c1699c6723e7501` |
