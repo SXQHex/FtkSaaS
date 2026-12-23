@@ -187,6 +187,15 @@ export async function mockDocumentsTarget(page: Page, options: { digital?: boole
     effects: [],
   };
   let publishedDraft = false;
+  let publication:
+    | {
+        document_id: string;
+        file_id: string;
+        version_label: string;
+        scope: { kind: "center"; center_id: string };
+        requirements: DocumentDirectoryVersion["requirements"];
+      }
+    | undefined;
   const pendingNames = () =>
     members.filter((name) => documents.some((document) => stateOf(document, name) !== "valid"));
   const fixture = await mockCompletion(page, async ({ op, r, send }) => {
@@ -271,16 +280,39 @@ export async function mockDocumentsTarget(page: Page, options: { digital?: boole
       });
     if (op === "preview_get_v1") await send(preview);
     if (op === "document_version_publish_v1") {
-      // Yalnız taslak dosyanın ilk yayını kurulur; diğer yollar regresyon testlerindedir.
-      publishedDraft = true;
-      documents.push({
-        id: uid(605),
-        name: draftFile.name,
-        gates: r.requirements.map(({ gate }) => gate),
-        versions: [[documentsNow, true]],
-        exceptions: Object.fromEntries(members.map((name) => [name, "missing"])),
-      });
-      await send(nativeMutation(draftFile.id));
+      const current = documents.find(({ id }) => id === r.document_id);
+      const renewed = r.requirements.some((row) => row.renewed_acceptance);
+      let fileId = draftFile.id;
+      if (current) {
+        current.versions.push([documentsNow, renewed]);
+        fileId = versionRows(current).at(-1)!.version_id;
+        // Yeniden kabul istenirse geçerli kabuller eski sürümde kalır.
+        if (renewed)
+          current.exceptions = Object.fromEntries(
+            members.map((name) => [
+              name,
+              stateOf(current, name) === "missing" ? "missing" : "outdated",
+            ]),
+          );
+        if (r.digital_content) texts.set(current.id, r.digital_content.text);
+      } else {
+        publishedDraft = true;
+        documents.push({
+          id: uid(605),
+          name: draftFile.name,
+          gates: r.requirements.map(({ gate }) => gate),
+          versions: [[documentsNow, true]],
+          exceptions: Object.fromEntries(members.map((name) => [name, "missing"])),
+        });
+      }
+      publication = {
+        document_id: current?.id ?? uid(605),
+        file_id: fileId,
+        version_label: r.version_label,
+        scope: { kind: "center", center_id: I.center },
+        requirements: r.requirements,
+      };
+      await send(nativeMutation(fileId));
     }
     if (op === "management_state_get_v1" && r.operation === "document_version_publish_v1")
       await send(
@@ -288,20 +320,8 @@ export async function mockDocumentsTarget(page: Page, options: { digital?: boole
           metadata(
             "document_version_publish_v1",
             "document_versions",
-            draftFile.id,
-            {
-              document_id: uid(605),
-              file_id: draftFile.id,
-              version_label: "v1",
-              scope: { kind: "center", center_id: I.center },
-              requirements: [
-                {
-                  gate: "reservation",
-                  scope: { center_ids: [I.center] },
-                  renewed_acceptance: true,
-                },
-              ],
-            },
+            publication!.file_id,
+            publication!,
             1,
             "published",
           ),

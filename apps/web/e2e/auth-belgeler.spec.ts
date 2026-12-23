@@ -81,3 +81,33 @@ test("dijital metin katalogdan yeni sürüme taşınır, değişen ya da süresi
   });
   expect(requestsFor(fixture.requests, "document_version_publish_v1")).toHaveLength(0);
 });
+
+test("yayındaki belgenin yeni sürümü yayınlanınca çekmece kapanır, bildirim ve satır yenilenir", async ({
+  page,
+}) => {
+  const fixture = await mockDocumentsTarget(page, { digital: true });
+  await expect(row(page, "Gizlilik bildirimi")).toContainText(/v2.*1 Eki.*10 \/ 10/);
+  await activate(row(page, "Gizlilik bildirimi"));
+  const sheet = page.getByRole("dialog");
+  const revised = `${digitalDocument.text} Sentetik ek madde.`;
+  await sheet.getByLabel("Metin", { exact: true }).fill(revised);
+  await activate(sheet.getByRole("button", { name: "Etkiyi göster", exact: true }));
+  const publish = sheet.getByRole("button", { name: "Yayınla", exact: true });
+  await expect(publish).toBeDisabled();
+  await activate(sheet.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
+  await activate(publish);
+  const notice = page.getByText("Gizlilik bildirimi v3 yayınlandı", { exact: true });
+  await expect(notice).toBeVisible();
+  await expect(sheet).toHaveCount(0);
+  await expect(row(page, "Gizlilik bildirimi")).toContainText(/v3.*4 Kas.*0 \/ 10.*Yayında/);
+  await expect(notice).toHaveCount(0);
+  await activate(row(page, "Gizlilik bildirimi"));
+  await expect(sheet.getByLabel("Metin", { exact: true })).toHaveValue(revised);
+  const requests = requestsFor(fixture.requests, "document_version_publish_v1");
+  expect(requests).toHaveLength(1);
+  expect(requests[0]!.r).toMatchObject({
+    document_id: digitalDocument.id,
+    version_label: "v3",
+    digital_content: { text: revised },
+  });
+});

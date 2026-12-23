@@ -49,7 +49,7 @@ import {
   type DocumentTab,
 } from "./documents-view";
 
-const TOAST_MS = 4_000;
+const TOAST_MS = 2_600;
 
 const isAccessError = (error: unknown) =>
   (error instanceof BackendError &&
