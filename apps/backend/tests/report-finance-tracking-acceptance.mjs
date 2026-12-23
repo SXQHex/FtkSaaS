@@ -1252,3 +1252,31 @@ test('XREQ-096/098 every record type is named and an unknown one never fails the
   assert.equal(r.ok,true,JSON.stringify(r.error));
  }finally{await db.query('rollback');}
 });
+test('XREQ-100 the audit list reads names and details for the returned page only and still answers with the same rows, order and count',async t=>{
+ const {lifecycleFixture}=await import('./crm-lifecycle-fixture.mjs');const f=await lifecycleFixture(t),{db,org,center,api,person}=f;
+ for(let i=0;i<6;i++)await person('Synthetic page member '+i);
+ const read=(page,extra={})=>api('audit_list_v1',{...extra,page}),all=await read({limit:200});
+ assert(all.items.length>8);assert.equal(all.total_count,all.items.length);assert.equal(all.next_cursor,null);
+ for(const extra of [{},{query:'Synthetic page member'}])for(const sort of ['created_at_asc','created_at_desc']){
+  const whole=await read({limit:200,sort},extra),seen=[];let cursor;
+  do{const page=await read({limit:3,sort,...(cursor?{cursor}:{})},extra);assert.equal(page.total_count,whole.total_count);seen.push(...page.items);cursor=page.next_cursor;}while(cursor);
+  assert(seen.length>=6);assert.deepEqual(seen,whole.items);
+  if(!extra.query)assert.deepEqual(sort==='created_at_asc'?seen:[...seen].reverse(),all.items);
+ }
+ const {id:actor}=(await db.query('select owner_person_id id from core.organizations where id=$1',[org])).rows[0];
+ const cost=async body=>{
+  await db.query('begin');try{
+   await db.query("select set_config('request.jwt.claim.role','service_role',true)");await db.query("set local track_functions='all'");
+   // Counters of an earlier transaction can still be pending in this session.
+   const counted=async()=>Object.fromEntries((await db.query("select funcname,calls::int from pg_stat_xact_user_functions where schemaname='private' and funcname in ('audit_subject_label','audit_event_details','audit_detail_changes','audit_subject_context','audit_actor_state')")).rows.map(r=>[r.funcname,r.calls]));
+   const before=await counted(),total=Number((await db.query('select private.audit_discovery($1,$2,$3,$4,null) value',[body,org,center,actor])).rows[0].value.total_count);
+   const calls=Object.fromEntries(Object.entries(await counted()).map(([name,n])=>[name,n-(before[name]??0)]));
+   return{total,calls};
+  }finally{await db.query('rollback');}
+ };
+ const first=await cost({page:{limit:2}});assert.equal(first.total,all.total_count);assert.deepEqual(Object.keys(first.calls).sort(),['audit_actor_state','audit_detail_changes','audit_event_details','audit_subject_context','audit_subject_label']);
+ for(const [name,calls] of Object.entries(first.calls))assert(calls<=2,name+' ran '+calls+' times for a page of two');
+ const held=await read({limit:2});await person('Synthetic page late member');
+ assert.equal((await call(f.owner,'audit_list_v1',{org_id:org,center_id:center,page:{limit:2,cursor:held.next_cursor}})).result.error.code,'VERSION_CONFLICT');
+ const later=await cost({page:{limit:2}});assert(later.total>first.total);for(const [name,calls] of Object.entries(later.calls))assert(calls<=2,name+' ran '+calls+' times after the list grew');
+});

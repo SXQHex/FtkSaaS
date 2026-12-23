@@ -347,7 +347,8 @@
         "apps/backend/supabase/migrations/20261222230000_audit_unnamed_subjects.sql",
         "apps/backend/supabase/migrations/20261222240000_tracking_applied_previews.sql",
         "apps/backend/supabase/migrations/20261222250000_tracking_reference_types_and_settings_cost.sql",
-        "apps/backend/supabase/migrations/20261223000000_tracking_tracked_set.sql"
+        "apps/backend/supabase/migrations/20261223000000_tracking_tracked_set.sql",
+        "apps/backend/supabase/migrations/20261223010000_audit_page_reads_and_cron_history.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -360,8 +361,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "9eb93983bd6aaac4fe0f809e198747c63b5e845dcc8ebd2ff307136c785421c5",
-        "reason": "PR #659: XREQ-099 tracked kümesini doğrulayan üç denetim testi için 14 günlük istisna kaydı incelendi; WF00 davranışı değişmedi."
+        "fingerprint": "e819d3f66178d0954dd2ae11ae8a1ccc57031f30eb6d4f85f110075b3a3c6a08",
+        "reason": "Denetim listesi ayrıntıyı yalnız dönen sayfada okur, imleç satır ve sıra değişiminde reddedilir, Cron geçmişi küçük parçalarda temizlenir ve eski organizasyonlar işçilere bağlanır; rehber bunları söyler, yetki ve yanıt alanları değişmedi."
       }
     },
     {
@@ -1394,8 +1395,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "7e5f41b731318de518eb5eaf8c514769039cae0c11d8f2d6f7ba76d5c80b303b",
-        "reason": "kind tracked İşlemler listesinin kümesini, özetini ve uygulanan önizleme kuralını ekler; rehber bunları söyler, diğer türler ve satır yetkisi değişmedi."
+        "fingerprint": "d191d58cb4de561ed12d5167185b149edbdb0dca0484abc8306c2d55123553cf",
+        "reason": "Denetim listesi ayrıntıyı yalnız dönen sayfada okur, imleç satır ve sıra değişiminde reddedilir, Cron geçmişi küçük parçalarda temizlenir ve eski organizasyonlar işçilere bağlanır; rehber bunları söyler, yetki ve yanıt alanları değişmedi."
       }
     },
     {
@@ -1624,8 +1625,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "889da3cb866dcecf080b38ca3116bfc6e3367018cbf24247fe19c2d266b121b4",
-        "reason": "kind tracked İşlemler listesinin kümesini, özetini ve uygulanan önizleme kuralını ekler; rehber bunları söyler, diğer türler ve satır yetkisi değişmedi."
+        "fingerprint": "6af6e813a562c986c6a96c0d66238545ba37d3d3bcef44fc6ff99d8ca612d4fe",
+        "reason": "Denetim listesi ayrıntıyı yalnız dönen sayfada okur, imleç satır ve sıra değişiminde reddedilir, Cron geçmişi küçük parçalarda temizlenir ve eski organizasyonlar işçilere bağlanır; rehber bunları söyler, yetki ve yanıt alanları değişmedi."
       }
     },
     {
@@ -2043,8 +2044,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "9e035c7a3c883536063a256b9830afb8f70c310831fa8f67458087ece96836b3",
-        "reason": "kind tracked İşlemler listesinin kümesini, özetini ve uygulanan önizleme kuralını ekler; rehber bunları söyler, diğer türler ve satır yetkisi değişmedi."
+        "fingerprint": "ae341ac950008d5524bac81f9dec659d843bdcf49f7c1e87ddd3c83c1a21fa69",
+        "reason": "Denetim listesi ayrıntıyı yalnız dönen sayfada okur, imleç satır ve sıra değişiminde reddedilir, Cron geçmişi küçük parçalarda temizlenir ve eski organizasyonlar işçilere bağlanır; rehber bunları söyler, yetki ve yanıt alanları değişmedi."
       }
     },
     {
@@ -2711,8 +2712,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "4f35ce7b7b9c01e1af7014fea60bea2b8fd8687ebdc4a547839c3863f5346164",
-        "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
+        "fingerprint": "d56d16671b6947954f7904d484d3e81c893388665c265fa6e5250e1eea3fc54b",
+        "reason": "Denetim listesi ayrıntıyı yalnız dönen sayfada okur, imleç satır ve sıra değişiminde reddedilir, Cron geçmişi küçük parçalarda temizlenir ve eski organizasyonlar işçilere bağlanır; rehber bunları söyler, yetki ve yanıt alanları değişmedi."
       }
     }
   ]
