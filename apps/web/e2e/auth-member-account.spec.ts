@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { restoreAuthState } from "./auth-fixture.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -32,7 +33,7 @@ test("member account places five sections and saves native email reminder prefer
     expected_version: expect.any(Number),
   });
   expect(changed).toEqual({ display_name: "Sentetik yeni görünen ad", unverified_phone: null });
-  await expect(profile.getByText("Değişiklikler kaydedildi.", { exact: true })).toBeVisible();
+  await expectCompletion(page, "Bilgilerin kaydedildi");
   await expect(page.getByRole("switch", { name: "Stüdyo duyuruları", exact: true })).toBeDisabled();
   await expect(
     page.getByRole("switch", { name: "Zorunlu bildirimler", exact: true }),
@@ -43,9 +44,7 @@ test("member account places five sections and saves native email reminder prefer
   const email = page.getByRole("switch", { name: "E-posta ile hatırlatmalar", exact: true });
   await expect(email).not.toBeChecked();
   await activate(page.locator("label").filter({ hasText: /^E-posta ile hatırlatmalar$/ }));
-  await expect(
-    page.getByText("Tercih kaydedildi ve güncel durumu okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Tercih kaydedildi");
   await expect(email).toBeChecked();
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]!.operation).toBe("notification_preferences_set_v1");
@@ -341,9 +340,7 @@ test("unknown preference recovers receipt with one writer", async ({ page }) => 
   await expect(page.getByText(/Kaydetme sonucu bilinmiyor/)).toBeVisible();
   await expect(page.getByLabel("Görünen ad", { exact: true })).toBeDisabled();
   await activate(page.getByRole("button", { name: "İşlem durumunu oku", exact: true }));
-  await expect(
-    page.getByText("Tercih kaydedildi ve güncel durumu okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Tercih kaydedildi");
   expect(state.writes).toHaveLength(1);
   await expect(
     page.getByRole("switch", { name: "Uygulama içi hatırlatmalar", exact: true }),

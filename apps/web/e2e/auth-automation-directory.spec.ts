@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import type { Locator, Page } from "@playwright/test";
 import { activate, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -336,9 +337,7 @@ test("[otomasyon-B05] yeni otomasyon incelemeyle kapalı kaydedilir ve dizin yen
   await expect(sheet.getByRole("checkbox", { name: /Tanımı ve etkilerini/ })).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
   await activate(sheet.getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(
-    page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Otomasyon kaydedildi, kapalı", sheet);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]).toMatchObject({
     definition: {
@@ -838,7 +837,7 @@ test("WF16 retries all eligible failed run rows once with the server fingerprint
   await activate(
     confirm.getByRole("button", { name: "Başarısız satırları yeniden dene", exact: true }),
   );
-  await expect(confirm).toContainText("İşlem kaydedildi; güncel kayıt okundu.");
+  await expectCompletion(page, "Yeniden deneme sıraya alındı", confirm);
   expect(state.writes).toHaveLength(2);
   expect(state.writes[1]).toMatchObject({
     automation_id: automation.id,
@@ -896,7 +895,7 @@ test("prepared automation keeps its event trigger and requires fresh approval af
 
   await activate(approval, "Space");
   await activate(save);
-  await expect(drawer).toContainText("İşlem kaydedildi; güncel kayıt okundu.");
+  await expectCompletion(page, "Otomasyon kaydedildi, kapalı", drawer);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]).toMatchObject({
     definition: {

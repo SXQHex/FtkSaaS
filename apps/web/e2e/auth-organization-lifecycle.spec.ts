@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
@@ -58,11 +59,7 @@ test("organization close uses current org version, explicit impact review and sa
   expect(f.writes[0]!.r).toMatchObject({ org_id: I.org, expected_version: 4 });
   expect(f.writes[0]!.r).not.toHaveProperty("center_id");
   expect(f.effects()).toBe(1);
-  await expect(
-    page.getByText("Organizasyon kapatıldı; güncel durum ve kapalı erişim modu doğrulandı.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expectCompletion(page, "Organizasyon kapatıldı", review);
 });
 test("close ACK with unread result offers only rereading and preserves its one native write", async ({
   page,
@@ -71,11 +68,7 @@ test("close ACK with unread result offers only rereading and preserves its one n
   await preview(page);
   const review = await apply(page);
   await activate(review.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(
-    page.getByText("Organizasyon kapatıldı; güncel durum ve kapalı erişim modu doğrulandı.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expectCompletion(page, "Organizasyon kapatıldı", review);
   expect(f.writes).toHaveLength(1);
 });
 test("changed organization version requires a new preview and explicit approval instead of overwriting", async ({

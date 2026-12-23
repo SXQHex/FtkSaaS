@@ -23,7 +23,12 @@ vi.mock("../../lib/supabase", () => ({
 }));
 vi.mock("@tanstack/react-router", () => ({ useRouter: () => ({ navigate, invalidate: vi.fn() }) }));
 import { SessionsPanel } from "./sessions-panel";
-afterEach(() => vi.resetAllMocks());
+import { CompletionNotice } from "../../components/completion-notice";
+import { clearCompletionNotice } from "../../lib/completion-notice";
+afterEach(() => {
+  vi.resetAllMocks();
+  clearCompletionNotice();
+});
 it("closes the local UI and cache without further protected reads if the backend reports this session revoked", async () => {
   list.mockResolvedValue({
     items: [
@@ -95,12 +100,13 @@ it("reads only the new first page after closing a session and continues with its
   const view = render(
     <QueryClientProvider client={client}>
       <SessionsPanel accountId="fixture" />
+      <CompletionNotice hidden={false} />
     </QueryClientProvider>,
   );
   await userEvent.click(await screen.findByRole("button", { name: "Daha fazla" }));
   expect(await screen.findByText("Eski devam kaydı")).toBeVisible();
   await userEvent.click(screen.getAllByRole("button", { name: "Oturumu kapat" })[0]);
-  expect(await screen.findByText("Oturum bilgileri yenilendi.")).toBeVisible();
+  expect(await screen.findByText("Oturum kapatıldı")).toBeVisible();
   expect(screen.queryByText("Eski devam kaydı")).not.toBeInTheDocument();
   expect(list.mock.calls.map(([cursor]) => cursor)).toEqual([undefined, "old-next", undefined]);
   await userEvent.click(screen.getByRole("button", { name: "Daha fazla" }));

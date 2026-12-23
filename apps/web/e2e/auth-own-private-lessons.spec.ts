@@ -1,10 +1,10 @@
+import { expectCompletion } from "./completion.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
 import { mockOwnPrivateLessons, openOwnRequestForm } from "./member-private-lessons-fixture.js";
 import { origin } from "./auth-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
-const saved = "İşlem kaydedildi; güncel talep yeniden okundu.";
 test("member request list shows a skeleton until the private lesson rows arrive", async ({
   page,
 }) => {
@@ -53,7 +53,7 @@ test("a closed native request window leaves the member draft and creates no requ
     "İşlem reddedildi; güncel koşulları kontrol et.",
   );
   await expect(dialog.getByLabel("Başlangıç", { exact: true })).toHaveValue("16:00");
-  await expect(dialog.getByText(saved, { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Talebin gönderildi", { exact: true })).toHaveCount(0);
   expect(state.writes).toHaveLength(1);
   expect(state.requests.map(({ state }) => state)).toEqual(["pending", "alternative_offered"]);
 });
@@ -115,7 +115,7 @@ test("member sends a native private lesson request after validation without rese
   expect(state.writes).toHaveLength(0);
   await note.fill("");
   await activate(dialog.getByRole("button", { name: "Talebi gönder", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Talebin gönderildi", dialog);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]!.request).toMatchObject({
     requested_start: "2026-11-20T13:00:00Z",
@@ -140,7 +140,7 @@ test("member accepts an alternative but still waits for center approval", async 
   await activate(dialog.getByRole("checkbox"), "Space");
   expect((await scanAccessibility(page, "member-alternative-review")).violations).toEqual([]);
   await activate(dialog.getByRole("button", { name: "Kabul et", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Alternatifi kabul ettin, merkez onayı bekleniyor", dialog);
   await expect(
     dialog.getByText("Alternatif kabul edildi; merkez onayı bekleniyor.", { exact: true }),
   ).toBeVisible();
@@ -148,7 +148,6 @@ test("member accepts an alternative but still waits for center approval", async 
   expect(state.writes.map((row) => row.operation)).toEqual([
     "lesson_request_accept_alternative_v1",
   ]);
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
   await expect(page.getByRole("button", { name: "Alternatifi kabul et", exact: true })).toHaveCount(
     0,
   );
@@ -178,10 +177,9 @@ test("member withdraws the entire request with explicit confirmation", async ({ 
   await expect(dialog.getByRole("button", { name: "Geri çek", exact: true })).toBeDisabled();
   await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: "Geri çek", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Talebin geri çekildi", dialog);
   expect(state.requests[0]!.state).toBe("withdrawn");
   expect(state.writes).toHaveLength(1);
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
 });
 test("unknown request creation recovers the receipt with no second writer", async ({ page }) => {
   const state = await mockOwnPrivateLessons(page, { unknown: true });
@@ -197,10 +195,9 @@ test("unknown request creation recovers the receipt with no second writer", asyn
   await attemptOutsideDismissal(dialog);
   await expect(dialog).toBeVisible();
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Talebin gönderildi", dialog);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]!.request.student_note).toBe(note);
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
   await page.reload();
   await expect(page.getByText(note, { exact: true })).toBeVisible();
 });
@@ -212,9 +209,8 @@ test("acknowledged request creation repeats only result reads", async ({ page })
     dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }),
   ).toBeVisible();
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Talebin gönderildi", dialog);
   expect(state.writes).toHaveLength(1);
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
 });
 test("a changed request version clears consent before a fresh withdrawal", async ({ page }) => {
   const state = await mockOwnPrivateLessons(page, { stale: true });
@@ -231,9 +227,8 @@ test("a changed request version clears consent before a fresh withdrawal", async
   expect(state.writes).toHaveLength(0);
   await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: "Geri çek", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Talebin geri çekildi", dialog);
   expect(state.writes[0]!.request.expected_version).toBe(3);
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
 });
 test("list and catalog failures remain readable unknown states until retry", async ({ page }) => {
   const state = await mockOwnPrivateLessons(page, { denied: true, catalogDenied: true });
@@ -293,8 +288,7 @@ test("native write resets stale private-lesson cursor and preserves readback wit
   const dialog = page.getByRole("dialog");
   await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: "Geri çek", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
+  await expectCompletion(page, "Talebin geri çekildi", dialog);
   expect(state.writes).toHaveLength(1);
   expect(state.requests[1]!.state).toBe("withdrawn");
   const oldCursorReads = state.reads.filter(

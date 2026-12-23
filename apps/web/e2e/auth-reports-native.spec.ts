@@ -530,7 +530,7 @@ test("student CSV maps opening rights and currency debts explicitly, previews in
   );
   await activate(dialog.getByRole("button", { name: "Seçilen satırları içe aktar", exact: true }));
   await expect(dialog.getByText(/İş: pending/)).toBeVisible();
-  await expect(dialog.getByText("İşlem kaydedildi; güncel kayıt okundu.")).toHaveCount(0);
+  await expect(dialog.getByText(/İş: succeeded/)).toHaveCount(0);
   expect(f.writes.find((row) => row.op === "import_apply_v1")!.r).not.toHaveProperty(
     "selected_row_numbers",
   );

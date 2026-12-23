@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
@@ -36,11 +37,7 @@ test("mobile session booking keeps explicit sale selection and reads native capa
   expect(state.writes).toHaveLength(0);
   expect((await scanAccessibility(page, "session-booking-review")).violations).toEqual([]);
   await approveBooking(state.panel);
-  await expect(
-    state.panel.getByText("Rezervasyon kaydedildi; güncel rezervasyon, haklar ve seans okundu.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expectCompletion(page, "Rezervasyon oluşturuldu", state.panel);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]).toMatchObject({
     operation: "reservation_create_v1",
@@ -91,11 +88,7 @@ test("native capacity override is a separate reasoned command and never silently
   );
   await state.panel.getByLabel("Gerekçe", { exact: true }).fill("Sentetik kontenjan gerekçesi");
   await approveBooking(state.panel);
-  await expect(
-    state.panel.getByText("Rezervasyon kaydedildi; güncel rezervasyon, haklar ve seans okundu.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expectCompletion(page, "Kontenjan aşılarak eklendi", state.panel);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]).toMatchObject({
     operation: "reservation_capacity_override_v1",
@@ -114,11 +107,7 @@ test("unknown booking recovers its exact receipt without a second write", async 
   await expect(state.panel).toBeVisible();
   await expect(state.panel.getByLabel("Üye", { exact: true })).toBeDisabled();
   await activate(state.panel.getByRole("button", { name: "İşlem sonucunu oku", exact: true }));
-  await expect(
-    state.panel.getByText("Rezervasyon kaydedildi; güncel rezervasyon, haklar ve seans okundu.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expectCompletion(page, "Rezervasyon oluşturuldu", state.panel);
   expect(state.writes).toHaveLength(1);
   expect(state.reads).toContain("operation_status_get_v1");
 });
@@ -137,11 +126,7 @@ test("acknowledged booking with a failed result read permits read recovery only"
     state.panel.getByRole("button", { name: "Aynı isteği tekrar dene", exact: true }),
   ).toHaveCount(0);
   await activate(state.panel.getByRole("button", { name: "İşlem sonucunu oku", exact: true }));
-  await expect(
-    state.panel.getByText("Rezervasyon kaydedildi; güncel rezervasyon, haklar ve seans okundu.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expectCompletion(page, "Rezervasyon oluşturuldu", state.panel);
   expect(state.writes).toHaveLength(1);
 });
 test("failed upper session read preserves acknowledged booking recovery without stale content", async ({
@@ -167,13 +152,8 @@ test("failed upper session read preserves acknowledged booking recovery without 
   expect(state.writes).toHaveLength(1);
 
   await activate(recovery.getByRole("button", { name: "İşlem sonucunu oku", exact: true }));
-  await expect(
-    state.panel.getByText("Rezervasyon kaydedildi; güncel rezervasyon, haklar ve seans okundu.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expectCompletion(page, "Rezervasyon oluşturuldu", state.panel);
   expect(state.writes).toHaveLength(1);
-  await activate(state.panel.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(page.getByRole("heading", { name: "Sentetik seans", exact: true })).toBeVisible();
 });
 test("native attendance uses reservation versions then closes and corrects through explicit preview approval", async ({
@@ -189,10 +169,7 @@ test("native attendance uses reservation versions then closes and corrects throu
     "Space",
   );
   await activate(dialog.getByRole("button", { name: "Yoklamayı başlat", exact: true }));
-  await expect(
-    dialog.getByText("İşlem kaydedildi; güncel yoklama ve seans okundu.", { exact: true }),
-  ).toBeVisible();
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Yoklama başladı", dialog);
   await activate(page.getByRole("tab", { name: "Yoklama", exact: true }));
   let panel = page.getByRole("tabpanel", { name: "Yoklama", exact: true });
   await activate(
@@ -204,9 +181,7 @@ test("native attendance uses reservation versions then closes and corrects throu
   await expect
     .poll(() => state.writes.filter((w) => w.operation === "attendance_mark_v1").length)
     .toBe(1);
-  await expect(
-    panel.getByText("İşlem kaydedildi; güncel yoklama ve seans okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Katılım kaydedildi");
   expect(
     state.writes.find((w) => w.operation === "attendance_mark_v1")!.request.expected_version,
   ).toBe(2);
@@ -223,10 +198,7 @@ test("native attendance uses reservation versions then closes and corrects throu
   );
   expect((await scanAccessibility(page, "session-attendance-close-review")).violations).toEqual([]);
   await activate(dialog.getByRole("button", { name: "Yoklamayı kapat", exact: true }));
-  await expect(
-    dialog.getByText("İşlem kaydedildi; güncel yoklama ve seans okundu.", { exact: true }),
-  ).toBeVisible();
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Yoklama kapatıldı", dialog);
   await activate(panel.getByRole("button", { name: "Yoklamayı düzenle", exact: true }));
   await panel
     .getByRole("combobox", { name: "Yoklama — Örnek öğrenci", exact: true })
@@ -241,12 +213,9 @@ test("native attendance uses reservation versions then closes and corrects throu
     (await scanAccessibility(page, "session-attendance-correction-review")).violations,
   ).toEqual([]);
   await activate(review.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
-  await expect(
-    review.getByText("İşlem kaydedildi; güncel yoklama ve seans okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Yoklama düzeltildi, gerekçe geçmişe yazıldı", review);
   expect(state.attendance.revision).toBe(2);
   expect(state.attendance.entries[0]!.result).toBe("no_show");
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(
     panel.getByRole("combobox", { name: "Yoklama — Örnek öğrenci", exact: true }),
   ).toHaveValue("no_show");
@@ -291,11 +260,7 @@ test("a changed native session invalidates booking approval before any writer", 
     }),
   ).not.toBeChecked();
   await approveBooking(state.panel);
-  await expect(
-    state.panel.getByText("Rezervasyon kaydedildi; güncel rezervasyon, haklar ve seans okundu.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expectCompletion(page, "Rezervasyon oluşturuldu", state.panel);
   expect(state.writes).toHaveLength(1);
 });
 test("a denied native attendance command leaves the readable session intact", async ({ page }) => {
@@ -444,14 +409,11 @@ test("M01 session mutation resets stale participant cursors", async ({ page }) =
     "Space",
   );
   await activate(dialog.getByRole("button", { name: "Yoklamayı başlat", exact: true }));
-  await expect(
-    dialog.getByText("İşlem kaydedildi; güncel yoklama ve seans okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Yoklama başladı", dialog);
   const staleAfterWrite = state.participantReads.filter(
     (read) => read.cursor === "stale-participant" && read.afterWrite,
   );
   expect(staleAfterWrite).toHaveLength(0);
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(previous).toHaveCount(0);
   await activate(next);
   const freshReads = () =>

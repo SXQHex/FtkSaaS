@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { restoreAuthState } from "./auth-fixture.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -504,9 +505,7 @@ test("mobile collection uses explicit authority, reference and timezone then rer
   await expect(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true })).toBeChecked();
   expect((await scanAccessibility(page, "collection-review")).violations).toEqual([]);
   await activate(panel.getByRole("button", { name: "Tahsilatı kaydet", exact: true }));
-  await expect(
-    panel.getByText("Tahsilat ve güncel finans doğrulandı.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Tahsilat kaydedildi", panel);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]).toMatchObject({
     person_id: I.instructor,
@@ -556,13 +555,10 @@ test("an unknown collection keeps the frozen key after receipt validation failur
   await attemptOutsideDismissal(panel);
   await expect(panel).toBeVisible();
   await activate(panel.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true }));
-  await expect(
-    panel.getByText("Tahsilat ve güncel finans doğrulandı.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Tahsilat kaydedildi", panel);
   expect(state.writes).toHaveLength(2);
   expect(state.writes[0]!.operation_key).toBe(state.writes[1]!.operation_key);
   expect(state.writes[0]!.amount_minor).toBe(state.writes[1]!.amount_minor);
-  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
 });
 
 async function fillCorrection(page: Page, amount = "10000") {
@@ -601,10 +597,7 @@ test("native correction previews a directed difference and rereads the linked ch
   await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   expect((await scanAccessibility(page, "correction-review")).violations).toEqual([]);
   await activate(panel.getByRole("button", { name: "Düzeltmeyi uygula", exact: true }));
-  await expect(
-    panel.getByText("Bağlı düzeltme ve güncel finans doğrulandı.", { exact: true }),
-  ).toBeVisible();
-  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
+  await expectCompletion(page, "Düzeltme kaydedildi, özgün ödeme korunur", panel);
   expect(state.writes).toHaveLength(0);
   expect(state.corrections).toHaveLength(1);
   await expect(
@@ -673,10 +666,7 @@ for (const action of ["cancel", "change_method"] as const) {
         "success",
       );
     } else {
-      await expect(
-        panel.getByText("Bağlı düzeltme ve güncel finans doğrulandı.", { exact: true }),
-      ).toBeVisible();
-      await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
+      await expectCompletion(page, "Düzeltme kaydedildi, özgün ödeme korunur", panel);
     }
     expect(state.corrections).toHaveLength(1);
     expect(state.writes).toHaveLength(0);
@@ -728,10 +718,7 @@ test("a full collection correction restores the same debt in the cached profile 
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
   await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(panel.getByRole("button", { name: "Düzeltmeyi uygula", exact: true }));
-  await expect(
-    panel.getByText("Bağlı düzeltme ve güncel finans doğrulandı.", { exact: true }),
-  ).toBeVisible();
-  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
+  await expectCompletion(page, "Düzeltme kaydedildi, özgün ödeme korunur", panel);
   expect(state.previews).toEqual([
     expect.objectContaining({
       cash_movement_id: cashId,
@@ -784,15 +771,12 @@ test("unknown correction keeps the reviewed capability/key after a failed receip
   await attemptOutsideDismissal(panel);
   await expect(panel).toBeVisible();
   await activate(panel.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true }));
-  await expect(
-    panel.getByText("Bağlı düzeltme ve güncel finans doğrulandı.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Düzeltme kaydedildi, özgün ödeme korunur", panel);
   expect(state.corrections).toHaveLength(2);
   expect(state.corrections[0]!.operation_key).toBe(state.corrections[1]!.operation_key);
   expect(state.corrections[0]!.preview).toEqual(state.corrections[1]!.preview);
   expect(state.previews).toHaveLength(1);
   expect(state.writes).toHaveLength(0);
-  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
 });
 
 test("a stale correction apply cannot be repeated until a fresh preview and approval", async ({
@@ -841,16 +825,11 @@ test("personal collection verifies the directory first page before returning to 
   try {
     await expect.poll(() => state.directoryReads.length).toBe(2);
     expect(state.directoryReads.at(-1)?.page).toEqual({ limit: 20, sort: "created_at_asc" });
-    await expect(
-      panel.getByText("Tahsilat ve güncel finans doğrulandı.", { exact: true }),
-    ).toHaveCount(0);
+    await expect(page.getByText("Tahsilat kaydedildi", { exact: true })).toHaveCount(0);
   } finally {
     release();
   }
-  await expect(
-    panel.getByText("Tahsilat ve güncel finans doğrulandı.", { exact: true }),
-  ).toBeVisible();
-  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
+  await expectCompletion(page, "Tahsilat kaydedildi", panel);
   await activate(page.getByRole("button", { name: "Merkez finansına dön", exact: true }));
   await expect(page.getByText("₺600", { exact: true })).toBeVisible();
   await expect(page.getByText("₺1.000", { exact: true })).toHaveCount(0);

@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
@@ -163,9 +164,7 @@ for (const operational of [false, true])
     await page.setViewportSize({ width: 320, height: 950 });
     const state = await setup(page, "normal", operational);
     await accept(page);
-    await expect(
-      page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-    ).toBeVisible();
+    await expectCompletion(page, "Belge kabul edildi");
     expect(state.writes[0]!.context).toEqual(state.first);
     expect(await page.evaluate(() => Object.hasOwn(globalThis, "contextScript"))).toBe(false);
     await activate(page.getByRole("button", { name: "Belgeyi kapat", exact: true }));
@@ -177,9 +176,7 @@ for (const operational of [false, true])
     expect(state.reads.at(-1)).toMatchObject({ page: { cursor: "second-context" } });
     const readsBeforeAcceptance = state.reads.length;
     await accept(page);
-    await expect(
-      page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-    ).toBeVisible();
+    await expectCompletion(page, "Belge kabul edildi");
     expect(state.writes).toHaveLength(2);
     expect(state.writes[1]!.context).toEqual(state.second);
     expect(state.reads.slice(readsBeforeAcceptance)).toHaveLength(1);
@@ -199,9 +196,7 @@ for (const mode of ["unknown", "context-unread"] as const)
       page.getByRole("link", { name: "Hesap güvenliğini yönet", exact: true }),
     ).toHaveAttribute("aria-disabled", "true");
     await activate(page.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-    await expect(
-      page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-    ).toBeVisible();
+    await expectCompletion(page, "Belge kabul edildi");
     expect(state.writes).toHaveLength(1);
   });
 test("account denied document discovery is unread rather than empty", async ({ page }) => {

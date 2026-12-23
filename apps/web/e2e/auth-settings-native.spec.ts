@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { authBuildAsset } from "./static-assets.js";
 import type { Locator } from "@playwright/test";
 import { activate, hasTouchInput, submitWithDevice } from "./device-input.js";
@@ -276,7 +277,7 @@ test("organization publication address uses versioned settings and closes old ad
   await slug.fill("yeni-adres");
   await activate(reviewButton);
   const review = await confirm(page);
-  await expect(review.getByRole("status")).toHaveText(common.events.commandStates.saved);
+  await expectCompletion(page, common.settings.completed.changes, review);
   expect(f.writes[0]?.r).toMatchObject({
     scope: "organization",
     expected_version: 1,
@@ -289,7 +290,6 @@ test("organization publication address uses versioned settings and closes old ad
     expect(request).not.toHaveProperty("interval");
     expect(request).not.toHaveProperty("include_disciplines");
   }
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(address).toHaveValue(`${origin}/public/yeni-adres/calendar`);
   await activate(page.getByRole("button", { name: "Yayın ayarlarını düzenle", exact: true }));
   await activate(
@@ -298,13 +298,12 @@ test("organization publication address uses versioned settings and closes old ad
   );
   await activate(reviewButton);
   await confirm(page);
-  await expect(review.getByRole("status")).toHaveText(common.events.commandStates.saved);
+  await expectCompletion(page, common.settings.completed.changes, review);
   expect(f.writes[1]?.r).toMatchObject({
     scope: "organization",
     expected_version: 2,
     patch: { public_page: { slug: "yeni-adres", enabled: false } },
   });
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(
     page.getByRole("switch", { name: "Ziyaretçi sayfası yayında", exact: true }),
   ).not.toBeChecked();

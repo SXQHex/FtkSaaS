@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate, attemptOutsideDismissal, hasTouchInput } from "./device-input.js";
 import { checkLockedWorkspaceScope } from "./auth-fixture.js";
 import { test, expect } from "./test.js";
@@ -98,9 +99,7 @@ test("payment refreshes historical period and person cursor pages after native r
   const dialog = await fillEarningsPayment(page);
   await activate(dialog.getByRole("button", { name: "Ödemeyi kaydet", exact: true }));
   await expect(dialog).toHaveCount(0);
-  await expect(
-    page.getByText("Ödeme ve güncel hakediş doğrulandı.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "ödeme kaydedildi");
   expect(f.writes).toHaveLength(1);
   await expect(page.getByText("₺300,00 · €0,00", { exact: true }).first()).toBeVisible();
 
@@ -127,9 +126,7 @@ test("record payment requires explicit native earning, currency, real reference 
     occurred_at: "2026-11-16T11:00:00Z",
     payment: { method: "bank_transfer", reference: "E2E-TRANSFER" },
   });
-  await expect(
-    page.getByText("Ödeme ve güncel hakediş doğrulandı.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "ödeme kaydedildi");
   expect(f.committed.size).toBe(1);
 });
 test("unknown payment freezes the draft and scope and same-key retry creates one native payment", async ({
@@ -182,9 +179,7 @@ test("confirmed earnings payment remains saved-unread when mandatory first-page 
 
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
   await expect(dialog).toHaveCount(0);
-  await expect(
-    page.getByText("Ödeme ve güncel hakediş doğrulandı.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "ödeme kaydedildi");
   expect(f.writes).toHaveLength(1);
 });
 test("correction preserves original payment, uses actual aggregate root version and writes a separate dated delta", async ({

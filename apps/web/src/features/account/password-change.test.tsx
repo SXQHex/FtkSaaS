@@ -77,7 +77,8 @@ it("keeps a pending native update protected from dismissal and duplicate submiss
   render(<PasswordChange onChanged={changed} />);
   const submit = await open();
   await userEvent.click(submit);
-  expect(submit).toBeDisabled();
+  expect(submit).toHaveAttribute("aria-disabled", "true");
+  await userEvent.click(submit);
   expect(screen.getByRole("button", { name: "Kapat" })).toBeDisabled();
   await userEvent.keyboard("{Escape}");
   expect(screen.getByRole("dialog")).toBeVisible();

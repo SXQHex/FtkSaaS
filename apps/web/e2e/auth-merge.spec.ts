@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { lockShots } from "./lock-shot.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -341,9 +342,7 @@ test("Merge: pinned reason, explicit confirmation, same-key lost reply and read-
   await expect(page.getByRole("button", { name: "Sonucu yeniden oku", exact: true })).toBeVisible();
   const writes = state.writes.length;
   await activate(page.getByRole("button", { name: "Sonucu yeniden oku", exact: true }));
-  await expect(
-    page.getByText("İşlem kaydedildi ve güncel sonuç okundu.", { exact: true }).first(),
-  ).toBeVisible();
+  await expectCompletion(page, "Kayıtlar birleştirildi");
   expect(state.writes).toHaveLength(writes);
   expect(state.writes).toHaveLength(2);
   expect(state.writes[0]?.key).toBe(state.writes[1]?.key);
@@ -378,9 +377,7 @@ test("Merge: not-duplicate has its own preview/apply and durable scoped history,
   );
   await review(page);
   await activate(page.getByRole("button", { name: "Kopya değil kararını kaydet", exact: true }));
-  await expect(
-    page.getByText("İşlem kaydedildi ve güncel sonuç okundu.", { exact: true }).first(),
-  ).toBeVisible();
+  await expectCompletion(page, "Kopya değil olarak işaretlendi");
   expect(state.merged).toBe(false);
   expect(state.dismissed).toBe(true);
   expect(state.effects).toBe(1);
@@ -416,9 +413,7 @@ test("Merge: a center approval uses only its scoped approval capability", async 
   await expect(page.getByLabel("Gerekçe", { exact: false })).toBeDisabled();
   await review(page);
   await activate(page.getByRole("button", { name: "Bu merkez için onay ver", exact: true }));
-  await expect(
-    page.getByText("İşlem kaydedildi ve güncel sonuç okundu.", { exact: true }).first(),
-  ).toBeVisible();
+  await expectCompletion(page, "Birleştirme onaylandı");
   expect(state.approved).toBe(true);
   expect(state.merged).toBe(false);
   expect(state.writes.map((x) => x.op)).toEqual(["person_merge_approve_v1"]);
@@ -673,9 +668,7 @@ test("Merge: a succeeded receipt with no cached result never replays its writer"
     page.getByRole("button", { name: "Aynı isteği yeniden dene", exact: true }),
   ).toHaveCount(0);
   await activate(page.getByRole("button", { name: "Sonucu yeniden oku", exact: true }));
-  await expect(
-    page.getByText("İşlem kaydedildi ve güncel sonuç okundu.", { exact: true }).first(),
-  ).toBeVisible();
+  await expectCompletion(page, "Kayıtlar birleştirildi");
   expect(state.writes).toHaveLength(1);
   expect(state.effects).toBe(1);
 });
@@ -762,9 +755,7 @@ test("Merge: returning to a warm canonical profile rereads old rights and debt i
   ).toBeVisible();
   await review(page);
   await activate(page.getByRole("button", { name: "Kayıtları birleştir", exact: true }));
-  await expect(
-    page.getByText("İşlem kaydedildi ve güncel sonuç okundu.", { exact: true }).first(),
-  ).toBeVisible();
+  await expectCompletion(page, "Kayıtlar birleştirildi");
   expect(state.merged).toBe(true);
   // The backend owns aggregation/history; this fixture models its newer canonical view.
   f.rights[0]!.available = 15;
@@ -903,9 +894,7 @@ test("Merge: confirmed write resets page-two cursor and reads only fresh first p
   ).toBeVisible();
   await review(page);
   await activate(page.getByRole("button", { name: "Kayıtları birleştir", exact: true }));
-  await expect(
-    page.getByText("İşlem kaydedildi ve güncel sonuç okundu.", { exact: true }).first(),
-  ).toBeVisible();
+  await expectCompletion(page, "Kayıtlar birleştirildi");
 
   const afterWrite = state.reads.filter((read) => read.afterWrite && read.status === "suggested");
   expect(afterWrite.filter((read) => read.cursor)).toHaveLength(0);

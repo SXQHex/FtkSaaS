@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { authBuildAsset } from "./static-assets.js";
 import {
   activate,
@@ -13,7 +14,6 @@ import { mockSessionDetail, sessionIds as S } from "./session-detail-fixture.js"
 import { mockOwnReservations } from "./member-reservations-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
-const saved = "İşlem kaydedildi; güncel yoklama ve seans okundu.";
 const calendarDay = new Date("2026-11-18T09:00:00Z");
 async function begin(page: Page) {
   const target = Temporal.Instant.fromEpochMilliseconds(Date.now() - 5 * 60000).toZonedDateTimeISO(
@@ -234,7 +234,7 @@ test("a closed lesson allows only its center manager to correct the native atten
   });
   await expect(page.getByText(/Yoklama başlangıç ve işaretleme aralığı/)).toBeVisible();
   const { dialog, time } = await begin(page);
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Yoklama başladı", dialog);
   const request = state.writes.find((row) => row.operation === "attendance_start_v1")!.request;
   expect(
     Temporal.Instant.from(request.actual_started_at as string)
@@ -242,7 +242,6 @@ test("a closed lesson allows only its center manager to correct the native atten
       .toPlainTime()
       .toString({ smallestUnit: "minute" }),
   ).toBe(time);
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   const draft = page.getByRole("radiogroup", { name: "Yoklama — Örnek öğrenci", exact: true });
   const closeRevision = state.attendance.revision;
   const closeButton = page.getByRole("button", { name: "Yoklamayı kapat", exact: true });
@@ -256,7 +255,7 @@ test("a closed lesson allows only its center manager to correct the native atten
   await expect(closeButton).toBeDisabled();
   expect(state.writes.map((row) => row.operation)).toEqual(["attendance_start_v1"]);
   await activate(page.getByRole("button", { name: "Kaydet — Örnek öğrenci", exact: true }));
-  await expect(page.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Katılım kaydedildi");
   expect(state.attendance.entries[0]!.result).toBe("no_show");
   expect(state.attendance.closure_state).toBe("open");
   expect(state.attendance.revision).toBe(closeRevision);
@@ -265,7 +264,7 @@ test("a closed lesson allows only its center manager to correct the native atten
   await activate(present);
   await expect(present).toBeChecked();
   await activate(page.getByRole("button", { name: "Kaydet — Örnek öğrenci", exact: true }));
-  await expect(page.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Katılım kaydedildi");
   expect(state.attendance.entries[0]!.result).toBe("attended");
   expect(state.attendance.closure_state).toBe("open");
   expect(state.attendance.revision).toBe(closeRevision);
@@ -281,8 +280,7 @@ test("a closed lesson allows only its center manager to correct the native atten
     "Space",
   );
   await activate(close.getByRole("button", { name: "Yoklamayı kapat", exact: true }));
-  await expect(close.getByText(saved, { exact: true })).toBeVisible();
-  await activate(close.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Yoklama kapatıldı", close);
   const closedRevision = state.attendance.revision;
   const sessionVersion = state.session.version;
   await expect(page.getByRole("button", { name: "Yoklamayı düzenle", exact: true })).toHaveCount(0);
@@ -346,7 +344,7 @@ test("a closed lesson allows only its center manager to correct the native atten
     expect(management.writes).toHaveLength(0);
     await activate(review.getByRole("checkbox"), "Space");
     await activate(review.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
-    await expect(review.getByText(saved, { exact: true })).toBeVisible();
+    await expectCompletion(page, "Yoklama düzeltildi, gerekçe geçmişe yazıldı", review);
     expect(management.writes).toEqual([
       {
         operation: "attendance_correct_apply_v1",
@@ -438,8 +436,7 @@ for (const correctionRequest of ["success", "unknown"] as const) {
       await expect(dialog).toBeVisible();
       await activate(dialog.getByRole("button", { name: "İşlem sonucunu oku", exact: true }));
     }
-    await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
-    await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
+    await expectCompletion(page, "Düzeltme talebi yöneticiye gönderildi", dialog);
     const requests = page.getByRole("region", { name: "Yoklama düzeltme talepleri" });
     await expect(requests.getByText(/İnceleme bekliyor/)).toBeVisible();
     await expect(requests.getByText(action, { exact: true })).toBeVisible();
@@ -494,12 +491,11 @@ test("assigned assistant can start and mark an open roster while only the instru
     },
   });
   const { dialog } = await begin(page);
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Yoklama başladı", dialog);
   const draft = page.getByRole("radiogroup", { name: "Yoklama — Örnek öğrenci", exact: true });
   await activate(draft.getByRole("radio", { name: "Geldi", exact: true }));
   await activate(page.getByRole("button", { name: "Kaydet — Örnek öğrenci", exact: true }));
-  await expect(page.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Katılım kaydedildi");
   await expect(page.getByRole("button", { name: "Yoklamayı kapat", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Düzeltme iste", exact: true })).toHaveCount(0);
   expect(state.writes.map((row) => row.operation)).toEqual([
@@ -552,7 +548,7 @@ test("instructor unknown attendance outcome retains one write and recovers its r
   await attemptOutsideDismissal(dialog);
   await expect(dialog).toBeVisible();
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu oku", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Yoklama başladı", dialog);
   expect(state.writes).toHaveLength(1);
   expect(state.reads).not.toContain("entitlements_get_v1");
 });
@@ -575,7 +571,7 @@ test("instructor acknowledged attendance retries only result reads", async ({ pa
     dialog.getByRole("button", { name: "Aynı isteği yeniden dene", exact: true }),
   ).toHaveCount(0);
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu oku", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Yoklama başladı", dialog);
   expect(state.writes).toHaveLength(1);
 });
 test("instructor direct unassigned session stops before attendance and person readers", async ({
@@ -607,7 +603,7 @@ test("native instructor write denial preserves readable session and does not man
   await expect(
     dialog.getByText("İşlem reddedildi. Güncel kaynağı okuyup yeniden incele.", { exact: true }),
   ).toBeVisible();
-  await expect(dialog.getByText(saved, { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Yoklama başladı", { exact: true })).toHaveCount(0);
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(page.getByRole("heading", { name: "Sentetik seans", exact: true })).toBeVisible();
   expect(state.writes).toHaveLength(1);

@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate, closeWithDevice, newPageForCurrentDevice } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockEventDetail, detailIds as D } from "./event-detail-fixture.js";
@@ -10,7 +11,6 @@ import type {
   FinanceDirectoryEntry,
   InstructorFinanceEarning,
 } from "@ftksaas/api-contracts";
-const saved = "İşlem kaydedildi; güncel kayıt okundu.";
 test("event detail uses the active room projection and respects an inactive room", async ({
   page,
 }) => {
@@ -125,7 +125,7 @@ test("event registration reads and accepts only the chosen member's own document
   expect(previews()).toBe(before + 1);
   await activate(sheet.getByRole("checkbox", { name: "Kaydı onaylıyorum", exact: true }), "Space");
   await activate(save);
-  await expect(sheet.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "{{name}} kaydedildi", sheet);
   expect(state.writes.map(({ op }) => op)).toEqual(["document_accept_v1", "event_register_v1"]);
   expect(state.event.registrations?.[0]?.person_id).toBe(I.self);
 });
@@ -177,26 +177,22 @@ test("event detail shows native unknown payment and requires reviewed actual sta
   await page.getByLabel("Gerekçe", { exact: true }).fill("Müzik sistemi geç açıldı");
   await activate(page.getByRole("button", { name: "Yoklamayı başlat", exact: true }));
   const start = await accept(page, "Fiilî başlangıcı kaydet");
-  await expect(start.getByText(saved, { exact: true })).toBeVisible();
-  await activate(start.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Yoklama başladı", start);
   expect(state.event.actual_started_at).toBe("2026-11-15T15:05:00Z");
   await activate(page.getByRole("button", { name: "Etkinliği tamamla", exact: true }));
   const complete = await accept(page, "Etkinliği tamamla");
-  await expect(complete.getByText(saved, { exact: true })).toBeVisible();
-  await activate(complete.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Etkinlik tamamlandı", complete);
   expect(state.event.state).toBe("occurred");
   expect(state.event.attendance_state).toBe("open");
   const attended = page.getByRole("radio", { name: "Geldi", exact: true });
   await expect(attended).toBeEnabled();
   await activate(attended);
   const mark = await accept(page, "Örnek kişi için yoklama");
-  await expect(mark.getByText(saved, { exact: true })).toBeVisible();
-  await activate(mark.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Katılım kaydedildi", mark);
   expect(state.event.registrations![0]!.attendance_result).toBe("attended");
   await activate(page.getByRole("button", { name: "Yoklamayı kapat", exact: true }));
   const close = await accept(page, "Yoklamayı kapat");
-  await expect(close.getByText(saved, { exact: true })).toBeVisible();
-  await activate(close.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Yoklama kapatıldı", close);
   expect(state.event.attendance_state).toBe("closed");
 });
 
@@ -250,8 +246,7 @@ test("event details never pair a new revision with the previous times while duty
     await activate(page.getByRole("button", { name: "Yoklamayı başlat", exact: true }));
     const dialog = await accept(page, "Fiilî başlangıcı kaydet");
     await dutyRead;
-    await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
-    await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+    await expectCompletion(page, "Yoklama başladı", dialog);
     await expect(planned.and(page.locator('input[value$="18:00"]'))).toHaveCount(0);
   } finally {
     release();
@@ -277,7 +272,7 @@ test("package practice uses the selected right for eligibility and closes withou
   await activate(next);
   await activate(sheet.getByRole("checkbox", { name: "Kaydı onaylıyorum", exact: true }), "Space");
   await activate(sheet.getByRole("button", { name: "Kaydı onayla", exact: true }));
-  await expect(sheet.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "{{name}} kaydedildi", sheet);
   await activate(sheet.getByRole("button", { name: "Güncel verileri yükle", exact: true }));
   await expect(page.getByRole("row", { name: /Örnek Eğitmen/ })).toContainText("Paket uygun");
   const practiceRow = page.getByRole("row", { name: /Örnek Eğitmen/ });
@@ -290,16 +285,13 @@ test("package practice uses the selected right for eligibility and closes withou
   await page.getByLabel("Gerekçe", { exact: true }).fill("Sentetik Pratik başladı");
   await activate(page.getByRole("button", { name: "Yoklamayı başlat", exact: true }));
   const start = await accept(page, "Fiilî başlangıcı kaydet");
-  await expect(start.getByText(saved, { exact: true })).toBeVisible();
-  await activate(start.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Yoklama başladı", start);
   await activate(page.getByRole("radio", { name: "Geldi", exact: true }));
   const mark = await accept(page, "Örnek Eğitmen için yoklama");
-  await expect(mark.getByText(saved, { exact: true })).toBeVisible();
-  await activate(mark.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Katılım kaydedildi", mark);
   await activate(page.getByRole("button", { name: "Yoklamayı kapat", exact: true }));
   const close = await accept(page, "Yoklamayı kapat");
-  await expect(close.getByText(saved, { exact: true })).toBeVisible();
-  await activate(close.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Yoklama kapatıldı", close);
   expect(state.event.attendance_state).toBe("closed");
   expect(state.event.registrations?.[0]).toMatchObject({
     person_id: I.instructor,
@@ -332,10 +324,9 @@ test("event unknown result keeps the frozen action and recovers its exact receip
   await expect(dialog.getByText(/Sonuç bilinmiyor/)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Vazgeç", exact: true })).toBeDisabled();
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Etkinlik tamamlandı", dialog);
   expect(state.writes).toHaveLength(1);
   expect(state.effects).toBe(1);
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
 });
 test("event acknowledged write retries result reads and never repeats the command", async ({
   page,
@@ -345,9 +336,8 @@ test("event acknowledged write retries result reads and never repeats the comman
   const dialog = await accept(page, "Etkinliği tamamla");
   await expect(dialog.getByText(/güncel sonuç henüz okunamadı/)).toBeVisible();
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Etkinlik tamamlandı", dialog);
   expect(state.writes).toHaveLength(1);
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
 });
 test("event native authority denial does not manufacture a successful mutation", async ({
   page,
@@ -494,9 +484,8 @@ test("event cancellation exposes server effects before its separately reviewed a
   await expect(dialog.getByText(/₺100,00/)).toBeVisible();
   await expectEventCancellationDisabled(dialog);
   await accept(page, "Etkinliği iptal et", { dialogAlreadyOpen: true });
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Etkinlik iptal edildi", dialog);
   expect(state.event.state).toBe("cancelled");
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await clickWorkspaceLink(page, "Finans");
   await expect(movements.getByRole("gridcell", { name: "+₺100", exact: true })).toBeVisible();
   await expect
@@ -583,8 +572,7 @@ async function paidRegistration(page: Page) {
   await activate(sheet.getByRole("button", { name: "Devam", exact: true }));
   await activate(sheet.getByRole("button", { name: "Ödeme hazırlığını oluştur", exact: true }));
   const prepare = await accept(page, "Ödeme hazırlığını oluştur");
-  await expect(prepare.getByText(saved, { exact: true })).toBeVisible();
-  await activate(prepare.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Ödeme hazırlığı oluşturuldu", prepare);
   await activate(sheet.getByRole("radio", { name: "Şimdi tahsil edilecek", exact: true }));
   await sheet.getByLabel("Tutar (alt birim)", { exact: true }).fill("45000");
   await sheet.getByLabel("Yöntem", { exact: true }).selectOption("bank_transfer");
@@ -592,16 +580,10 @@ async function paidRegistration(page: Page) {
   await sheet.getByLabel("Tahsilat tarihi ve saati", { exact: true }).fill("2026-11-16T15:00");
   await activate(sheet.getByRole("button", { name: "Tahsilatı incele", exact: true }));
   const collect = await accept(page, "Tahsilatı kaydet");
-  await expect(collect.getByText(saved, { exact: true })).toBeVisible();
-  await activate(collect.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Tahsilat kaydedildi", collect);
   await activate(sheet.getByRole("button", { name: "Devam", exact: true }));
   await activate(sheet.getByRole("checkbox", { name: "Kaydı onaylıyorum", exact: true }), "Space");
-  // Preparation and collection have their own saved notices. Require the new
-  // registration's native readback, not an already visible earlier notice.
-  const savedNotices = sheet.getByText(saved, { exact: true });
-  const priorSavedNotices = await savedNotices.count();
   await activate(sheet.getByRole("button", { name: "Kaydı onayla", exact: true }));
-  await expect(savedNotices).toHaveCount(priorSavedNotices + 1);
   return sheet;
 }
 test("reopening an event payment never offers a warm balance after a failed read", async ({
@@ -627,8 +609,7 @@ test("reopening an event payment never offers a warm balance after a failed read
   });
   await activate(sheet.getByRole("button", { name: "Ödeme hazırlığını oluştur", exact: true }));
   const preparation = await accept(page, "Ödeme hazırlığını oluştur");
-  await expect(preparation.getByText(saved, { exact: true })).toBeVisible();
-  await activate(preparation.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Ödeme hazırlığı oluşturuldu", preparation);
   await activate(sheet.getByRole("button", { name: "Close", exact: true }));
   await expect(sheet).toHaveCount(0);
 
@@ -727,7 +708,7 @@ test("event paid registration separates reviewed debt preparation, targeted bank
   await activate(calendarEvent, "Enter");
   await expect(page.getByRole("heading", { name: state.event.name, exact: true })).toBeVisible();
   const sheet = await paidRegistration(page);
-  await expect(sheet.getByText(saved, { exact: true }).first()).toBeVisible();
+  await expectCompletion(page, "Örnek Eğitmen kaydedildi", sheet);
   expect(state.writes.map((row) => row.op)).toEqual([
     "event_payment_prepare_v1",
     "collection_record_v1",
@@ -745,9 +726,6 @@ test("event paid registration separates reviewed debt preparation, targeted bank
     preview: { id: D.preview },
   });
   expect(state.event.registrations).toHaveLength(1);
-  await activate(sheet.getByRole("button", { name: "Geri", exact: true }));
-  // The registration is already acknowledged; dismiss through the ready sheet's close control.
-  await closeWithDevice(sheet.getByRole("button", { name: /^(Close|Kapat|Vazgeç)$/ }).first());
   await expect(page.getByRole("row", { name: /Örnek Eğitmen/ })).toBeVisible();
   await clickWorkspaceLink(page, "Finans");
   await expect(ledger.getByRole("gridcell", { name: "+₺450", exact: true })).toBeVisible();
@@ -899,27 +877,24 @@ test("event closed attendance correction and performed duty each require a separ
     .getByLabel("Gerekçe (zorunlu, geçmişe yazılır)", { exact: true })
     .fill("Katılımcı kaydı kontrol edildi");
   await accept(page, "Yoklamayı düzenle");
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Yoklama düzeltildi", dialog);
   expect(state.event.registrations![0]!.attendance_result).toBe("no_show");
   await activate(page.getByRole("button", { name: "Etkinliği tamamla", exact: true }));
   const complete = await accept(page, "Etkinliği tamamla");
-  await expect(complete.getByText(saved, { exact: true })).toBeVisible();
-  await activate(complete.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Etkinlik tamamlandı", complete);
   await activate(page.getByRole("button", { name: "Doğrula", exact: true }));
   await expect(
     page.getByRole("alertdialog").getByRole("button", { name: "Doğrula", exact: true }),
   ).toBeDisabled();
   await activate(page.getByRole("radio", { name: "Görev yapıldı", exact: true }));
   const duty = await accept(page, "Doğrula");
-  await expect(duty.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Görev sonucu kaydedildi", duty);
   expect(state.event.duties![0]!.performed).toBe(true);
   expect(state.writes.map((row) => row.op)).toEqual([
     "event_attendance_correct_v1",
     "event_complete_v1",
     "event_duty_verify_v1",
   ]);
-  await activate(duty.getByRole("button", { name: "Vazgeç", exact: true }));
   await clickWorkspaceLink(page, "Hakediş");
   await activate(lines);
   const earningRow = page.getByRole("row").filter({ hasText: state.event.name });
@@ -992,8 +967,7 @@ test("event draft publication and participant cancellation preserve separate rev
   await page.reload();
   await activate(page.getByRole("button", { name: "Yayınla", exact: true }));
   const publish = await accept(page, "Yayımla");
-  await expect(publish.getByText(saved, { exact: true })).toBeVisible();
-  await activate(publish.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "Etkinlik yayınlandı", publish);
   const row = page.getByRole("row", { name: /Örnek kişi/ });
   await activate(row.getByRole("button", { name: "Kaydı iptal et", exact: true }));
   const cancel = page.getByRole("alertdialog");
@@ -1001,7 +975,7 @@ test("event draft publication and participant cancellation preserve separate rev
     .getByLabel("Gerekçe (zorunlu, geçmişe yazılır)", { exact: true })
     .fill("Katılımcı talebi");
   await accept(page, "Kaydı iptal et");
-  await expect(cancel.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Etkinlik kaydı iptal edildi", cancel);
   expect(state.writes.map((entry) => entry.op)).toEqual([
     "event_publish_v1",
     "event_registration_cancel_v1",

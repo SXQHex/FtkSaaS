@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { checkLockedWorkspaceScope } from "./auth-fixture.js";
 import { test, expect } from "./test.js";
@@ -140,13 +141,12 @@ test("student discipline requires an explicit choice/review and rereads a new na
   const dialog = await review(page, f.panel);
   await expect(dialog.getByRole("button", { name: text.apply, exact: true })).toBeDisabled();
   await apply(dialog);
-  await expect(dialog.getByRole("status")).toContainText(text.states.saved);
+  await expectCompletion(page, text.saved, dialog);
   expect(f.committed.size).toBe(1);
   expect(f.person.relationships.find((row) => row.kind === "student")!.state).toBe("active");
   expect(f.person.discipline_relationships.filter((row) => row.kind !== "student")).toEqual(
     f.unrelated,
   );
-  await activate(dialog.getByRole("button", { name: common.settings.discard, exact: true }));
   await page.reload();
   await activate(page.getByRole("button", { name: text.title, exact: true }));
   const editor = page.getByRole("dialog", { name: text.title, exact: true });
@@ -174,7 +174,7 @@ for (const recovery of ["retry", "receipt"] as const)
         exact: true,
       }),
     );
-    await expect(dialog.getByRole("status")).toContainText(text.states.saved);
+    await expectCompletion(page, text.saved, dialog);
     expect(f.committed.size).toBe(1);
     expect(f.writes).toHaveLength(recovery === "retry" ? 2 : 1);
     if (recovery === "retry") {
@@ -199,7 +199,7 @@ test("student discipline ACK recovery only rereads the person, without dispatchi
     dialog.getByRole("button", { name: common.finance.retrySame, exact: true }),
   ).toHaveCount(0);
   await activate(dialog.getByRole("button", { name: common.finance.readResult, exact: true }));
-  await expect(dialog.getByRole("status")).toContainText(text.states.saved);
+  await expectCompletion(page, text.saved, dialog);
   expect(f.writes).toHaveLength(1);
   expect(f.receipts).toHaveLength(0);
 });
@@ -215,7 +215,7 @@ test("a changed student discipline version requires fresh review and explicit ap
   dialog = await review(page, f.panel, true);
   await expect(dialog.getByRole("checkbox")).not.toBeChecked();
   await apply(dialog);
-  await expect(dialog.getByRole("status")).toContainText(text.states.saved);
+  await expectCompletion(page, text.saved, dialog);
   expect(f.writes.map((row) => row.expected_version)).toEqual([3, 4]);
   expect(f.writes[0]!.operation_key).not.toBe(f.writes[1]!.operation_key);
 });

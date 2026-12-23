@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate, closeWithDevice } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
@@ -11,7 +12,6 @@ import type {
 import { mockLeads, openLead, closeLead, leadIds } from "./leads-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 const id = (n: number) => `019a7b00-0000-7000-8000-${String(n).padStart(12, "0")}`;
-const saved = "İşlem kaydedildi; güncel kayıt okundu.";
 async function trials(page: Page, mode: "ackUnread" | "confirm" | "denied" = "ackUnread") {
   const native = await mockLeads(page);
   const session: SessionView = {
@@ -275,7 +275,7 @@ test("center followup opens its exact activity and saves a real outcome rather t
   await dialog.getByLabel("Sonuç", { exact: true }).fill("Görüşüldü");
   await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: "Tamamla", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Takip tamamlandı", dialog);
   expect(native.writes.at(-1)?.request).toMatchObject({
     activity_id: leadIds.activity,
     expected_version: 2,
@@ -316,10 +316,13 @@ test("native trial creation checks category and ACK unread recovery performs onl
   ).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Kapat", exact: true })).toBeDisabled();
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(
+    page,
+    "Teklif gönderildi. Aday kabul edince kaydı onaylayabilirsin.",
+    dialog,
+  );
   expect(state.writes).toHaveLength(1);
   expect(state.native.writes).toHaveLength(0);
-  await closeLead(page);
 });
 test("paid trial confirmation uses immutable offer terms and a real registration after receipt recovery", async ({
   page,
@@ -338,13 +341,12 @@ test("paid trial confirmation uses immutable offer terms and a real registration
   await expect(dialog.getByText(/Sonuç bilinmiyor/)).toBeVisible();
   const historyReadsBeforeRecovery = state.historyReads.length;
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Deneme kaydı onaylandı, 1 yer ayrıldı", dialog);
   await expect(dialog.getByText("Gerçek ders kaydı oluşturuldu.", { exact: true })).toBeVisible();
   expect(state.historyReads.slice(historyReadsBeforeRecovery)).toHaveLength(1);
   expect(state.historyReads.at(-1)).not.toHaveProperty("cursor");
   expect(state.writes).toHaveLength(1);
   expect(state.native.writes).toHaveLength(0);
-  await closeLead(page);
 });
 test("denied trial history stays unread without a fabricated empty history or writer", async ({
   page,
@@ -370,10 +372,9 @@ test("an authorized assignee change rereads the real source rather than preservi
   await expect(dialog.getByLabel("Sorumlu", { exact: true })).toBeEnabled();
   await dialog.getByLabel("Sorumlu", { exact: true }).selectOption("");
   await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Aday güncellendi", dialog);
   expect(native.writes.at(-1)?.request).toMatchObject({ assigned_to: null, expected_version: 2 });
   expect(native.leads[0]!.assigned_to).toBeNull();
-  await closeLead(page);
 });
 
 for (const kind of ["renewal_due", "inactive_student"] as const)
@@ -618,7 +619,7 @@ test("a renewal card creates a member followup that can be postponed and complet
   expect(native.writes).toHaveLength(0);
   await activate(add.getByRole("checkbox"), "Space");
   await activate(add.getByRole("button", { name: "Takibi kaydet", exact: true }));
-  await expect(add.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Takip eklendi", add);
   expect(native.writes[0]?.request).toMatchObject({
     person_id: I.self,
     lead_id: null,
@@ -641,7 +642,7 @@ test("a renewal card creates a member followup that can be postponed and complet
   expect(native.writes).toHaveLength(1);
   await activate(postpone.getByRole("checkbox"), "Space");
   await activate(postpone.getByRole("button", { name: "Ertele", exact: true }));
-  await expect(postpone.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Takip ertelendi", postpone);
   expect(native.writes[1]?.request).toMatchObject({
     activity_id: native.memberActivities[0]!.id,
     person_id: I.self,
@@ -655,7 +656,7 @@ test("a renewal card creates a member followup that can be postponed and complet
   await complete.getByLabel("Sonuç", { exact: true }).fill("Üyeye ulaşıldı");
   await activate(complete.getByRole("checkbox"), "Space");
   await activate(complete.getByRole("button", { name: "Tamamla", exact: true }));
-  await expect(complete.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Takip tamamlandı", complete);
   expect(native.writes[2]?.request).toMatchObject({
     activity_id: native.memberActivities[0]!.id,
     person_id: I.self,

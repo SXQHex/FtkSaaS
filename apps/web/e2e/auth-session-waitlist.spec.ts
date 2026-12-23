@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
@@ -203,13 +204,11 @@ async function setup(
     },
   };
 }
-const saved = "İşlem kaydedildi ve güncel sonuç okundu.";
-async function confirm(page: Page, label = "Onayla") {
+async function confirm(page: Page, message: string, label = "Onayla") {
   const dialog = page.getByRole("alertdialog");
   await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: label, exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
+  await expectCompletion(page, message, dialog);
 }
 test("completed mobile waitlist joins and leaves through native versions and keeps actual reservation source", async ({
   page,
@@ -222,16 +221,15 @@ test("completed mobile waitlist joins and leaves through native versions and kee
   await dialog.getByLabel("Üye", { exact: true }).selectOption(I.self);
   await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: "Bekleme listesine ekle", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "{{name}} bekleme listesine eklendi", dialog);
   expect((await scanAccessibility(page, "session-waitlist-join-mobile")).violations).toEqual([]);
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   const queue = page.getByRole("grid", { name: "Bekleme listesi", exact: true });
   await expect(queue.getByRole("columnheader", { name: "Görünen sıra" })).toBeVisible();
   await expect(queue.getByRole("rowheader")).toContainText("Kadın · 8 derslik paket, 4 hak kaldı");
   await expect(queue.getByText("Teklif verilmez: Açık borç", { exact: true })).toBeVisible();
   await expect(page.getByText("1 kişi sırada", { exact: true })).toBeVisible();
   await activate(queue.getByRole("button", { name: "Çıkar — Örnek öğrenci", exact: true }));
-  await confirm(page, "Sıradan çıkar");
+  await confirm(page, "{{name}} sıradan çıkarıldı", "Sıradan çıkar");
   expect(state.writes.map((row) => row.operation)).toEqual([
     "waitlist_join_v1",
     "waitlist_leave_v1",
@@ -263,7 +261,10 @@ for (const action of ["accept", "reject"] as const)
         exact: true,
       }),
     );
-    await confirm(page);
+    await confirm(
+      page,
+      action === "accept" ? "{{name}} yeri kabul etti" : "{{name}} teklifi reddetti",
+    );
     expect(state.writes).toHaveLength(1);
     expect(state.writes[0]).toMatchObject({
       operation: action === "accept" ? "seat_offer_accept_v1" : "seat_offer_reject_v1",
@@ -299,8 +300,7 @@ test("directory denial is not empty and unknown join recovers without rewrite", 
   await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: "Bekleme listesine ekle", exact: true }));
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu oku", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expectCompletion(page, "{{name}} bekleme listesine eklendi", dialog);
   await expectGridButtonTarget(
     page.getByRole("grid", { name: "Bekleme listesi", exact: true }).getByRole("button", {
       name: "Çıkar — Örnek öğrenci",

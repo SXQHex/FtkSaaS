@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { restoreAuthState } from "./auth-fixture.js";
 import { activate, attemptOutsideDismissal, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -441,7 +442,7 @@ test("package list sale switch waits for a reason and reflects confirmed native 
   expect(fixture.stateWrites).toHaveLength(0);
   await confirmation.getByLabel("İşlem gerekçesi").fill("Yeni satışlar durduruldu.");
   await activate(confirmation.getByRole("button", { name: "Satışa kapat", exact: true }));
-  await expect(confirmation).toContainText("Satış durumu kaydedildi ve güncel ürün okundu.");
+  await expectCompletion(page, "{{name}} satışa kapatıldı", confirmation);
   expect(fixture.stateWrites).toHaveLength(1);
   expect(fixture.stateWrites[0]).toMatchObject({
     action: "close",
@@ -490,9 +491,7 @@ test("product lifecycle keeps history and recovers one close effect, then opens 
   state.lifecycle.failResult = 1;
   await activate(confirm.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true }));
   await activate(confirm.getByRole("button", { name: "Güncel kaydı oku", exact: true }));
-  await expect(
-    confirm.getByText("Satış durumu kaydedildi ve güncel ürün okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "{{name}} satışa kapatıldı", confirm);
   expect(state.stateWrites).toHaveLength(2);
   expect(state.stateWrites[0]!.operation_key).toBe(state.stateWrites[1]!.operation_key);
   expect(state.lifecycle.effects).toBe(1);
@@ -500,7 +499,6 @@ test("product lifecycle keeps history and recovers one close effect, then opens 
   await page.setViewportSize({ width: 320, height: 900 });
   await page.emulateMedia({ colorScheme: "dark" });
   expect((await scanAccessibility(page, "product-close-result-mobile")).violations).toEqual([]);
-  await activate(confirm.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(page.getByRole("dialog")).toHaveCount(0);
   for (const action of ["open", "archive"] as const) {
     await activate(page.getByText(seedProduct.terms.name, { exact: true }));
@@ -517,10 +515,11 @@ test("product lifecycle keeps history and recovers one close effect, then opens 
         exact: true,
       }),
     );
-    await expect(
-      confirm.getByText("Satış durumu kaydedildi ve güncel ürün okundu.", { exact: true }),
-    ).toBeVisible();
-    await activate(confirm.getByRole("button", { name: "Vazgeç", exact: true }));
+    await expectCompletion(
+      page,
+      action === "open" ? "{{name}} satışa açıldı" : "Paket arşivlendi",
+      confirm,
+    );
   }
   expect(state.lifecycle.effects).toBe(3);
   expect(state.stateWrites.map((write) => write.expected_version)).toEqual([1, 1, 2, 3]);
@@ -539,10 +538,9 @@ test("product lifecycle keeps history and recovers one close effect, then opens 
   const restore = page.getByRole("alertdialog", { name: "Arşivden çıkar", exact: true });
   await restore.getByLabel("İşlem gerekçesi").fill("Satışa kapalı kataloğa geri al.");
   await activate(restore.getByRole("button", { name: "Arşivden çıkar", exact: true }));
-  await expect(restore).toContainText("Satış durumu kaydedildi ve güncel ürün okundu.");
+  await expectCompletion(page, "Paket arşivden çıkarıldı, satışa kapalı", restore);
   expect(state.stateWrites.at(-1)).toMatchObject({ action: "close", expected_version: 4 });
   expect(state.lifecycle.state).toBe("inactive");
-  await activate(restore.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
   expect(await page.evaluate<boolean>("document.documentElement.scrollWidth > innerWidth")).toBe(
