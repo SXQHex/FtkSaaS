@@ -224,9 +224,8 @@ test("mobile planned freeze cancellation reviews exact native extension removal 
   expect(state.writes).toHaveLength(0);
   expect((await scanAccessibility(page, "freeze-cancel-review")).violations).toEqual([]);
   await approve(state);
-  await expect(
-    state.panel.getByText(common.memberProfile.freezeSaved, { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText(common.memberProfile.freezeCancelled, { exact: true })).toBeVisible();
+  await expect(state.panel).toHaveCount(0);
   expect(state.writes).toHaveLength(1);
   expect(state.shortening).toHaveLength(0);
   expect(state.row.available).toBe(7);
@@ -237,9 +236,6 @@ test("mobile planned freeze cancellation reviews exact native extension removal 
     starts_at: state.record.starts_at,
     planned_end: state.record.planned_end,
   });
-  await activate(
-    state.panel.getByRole("button", { name: common.memberProfile.close, exact: true }),
-  );
   await expect(
     page.getByText(common.memberProfile.freezeStates.cancelled, { exact: true }),
   ).toBeVisible();
@@ -272,9 +268,8 @@ test("unknown freeze cancellation keeps the intent across receipt failure and re
   await expect.poll(() => state.receipts.length).toBe(1);
   await expect(state.panel.getByText(common.finance.unknownWrite, { exact: true })).toBeVisible();
   await activate(state.panel.getByRole("button", { name: common.finance.readResult, exact: true }));
-  await expect(
-    state.panel.getByText(common.memberProfile.freezeSaved, { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText(common.memberProfile.freezeCancelled, { exact: true })).toBeVisible();
+  await expect(state.panel).toHaveCount(0);
   expect(state.writes).toHaveLength(1);
   expect(state.previews).toHaveLength(1);
   expect(new Set(state.receipts.map((row) => row.key)).size).toBe(1);
@@ -292,9 +287,8 @@ test("acknowledged freeze cancellation recovers current rights without another w
     state.panel.getByRole("button", { name: common.finance.retrySame, exact: true }),
   ).toHaveCount(0);
   await activate(state.panel.getByRole("button", { name: common.finance.readResult, exact: true }));
-  await expect(
-    state.panel.getByText(common.memberProfile.freezeSaved, { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText(common.memberProfile.freezeCancelled, { exact: true })).toBeVisible();
+  await expect(state.panel).toHaveCount(0);
   expect(state.writes).toHaveLength(1);
   expect(state.receipts).toHaveLength(0);
 });
