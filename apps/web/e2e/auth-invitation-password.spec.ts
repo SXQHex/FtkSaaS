@@ -197,6 +197,10 @@ test("a closed link says so without offering an account", async ({ page }) => {
   invitation.view = null;
   await page.goto("/invite#token=fixture-closed");
   await expect(page.getByRole("alert")).toContainText("Bu davet bağlantısı artık geçerli değil.");
+  await expect(
+    page.getByRole("heading", { name: "Bu davet kullanılamıyor", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Davetin gönderildiği adresle giriş yaparak")).toHaveCount(0);
   await expect(page.getByRole("button")).toHaveCount(0);
 });
 

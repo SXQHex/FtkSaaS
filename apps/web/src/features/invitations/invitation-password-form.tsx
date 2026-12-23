@@ -3,7 +3,6 @@ import { useForm } from "@tanstack/react-form";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
@@ -152,9 +151,9 @@ export function InvitationPasswordForm({ email }: { email: string }) {
           }}
         </form.Field>
         {failure === "retry" && (
-          <Alert variant="destructive">
-            <AlertDescription>{t(($) => $.invitation.passwordError)}</AlertDescription>
-          </Alert>
+          <FieldError className="text-[0.8125rem]/normal">
+            {t(($) => $.invitation.passwordError)}
+          </FieldError>
         )}
         <form.Subscribe selector={(state) => [state.isSubmitting, state.values.password] as const}>
           {([pending, password]) => (
