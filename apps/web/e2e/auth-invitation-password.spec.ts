@@ -5,6 +5,7 @@ import { test, expect } from "./test.js";
 import { captureAuth, mockNative, origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
 import { mockInvitation } from "./invitation-fixture.js";
+import { lockShots } from "./lock-shot.js";
 
 const id = "019a7b00-0000-7000-8000-000000000001";
 const proof = "fixture-native-proof";
@@ -205,4 +206,71 @@ test("invitation password visual composition", async ({ page }, testInfo) => {
   await page.goto("/invite#token=fixture-visual-password");
   await expect(page.getByLabel("Parola", { exact: true })).toBeVisible();
   await captureAuth(page, "e07-password", testInfo);
+});
+
+async function openPassword(page: Page) {
+  await mockNative(page);
+  await mockInvitation(page, { account_state: "password_required", roles: ["center_manager"] });
+  await page.goto("/invite#token=fixture-lock-password");
+  await expect(page.getByLabel("Parola", { exact: true })).toBeVisible();
+}
+
+lockShots("davet-parola", { dark: true, open: openPassword });
+lockShots("davet-parola-eksik", {
+  dark: true,
+  open: async (page) => {
+    await openPassword(page);
+    const password = page.getByLabel("Parola", { exact: true });
+    await password.fill("kisa");
+    await password.press("Enter");
+    await expect(page.locator("#invite-password-error").getByRole("listitem")).toHaveCount(3);
+  },
+});
+lockShots("davet-hesap-var", {
+  dark: true,
+  open: async (page) => {
+    await mockNative(page);
+    await mockInvitation(page);
+    await page.goto("/invite#token=fixture-lock-existing");
+    await expect(page.getByRole("button", { name: "Giriş yap", exact: true })).toBeVisible();
+  },
+});
+lockShots("davet-baska-hesap", {
+  dark: true,
+  open: async (page) => {
+    await mockNative(page);
+    await mockInvitation(page, {
+      email: "invited@example.invalid",
+      account_state: "password_required",
+    });
+    await page.goto("/login");
+    await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
+    await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
+    await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+    await expect(page).toHaveURL(`${origin}/account`);
+    await page.goto("/invite#token=fixture-lock-other");
+    await expect(page.getByRole("alert")).toContainText("invited@example.invalid");
+  },
+});
+lockShots("davet-kapali", {
+  dark: true,
+  open: async (page) => {
+    await mockNative(page);
+    const invitation = await mockInvitation(page);
+    invitation.view = null;
+    await page.goto("/invite#token=fixture-lock-closed");
+    await expect(page.getByRole("alert")).toContainText("artık geçerli değil");
+  },
+});
+lockShots("davet-kabul-edildi", {
+  dark: true,
+  open: async (page) => {
+    await mockNative(page);
+    await mockInvitation(page, { account_state: "password_required" });
+    await mockPasswordStart(page);
+    await page.goto("/invite#token=fixture-lock-joined");
+    await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
+    await activate(page.getByRole("button", { name: "Parolayı kaydet ve katıl", exact: true }));
+    await expect(page.getByRole("status")).toContainText("Davet kabul edildi");
+  },
 });
