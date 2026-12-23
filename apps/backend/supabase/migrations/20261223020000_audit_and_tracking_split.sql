@@ -232,6 +232,39 @@ begin
   select 'preview',p.id from previews p where shown='tracked' and p.state='applied' and private.tracking_instant_operation(p_org,p.operation,(p.record->>'applied_operation_id')::uuid)$t$);
 end$patch$;
 
+-- Right after many rows arrive the planner still counts almost none, and a
+-- lookup by id could walk every row of the organization instead. The organization
+-- is therefore checked on the row found by its id, and the details of a row are
+-- read only for the page (offset 0).
+create index audit_events_operation on core.audit_events(operation_id);
+do $patch$
+declare source text;prior text;
+begin
+ source:=pg_get_functiondef('private.audit_visible_events(uuid,uuid,uuid,uuid[],boolean)'::regprocedure);
+ prior:=$t$core.audit_events a on a.org_id=p_org and a.id=k$t$;
+ if cardinality(string_to_array(source,prior))<>3 then raise exception 'Audit id lookup anchor drift';end if;
+ execute replace(source,prior,$t$core.audit_events a on a.id=k and a.org_id is not distinct from p_org$t$);
+end$patch$;
+do $patch$
+declare source text;pair record;
+begin
+ source:=pg_get_functiondef((select p.oid from pg_proc p where p.pronamespace='private'::regnamespace and p.proname='tracking_directory'));
+ for pair in select * from (values
+  ($t$cross join lateral (select private.audit_detail_changes(p_org,e.action,e.subject_table,e.subject_id,e.diff) v) k where e.org_id=p_org and e.id=b.audit_event_id) audited on true$t$,
+   $t$cross join lateral (select private.audit_detail_changes(p_org,e.action,e.subject_table,e.subject_id,e.diff) v) k where e.id=b.audit_event_id and e.org_id is not distinct from p_org offset 0) audited on true$t$),
+  ($t$(select private.audit_preview_shown(p_org,p.record,finance) details from previews p where x.kind='preview' and p.id=x.id) previewed$t$,
+   $t$(select private.audit_preview_shown(p_org,p.record,finance) details from previews p where x.kind='preview' and p.id=x.id offset 0) previewed$t$),
+  ($t$join core.operation_receipts q on q.id=c.receipt_id and q.org_id=c.org_id
+  left join lateral (select e.id,e.actor_person_id from core.audit_events e where e.org_id=c.org_id and e.operation_id=c.receipt_id order by e.id limit 1) a on true$t$,
+   $t$join core.operation_receipts q on q.id=c.receipt_id and q.org_id is not distinct from c.org_id
+  left join lateral (select e.id,e.actor_person_id from core.audit_events e where e.operation_id=c.receipt_id and e.org_id is not distinct from c.org_id order by coalesce(e.id,e.id) limit 1) a on true$t$)
+ ) v(anchor,replacement) loop
+  if cardinality(string_to_array(source,pair.anchor))<>2 then raise exception 'Tracked read anchor drift: %',pair.anchor;end if;
+  source:=replace(source,pair.anchor,pair.replacement);
+ end loop;
+ execute source;
+end$patch$;
+
 revoke all on function private.report_export_personal(jsonb),private.audit_job_outcome(uuid,text,uuid),private.audit_account_records(uuid,uuid,uuid),
  private.audit_listed_details(uuid,uuid,text,uuid,jsonb,boolean),private.tracking_instant_operation(uuid,text,uuid) from public,anon,authenticated;
 grant execute on function private.report_export_personal(jsonb),private.audit_job_outcome(uuid,text,uuid),private.audit_account_records(uuid,uuid,uuid),

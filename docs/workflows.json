@@ -362,7 +362,7 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "cb034fab30da58b0241d6a99aff140550b7cf1a4c078e13c842f6b5db71d37ef",
+        "fingerprint": "8f4fccbb6962008470b69cff0ba61cdc5d7c12c9573f8ddbf197462799e2303c",
         "reason": "İçe ve dışa aktarma denetimde tek satırdır, uygulanan anlık düzeltmeler İşlemler listesinden çıkar, takvim bağlantısı ve ad değişikliği denetimde görünür, silinen kaydın merkezi kalıcı tutulur; rehber bunları söyler."
       }
     },
