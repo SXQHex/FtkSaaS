@@ -84,7 +84,10 @@ export async function mockCompletion(
       handled = true;
       await route.fulfill({
         status: 403,
-        json: { ok: false, error: { code, retryable: false, trace_id: uid(990) } },
+        json: {
+          ok: false,
+          error: { code, retryable: code === "TEMPORARY_FAILURE", trace_id: uid(990) },
+        },
       });
     };
     const abort = async () => {

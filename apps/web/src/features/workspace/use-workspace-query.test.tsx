@@ -72,10 +72,10 @@ it("reattaches an unchanged feature observer to the workspace rebuilt by a new s
   expect(read).not.toHaveBeenCalled();
 });
 
-it("keeps the shown workspace through one slow moment, but not through a refusal", async () => {
+it("keeps the shown workspace through one slow moment, but not when the source refuses a repeat", async () => {
   vi.useFakeTimers();
-  const error = (code: "TEMPORARY_FAILURE" | "FORBIDDEN") =>
-    new BackendError({ code, retryable: code !== "FORBIDDEN", trace_id: "trace" });
+  const error = (code: "TEMPORARY_FAILURE" | "SERVICE_UNAVAILABLE") =>
+    new BackendError({ code, retryable: code === "TEMPORARY_FAILURE", trace_id: "trace" });
   const value = { organizations: [], selected: undefined, centers: [], roles: [] };
   const read = vi.spyOn(workspaceSource, "readWorkspace");
   const queries = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
@@ -97,10 +97,10 @@ it("keeps the shown workspace through one slow moment, but not through a refusal
     await act(() => vi.advanceTimersByTimeAsync(2_000));
     expect(read).toHaveBeenCalledTimes(2);
     expect(result.current.isError).toBe(false);
-    read.mockRejectedValueOnce(error("FORBIDDEN"));
+    read.mockRejectedValueOnce(error("SERVICE_UNAVAILABLE"));
     await act(async () => {
       void result.current.refetch();
-      await vi.advanceTimersByTimeAsync(1_000);
+      await vi.advanceTimersByTimeAsync(3_000);
     });
     expect(read).toHaveBeenCalledTimes(3);
     expect(result.current.isError).toBe(true);

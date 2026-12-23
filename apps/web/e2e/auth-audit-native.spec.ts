@@ -917,7 +917,7 @@ test("audit keeps the read operations when a later refresh is unavailable, but n
   // Sunucunun süre aşımında döndürdüğü kod da listeyi kaldırmaz.
   refusal = "TEMPORARY_FAILURE";
   await activate(page.getByRole("button", { name: "Yeniden oku", exact: true }));
-  await expect.poll(lists).toBe(5);
+  await expect.poll(lists).toBe(4);
   await expect(alert).toHaveText("Liste yenilenemedi. Son okunan kayıtlar gösteriliyor.");
   await expect(rows).toHaveCount(1);
   refusal = "FORBIDDEN";

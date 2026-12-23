@@ -50,7 +50,9 @@ export const isTemporaryFailure = (error: unknown) =>
   error instanceof BackendError &&
   ["TEMPORARY_FAILURE", "SERVICE_UNAVAILABLE", "TRANSPORT_ERROR"].includes(error.code);
 
-/** Geçici hatada okuma bir kez, kaynağa toparlanma payı bırakılarak yinelenir. */
+/** Geçici hatada okuma, kaynak yinelenebilir diyorsa bir kez ve toparlanma payı bırakılarak yinelenir. */
+export const isRepeatableRead = (error: unknown) =>
+  error instanceof BackendError && error.retryable && isTemporaryFailure(error);
 export const temporaryRetryDelay = 2_000;
 
 export function createBackend(config: {

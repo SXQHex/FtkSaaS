@@ -1759,7 +1759,7 @@ Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planı
 
 **Aynı ölçümde görülen iki işletim gözlemi.** Bunlar ekranın ihtiyacı değildir, backend değerlendirir.
 
-- `private.invitation_dispatch()` içindeki saatlik `cron.job_run_details` temizliği incelenen 24 saatin neredeyse her saat başında 5 saniyelik sınırda iptal oldu. Tablo 143 MB, veritabanının tamamı 231 MB; en eski satır 3 Aralık tarihli.
+- **Öncelikli: `cron.job_run_details` taramaları.** Tablo 143 MB, veritabanının tamamı 231 MB. `private.invitation_dispatch()` içindeki saatlik temizlik 5 saniyelik sınırda iptal oluyor; `private.ops_finish` saat başlarında 10-24 saniye sürebiliyor. 23 Aralık 09:03-09:05 UTC'de aynı tabloda elle çalıştırılan taramalar 10-33 saniye sürdü; o sırada `tracking_directory_get_v1` 6,5-7,1 saniyeye çıktı ve bir kez 57014 ile düştü. Zamanlama örtüşüyor, disk doygunluğu doğrudan ölçülmedi. Öneri: tablonun küçültülmesi ve temizliğin `runid` sırasıyla küçük parçalarda yapılması.
 - 16 Aralık'ta elle başlatılan 76 alıcılı bir otomasyon çalışması hiçbir alıcısı sonuçlanmadan `in_progress` durumunda duruyor. İşlemler kartında bu yüzden sürekli "Çalışıyor 1" görünüyor.
 
 **Kabul.** Aynı merkezde ilk sayfanın veritabanı süresi, kayıt sayısı katlandığında belirgin biçimde artmaz. Aynı istek için dönen satırlar, sıra ve `total_count` değişiklik öncesiyle birebir aynıdır.

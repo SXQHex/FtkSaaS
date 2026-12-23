@@ -5,7 +5,12 @@ import type {
   AutomationRunSummary,
   TrackingDirectoryItem,
 } from "@ftksaas/api-contracts";
-import { BackendError, isTemporaryFailure, temporaryRetryDelay } from "../../lib/backend";
+import {
+  BackendError,
+  isRepeatableRead,
+  isTemporaryFailure,
+  temporaryRetryDelay,
+} from "../../lib/backend";
 import type { AccountReadContext, ClientScope } from "../../lib/scoped-backend";
 import { automationJobReason } from "../automation/automation-presentation";
 import {
@@ -42,7 +47,7 @@ const isChanged = (error: unknown) =>
   error instanceof BackendError && error.code === "VERSION_CONFLICT";
 const options = {
   retry: (count: number, error: unknown) =>
-    count < 1 && (isChanged(error) || isTemporaryFailure(error)),
+    count < 1 && (isChanged(error) || isRepeatableRead(error)),
   retryDelay: (_count: number, error: unknown) => (isChanged(error) ? 0 : temporaryRetryDelay),
   refetchOnWindowFocus: false,
 } as const;
