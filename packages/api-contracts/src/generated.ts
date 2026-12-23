@@ -990,6 +990,18 @@ export type AuditActorState = ("active" | "deleted" | "system")
  */
 export type AuditScope = ("center" | "shared" | "organization")
 /**
+ * A sign-in or security event of an account, listed in the center audit under module SECURITY.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditAccountEvent".
+ */
+export type AuditAccountEvent = ("signed_in" | "session_labelled" | "session_revoked" | "other_sessions_revoked" | "totp_enabled" | "totp_disabled" | "email_changed" | "phone_changed" | "identity_linked" | "identity_unlinked")
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditAction".
+ */
+export type AuditAction = (OperationName | AuditAccountEvent)
+/**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Request_availability_save".
  */
@@ -2265,8 +2277,8 @@ query?: string
  * @minItems 1
  * @maxItems 100
  */
-query_actions?: [OperationName, ...(OperationName)[]]
-module?: ("M01" | "M02" | "M03" | "M04" | "M05" | "M06" | "M07" | "M08" | "M09" | "M10" | "M11" | "M12" | "M13" | "M14" | "M17" | "X")
+query_actions?: [AuditAction, ...(AuditAction)[]]
+module?: ("M01" | "M02" | "M03" | "M04" | "M05" | "M06" | "M07" | "M08" | "M09" | "M10" | "M11" | "M12" | "M13" | "M14" | "M17" | "X" | "SECURITY")
 result?: "recorded"
 outcome?: ("recorded" | "rejected" | "failed" | "all")
 }
@@ -4879,6 +4891,8 @@ AuditScope?: AuditScope
 AuditSubject?: AuditSubject
 AuditAmount?: AuditAmount
 AuditEffects?: AuditEffects
+AuditAccountEvent?: AuditAccountEvent
+AuditAction?: AuditAction
 AuditView?: AuditView
 PrivacyScope?: PrivacyScope
 EligibilitySnapshot?: EligibilitySnapshot
@@ -10720,7 +10734,7 @@ export interface AuditView {
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 id: string
-action: OperationName
+action: AuditAction
 subject: AuditSubject
 actor_display: Text
 created_at: Instant
@@ -11388,6 +11402,10 @@ job_result?: ("complete" | "partial" | "not_applied" | "failed" | null)
  * Whether the exported file can name or identify a person, on report_export_start_v1 and audit_center_export_v1 rows; null on every other row.
  */
 contains_personal_data?: (Bool | null)
+/**
+ * How many sessions a session_revoked or other_sessions_revoked event closed; null on every other row.
+ */
+affected_session_count?: (Count | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -34326,7 +34344,7 @@ summary_scope?: ("directory" | "kind")
  * @minItems 1
  * @maxItems 100
  */
-query_actions?: [OperationName, ...(OperationName)[]]
+query_actions?: [AuditAction, ...(AuditAction)[]]
 /**
  * Only the rows this summary card counts; the count is summary.cards. An applied preview is left out of completed when the operation that applied it is among the rows.
  */
@@ -34830,8 +34848,8 @@ query?: string
  * @minItems 1
  * @maxItems 100
  */
-query_actions?: [OperationName, ...(OperationName)[]]
-module?: ("M01" | "M02" | "M03" | "M04" | "M05" | "M06" | "M07" | "M08" | "M09" | "M10" | "M11" | "M12" | "M13" | "M14" | "M17" | "X")
+query_actions?: [AuditAction, ...(AuditAction)[]]
+module?: ("M01" | "M02" | "M03" | "M04" | "M05" | "M06" | "M07" | "M08" | "M09" | "M10" | "M11" | "M12" | "M13" | "M14" | "M17" | "X" | "SECURITY")
 result?: "recorded"
 outcome?: ("recorded" | "rejected" | "failed" | "all")
 }
