@@ -1,66 +1,88 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useBlocker } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { BackendError } from "../../lib/backend";
-import type { ClientScope } from "../../lib/scoped-backend";
-import { z } from "zod";
-import type {
-  DocumentDirectoryDocument,
-  DocumentDirectoryVersion,
-  UploadRef,
-} from "@ftksaas/api-contracts";
-import { useMemberCommand } from "../member-profile/use-member-command";
-import { EventCommandNotice } from "../events/event-command-notice";
-import { DocumentSheet, type DocumentDraft, type DocumentDraftErrors } from "./document-sheet";
+import type { DigitalDocumentContent, UploadRef } from "@ftksaas/api-contracts";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
+import { BackendError } from "../../lib/backend";
+import type { ClientScope } from "../../lib/scoped-backend";
+import { useRemaining } from "../audit/audit-time";
+import { EventCommandNotice } from "../events/event-command-notice";
+import { useMemberCommand } from "../member-profile/use-member-command";
+import { currentVersion, type DocumentSource } from "./document-directory";
 import {
-  uploadIntent,
-  prepareUpload,
-  transferUpload,
+  documentNameFromFile,
+  fileProblem,
+  isDocumentTextTooLong,
+  nextVersionLabel,
+  publicationReady,
+  type DocumentFileProblem,
+} from "./document-draft";
+import type { DocumentFact } from "./document-fact-list";
+import {
   completeIntent,
-  writeComplete,
-  readComplete,
   documentReceipt,
-  documentUploadFile,
+  prepareUpload,
   previewPublication,
   publicationIntent,
-  writePublication,
-  validDigitalDocumentText,
+  readComplete,
   readPublication,
-  type UploadIntent,
+  transferUpload,
+  uploadIntent,
+  writeComplete,
+  writePublication,
   type PublicationPreview,
+  type UploadIntent,
 } from "./document-publication";
+import { DocumentSheet, type DocumentDraft } from "./document-sheet";
 
 type DocumentFormValues = { draft: DocumentDraft; file: File | undefined };
 
+function PreviewRemaining({ until, onEnd }: { until: string; onEnd: () => void }) {
+  return useRemaining(until, onEnd).text;
+}
+
 export function DocumentEditor({
   scope,
+  target,
+  digital,
+  initialText,
+  formatKnown,
+  scopeChoice,
+  totalMembers,
+  versionLabels = [],
+  history,
   onClose,
   onLockChange,
   onAccessLost,
-  onSaved,
-  onCompleted,
-  target,
-  level = "center",
-  history,
-  timezone = "UTC",
+  onRefresh,
+  onPublished,
 }: {
   scope: ClientScope;
+  target?: DocumentSource;
+  /** Güncel sürümün üyeye gösterilen metni; dosya belgesinde yoktur. */
+  digital?: DigitalDocumentContent;
+  initialText?: string;
+  /** Belgenin dosya mı metin mi olduğu okunduysa yeni sürümde biçim değişmez. */
+  formatKnown: boolean;
+  scopeChoice: boolean;
+  totalMembers?: number;
+  versionLabels?: string[];
+  history?: ReactNode;
   onClose: () => void;
   onLockChange: (locked: boolean) => void;
   onAccessLost: (cause: unknown) => boolean;
-  onSaved: (version: string, publishedScope: "center" | "organization") => void | Promise<void>;
-  onCompleted: (uploadScope: "center" | "organization") => Promise<void>;
-  target?: DocumentDirectoryDocument;
-  level?: "center" | "organization";
-  history?: DocumentDirectoryVersion[];
-  timezone?: string;
+  onRefresh: (publishedScope: "center" | "organization") => Promise<void>;
+  onPublished: (message: string) => void;
 }) {
   const { t } = useTranslation();
+  const mode = target?.kind === "document" ? "version" : target ? "draft" : "new";
+  const published = target ? currentVersion(target) : undefined;
   const [preview, setPreview] = useState<PublicationPreview>(),
-    [reviewed, setReviewed] = useState(false);
+    [reviewed, setReviewed] = useState(false),
+    [stale, setStale] = useState<"changed" | "expired">(),
+    [problem, setProblem] = useState<DocumentFileProblem>();
   const [canVerify, setCanVerify] = useState(false);
   const [busy, setBusy] = useState(false),
     [unknownUpload, setUnknownUpload] = useState(false),
@@ -86,7 +108,7 @@ export function DocumentEditor({
       setUnknownUpload(false);
       // File completion is a separate native write. Its ready-unpublished
       // directory state must also be visible if preview/publication stops here.
-      await onCompleted(upload.current?.request.center_id === null ? "organization" : "center");
+      await onRefresh(upload.current?.request.center_id === null ? "organization" : "center");
     },
   });
   const publication = useMemberCommand({
@@ -94,9 +116,7 @@ export function DocumentEditor({
     readReceipt: documentReceipt,
     readResult: readPublication,
     onAccessLost,
-    onRefresh: async (result) => {
-      await onSaved(result.versionLabel!, result.publishedScope);
-    },
+    onRefresh: (result) => onRefresh(result.publishedScope),
   });
   const locked = busy || unknownUpload || completion.locked || publication.locked;
   useEffect(() => {
@@ -119,91 +139,75 @@ export function DocumentEditor({
   const defaults: DocumentFormValues = {
     draft: {
       name: target?.name ?? "",
-      format: "file",
-      language: "tr",
-      digitalText: "",
-      versionLabel: "",
+      format: digital ? "digital" : "file",
+      digitalText: initialText ?? digital?.text ?? "",
       gates: [...new Set(requirements.map((row) => row.gate))],
-      renewedAcceptance: requirements.every(
-        (row) => row.renewed_acceptance === requirements[0]?.renewed_acceptance,
-      )
-        ? (requirements[0]?.renewed_acceptance ?? true)
-        : undefined,
+      renewedAcceptance: true,
+      level: target?.scope ?? "center",
     },
     file: undefined,
   };
+  const readyDraft = !!target && mode === "draft";
   const form = useForm({
     defaultValues: defaults,
-    validators: {
-      onSubmit: ({ value: { draft, file } }) => {
-        const errors: DocumentDraftErrors = {};
-        const digital = draft.format === "digital";
-        if (
-          !z
-            .string()
-            .trim()
-            .min(1)
-            .max(digital ? 200 : 500)
-            .safeParse(draft.name).success
-        )
-          errors.name = t(($) =>
-            digital ? $.documents.requiredDigitalName : $.documents.requiredName,
-          );
-        if (digital && !validDigitalDocumentText(draft.digitalText))
-          errors.digitalText = t(($) => $.documents.requiredDigitalText);
-        if (!z.string().trim().min(1).max(500).safeParse(draft.versionLabel).success)
-          errors.versionLabel = t(($) => $.documents.requiredVersion);
-        if (!digital && !ready.current && !documentUploadFile.safeParse(file).success)
-          errors.file = t(($) => $.documents.requiredFile);
-        if (
-          !z
-            .array(z.enum(["sale", "reservation", "attendance", "event_registration"]))
-            .min(1)
-            .safeParse(draft.gates).success
-        )
-          errors.gates = t(($) => $.documents.requiredGates);
-        if (typeof draft.renewedAcceptance !== "boolean")
-          errors.renewedAcceptance = t(($) => $.documents.chooseRenewal);
-        return Object.keys(errors).length ? { form: errors } : undefined;
-      },
-    },
     onSubmit: ({ value }) => review(value),
   });
   const { draft, file } = useStore(form.store, (state) => state.values);
-  const formError = useStore(form.store, (state) => state.errorMap.onSubmit);
+  const valid = publicationReady(draft, !!file || (readyDraft && !problem));
   function change(next: DocumentDraft, nextFile: File | undefined) {
     if (locked || terminal) return;
-    if (next.name !== draft.name || nextFile !== file || next.format !== draft.format) {
+    if (
+      next.name !== draft.name ||
+      nextFile !== file ||
+      next.format !== draft.format ||
+      next.level !== draft.level
+    ) {
       upload.current = undefined;
       prepared.current = undefined;
       setCanVerify(false);
-      ready.current = undefined;
+      // Yeni dosya seçilmedikçe taslağın yüklenmiş dosyası kullanılır.
+      ready.current = readyDraft && !nextFile ? target.file_id! : undefined;
       completion.reset();
     }
     publication.reset();
     form.setFieldValue("draft", next);
     form.setFieldValue("file", next.format === "file" ? nextFile : undefined);
-    form.setErrorMap({});
+    if (next.format !== draft.format) setProblem(undefined);
     setError(false);
+    if (preview) setStale("changed");
     setPreview(undefined);
     setReviewed(false);
+  }
+  function chooseFile(next: File | undefined) {
+    if (locked || terminal) return;
+    const found = next ? fileProblem(next) : undefined;
+    setProblem(found);
+    const accepted = next && !found ? next : undefined;
+    change(
+      accepted && !draft.name.trim() ? { ...draft, name: documentNameFromFile(accepted) } : draft,
+      accepted,
+    );
   }
   async function complete() {
     if (!upload.current || !prepared.current) return;
     await completion.start(completeIntent(upload.current, prepared.current));
   }
   async function review({ draft, file }: DocumentFormValues, verifyOnly = false) {
+    if (!publicationReady(draft, !!file || !!ready.current)) return;
     if (executing.current || completion.locked || publication.locked || terminal) return;
-    const digital = draft.format === "digital";
+    const isDigital = draft.format === "digital";
     const name = draft.name.trim();
     executing.current = true;
     setBusy(true);
     setError(false);
+    setStale(undefined);
+    setPreview(undefined);
+    setReviewed(false);
     let transferStarted = false;
     try {
-      if (!digital && !ready.current) {
+      if (!isDigital && !ready.current) {
         if (!upload.current)
-          upload.current = await uploadIntent(scope, draft.name, file!, target?.scope ?? level);
+          upload.current = await uploadIntent(scope, draft.name, file!, draft.level);
         if (!verifyOnly) {
           setUnknownUpload(true);
           prepared.current = await prepareUpload(upload.current);
@@ -215,25 +219,25 @@ export function DocumentEditor({
         setUnknownUpload(false);
         await complete();
       }
-      if (!mounted.current || (!digital && !ready.current)) return;
+      if (!mounted.current || (!isDigital && !ready.current)) return;
       const result = await previewPublication({
         scope,
-        ...(digital
+        ...(isDigital
           ? {
               digitalContent: {
                 name,
-                language: draft.language,
+                language: digital?.language ?? "tr",
                 text: draft.digitalText,
                 template_id: "document.text",
                 template_version: "1",
               },
             }
           : { fileId: ready.current! }),
-        versionLabel: draft.versionLabel,
+        versionLabel: nextVersionLabel((published ?? 0) + 1, versionLabels),
         gates: draft.gates,
-        renewedAcceptance: z.boolean().parse(draft.renewedAcceptance),
+        renewedAcceptance: draft.renewedAcceptance,
         documentId: target?.document_id ?? undefined,
-        level: target?.scope ?? level,
+        level: draft.level,
         baseRequirements: target?.latest_version?.requirements ?? undefined,
       });
       if (mounted.current) {
@@ -289,77 +293,147 @@ export function DocumentEditor({
       setPreview(undefined);
       setReviewed(false);
       setError(false);
+      setStale(undefined);
     }
+  }
+  const saved = publication.state === "saved";
+  const announced = useRef(false);
+  useEffect(() => {
+    if (!saved || announced.current) return;
+    announced.current = true;
+    onPublished(
+      mode === "version"
+        ? t(($) => $.documents.publishedVersion, {
+            name: draft.name,
+            version: ((published ?? 0) + 1).toString(),
+          })
+        : t(($) => $.documents.published, { name: draft.name }),
+    );
+  }, [saved, onPublished, mode, draft.name, published, t]);
+
+  const count = (value: number) => value.toLocaleString("tr-TR");
+  function impact(source: PublicationPreview): DocumentFact[] {
+    const affected = (type: string) =>
+      source.affected.filter((row) => row.subject.type === type).length;
+    const reservations = affected("reservations");
+    const registrations = affected("event_registrations");
+    const total = totalMembers ?? 0;
+    const members =
+      target?.kind === "document"
+        ? draft.renewedAcceptance
+          ? target.required_members
+          : target.pending_members
+        : total;
+    return [
+      {
+        id: "members",
+        title: t(($) => $.documents.impactRows.members),
+        value:
+          total >= members && total > 0
+            ? `${count(members)} / ${count(total)}`
+            : target?.kind === "document"
+              ? count(members)
+              : t(($) => $.documents.impactRows.membersAll),
+        hint:
+          mode !== "version"
+            ? t(($) => $.documents.impactRows.membersNew)
+            : draft.renewedAcceptance
+              ? t(($) => $.documents.impactRows.membersRenewed)
+              : t(($) => $.documents.impactRows.membersKept),
+      },
+      {
+        id: "reservations",
+        title: t(($) => $.documents.impactRows.reservations),
+        value: count(reservations),
+        hint:
+          reservations ||
+          draft.gates.some((gate) => gate === "reservation" || gate === "attendance")
+            ? t(($) => $.documents.impactRows.reservationsKept)
+            : t(($) => $.documents.impactRows.reservationsUntouched, {
+                gates: new Intl.ListFormat("tr-TR", { type: "conjunction" })
+                  .format(draft.gates.map((gate) => t(($) => $.documents.gates[gate])))
+                  .toLocaleLowerCase("tr-TR"),
+              }),
+      },
+      ...(registrations
+        ? [
+            {
+              id: "registrations",
+              title: t(($) => $.documents.impactRows.registrations),
+              value: count(registrations),
+              hint: t(($) => $.documents.impactRows.registrationsKept),
+            },
+          ]
+        : []),
+      {
+        id: "validity",
+        title: t(($) => $.documents.impactRows.validity),
+        value: (
+          <PreviewRemaining
+            until={source.preview.expires_at}
+            onEnd={() => {
+              if (executing.current || publication.state !== "ready") return;
+              setPreview(undefined);
+              setReviewed(false);
+              setStale("expired");
+            }}
+          />
+        ),
+        hint: t(($) => $.documents.impactRows.validityHint),
+      },
+    ];
   }
   return (
     <DocumentSheet
       draft={draft}
       onDraft={(value) => change(value, file)}
-      onFile={(value) => change(draft, value)}
-      fileLabel={
-        file?.name ??
-        (target?.kind === "unpublished_file" && target.state === "ready_unpublished"
-          ? target.name
-          : undefined)
+      onFile={chooseFile}
+      fileInfo={
+        file
+          ? t(($) => $.documents.fileInfo, {
+              name: file.name,
+              size: count(Math.max(1, Math.round(file.size / 1024))),
+            })
+          : readyDraft && !problem
+            ? target.name
+            : undefined
       }
-      mode={target?.kind === "document" ? "version" : target ? "draft" : "new"}
-      history={
-        history?.map((row) => ({
-          id: row.version_id,
-          version: row.version_label,
-          published:
-            new Intl.DateTimeFormat("tr-TR", {
-              timeZone: timezone,
-              dateStyle: "short",
-              timeStyle: "short",
-            }).format(new Date(row.published_at)) + ` ${timezone}`,
-          renewal:
-            row.requirements === null
-              ? t(($) => $.documents.unknown)
-              : row.requirements.every((item) => item.renewed_acceptance)
-                ? t(($) => $.documents.renewAll)
-                : row.requirements.every((item) => !item.renewed_acceptance)
-                  ? t(($) => $.documents.keepAcceptances)
-                  : t(($) => $.documents.mixedRenewal),
-        })) ?? null
+      mode={mode}
+      currentVersion={published}
+      fixedFormat={mode === "draft" || (mode === "version" && formatKnown)}
+      scopeChoice={scopeChoice && mode === "new"}
+      history={history}
+      impact={preview && impact(preview)}
+      blocked={preview?.preview.blockers.length ? t(($) => $.documents.blocked) : undefined}
+      stale={
+        stale && (stale === "expired" ? t(($) => $.documents.expired) : t(($) => $.documents.stale))
+      }
+      error={
+        problem
+          ? t(($) => $.documents.fileErrors[problem])
+          : draft.format === "digital" && isDocumentTextTooLong(draft.digitalText)
+            ? t(($) => $.documents.digitalTooLong)
+            : error || terminal
+              ? t(($) => $.documents.operationError)
+              : undefined
       }
       reviewed={reviewed}
+      valid={valid}
+      canPublish={preview?.preview.blockers.length === 0}
       onReviewed={setReviewed}
-      onPreview={() => {
-        void form.handleSubmit();
-      }}
-      onPublish={() => {
-        void publish();
-      }}
+      onPreview={() => void form.handleSubmit()}
+      onPublish={() => void publish()}
       onClose={onClose}
       locked={locked}
-      fixedName={!!target}
-      readOnly={terminal || publication.state === "saved"}
-      errors={formError?.form}
-      canPublish={preview?.preview.blockers.length === 0}
-      preview={
-        preview ? (
-          <div className="space-y-2">
-            <p>{t(($) => $.documents.protectedCount, { count: preview.affected.length })}</p>
-            <p>{t(($) => $.documents.previewExpiry, { time: preview.preview.expires_at })}</p>
-            {preview.preview.blockers.length > 0 && (
-              <Alert variant="destructive">
-                <AlertDescription>{t(($) => $.documents.blocked)}</AlertDescription>
-              </Alert>
-            )}
-          </div>
-        ) : undefined
-      }
+      readOnly={terminal || saved}
       notice={
         <>
-          <EventCommandNotice command={completion} onReload={reload} />
-          <EventCommandNotice command={publication} onReload={reload} />
-          {(error || terminal) && (
-            <Alert variant="destructive">
-              <AlertDescription role="alert">
-                {t(($) => $.documents.operationError)}
-              </AlertDescription>
-            </Alert>
+          {/* Hedefte başarılı adımlar bildirim göstermez; yalnız karar gerektiren durumlar yazılır. */}
+          {!["writing", "saved"].includes(completion.state) && !completion.busy && (
+            <EventCommandNotice command={completion} onReload={reload} />
+          )}
+          {!["writing", "saved"].includes(publication.state) && !publication.busy && (
+            <EventCommandNotice command={publication} onReload={reload} />
           )}
           {unknownUpload && (
             <Alert>

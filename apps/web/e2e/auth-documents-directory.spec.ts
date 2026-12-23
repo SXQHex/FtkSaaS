@@ -70,10 +70,13 @@ const directory = (
   next_cursor: string | null = null,
   history_available = true,
 ) => ({ view, items, as_of: at, next_cursor, history_available, summary });
-test("document directory has native global summaries, cursor/search, actual ready draft and current-vs-history acceptance", async ({
+const noDigitalText = { items: [], as_of: at };
+const more = { name: "Daha fazla göster", exact: true };
+test("document directory has native global summaries, continuation, actual ready draft and current acceptance per member", async ({
   page,
 }) => {
   const f = await mockCompletion(page, async ({ op, r, send }) => {
+    if (op === "content_catalog_get_v1") await send(noDigitalText);
     if (op !== "document_directory_get_v1") return;
     if (r.view === "documents")
       await send(
@@ -90,7 +93,7 @@ test("document directory has native global summaries, cursor/search, actual read
       await send(
         directory(
           "acceptances",
-          r.acceptance_filter === "pending"
+          r.acceptance_filter === "pending" || r.document_id !== document.document_id
             ? []
             : [
                 {
@@ -134,27 +137,28 @@ test("document directory has native global summaries, cursor/search, actual read
       ({ r }) => r.view === "documents" && !r.page.cursor && !r.query,
     ),
   ).toHaveLength(1);
-  await activate(page.getByRole("button", { name: "Sonraki sayfa", exact: true }));
+  await activate(page.getByRole("button", more));
   await expect(page.getByText("İkinci sentetik belge", { exact: true })).toBeVisible();
-  await activate(page.getByRole("button", { name: "Önceki sayfa", exact: true }));
+  await expect(page.getByText("Sentetik hazır dosya", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", more)).toHaveCount(0);
   await activate(page.getByRole("tab", { name: /Kabul/ }));
-  await expect(page.getByRole("combobox", { name: "Belge", exact: true })).toBeVisible();
-  await page
-    .getByRole("combobox", { name: "Belge", exact: true })
-    .selectOption(document.document_id);
+  await expect(page.getByText("Kabul bekleyen üye yok.", { exact: true })).toBeVisible();
   await activate(page.getByRole("radio", { name: "Tümü", exact: true }));
-  await expect(
-    page.getByRole("row", { name: "Sk Sentetik katılımcı Satış", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("row", { name: "Tk Tarihsel katılımcı Satış", exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText(/Önceki sürüm.*geçerli|Önceki.*geçerli/)).toBeVisible();
+  const member = page.getByRole("row").filter({ hasText: "Sentetik katılımcı" });
+  await expect(member).toHaveCount(1);
+  await expect(member).toContainText("Sentetik belge");
+  await expect(member.getByRole("gridcell", { name: "v2", exact: true })).toBeVisible();
+  // Eski kanıt sunucuda hâlâ geçerliyse kabul edilmiş sayılır.
+  await expect(member.getByRole("gridcell", { name: "Kabul etti", exact: true })).toBeVisible();
+  // Tablo güncel gereksinimi gösterir; geçmiş kabul kaydı ayrı üye satırı değildir.
+  await expect(page.getByText("Tarihsel katılımcı")).toHaveCount(0);
   expect(
-    requestsFor(f.requests, "document_directory_get_v1")
-      .filter((row) => row.r.view === "acceptances")
-      .every((row) => row.r.document_id === document.document_id),
-  ).toBe(true);
+    new Set(
+      requestsFor(f.requests, "document_directory_get_v1")
+        .filter((row) => row.r.view === "acceptances")
+        .map((row) => row.r.document_id),
+    ),
+  ).toEqual(new Set([document.document_id, uid(11)]));
 });
 test("organization discovered read-only document does not request forbidden versions or enable a new version", async ({
   page,
@@ -184,7 +188,9 @@ test("organization discovered read-only document does not request forbidden vers
   await activate(page.getByRole("row").filter({ hasText: "Sentetik belge" }));
   const sheet = page.getByRole("dialog");
   await expect(sheet).toContainText("Sentetik belge");
-  await expect(sheet.getByRole("button", { name: "Yeni sürüm yükle", exact: true })).toHaveCount(0);
+  await expect(sheet).toContainText("Yeni sürümü organizasyon yöneticisi yayınlar.");
+  await expect(sheet.getByRole("button", { name: "Etkiyi göster", exact: true })).toHaveCount(0);
+  await expect(sheet.locator('input[type="file"]')).toHaveCount(0);
   expect(
     f.requests.some((row) => row.op === "document_directory_get_v1" && row.r.view === "versions"),
   ).toBe(false);
@@ -204,6 +210,7 @@ test("owned ready file reuses the native file and publishes only after explicit 
     expires_at: "2099-01-01T00:00:00Z",
   };
   await mockCompletion(page, async ({ op, r, send }) => {
+    if (op === "content_catalog_get_v1") await send(noDigitalText);
     if (op === "document_directory_get_v1")
       await send(directory(r.view, r.view === "documents" ? [published ? document : ready] : []));
     if (op === "document_publication_preview_v1")
@@ -224,7 +231,7 @@ test("owned ready file reuses the native file and publishes only after explicit 
             {
               document_id: document.document_id,
               file_id: ready.file_id,
-              version_label: "Yeni sentetik sürüm",
+              version_label: "v1",
               scope: { kind: "center", center_id: I.center },
               requirements: ("requirements" in r.selector.key
                 ? r.selector.key.requirements
@@ -240,22 +247,21 @@ test("owned ready file reuses the native file and publishes only after explicit 
   });
   await page.goto(completionUrl("documents"));
   await activate(page.getByRole("row").filter({ hasText: "Sentetik hazır dosya" }));
-  await activate(page.getByRole("button", { name: "Yayına hazırla", exact: true }));
   const editor = page.getByRole("dialog");
   await expect(editor.getByRole("textbox", { name: /Belge adı/ })).toHaveAttribute("readonly", "");
-  await editor.getByRole("textbox", { name: /Sürüm/ }).fill("Yeni sentetik sürüm");
   await activate(editor.getByRole("checkbox", { name: /Satış/ }), "Space");
   await activate(editor.getByRole("button", { name: "Etkiyi göster", exact: true }));
-  await expect(editor.getByText(/0.*korun|korun.*0/)).toBeVisible();
+  await expect(
+    editor
+      .getByRole("listitem")
+      .filter({ hasText: "Korunan kesin rezervasyon" })
+      .getByText("0", { exact: true }),
+  ).toBeVisible();
   await activate(editor.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(editor.getByRole("button", { name: "Yayınla", exact: true }));
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]!.r.file_id).toBe(ready.file_id);
-  await expect(
-    page.getByText("Yeni sentetik sürüm sürümü yayımlandı ve sunucudan yeniden doğrulandı.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(page.getByText("Sentetik hazır dosya yayınlandı", { exact: true })).toBeVisible();
 });
 
 test("M02 refreshes cached document cursors and filters after publication", async ({ page }) => {
@@ -272,30 +278,36 @@ test("M02 refreshes cached document cursors and filters after publication", asyn
     blockers: [],
     expires_at: "2099-01-01T00:00:00Z",
   };
-  const history = {
-    key: "history",
-    kind: "history",
-    acceptance_id: uid(9),
-    document_id: document.document_id,
-    version_id: version.version_id,
-    version_label: version.version_label,
+  const requirement = {
+    key: "requirement",
+    kind: "requirement",
     person_id: I.instructor,
-    display_name: "Tarihsel katılımcı",
-    accepted_at: at,
+    display_name: "Sentetik katılımcı",
     context: { gate: "sale", subject: { type: "sales", id: uid(8) } },
-    evidence_state: "recorded",
-    evidence_kind: "server_document",
+    document_id: document.document_id,
+    required_version_id: version.version_id,
+    accepted: true,
+    status: "valid",
+    evidence_id: uid(9),
+    evidence_version_id: version.version_id,
+    evidence_at: at,
+    evidence_matches_version: true,
   };
 
   const f = await mockCompletion(page, async ({ op, r, send }) => {
+    if (op === "content_catalog_get_v1") {
+      await send(noDigitalText);
+      return;
+    }
     if (op === "document_directory_get_v1") {
       if (r.view === "versions") {
         await send(directory("versions", [version]));
         return;
       }
       if (r.view === "acceptances") {
-        if (r.acceptance_filter === "all") allAcceptanceReads++;
-        await send(directory("acceptances", r.acceptance_filter === "all" ? [history] : []));
+        const all = r.acceptance_filter === "all" && r.document_id === document.document_id;
+        if (all) allAcceptanceReads++;
+        await send(directory("acceptances", all ? [requirement] : []));
         return;
       }
       if (r.page.cursor) {
@@ -321,7 +333,7 @@ test("M02 refreshes cached document cursors and filters after publication", asyn
         latest_version: {
           ...version,
           version_id: ready.file_id,
-          version_label: "Yeni sentetik sürüm",
+          version_label: "v1",
         },
       };
       await send(
@@ -358,7 +370,7 @@ test("M02 refreshes cached document cursors and filters after publication", asyn
             {
               document_id: uid(18),
               file_id: ready.file_id,
-              version_label: "Yeni sentetik sürüm",
+              version_label: "v1",
               scope: { kind: "center", center_id: I.center },
               requirements: publicationRequest!.requirements,
             },
@@ -371,40 +383,28 @@ test("M02 refreshes cached document cursors and filters after publication", asyn
   });
 
   await page.goto(completionUrl("documents"));
-  await activate(page.getByRole("button", { name: "Sonraki sayfa", exact: true }));
+  await activate(page.getByRole("button", more));
   await expect(page.getByText("İkinci eski belge", { exact: true })).toBeVisible();
-  await activate(page.getByRole("button", { name: "Önceki sayfa", exact: true }));
 
   await activate(page.getByRole("tab", { name: /Kabul/ }));
-  await page
-    .getByRole("combobox", { name: "Belge", exact: true })
-    .selectOption(document.document_id);
   await activate(page.getByRole("radio", { name: "Tümü", exact: true }));
-  await expect(page.getByText("Tarihsel katılımcı", { exact: false })).toBeVisible();
+  await expect(page.getByText("Sentetik katılımcı", { exact: false })).toBeVisible();
   const initialAcceptanceReads = allAcceptanceReads;
   const initialCursorReads = oldCursorReads;
   expect(initialAcceptanceReads).toBeGreaterThan(0);
   expect(initialCursorReads).toBeGreaterThan(0);
 
-  // Restore the exact document-page query key primed before the publication.
-  // The acceptance page remains cached under its original document/filter key.
+  // The document continuation and both acceptance filters stay cached under their own keys.
   await activate(page.getByRole("radio", { name: "Bekleyen", exact: true }));
-  await page.getByRole("combobox", { name: "Belge", exact: true }).selectOption("");
   await activate(page.getByRole("tab", { name: /Belgeler/ }));
   await activate(page.getByRole("row").filter({ hasText: ready.name }));
-  await activate(page.getByRole("button", { name: "Yayına hazırla", exact: true }));
   const editor = page.getByRole("dialog");
-  await editor.getByRole("textbox", { name: /Sürüm/ }).fill("Yeni sentetik sürüm");
   await activate(editor.getByRole("checkbox", { name: /Satış/ }), "Space");
   await activate(editor.getByRole("button", { name: "Etkiyi göster", exact: true }));
   await activate(editor.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(editor.getByRole("button", { name: "Yayınla", exact: true }));
 
-  await expect(
-    page.getByText("Yeni sentetik sürüm sürümü yayımlandı ve sunucudan yeniden doğrulandı.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(page.getByText("Sentetik hazır dosya yayınlandı", { exact: true })).toBeVisible();
   expect(oldCursorReads).toBe(initialCursorReads);
   expect(allAcceptanceReads).toBe(initialAcceptanceReads);
   expect(f.requests.filter((request) => request.op === "document_version_publish_v1")).toHaveLength(
@@ -448,18 +448,14 @@ test("M02 refreshes cached document cursors and filters after publication", asyn
   };
   expect(firstPageReadsAfterPublication()).toBe(1);
 
-  await activate(editor.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(editor).toHaveCount(0);
-  await activate(page.getByRole("button", { name: "Sonraki sayfa", exact: true }));
+  await activate(page.getByRole("button", more));
   await expect(page.getByText("İkinci güncel belge", { exact: true })).toBeVisible();
   expect(oldCursorReads).toBe(initialCursorReads + 1);
   expect(firstPageReadsAfterPublication()).toBe(1);
 
   await activate(page.getByRole("tab", { name: /Kabul/ }));
-  await page
-    .getByRole("combobox", { name: "Belge", exact: true })
-    .selectOption(document.document_id);
   await activate(page.getByRole("radio", { name: "Tümü", exact: true }));
-  await expect(page.getByText("Tarihsel katılımcı", { exact: false })).toBeVisible();
+  await expect(page.getByText("Sentetik katılımcı", { exact: false })).toBeVisible();
   await expect.poll(() => allAcceptanceReads).toBe(initialAcceptanceReads + 1);
 });

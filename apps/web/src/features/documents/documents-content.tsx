@@ -1,27 +1,92 @@
-import { useWorkspaceQuery } from "../workspace/workspace-query";
-import { invalidateDocumentDirectoryViews } from "./documents-query";
-import { useCallback, useEffect, useState } from "react";
-import { useForm } from "@tanstack/react-form";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useInfiniteQuery,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { z } from "zod";
+import type { ContentTemplateView, DocumentDirectoryPage } from "@ftksaas/api-contracts";
+import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { Button } from "@ftksaas/ui/components/button";
 import { BackendError } from "../../lib/backend";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
 import type { ClientScope } from "../../lib/scoped-backend";
-import type { DocumentDirectoryDocument } from "@ftksaas/api-contracts";
-
-import { DocumentsView, type DocumentRow, type DocumentAcceptanceRow } from "./documents-view";
-import { DocumentCatalogPanel } from "./document-catalog-panel";
-import { DocumentEditor } from "./document-editor";
+import { workspaceRoles } from "../workspace/workspace";
+import { useWorkspaceQuery } from "../workspace/workspace-query";
+import {
+  groupAcceptances,
+  readDocumentAcceptances,
+  type AcceptanceCursors,
+} from "./document-acceptances";
+import { readDocumentCatalog } from "./document-catalog";
+import { DocumentCatalogDialog } from "./document-catalog-dialog";
+import {
+  catalogEntries,
+  catalogSource,
+  catalogState,
+  type CatalogEntry,
+} from "./document-catalog-rows";
+import {
+  currentVersion,
+  directoryDocuments,
+  mergeDocuments,
+  readDocumentDirectory,
+  readDocumentVersions,
+  type DocumentSource,
+} from "./document-directory";
 import { DocumentDirectorySheet } from "./document-directory-sheet";
-import { readDocumentDirectory, directoryDocuments, directoryVersions } from "./document-directory";
-import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import { Button } from "@ftksaas/ui/components/button";
-import { Field, FieldLabel } from "@ftksaas/ui/components/field";
-import { Input } from "@ftksaas/ui/components/input";
-import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
-import { ProfilePagination } from "../../components/profile-pagination";
+import { DocumentEditor } from "./document-editor";
+import { DocumentHistory } from "./document-history";
+import { invalidateDocumentDirectoryViews } from "./documents-query";
+import {
+  DocumentsView,
+  type DocumentAcceptanceRow,
+  type DocumentCatalogRow,
+  type DocumentRow,
+  type DocumentTab,
+} from "./documents-view";
+
+const TOAST_MS = 4_000;
+
+const isAccessError = (error: unknown) =>
+  (error instanceof BackendError &&
+    [
+      "AUTH_REQUIRED",
+      "SESSION_REVOKED",
+      "FORBIDDEN",
+      "NOT_FOUND",
+      "PLAN_FEATURE_UNAVAILABLE",
+    ].includes(error.code)) ||
+  (error instanceof Error && ["AUTH_REQUIRED", "ACCOUNT_CHANGED"].includes(error.message));
+
+const isPublished = (row: DocumentSource) => row.kind === "document" && row.state === "published";
+
+/** Yeni sürüm yüklenebilen belge ya da yayına hazır taslak. */
+const isWritable = (row: DocumentSource) =>
+  !row.read_only && (row.state === "published" || row.state === "ready_unpublished");
+
+function rowState(row: DocumentSource): DocumentRow["state"] {
+  switch (row.state) {
+    case "published":
+    case "inactive":
+      return row.state;
+    case "ready_unpublished":
+      return "draft";
+    case "expired_upload":
+      return "expired";
+    case "pending_upload":
+      return "uploading";
+    default:
+      return "unavailable";
+  }
+}
+
+const documentRows = (data: InfiniteData<DocumentDirectoryPage> | undefined) =>
+  data?.pages.flatMap(directoryDocuments) ?? [];
+
 export function DocumentsContent({
   scope,
   onLockChange,
@@ -31,22 +96,22 @@ export function DocumentsContent({
   onLockChange: (locked: boolean) => void;
   preservePending?: boolean;
 }) {
-  const { t } = useTranslation(),
-    router = useRouter(),
-    queries = useQueryClient();
-  const [editor, setEditor] = useState<{ target?: DocumentDirectoryDocument } | undefined>(),
-    [detail, setDetail] = useState<DocumentDirectoryDocument>(),
-    [locked, setLocked] = useState(false),
-    [lost, setLost] = useState(false),
-    [saved, setSaved] = useState<string>();
-  const [tab, setTab] = useState<"documents" | "acceptance" | "catalog">("documents"),
-    [filter, setFilter] = useState<"pending" | "all">("pending"),
-    [level, setLevel] = useState<"center" | "organization">("center"),
-    [documentId, setDocument] = useState(""),
-    [versionId, setVersion] = useState(""),
-    [query, setQuery] = useState(""),
-    [cursors, setCursors] = useState<(string | undefined)[]>([undefined]),
-    [index, setIndex] = useState(0);
+  const { t } = useTranslation();
+  const router = useRouter();
+  const queries = useQueryClient();
+  // Açılan kayıt o anki haliyle tutulur; yayından sonraki okuma açık çekmecenin temelini değiştirmez.
+  const [editor, setEditor] = useState<{
+    target?: DocumentSource;
+    contents?: ContentTemplateView[];
+    text?: string;
+  }>();
+  const [entry, setEntry] = useState<CatalogEntry>();
+  const [locked, setLocked] = useState(false);
+  const [lost, setLost] = useState(false);
+  const [toast, setToast] = useState<string>();
+  const [tab, setTab] = useState<DocumentTab>("documents");
+  const [filter, setFilter] = useState<"pending" | "all">("pending");
+
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
   const current =
     (!workspace.isError || preservePending) &&
@@ -56,94 +121,143 @@ export function DocumentsContent({
       : undefined;
   const timezone = current?.centers.find((row) => row.id === scope.centerId)?.timezone;
   const active = !!current && !!timezone && !lost;
-  const reset = () => {
-    setCursors([undefined]);
-    setIndex(0);
-  };
-  const searchForm = useForm({
-    defaultValues: { query: "" },
-    validators: { onSubmit: z.object({ query: z.string().max(200) }) },
-    onSubmit: ({ value }) => {
-      setQuery(value.query.trim());
-      reset();
-    },
-  });
-  const catalog = useInfiniteQuery({
+  const managesOrganization =
+    !!current &&
+    workspaceRoles(current, scope.centerId).some(
+      (role) => role === "owner" || role === "org_manager",
+    );
+  const multiCenter = managesOrganization && current.centers.length > 1;
+
+  const directoryOptions = (level: "center" | "organization") => ({
     queryKey: ["document-catalog", scope, level],
     initialPageParam: undefined as string | undefined,
-    queryFn: (context) =>
+    queryFn: (context: { pageParam: string | undefined; signal: AbortSignal }) =>
       readDocumentDirectory(
         scope,
         { view: "documents", level, cursor: context.pageParam },
-        context,
+        { client: queries, signal: context.signal },
       ),
-    getNextPageParam: (page) => page.next_cursor ?? undefined,
-    enabled: active,
+    getNextPageParam: (page: DocumentDirectoryPage) => page.next_cursor ?? undefined,
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const available = catalog.data?.pages.flatMap(directoryDocuments) ?? [];
-  const catalogInvalid = new Set(available.map((row) => row.key)).size !== available.length;
-  const selected = available.find((row) => row.document_id === documentId);
-  const versionTarget = detail?.document_id
-    ? detail
-    : editor?.target?.document_id
-      ? editor.target
-      : selected;
-  const versions = useInfiniteQuery({
-    queryKey: ["document-versions", scope, level, versionTarget?.document_id],
-    initialPageParam: undefined as string | undefined,
-    queryFn: (context) =>
-      readDocumentDirectory(
-        scope,
-        {
-          view: "versions",
-          level,
-          documentId: versionTarget!.document_id!,
-          cursor: context.pageParam,
-        },
-        context,
-      ),
-    getNextPageParam: (page) => page.next_cursor ?? undefined,
-    enabled: active && !!versionTarget?.document_id && !versionTarget.read_only,
-    retry: false,
-    refetchOnWindowFocus: false,
+  const center = useInfiniteQuery({ ...directoryOptions("center"), enabled: active });
+  // Merkez dizini organizasyon belgesini yalnız merkezde bir işlem onu isterken gösterir;
+  // organizasyonu yöneten kişi kalan belgeleri de aynı listede görür.
+  const organizationWide =
+    multiCenter ||
+    (managesOrganization && documentRows(center.data).some((row) => row.scope === "organization"));
+  const organization = useInfiniteQuery({
+    ...directoryOptions("organization"),
+    enabled: active && organizationWide,
   });
-  const versionRows = versions.data?.pages.flatMap(directoryVersions);
-  const sharedFirstPage = tab === "documents" && !query.trim() && index === 0;
-  const page = useQuery({
+  const directories = organizationWide ? [center, organization] : [center];
+  const failed = directories.some((query) => query.isError) || lost || workspace.isError;
+  const ready = active && !failed && directories.every((query) => query.isSuccess);
+  const documents = useMemo(
+    () =>
+      ready
+        ? mergeDocuments(
+            documentRows(center.data),
+            organizationWide ? documentRows(organization.data) : [],
+          )
+        : [],
+    [ready, center.data, organization.data, organizationWide],
+  );
+  const published = documents.filter(isPublished);
+  const documentIds = published.map((row) => row.document_id!);
+
+  // Dizin, belgenin dosya mı dijital metin mi olduğunu söylemez; ayrım katalogdan okunur.
+  const readable = published.filter((row) => !row.read_only);
+  const contentKey = (row: DocumentSource) => [
+    "native-document-catalog",
+    scope,
+    row.scope === "organization",
+    row.document_id,
+    row.latest_version?.version_id,
+  ];
+  const contentOptions = (row: DocumentSource) => ({
+    queryKey: contentKey(row),
+    queryFn: (context: { signal: AbortSignal }) =>
+      readDocumentCatalog(scope, row.scope === "organization", row.document_id!, {
+        client: queries,
+        signal: context.signal,
+      }),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+  const contents = useQueries({
+    queries: readable.map((row) => ({
+      ...contentOptions(row),
+      enabled: ready,
+      refetchOnWindowFocus: false,
+    })),
+  });
+  const contentRows = new Map(
+    readable.map((row, index) => [row.key, contents[index]?.data] as const),
+  );
+  const source = (row: DocumentSource) => {
+    const rows = contentRows.get(row.key);
+    return rows && catalogSource(row, rows);
+  };
+  const entries = readable.flatMap((row) => catalogEntries(row, contentRows.get(row.key) ?? []));
+
+  const acceptance = useInfiniteQuery({
     queryKey: [
-      "document-directory",
+      "document-acceptances",
       scope,
-      level,
-      tab,
-      documentId,
-      versionId,
       filter,
-      query,
-      cursors[index],
+      published.map((row) => [row.document_id, row.level, row.latest_version?.version_id]),
     ],
+    initialPageParam: undefined as AcceptanceCursors | undefined,
     queryFn: (context) =>
-      readDocumentDirectory(
-        scope,
-        {
-          view: tab === "documents" ? "documents" : "acceptances",
-          level,
-          ...(tab === "acceptance" ? { documentId, versionId: versionId || undefined } : {}),
-          filter: tab === "acceptance" ? filter : "all",
-          query: query || undefined,
-          cursor: cursors[index],
-        },
-        context,
-      ),
-    enabled:
-      active && !sharedFirstPage && (tab === "documents" || (tab === "acceptance" && !!documentId)),
+      readDocumentAcceptances(scope, published, filter, context.pageParam, context),
+    getNextPageParam: (page) => page.next ?? undefined,
+    enabled: ready && tab === "acceptance",
     retry: false,
-    // After a native readback, returning from an old cursor to page one must
-    // reuse that just-verified page rather than issuing the same request again.
     staleTime: 5_000,
     refetchOnWindowFocus: false,
   });
+  const members = groupAcceptances(
+    acceptance.data?.pages.flatMap((page) => page.items) ?? [],
+    documentIds,
+  );
+  // Eski kabulün sürüm numarası yalnız sürüm listesindedir; yalnız gereken belgeler okunur.
+  const versionsOptions = (row: DocumentSource) => ({
+    queryKey: ["document-versions", scope, row.level, row.document_id],
+    queryFn: (context: { signal: AbortSignal }) =>
+      readDocumentVersions(scope, row.level, row.document_id!, {
+        client: queries,
+        signal: context.signal,
+      }),
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const outdated = published.filter(
+    (row) =>
+      !row.read_only &&
+      members.some((item) => item.state === "old" && item.documentId === row.document_id),
+  );
+  const evidence = useQueries({
+    queries: outdated.map((row) => ({
+      ...versionsOptions(row),
+      enabled: ready && tab === "acceptance",
+      staleTime: 5 * 60_000,
+    })),
+  });
+  const versionNumbers = new Map(
+    evidence.flatMap(({ data }) =>
+      (data ?? []).map((row, index, rows) => [row.version_id, row.version ?? rows.length - index]),
+    ),
+  );
+
+  const target = editor?.target;
+  const editing = !!editor && (!target || isWritable(target));
+  const history = useQuery({
+    ...(target ? versionsOptions(target) : { queryKey: ["document-versions", scope, "none"] }),
+    enabled: active && editing && !!target?.document_id,
+  });
+
   const lock = useCallback(
     (value: boolean) => {
       setLocked(value);
@@ -152,505 +266,272 @@ export function DocumentsContent({
     [onLockChange],
   );
   useEffect(() => () => onLockChange(false), [onLockChange]);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(undefined), TOAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
   const accessLost = useCallback(
     (cause: unknown) => {
-      if (
-        (cause instanceof BackendError &&
-          [
-            "AUTH_REQUIRED",
-            "SESSION_REVOKED",
-            "FORBIDDEN",
-            "NOT_FOUND",
-            "PLAN_FEATURE_UNAVAILABLE",
-          ].includes(cause.code)) ||
-        (cause instanceof Error && ["AUTH_REQUIRED", "ACCOUNT_CHANGED"].includes(cause.message))
-      ) {
-        setLost(true);
-        setEditor(undefined);
-        setDetail(undefined);
-        void router.invalidate();
-        return true;
-      }
-      return false;
+      if (!isAccessError(cause)) return false;
+      setLost(true);
+      setEditor(undefined);
+      setEntry(undefined);
+      void router.invalidate();
+      return true;
     },
     [router],
   );
-  const readDenied = [page.error, catalog.error, versions.error].some(
-    (error) =>
-      (error instanceof BackendError &&
-        [
-          "AUTH_REQUIRED",
-          "SESSION_REVOKED",
-          "FORBIDDEN",
-          "NOT_FOUND",
-          "PLAN_FEATURE_UNAVAILABLE",
-        ].includes(error.code)) ||
-      (error instanceof Error && ["AUTH_REQUIRED", "ACCOUNT_CHANGED"].includes(error.message)),
-  );
-  const visibleError = sharedFirstPage ? catalog.isError : page.isError;
-  const visibleFetching = sharedFirstPage ? catalog.isFetching : page.isFetching;
-  const readable =
-    active && !visibleError && (tab === "documents" || !!documentId)
-      ? sharedFirstPage
-        ? catalog.data?.pages[0]
-        : page.data
-      : undefined;
-  const date = (value: string) =>
-    new Intl.DateTimeFormat("tr-TR", {
-      timeZone: timezone!,
-      dateStyle: "short",
-      timeStyle: "short",
-    }).format(new Date(value));
-  const rawRows = readable ? directoryDocuments(readable) : [];
-  const documents: DocumentRow[] | null =
-    readable && tab === "documents"
-      ? rawRows.map((row) => ({
-          id: row.key,
-          name: row.name,
-          gates: row.latest_version?.requirements
-            ? [...new Set(row.latest_version.requirements.map((item) => item.gate))]
-            : undefined,
-          version: row.latest_version?.version_label,
-          publishedAt: row.latest_version ? date(row.latest_version.published_at) : undefined,
-          state:
-            row.state === "published"
-              ? "published"
-              : row.state === "ready_unpublished"
-                ? "draft"
-                : row.state === "expired_upload"
-                  ? "expired"
-                  : row.state === "pending_upload"
-                    ? "uploading"
-                    : row.state === "inactive"
-                      ? "inactive"
-                      : "unavailable",
-          acceptance:
-            row.kind === "document"
-              ? {
-                  accepted: row.required_members - row.pending_members,
-                  total: row.required_members,
-                }
-              : undefined,
-        }))
-      : null;
-  const names = new Map<string, string>([
-    ...(versionRows ?? []).map((row) => [row.version_id, row.version_label] as const),
-    ...(selected?.latest_version
-      ? [[selected.latest_version.version_id, selected.latest_version.version_label] as const]
-      : []),
-  ]);
-  const versionName = (id: string | null) =>
-    id ? (names.get(id) ?? t(($) => $.documents.versionUnshared)) : t(($) => $.documents.unknown);
-  const acceptances: DocumentAcceptanceRow[] | null =
-    readable && tab === "acceptance"
-      ? readable.items.flatMap((row) => {
-          if (!("kind" in row) || (row.kind !== "requirement" && row.kind !== "history")) return [];
-          return [
-            {
-              id: row.key,
-              name: row.display_name,
-              initials: row.display_name
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((part) => Array.from(part)[0])
-                .join(""),
-              document: selected?.name ?? t(($) => $.documents.unknown),
-              requiredVersion:
-                row.kind === "history"
-                  ? t(($) => $.documents.historyOnly)
-                  : versionName(row.required_version_id),
-              state:
-                row.kind === "history"
-                  ? row.evidence_state
-                  : row.accepted
-                    ? ("accepted" as const)
-                    : row.status === "outdated"
-                      ? ("old" as const)
-                      : ("pending" as const),
-              acceptedVersion:
-                row.kind === "history" ? row.version_label : versionName(row.evidence_version_id),
-              context: t(($) => $.documents.gates[row.context.gate]),
-              evidenceMatches: row.kind === "requirement" ? row.evidence_matches_version : null,
-            },
-          ];
-        })
-      : null;
-  const summary =
-    readable?.summary ??
-    (tab === "catalog" || (tab === "acceptance" && !documentId)
-      ? catalog.data?.pages[0]?.summary
-      : undefined);
-  const invalid = visibleError || catalog.isError || catalogInvalid || lost || workspace.isError;
+  const denied = directories.some((query) => isAccessError(query.error));
+
   async function refresh(publishedScope: "center" | "organization") {
     const assertCurrent = capturePrivateReadback(queries);
     await invalidateDocumentDirectoryViews(queries, scope, publishedScope);
     assertCurrent();
-    // The catalog and an unfiltered document page have the same native input.
-    // Share its verified first page; keep filtered and acceptance reads distinct.
-    const visibleDocuments = active && tab === "documents";
-    const visibleAcceptances = active && tab === "acceptance" && !!documentId;
-    const shareCatalogPage = visibleDocuments && !query.trim();
-    const firstPageKey = [
-      "document-directory",
-      scope,
-      level,
-      tab,
-      documentId,
-      versionId,
-      filter,
-      query,
-      undefined,
-    ];
-    async function readVisibleFirstPage() {
-      if ((!visibleDocuments && !visibleAcceptances) || shareCatalogPage) return;
-      await queries.fetchQuery({
-        queryKey: firstPageKey,
-        queryFn: () =>
-          readDocumentDirectory(scope, {
-            view: visibleDocuments ? "documents" : "acceptances",
-            level,
-            ...(visibleAcceptances ? { documentId, versionId: versionId || undefined } : {}),
-            filter: visibleAcceptances ? filter : "all",
-            query: query || undefined,
-            cursor: undefined,
-          }),
-        staleTime: 0,
-        retry: false,
-      });
-    }
-    const [catalogResult, versionsResult] = await Promise.all([
-      catalog.refetch(),
-      active && versionTarget?.document_id && !versionTarget.read_only
-        ? versions.refetch()
-        : Promise.resolve(undefined),
-      readVisibleFirstPage(),
-    ]);
-    if (catalogResult.isError || versionsResult?.isError)
-      throw Error("DOCUMENT_DIRECTORY_UNAVAILABLE");
-    if (shareCatalogPage && !catalogResult.data?.pages[0])
-      throw Error("DOCUMENT_DIRECTORY_UNAVAILABLE");
+    const results = await Promise.all(directories.map((query) => query.refetch()));
     assertCurrent();
-    setCursors([undefined]);
-    setIndex(0);
+    if (results.some((result) => result.isError)) throw Error("DOCUMENT_DIRECTORY_UNAVAILABLE");
+    // Açık kabul listesi yeni belge kümesiyle zaten okunuyorsa o okuma sürer.
+    if (tab === "acceptance")
+      await queries.refetchQueries(
+        { queryKey: ["document-acceptances", scope], type: "active" },
+        { cancelRefetch: false },
+      );
   }
   function retry() {
     setLost(false);
-    reset();
     void workspace.refetch();
-    if (
-      !sharedFirstPage &&
-      index === 0 &&
-      (tab === "documents" || (tab === "acceptance" && documentId))
-    )
-      void page.refetch();
-    void catalog.refetch();
+    for (const query of directories) void query.refetch();
   }
+  const announce = useCallback((message: string) => {
+    setToast(message);
+    setEditor(undefined);
+    setEntry(undefined);
+  }, []);
+
+  const dayMonth = (value: string) => {
+    const date = new Date(value);
+    const year = (day: Date) =>
+      new Intl.DateTimeFormat("en", { timeZone: timezone, year: "numeric" }).format(day);
+    return new Intl.DateTimeFormat("tr-TR", {
+      timeZone: timezone,
+      day: "numeric",
+      month: "short",
+      // Başka bir yılın günü bu yılınki gibi okunmasın.
+      ...(year(date) === year(new Date()) ? {} : { year: "numeric" }),
+    }).format(date);
+  };
+  const summary = ready ? center.data?.pages[0]?.summary : undefined;
+  const beyondCenter = documents.filter((row) => row.level === "organization");
+  const lastPublication = [
+    summary?.last_publication,
+    ...beyondCenter.map((row) => row.latest_version?.published_at),
+  ]
+    .filter((value) => !!value)
+    .sort((a, b) => Date.parse(b!) - Date.parse(a!))[0];
+
+  const documentList: DocumentRow[] | null = ready
+    ? documents.map((row) => ({
+        id: row.key,
+        name: row.name,
+        digital: !!source(row),
+        gates: [...new Set(row.latest_version?.requirements?.map((item) => item.gate))],
+        version: row.kind === "document" ? currentVersion(row) : 1,
+        publishedAt: row.latest_version
+          ? {
+              date: dayMonth(row.latest_version.published_at),
+              dateTime: row.latest_version.published_at,
+            }
+          : undefined,
+        state: rowState(row),
+        acceptance:
+          row.kind === "document"
+            ? {
+                accepted: row.required_members - row.pending_members,
+                total: row.required_members,
+              }
+            : undefined,
+      }))
+    : null;
+  const acceptanceList: DocumentAcceptanceRow[] | null =
+    ready && acceptance.isSuccess
+      ? members.map((item) => {
+          const document = published.find((row) => row.document_id === item.documentId)!;
+          return {
+            id: item.id,
+            name: item.name,
+            document: document.name,
+            requiredVersion:
+              item.requiredVersionId === document.latest_version?.version_id
+                ? currentVersion(document)
+                : versionNumbers.get(item.requiredVersionId),
+            state: item.state,
+            acceptedVersion:
+              item.state === "old" && item.evidenceVersionId
+                ? versionNumbers.get(item.evidenceVersionId)
+                : undefined,
+          };
+        })
+      : null;
+  const contentsPending = contents.some((query) => query.isPending);
+  const contentsFailed = contents.some((query) => query.isError);
+  const catalogList: DocumentCatalogRow[] | null =
+    ready && !contentsPending && !contentsFailed
+      ? entries.map((item) => ({
+          id: item.id,
+          name: item.name,
+          code: item.code,
+          fullCode: item.row.code,
+          revision: item.revision,
+          state: catalogState(item.row),
+        }))
+      : null;
+
+  const nextPages = [
+    ...(tab === "acceptance" && acceptance.hasNextPage ? [acceptance] : []),
+    ...directories.filter((query) => query.hasNextPage),
+  ];
+  const tabFailed =
+    (tab === "acceptance" && acceptance.isError) || (tab === "catalog" && contentsFailed);
+
+  async function openDocument(key: string) {
+    const row = documents.find((item) => item.key === key);
+    if (!row) return;
+    // Biçim okunmadan yeni sürüm formu açılırsa dijital belge dosya gibi görünür.
+    const known =
+      row.kind === "document" && isWritable(row)
+        ? await queries.fetchQuery(contentOptions(row)).catch(() => undefined)
+        : undefined;
+    setEditor({ target: row, contents: known });
+  }
+  const digital = target && editor.contents && catalogSource(target, editor.contents)?.content;
+
   return (
     <>
       <DocumentsView
-        loading={active && (sharedFirstPage ? catalog.isPending : page.isPending)}
-        acceptancePrompt={
-          tab === "acceptance" && !documentId ? t(($) => $.documents.chooseDocument) : undefined
-        }
-        contentCatalog={
-          tab === "catalog" && !invalid && active && selected ? (
-            <DocumentCatalogPanel
-              key={selected.key}
-              scope={scope}
-              document={selected}
-              onLockChange={lock}
-              onAccessLost={accessLost}
-            />
-          ) : (
-            <p>{t(($) => $.documents.chooseCatalogDocument)}</p>
-          )
-        }
-        documents={documents}
-        acceptances={acceptances}
         tab={tab}
-        onTab={(value) => {
-          if (!locked) {
-            setTab(value);
-            searchForm.reset();
-            setQuery("");
-            reset();
-          }
-        }}
+        onTab={setTab}
         filter={filter}
-        onFilter={(value) => {
-          if (!locked) {
-            setFilter(value);
-            reset();
+        onFilter={setFilter}
+        summary={
+          summary && {
+            published: summary.published_documents + beyondCenter.filter(isPublished).length,
+            draft:
+              summary.unpublished_files +
+              beyondCenter.filter((row) => ["draft", "uploading"].includes(rowState(row))).length,
+            pending: summary.pending_members,
+            total: summary.total_members,
+            lastPublished: lastPublication ? dayMonth(lastPublication) : undefined,
           }
-        }}
-        summary={{
-          published: summary ? String(summary.published_documents) : null,
-          draft: summary ? String(summary.unpublished_files) : null,
-          pending: summary ? `${summary.pending_members} / ${summary.total_members}` : null,
-          lastPublished: summary?.last_publication
-            ? new Intl.DateTimeFormat("tr-TR", {
-                timeZone: timezone,
-                day: "numeric",
-                month: "short",
-              }).format(new Date(summary.last_publication))
-            : summary
-              ? t(($) => $.documents.unknown)
-              : null,
-        }}
-        pendingCount={summary ? String(summary.pending_members) : undefined}
-        locked={locked || !active || invalid}
-        onAdd={() => {
-          setSaved(undefined);
-          setEditor({});
-        }}
-        onOpen={(key) => {
-          const row = rawRows.find((row) => row.key === key);
-          if (row) setDetail(row);
-        }}
-        notice={
-          <div className="space-y-3">
-            <div className="flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2">
-              <Field className="w-full @sm:w-48">
-                <FieldLabel htmlFor="document-level">{t(($) => $.documents.scopeLabel)}</FieldLabel>
-                <NativeSelect
-                  id="document-level"
-                  value={level}
-                  disabled={locked}
-                  onChange={(event) => {
-                    const next = event.target.value;
-                    if (next !== "center" && next !== "organization") return;
-                    setLost(false);
-                    setLevel(next);
-                    setDocument("");
-                    setVersion("");
-                    setDetail(undefined);
-                    reset();
-                  }}
-                >
-                  <NativeSelectOption value="center">
-                    {t(($) => $.documents.centerScope)}
-                  </NativeSelectOption>
-                  <NativeSelectOption value="organization">
-                    {t(($) => $.documents.organizationScope)}
-                  </NativeSelectOption>
-                </NativeSelect>
-              </Field>
-              {tab !== "documents" && (
-                <>
-                  <Field className="w-full @sm:w-56">
-                    <FieldLabel htmlFor="acceptance-document">
-                      {t(($) => $.documents.columns.document)}
-                    </FieldLabel>
-                    <NativeSelect
-                      id="acceptance-document"
-                      value={documentId}
-                      disabled={locked || catalog.isError}
-                      onChange={(event) => {
-                        setDocument(event.target.value);
-                        setVersion("");
-                        reset();
-                      }}
-                    >
-                      <NativeSelectOption value="">
-                        {t(($) => $.documents.chooseDocument)}
-                      </NativeSelectOption>
-                      {(invalid ? [] : available)
-                        .filter((row) => row.kind === "document")
-                        .map((row) => (
-                          <NativeSelectOption key={row.key} value={row.document_id!}>
-                            {row.name}
-                          </NativeSelectOption>
-                        ))}
-                    </NativeSelect>
-                  </Field>
-                  {tab === "acceptance" && documentId && (
-                    <Field className="w-full @sm:w-36">
-                      <FieldLabel htmlFor="acceptance-version">
-                        {t(($) => $.documents.columns.version)}
-                      </FieldLabel>
-                      <NativeSelect
-                        id="acceptance-version"
-                        value={versionId}
-                        disabled={locked}
-                        onChange={(event) => {
-                          setVersion(event.target.value);
-                          reset();
-                        }}
-                      >
-                        <NativeSelectOption value="">
-                          {t(($) => $.documents.allVersions)}
-                        </NativeSelectOption>
-                        {(invalid ? [] : [...names]).map(([id, name]) => (
-                          <NativeSelectOption key={id} value={id}>
-                            {name}
-                          </NativeSelectOption>
-                        ))}
-                      </NativeSelect>
-                    </Field>
-                  )}
-                </>
-              )}
-              {tab !== "catalog" && (
-                <search
-                  aria-label={t(($) => $.documents.search)}
-                  className="w-full min-w-0 @sm:min-w-52 @sm:flex-1"
-                >
-                  <form
-                    className="flex flex-wrap items-end gap-2"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      void searchForm.handleSubmit();
-                    }}
-                  >
-                    <searchForm.Field name="query">
-                      {(field) => (
-                        <Field className="min-w-0 flex-1">
-                          <FieldLabel htmlFor="document-search">
-                            {tab === "documents"
-                              ? t(($) => $.documents.searchDocument)
-                              : t(($) => $.documents.searchPerson)}
-                          </FieldLabel>
-                          <Input
-                            id="document-search"
-                            name={field.name}
-                            type="search"
-                            maxLength={200}
-                            value={field.state.value}
-                            disabled={locked}
-                            onChange={(event) => field.handleChange(event.target.value)}
-                          />
-                        </Field>
-                      )}
-                    </searchForm.Field>
-                    <Button type="submit" variant="outline" isDisabled={locked}>
-                      {t(($) => $.documents.search)}
-                    </Button>
-                  </form>
-                </search>
-              )}
-            </div>
-            {tab !== "documents" && catalog.hasNextPage && (
-              <Button
-                variant="outline"
-                isDisabled={locked || catalog.isFetchingNextPage}
-                onPress={() => void catalog.fetchNextPage()}
-              >
-                {t(($) => $.documents.moreDocuments)}
-              </Button>
-            )}
-            {saved && (
-              <Alert>
-                <AlertDescription role="status">
-                  {t(($) => $.documents.publishedVersion, { version: saved })}
-                </AlertDescription>
-              </Alert>
-            )}
-            {invalid && (
-              <Alert variant="destructive">
-                <AlertDescription>
-                  <p>{t(($) => $.documents.documentsUnread)}</p>
-                  <Button variant="outline" isDisabled={locked} onPress={retry}>
-                    {t(($) => $.finance.retry)}
-                  </Button>
-                </AlertDescription>
-              </Alert>
-            )}
-            {readable && !readable.history_available && tab === "acceptance" && (
-              <Alert>
-                <AlertDescription>{t(($) => $.documents.currentOnly)}</AlertDescription>
-              </Alert>
-            )}
-          </div>
         }
-        summaryNote={
-          readable
-            ? tab === "acceptance"
-              ? t(($) => $.documents.selectedSummary, {
-                  name: selected?.name ?? t(($) => $.documents.unknown),
-                })
-              : t(($) => $.documents.allSummary)
+        pendingCount={
+          ready ? published.reduce((total, row) => total + row.pending_members, 0) : undefined
+        }
+        documents={documentList}
+        acceptances={acceptanceList}
+        catalog={catalogList}
+        loading={{
+          documents: active && !failed,
+          acceptance: active && !failed && !acceptance.isError,
+          catalog: active && !failed && !contentsFailed,
+        }}
+        more={
+          nextPages.length
+            ? {
+                pending: nextPages.some((query) => query.isFetchingNextPage),
+                onPress: () => {
+                  for (const query of nextPages) void query.fetchNextPage();
+                },
+              }
             : undefined
         }
-        pagination={
-          <ProfilePagination
-            label={t(($) => $.documents.tabsLabel)}
-            busy={locked || visibleFetching}
-            previous={
-              index > 0
-                ? {
-                    label: t(($) => $.earnings.previousPage),
-                    onPress: () => setIndex((value) => value - 1),
-                  }
-                : undefined
-            }
-            next={
-              readable?.next_cursor
-                ? {
-                    label: t(($) => $.earnings.nextPage),
-                    onPress: () => {
-                      const next = readable.next_cursor!;
-                      setCursors((values) => [...values.slice(0, index + 1), next]);
-                      setIndex((value) => value + 1);
-                    },
-                  }
-                : undefined
-            }
-          />
+        onAdd={() => setEditor({})}
+        onOpen={(key) => void openDocument(key)}
+        onOpenContent={(id) => setEntry(entries.find((item) => item.id === id))}
+        toast={toast}
+        locked={locked || !ready}
+        notice={
+          (failed || tabFailed) && (
+            <Alert variant="destructive">
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {failed
+                    ? t(($) => $.documents.documentsUnread)
+                    : tab === "acceptance"
+                      ? t(($) => $.documents.acceptanceUnread)
+                      : t(($) => $.documents.contentCatalog.unread)}
+                </span>
+                <Button
+                  variant="outline-subtle"
+                  size="sm"
+                  className="rounded-md"
+                  isDisabled={locked}
+                  onPress={() => {
+                    if (failed) retry();
+                    else if (tab === "acceptance") void acceptance.refetch();
+                    else for (const query of contents) if (query.isError) void query.refetch();
+                  }}
+                >
+                  {t(($) => $.finance.retry)}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )
         }
       />
-      {detail && active && !readDenied && timezone && (
+      {target && !editing && active && !denied && timezone && (
         <DocumentDirectorySheet
-          document={detail}
-          versions={
-            detail.read_only
-              ? detail.latest_version
-                ? [detail.latest_version]
-                : []
-              : (versionRows ?? null)
-          }
+          document={target}
           timezone={timezone}
-          error={!detail.read_only && versions.isError}
-          onRetry={() => void versions.refetch()}
-          onMore={
-            !detail.read_only && versions.hasNextPage
-              ? () => void versions.fetchNextPage()
-              : undefined
-          }
-          loadingMore={versions.isFetchingNextPage}
-          onClose={() => setDetail(undefined)}
-          onAcceptances={() => {
-            setDocument(detail.document_id!);
-            setVersion("");
-            setDetail(undefined);
-            setTab("acceptance");
-            reset();
-          }}
-          onEdit={() => {
-            setEditor({ target: detail });
-            setDetail(undefined);
-          }}
+          onClose={() => setEditor(undefined)}
         />
       )}
-      {editor && active && !readDenied && (
+      {editing && active && !denied && timezone && (
         <DocumentEditor
-          key={editor.target?.key ?? `new:${level}`}
+          key={target?.key ?? "new"}
           scope={scope}
-          target={editor.target}
-          level={level}
-          timezone={timezone!}
-          history={versionRows}
+          target={target}
+          digital={digital && "name" in digital ? digital : undefined}
+          initialText={editor.text}
+          formatKnown={!!editor.contents}
+          scopeChoice={multiCenter}
+          totalMembers={summary?.total_members}
+          versionLabels={history.data?.map((row) => row.version_label)}
+          history={
+            target?.kind === "document" && (
+              <DocumentHistory
+                rows={history.data ?? null}
+                error={history.isError}
+                timezone={timezone}
+                onRetry={() => void history.refetch()}
+              />
+            )
+          }
           onLockChange={lock}
           onAccessLost={accessLost}
-          onCompleted={refresh}
-          onSaved={async (version, publishedScope) => {
-            await refresh(publishedScope);
-            setSaved(version);
-          }}
-          onClose={() => {
-            if (!locked) {
-              setEditor(undefined);
-              lock(false);
-            }
+          onRefresh={refresh}
+          onPublished={announce}
+          onClose={() => setEditor(undefined)}
+        />
+      )}
+      {entry && active && !denied && (
+        <DocumentCatalogDialog
+          key={entry.id}
+          scope={scope}
+          entry={entry}
+          rows={contentRows.get(entry.document.key) ?? []}
+          queryKey={contentKey(entry.document)}
+          onClose={() => setEntry(undefined)}
+          onLockChange={lock}
+          onAccessLost={accessLost}
+          onSaved={announce}
+          onNewVersion={(text) => {
+            setEntry(undefined);
+            setEditor({
+              target: entry.document,
+              contents: contentRows.get(entry.document.key),
+              text,
+            });
           }}
         />
       )}

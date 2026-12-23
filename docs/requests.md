@@ -97,6 +97,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-097 | Backend · Hesap silme | Frontend | [Silme talebinden vazgeçme ekranı](#xreq-097) · [WF17](workflows.md#hesap-silme-kapanisi) | Silinmeyi bekleyen hesapla giriş yapan üye süreyi görür ve talebini iptal edebilir | Backend kaynağı hazır · frontend değerlendirmesi bekleniyor | [Kapsam ve kabul](#xreq-097) |
 | XREQ-098 | Frontend · Denetim | Backend | [Denetim ve işlem satırlarının bütün bilgi ihtiyacı](#xreq-098) · [WF00](workflows.md#wf00) | Merkez yöneticisi, kim yapmış olursa olsun merkezin bütün işlemlerini iki sekmede kişi, konu ve değişiklikle görür ve arar | Backend birinci dilimi [PR 652](https://github.com/SXQHex/FtkSaaS/pull/652) ile teslim edildi · ikinci dilim [PR 655](https://github.com/SXQHex/FtkSaaS/pull/655) ile teslim edildi · üçüncü dilim [PR 656](https://github.com/SXQHex/FtkSaaS/pull/656) ile teslim edildi · adsız konu [PR 657](https://github.com/SXQHex/FtkSaaS/pull/657) ile teslim edildi · Tamamlanan sayısı ve kayıt türü düzeltmesi adayda · [frontend işi](#xreq-098-backend) hazır | Frontend tarafı [PR 649](https://github.com/SXQHex/FtkSaaS/pull/649) · [Backend değerlendirmesi](#xreq-098-backend) |
 | XREQ-099 | Frontend · Denetim | Backend | [İşlemler listesini önizlemeli ve uzun süren işlerle sınırlama](#xreq-099) · [WF00](workflows.md#wf00) | İşlemler sekmesi yalnız önizlemeden geçen, onay bekleyen ve arka planda süren işleri, bitenleriyle birlikte listeler ve sayar | Backend [PR 660](https://github.com/SXQHex/FtkSaaS/pull/660) ile teslim edildi · frontend uygulaması [PR 659](https://github.com/SXQHex/FtkSaaS/pull/659) · gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-099) |
+| XREQ-101 | Frontend · Belgeler | Backend | [Belgeler ekranının toplu okumaları](#xreq-101) · [WF11](workflows.md#wf11) · `document_directory_get_v1`, `document_publication_preview_v1`, `content_catalog_get_v1` | Kabul durumu ve İçerik kataloğu merkez genelinde sayfalı okunur; önizleme, kabul etmesi gereken üye sayısını verir | Backend değerlendirmesi bekliyor | [Kapsam ve kabul](#xreq-101) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1739,3 +1740,18 @@ Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planı
 - **Denetim kaydından geçiş.** “İşlem durumunu aç” yalnız `tracked` kümesinde bulunan işlemde görünür. Tek adımlık işlemin ayrıntısı denetim kaydındadır.
 - **Ölçüm.** Aynı merkezde salt okunur veritabanı okuması 235 satır, Tamamlanan 158, dikkat gerektiren 3 ve çalışan 1 döndürdü; 200 satırlık ilk sayfa 1,2 saniye sürdü. Önceki Tamamlanan sayısı 1.015'ti.
 - **Kabul.** Sentetik veriyle doğrulandı. Gerçek ekranda kullanıcı kabulü açık.
+
+<a id="xreq-101"></a>
+
+## XREQ-101
+
+**Frontend talebi, 23 Aralık 2026 · [Belgeler](../apps/web/design-reference/index.html#belgeler).** Ekran yayımlanmış okumalarla hedefteki görünüme getirildi. Aşağıdaki bilgiler ya belge başına ayrı istekle toplanıyor ya da hiç yayımlanmıyor.
+
+1. **Merkez geneli kabul listesi.** Hedefte Kabul durumu bütün belgelerin üyelerini tek listede gösterir. `document_directory_get_v1` / `acceptances` ise `document_id` zorunlu tuttuğu için ekran yayındaki her belgeyi ayrı okur. İhtiyaç, `document_id` olmadan üye ve belge başına tek satır dönen, `acceptance_filter` ve sayfalama ile çalışan okuma.
+2. **Kabul edilen sürümün numarası.** Kabul satırı `evidence_version_id` verir, numarayı vermez. “Eski sürümü kabul etti (v2)” için ekran o belgenin sürüm listesini de okur. İhtiyaç, satırda kabul edilen ve gereken sürümün numarası.
+3. **Belge biçimi.** Dizin satırı belgenin dosya mı dijital metin mi olduğunu söylemez. Ekran bunu her belge için `content_catalog_get_v1` okuyarak ayırır. İhtiyaç, dizin satırında dosya veya dijital metin bilgisi.
+4. **Katalog listesi.** `content_catalog_get_v1` tek kod okur. İhtiyaç, merkezin içeriklerini ad, kod, kanal, revizyon ve durumla sayfalı döndüren okuma.
+5. **Yayın etkisindeki üye sayısı.** `document_publication_preview_v1` etkilenen işlemleri verir, yeni sürümü kabul etmesi gereken üye sayısını vermez. Ekran bu sayıyı dizindeki üye toplamlarından yazar; yeni eklenen işlem türünün getireceği üyeleri bilemez. İhtiyaç, önizlemede kabul etmesi gereken üye ve toplam aktif üye sayısı ile korunan rezervasyonların seans sayısı.
+6. **Taslağın seçimleri.** Hazır dosya taslağı gereken işlemi saklamaz; hedefteki taslak satırı bunu gösterir. Taslakta işlem seçiminin saklanıp saklanmayacağı değerlendirilmelidir.
+
+**Kabul.** Kabul durumu sekmesi belge sayısından bağımsız sayıda istekle açılır, sayfalar arasında üye ve belge satırı tekrarlanmaz. İçerik kataloğu tek okumayla listelenir. Önizlemedeki üye sayısı, yayından sonra dizinin `pending_members` değeriyle eşittir.

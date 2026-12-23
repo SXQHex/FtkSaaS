@@ -38,6 +38,7 @@ export type DocumentDirectoryInput = {
   filter?: "pending" | "all";
   query?: string;
   cursor?: string;
+  limit?: number;
 };
 export async function readDocumentDirectory(
   scope: ClientScope,
@@ -53,6 +54,7 @@ export async function readDocumentDirectory(
   )
     throw Error("DOCUMENT_DIRECTORY_SCOPE_INVALID");
   const query = input.query?.trim();
+  const limit = input.limit ?? 20;
   if (query) z.string().max(200).parse(query);
   const backend = await scopedBackend(scope, undefined, context);
   const data = await queryBackendRead(
@@ -69,13 +71,13 @@ export async function readDocumentDirectory(
       ...(input.versionId ? { version_id: input.versionId } : {}),
       ...(input.view !== "versions" ? { acceptance_filter: input.filter ?? "all" } : {}),
       ...(query && input.view !== "versions" ? { query } : {}),
-      page: { limit: 20, ...(input.cursor ? { cursor: input.cursor } : {}) },
+      page: { limit, ...(input.cursor ? { cursor: input.cursor } : {}) },
     },
     context?.signal,
   );
   if (
     data.view !== input.view ||
-    data.items.length > 20 ||
+    data.items.length > limit ||
     (input.cursor && data.next_cursor === input.cursor)
   )
     throw Error("DOCUMENT_DIRECTORY_UNAVAILABLE");
@@ -177,3 +179,47 @@ export function directoryDocuments(data: DocumentDirectoryPage) {
 export function directoryVersions(data: DocumentDirectoryPage) {
   return data.items.filter((row): row is DocumentDirectoryVersion => !("kind" in row));
 }
+
+/** Yayın sırasına göre bütün sürümler, en yenisi başta. */
+export async function readDocumentVersions(
+  scope: ClientScope,
+  level: "center" | "organization",
+  documentId: string,
+  context?: AccountReadContext,
+) {
+  const rows: DocumentDirectoryVersion[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await readDocumentDirectory(
+      scope,
+      { view: "versions", level, documentId, cursor, limit: 100 },
+      context,
+    );
+    rows.push(...directoryVersions(page));
+    cursor = page.next_cursor ?? undefined;
+  } while (cursor);
+  if (new Set(rows.map((row) => row.version_id)).size !== rows.length)
+    throw Error("DOCUMENT_DIRECTORY_UNAVAILABLE");
+  return rows.sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
+}
+
+/** `level`: satırın hangi dizin kapsamından okunduğu; sürüm ve kabul okumaları aynı kapsamı kullanır. */
+export type DocumentSource = DocumentDirectoryDocument & { level: "center" | "organization" };
+
+/** Merkez satırı kabul sayılarını taşır; organizasyon okuması yalnız merkezde görünmeyenleri ekler. */
+export function mergeDocuments(
+  center: DocumentDirectoryDocument[],
+  organization: DocumentDirectoryDocument[],
+): DocumentSource[] {
+  const known = new Set(center.map((row) => row.key));
+  return [
+    ...center.map((row) => ({ ...row, level: "center" as const })),
+    ...organization
+      .filter((row) => !known.has(row.key))
+      .map((row) => ({ ...row, level: "organization" as const })),
+  ].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+}
+
+/** Sunucu sıra numarası vermediğinde sürüm sayısı kullanılır. */
+export const currentVersion = (row: DocumentDirectoryDocument) =>
+  row.latest_version ? (row.latest_version.version ?? row.version_count ?? undefined) : undefined;

@@ -232,10 +232,10 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
   - [ ] Organizasyon ile merkez yetkisini, politika mirası ve disiplin durumunu, kişi dizini ve başvurunun merkez kapsamını test et. [WF02](../../../docs/workflows.md#wf02)
   - [ ] Hesaplaşmanın hareket, talep, yetki ve kararlarını, birleşik raporda kapsam ve toplamı yayımlanmış Business yetkilerine göre doğrula. [WF18](../../../docs/workflows.md#wf18)
 
-- [ ] **[Belgeler](../design-reference/index.html#belgeler)** · `documents`. [Belge yükleme, yayın ve katalog regresyonu](../e2e/auth-documents.spec.ts)
-  - [ ] Belgeler, Kabul durumu ve İçerik kataloğu sekmelerini, belge/sürüm/yayın bilgilerini, gereken işlem, kişi ve kabul satırlarını karşılaştır.
-  - [ ] Dosya ve dijital metin girişinde doğrulamayı, yayın etki önizlemesini, eski kabullerin korunması veya yeniden kabul gerekliliğini ve güncel sürüm/kabul okumasını doğrula. [WF11](../../../docs/workflows.md#wf11)
-  - Açık karşılaştırma farkları: Kabul ve katalog dizinleri seçili belge ve canlı kapsamla okunur. Güncel gereksinim ve tarihsel kabul ayrı satırlardır. Katalogda kaynak sürümü, dil ve yerel yetkiye bağlı eylemler ek. Yayımlanmış yükleme/dijital metin sözleşmesi sürüm etiketi ve gerektiğinde metin dili ister. Engelli etkiyle yayın yapılamaz, etki yeniden okunabilir.
+- [ ] **[Belgeler](../design-reference/index.html#belgeler)** · `documents`. [Hedef görünüm ve yayın regresyonu](../e2e/auth-belgeler.spec.ts) · [Yükleme, belirsiz sonuç ve katalog regresyonu](../e2e/auth-documents.spec.ts) · [Dizin regresyonu](../e2e/auth-documents-directory.spec.ts)
+  - [ ] **Görsel kabul.** Belgeler, Kabul durumu ve İçerik kataloğu sekmeleri, içerik penceresi ve belge çekmecesi hedefin sentetik verisiyle 1440×930 ve 390×930 boyutlarında, açık ve koyu temada karşılaştırıldı. Kullanıcı kabulünden sonra görüntü kilidini ekle.
+  - [ ] Dosya ve dijital metin yayınını, yeniden kabul kararını, eski sürüm kabulünü ve katalogdan yeni sürüm açmayı gerçek ortamda doğrula. [WF11](../../../docs/workflows.md#wf11)
+  - Açık karşılaştırma farkları: Katalogda Eğitmen anlaşması satırı yok; koşullar her seans teklifinde onaylanır ([WF14](../../../docs/workflows.md#wf14)). Katalog yalnız yayımlanmış dijital belgeleri ve varsa çevirilerini listeler, kod belge kimliğinin kısa halidir. Yayındaki ana metin taslağa değil yeni sürüm çekmecesine açılır, çünkü kabul belge sürümüne bağlıdır. İngilizce çeviri ekleme eylemi hedefte yok, yayımlanmış çeviri işlemi için korunur. Taslak satırı gereken işlemi göstermez ve yüklenmiş dosyanın adı değişmez. Yayın etkisinde seans sayısı yok. Sürüm etiketi ekranda sorulmaz, sıradaki sürüm numarasından üretilir. Tarihsel kabul kayıtları ayrı satır olarak gösterilmez. Belge başına ayrı okuma [XREQ-101](../../../docs/requests.md#xreq-101) kapsamındadır.
 
 <a id="denetim-kabulu"></a>
 
