@@ -1506,6 +1506,11 @@ test('XREQ-103 a manager lists the sign-ins and security events of the center’
  await db.query("update core.accounts set state='deletion_pending' where id=$1",[member.account_id]);await login(member);assert.equal(await signIns(),earlier+1);
  // A kept event cannot be rewritten or removed.
  for(const change of ['delete from private.account_sign_ins where id=$1',"update private.account_sign_ins set at=now() where id=$1"])await assert.rejects(db.query(change,[entry.id]),/INTEGRITY_VIOLATION/);
+ // Removing an account, as the delivery check does with its own, takes its sign-ins along.
+ const visitor=await authUser('xreq103-visitor');await must(visitor,'account_get_v1');const recorded=async()=>(await db.query('select count(*)::int n from private.account_sign_ins s join core.accounts a on a.id=s.account_id where a.auth_user_id=$1',[visitor.id])).rows[0].n;
+ const gone=(await db.query('select id from core.accounts where auth_user_id=$1',[visitor.id])).rows[0].id;assert.equal(await recorded(),1);
+ await db.query('delete from private.p07_profiles where account_id=$1',[gone]);await db.query('delete from core.accounts where id=$1',[gone]);
+ assert.equal((await db.query('select count(*)::int n from private.account_sign_ins where account_id=$1',[gone])).rows[0].n,0);
 });
 
 test('XREQ-103 a manager runs the failed import or export of somebody else again in their own name',async t=>{
