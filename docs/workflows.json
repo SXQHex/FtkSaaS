@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "2eb439e798fafc220e155008567bb8ff42fcdd38ea0d83930a33b4119ad9665c",
-        "reason": "PR #662: Belgeler, üye profili ve ekip ayarları testlerinin 14 günlük istisna kayıtları incelendi; WF00 davranışı ve XREQ-104 kümesi değişmedi."
+        "fingerprint": "d7330087a412cb0533eb4334a5e7dfec49f155ef1572f443b8466348c5f8fa62",
+        "reason": "PR #662: Belgeler, üye profili, dondurma iptali ve ekip ayarları testlerinin 14 günlük istisna kayıtları incelendi; WF00 davranışı ve XREQ-104 kümesi değişmedi."
       }
     },
     {
