@@ -95,14 +95,30 @@ test("yayındaki belgenin yeni sürümü yayınlanınca çekmece kapanır, bildi
   const publish = sheet.getByRole("button", { name: "Yayınla", exact: true });
   await expect(publish).toBeDisabled();
   await activate(sheet.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/document_version_publish_v1/, async (route) => {
+    await held;
+    await route.fallback();
+  });
   await activate(publish);
+  // Sunucu doğrulayana kadar panel açık kalır, düğme bekleme işareti gösterir ve odağı korur.
+  const waiting = sheet.getByRole("button", { name: "Yayınla İşlem sürüyor", exact: true });
+  await expect(waiting).toBeDisabled();
+  await expect(sheet.getByRole("button", { name: "Vazgeç", exact: true })).toBeDisabled();
   const notice = page.getByText("Gizlilik bildirimi v3 yayınlandı", { exact: true });
+  await expect(notice).toHaveCount(0);
+  release();
   await expect(notice).toBeVisible();
   await expect(sheet).toHaveCount(0);
   await expect(row(page, "Gizlilik bildirimi")).toContainText(/v3.*4 Kas.*0 \/ 10.*Yayında/);
   await expect(notice).toHaveCount(0);
   await activate(row(page, "Gizlilik bildirimi"));
   await expect(sheet.getByLabel("Metin", { exact: true })).toHaveValue(revised);
+  await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(sheet).toHaveCount(0);
   const requests = requestsFor(fixture.requests, "document_version_publish_v1");
   expect(requests).toHaveLength(1);
   expect(requests[0]!.r).toMatchObject({

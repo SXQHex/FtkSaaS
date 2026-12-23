@@ -49,8 +49,6 @@ import {
   type DocumentTab,
 } from "./documents-view";
 
-const TOAST_MS = 2_600;
-
 const isAccessError = (error: unknown) =>
   (error instanceof BackendError &&
     [
@@ -108,7 +106,6 @@ export function DocumentsContent({
   const [entry, setEntry] = useState<CatalogEntry>();
   const [locked, setLocked] = useState(false);
   const [lost, setLost] = useState(false);
-  const [toast, setToast] = useState<string>();
   const [tab, setTab] = useState<DocumentTab>("documents");
   const [filter, setFilter] = useState<"pending" | "all">("pending");
 
@@ -266,11 +263,6 @@ export function DocumentsContent({
     [onLockChange],
   );
   useEffect(() => () => onLockChange(false), [onLockChange]);
-  useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(undefined), TOAST_MS);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
   const accessLost = useCallback(
     (cause: unknown) => {
       if (!isAccessError(cause)) return false;
@@ -303,11 +295,6 @@ export function DocumentsContent({
     void workspace.refetch();
     for (const query of directories) void query.refetch();
   }
-  const announce = useCallback((message: string) => {
-    setToast(message);
-    setEditor(undefined);
-    setEntry(undefined);
-  }, []);
 
   const dayMonth = (value: string) => {
     const date = new Date(value);
@@ -448,7 +435,6 @@ export function DocumentsContent({
         onAdd={() => setEditor({})}
         onOpen={(key) => void openDocument(key)}
         onOpenContent={(id) => setEntry(entries.find((item) => item.id === id))}
-        toast={toast}
         locked={locked || !ready}
         notice={
           (failed || tabFailed) && (
@@ -510,7 +496,6 @@ export function DocumentsContent({
           onLockChange={lock}
           onAccessLost={accessLost}
           onRefresh={refresh}
-          onPublished={announce}
           onClose={() => setEditor(undefined)}
         />
       )}
@@ -524,7 +509,6 @@ export function DocumentsContent({
           onClose={() => setEntry(undefined)}
           onLockChange={lock}
           onAccessLost={accessLost}
-          onSaved={announce}
           onNewVersion={(text) => {
             setEntry(undefined);
             setEditor({

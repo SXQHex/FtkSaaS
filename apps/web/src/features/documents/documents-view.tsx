@@ -139,7 +139,6 @@ export function DocumentsView({
   onOpen,
   onOpenContent,
   notice,
-  toast,
   locked,
 }: {
   tab: DocumentTab;
@@ -158,7 +157,6 @@ export function DocumentsView({
   onOpen: (id: string) => void;
   onOpenContent: (id: string) => void;
   notice?: ReactNode;
-  toast?: string;
   locked: boolean;
 }) {
   const { t } = useTranslation();
@@ -521,14 +519,6 @@ export function DocumentsView({
           </TabsContent>
         </Tabs>
       </Card>
-      {/* Canlı bölge sonuçtan önce var olur; boşken yer kaplamaz. */}
-      <div role="status" className="empty:sr-only">
-        {toast && (
-          <p className="fixed bottom-6 left-1/2 z-40 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-md bg-primary px-4 py-2.5 font-medium text-primary-foreground shadow-[0_0.5rem_1.5rem_oklch(0_0_0/20%)]">
-            {toast}
-          </p>
-        )}
-      </div>
     </div>
   );
 }

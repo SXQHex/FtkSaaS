@@ -22,6 +22,7 @@ import {
 } from "@ftksaas/ui/components/sheet";
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
+import { PendingButton } from "../../components/completion-notice";
 import { MemberRightOption } from "../../components/member-right-option";
 import { DocumentFactList, type DocumentFact } from "./document-fact-list";
 
@@ -111,6 +112,7 @@ export function DocumentSheet({
   onPublish,
   onClose,
   locked,
+  pending,
   readOnly,
   notice,
 }: {
@@ -135,6 +137,8 @@ export function DocumentSheet({
   onPublish: () => void;
   onClose: () => void;
   locked: boolean;
+  /** Süren iş; ilgili düğmede bekleme işareti gösterilir. */
+  pending?: "preview" | "publish";
   readOnly: boolean;
   notice?: ReactNode;
 }) {
@@ -418,24 +422,26 @@ export function DocumentSheet({
           {t(($) => $.documents.cancel)}
         </Button>
         {!impact || !canPublish ? (
-          <Button
+          <PendingButton
             type={impact ? "button" : "submit"}
             form={id}
             variant="outline-subtle"
             className="rounded-md px-4"
+            pending={pending === "preview"}
             isDisabled={disabled || !valid}
             onPress={impact ? onPreview : undefined}
           >
             {t(($) => $.documents.preview)}
-          </Button>
+          </PendingButton>
         ) : (
-          <Button
+          <PendingButton
             className="rounded-md px-4"
+            pending={pending === "publish"}
             isDisabled={disabled || !reviewed}
             onPress={onPublish}
           >
             {t(($) => $.documents.publish)}
-          </Button>
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>

@@ -9,6 +9,7 @@ import { Field, FieldDescription, FieldLabel } from "@ftksaas/ui/components/fiel
 import { Input } from "@ftksaas/ui/components/input";
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import { readIntoCurrentQuery } from "../../lib/cache-invalidation";
+import { useCompletion } from "../../lib/completion-notice";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { useMemberCommand } from "../member-profile/use-member-command";
@@ -39,7 +40,6 @@ export function DocumentCatalogDialog({
   onClose,
   onLockChange,
   onAccessLost,
-  onSaved,
   onNewVersion,
 }: {
   scope: ClientScope;
@@ -50,7 +50,6 @@ export function DocumentCatalogDialog({
   onClose: () => void;
   onLockChange: (locked: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
-  onSaved: (message: string) => void;
   /** Üyenin kabul ettiği asıl metin yalnız etkisi gösterilen yeni belge sürümüyle değişir. */
   onNewVersion: (text: string) => void;
 }) {
@@ -87,9 +86,7 @@ export function DocumentCatalogDialog({
     return () => onLockChange(false);
   }, [locked, onLockChange]);
   const saved = command.state === "saved" ? review?.message : undefined;
-  useEffect(() => {
-    if (saved) onSaved(saved);
-  }, [saved, onSaved]);
+  useCompletion(saved, onClose);
   const writable = !document.read_only && !locked && !command.unavailable;
   const editable = writable && !unused;
   const language = adding ?? row.language;
@@ -190,6 +187,7 @@ export function DocumentCatalogDialog({
         onAccepted={setAccepted}
         onClose={closeReview}
         locked={locked}
+        pending={command.busy}
         onApply={command.state === "ready" ? () => void command.start(review.intent) : undefined}
         recoveryActions={
           !["ready", "writing", "saved"].includes(command.state) && !command.busy ? (

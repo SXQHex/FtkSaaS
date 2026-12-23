@@ -1,5 +1,6 @@
 {
   "app": {
+    "inProgress": "İşlem sürüyor",
     "title": "FtkSaaS",
     "description": "Vite + React + TanStack Router + React Aria"
   },

@@ -1,0 +1,81 @@
+import "../i18n";
+import { act, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  clearCompletionNotice,
+  showCompletionNotice,
+  useCompletion,
+} from "../lib/completion-notice";
+import { CompletionNotice, PendingButton } from "./completion-notice";
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  act(clearCompletionNotice);
+  vi.useRealTimers();
+});
+
+function Panel({ message, onClose }: { message?: string; onClose: () => void }) {
+  useCompletion(message, onClose);
+  return null;
+}
+
+it("doğrulanan işi bir kez bildirir, paneli kapatır ve 2,6 saniye sonra kaybolur", () => {
+  const close = vi.fn();
+  const view = (message?: string) => (
+    <>
+      <CompletionNotice hidden={false} />
+      <Panel message={message} onClose={() => close()} />
+    </>
+  );
+  const { rerender } = render(view());
+  expect(close).not.toHaveBeenCalled();
+  rerender(view("Belge yayınlandı"));
+  rerender(view("Belge yayınlandı"));
+  expect(screen.getByText("Belge yayınlandı")).toBeVisible();
+  expect(close).toHaveBeenCalledTimes(1);
+  act(() => void vi.advanceTimersByTime(2_599));
+  expect(screen.getByText("Belge yayınlandı")).toBeVisible();
+  act(() => void vi.advanceTimersByTime(1));
+  expect(screen.queryByText("Belge yayınlandı")).toBeNull();
+});
+
+it("yeni bildirim öncekinin yerine geçer ve kendi süresini kullanır", () => {
+  render(<CompletionNotice hidden={false} />);
+  act(() => showCompletionNotice("Birinci"));
+  act(() => void vi.advanceTimersByTime(2_000));
+  act(() => showCompletionNotice("İkinci"));
+  expect(screen.queryByText("Birinci")).toBeNull();
+  act(() => void vi.advanceTimersByTime(2_000));
+  expect(screen.getByText("İkinci")).toBeVisible();
+});
+
+it("özel içerik gizlenince bildirimi siler ve geri getirmez", () => {
+  const { rerender } = render(<CompletionNotice hidden={false} />);
+  act(() => showCompletionNotice("Sentetik kişi kaydedildi"));
+  rerender(<CompletionNotice hidden />);
+  rerender(<CompletionNotice hidden={false} />);
+  expect(screen.queryByText("Sentetik kişi kaydedildi")).toBeNull();
+});
+
+it("süren işte odağı korur, ikinci basışı almaz ve bekleme işaretini adlandırır", () => {
+  const press = vi.fn();
+  const { rerender } = render(
+    <PendingButton pending={false} onPress={press}>
+      Yayınla
+    </PendingButton>,
+  );
+  const button = screen.getByRole("button", { name: "Yayınla" });
+  act(() => button.focus());
+  rerender(
+    <PendingButton pending isDisabled onPress={press}>
+      Yayınla
+    </PendingButton>,
+  );
+  expect(button).toHaveFocus();
+  expect(button).toHaveAttribute("aria-disabled", "true");
+  expect(button).toHaveAccessibleName("Yayınla İşlem sürüyor");
+  act(() => button.click());
+  expect(press).not.toHaveBeenCalled();
+});

@@ -6,6 +6,7 @@ import type { DigitalDocumentContent, UploadRef } from "@ftksaas/api-contracts";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 import { BackendError } from "../../lib/backend";
+import { useCompletion } from "../../lib/completion-notice";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { useRemaining } from "../audit/audit-time";
 import { EventCommandNotice } from "../events/event-command-notice";
@@ -57,7 +58,6 @@ export function DocumentEditor({
   onLockChange,
   onAccessLost,
   onRefresh,
-  onPublished,
 }: {
   scope: ClientScope;
   target?: DocumentSource;
@@ -74,7 +74,6 @@ export function DocumentEditor({
   onLockChange: (locked: boolean) => void;
   onAccessLost: (cause: unknown) => boolean;
   onRefresh: (publishedScope: "center" | "organization") => Promise<void>;
-  onPublished: (message: string) => void;
 }) {
   const { t } = useTranslation();
   const mode = target?.kind === "document" ? "version" : target ? "draft" : "new";
@@ -297,19 +296,19 @@ export function DocumentEditor({
     }
   }
   const saved = publication.state === "saved";
-  const announced = useRef(false);
-  useEffect(() => {
-    if (!saved || announced.current) return;
-    announced.current = true;
-    onPublished(
-      mode === "version"
+  useCompletion(
+    saved
+      ? mode === "version"
         ? t(($) => $.documents.publishedVersion, {
             name: draft.name,
             version: ((published ?? 0) + 1).toString(),
           })
-        : t(($) => $.documents.published, { name: draft.name }),
-    );
-  }, [saved, onPublished, mode, draft.name, published, t]);
+        : t(($) => $.documents.published, { name: draft.name })
+      : undefined,
+    onClose,
+  );
+  // Etki görünürken süren iş yayındır; öncesinde dosya yüklemesi ve etki okumasıdır.
+  const working = busy || completion.busy || publication.busy;
 
   const count = (value: number) => value.toLocaleString("tr-TR");
   function impact(source: PublicationPreview): DocumentFact[] {
@@ -425,6 +424,7 @@ export function DocumentEditor({
       onPublish={() => void publish()}
       onClose={onClose}
       locked={locked}
+      pending={working ? (preview ? "publish" : "preview") : undefined}
       readOnly={terminal || saved}
       notice={
         <>
