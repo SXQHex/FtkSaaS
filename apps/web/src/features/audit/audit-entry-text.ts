@@ -2,10 +2,10 @@ import type { TFunction } from "i18next";
 import type { RunReason, runFacts } from "./audit-directory";
 import type { AuditView, SessionLocation } from "@ftksaas/api-contracts";
 import {
-  accountModule,
   automationModule,
   deviceName,
   placeName,
+  securityModule,
   type AuditEntry,
 } from "./audit-log";
 import {
@@ -164,13 +164,11 @@ export function auditEntryText({
   text,
   subjects,
   facts,
-  self,
 }: {
   t: TFunction;
   text: AuditText;
   subjects: Map<string, AuditSubject>;
   facts: ReturnType<typeof runFacts>;
-  self: string;
 }) {
   const labels = auditLabels(t);
   const changeText = auditChangeText(t, text);
@@ -187,25 +185,6 @@ export function auditEntryText({
     location?.country_changed ? [t(($) => $.audit.countryChanged)] : [];
   return (entry: AuditEntry) => {
     const code = t(($) => $.audit.recordCode, { code: shortCode(entry.id) });
-    if (entry.source === "session" || entry.source === "security") {
-      const session = entry.source === "session" ? entry.row : entry.session;
-      const device = origin(session?.user_agent ?? null, session?.location);
-      return {
-        code,
-        action:
-          entry.source === "session"
-            ? t(($) => $.audit.signIn)
-            : t(($) => $.security.events[entry.row.action]),
-        subject: t(($) => $.audit.subjects.accounts),
-        actor: self,
-        module: accountModule,
-        device,
-        details: [
-          ...(entry.source === "session" && device ? [device] : []),
-          ...abroad(session?.location),
-        ],
-      };
-    }
     if (entry.source === "run") {
       const { row } = entry;
       const kind = facts.kinds.get(row.run_id);
@@ -243,6 +222,23 @@ export function auditEntryText({
       };
     }
     const { row } = entry;
+    if (row.module === securityModule) {
+      const device = origin(row.actor_session?.device ?? null, row.actor_session?.location);
+      const closed = row.action === "other_sessions_revoked" && row.affected_session_count;
+      return {
+        code,
+        action: labels.done(row.action),
+        subject: t(($) => $.audit.subjects.accounts),
+        actor: labels.actor(row.actor_display, row.actor_state),
+        module: securityModule,
+        device,
+        details: [
+          ...(row.action === "signed_in" && device ? [device] : []),
+          ...(closed ? [t(($) => $.audit.sessionsClosed, { count: closed })] : []),
+          ...abroad(row.actor_session?.location),
+        ],
+      };
+    }
     const attempt = row.result !== undefined && row.result !== "recorded";
     const subject = subjects.get(`${row.action}:${row.subject.id}`);
     const request = requestText(row.request_fields ?? [], labels, text);

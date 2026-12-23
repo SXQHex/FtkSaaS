@@ -267,15 +267,15 @@ export function auditOperationRows(
     const actor = own
       ? undefined
       : labels.actor(row.actor_display ?? t(($) => $.audit.unknownActor), row.actor_state);
-    // Süresi dolan önizlemenin dosyası yalnız sahibinin adına yeniden okunur.
-    const source = own && row.import_source?.rerun_available ? row.import_source : undefined;
+    const source = row.import_source?.rerun_available ? row.import_source : undefined;
     let action: ReactNode;
     if (source && canRetry && isImportRestart(row))
       action = button(
         t(($) => $.audit.retry),
         () => onRerunImport(source),
       );
-    else if (source && row.kind === "preview" && row.state === "expired")
+    // Süresi dolan önizlemeyi yalnız sahibi yeniler.
+    else if (own && source && row.kind === "preview" && row.state === "expired")
       action = button(
         t(($) => $.audit.renewPreview),
         () => onRerunImport(source),

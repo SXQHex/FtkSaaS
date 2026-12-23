@@ -11,7 +11,6 @@ const describeEntry = auditEntryText({
   text: auditText(t, "Europe/Istanbul", "2026-11-04T11:20:00Z"),
   subjects: new Map(),
   facts: { kinds: new Map(), reasons: new Map() },
-  self: "Sentetik hesap",
 });
 const row: AuditView = {
   id: "019ab7b0-0000-7000-8000-00000000a1b2",
@@ -324,7 +323,6 @@ describe("audit entry text", () => {
         text: auditText(t, "Europe/Istanbul", "2026-11-04T11:20:00Z"),
         subjects: new Map(),
         facts: { kinds: new Map([[run.run_id, "send_reminder"]]), reasons: new Map() },
-        self: "Sentetik hesap",
       });
       expect(entries.map(describeRun)).toMatchObject([
         { action, subject: "Yeni dönem duyurusu · 42 alıcı", actor: "Sentetik yönetici", details },

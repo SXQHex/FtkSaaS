@@ -1236,8 +1236,8 @@ export default interface Resources {
         "M13": "Etkinlikler",
         "M14": "Belgeler",
         "M17": "Otomasyon",
-        "X": "Sistem",
-        "account": "Güvenlik"
+        "SECURITY": "Güvenlik",
+        "X": "Sistem"
       },
       "nativeRecords": "Liste yalnız kesinleşmiş merkez kayıtlarını kapsar.",
       "nextAttempt": "Sonraki deneme {{time}}",
@@ -1253,7 +1253,6 @@ export default interface Resources {
       "organizationRecord": "Organizasyon düzeyindeki kayıt.",
       "otherInfo": "Diğer bilgiler",
       "outdated": "Liste yenilenemedi. Son okunan kayıtlar gösteriliyor.",
-      "ownUnread": "Kendi giriş ve güvenlik kayıtların okunamadı. Liste bu kayıtları içermiyor.",
       "period": "Dönem",
       "periods": {
         "1": "Bugün",
@@ -1436,6 +1435,7 @@ export default interface Resources {
       "sessionMove": "Seans taşıma: {{subject}}",
       "sessionMoved": "Seans taşındı",
       "sessionOn": "{{title}}, {{date}}",
+      "sessionsClosed": "{{count}} oturum kapatıldı" | "{{count}} oturum kapatıldı",
       "settingsSections": {
         "M01": "Merkez bilgileri",
         "M02": "Çalışma takvimi",

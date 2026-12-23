@@ -6056,7 +6056,7 @@
       "M14": "Belgeler",
       "M17": "Otomasyon",
       "X": "Sistem",
-      "account": "Güvenlik"
+      "SECURITY": "Güvenlik"
     },
     "trackingStates": {
       "pending": "Sırada",
@@ -7229,8 +7229,9 @@
       "failed": "Başarısız",
       "denied": "Reddedildi"
     },
-    "ownUnread": "Kendi giriş ve güvenlik kayıtların okunamadı. Liste bu kayıtları içermiyor.",
     "signIn": "Giriş",
+    "sessionsClosed_one": "{{count}} oturum kapatıldı",
+    "sessionsClosed_other": "{{count}} oturum kapatıldı",
     "sessionMoved": "Seans taşındı",
     "membersImported": "Üyeler içe aktarıldı",
     "membersNotImported": "Üyeler içe aktarılamadı",

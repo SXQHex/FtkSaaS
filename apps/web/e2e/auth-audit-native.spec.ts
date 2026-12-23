@@ -971,9 +971,7 @@ test("audit without the automation feature shows only its own operations", async
   await expect(page.getByText("Toplu bildirim ve otomasyon işleri okunamadı.")).toHaveCount(0);
 });
 
-test("audit adds the account's own sign-ins and finished runs to the center records", async ({
-  page,
-}) => {
+test("audit shows sign-ins and finished runs with the center records", async ({ page }) => {
   await mockAuditTarget(page);
   await page.goto(completionUrl("audit"));
   const rows = page.getByRole("row");
@@ -1005,6 +1003,55 @@ test("audit adds the account's own sign-ins and finished runs to the center reco
     label: "Güvenlik",
   });
   await expect(rows).toHaveCount(3);
+});
+
+test("audit shows a manager the sign-ins and security events of other people", async ({ page }) => {
+  const f = await mockAuditTarget(page, { staffSecurity: true });
+  await page.goto(completionUrl("audit"));
+  const rows = page.getByRole("row");
+  const detail = page.getByRole("dialog");
+  const module = page.getByRole("combobox", { name: "Modül", exact: true });
+  await module.selectOption({ label: "Güvenlik" });
+  // Başlık, okuyanın iki girişi ve çalışanın üç olayı; aynı olay ikinci kez eklenmez.
+  await expect(rows).toHaveCount(6);
+  expect(requestsFor(f.requests, "audit_list_v1").at(-1)!.r).toMatchObject({ module: "SECURITY" });
+  await expect(rows.filter({ hasText: "Elif K." })).toHaveCount(3);
+  await expect(rows.filter({ hasText: "Doğrulama uygulaması kaldırıldı" })).toContainText("Hesap");
+  const closed = rows.filter({ hasText: "Diğer oturumlar kapatıldı" });
+  await activate(closed.getByRole("button"));
+  await expect(detail).toContainText("3 oturum kapatıldı");
+  await expect(detail).toContainText("Chrome, Windows · İstanbul (yaklaşık)");
+  await expect(detail).toContainText("Güvenlik");
+  await closeWithDevice(detail.getByRole("button", { name: "Kapat", exact: true }).first());
+  await module.selectOption({ label: "Tüm modüller" });
+  await page
+    .getByRole("textbox", { name: "Denetim kaydında ara", exact: true })
+    .fill("Diğer oturumlar");
+  await expect(rows).toHaveCount(2);
+  await expect(closed).toBeVisible();
+  expect(requestsFor(f.requests, "audit_list_v1").at(-1)!.r.query_actions).toEqual([
+    "other_sessions_revoked",
+  ]);
+  // Olaylar tek kaynaktan gelir; okuyanın kendi hesabı ayrıca okunmaz.
+  expect(requestsFor(f.requests, "account_sessions_list_v1")).toHaveLength(0);
+  expect(requestsFor(f.requests, "account_security_history_get_v1")).toHaveLength(0);
+});
+
+test("audit lets a manager run another person's failed import again", async ({ page }) => {
+  const f = await mockAuditTarget(page, { others: true, rerunOthers: true });
+  await page.goto(completionUrl("audit"));
+  await activate(page.getByRole("tab", { name: /^İşlemler/ }));
+  const job = page.getByRole("listitem").filter({ hasText: "eylul-uyeleri.csv" });
+  await expect(job).toContainText("Elif K.");
+  await activate(job.getByRole("button", { name: "Yeniden dene", exact: true }));
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toContainText("eylul-uyeleri.csv");
+  await activate(sheet.getByRole("button", { name: /önizle/i }));
+  await expect.poll(() => requestsFor(f.requests, "import_preview_v1").length).toBe(1);
+  expect(requestsFor(f.requests, "import_preview_v1")[0]!.r).toMatchObject({
+    file_id: importSource.file_id,
+    mapping: importSource.mapping,
+  });
 });
 
 test("audit sends a failed import back to the import screen", async ({ page }) => {

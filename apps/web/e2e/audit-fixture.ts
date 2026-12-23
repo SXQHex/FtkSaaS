@@ -50,11 +50,6 @@ export function mockAudit(page: Page, handler: (request: CompletionRequest) => P
         ? (request.r.selector.key as { discovery?: string })
         : undefined;
     if (key?.discovery === "runs") return request.send(nativePage([]));
-    if (
-      request.op === "account_sessions_list_v1" ||
-      request.op === "account_security_history_get_v1"
-    )
-      return request.send(nativePage([]));
     return handler(request);
   });
 }
@@ -381,31 +376,40 @@ const failedJobs = Array.from({ length: 4 }, (_, index) => ({
   initiator_person_id: null,
   run_id: T.run,
 }));
-const signIn = (id: number, created_at: string, user_agent: string, current: boolean) => ({
-  session_id: uid(id),
-  current,
-  created_at,
-  last_refreshed_at: created_at,
-  expires_at: null,
-  aal: "aal1",
-  user_agent,
-  label: null,
-  version: 0,
-  location: istanbul,
+/** Kişilerin girişleri ve güvenlik olayları; kaynak bunları merkezin kayıtlarıyla birlikte verir. */
+const accountEvent = (
+  id: number,
+  created_at: string,
+  name: string,
+  action: string,
+  device: string | null,
+  extra: object = {},
+) => ({
+  ...record(id, created_at, name, action, "SECURITY", "people", uid(id + 5000), name),
+  diff: null,
+  actor_session: device
+    ? { device, label: null, started_at: created_at, active: false, location: istanbul }
+    : null,
+  affected_session_count: null,
+  ...extra,
 });
 const signIns = [
-  signIn(
+  accountEvent(
     4034,
     "2026-11-04T09:20:00Z",
+    "Ayşe Y.",
+    "signed_in",
     "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1",
-    false,
   ),
-  signIn(
-    4786,
-    "2026-11-04T05:12:00Z",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
-    true,
-  ),
+  accountEvent(4786, "2026-11-04T05:12:00Z", "Ayşe Y.", "signed_in", chrome),
+];
+/** Merkezde çalışan başka bir kişinin olayları. */
+const staffSecurity = [
+  accountEvent(4801, "2026-11-04T10:40:00Z", "Elif K.", "signed_in", chrome),
+  accountEvent(4802, "2026-11-04T10:41:00Z", "Elif K.", "other_sessions_revoked", chrome, {
+    affected_session_count: 3,
+  }),
+  accountEvent(4803, "2026-11-04T10:42:00Z", "Elif K.", "totp_disabled", null),
 ];
 const documentVersion = {
   version_id: uid(505),
@@ -799,6 +803,10 @@ export async function mockAuditTarget(
     others?: boolean;
     /** Ayrıntısını kendi satırında taşıyan işlemler. */
     detailed?: boolean;
+    /** Başka bir kişinin giriş ve güvenlik olayları. */
+    staffSecurity?: boolean;
+    /** Kaynak, başkasının başarısız içe aktarmasını yöneticiye açar. */
+    rerunOthers?: boolean;
   } = {},
 ) {
   await page.clock.install({ time: auditNow });
@@ -807,6 +815,8 @@ export async function mockAuditTarget(
   const audited = [
     ...(options.supplied ? suppliedRecords : records),
     ...(options.past ? pastRecords : []),
+    ...signIns,
+    ...(options.staffSecurity ? staffSecurity : []),
   ];
   const operations = [
     singleStep,
@@ -893,7 +903,18 @@ export async function mockAuditTarget(
         row(item.operation_id!, item.created_at, "operation", item.action, "result_expired"),
       ),
     );
-  if (options.others) operations.push(...centerRows);
+  if (options.others)
+    operations.push(
+      ...centerRows.map((item) =>
+        options.rerunOthers && item.operation === "import_rows_process_v1"
+          ? {
+              ...item,
+              can_retry: true,
+              import_source: { ...importSource, file_name: "eylul-uyeleri.csv" },
+            }
+          : item,
+      ),
+    );
   if (options.detailed) operations.push(...detailedRows);
   const movement = (
     id: string,
@@ -1033,8 +1054,6 @@ export async function mockAuditTarget(
           phone_verified_at: null,
         },
       } satisfies SuccessAccountGet["data"]);
-    if (op === "account_sessions_list_v1") await send(nativePage(signIns));
-    if (op === "account_security_history_get_v1") await send(nativePage([]));
     if (op === "document_directory_get_v1")
       await send({
         view: "documents",
