@@ -23,6 +23,7 @@ import {
 } from "./session-detail-panels";
 import { SettingsReviewDialog } from "../settings/settings-review-dialog";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
 import {
   attendanceStartIntent,
@@ -42,6 +43,8 @@ import {
 } from "./session-attendance";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
+
+type AttendanceAction = "start" | "mark" | "close" | "request" | "correct";
 
 export function SessionAttendanceController({
   scope,
@@ -159,14 +162,33 @@ export function SessionAttendanceController({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  const [action, setAction] = useState<AttendanceAction>("mark"),
+    [savingRow, setSavingRow] = useState<string>();
+  useCompletion(
+    command.state === "saved" ? t(($) => $.sessionDetail.notices.attendance[action]) : undefined,
+    () => {
+      setStartOpen(false);
+      setCloseOpen(false);
+      setReview(undefined);
+      if (action !== "request") return;
+      setRequestRevision(undefined);
+      requestAnimationFrame(() => requestHeading.current?.focus());
+    },
+  );
   function reset() {
     if (locked) return;
     command.reset();
     setError(undefined);
     setRightsUnavailable(false);
   }
-  async function run(intent: () => SessionAttendanceIntent | Promise<SessionAttendanceIntent>) {
+  async function run(
+    next: AttendanceAction,
+    intent: () => SessionAttendanceIntent | Promise<SessionAttendanceIntent>,
+    row?: string,
+  ) {
     if (locked || disabled || !attendance || command.unavailable) return;
+    setAction(next);
+    setSavingRow(row);
     setBusy(true);
     setError(undefined);
     try {
@@ -183,10 +205,11 @@ export function SessionAttendanceController({
       setBusy(false);
     }
   }
+  const { state } = command;
   const message =
-    command.state === "ready"
+    state === "ready" || state === "writing" || state === "saved"
       ? undefined
-      : t(($) => $.sessionDetail.attendanceStates[command.state]);
+      : t(($) => $.sessionDetail.attendanceStates[state]);
   const notice = (
     <>
       {error && (
@@ -251,7 +274,7 @@ export function SessionAttendanceController({
       panel: null,
       overlays: locked && (
         <SessionCommandRecovery>
-          <p role="status">{message}</p>
+          {message && <p role="status">{message}</p>}
           {recovery}
         </SessionCommandRecovery>
       ),
@@ -271,7 +294,7 @@ export function SessionAttendanceController({
     }) ?? [];
   async function startAttendance(reason: string) {
     if (!attendance || !liveAccepted || disabled || locked || !draftAllowed) return;
-    await run(() => attendanceStartIntent(scope, session, attendance, reason, startTime));
+    await run("start", () => attendanceStartIntent(scope, session, attendance, reason, startTime));
   }
   async function preview(reason: string) {
     if (!canCorrectAttendance || !attendance || locked || disabled || !corrections.length) return;
@@ -414,13 +437,19 @@ export function SessionAttendanceController({
             }
           : undefined
       }
+      savingRow={busy || command.busy ? savingRow : undefined}
+      previewing={busy && !command.busy}
       onSaveRow={
         draftAllowed && attendance?.actual_started_at
           ? (id) => {
               const entry = attendance.entries.find((row) => row.reservation_id === id),
                 result = results[id] ?? entry?.result;
               if (result === "attended" || result === "no_show")
-                void run(() => attendanceMarkIntent(scope, session, attendance, id, result));
+                void run(
+                  "mark",
+                  () => attendanceMarkIntent(scope, session, attendance, id, result),
+                  id,
+                );
             }
           : undefined
       }
@@ -430,7 +459,9 @@ export function SessionAttendanceController({
               const reason = attendance.entries.find((row) => row.reservation_id === id)
                 ?.eligibility_snapshot?.reason;
               if (reason)
-                void run(() => attendanceMarkIntent(scope, session, attendance, id, reason));
+                void run("mark", () =>
+                  attendanceMarkIntent(scope, session, attendance, id, reason),
+                );
             }
           : undefined
       }
@@ -512,18 +543,14 @@ export function SessionAttendanceController({
         {requestRevision !== undefined && (
           <AttendanceCorrectionRequestDialog
             locked={locked}
-            saved={command.state === "saved"}
+            pending={busy || command.busy}
             notice={notice}
             recovery={recovery}
-            onClose={() => {
-              setRequestRevision(undefined);
-              if (command.state === "saved")
-                requestAnimationFrame(() => requestHeading.current?.focus());
-            }}
+            onClose={() => setRequestRevision(undefined)}
             onSubmit={
               canRequest && correctionRequesterId && attendance?.revision === requestRevision
                 ? (reason) =>
-                    run(() =>
+                    run("request", () =>
                       attendanceCorrectionRequestIntent(
                         scope,
                         session,
@@ -554,6 +581,7 @@ export function SessionAttendanceController({
           reason={reason}
           accepted={liveAccepted}
           locked={locked}
+          pending={busy || command.busy}
           onReason={(value) => {
             reset();
             setReason(value);
@@ -611,13 +639,14 @@ export function SessionAttendanceController({
             attendance && canClose && command.state !== "saved"
               ? () => {
                   if (liveAccepted)
-                    void run(() =>
+                    void run("close", () =>
                       attendanceCloseIntent(scope, session, attendance, performed, performedIds),
                     );
                 }
               : undefined
           }
           locked={locked}
+          pending={busy || command.busy}
           notice={notice}
           recovery={recovery}
         />
@@ -646,6 +675,7 @@ export function SessionAttendanceController({
             }))}
             accepted={reviewed}
             locked={locked}
+            pending={busy || command.busy}
             onAccepted={setReviewed}
             onClose={() => {
               if (!locked) {
@@ -654,9 +684,11 @@ export function SessionAttendanceController({
               }
             }}
             onApply={
-              reviewed && !review.preview.blockers.length && command.state === "ready"
+              reviewed &&
+              !review.preview.blockers.length &&
+              (command.state === "ready" || command.busy)
                 ? () => {
-                    void run(() => attendanceCorrectionIntent(review));
+                    void run("correct", () => attendanceCorrectionIntent(review));
                   }
                 : undefined
             }

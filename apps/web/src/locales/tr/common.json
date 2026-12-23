@@ -1219,7 +1219,6 @@
     "approve": "Bu merkez için onay ver",
     "unknownWrite": "İşlem sonucu bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku.",
     "savedUnread": "İşlem alındı; güncel sonuç okunamadı. Yalnız sonucu yeniden oku.",
-    "saved": "İşlem kaydedildi ve güncel sonuç okundu.",
     "stale": "Kaynak veya önizleme değişti. Güncel bilgileri okuyup yeniden onayla.",
     "rejected": "İşlem reddedildi. Güncel bilgileri okuyup yeniden incele.",
     "retryWrite": "Aynı isteği yeniden dene",
@@ -1286,7 +1285,12 @@
     "merged": "Birleştirildi",
     "notDuplicateTitle": "Bu iki kayıt farklı kişiler mi?",
     "notDuplicateDescription": "Bu öneri bir daha gösterilmez. Gerekirse Tamamlanan sekmesinden görürsün.",
-    "cancel": "Vazgeç"
+    "cancel": "Vazgeç",
+    "result": {
+      "merged": "Kayıtlar birleştirildi",
+      "notDuplicate": "Kopya değil olarak işaretlendi",
+      "approved": "Birleştirme onaylandı"
+    }
   },
   "schedule": {
     "viewLabel": "Takvim görünümü",
@@ -1460,7 +1464,6 @@
     "loadingSources": "Merkez ve program kaynakları yükleniyor…",
     "writeUnknown": "İşlem sonucu bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku.",
     "savedUnread": "İşlem kaydedildi; güncel sonuç okunamadı. Yalnız sonucu yeniden oku.",
-    "saved": "İşlem kaydedildi ve güncel kaynak okundu.",
     "stale": "Önizleme veya kaynak değişti. Güncel bilgileri okuyup yeniden onayla.",
     "rejected": "İşlem reddedildi. Güncel kaynağı okuyup yeniden incele.",
     "retryWrite": "Aynı isteği yeniden dene",
@@ -1504,7 +1507,16 @@
     },
     "receiptPending": "İşlemin güncel durumunu oku. Yeni bir yazı gönderilmez.",
     "replacementHistory": "Bağlı telafi seansları",
-    "noReplacements": "Bu seansa bağlı telafi kaydı yok."
+    "noReplacements": "Bu seansa bağlı telafi kaydı yok.",
+    "completed": {
+      "created": "Seans oluşturuldu: {{date}}",
+      "series": "Seri oluşturuldu: {{count}} seans, {{name}}",
+      "cancelled": "Seans iptal edildi",
+      "replacement": "Telafi seansı oluşturuldu",
+      "drafts": "{{count}} seans kaydedildi",
+      "future": "Bu ve sonraki seanslar güncellendi",
+      "single": "Yalnız {{date}} seansı değişti"
+    }
   },
   "settings": {
     "title": "Ayarlar",
@@ -2397,7 +2409,6 @@
     "unsupportedFields": "Geçerlilik satış sırasında belirlenir. Taslak, sürüm notu ve ürün bazında negatif limit bu sözleşmede bulunmuyor.",
     "scopesPreserved": "Mevcut kapsam yeni sürümde aynen korunur.",
     "invalid": "Zorunlu alanları ve tutarları kontrol et.",
-    "saved": "Paket yayınlandı ve güncel sürümü okundu.",
     "unknownWrite": "Yayın sonucu henüz doğrulanamadı. Aynı işlemle devam et.",
     "readReceipt": "İşlem sonucunu kontrol et",
     "retryWrite": "Aynı işlemi tekrar dene",
@@ -2436,7 +2447,6 @@
       "terminated": "Sonlandırılmış",
       "expired": "Süresi dolmuş"
     },
-    "stateSaved": "Satış durumu kaydedildi ve güncel ürün okundu.",
     "stateUnread": "Satış durumu kaydedildi; güncel ürün henüz okunamadı.",
     "packageUnit": "paket",
     "soldUnit": "adet paket",
@@ -2498,6 +2508,13 @@
       "refundRequired": "İade hesabını seç.",
       "refundTimedCreditRatio": "Süreli pakette kullanılmamış ders oranıyla iade yapılamaz; başka bir iade hesabı seç.",
       "refundUnitInvalid": "İadede ders bedelini alt birimde rakamla yaz, örneğin 15000."
+    },
+    "completed": {
+      "opened": "{{name}} satışa açıldı",
+      "closed": "{{name}} satışa kapatıldı",
+      "restored": "Paket arşivden çıkarıldı, satışa kapalı",
+      "archived": "Paket arşivlendi",
+      "draftDeleted": "Taslak silindi"
     }
   },
   "finance": {
@@ -3102,14 +3119,13 @@
     "newAction": "Yeni açık işlem",
     "states": {
       "ready": "",
-      "writing": "Rezervasyon kaydediliyor…",
       "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku.",
       "pending": "İşlem tamamlanmadı. Yeni kayıt göndermeden güncel sonucu oku.",
       "saved-unread": "Kayıt alındı; güncel rezervasyon, hak ve ders henüz okunamadı. Yazıyı tekrar göndermeden yeniden oku.",
-      "saved": "Öncelikli rezervasyon, güncel haklar ve ders okundu.",
       "stale": "Kaynak değişti. Güncel veriyi yeniden oku ve yeni onay ver.",
       "rejected": "İşlem reddedildi. Güncel kaynağı ve gösterilen izin/plan/hak koşullarını kontrol et."
-    }
+    },
+    "completed": "{{name}} sabit gruba eklendi"
   },
   "sessionDetail": {
     "attendanceWindow": "Yoklama başlangıç ve işaretleme aralığı {{opens}} – {{closes}}.",
@@ -3119,7 +3135,6 @@
     "requestDescription": "Değiştirilmesini istediğin işareti ve gerekçeyi yaz. Talebi merkez yöneticisi inceler.",
     "invalidCorrectionReason": "1–1000 karakterlik bir gerekçe yaz.",
     "sendCorrectionRequest": "Yöneticiye gönder",
-    "closeCorrectionRequest": "Kapat",
     "requestInstructor": "Eğitmen",
     "requestStates": {
       "pending": "İnceleme bekliyor",
@@ -3312,11 +3327,9 @@
     "waitlistReview": "Seçili kişi ve seansı kontrol ettim. Bekleme kaydı kesin rezervasyon değildir.",
     "bookingStates": {
       "ready": "",
-      "writing": "Rezervasyon kaydediliyor…",
       "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku.",
       "pending": "İşlem tamamlanmadı; yeni kayıt göndermeden sonucu oku.",
       "saved-unread": "Kayıt alındı; güncel rezervasyon, hak ve seans henüz okunamadı. Yeniden yazmadan sonucu oku.",
-      "saved": "Rezervasyon kaydedildi; güncel rezervasyon, haklar ve seans okundu.",
       "stale": "Kaynak değişti. Güncel kaynağı oku ve yeni onay ver.",
       "rejected": "İşlem reddedildi. Güncel kaynak ve izin, plan veya hak koşullarını kontrol et."
     },
@@ -3352,11 +3365,9 @@
     },
     "attendanceStates": {
       "ready": "",
-      "writing": "Yoklama işlemi kaydediliyor…",
       "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku.",
       "pending": "İşlem tamamlanmadı; yeni yazı göndermeden sonucu oku.",
       "saved-unread": "İşlem alındı; güncel yoklama ve seans henüz okunamadı. Yeniden yazmadan sonucu oku.",
-      "saved": "İşlem kaydedildi; güncel yoklama ve seans okundu.",
       "stale": "Yoklama veya seans değişti. Güncel kaynağı oku ve yeniden onayla.",
       "rejected": "İşlem reddedildi. Güncel izin, plan ve yoklama koşullarını kontrol et."
     },
@@ -3378,11 +3389,9 @@
     },
     "waitlistStates": {
       "ready": "",
-      "writing": "İşlem kaydediliyor…",
       "unknown": "Sonuç bilinmiyor; aynı isteği yeniden dene veya işlem durumunu oku.",
       "pending": "İşlem tamamlanmadı; yeni işlem göndermeden sonucu oku.",
       "saved-unread": "İşlem alındı; güncel sonuç henüz okunamadı. Yeniden yazmadan sonucu oku.",
-      "saved": "İşlem kaydedildi ve güncel sonuç okundu.",
       "stale": "Kaynak değişti; yeniden oku ve onayla.",
       "rejected": "İşlem reddedildi. Güncel izin ve koşulları kontrol et."
     },
@@ -3394,7 +3403,24 @@
       "expired": "Süresi doldu"
     },
     "startChosenDescription": "Fiilî başlangıç {{time}} olarak kaydedilecek. Gerekçeyi ve zamanı kontrol edip onayla.",
-    "startChosenReview": "Seçtiğim fiilî başlangıç zamanını onaylıyorum."
+    "startChosenReview": "Seçtiğim fiilî başlangıç zamanını onaylıyorum.",
+    "notices": {
+      "booking": "Rezervasyon oluşturuldu",
+      "bookingOverride": "Kontenjan aşılarak eklendi",
+      "waitlist": {
+        "join": "{{name}} bekleme listesine eklendi",
+        "leave": "{{name}} sıradan çıkarıldı",
+        "accept": "{{name}} yeri kabul etti",
+        "reject": "{{name}} teklifi reddetti"
+      },
+      "attendance": {
+        "start": "Yoklama başladı",
+        "mark": "Katılım kaydedildi",
+        "close": "Yoklama kapatıldı",
+        "request": "Düzeltme talebi yöneticiye gönderildi",
+        "correct": "Yoklama düzeltildi, gerekçe geçmişe yazıldı"
+      }
+    }
   },
   "financeDirectory": {
     "back": "Merkez finansına dön",
@@ -3774,7 +3800,14 @@
     "duration_one": "{{count}} dk",
     "duration_other": "{{count}} dk",
     "available_one": "{{count}} yer kaldı",
-    "available_other": "{{count}} yer kaldı"
+    "available_other": "{{count}} yer kaldı",
+    "completed": {
+      "book": "Rezervasyonun oluşturuldu",
+      "join": "Sıraya girdin",
+      "leave": "Sıradan çıktın",
+      "accept": "Yer senin, rezervasyonun oluştu",
+      "reject": "Teklifi reddettin, sıran silindi"
+    }
   },
   "memberReservations": {
     "allReservations": "Tüm rezervasyonlarım",
@@ -3828,6 +3861,11 @@
     "queuePages": {
       "entries": "Bekleme kayıtları",
       "offers": "Yer teklifleri"
+    },
+    "completed": {
+      "leave": "Sıradan çıktın",
+      "accept": "Yer senin, rezervasyonun oluştu",
+      "reject": "Teklifi reddettin, sıran silindi"
     }
   },
   "memberEntitlements": {
@@ -5568,7 +5606,8 @@
     "pdfHint": "PDF yeni sekmede açılır. İçeriğini okuduktan sonra bu sekmeye dönüp kabul edebilirsin.",
     "pdf": "PDF belgesini aç (yeni sekme)",
     "chooseContext": "Belge incelemesi için hak",
-    "offerContext": "Seçtiğin hakkın gerektirdiği belgeleri inceleyebilirsin. Teklif kabulünde kullanılacak uygun hakkı sunucu yeniden belirler."
+    "offerContext": "Seçtiğin hakkın gerektirdiği belgeleri inceleyebilirsin. Teklif kabulünde kullanılacak uygun hakkı sunucu yeniden belirler.",
+    "completed": "Belge kabul edildi"
   },
   "documents": {
     "title": "Belgeler",
@@ -5864,7 +5903,6 @@
         "declined": "Reddedildi",
         "superseded": "Geçersiz"
       },
-      "saved": "İşlem kaydedildi. Teklifler güncellendi.",
       "invalid": "Eğitmeni, seçili seansları ve ücret koşullarını kontrol et. Anlaşma bütün seanslarda geçerli olmalı.",
       "choose": "Eğitmen seç",
       "agreement": "Ücret koşulları",
@@ -5893,7 +5931,13 @@
       "confirm": "Tüm seanslar için onayla",
       "version": "Sürüm {{version}}",
       "chooseTerms": "Ücret koşulu seç",
-      "pendingInfo": "Görevlendirme, eğitmenin kabulüyle kesinleşir. Saat veya salon değişirse yeniden onay gerekir."
+      "pendingInfo": "Görevlendirme, eğitmenin kabulüyle kesinleşir. Saat veya salon değişirse yeniden onay gerekir.",
+      "completed": {
+        "sent": "Teklif gönderildi",
+        "accepted": "Teklif kabul edildi",
+        "declined": "Teklif reddedildi",
+        "withdrawn": "Teklif geri çekildi"
+      }
     },
     "breakdown": {
       "fixed_minor": "Sabit",
@@ -6021,11 +6065,9 @@
     "pageCount": "Bu sayfada {{count}} kayıt",
     "pageCount_one": "Bu sayfada {{count}} kayıt",
     "pageCount_other": "Bu sayfada {{count}} kayıt",
-    "saved": "Ödeme ve güncel hakediş doğrulandı.",
     "previousPage": "Önceki sayfa",
     "nextPage": "Sonraki sayfa",
     "commandStates": {
-      "writing": "Ödeme işlemi kaydediliyor…",
       "unknown": "Sonuç henüz doğrulanamadı. Aynı işlemle devam et.",
       "pending": "İşlemin sonucu bekleniyor.",
       "saved-unread": "Ödeme işlemi kaydedildi; güncel hakediş henüz okunamadı.",
@@ -6070,7 +6112,11 @@
     "partialAllocation": ", 1 satır kısmi kalır",
     "exceeds": "Seçili hakedişlerin kalan tutarı aşılamaz.",
     "exceedsNet": "Azaltma, bu ödemenin güncel tutarını ({{amount}}) aşamaz.",
-    "future": "Ödeme tarihi bugünden ileri olamaz."
+    "future": "Ödeme tarihi bugünden ileri olamaz.",
+    "completed": {
+      "paid": "{{name}} için {{amount}} ödeme kaydedildi",
+      "corrected": "Düzeltme kaydedildi, özgün ödeme korunur"
+    }
   },
   "audit": {
     "title": "Denetim",
@@ -8137,8 +8183,19 @@
         "payment": "Ödeme",
         "offset": "Mahsup",
         "correction": "Düzeltme"
+      },
+      "completed": {
+        "submit": "Talep gönderildi, {{name}} kararını bekliyor",
+        "approve": "Talep kabul edildi, hareketler güncellendi",
+        "reject": "Talep reddedildi",
+        "withdraw": "Talep geri çekildi",
+        "granted": "{{name}} yetkilendirildi",
+        "revoked": "Yetki kaldırıldı",
+        "delegated": "{{name}} için yetki devredildi",
+        "undelegated": "Devir geri alındı"
       }
-    }
+    },
+    "created": "Merkez eklendi"
   },
   "platform": {
     "invoices": {
@@ -8161,12 +8218,15 @@
       "staged": "Dosya yüklendi. Fatura yayın bekliyor.",
       "publish": "Faturayı yayımla",
       "publishEffect": "Sunucu dosya bütünlüğünü doğrular ve faturayı organizasyon sahibine açar.",
-      "published": "Fatura yayımlandı ve sunucu sonucu doğrulandı.",
       "newInvoice": "Başka fatura yükle",
       "hash": "SHA-256",
       "bytes": "{{count}} bayt",
       "bytes_one": "{{count}} bayt",
-      "bytes_other": "{{count}} bayt"
+      "bytes_other": "{{count}} bayt",
+      "completed": {
+        "uploaded": "Fatura yüklendi, yayınlayınca organizasyon görür",
+        "published": "Fatura yayınlandı"
+      }
     },
     "activity": {
       "title": "Operatör işlem kaydı",
@@ -8309,6 +8369,15 @@
       "grace": "Ek süre erişimi",
       "bootstrap": "Kurulum erişimi",
       "closed": "Erişim kapalı"
+    },
+    "completed": {
+      "grace": "{{name}}: ek süre verildi",
+      "paymentAccepted": "{{name}}: ödeme doğrulandı",
+      "paymentDeclined": "Bildirim reddedildi",
+      "operatorAdded": "Platform sahibi eklendi",
+      "operatorRemoved": "Platform sahibi kaldırıldı",
+      "suspended": "{{name}} askıya alındı",
+      "resumed": "Askı kaldırıldı"
     }
   },
   "studioSetup": {
@@ -8441,6 +8510,7 @@
     "changed": "Anlaşma belgesi değişti veya güncel kaynak okunamadı. Metni yeniden yükleyip incele.",
     "accept": "Anlaşma metnini kabul et",
     "accepted": "Bu anlaşma belgesine verdiğin kabul doğrulandı.",
-    "historical": "Önceki bir kabul kaydı bulunuyor. Bu kayıt, burada yeni bir kabul verdiğin anlamına gelmez."
+    "historical": "Önceki bir kabul kaydı bulunuyor. Bu kayıt, burada yeni bir kabul verdiğin anlamına gelmez.",
+    "completed": "Anlaşma kabul edildi"
   }
 }

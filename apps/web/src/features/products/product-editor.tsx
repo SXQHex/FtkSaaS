@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LockKeyholeIcon, PencilIcon, XIcon } from "lucide-react";
+import { PendingButton } from "@/components/completion-notice";
 import { Button } from "@ftksaas/ui/components/button";
 import {
   Sheet,
@@ -144,6 +145,7 @@ export function ProductEditor({
   onDiscardDraft,
   draftLoaded = false,
   onSaveDraft,
+  busyAction,
   versionNumber,
   errors = {},
   submitCount = 0,
@@ -191,6 +193,8 @@ export function ProductEditor({
   onDiscardDraft?: () => void;
   draftLoaded?: boolean;
   onSaveDraft?: () => void;
+  /** The action whose button shows the waiting mark. */
+  busyAction?: "publish" | "save" | "discard" | "state";
   /** Published ordinal of the version on sale. */
   versionNumber?: number;
 }) {
@@ -793,15 +797,16 @@ export function ProductEditor({
                   <p className="flex items-center gap-2 text-xs text-muted-foreground">
                     <PencilIcon className="size-3.5 shrink-0" />
                     <span>{t(($) => $.products.draftHint)}</span>
-                    <Button
+                    <PendingButton
                       variant="ghost"
                       size="sm"
                       className="ms-auto"
+                      pending={busyAction === "discard"}
                       isDisabled={!onDiscardDraft || pending}
                       onPress={onDiscardDraft}
                     >
                       {t(($) => $.products.deleteDraft)}
-                    </Button>
+                    </PendingButton>
                   </p>
                 )}
                 {historyControls}
@@ -897,17 +902,22 @@ export function ProductEditor({
             </Button>
             <div className="flex flex-wrap gap-2">
               {editing && (
-                <Button
+                <PendingButton
                   variant="outline"
+                  pending={busyAction === "save"}
                   onPress={onSaveDraft}
                   isDisabled={!onSaveDraft || pending || readOnly}
                 >
                   {t(($) => $.products.saveDraft)}
-                </Button>
+                </PendingButton>
               )}
-              <Button onPress={onPublish} isDisabled={!accepted || !onPublish || pending}>
+              <PendingButton
+                pending={busyAction === "publish"}
+                onPress={onPublish}
+                isDisabled={!accepted || !onPublish || pending}
+              >
                 {t(($) => $.products.publish)}
-              </Button>
+              </PendingButton>
             </div>
           </>
         )}
@@ -921,6 +931,7 @@ export function ProductArchiveDialog({
   open,
   name,
   pending = false,
+  busy = false,
   onClose,
   onConfirm,
   title,
@@ -932,6 +943,7 @@ export function ProductArchiveDialog({
   open: boolean;
   name: string;
   pending?: boolean;
+  busy?: boolean;
   onClose: () => void;
   onConfirm?: () => void;
   title?: string;
@@ -982,9 +994,14 @@ export function ProductArchiveDialog({
         <AlertDialogCancel ref={cancel} autoFocus onPress={onClose} isDisabled={pending}>
           {t(($) => $.products.cancel)}
         </AlertDialogCancel>
-        <Button variant="destructive" onPress={onConfirm} isDisabled={!onConfirm || pending}>
+        <PendingButton
+          variant="destructive"
+          pending={busy}
+          onPress={onConfirm}
+          isDisabled={!onConfirm || pending}
+        >
           {action ?? t(($) => $.products.archive)}
-        </Button>
+        </PendingButton>
       </AlertDialogFooter>
     </AlertDialog>
   );

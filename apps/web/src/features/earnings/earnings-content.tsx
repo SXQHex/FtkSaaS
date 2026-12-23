@@ -46,8 +46,7 @@ export function EarningsContent({
     [index, setIndex] = useState(0),
     [editor, setEditor] = useState<Editor>(),
     [locked, setLocked] = useState(false),
-    [lost, setLost] = useState(false),
-    [saved, setSaved] = useState(false);
+    [lost, setLost] = useState(false);
   const [openedAt] = useState(() => new Date().toISOString());
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
   const current =
@@ -194,7 +193,6 @@ export function EarningsContent({
   const resetPage = () => {
     setCursors([undefined]);
     setIndex(0);
-    setSaved(false);
   };
   async function refresh() {
     const assertCurrent = capturePrivateReadback(queries);
@@ -306,11 +304,6 @@ export function EarningsContent({
         }}
         notice={
           <div className="flex flex-col gap-3 empty:hidden">
-            {saved && (
-              <Alert>
-                <AlertDescription role="status">{t(($) => $.earnings.saved)}</AlertDescription>
-              </Alert>
-            )}
             {sourceError && (
               <Alert variant="destructive">
                 <AlertDescription>
@@ -383,10 +376,7 @@ export function EarningsContent({
           people={people}
           personId={editor.kind === "pay" ? editor.personId : undefined}
           before={editor.kind === "correct" ? editor.payment : undefined}
-          onRefresh={async () => {
-            await refresh();
-            setSaved(true);
-          }}
+          onRefresh={refresh}
           onClose={() => setEditor(undefined)}
           onLockChange={onLocked}
           onAccessLost={onAccessLost}

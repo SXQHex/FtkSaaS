@@ -79,6 +79,7 @@ export function PlatformGrace({
         previous: grace.until,
         reason: parsed.data,
       }),
+      organization: source.organization.name,
       detail: t(($) => $.platform.billing.graceReview, {
         organization: source.organization.name,
         until: utcFormat.format(new Date(date)),

@@ -102,7 +102,6 @@ export function ReportsContent({
     [lost, setLost] = useState(false),
     [fileError, setFileError] = useState(false),
     [checkedExport, setCheckedExport] = useState<Pick<JobStatusView, "state" | "plan_limit">>();
-  const [exportStarted, setExportStarted] = useState(false);
   const [exporting, setExporting] = useState<ReportFilters>();
   const [retryExport, setRetryExport] = useState<{ id: string; date: string }>();
   const [importing, setImporting] = useState<{ initial?: ImportDirectoryItem }>();
@@ -566,7 +565,6 @@ export function ReportsContent({
       <ReportsView
         tab={tab}
         onTab={(value) => {
-          setExportStarted(false);
           setTab(value);
           closeShortcut();
         }}
@@ -863,9 +861,6 @@ export function ReportsContent({
                 {t(($) => $.reports.starterHint)}
               </p>
             )}
-            {exportStarted && tab === "files" && active && !checkedExport && (
-              <p role="status">{t(($) => $.reports.exportStarted)}</p>
-            )}
             {failures && (
               <Alert variant="destructive">
                 <AlertDescription>
@@ -935,11 +930,7 @@ export function ReportsContent({
           onSaved={async () => {
             await refresh("exports");
             setCheckedExport(undefined);
-            setExportStarted(true);
             setTab("files");
-            setExporting(undefined);
-            setRetryExport(undefined);
-            closeShortcut();
           }}
         />
       )}

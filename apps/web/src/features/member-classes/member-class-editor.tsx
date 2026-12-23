@@ -8,6 +8,8 @@ import type { MemberClass } from "./member-classes-read";
 import type { SessionBookingDraft } from "../session-detail/session-detail-panels";
 import { readBookingRights } from "../session-detail/session-booking";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
+import { PendingButton } from "@/components/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { BackendError } from "../../lib/backend";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
@@ -66,6 +68,7 @@ export function MemberClassEditor({
   const draft = useStore(form.store, (state) => state.values);
   const [preparing, setPreparing] = useState(false),
     [documentsLocked, setDocumentsLocked] = useState(false),
+    [chosenAction, setChosenAction] = useState<ClassAction>(),
     [error, setError] = useState<string>();
   const executing = useRef(false),
     mounted = useRef(true),
@@ -103,6 +106,13 @@ export function MemberClassEditor({
     onRefresh: onSaved,
     onAccessLost,
   });
+  useCompletion(
+    command.state === "saved" && chosenAction
+      ? t(($) => $.memberClasses.completed[chosenAction])
+      : undefined,
+    onClose,
+  );
+  const working = preparing || command.busy;
   const documentLock = useCallback((value: boolean) => setDocumentsLocked(value), []);
   const acceptedDocument = useCallback(() => form.setFieldValue("reviewed", false), [form]);
   const locked = preparing || command.locked || documentsLocked,
@@ -147,6 +157,7 @@ export function MemberClassEditor({
       return;
     }
     executing.current = true;
+    setChosenAction(chosen);
     setPreparing(true);
     setError(undefined);
     try {
@@ -190,6 +201,7 @@ export function MemberClassEditor({
       }}
       action={{
         label,
+        pending: working && chosenAction !== "reject",
         disabled:
           readOnly ||
           unavailable ||
@@ -358,15 +370,16 @@ export function MemberClassEditor({
         </Field>
       </FieldGroup>
       {action === "accept" && (
-        <Button
+        <PendingButton
           variant="outline"
+          pending={working && chosenAction === "reject"}
           isDisabled={readOnly}
           onPress={() => {
             void submit(form.state.values, "reject");
           }}
         >
           {t(($) => $.memberClasses.reject)}
-        </Button>
+        </PendingButton>
       )}
       {error && (
         <Alert ref={alert} tabIndex={-1} variant="destructive">

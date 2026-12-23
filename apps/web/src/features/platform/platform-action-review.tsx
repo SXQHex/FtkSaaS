@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@ftksaas/ui/components/button";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { SettingsReviewDialog } from "../settings/settings-review-dialog";
@@ -9,6 +10,7 @@ import { platformAccessDenied } from "./platform-directory";
 export function PlatformActionReview<Intent, Result>({
   intent,
   title,
+  completed,
   description,
   rows,
   beforeWrite,
@@ -21,6 +23,8 @@ export function PlatformActionReview<Intent, Result>({
 }: {
   intent: Intent;
   title: string;
+  /** Sonuç doğrulanınca gösterilen ortak bildirim. */
+  completed: string;
   description: string;
   rows: { id: string; title: string; detail: ReactNode }[];
   beforeWrite: (intent: Intent) => Promise<void>;
@@ -46,6 +50,7 @@ export function PlatformActionReview<Intent, Result>({
       return true;
     },
   });
+  useCompletion(command.state === "saved" ? completed : undefined, onClose);
   async function apply() {
     if (checking.current || failed || command.state !== "ready" || !accepted) return;
     checking.current = true;
@@ -70,6 +75,7 @@ export function PlatformActionReview<Intent, Result>({
       accepted={accepted}
       onAccepted={setAccepted}
       locked={preparing || command.locked}
+      pending={preparing || command.busy}
       onClose={onClose}
       onApply={!failed && command.state === "ready" ? () => void apply() : undefined}
       notice={failed ? t(($) => $.platform.billing.sourceChanged) : undefined}
