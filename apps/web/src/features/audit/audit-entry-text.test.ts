@@ -331,4 +331,64 @@ describe("audit entry text", () => {
       ]);
     },
   );
+
+  it.each([
+    ["complete", 42, 0, 0, "recorded", "Üyeler içe aktarıldı", ["42 aktarıldı, 0 atlandı"]],
+    ["partial", 38, 4, 0, "recorded", "Üyeler içe aktarıldı", ["38 aktarıldı, 4 atlandı"]],
+    [
+      "partial",
+      38,
+      2,
+      2,
+      "failed",
+      "Üyeler içe aktarıldı",
+      ["38 aktarıldı, 2 atlandı, 2 aktarılamadı"],
+    ],
+    ["not_applied", 0, 3, 0, "failed", "Üyeler içe aktarılamadı", ["0 aktarıldı, 3 atlandı"]],
+    [null, 0, 0, 0, "recorded", "İçe aktarma başlatıldı", []],
+  ] as const)(
+    "tells what an import came to: %s, %i, %i, %i",
+    (job_result, rows_applied, rows_skipped, rows_failed, result, action, details) => {
+      const entry = recordEntry({
+        ...row,
+        action: "import_apply_v1",
+        subject: { type: "import_jobs", id: "019ab7b0-0000-7000-8000-000000000105" },
+        job_result,
+        effects: job_result && { rows_applied, rows_skipped, rows_failed },
+      });
+      expect(entry.result).toBe(result);
+      expect(describeEntry(entry)).toMatchObject({ action, details });
+    },
+  );
+
+  it("keeps an export on its starting row and adds only a failure", () => {
+    const exported = (job_result: AuditView["job_result"], contains_personal_data: boolean) =>
+      recordEntry({ ...row, action: "report_export_start_v1", job_result, contains_personal_data });
+    expect(exported("complete", true).result).toBe("recorded");
+    expect(exported("failed", false).result).toBe("failed");
+    expect(describeEntry(exported("complete", true))).toMatchObject({
+      action: "Rapor dışa aktarma başlatıldı",
+      details: ["Kişisel veri içerir"],
+    });
+    expect(describeEntry(exported(null, false)).details).toEqual([]);
+    expect(describeEntry(exported("failed", false)).details).toEqual(["Dosya hazırlanamadı"]);
+  });
+
+  it("names a member's own name change and a calendar link without repeating itself", () => {
+    const renamed = read({ action: "account_profile_update_v1" }, [
+      { field: "display_name", old_value: "Üye Eski", new_value: "Üye Yeni" },
+      { field: "family_name", old_value: "Eski", new_value: "Yeni" },
+    ]);
+    expect(renamed).toMatchObject({ action: "Ad değişti", details: ["Üye Eski → Üye Yeni"] });
+    expect(
+      read({ action: "account_profile_update_v1" }, [
+        { field: "family_name", old_value: "Eski", new_value: "Yeni" },
+      ]).details,
+    ).toEqual(["Soyad: Eski → Yeni"]);
+    expect(
+      read({ action: "calendar_link_revoke_v1" }, [
+        { field: "state", old_value: "active", new_value: "revoked" },
+      ]),
+    ).toMatchObject({ action: "Takvim bağlantısı iptal edildi", details: [] });
+  });
 });

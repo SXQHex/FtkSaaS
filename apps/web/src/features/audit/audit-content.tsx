@@ -26,7 +26,7 @@ import {
 } from "./audit-directory";
 import { auditEntryText } from "./audit-entry-text";
 import { auditLabels } from "./audit-labels";
-import { accountModule, auditResults, type AuditEntry } from "./audit-log";
+import { accountModule, auditResults, operationIdOf, type AuditEntry } from "./audit-log";
 import { auditOperationRows, operationRowId, type PreviewItem } from "./audit-operation-rows";
 import { auditOperations } from "./audit-operations";
 import { auditModules, readAuditCsv, readTracking, type OperationFilter } from "./audit-read";
@@ -269,7 +269,7 @@ export function AuditContent({
     ),
   );
   const detail = tab === "records" ? rows?.find((row) => row.id === detailId) : undefined;
-  const operationId = (detail?.source === "record" && detail.row.operation_id) || undefined;
+  const operationId = detail?.source === "record" ? operationIdOf(detail.row) : undefined;
   // The link is offered once the source confirms that the operation is in the list and readable.
   const detailOperation = useQuery({
     queryKey: [...trackingKey(scope), "detail", operationId],

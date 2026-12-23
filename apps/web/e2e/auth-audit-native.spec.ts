@@ -1091,6 +1091,58 @@ test("audit shows attempts, old and new values, device and retention from the so
   expect(requestsFor(f.requests, "audit_list_v1").at(-1)!.r.outcome).toBe("rejected");
 });
 
+test("audit opens an import's job from its single record", async ({ page }) => {
+  const jobId = uid(72);
+  const imported = {
+    ...record,
+    id: uid(6),
+    action: "import_apply_v1",
+    subject: { type: "import_jobs", id: jobId },
+    operation_id: uid(73),
+    operation_state: "succeeded",
+    job_result: "partial",
+    contains_personal_data: null,
+    effects: { rows_applied: 38, rows_skipped: 4, rows_failed: 0 },
+  };
+  const job = {
+    kind: "job",
+    id: jobId,
+    created_at: at,
+    operation: "import_rows_process_v1",
+    state: "succeeded",
+    progress_count: 42,
+    total_count: 42,
+    safe_error_code: null,
+    next_attempt_at: null,
+    result_reference: null,
+    expires_at: null,
+    retry_mode: "none",
+    audit_event_id: null,
+  };
+  const f = await mockAudit(page, async ({ op, r, send }) => {
+    if (op === "audit_list_v1") await send(nativePage([imported]));
+    if (op === "tracking_directory_get_v1")
+      await send({
+        items: r.query === undefined || r.query === jobId ? [job] : [],
+        summary,
+        as_of: at,
+        next_cursor: null,
+      });
+  });
+  await page.goto(completionUrl("audit"));
+  const row = page.getByRole("row").filter({ hasText: "Üyeler içe aktarıldı" });
+  await expect(row).toContainText("Başarılı");
+  await activate(row.getByRole("button"));
+  const detail = page.getByRole("dialog");
+  await expect(detail).toContainText("38 aktarıldı, 4 atlandı");
+  await activate(detail.getByRole("button", { name: "İşlem durumunu aç (OP-0072)", exact: true }));
+  const operations = page.getByRole("tabpanel", { name: /^İşlemler/ });
+  await expect(operations.getByRole("listitem")).toBeFocused();
+  expect(
+    requestsFor(f.requests, "tracking_directory_get_v1").some(({ r }) => r.query === uid(73)),
+  ).toBe(false);
+});
+
 test("audit searches by the Turkish action name and by the short record code", async ({ page }) => {
   const f = await mockAuditTarget(page);
   await page.goto(completionUrl("audit"));

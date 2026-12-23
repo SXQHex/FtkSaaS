@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import type { RunReason, runFacts } from "./audit-directory";
-import type { SessionLocation } from "@ftksaas/api-contracts";
+import type { AuditView, SessionLocation } from "@ftksaas/api-contracts";
 import {
   accountModule,
   automationModule,
@@ -39,6 +39,18 @@ export function runFailure(
         reason: reasons.map((reason) => t(($) => $.audit.runs.reasons[reason])).join(", "),
       })
     : text;
+}
+
+/** İçe aktarmanın son sayıları; aktarılan ve atlanan sıfır olsa da yazılır. */
+function importCounts(t: TFunction, effects: AuditView["effects"]) {
+  if (!effects) return [];
+  const { rows_applied, rows_skipped, rows_failed } = effects;
+  const parts = [
+    typeof rows_applied === "number" && t(($) => $.audit.rowsApplied, { count: rows_applied }),
+    typeof rows_skipped === "number" && t(($) => $.audit.rowsSkipped, { count: rows_skipped }),
+    !!rows_failed && t(($) => $.audit.rowsFailed, { count: rows_failed }),
+  ].filter((part) => typeof part === "string");
+  return parts.length ? [parts.join(", ")] : [];
 }
 
 /** Aynı sonucu alan üyeler, sayıları çoksa tek satırda toplanır. */
@@ -111,6 +123,18 @@ function changeSentences(t: TFunction, text: AuditText, changes: FieldChange[], 
     );
     written.add("freeze_start_date").add("freeze_end_date");
   }
+  const shownName = find("display_name");
+  if (
+    actionKey(action) === "account_profile_update" &&
+    typeof shownName?.old_value === "string" &&
+    typeof shownName.new_value === "string"
+  ) {
+    lines.push(t(($) => $.audit.changed, { from: shownName.old_value, to: shownName.new_value }));
+    // Görünen ad, ad ile soyadı zaten taşır.
+    written.add("display_name").add("given_name").add("family_name");
+  }
+  // Bağlantının açıldığı veya kapandığı işlemin adında yazar.
+  if (actionKey(action).startsWith("calendar_link_")) written.add("state");
   const price = find("price_minor");
   const currency = find("currency");
   if (
@@ -298,14 +322,29 @@ export function auditEntryText({
     // İlk durum, bilinen bir ayrıntıya bir şey eklemez.
     const news = left.filter(({ field, old_value }) => field !== "state" || old_value !== null);
     const other = changeText.lines(known.length || news.length ? news : left, changes, row.amount);
-    const lines = [...other, ...known, ...changeText.effects(row.effects)];
+    const imported = row.action === "import_apply_v1" && !!row.job_result;
+    const lines = [
+      ...other,
+      ...known,
+      ...(imported ? importCounts(t, row.effects) : changeText.effects(row.effects)),
+      ...(row.action === "report_export_start_v1" && row.job_result === "failed"
+        ? [t(($) => $.audit.exportFileFailed)]
+        : []),
+      ...(row.contains_personal_data ? [t(($) => $.audit.personalData)] : []),
+    ];
     return {
       code,
       action: attempt
         ? t(($) => $.audit.attempted, { name: labels.operation(row.action) })
         : moved
           ? t(($) => $.audit.sessionMoved)
-          : labels.done(row.action),
+          : imported
+            ? t(($) =>
+                row.job_result === "not_applied"
+                  ? $.audit.membersNotImported
+                  : $.audit.membersImported,
+              )
+            : labels.done(row.action),
       subject: heading,
       actor: labels.actor(row.actor_display, row.actor_state),
       module: row.module ?? undefined,

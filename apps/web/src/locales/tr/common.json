@@ -6077,8 +6077,8 @@
     },
     "actions": {
       "account_profile_update": {
-        "done": "Profil güncellendi",
-        "name": "Profil güncelleme"
+        "done": "Ad değişti",
+        "name": "Ad değiştirme"
       },
       "account_delete": {
         "done": "Hesap silindi",
@@ -6733,8 +6733,8 @@
         "name": "Takvim bağlantısı yenileme"
       },
       "calendar_link_revoke": {
-        "done": "Takvim bağlantısı kapatıldı",
-        "name": "Takvim bağlantısı kapatma"
+        "done": "Takvim bağlantısı iptal edildi",
+        "name": "Takvim bağlantısı iptali"
       }
     },
     "subjects": {
@@ -7015,7 +7015,9 @@
       "sharing_notices": "Paylaşım bildirimleri",
       "allow_center_sharing_restrictions": "Merkezler paylaşımı kısıtlayabilir",
       "sharing_restrictions": "Paylaşım kısıtlamaları",
-      "display_name": "Ad soyad"
+      "display_name": "Ad soyad",
+      "given_name": "Ad",
+      "family_name": "Soyad"
     },
     "errors": {
       "TEMPORARY_FAILURE": "Geçici bir sorun oluştu",
@@ -7230,6 +7232,16 @@
     "ownUnread": "Kendi giriş ve güvenlik kayıtların okunamadı. Liste bu kayıtları içermiyor.",
     "signIn": "Giriş",
     "sessionMoved": "Seans taşındı",
+    "membersImported": "Üyeler içe aktarıldı",
+    "membersNotImported": "Üyeler içe aktarılamadı",
+    "rowsApplied_one": "{{count}} aktarıldı",
+    "rowsApplied_other": "{{count}} aktarıldı",
+    "rowsSkipped_one": "{{count}} atlandı",
+    "rowsSkipped_other": "{{count}} atlandı",
+    "rowsFailed_one": "{{count}} aktarılamadı",
+    "rowsFailed_other": "{{count}} aktarılamadı",
+    "exportFileFailed": "Dosya hazırlanamadı",
+    "personalData": "Kişisel veri içerir",
     "attempted": "{{name}} denendi",
     "reasonLine": "Gerekçe: {{reason}}",
     "versioned": "{{name}} v{{version}}",

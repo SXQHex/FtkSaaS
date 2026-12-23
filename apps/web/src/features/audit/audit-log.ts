@@ -28,6 +28,18 @@ export function recordResult(state: string | null | undefined): AuditResult {
   return state === "denied" ? "denied" : "recorded";
 }
 
+/** İçe veya dışa aktarmanın nihai sonucu. Bilerek atlanan satır başarısızlık değildir. */
+const jobFailed = ({ job_result, effects }: AuditView) =>
+  job_result === "failed" ||
+  job_result === "not_applied" ||
+  (job_result === "partial" && !!effects?.rows_failed);
+
+/** Kaydın işi İşlemler'de bulunduğu kimlik: içe ve dışa aktarmada iş kaydın konusudur. */
+export const operationIdOf = (row: AuditView) =>
+  row.action === "import_apply_v1" || row.action === "report_export_start_v1"
+    ? row.subject.id
+    : (row.operation_id ?? undefined);
+
 export const recordEntry = (row: AuditView): AuditEntry => ({
   source: "record",
   id: row.id,
@@ -38,7 +50,9 @@ export const recordEntry = (row: AuditView): AuditEntry => ({
       ? "denied"
       : row.result === "failed"
         ? "failed"
-        : recordResult(row.operation_state),
+        : jobFailed(row)
+          ? "failed"
+          : recordResult(row.operation_state),
   row,
 });
 
