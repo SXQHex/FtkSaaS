@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "8c3e0b38d0f0a67a62d1c38d1c8fd5bfefbf4451f5851576e8af08ed1a56a0fc",
-        "reason": "PR #662 test istisnaları ve davet işlemleri birlikte okundu; yalnız iki davet işlemi ile testi eklendi, denetim ve işlem dizini davranışı değişmedi."
+        "fingerprint": "295d6d93c354631174290795df1d9b8abe988872d55042003e16bc7a4bc151d0",
+        "reason": "Panel sonuçları ortak bildirime taşındı; eski sonuç yazısını arayan test satırları süreli istisna kaydına bağlandı (PR #676)."
       }
     },
     {
