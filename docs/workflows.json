@@ -350,7 +350,8 @@
         "apps/backend/supabase/migrations/20261223000000_tracking_tracked_set.sql",
         "apps/backend/supabase/migrations/20261223010000_audit_page_reads_and_cron_history.sql",
         "apps/backend/supabase/migrations/20261223020000_audit_and_tracking_split.sql",
-        "apps/backend/supabase/migrations/20261223030000_sign_in_audit.sql"
+        "apps/backend/supabase/migrations/20261223030000_sign_in_audit.sql",
+        "apps/backend/supabase/migrations/20261223040000_sign_in_account_removal.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -363,8 +364,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "90791e0e198e26572f14cc0b094362546eea850697a7ff00b3558f569bf9125e",
-        "reason": "Giriş ve güvenlik olayları denetimde yetkili yöneticiye görünür, belge yayını ve uygulanan içe aktarma tek satırdır, kalan anlık işlemler bitince İşlemler listesinden çıkar, yönetici başkasının başarısız içe veya dışa aktarmasını kendi adına başlatır; rehber bunları söyler."
+        "fingerprint": "bbf5bc786f99dd9ec5d8fe97463982adb0b976a04e04a097d979922b6f7764e3",
+        "reason": "Hesap kaldırılınca giriş kayıtları da kalkar; mevcut hesabın giriş kaydı yine silinemez. Rehberdeki okuma ve saklama kuralları değişmedi."
       }
     },
     {
@@ -1397,8 +1398,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "41bf6b9827f12c655ba109f0fdd487dcbbc8b9e766b4a371dc4f4d15ba953d7e",
-        "reason": "Giriş ve güvenlik olayları denetimde yetkili yöneticiye görünür, belge yayını ve uygulanan içe aktarma tek satırdır, kalan anlık işlemler bitince İşlemler listesinden çıkar, yönetici başkasının başarısız içe veya dışa aktarmasını kendi adına başlatır; rehber bunları söyler."
+        "fingerprint": "0517564f239ece2b0b2f85c749527409139136d7221479c75efd1d4473cbdab6",
+        "reason": "Hesap kaldırılınca giriş kayıtları da kalkar; mevcut hesabın giriş kaydı yine silinemez. Rehberdeki okuma ve saklama kuralları değişmedi."
       }
     },
     {
@@ -1627,8 +1628,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "449b9839891e56880f2f7bff75ba5b5c02bfb8b144b80ca6b0107bd63632268e",
-        "reason": "Giriş ve güvenlik olayları denetimde yetkili yöneticiye görünür, belge yayını ve uygulanan içe aktarma tek satırdır, kalan anlık işlemler bitince İşlemler listesinden çıkar, yönetici başkasının başarısız içe veya dışa aktarmasını kendi adına başlatır; rehber bunları söyler."
+        "fingerprint": "ffbeff13258d99b6a152c8eb146e3d0ec52778a80468f038f4c4c8bffd34b2ca",
+        "reason": "Hesap kaldırılınca giriş kayıtları da kalkar; mevcut hesabın giriş kaydı yine silinemez. Rehberdeki okuma ve saklama kuralları değişmedi."
       }
     },
     {
@@ -2046,8 +2047,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "99b178bcaa71a97b51d27c05757106cd7ff390200f473ea743cfb92f7dc73f26",
-        "reason": "Giriş ve güvenlik olayları denetimde yetkili yöneticiye görünür, belge yayını ve uygulanan içe aktarma tek satırdır, kalan anlık işlemler bitince İşlemler listesinden çıkar, yönetici başkasının başarısız içe veya dışa aktarmasını kendi adına başlatır; rehber bunları söyler."
+        "fingerprint": "be00bce340227b2eae1be8897d5455d202fcfabff504fe63897baff5eff260de",
+        "reason": "Hesap kaldırılınca giriş kayıtları da kalkar; mevcut hesabın giriş kaydı yine silinemez. Rehberdeki okuma ve saklama kuralları değişmedi."
       }
     },
     {
