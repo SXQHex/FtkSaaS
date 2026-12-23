@@ -349,7 +349,8 @@
         "apps/backend/supabase/migrations/20261222250000_tracking_reference_types_and_settings_cost.sql",
         "apps/backend/supabase/migrations/20261223000000_tracking_tracked_set.sql",
         "apps/backend/supabase/migrations/20261223010000_audit_page_reads_and_cron_history.sql",
-        "apps/backend/supabase/migrations/20261223020000_audit_and_tracking_split.sql"
+        "apps/backend/supabase/migrations/20261223020000_audit_and_tracking_split.sql",
+        "apps/backend/supabase/migrations/20261223030000_sign_in_audit.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -362,8 +363,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "8f4fccbb6962008470b69cff0ba61cdc5d7c12c9573f8ddbf197462799e2303c",
-        "reason": "İçe ve dışa aktarma denetimde tek satırdır, uygulanan anlık düzeltmeler İşlemler listesinden çıkar, takvim bağlantısı ve ad değişikliği denetimde görünür, silinen kaydın merkezi kalıcı tutulur; rehber bunları söyler."
+        "fingerprint": "90791e0e198e26572f14cc0b094362546eea850697a7ff00b3558f569bf9125e",
+        "reason": "Giriş ve güvenlik olayları denetimde yetkili yöneticiye görünür, belge yayını ve uygulanan içe aktarma tek satırdır, kalan anlık işlemler bitince İşlemler listesinden çıkar, yönetici başkasının başarısız içe veya dışa aktarmasını kendi adına başlatır; rehber bunları söyler."
       }
     },
     {
@@ -1396,8 +1397,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "51da19d5e999b422cfcdad0677b6d93e03cafdad0976b9357e86e269c5212ce2",
-        "reason": "İçe ve dışa aktarma denetimde tek satırdır, uygulanan anlık düzeltmeler İşlemler listesinden çıkar, takvim bağlantısı ve ad değişikliği denetimde görünür, silinen kaydın merkezi kalıcı tutulur; rehber bunları söyler."
+        "fingerprint": "41bf6b9827f12c655ba109f0fdd487dcbbc8b9e766b4a371dc4f4d15ba953d7e",
+        "reason": "Giriş ve güvenlik olayları denetimde yetkili yöneticiye görünür, belge yayını ve uygulanan içe aktarma tek satırdır, kalan anlık işlemler bitince İşlemler listesinden çıkar, yönetici başkasının başarısız içe veya dışa aktarmasını kendi adına başlatır; rehber bunları söyler."
       }
     },
     {
@@ -1626,8 +1627,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "d3da408d4604ea0444331b6e75346af2cb8a2817c80adac06236a0bb7f190689",
-        "reason": "İçe ve dışa aktarma denetimde tek satırdır, uygulanan anlık düzeltmeler İşlemler listesinden çıkar, takvim bağlantısı ve ad değişikliği denetimde görünür, silinen kaydın merkezi kalıcı tutulur; rehber bunları söyler."
+        "fingerprint": "449b9839891e56880f2f7bff75ba5b5c02bfb8b144b80ca6b0107bd63632268e",
+        "reason": "Giriş ve güvenlik olayları denetimde yetkili yöneticiye görünür, belge yayını ve uygulanan içe aktarma tek satırdır, kalan anlık işlemler bitince İşlemler listesinden çıkar, yönetici başkasının başarısız içe veya dışa aktarmasını kendi adına başlatır; rehber bunları söyler."
       }
     },
     {
@@ -1964,8 +1965,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "f5ed07844ff478202578a36baba78c1621d95c04583c828db9b8a666444ca639",
-        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
+        "fingerprint": "5e46fcce123e5d5a4b8cbceffe358e7269d4f1589a918b83f5de709804cc7544",
+        "reason": "Giriş ve güvenlik olayları denetimde yetkili yöneticiye görünür, belge yayını ve uygulanan içe aktarma tek satırdır, kalan anlık işlemler bitince İşlemler listesinden çıkar, yönetici başkasının başarısız içe veya dışa aktarmasını kendi adına başlatır; rehber bunları söyler."
       }
     },
     {
@@ -2045,8 +2046,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "a493f95e18623fe63b473b119f5060b11606823ee6d5ac20e3c3313b9836ffe4",
-        "reason": "İçe ve dışa aktarma denetimde tek satırdır, uygulanan anlık düzeltmeler İşlemler listesinden çıkar, takvim bağlantısı ve ad değişikliği denetimde görünür, silinen kaydın merkezi kalıcı tutulur; rehber bunları söyler."
+        "fingerprint": "99b178bcaa71a97b51d27c05757106cd7ff390200f473ea743cfb92f7dc73f26",
+        "reason": "Giriş ve güvenlik olayları denetimde yetkili yöneticiye görünür, belge yayını ve uygulanan içe aktarma tek satırdır, kalan anlık işlemler bitince İşlemler listesinden çıkar, yönetici başkasının başarısız içe veya dışa aktarmasını kendi adına başlatır; rehber bunları söyler."
       }
     },
     {
@@ -2426,8 +2427,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "a94d10632b261beb10d927eed44de00adb6d4d2f4fdbb7d7da4b2706b05e8cf9",
-        "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
+        "fingerprint": "e55e49fde10bae9f54ec708e87e639f40e36cf949f3216921182c44e5037379a",
+        "reason": "Giriş ve güvenlik olayları denetimde yetkili yöneticiye görünür, belge yayını ve uygulanan içe aktarma tek satırdır, kalan anlık işlemler bitince İşlemler listesinden çıkar, yönetici başkasının başarısız içe veya dışa aktarmasını kendi adına başlatır; rehber bunları söyler."
       }
     },
     {
@@ -2713,8 +2714,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "d56d16671b6947954f7904d484d3e81c893388665c265fa6e5250e1eea3fc54b",
-        "reason": "Denetim listesi ayrıntıyı yalnız dönen sayfada okur, imleç satır ve sıra değişiminde reddedilir, Cron geçmişi küçük parçalarda temizlenir ve eski organizasyonlar işçilere bağlanır; rehber bunları söyler, yetki ve yanıt alanları değişmedi."
+        "fingerprint": "1e760c1c9bd9d45b3ab6881d86a88572d43d769f2f110b676d1ea4948df78791",
+        "reason": "Giriş ve güvenlik olayları denetimde yetkili yöneticiye görünür, belge yayını ve uygulanan içe aktarma tek satırdır, kalan anlık işlemler bitince İşlemler listesinden çıkar, yönetici başkasının başarısız içe veya dışa aktarmasını kendi adına başlatır; rehber bunları söyler."
       }
     }
   ]

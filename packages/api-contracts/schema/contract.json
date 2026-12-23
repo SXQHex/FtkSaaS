@@ -6690,6 +6690,25 @@
       "additionalProperties": false,
       "description": "How many records the operation touched. Only the counts that apply to the operation are present."
     },
+    "AuditAccountEvent": {
+      "type": "string",
+      "enum": [
+        "signed_in",
+        "session_labelled",
+        "session_revoked",
+        "other_sessions_revoked",
+        "totp_enabled",
+        "totp_disabled",
+        "email_changed",
+        "phone_changed",
+        "identity_linked",
+        "identity_unlinked"
+      ],
+      "description": "A sign-in or security event of an account, listed in the center audit under module SECURITY."
+    },
+    "AuditAction": {
+      "anyOf": [{"$ref": "#/$defs/OperationName"}, {"$ref": "#/$defs/AuditAccountEvent"}]
+    },
     "AuditView": {
       "type": "object",
       "properties": {
@@ -6697,7 +6716,7 @@
           "$ref": "#/$defs/FtkUuid"
         },
         "action": {
-          "$ref": "#/$defs/OperationName"
+          "$ref": "#/$defs/AuditAction"
         },
         "subject": {
           "$ref": "#/$defs/AuditSubject"
@@ -6906,6 +6925,10 @@
         "contains_personal_data": {
           "anyOf": [{"$ref": "#/$defs/Bool"}, {"type": "null"}],
           "description": "Whether the exported file can name or identify a person, on report_export_start_v1 and audit_center_export_v1 rows; null on every other row."
+        },
+        "affected_session_count": {
+          "anyOf": [{"$ref": "#/$defs/Count"}, {"type": "null"}],
+          "description": "How many sessions a session_revoked or other_sessions_revoked event closed; null on every other row."
         }
       },
       "required": [
@@ -20127,7 +20150,7 @@
         "query_actions": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/OperationName"
+            "$ref": "#/$defs/AuditAction"
           },
           "minItems": 1,
           "maxItems": 100,
@@ -20150,7 +20173,8 @@
             "M13",
             "M14",
             "M17",
-            "X"
+            "X",
+            "SECURITY"
           ]
         },
         "result": {
@@ -69056,7 +69080,7 @@
         "query_actions": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/OperationName"
+            "$ref": "#/$defs/AuditAction"
           },
           "minItems": 1,
           "maxItems": 100,
@@ -71094,7 +71118,7 @@
         "query_actions": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/OperationName"
+            "$ref": "#/$defs/AuditAction"
           },
           "minItems": 1,
           "maxItems": 100,
@@ -71117,7 +71141,8 @@
             "M13",
             "M14",
             "M17",
-            "X"
+            "X",
+            "SECURITY"
           ]
         },
         "result": {
@@ -94827,7 +94852,8 @@
           "Credit corrections, entitlement movements, freezes and attendance closures are visible under the center of their sale or session. Settings changes are visible for the center's own settings and, to organization readers, for organization settings; settings_sections lists the catalog groups of the changed fields.",
           "result stays recorded only; outcome selects attempts and defaults to recorded. outcome rejected and failed return write attempts that were refused or failed after the transaction rolled back: action, actor, subject when it is readable (otherwise the center), error_code and session; no request body is stored. failed covers INTEGRITY_VIOLATION and SERVICE_UNAVAILABLE, every other refusal is rejected. Only attempts of actors linked to the organization with an operation key are kept, and they are deleted after 90 days. outcome all returns recorded rows and attempts together. retention reports that recorded rows stay until organization erasure and attempts for 90 days.",
           "failure_reason explains a refused import_preview_v1 attempt: file_unreadable (missing, wrong type, size or checksum mismatch, not UTF-8), file_format (CSV structure), row_limit (more rows than the configured maximum), mapping_mismatch (mapping does not fit the header) or storage_unavailable (storage could not be read; the error is SERVICE_UNAVAILABLE and the attempt is failed). It is null for every other row.",
-          "request_fields keeps, for a refused or failed attempt, only request values with the published shape whose key is an amount (*_minor), currency, count (quantity, capacity, duration_minutes, days and similar), date (*date) or instant (*_at, until, requested_start), at most 20, path by key and array index. Names, contacts, notes and other request content are not stored. The CSV does not include it."
+          "request_fields keeps, for a refused or failed attempt, only request values with the published shape whose key is an amount (*_minor), currency, count (quantity, capacity, duration_minutes, days and similar), date (*date) or instant (*_at, until, requested_start), at most 20, path by key and array index. Names, contacts, notes and other request content are not stored. The CSV does not include it.",
+          "Sign-ins (signed_in) and the nine account security events are listed under module SECURITY with the person as actor and subject. id and created_at are those of the source event; a sign-in carries its session's own start as created_at. A center manager sees people with a role or relationship in the center until it ended, organization readers everyone linked to the organization, any other reader only their own; nothing from before the account was linked is returned. actor_session gives device and approximate location with a null label. Every sign-in from this release on is kept after its session closes; earlier ones exist only for sessions open at release. IP, contact values, session id and session label are never returned."
         ]
       },
       {
@@ -105039,7 +105065,7 @@
           "Development/test only; final source candidate/main clean required.",
           "Explicit tenant limits and dedicated scoped worker; hosted scheduling remains OPS-W01.",
           "page.sort accepts created_at_asc or created_at_desc; total_count counts rows matching kind, state, query and interval before the cursor.",
-          "Job rows add attempts and max_attempts (3, the queue's existing limit); failure_reason is timeout only when the last lease expired, otherwise the safe_error_code stays the only reason. Import rows add file_name and import_source with the stored file, mapping and namespace; rerun_available is true while the actor's own file is ready, and a new import_preview_v1 with these values reruns or refreshes an expired preview.",
+          "Job rows add attempts and max_attempts (3, the queue's existing limit); failure_reason is timeout only when the last lease expired, otherwise the safe_error_code stays the only reason. Import rows add file_name and import_source with the stored file, mapping and namespace; rerun_available is true while the actor's own file is ready and, for a center manager or organization reader with import access, on the failed job of another account; a new import_preview_v1 with these values reruns it in the actor's name or refreshes the actor's own expired preview. can_retry follows the same rule for failed imports and report exports.",
           "kind automation_run lists the center's automation runs to its managers, with progress over the run's jobs and the same automation_run summary as the automation page. summary.needs_attention counts current previews, partial or not applied imports, report exports that can be restarted and failed or partial automation runs; attention keeps its earlier meaning."
         ],
         "runtime_path": "/functions/v1/backend-v1/tracking_directory_get_v1",
@@ -126360,7 +126386,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 392,
+      "migration_count": 393,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
