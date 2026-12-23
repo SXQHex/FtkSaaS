@@ -1,3 +1,4 @@
+import {verifyRecordedReason} from './command-reasons.mjs';
 import {measured,timedFetch} from './request-diagnostics.mjs';
 import {invalidJsonResponseError} from '../scripts/native-runtime-diagnostics.mjs';
 import {stackStatus,connect} from '../scripts/db.mjs';import {newUuidV7} from '../scripts/uuid.mjs';import {randomBytes} from 'node:crypto';import fs from 'node:fs';
@@ -12,7 +13,7 @@ async function createAuthUser(label,email='dev+'+label+'-'+newUuidV7()+'@ftksaas
 const contract=JSON.parse(fs.readFileSync('../../packages/api-contracts/schema/contract.json'));
 async function apiCall(user,operation,body={},key){const {env}=context();const request={client_api_version:1,request_id:newUuidV7(),...body};if(key&&contract.$defs[contract['x-contract'].operations.find(o=>o.name===operation).request.$ref.split('/').at(-1)].properties.operation_key)request.operation_key=key;
  const res=await timedFetch(operation,env.API_URL+'/functions/v1/backend-v1/'+operation,{method:'POST',headers:{apikey:env.ANON_KEY,authorization:'Bearer '+user.jwt,'content-type':'application/json'},body:JSON.stringify(request),signal:AbortSignal.timeout(60000)});
- const result=await responseJson(res,operation);return {result,request,status:res.status};
+ const result=await responseJson(res,operation);if(result.ok)await verifyRecordedReason(env.DB_URL,operation,request,result.data);return {result,request,status:res.status};
 }
 export async function must(user,operation,body={},key){const r=await call(user,operation,body,key);if(!r.result.ok)throw new Error(operation+': '+JSON.stringify(r.result));return r.result.data;}
 async function createPlatformFixture(){const platform=await authUser('platform');const db=await connect();try{await db.query('insert into private.platform_operators(auth_user_id) values($1)',[platform.id]);const plan=newUuidV7();

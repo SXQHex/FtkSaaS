@@ -47,6 +47,24 @@ export async function verifyAccountErasureCompletion({db,connect}){
   await db.query("insert into core.people(id,org_id,display_name,state) values($1,$2,'Synthetic member','active')",[person,org]);
   await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',clock_timestamp())",[link,org,account,person]);
   await db.query("insert into core.role_assignments(id,org_id,person_id,account_link_id,role,state) values($1,$2,$3,$4,'org_manager','active')",[role,org,person,link]);
+  // The member belongs to one center of this organization and to another organization.
+  const center=(await must(control,'center_create_v1',{org_id:org,name:'Synthetic member center',timezone:'UTC'},key())).primary_id,elsewhere=(await must(control,'center_create_v1',{org_id:org,name:'Synthetic other center',timezone:'UTC'},key())).primary_id;
+  await db.query("insert into core.center_relationships(id,org_id,center_id,person_id,kind,state,started_at) values($1,$2,$3,$4,'student','active',clock_timestamp())",[key(),org,center,person]);
+  const subscribe=async(reader,org_id,center_id)=>{const paid=await must(reader,'saas_payment_submit_v1',{org_id,center_id,amount_minor:'1000',currency:'TRY',reference:'synthetic erasure',occurred_at:new Date().toISOString()},key());await must(platform,'saas_payment_verify_v1',{org_id,center_id,payment_id:paid.primary_id,accepted:true},key());};
+  await subscribe(control,org,center);
+  const staff=async(slug,at)=>{const member=await authUser(slug),{id}=await must(member,'account_get_v1'),person_id=key();await db.query("insert into core.people(id,org_id,display_name,state) values($1,$2,$3,'active')",[person_id,org,slug]);
+   await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',clock_timestamp())",[key(),org,id,person_id]);await must(control,'center_manager_assign_v1',{org_id:org,center_id:at,person_id},key());return member;};
+  const manager=await staff('erasure-manager',center),neighbour=await staff('erasure-neighbour',elsewhere);
+  const stranger=await authUser('erasure-stranger'),strangerOrg=(await must(platform,'organization_create_v1',{verified_account_id:(await must(stranger,'account_get_v1')).id,name:'Synthetic unrelated studio',initial_plan_id:plan},key())).primary_id;
+  const strangerCenter=(await must(stranger,'center_create_v1',{org_id:strangerOrg,name:'Synthetic unrelated center',timezone:'UTC'},key())).primary_id,strangerPerson=key();
+  await db.query("insert into core.people(id,org_id,display_name,state) values($1,$2,'Synthetic visitor','active')",[strangerPerson,strangerOrg]);
+  await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',clock_timestamp())",[key(),strangerOrg,account,strangerPerson]);
+  await db.query("insert into core.center_relationships(id,org_id,center_id,person_id,kind,state,started_at) values($1,$2,$3,$4,'student','active',clock_timestamp())",[key(),strangerOrg,strangerCenter,strangerPerson]);
+  await subscribe(stranger,strangerOrg,strangerCenter);
+  const followed=async(reader=manager,org_id=org,center_id=center)=>{const page=await must(reader,'tracking_directory_get_v1',{org_id,center_id,kind:'account_deletion',page:{limit:50}});assert.equal(page.total_count,page.items.length);return page.items;};
+  const recorded=async(reader=manager,org_id=org,center_id=center)=>(await must(reader,'audit_list_v1',{org_id,center_id,page:{limit:200}})).items.filter(x=>/^(account_delete_|privacy_execute)/.test(x.action)||x.action==='account_profile_update_v1');
+  await rename(user,'Synthetic linked member');await rename(user,'Synthetic erased member');
+  const named=await recorded();assert.deepEqual(named.map(x=>x.action),['account_profile_update_v1','account_profile_update_v1']);
   const login=async()=>{
    const response=await fetch(env.API_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:env.ANON_KEY,'content-type':'application/json'},body:JSON.stringify({email:user.email,password:user.password})});
    assert.equal(response.ok,true);user.jwt=(await response.json()).access_token;
@@ -68,6 +86,12 @@ export async function verifyAccountErasureCompletion({db,connect}){
   const waiting=await must(user,'account_delete_status_get_v1');
   assert.equal(waiting.job_id,withdrawn);assert.equal(waiting.state,'requested');
   assert.equal(new Date(waiting.cancellable_until)-new Date(waiting.requested_at),14*86400000);
+  const [seen]=await followed();
+  assert.deepEqual([seen.state,seen.can_retry,seen.can_apply,seen.subject,seen.account_deletion.person_id],['withdrawal_period',false,false,{type:'people',id:person},person]);
+  for(const field of ['requested_at','cancellable_until'])assert.equal(new Date(seen.account_deletion[field]).getTime(),new Date(waiting[field]).getTime(),field);
+  assert.deepEqual(await followed(neighbour,org,elsewhere),[],'a center the person never belonged to sees nothing');
+  const [away]=await followed(stranger,strangerOrg,strangerCenter);assert.equal(away.account_deletion.person_id,strangerPerson);assert.notEqual(away.account_deletion.state,undefined);
+  for(const [item,hidden] of [[seen,[strangerOrg,strangerPerson,strangerCenter,'unrelated','visitor',account,user.id,user.email]],[away,[org,person,center,'withdrawal studio',account,user.id,user.email]]])for(const text of hidden)assert(!JSON.stringify(item).includes(text),'nothing of another organization or the account');
   const queued=async()=>(await worker.query('select private.p07_privacy_claim(null,$1,50) jobs',[bank()])).rows[0].jobs.filter(entry=>entry.request.job_id===withdrawn);
   assert.deepEqual(await queued(),[],'the worker does not see a request inside its withdrawal period');
   await db.query("update private.p07_privacy_jobs set next_attempt_at='-infinity' where id=$1",[withdrawn]);
@@ -80,6 +104,9 @@ export async function verifyAccountErasureCompletion({db,connect}){
   const cancelKey=key(),cancelled=await must(user,'account_delete_cancel_v1',{},cancelKey);
   assert.equal(cancelled.primary_id,account);assert.equal(cancelled.replayed,false);
   assert.deepEqual(await must(user,'account_delete_cancel_v1',{},cancelKey),{...cancelled,replayed:true});
+  const [stopped]=await followed();assert.deepEqual([stopped.id,stopped.state,stopped.account_deletion.cancellable_until],[seen.id,'cancelled',null]);
+  const states=x=>x.map(y=>[y.action,y.diff.changes.find(c=>c.field==='deletion_state')?.new_value]);
+  assert.deepEqual(states((await recorded()).slice(2)),[['account_delete_apply_v1','requested'],['account_delete_cancel_v1','cancelled']]);
   assert.deepEqual(await membership(),{link:'active',role:'inactive',account:'active',enabled:true});
   assert.equal((await must(user,'account_get_v1')).display_name,'Synthetic erased member');
   assert.equal(await code('account_delete_cancel_v1',{},key()),'NOT_FOUND');
@@ -96,11 +123,14 @@ export async function verifyAccountErasureCompletion({db,connect}){
   await must(user,'account_delete_cancel_v1',{},key());
   assert.equal((await membership()).link,'revoked');
   assert.equal((await one('select state from private.p07_privacy_jobs where id=$1',[conflicted])).state,'cancelled');
+  await db.query("update core.account_links set state='revoked' where id=$1",[replacement]);await db.query("update core.account_links set state='active' where id=$1",[link]);
 
   const job=await remove();
   await db.query("update private.p07_privacy_jobs set cancellable_until=clock_timestamp()-interval '1 second' where id=$1",[job]);
   assert.equal((await must(user,'account_delete_status_get_v1')).cancellable_until,null);
   assert.equal(await code('account_delete_cancel_v1',{},key()),'INVALID_STATE_TRANSITION');
+  const current=async(reader,org_id,center_id)=>(await followed(reader,org_id,center_id)).at(-1);
+  let watched=await current();const reference=watched.account_deletion.support_reference;assert.equal(watched.state,'running');assert.match(reference,/^[0-9A-F]{12}$/);
   const {request_id:request}=await one('select request_id from private.p07_privacy_jobs where id=$1',[job]);
 
   const claim=async()=>{
@@ -141,6 +171,8 @@ export async function verifyAccountErasureCompletion({db,connect}){
   assert.equal(await pass(),'retry_wait');
   assert.equal((await scopes()).auth.principal_erasure.state,'held');
   assert.deepEqual(await posted(),[]);
+  watched=await current();assert.deepEqual([watched.state,watched.account_deletion.reason,watched.account_deletion.support_reference],['stuck','RETENTION_HOLD',reference]);
+  assert.equal((await must(manager,'tracking_directory_get_v1',{org_id:org,center_id:center,kind:'tracked',card:'attention',page:{}})).items.at(-1).id,watched.id);
   await db.query('delete from core.retention_holds where id=$1',[hold]);
 
   const first=await claim();
@@ -155,6 +187,7 @@ export async function verifyAccountErasureCompletion({db,connect}){
   assert.deepEqual(await (await tick(message)).json(),{claimed:0},'a used tick cannot reach the provider again');
   assert.equal(await present(),1);
 
+  watched=await current();assert.equal(watched.state,'running');
   assert.equal(await pass(),'running');
   const retry=(await posted()).at(-1);
   assert.notEqual(retry.body.request_id,message.body.request_id);
@@ -167,6 +200,7 @@ export async function verifyAccountErasureCompletion({db,connect}){
   assert.equal(await pass(),'retry_wait');
   assert.deepEqual(await pending(),['backups']);
   assert.equal((await one('select state from core.privacy_requests where id=$1',[request])).state,'partial');
+  watched=await current();assert.deepEqual([watched.state,watched.account_deletion.reason],['retry_wait',null]);assert(new Date(watched.account_deletion.next_attempt_at)>new Date());assert.equal(watched.next_attempt_at,watched.account_deletion.next_attempt_at);
   assert.deepEqual(await rows('select 1 from core.operation_receipts where actor_account_id=$1 and org_id is null and result is not null',[account]),[]);
   assert.deepEqual(await rows('select 1 from private.studio_setup_requests where account_id=$1',[account]),[]);
   await db.query('update private.account_erasure_policy set managed_backup_days=30');
@@ -186,6 +220,12 @@ export async function verifyAccountErasureCompletion({db,connect}){
   await assert.rejects(db.query('delete from private.account_erasure_completions where request_id=$1',[request]),/INTEGRITY_VIOLATION/);
   assert.deepEqual((await worker.query('select private.p07_privacy_claim(null,$1,50) jobs',[bank()])).rows[0].jobs.filter(entry=>entry.request.job_id===job),[]);
 
+  // Its organizations keep the request, the outcome and the person's earlier names.
+  watched=await current();assert.deepEqual([watched.state,watched.account_deletion.next_attempt_at,watched.account_deletion.reason],['completed',null,null]);assert(watched.account_deletion.completed_at);
+  const history=await recorded();assert.deepEqual(history.slice(0,2).map(x=>[x.id,x.created_at,x.subject,x.diff]),named.map(x=>[x.id,x.created_at,x.subject,x.diff]),'the old name changes are still listed');
+  assert.deepEqual(states(history.slice(2)),[['account_delete_apply_v1','requested'],['account_delete_cancel_v1','cancelled'],['account_delete_apply_v1','requested'],['account_delete_cancel_v1','cancelled'],['account_delete_apply_v1','requested'],['privacy_execute_v1','completed']]);
+  assert.deepEqual(history.at(-1).tracking_items,[{kind:'account_deletion',id:watched.id}]);assert.equal(history.at(-1).actor_state,'system');
+  assert.equal((await current(stranger,strangerOrg,strangerCenter)).state,'completed');assert(!JSON.stringify([history,watched]).includes(account));
   assert.equal((await must(control,'account_get_v1')).display_name,'Synthetic kept member');
   assert.equal((await rows('select 1 from private.studio_setup_requests where account_id=$1',[controlAccount.id])).length,1);
   assert((await rows('select 1 from core.operation_receipts where actor_account_id=$1 and result is not null',[controlAccount.id])).length>0);

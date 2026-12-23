@@ -262,6 +262,10 @@
         "apps/backend/supabase/migrations/20261028180210_starter_availability_management_asof.sql",
         "apps/backend/supabase/migrations/20261028203952_organization_brand_colors.sql",
         "apps/backend/tests/api-client.mjs",
+        "apps/backend/tests/command-reasons.mjs",
+        "apps/backend/tests/notification-dispatch-acceptance.mjs",
+        "apps/backend/tests/long-running-work-acceptance.mjs",
+        "apps/backend/tests/organization-deletion-progress-fixture.mjs",
         "apps/backend/tests/availability-day-boundaries-acceptance.mjs",
         "apps/backend/tests/calendar-preferences-acceptance.mjs",
         "apps/backend/tests/canonical-settings-migration-acceptance.mjs",
@@ -351,7 +355,11 @@
         "apps/backend/supabase/migrations/20261223010000_audit_page_reads_and_cron_history.sql",
         "apps/backend/supabase/migrations/20261223020000_audit_and_tracking_split.sql",
         "apps/backend/supabase/migrations/20261223030000_sign_in_audit.sql",
-        "apps/backend/supabase/migrations/20261223040000_sign_in_account_removal.sql"
+        "apps/backend/supabase/migrations/20261223040000_sign_in_account_removal.sql",
+        "apps/backend/supabase/migrations/20261223050000_notification_dispatches.sql",
+        "apps/backend/supabase/migrations/20261223051000_deletion_and_name_records.sql",
+        "apps/backend/supabase/migrations/20261223052000_data_exports.sql",
+        "apps/backend/supabase/migrations/20261223053000_long_running_work.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -361,11 +369,13 @@
         "management_state_get_v1",
         "tracking_directory_get_v1",
         "page_reads_get_v1",
-        "audit_center_export_v1"
+        "audit_center_export_v1",
+        "organization_export_start_v1",
+        "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "bbf5bc786f99dd9ec5d8fe97463982adb0b976a04e04a097d979922b6f7764e3",
-        "reason": "Hesap kaldırılınca giriş kayıtları da kalkar; mevcut hesabın giriş kaydı yine silinemez. Rehberdeki okuma ve saklama kuralları değişmedi."
+        "fingerprint": "a1f5e22d73071eb9d619a52c724cf17ee088ce24852281d5ec724fdb803f2d5b",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -464,8 +474,8 @@
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "bc56ef8a9cb2c2864c9f28646755f44d4ab46b9a81b19b5c955db0677c7dc28d",
-        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
+        "fingerprint": "1f025e786bbd00fe9abfd7cf7735a9cfbedcdd25ad6eb99746a4cba7c4c7bcef",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -623,8 +633,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "e70ef8653c619fdf9dd17d8ce154b634d67b00d28d5eb7dbfd9a2be2dcf62c01",
-        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
+        "fingerprint": "dc9dacab0530a0b8fa67636e08d5966fd8da814eccc935440399fff00f16c43c",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -765,8 +775,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "778fc97c17210e7987e724b1c1329982ff12c7d4ace6df4c2e401f9677c1fdff",
-        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
+        "fingerprint": "80dc7989e8756ba214ed76a4b6578ab26fb24ed43ff4df2fd6186c64da0a6bfe",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -917,8 +927,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "6e258dae9f66465ad6ea3f716d88d98c58f446a2b33608493aa5c17f256a0d4e",
-        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
+        "fingerprint": "7413ab5ca9b5f8f2d629257ababbc7343af6e72a5ade25f374de3fc27eb00e1d",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -1072,8 +1082,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "c7e06ffc6b5cb0b832df5e4d2245e54b17199a824e334620fb5bf560cb8b37f1",
-        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
+        "fingerprint": "72bba7e8eb95edbc0773b0811bee2fc04adc55d38bb2351a8f57258c74746f8b",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -1215,8 +1225,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "ab617a31edcf1915ef2a222147635bc7ac486237d6b06a7d2ff6d0978ca75a1f",
-        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
+        "fingerprint": "0fc8f850ff906e403051d198f66b1ec9483e44d21b9bedeff37115808a81b8b9",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -1304,8 +1314,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "309cf97d52f598e160f90371962dc491ffefac00f5f0181f1b7760a31aa6b8a0",
-        "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
+        "fingerprint": "d7851c77b57951438152ee37a87caeeeb6da65be10eab82f9b51c2e22c8d5169",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -1398,8 +1408,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "0517564f239ece2b0b2f85c749527409139136d7221479c75efd1d4473cbdab6",
-        "reason": "Hesap kaldırılınca giriş kayıtları da kalkar; mevcut hesabın giriş kaydı yine silinemez. Rehberdeki okuma ve saklama kuralları değişmedi."
+        "fingerprint": "6dcd6bfe662855abbf319c082a30b15381df1e81d61a04c400d729775538bbaa",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -1524,8 +1534,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "62eeb8095c85e59800343d242df8721367b216368f56dead9323ad173de9c988",
-        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
+        "fingerprint": "40426a67bc67a48c4037f71118d94232d6e935d6e503093d4d68690800705f7c",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -1628,8 +1638,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "ffbeff13258d99b6a152c8eb146e3d0ec52778a80468f038f4c4c8bffd34b2ca",
-        "reason": "Hesap kaldırılınca giriş kayıtları da kalkar; mevcut hesabın giriş kaydı yine silinemez. Rehberdeki okuma ve saklama kuralları değişmedi."
+        "fingerprint": "826eb9fdc4976bf85e4d862da2d1347f636e903fa5fa8a8c9a3af9c2d9a728c4",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -1731,8 +1741,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "055aef6149380cc9383316e9cfc533a36ed8bf42523f3e38ab4acb07b6187807",
-        "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
+        "fingerprint": "21f2b5e468af5eec4af1a5ecdfea8ccfae6c5928ee5776d97c12ecb9e445a6fc",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -1878,8 +1888,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "672b835f84ff699ee28011f50528824374ca3df4d9ba2745fab4cfff5080bee8",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "cdfad006ed028ea6a7286d0e55778575cf5a0f93359e702880cce14e3338d193",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -1966,8 +1976,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "5e46fcce123e5d5a4b8cbceffe358e7269d4f1589a918b83f5de709804cc7544",
-        "reason": "Giriş ve güvenlik olayları denetimde yetkili yöneticiye görünür, belge yayını ve uygulanan içe aktarma tek satırdır, kalan anlık işlemler bitince İşlemler listesinden çıkar, yönetici başkasının başarısız içe veya dışa aktarmasını kendi adına başlatır; rehber bunları söyler."
+        "fingerprint": "2b14045fd7503dce1b270616caac483c9e40653f860c32cfa6f6b9e671953945",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -2047,8 +2057,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "be00bce340227b2eae1be8897d5455d202fcfabff504fe63897baff5eff260de",
-        "reason": "Hesap kaldırılınca giriş kayıtları da kalkar; mevcut hesabın giriş kaydı yine silinemez. Rehberdeki okuma ve saklama kuralları değişmedi."
+        "fingerprint": "499c894637f46ef8f87aaadbcfc73fad53a7363be245b7402c299074ed41db6a",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -2141,8 +2151,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "5f51175e150d8d28375c61a6dcba90dce151799f693ad2877723644d80f7aef0",
-        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
+        "fingerprint": "738518dc89d57d4ac1876b95633dd43fe3922995508c101d841cee06902f96ea",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -2235,8 +2245,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "7787a296d693eb8cb187567eab900efb771a829783aec84d0774e07c82148bee",
-        "reason": "Önizleme satırı ne değiştireceğini her durumda söyler, kart sayısı aynı adlı süzgecin satırlarına eşittir, otomasyon çalışması eylemini ve hata nedenlerini, dışa aktarma kendi kaydını verir."
+        "fingerprint": "1558fb2dd496855b138d2687fa981dd07b053736b3d87d00b400625eb41b55ef",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -2428,8 +2438,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "e55e49fde10bae9f54ec708e87e639f40e36cf949f3216921182c44e5037379a",
-        "reason": "Giriş ve güvenlik olayları denetimde yetkili yöneticiye görünür, belge yayını ve uygulanan içe aktarma tek satırdır, kalan anlık işlemler bitince İşlemler listesinden çıkar, yönetici başkasının başarısız içe veya dışa aktarmasını kendi adına başlatır; rehber bunları söyler."
+        "fingerprint": "91ac1e3a5766d5310f58f1eb20ca4eb865fabb6d7a8476c08aa9d6bb0de0a33c",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -2464,8 +2474,8 @@
         "settlement_authority_set_v1"
       ],
       "review": {
-        "fingerprint": "6d29e26bae99b0ed70eb3571ad195ab3457c76ac0d6f3e88c9be04d70f2b5717",
-        "reason": "İki listenin satırı işlemin eski ve yeni değerlerini, tutarını ve etki sayılarını aynı anlamla taşır; finans yetkisi olmayan okur tutar görmez."
+        "fingerprint": "d97f618839d40371f5f2023c55284d761cf86d0e5d815ec31d247fd90115b5bb",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -2518,8 +2528,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "2277960f1259466742829d2f562f93f0fc12f566699abf2f2a3aa52f0c43667a",
-        "reason": "Üye hesabı silme talebi otomatik yürütülüp kapanıyor; WF17 ve WF20 anlatımı güncellendi, diğer akışların iş kuralı değişmedi"
+        "fingerprint": "e75cf7e95f72e52241f85f6d7755a42584c527952cc6a1b42f2553a2d780a14d",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
     {
@@ -2715,8 +2725,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "1e760c1c9bd9d45b3ab6881d86a88572d43d769f2f110b676d1ea4948df78791",
-        "reason": "Giriş ve güvenlik olayları denetimde yetkili yöneticiye görünür, belge yayını ve uygulanan içe aktarma tek satırdır, kalan anlık işlemler bitince İşlemler listesinden çıkar, yönetici başkasının başarısız içe veya dışa aktarmasını kendi adına başlatır; rehber bunları söyler."
+        "fingerprint": "e274684dc5e7a9ff3c212ac598ac0dfc87e8d4fa7d668d372e8e40eed3d4bc09",
+        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     }
   ]

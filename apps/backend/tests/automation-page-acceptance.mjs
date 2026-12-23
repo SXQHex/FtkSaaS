@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {fixturePlatform,must,authUser} from './api-client.mjs';
+import {connect} from '../scripts/db.mjs';import {auditFile,reportWorker} from './report-worker-fixture.mjs';
 import {segmentFixture} from './crm-lifecycle-fixture.mjs';import {newUuidV7 as id} from '../scripts/uuid.mjs';
 
 // XREQ-089 / WF16: manual run bound to a preview, versioned delete, weekly and segment_entry triggers,
@@ -44,6 +45,17 @@ test('XREQ-089 manual run preview, followup assignee and versioned delete keep h
  const summaryRun=(await read(automation)).current.values.recent_runs[0];
  assert.equal(summaryRun.run_id,created[0].run_id);assert.equal(summaryRun.initiator_kind,"manual");assert.equal(summaryRun.initiator_person_id,ownerPerson);assert.equal(summaryRun.state,"succeeded");assert.equal(summaryRun.job_count,1);assert.equal(summaryRun.succeeded_count,1);assert.equal(summaryRun.email_accepted_count,0);
  const activity=job.result_reference.id;
+ // XREQ-104: the run is one row of the center audit, in its order, filters, count and file.
+ await db.query("update core.saas_plan_versions set features=(select array_agg(distinct x) from unnest(features||array['F33']) x) where id=$1",[f.plan]);
+ const audit=async(extra={},user=f.owner)=>{const page=await must(user,'audit_list_v1',{org_id:org,center_id:center,...extra,page:{limit:200}});assert.equal(page.total_count,page.items.length);return page.items;};
+ const all=await audit(),runRow=all.find(x=>x.id===created[0].run_id);assert(runRow);
+ assert.deepEqual([runRow.action,runRow.module,runRow.result,runRow.subject,runRow.subject_title,runRow.automation_run.run_id],['automation_run_v1','M17','recorded',{type:'automations',id:automation},'Weekly assigned followup',runRow.id]);
+ assert.deepEqual([runRow.tracking_items,runRow.automation_run.state,runRow.automation_run.job_count,runRow.automation_run.succeeded_count],[[{kind:'automation_run',id:runRow.id}],'succeeded',1,1]);
+ assert.deepEqual(all.map(x=>Date.parse(x.created_at)),all.map(x=>Date.parse(x.created_at)).sort((x,y)=>x-y));assert.equal(all.filter(x=>x.action==='automation_run_v1').length,1);
+ for(const extra of [{module:'M17'},{query:'automation_run',module:'M17'},{query:'çalışma',query_actions:['automation_run_v1']},{interval:{starts_at:runRow.created_at,ends_at:new Date(Date.parse(runRow.created_at)+1).toISOString()},module:'M17'}])assert.deepEqual((await audit(extra)).map(x=>x.id),[runRow.id],JSON.stringify(extra));
+ for(const extra of [{module:'M04'},{outcome:'failed'},{interval:{starts_at:'2020-01-01T00:00:00Z',ends_at:'2020-01-02T00:00:00Z'}}])assert(!(await audit(extra)).some(x=>x.id===runRow.id));
+ const followed=await must(f.owner,'tracking_directory_get_v1',{org_id:org,center_id:center,kind:'tracked',page:{}});assert.deepEqual(followed.items.map(x=>[x.kind,x.id]),[['automation_run',runRow.id]]);
+ const file=await auditFile(await reportWorker(t,await connect(),org),f.owner,org,center,{module:'M17'});assert.equal(file.row_count,1);assert(file.lines[1].startsWith(`"${runRow.id}"`)&&file.lines[1].includes('"Otomasyon","Otomasyon çalıştırma"'),file.lines[1]);
  assert.equal((await db.query('select assigned_person_id from private.automation_followup_assignments where activity_id=$1',[activity])).rows[0].assigned_person_id,ownerPerson);
  const followups=await managed('crm_activity_save_v1',{directory:'followups',state:'pending'});const row=followups.items.find(x=>x.crm_discovery.activity_id===activity);
  assert(row);assert.equal(row.crm_discovery.assigned_to,ownerPerson);assert.equal(row.crm_discovery.person_id,target);

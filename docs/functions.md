@@ -1,6 +1,6 @@
 # API ve iş akışı haritası
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `092a495fb396144146710ecefdec633d8ca9b078ab94765891916e9650250717`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `7c1e9386a9e0c36eee17d4bebec8450aa8f791d72f750882cc75b49bda6fd5a4`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 DTO/izin/hata/yan etkiler [üretilmiş API kataloğu](contracts/05-FtkSaaS-O4-API-katalogu.md) ve [makine sözleşmesinden](../packages/api-contracts/schema/contract.json) gelir. Edge kodu [backend-v1](../apps/backend/supabase/functions/backend-v1/index.js) altındadır; SQL domain davranışını Edge dosyasından tek başına çıkarma. `implemented.json` içindeki varlık tüm selector/provider/ürün kabulünün tamamlandığı anlamına gelmez. Backend-only satırları tarayıcı endpoint önerisi değildir.
 
@@ -252,7 +252,7 @@ DTO/izin/hata/yan etkiler [üretilmiş API kataloğu](contracts/05-FtkSaaS-O4-AP
 | `organization_billing_tax_get_v1` | runtime (sınırları oku) | read | org.owner | [WF17](workflows.md#wf17) / restricted |
 | `organization_billing_tax_set_v1` | runtime (sınırları oku) | command | org.owner | [WF17](workflows.md#wf17) / restricted |
 | `platform_organization_suspension_set_v1` | runtime (sınırları oku) | command | platform.owner | [WF17](workflows.md#wf17) / restricted |
-| `audit_center_export_v1` | runtime (sınırları oku) | read | report.export | [WF00](workflows.md#wf00) / common |
+| `audit_center_export_v1` | runtime (sınırları oku) | command | report.export | [WF00](workflows.md#wf00) / common |
 | `platform_invoice_upload_prepare_v1` | runtime (sınırları oku) | command | platform.owner | [WF17](workflows.md#wf17) / restricted |
 | `platform_invoice_publish_v1` | runtime (sınırları oku) | command | platform.owner | [WF17](workflows.md#wf17) / restricted |
 | `organization_invoices_list_v1` | runtime (sınırları oku) | read | org.owner | [WF17](workflows.md#wf17) / restricted |
@@ -264,6 +264,8 @@ DTO/izin/hata/yan etkiler [üretilmiş API kataloğu](contracts/05-FtkSaaS-O4-AP
 | `page_reads_get_v1` | runtime (sınırları oku) | read | account.self | [WF00](workflows.md#wf00) / common |
 | `account_delete_status_get_v1` | runtime (sınırları oku) | read | account.self | [WF17](workflows.md#wf17) / restricted |
 | `account_delete_cancel_v1` | runtime (sınırları oku) | auth | account.self | [WF17](workflows.md#wf17) / restricted |
+| `organization_export_start_v1` | runtime (sınırları oku) | command | org.owner | [WF00](workflows.md#wf00) / common |
+| `notification_dispatch_retry_v1` | runtime (sınırları oku) | command | center.manage | [WF00](workflows.md#wf00) / common |
 
 ## Akış kanıt kaynakları
 
