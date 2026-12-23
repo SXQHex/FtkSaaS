@@ -23,9 +23,11 @@ import { recordEntry, type AuditEntry } from "./audit-log";
 import {
   operationReference,
   sourceNames,
+  sourceSessionChange,
   type AuditSubject,
   type SessionChange,
 } from "./audit-subject";
+import { auditOutcome, isDraft, untoldChanges, type ProgramSchedule } from "./audit-outcome";
 import { shortCode, type AuditText } from "./audit-text";
 import { sessionChangeTime } from "./audit-time";
 import type { AuditOperationRow } from "./audit-view";
@@ -36,6 +38,9 @@ export type PreviewItem = TrackingDirectoryItem & { expires_at: string };
 
 const isNamed = (row: AuditView) =>
   !!sourceNames(row).title || !!row.subject_person_display || !!row.settings_sections?.length;
+/** Aynı içe aktarma üye veya aday listesi taşır; türü dosyanın eşlemesinde yazar. */
+const importsLeads = (row: TrackingDirectoryItem) =>
+  row.import_source?.mapping.kind === "crm_applications";
 const formatCount = (value: number) => value.toLocaleString("tr-TR");
 // Rounded down so that an unfinished job never reads as %100.
 const formatProgress = (processed: number, total: number) =>
@@ -71,6 +76,7 @@ export function auditOperationRows(
     records,
     describe,
     changes,
+    schedules,
     facts,
     onPreview,
     onPreviewEnd,
@@ -89,6 +95,8 @@ export function auditOperationRows(
     records: Map<string, AuditView>;
     describe: (entry: AuditEntry) => AuditEntryText;
     changes: Map<string, SessionChange>;
+    /** Ders programı satırlarının gün ve saati. */
+    schedules: Map<string, ProgramSchedule>;
     facts: ReturnType<typeof runFacts>;
     onPreview: (item: PreviewItem) => void;
     onPreviewEnd: () => void;
@@ -98,6 +106,7 @@ export function auditOperationRows(
   },
 ): AuditOperationRow[] {
   const labels = auditLabels(t);
+  const outcome = auditOutcome(t, text);
   const button = (label: string, onPress: () => void) => (
     <Button
       variant="outline-subtle"
@@ -124,6 +133,17 @@ export function auditOperationRows(
       total: formatCount(total),
     });
 
+  function runDone(kind: ReturnType<typeof facts.kinds.get>, count: number) {
+    const sent = { count };
+    return !count
+      ? t(($) => $.audit.runs.nothing)
+      : kind === "send_reminder"
+        ? t(($) => $.audit.runs.notifySucceeded, sent)
+        : kind === "create_followup"
+          ? t(($) => $.audit.runs.followupSucceeded, sent)
+          : t(($) => $.audit.runs.unknownSucceeded, sent);
+  }
+
   function runRow(row: AutomationRunSummary, canRetry = true): AuditOperationRow {
     const kind = facts.kinds.get(row.run_id);
     const reasons = facts.reasons.get(row.run_id);
@@ -142,7 +162,14 @@ export function auditOperationRows(
       context: code(row.run_id),
       state: labels.state(state),
       stateTone: trackingTone(state),
-      note: row.failed_count > 0 ? `${runFailure(t, kind, row.failed_count, reasons)}.` : "",
+      note:
+        row.failed_count > 0
+          ? `${runFailure(t, kind, row.failed_count, reasons)}.`
+          : state === "succeeded"
+            ? runDone(kind, row.succeeded_count)
+            : state === "cancelled"
+              ? t(($) => $.audit.runs.cancelled)
+              : "",
       progress:
         (partial || state === "running") && row.job_count > 0
           ? {
@@ -174,7 +201,9 @@ export function auditOperationRows(
   function trackingSubject(row: TrackingDirectoryItem) {
     const subject = subjectOf(row);
     const detail = detailOf(row);
-    if (subject && (!detail || subject.kind === "money")) return text.title(subject, row.operation);
+    const session = subject?.kind === "session" && row.operation.startsWith("session_");
+    if (subject && (!detail || subject.kind === "money" || (session && !row.subject_deleted)))
+      return text.title(subject, row.operation);
     const record = detail ?? records.get(row.id);
     if (record && isNamed(record)) return describe(recordEntry(record)).subject;
     const { title, person } = sourceNames(row);
@@ -184,13 +213,24 @@ export function auditOperationRows(
       : name;
   }
 
+  /** Seansın eski ve yeni saati; onay bekleyende okunan, diğerlerinde satırın kendi bilgisi. */
+  const changeOf = (row: TrackingDirectoryItem) =>
+    changes.get(row.id) ??
+    (actionKey(row.operation) === "session_change"
+      ? sourceSessionChange({ ...row, blockers: row.blockers ?? { count: 0, codes: [] } })
+      : undefined);
+
   function trackingTitle(row: TrackingDirectoryItem) {
     if (row.report_file)
       return t(($) => $.audit.reportTitle, { name: reportFileName(row.report_file!, t) });
-    const name = labels.operation(row.operation);
+    const name = isDraft(row)
+      ? t(($) => $.audit.subjects.product_drafts)
+      : importsLeads(row)
+        ? t(($) => $.audit.leadImport)
+        : labels.operation(row.operation);
     const file = row.file_name ?? row.import_source?.file_name;
     if (file) return t(($) => $.audit.titled, { name, subject: file });
-    const change = changes.get(row.id);
+    const change = changeOf(row);
     if (change?.title && change.count === 1) {
       const subject = t(($) => $.audit.sessionOn, {
         title: change.title,
@@ -201,6 +241,15 @@ export function auditOperationRows(
         : t(($) => $.audit.sessionMove, { subject });
     }
     const subject = trackingSubject(row);
+    const schedule = schedules.get(row.id);
+    if (schedule && subject)
+      return t(($) => $.audit.titled, {
+        name,
+        subject: t(($) => $.audit.sessionOn, { title: subject, date: outcome.weekly(schedule) }),
+      });
+    // Adı kalmayan kayıtta işlem ile nesne aynı sözcükse bir kez yazılır.
+    if (row.subject_deleted && subject === t(($) => $.audit.deletedSubject, { subject: name }))
+      return subject;
     return subject ? t(($) => $.audit.titled, { name, subject }) : name;
   }
 
@@ -232,16 +281,49 @@ export function auditOperationRows(
     ];
   }
 
-  /** Değişiklikler, tutar, etki ve gerekçe; önizlemede engeller ile uygulayan işlem de. */
+  /** Sonuç cümlesinin söylemediği bilgiler: değişen alanlar, paket, gerekçe ve engeller. */
   function trackingDetails(row: TrackingDirectoryItem) {
     const record = recordOf(row);
+    const schedule = schedules.get(row.id);
+    const { title, person } = sourceNames(row);
+    const diff = untoldChanges(row.operation, record?.diff, !!schedule);
+    const sold =
+      row.operation.startsWith("sale_") &&
+      !!title &&
+      !!person &&
+      !diff?.changes.some(({ field }) => field === "package");
     return [
-      ...(record ? describe(recordEntry(record)).details : []),
-      ...blockers(row),
+      ...(schedule ? [outcome.span(schedule)] : []),
+      ...(sold
+        ? [t(($) => $.audit.fieldValue, { label: t(($) => $.audit.fields.package), value: title })]
+        : []),
+      ...(record ? describe(recordEntry({ ...record, diff, effects: null })).details : []),
+      // Çakışmayı değişikliğin kendi cümlesi söyler.
+      ...(changes.has(row.id) && row.blockers?.codes.every((name) => name === "RESOURCE_CONFLICT")
+        ? []
+        : blockers(row)),
       ...(row.applied_operation_id
         ? [t(($) => $.audit.appliedBy, { code: code(row.applied_operation_id) })]
         : []),
-    ].join(" · ");
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+
+  /** Hedefte her satır işlemin sonucunu söyler; bilinmeyen sonuç uydurulmaz. */
+  function trackingOutcome(row: TrackingDirectoryItem, state: string) {
+    const effects = recordOf(row)?.effects;
+    if (state === "succeeded" || state === "applied") {
+      const change = changeOf(row);
+      return outcome.done(row.operation, effects, !!change && change.from !== change.to);
+    }
+    if (state === "current") return outcome.planned(row, effects);
+    if (state === "failed" || state === "failed_final") return t(($) => $.audit.noFailureReason);
+    if (state === "invalidated") return t(($) => $.audit.invalidatedNote);
+    if (state === "superseded") return t(($) => $.audit.supersededNote);
+    if (state === "cancelled") return t(($) => $.audit.cancelledNote);
+    if (state === "result_expired") return t(($) => $.audit.resultExpiredNote);
+    return "";
   }
 
   function trackingRow(row: TrackingDirectoryItem): AuditOperationRow {
@@ -311,24 +393,32 @@ export function auditOperationRows(
               left: formatCount(result.total_rows - applied),
             })
           : result.outcome === "complete"
-            ? t(($) => $.audit.importApplied, { applied: formatCount(applied) })
+            ? importsLeads(row)
+              ? t(($) => $.audit.leadsApplied, { applied: formatCount(applied) })
+              : row.import_source?.mapping.kind === "students"
+                ? t(($) => $.audit.membersApplied, { applied: formatCount(applied) })
+                : t(($) => $.audit.importApplied, { applied: formatCount(applied) })
             : !row.safe_error_code && !row.failure_reason && t(($) => $.audit.importNone)),
       row.state === "succeeded" &&
         !!reportFile?.expires_at &&
-        !reportFile.deleted_at &&
-        Date.parse(reportFile.expires_at) > Date.parse(now) &&
-        t(($) => $.audit.reportReady),
+        (!reportFile.deleted_at && Date.parse(reportFile.expires_at) > Date.parse(now)
+          ? t(($) => $.audit.reportReady)
+          : t(($) => $.audit.reportRemoved)),
       row.state === "succeeded" &&
+        !row.subject_deleted &&
         actionKey(row.operation) === "product_publish" &&
-        (version === undefined
-          ? t(($) => $.audit.productPublished)
-          : t(($) => $.audit.productPublishedVersion, { version })),
+        (isDraft(row)
+          ? t(($) => $.audit.draftSaved)
+          : version === undefined
+            ? t(($) => $.audit.productPublished)
+            : t(($) => $.audit.productPublishedVersion, { version })),
       row.state === "failed" &&
         actionKey(row.operation) === "sale_refund" &&
         t(($) => $.audit.refundFailed),
       row.kind === "preview" && row.state === "expired" && t(($) => $.audit.expiredNote),
     ]);
-    const expired = row.kind === "preview" && row.state === "expired";
+    // Kendi açıklaması olan sonuç hedefteki gibi yalnız o cümledir.
+    const told = !!notes && !change;
     return {
       id: operationRowId({ source: "tracking", id: row.id }),
       title: trackingTitle(row),
@@ -336,8 +426,7 @@ export function auditOperationRows(
       state: labels.state(state),
       stateTone: trackingTone(state),
       action,
-      // İşleme özgü açıklama yoksa kaydın değişiklikleri ve gerekçesi yazar.
-      note: expired ? note([notes, trackingDetails(row)]) : notes || trackingDetails(row),
+      note: told ? notes : note([notes || trackingOutcome(row, state), trackingDetails(row)]),
       detail: currentUntil ? (
         <PreviewCountdown until={currentUntil} onEnd={onPreviewEnd} />
       ) : row.next_attempt_at ? (

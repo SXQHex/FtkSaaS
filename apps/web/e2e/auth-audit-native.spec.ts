@@ -320,7 +320,7 @@ test("tracking distinguishes definitive partial import counts from worker progre
   await expect(page.getByRole("tab", { name: "İşlemler 9", exact: true })).toBeVisible();
   const expired = page.getByRole("listitem").filter({ hasText: "Belge sürümü yayını" });
   await expect(expired).toContainText("Onay süresi doldu");
-  await expect(expired).toContainText("İşlem yapılmadı.");
+  await expect(expired).toContainText("Onay süresi doldu, işlem yapılmadı.");
   await expect(expired.getByRole("button")).toHaveCount(0);
 });
 test("denied audit source does not become an empty successful table or reveal cached detail", async ({
@@ -757,7 +757,7 @@ test("audit shows other people's work without offering to run it", async ({ page
   const items = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
   await expect(items).toHaveCount(13);
   await expect(items.nth(7)).toContainText(
-    "Seans iptali: Salsa orta · 6 Kas 18:00OP-3001 · Mehmet K.",
+    "Seans iptali: Salsa orta, 6 Kas 18:00OP-3001 · Mehmet K.",
   );
   await expect(items.nth(7)).toContainText("Onay bekliyor");
   await expect(items.nth(8)).toContainText("Üye pasifleştirme: Derya SönmezOP-3002 · Mehmet K.");
@@ -795,9 +795,9 @@ test("audit explains each operation from its own row without further reads", asy
   await expect(sale).toContainText("Paket: 8 derslik paket · Başlangıç: 1 Eki · Bitiş: 30 Kas");
   await expect(sale).toContainText("Mehmet K.");
   const cancel = item("OP-3202");
-  await expect(cancel).toContainText("Seans iptali: Salsa orta · 6 Kas 18:00");
+  await expect(cancel).toContainText("Seans iptali: Salsa orta, 6 Kas 18:00");
   await expect(cancel).toContainText(
-    "İşlem yapılmadı. Durum: Planlandı → İptal edildi · Etki: 1 seans iptali, 12 rezervasyon iptali, 12 iade edilen ders hakkı, 12 üyeye bildirim · Gerekçe: Eğitmen hasta",
+    "Seans iptali: Salsa orta, 6 Kas 18:00OP-3202 · Mehmet K. · Onay süresi doldu, işlem yapılmadı.",
   );
   const move = item("OP-3203");
   await expect(move).toContainText("Seans taşıma: Bachata orta, 7 Kas 18:00 → 19:00");
@@ -823,6 +823,67 @@ test("audit explains each operation from its own row without further reads", asy
       JSON.stringify(r).includes(uid(3207)),
     ),
   ).toBe(false);
+});
+
+test("audit tells every operation as its change and its outcome", async ({ page }) => {
+  const f = await mockAuditTarget(page, { outcomes: true });
+  await page.goto(completionUrl("audit"));
+  await activate(page.getByRole("tab", { name: /^İşlemler/ }));
+  const items = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
+  await expect(items).toHaveCount(7 + 13);
+  const lines: [code: string, title: string, note: string][] = [
+    [
+      "OP-3501",
+      "Ders programı oluşturma: Arjantin tango teknik, Pzt ve Çar 14:30",
+      "Ders programı oluşturuldu. 17 Eyl ile 9 Kas arası, 60 dakika",
+    ],
+    [
+      "OP-3502",
+      "Ders programı oluşturma: Salsa orta, Cum 19:00",
+      "Ders programı oluşturuldu. 8 seans oluşturuldu. 1 Eki ile 30 Kas arası, 90 dakika · Eğitmen: Elif Kara",
+    ],
+    [
+      "OP-3503",
+      "Seans taşıma: Bachata orta, 7 Kas 18:00 → 19:00",
+      "Seans taşındı, 9 üyeye bildirim gitti.",
+    ],
+    [
+      "OP-3504",
+      "Seans taşıma: Salsa orta, 6 Kas 18:00 → 19:00",
+      "Onay süresi doldu, işlem yapılmadı.",
+    ],
+    [
+      "OP-3505",
+      "Seans iptali: Salsa orta, 6 Kas 18:00",
+      "Seans iptal edildi, 12 üyeye bildirim gitti. 12 rezervasyon iptal edildi, 12 ders hakkı iade edildi. Gerekçe: Eğitmen hasta",
+    ],
+    ["OP-3506", "Seans iptali: Salsa orta, 6 Kas 18:00", "Seans iptal edildi."],
+    ["OP-3507", "Satış: Derya Sönmez · ₺1.500", "Satış kaydedildi. Paket: 8 derslik paket"],
+    ["OP-3508", "Satış (silindi)", "Satış kaydedildi."],
+    ["OP-3509", "Paket taslağı: 4 derslik paket", "Taslak kaydedildi, satışa açılmadı."],
+    [
+      "OP-3510",
+      "Seans iptali: Bachata orta, 7 Kas 18:00",
+      "3 rezervasyon iptal edilir, 3 üyeye bildirim gider, çakışma yok.",
+    ],
+    ["OP-3511", "Üye içe aktarma: students.csv", "7 üye içe aktarıldı."],
+    ["OP-3512", "Aday içe aktarma: crm_applications.csv", "4 aday içe aktarıldı."],
+    ["OP-3513", "Paket sürümü yayını: Paket sürümü (silindi)", "Paket sürümü yayınlandı."],
+  ];
+  for (const [code, title, note] of lines) {
+    const item = items.filter({ hasText: code });
+    await expect(item).toContainText(`${title}${code}`);
+    await expect(item.getByText(`${code} · ${note}`, { exact: true })).toBeVisible();
+  }
+  // Hedefteki gibi hiçbir sonuçlanmış satır yalnız kodla kalmaz.
+  for (const text of await items.filter({ hasText: "Tamamlandı" }).allTextContents())
+    expect(text).toMatch(/OP-\d{4} · .+\./);
+  // Gün ve saati kendi satırında olmayan tek program için dersler bir kez okunur.
+  const programs = requestsFor(f.requests, "management_state_get_v1").filter(({ r }) =>
+    ["class_save_v1", "program_preview_v1"].includes(r.operation),
+  );
+  expect(programs).toHaveLength(2);
+  expect((await scanAccessibility(page, "audit-operation-outcomes")).violations).toEqual([]);
 });
 
 test("audit searches the center's operations without changing the card counts", async ({

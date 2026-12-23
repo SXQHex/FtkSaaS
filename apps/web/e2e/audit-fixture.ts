@@ -722,6 +722,121 @@ const detailedRows = [
   }),
 ];
 
+/** Merkezdeki işlem türlerinin sonuçları. İlk satırın saati yalnız programın kendisindedir. */
+const oldProgram = uid(3601);
+const oldClass = uid(3602);
+const mine = (extra: object) => ({ ...detail(extra), own: true, actor_display: "Ayşe Y." });
+const salsaTime = { starts_at: "2026-11-06T15:00:00Z", ends_at: "2026-11-06T16:00:00Z" };
+const bachataTime = { starts_at: "2026-11-07T15:00:00Z", ends_at: "2026-11-07T16:00:00Z" };
+const outcomeRows = [
+  row(uid(3501), "2026-10-05T12:00:00Z", "operation", "program_apply_v1", "succeeded", {
+    ...mine({
+      subject: { type: "program_versions", id: oldProgram },
+      subject_title: "Arjantin tango teknik",
+    }),
+  }),
+  row(uid(3502), "2026-10-05T11:50:00Z", "operation", "program_apply_v1", "succeeded", {
+    ...mine({
+      subject: { type: "program_versions", id: uid(3603) },
+      subject_title: "Salsa orta",
+      diff: {
+        changes: [
+          change("weekdays", null, "5"),
+          change("local_start", null, "19:00"),
+          change("duration_minutes", null, 90),
+          change("starts_on", null, "2026-10-01"),
+          change("ends_on", null, "2026-12-01"),
+          change("instructor", null, "Elif Kara"),
+          change("state", null, "active"),
+        ],
+      },
+      effects: { sessions_created: 8 },
+    }),
+  }),
+  row(uid(3503), "2026-10-05T11:40:00Z", "operation", "session_change_apply_v1", "succeeded", {
+    ...mine({
+      subject: { type: "sessions", id: uid(3604) },
+      subject_title: "Bachata orta",
+      subject_context: bachataTime,
+      diff: {
+        changes: [
+          change("starts_at", "2026-11-07T15:00:00+00:00", "2026-11-07T16:00:00+00:00"),
+          change("ends_at", "2026-11-07T16:00:00+00:00", "2026-11-07T17:00:00+00:00"),
+        ],
+      },
+      effects: { sessions_changed: 1, members_notified: 9 },
+    }),
+  }),
+  row(uid(3504), "2026-10-05T11:30:00Z", "preview", "session_change_preview_v1", "expired", {
+    expires_at: "2026-10-05T11:45:00Z",
+    ...mine({
+      subject: { type: "sessions", id: uid(3605) },
+      subject_title: "Salsa orta",
+      subject_context: salsaTime,
+      diff: {
+        changes: [
+          change("starts_at", "2026-11-06T15:00:00+00:00", "2026-11-06T16:00:00+00:00"),
+          change("ends_at", "2026-11-06T16:00:00+00:00", "2026-11-06T17:00:00+00:00"),
+        ],
+      },
+      effects: { sessions_changed: 1, members_notified: 12 },
+      blockers: { count: 0, codes: [] },
+    }),
+  }),
+  row(uid(3505), "2026-10-05T11:20:00Z", "operation", "session_cancel_apply_v1", "succeeded", {
+    ...mine({
+      subject: { type: "sessions", id: uid(3605) },
+      subject_title: "Salsa orta",
+      subject_context: salsaTime,
+      diff: { changes: [change("state", "planned", "cancelled")] },
+      effects: {
+        sessions_cancelled: 1,
+        reservations_cancelled: 12,
+        credits_returned: 12,
+        members_notified: 12,
+      },
+      reason: "Eğitmen hasta",
+    }),
+  }),
+  row(uid(3506), "2026-10-05T11:10:00Z", "operation", "session_cancel_apply_v1", "succeeded", {
+    ...mine({
+      subject: { type: "sessions", id: uid(3605) },
+      subject_title: "Salsa orta",
+      subject_context: salsaTime,
+      diff: { changes: [change("state", "planned", "cancelled")] },
+    }),
+  }),
+  row(uid(3507), "2026-10-05T11:00:00Z", "operation", "sale_apply_v1", "succeeded", {
+    ...mine({
+      subject: { type: "sales", id: uid(3606) },
+      subject_title: "8 derslik paket",
+      subject_person_display: "Derya Sönmez",
+      amount: { amount_minor: "150000", currency: "TRY", method: null },
+    }),
+  }),
+  row(uid(3508), "2026-10-05T10:50:00Z", "operation", "sale_apply_v1", "succeeded", {
+    ...mine({ subject: { type: "sales", id: uid(3607) }, subject_deleted: true }),
+  }),
+  row(uid(3509), "2026-10-05T10:40:00Z", "operation", "product_publish_v1", "succeeded", {
+    ...mine({
+      subject: { type: "product_drafts", id: uid(3608) },
+      subject_title: "4 derslik paket",
+      diff: { changes: [change("publication", null, "draft")] },
+    }),
+  }),
+  row(uid(3510), "2026-10-05T10:30:00Z", "preview", "session_cancel_preview_v1", "current", {
+    expires_at: "2026-11-04T11:35:00Z",
+    ...mine({
+      subject: { type: "sessions", id: uid(3604) },
+      subject_title: "Bachata orta",
+      subject_context: bachataTime,
+      diff: { changes: [change("state", "planned", "cancelled")] },
+      effects: { sessions_cancelled: 1, reservations_cancelled: 3, members_notified: 3 },
+      blockers: { count: 0, codes: [] },
+    }),
+  }),
+];
+
 type DirectoryRow = { kind: string; operation: string; state: string; recorded_state?: unknown };
 /** Satırın sayıldığı durum kartı; kaynağın kuralı. */
 export function cardOf(item: DirectoryRow & { [field: string]: unknown }) {
@@ -790,6 +905,28 @@ export const importSource = {
   source_namespace: "eski-sistem",
   rerun_available: true,
 };
+/** Üye ve aday dosyalarının tamamlanan aktarımları ile sonradan silinen paket sürümü. */
+const imported = (id: number, kind: string, rows: number) =>
+  row(uid(id), "2026-10-05T10:00:00Z", "job", "import_rows_process_v1", "succeeded", {
+    file_name: `${kind}.csv`,
+    import_source: { ...importSource, mapping: { ...importSource.mapping, kind } },
+    import_result: {
+      outcome: "complete",
+      total_rows: rows,
+      applied_rows: rows,
+      replayed_rows: 0,
+      skipped_rows: 0,
+      failed_rows: 0,
+      unprocessed_rows: 0,
+    },
+  });
+const importRows = [
+  imported(3511, "students", 7),
+  imported(3512, "crm_applications", 4),
+  row(uid(3513), "2026-10-05T09:50:00Z", "operation", "product_publish_v1", "succeeded", {
+    ...mine({ subject: { type: "product_versions", id: uid(3609) }, subject_deleted: true }),
+  }),
+];
 /** Hedef çizimin satırları: aynı adlar, tutarlar ve saatlerle, yayımlanmış yanıt biçiminde. */
 export async function mockAuditTarget(
   page: Page,
@@ -803,6 +940,8 @@ export async function mockAuditTarget(
     others?: boolean;
     /** Ayrıntısını kendi satırında taşıyan işlemler. */
     detailed?: boolean;
+    /** Merkezin sonuçlanmış ve süresi dolmuş işlemleri, türlerine göre. */
+    outcomes?: boolean;
     /** Başka bir kişinin giriş ve güvenlik olayları. */
     staffSecurity?: boolean;
     /** Kaynak, başkasının başarısız içe aktarmasını yöneticiye açar. */
@@ -916,6 +1055,7 @@ export async function mockAuditTarget(
       ),
     );
   if (options.detailed) operations.push(...detailedRows);
+  if (options.outcomes) operations.push(...outcomeRows, ...importRows);
   const movement = (
     id: string,
     name: string,
@@ -1216,6 +1356,50 @@ export async function mockAuditTarget(
             center_id: I.center,
             state: "active",
             version: 1,
+          },
+        ]),
+      );
+    if (op === "management_state_get_v1" && r.selector.operation === "class_save_v1")
+      await send(
+        nativePage([
+          {
+            operation: "class_save_v1",
+            entity: { type: "classes", id: oldClass },
+            exists: true,
+            state: "active",
+            versions: [{ entity: { type: "classes", id: oldClass }, version: 1 }],
+            current: { operation: "class_save_v1", values: { class_id: oldClass } },
+            as_of: auditNow,
+          },
+        ]),
+      );
+    if (op === "management_state_get_v1" && r.selector.operation === "program_preview_v1")
+      await send(
+        nativePage([
+          {
+            operation: "program_preview_v1",
+            entity: { type: "program_versions", id: oldProgram },
+            exists: true,
+            state: "active",
+            versions: [{ entity: { type: "program_versions", id: oldProgram }, version: 1 }],
+            current: {
+              operation: "program_preview_v1",
+              values: {
+                class_id: oldClass,
+                program_id: oldProgram,
+                timezone: "Europe/Istanbul",
+                schedule: {
+                  weekdays: [1, 3],
+                  local_start: "14:30:00",
+                  duration_minutes: 60,
+                  starts_on: "2026-09-17",
+                  ends_on: "2026-11-10",
+                  assignments: [],
+                  capacity: { total: 12 },
+                },
+              },
+            },
+            as_of: auditNow,
           },
         ]),
       );

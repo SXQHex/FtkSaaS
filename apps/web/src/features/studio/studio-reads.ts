@@ -142,6 +142,17 @@ function resourceSelector([resource, ...rest]: ResourceRef[]) {
     : { resource };
 }
 
+/** Merkezin derslerinin kimlikleri. */
+export async function readStudioClassIds(scope: StudioScope, readContext?: AccountReadContext) {
+  const items = await management(
+    scope,
+    { operation: "class_save_v1", key: {} },
+    undefined,
+    readContext,
+  );
+  return items.flatMap(({ entity }) => (entity?.type === "classes" ? [entity.id] : []));
+}
+
 export async function readStudioPrograms(
   scope: StudioScope,
   classId: string | string[],

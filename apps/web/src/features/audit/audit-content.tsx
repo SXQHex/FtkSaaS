@@ -47,6 +47,7 @@ import { AutomationAction } from "../automation/automation-action";
 import { readAutomationQueue } from "../automation/automation-discovery";
 import { ReportExportEditor } from "../reports/report-export-editor";
 import { ReportImportEditor, type ImportRerun } from "../reports/report-import-editor";
+import { useProgramSchedules } from "./audit-programs";
 import { retainFirstInfinitePage } from "../../lib/cache-invalidation";
 import { PlanLimitMessage } from "../states/plan-limit-state";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -274,6 +275,7 @@ export function AuditContent({
       (row) => row.operation === "session_change_preview_v1" && row.state === "current",
     ),
   );
+  const schedules = useProgramSchedules(scope, trackingRows);
   const detail = tab === "records" ? rows?.find((row) => row.id === detailId) : undefined;
   const operationId = detail?.source === "record" ? operationIdOf(detail.row) : undefined;
   // The link is offered once the source confirms that the operation is in the list and readable.
@@ -419,6 +421,7 @@ export function AuditContent({
                 records: operationRecords,
                 describe: auditEntryText({ ...entryText, subjects: operationSubjects }),
                 changes,
+                schedules,
                 facts,
                 onPreview: setPreviewItem,
                 onPreviewEnd: refreshOperations,

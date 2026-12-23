@@ -3,6 +3,7 @@ import type { AuditEffects, AuditView, ReportKind } from "@ftksaas/api-contracts
 import { formatMinorAmount } from "../../lib/money";
 import { reportFileName } from "../reports/reports-presentation";
 import { own, type Labels } from "./audit-labels";
+import { dayBefore } from "./audit-outcome";
 import type { AuditText } from "./audit-text";
 
 export type FieldChange = NonNullable<AuditView["diff"]>["changes"][number];
@@ -153,6 +154,7 @@ export function auditChangeText(t: TFunction, text: AuditText) {
     if (typeof value === "number") return value.toLocaleString("tr-TR");
     if (leaf === "weekdays") return each(value, weekday);
     if (instantPattern.test(value)) return text.date(value);
+    if (datePattern.test(value) && field === "ends_on") return text.calendarDay(dayBefore(value));
     if (datePattern.test(value)) return text.calendarDay(value);
     if (leaf === "report_kind")
       return reportFileName({ detail: null, report_kind: value as ReportKind }, t);

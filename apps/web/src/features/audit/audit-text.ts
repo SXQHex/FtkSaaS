@@ -75,7 +75,15 @@ export function auditText(t: TFunction, timeZone: string | undefined, now: strin
         subject.name &&
         actionKey(operation).startsWith("instructor_payment_")
         ? subject.name
-        : this.subject(subject, operation);
+        : subject.kind === "session" && operation.startsWith("session_")
+          ? join(
+              t(($) => $.audit.sessionOn, {
+                title: subject.title ?? t(($) => $.audit.subjects.sessions),
+                date: date(subject.startsAt),
+              }),
+              subject.person,
+            )
+          : this.subject(subject, operation);
     },
     details(subject: AuditSubject | undefined, operation: string) {
       if (subject?.kind === "money" && subject.method) {
