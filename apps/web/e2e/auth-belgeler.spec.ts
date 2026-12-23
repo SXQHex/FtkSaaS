@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
-import { activate } from "./device-input.js";
+import { activate, closeWithDevice } from "./device-input.js";
 import { digitalDocument, mockDocumentsTarget } from "./documents-fixture.js";
+import { lockShots } from "./lock-shot.js";
 import { requestsFor } from "./pro-completion-fixture.js";
 import { expect, test } from "./test.js";
 
@@ -29,6 +30,8 @@ test("belge, kabul ve taslak yayını hedefteki bilgilerle tek ekranda izlenir",
   await activate(sheet.getByRole("checkbox", { name: "Rezervasyon", exact: true }), "Space");
   await activate(sheet.getByRole("button", { name: "Etkiyi göster", exact: true }));
   const impact = sheet.getByRole("list", { name: "Yayın etkisi" }).getByRole("listitem");
+  // Basılan düğme kapanınca odak panelde kalır; klavyeyle devam edilir ve Escape çalışır.
+  await expect(sheet.getByRole("heading", { name: "Yayın etkisi", exact: true })).toBeFocused();
   await expect(impact.nth(0)).toContainText("10 / 10");
   await expect(impact.nth(1)).toContainText("22");
   await expect(impact.nth(2)).toContainText("14:35");
@@ -72,6 +75,7 @@ test("dijital metin katalogdan yeni sürüme taşınır, değişen ya da süresi
   await page.clock.setFixedTime("2026-11-04T11:34:36Z");
   await expect(dialog.getByText("Önizlemenin süresi doldu. Etkiyi yeniden göster.")).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Yayınla", exact: true })).toHaveCount(0);
+  await expect(dialog.locator(":focus")).toHaveCount(1);
   const requests = requestsFor(fixture.requests, "document_publication_preview_v1");
   expect(requests).toHaveLength(2);
   expect(requests[0]!.r).toMatchObject({
@@ -126,4 +130,80 @@ test("yayındaki belgenin yeni sürümü yayınlanınca çekmece kapanır, bildi
     version_label: "v3",
     digital_content: { text: revised },
   });
+});
+
+async function openList(page: Page) {
+  await mockDocumentsTarget(page, { digital: true });
+  await expect(row(page, "Gizlilik bildirimi")).toContainText(/v2.*1 Eki.*10 \/ 10/);
+  await expect(row(page, "Kayıt ve katılım şartları")).toContainText("8 / 10");
+}
+
+async function openCatalog(page: Page) {
+  await openList(page);
+  await activate(page.getByRole("tab", { name: "İçerik kataloğu", exact: true }));
+  await expect(row(page, "Gizlilik bildirimi")).toContainText(/Uygulama.*r2.*Yayında/);
+}
+
+async function openDraft(page: Page) {
+  await openList(page);
+  await activate(row(page, "Atölye katılım şartları"));
+  await activate(
+    page.getByRole("dialog").getByRole("checkbox", { name: "Rezervasyon", exact: true }),
+    "Space",
+  );
+}
+
+async function closePanel(page: Page) {
+  const panel = page.getByRole("dialog");
+  await closeWithDevice(panel.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(panel).toHaveCount(0);
+}
+
+lockShots("belgeler-liste", { dark: true, open: openList });
+lockShots("belgeler-kabul-durumu", {
+  dark: true,
+  open: async (page) => {
+    await openList(page);
+    await activate(page.getByRole("tab", { name: /Kabul durumu/ }));
+    await expect(row(page, "Onur Çelik")).toContainText("Eski sürümü kabul etti (v2)");
+    await expect(row(page, "Ece Mutlu")).toContainText("Eski sürümü kabul etti (v1)");
+  },
+});
+lockShots("belgeler-katalog", { dark: true, open: openCatalog });
+lockShots("belgeler-icerik-penceresi", {
+  dark: true,
+  fullPage: false,
+  open: async (page) => {
+    await openCatalog(page);
+    await activate(row(page, "Gizlilik bildirimi"));
+    await expect(page.getByRole("dialog").getByLabel("Metin", { exact: true })).toHaveValue(
+      digitalDocument.text!,
+    );
+  },
+  close: closePanel,
+});
+lockShots("belgeler-surum-cekmecesi", {
+  dark: true,
+  fullPage: false,
+  open: async (page) => {
+    await openList(page);
+    await activate(row(page, "Kayıt ve katılım şartları"));
+    await expect(
+      page.getByRole("dialog").getByRole("list", { name: "Sürüm geçmişi" }),
+    ).toContainText(/v3.*v2.*v1/);
+  },
+  close: closePanel,
+});
+lockShots("belgeler-yayin-etkisi", {
+  dark: true,
+  fullPage: false,
+  open: async (page) => {
+    await openDraft(page);
+    const sheet = page.getByRole("dialog");
+    await activate(sheet.getByRole("button", { name: "Etkiyi göster", exact: true }));
+    const impact = sheet.getByRole("list", { name: "Yayın etkisi" });
+    await expect(impact.getByRole("listitem").nth(2)).toContainText("14:35");
+    await impact.scrollIntoViewIfNeeded();
+  },
+  close: closePanel,
 });

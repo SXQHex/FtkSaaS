@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BanIcon } from "lucide-react";
 import type { DocumentGate } from "@ftksaas/api-contracts";
@@ -148,6 +148,15 @@ export function DocumentSheet({
   const set = <K extends keyof DocumentDraft>(key: K, value: DocumentDraft[K]) =>
     onDraft({ ...draft, [key]: value });
   const labelRow = "flex items-center justify-between gap-2";
+  const impactHeading = useRef<HTMLHeadingElement>(null),
+    staleNotice = useRef<HTMLParagraphElement>(null);
+  const impactShown = !!impact;
+  useEffect(() => {
+    // Etki gelince basılan düğme kapanır, süre dolunca onay kutusu kalkar; odak panelde kalır.
+    const focused = document.activeElement;
+    if (focused && focused !== document.body && !focused.matches(":disabled")) return;
+    (impactHeading.current ?? staleNotice.current)?.focus({ preventScroll: true });
+  }, [impactShown, stale]);
   return (
     <Sheet
       isOpen
@@ -394,7 +403,13 @@ export function DocumentSheet({
         )}
         {impact && (
           <div>
-            <h3 className="text-[0.8125rem] font-medium">{t(($) => $.documents.impact)}</h3>
+            <h3
+              ref={impactHeading}
+              tabIndex={-1}
+              className="text-[0.8125rem] font-medium outline-none"
+            >
+              {t(($) => $.documents.impact)}
+            </h3>
             <DocumentFactList label={t(($) => $.documents.impact)} strong="value" rows={impact} />
             <CheckOption
               className="mt-3"
@@ -407,7 +422,12 @@ export function DocumentSheet({
           </div>
         )}
         {stale && (
-          <p role="status" className="mt-2 text-xs leading-normal text-muted-foreground">
+          <p
+            ref={staleNotice}
+            role="status"
+            tabIndex={-1}
+            className="mt-2 text-xs leading-normal text-muted-foreground outline-none"
+          >
             {stale}
           </p>
         )}
