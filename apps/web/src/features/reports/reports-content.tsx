@@ -792,7 +792,7 @@ export function ReportsContent({
                     row.actor_display ?? t(($) => $.audit.unknownActor),
                     row.actor_state,
                   ),
-                meta ? reportFilePeriod(meta, timezone!) : date(row.created_at),
+                meta?.interval ? reportFilePeriod(meta.interval, timezone!) : date(row.created_at),
                 meta?.currency,
                 meta?.filename === `report-${row.id}.csv` ? meta.filename : "CSV",
                 meta?.ready_at

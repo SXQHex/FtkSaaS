@@ -4123,7 +4123,12 @@
         "Credit corrections, entitlement movements, freezes and attendance closures are visible under the center of their sale or session. Settings changes are visible for the center's own settings and, to organization readers, for organization settings; settings_sections lists the catalog groups of the changed fields.",
         "result stays recorded only; outcome selects attempts and defaults to recorded. outcome rejected and failed return write attempts that were refused or failed after the transaction rolled back: action, actor, subject when it is readable (otherwise the center), error_code and session; no request body is stored. failed covers INTEGRITY_VIOLATION and SERVICE_UNAVAILABLE, every other refusal is rejected. Only attempts of actors linked to the organization with an operation key are kept, and they are deleted after 90 days. outcome all returns recorded rows and attempts together. retention reports that recorded rows stay until organization erasure and attempts for 90 days.",
         "failure_reason explains a refused import_preview_v1 attempt: file_unreadable (missing, wrong type, size or checksum mismatch, not UTF-8), file_format (CSV structure), row_limit (more rows than the configured maximum), mapping_mismatch (mapping does not fit the header) or storage_unavailable (storage could not be read; the error is SERVICE_UNAVAILABLE and the attempt is failed). It is null for every other row.",
-        "request_fields keeps, for a refused or failed attempt, only request values with the published shape whose key is an amount (*_minor), currency, count (quantity, capacity, duration_minutes, days and similar), date (*date) or instant (*_at, until, requested_start), at most 20, path by key and array index. Names, contacts, notes and other request content are not stored. The CSV does not include it."
+        "request_fields keeps, for a refused or failed attempt, only request values with the published shape whose key is an amount (*_minor), currency, count (quantity, capacity, duration_minutes, days and similar), date (*date) or instant (*_at, until, requested_start), at most 20, path by key and array index. Names, contacts, notes and other request content are not stored. The CSV does not include it.",
+        "Sign-ins (signed_in) and the nine account security events are listed under module SECURITY with the person as actor and subject. id and created_at are those of the source event; a sign-in carries its session's own start as created_at. A center manager sees people with a role or relationship in the center until it ended, organization readers everyone linked to the organization, any other reader only their own; nothing from before the account was linked is returned. actor_session gives device and approximate location with a null label. Every sign-in from this release on is kept after its session closes; earlier ones exist only for sessions open at release. IP, contact values, session id and session label are never returned.",
+        "Automation runs are rows with action automation_run_v1, module M17, and take part in filters, order and total_count.",
+        "notification_preferences_set_v1 rows carry channel, purpose and enabled as changes.",
+        "tracking_items names the operations list rows of a record; tracking_directory_get_v1 with that kind lists them.",
+        "account_delete_apply_v1, account_delete_cancel_v1 and privacy_execute_v1 rows with the change deletion_state (requested, cancelled or completed) record a linked person's deletion request, withdrawal and outcome."
       ]
     },
     {
@@ -6505,8 +6510,11 @@
         "Development/test only; final source candidate/main clean required.",
         "Explicit tenant limits and dedicated scoped worker; hosted scheduling remains OPS-W01.",
         "page.sort accepts created_at_asc or created_at_desc; total_count counts rows matching kind, state, query and interval before the cursor.",
-        "Job rows add attempts and max_attempts (3, the queue's existing limit); failure_reason is timeout only when the last lease expired, otherwise the safe_error_code stays the only reason. Import rows add file_name and import_source with the stored file, mapping and namespace; rerun_available is true while the actor's own file is ready, and a new import_preview_v1 with these values reruns or refreshes an expired preview.",
-        "kind automation_run lists the center's automation runs to its managers, with progress over the run's jobs and the same automation_run summary as the automation page. summary.needs_attention counts current previews, partial or not applied imports, report exports that can be restarted and failed or partial automation runs; attention keeps its earlier meaning."
+        "Job rows add attempts and max_attempts (3, the queue's existing limit); failure_reason is timeout only when the last lease expired, otherwise the safe_error_code stays the only reason. Import rows add file_name and import_source with the stored file, mapping and namespace; rerun_available is true while the actor's own file is ready and, for a center manager or organization reader with import access, on the failed job of another account; a new import_preview_v1 with these values reruns it in the actor's name or refreshes the actor's own expired preview. can_retry follows the same rule for failed imports and report exports.",
+        "kind automation_run lists the center's automation runs to its managers, with progress over the run's jobs and the same automation_run summary as the automation page. summary.needs_attention counts current previews, partial or not applied imports, report exports that can be restarted and failed or partial automation runs; attention keeps its earlier meaning.",
+        "With kind tracked, total_count, summary.cards, summary.needs_attention, query, interval and paging all cover the same rows.",
+        "An organization whose erasure was requested answers only its Owner, and only with the organization_deletion row.",
+        "account_deletion rows reach the managers of the centers the person was linked to; nothing tells whether the person belongs to another organization. The manager cannot stop, approve or undo the erasure."
       ]
     },
     {
@@ -6714,10 +6722,11 @@
       },
       "billing_class": "read",
       "limits": [
-        "Only rows visible to the current actor and within the requested filters. Requires existing report export configuration.",
+        "Returns a job. job_status_get_v1 gives its progress, report_file_get_v1 its CSV for seven days, and report_export_start_v1 with retry_job_id restarts a failed one with the same filters.",
+        "The file holds the rows audit_list_v1 lists for the same interval, module, outcome, query and query_actions, automation runs included, as they stood when the export was requested. Row authority is evaluated again while the file is written.",
         "query_actions requires query and widens the query match with the listed operation codes, as in audit_list_v1.",
-        "The CSV lists recorded audit rows, or attempts without a record when outcome is rejected or failed. It omits settings_sections.",
-        "Each successful export writes its own audit record and operation row with the number of exported rows; that record is not part of the exported file."
+        "Headers, operation names, modules, results and values are Turkish and the file starts with a byte order mark. IP, e-mail, phone and tokens are never written.",
+        "A file larger than the organization's configured export size, at most 16 MiB, ends with PLAN_LIMIT_REACHED; narrow the period."
       ]
     },
     {
@@ -6980,6 +6989,62 @@
       "billing_class": "exempt",
       "limits": [
         "Only within the withdrawal period and before any erasure step; later INVALID_STATE_TRANSITION. Links closed by this deletion return; roles, permissions, settlement grants and invitations stay closed."
+      ]
+    },
+    {
+      "name": "organization_export_start_v1",
+      "status": "operational_development_limited",
+      "external_path": "/functions/v1/backend-v1/organization_export_start_v1",
+      "permission": "org.owner",
+      "features": [
+        "F01"
+      ],
+      "required_features": [],
+      "runtime_required_features": [],
+      "decision_delivery": {
+        "accepted_contract": "DS-2026-10-17",
+        "runtime_conformance": "implemented_pending_ci",
+        "open_dependencies": [],
+        "target_request": {
+          "$ref": "#/$defs/Request_organization_export_start"
+        }
+      },
+      "billing_class": "read",
+      "limits": [
+        "Only the organization's Owner starts it, follows it and downloads it. The job's kind in tracking_directory_get_v1 is organization_export.",
+        "Writes one zip of Turkish CSV files: members, sales, debts, cash movements, member credits, instructor payments, sessions, reservations, events and event registrations of every center.",
+        "report_file_get_v1 describes it and, with download=csv in the address, returns the zip for seven days; every download checks the Owner again. report_export_start_v1 with retry_job_id restarts a failed one.",
+        "Start and outcome are audit rows: organization_export_start_v1 and report_build_v1.",
+        "A file larger than the organization's configured export size, at most 16 MiB, ends with PLAN_LIMIT_REACHED."
+      ]
+    },
+    {
+      "name": "notification_dispatch_retry_v1",
+      "status": "operational_development_limited",
+      "external_path": "/functions/v1/backend-v1/notification_dispatch_retry_v1",
+      "permission": "center.manage",
+      "features": [
+        "F26"
+      ],
+      "required_features": [
+        "F26"
+      ],
+      "runtime_required_features": [
+        "F26"
+      ],
+      "decision_delivery": {
+        "accepted_contract": "DS-2026-10-17",
+        "runtime_conformance": "implemented_pending_ci",
+        "open_dependencies": [],
+        "target_request": {
+          "$ref": "#/$defs/Request_notification_dispatch_retry"
+        }
+      },
+      "billing_class": "maintenance",
+      "limits": [
+        "Sends the original message again to the recipients counted in retryable_count. A delivered, pending, turned-off or complained address gets nothing; a second call finds nothing left and returns queued_count 0.",
+        "Works for session cancellations, session changes and event cancellations whose dispatch the manager sees in tracking_directory_get_v1.",
+        "Delivery follows the center's existing e-mail configuration and limits."
       ]
     }
   ]

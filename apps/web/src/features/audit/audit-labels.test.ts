@@ -2,6 +2,7 @@ import contract from "@ftksaas/api-contracts/schema";
 import { describe, expect, it } from "vitest";
 import { i18n } from "../../i18n";
 import { auditLabels, trackingTone } from "./audit-labels";
+import { accountEvents } from "./audit-log";
 import { auditOperations } from "./audit-operations";
 
 const labels = auditLabels(i18n.getFixedT("tr"));
@@ -22,6 +23,12 @@ describe("audit labels", () => {
         .filter((name) => !/_(?:get|list|resolve|export)_v1$/.test(name))
         .sort(),
     );
+  });
+
+  it("names every sign-in and security event the source can return", () => {
+    expect([...accountEvents].sort()).toEqual([...contract.$defs.AuditAccountEvent.enum].sort());
+    expect(accountEvents.filter((name) => labels.done(name) === name)).toEqual([]);
+    expect(labels.done("signed_in")).toBe("Giriş");
   });
 
   it("names every error and settings group the source can return", () => {

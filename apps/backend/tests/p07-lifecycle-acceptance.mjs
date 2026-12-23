@@ -4,6 +4,7 @@ import {isolateOpsScopes} from './ops-scope-fixture.mjs';
 import {eraseNativeAccount} from '../scripts/native-account-erasure.mjs';
 import {verifyNativeStorageErasure} from './p07-storage-erasure-acceptance.mjs';
 import {verifyOrganizationErasure} from './organization-erasure-acceptance.mjs';
+import {centerManager,verifyOrganizationDeletionProgress} from './organization-deletion-progress-fixture.mjs';
 import {verifyAccountErasureCompletion} from './account-erasure-completion-fixture.mjs';
 import {beginBoundR2PilotErasure} from './r2-erasure-pilot-fixture.mjs';
 import test,{resources,step} from './p07-diagnostics.mjs';import assert from 'node:assert/strict';import {randomBytes} from 'node:crypto';
@@ -120,10 +121,12 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    const replayed=await must(owner,'permission_set_v1',grant,grantKey);
    assert.equal(replayed.operation_id,saved.operation_id);
    assert.equal(replayed.replayed,true);
+   const closingManager=await centerManager({db,owner,org,center});
    const preview=await must(owner,'organization_delete_preview_v1',{org_id:org,reason:'synthetic org deletion',all_data:true});
    const k=key(),body={org_id:org,all_data:true,preview:{id:preview.id,token:preview.token},reauth:owner.jwt};
    const deleted=await must(owner,'organization_delete_apply_v1',body,k);assert.equal((await must(owner,'organization_delete_apply_v1',body,k)).job_id,deleted.job_id);
    const altered=await call(owner,'organization_delete_apply_v1',{...body,preview:{id:preview.id,token:preview.token+'changed'}},k);assert.equal(altered.result.error.code,'IDEMPOTENCY_PAYLOAD_MISMATCH');
+   await verifyOrganizationDeletionProgress({db,owner,manager:closingManager,org,center,erasure:deleted.job_id});
 
    const request=(await q('select request_id from private.p07_privacy_jobs where id=$1',[deleted.job_id]))[0].request_id;
    await beginBoundR2PilotErasure({db,requestId:request,orgId:org});
@@ -346,6 +349,8 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    }
    const sessionAudit=async id=>(await q('select session_id,session_started_at,device from private.audit_event_sessions where audit_event_id=$1',[id]))[0];
    const foreignSessionAuditBefore=await sessionAudit(foreignSessionAudit);
+   const signIns=account=>q('select id,at,session_id,device from private.account_sign_ins where account_id=$1 order by id',[account]);
+   const ownSignIns=await signIns(memberAccount.id),foreignSignIns=await signIns(account.id);assert(ownSignIns.some(x=>x.session_id===member.session_id)&&foreignSignIns.length);
    const securityEvent=async id=>(await q('select * from private.account_security_events where id=$1',[id]))[0];
    const ownSecurityBefore=await securityEvent(ownSecurityEvent),foreignSecurityBefore=await securityEvent(foreignSecurityEvent);
    await assert.rejects(db.query('update private.account_security_events set session_id=null where id=$1',[ownSecurityEvent]),/INTEGRITY_VIOLATION/);
@@ -431,6 +436,7 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    assert.deepEqual(await securityEvent(ownSecurityEvent),{...ownSecurityBefore,session_id:null});
    assert.deepEqual(await securityEvent(foreignSecurityEvent),foreignSecurityBefore);
    assert.deepEqual(await sessionAudit(ownSessionAudit),{session_id:null,session_started_at:null,device:null});
+   assert.deepEqual(await signIns(memberAccount.id),ownSignIns.map(x=>({...x,session_id:null,device:null})));assert.deepEqual(await signIns(account.id),foreignSignIns);
    assert.deepEqual(await sessionAudit(foreignSessionAudit),foreignSessionAuditBefore);
    assert.deepEqual(await execute(c,securityEntry,true),securityPass);
    const securityProof=(await q('select minimized_rows from private.account_security_history_minimizations where request_id=$1',[request]))[0];

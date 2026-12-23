@@ -2,7 +2,7 @@
 
 Üretilmiştir: `packages/api-contracts/schema/contract.json` ve `implemented.json` → `render_catalogs.py`. Elle düzenleme. DTO/enum/izin için makine sözleşmesi tek kaynaktır; çağrı sırası [WF rehberi](../workflows.md), transport [istemci protokolü](../client-integration.md) sahibindedir.
 
-258 sözleşme operasyonu; 258 kaynak envanterinde, 0 contract-only. Kaynakta bulunmak tüm selector/provider/özellik veya hosted kabulünün tamamlandığını göstermez. Backend-only worker işlemleri tarayıcı çağrısı değildir.
+260 sözleşme operasyonu; 260 kaynak envanterinde, 0 contract-only. Kaynakta bulunmak tüm selector/provider/özellik veya hosted kabulünün tamamlandığını göstermez. Backend-only worker işlemleri tarayıcı çağrısı değildir.
 
 | İşlem | Kaynak durumu / tüketici | İzin | Tür / abonelik | İstek | Yanıt |
 |---|---|---|---|---|---|
@@ -156,7 +156,7 @@
 | `operation_status_get_v1` | runtime / ilgili WF’yi oku | `account.self` | R / exempt | client_api_version: 1; request_id: FtkUuid; org_id?: FtkUuid ∣ null; operation: OperationName; key: FtkUuid | Success_operation_status_get |
 | `preview_get_v1` | runtime / ilgili WF’yi oku | `account.self` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; preview_id: FtkUuid | Success_preview_get |
 | `job_status_get_v1` | runtime / ilgili WF’yi oku | `account.self` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid ∣ null; center_id?: FtkUuid ∣ null; job_id: FtkUuid | Success_job_status_get |
-| `audit_list_v1` | runtime / ilgili WF’yi oku | `report.read` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; subject?: SubjectRef; interval?: Interval; page: Page; query?: string; query_actions?: OperationName[]; module?: M01 / M02 / M03 / M04 / M05 / M06 / M07 / M08 / M09 / M10 / M11 / M12 / M13 / M14 / M17 / X; result?: recorded; outcome?: recorded / rejected / failed / all | Success_audit_list |
+| `audit_list_v1` | runtime / ilgili WF’yi oku | `report.read` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; subject?: SubjectRef; interval?: Interval; page: Page; query?: string; query_actions?: AuditAction[]; module?: M01 / M02 / M03 / M04 / M05 / M06 / M07 / M08 / M09 / M10 / M11 / M12 / M13 / M14 / M17 / X / SECURITY; result?: recorded; outcome?: recorded / rejected / failed / all | Success_audit_list |
 | `seat_offer_issue_v1` | runtime / backend-only | `system.worker` | B / worker | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; job_id: FtkUuid; lease_token: Secret | Success_seat_offer_issue |
 | `seat_offer_expire_v1` | runtime / backend-only | `system.worker` | B / worker | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; job_id: FtkUuid; lease_token: Secret | Success_seat_offer_expire |
 | `request_expire_v1` | runtime / backend-only | `system.worker` | B / worker | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; job_id: FtkUuid; lease_token: Secret | Success_request_expire |
@@ -243,7 +243,7 @@
 | `management_work_list_v1` | runtime / ilgili WF’yi oku | `management.inspect` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; kind?: all / lesson_request / lesson_attendance / event_attendance / crm_followup / application_review; page: Page | Success_management_work_list |
 | `instructor_finance_directory_get_v1` | runtime / ilgili WF’yi oku | `earnings.read` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; view: instructors / earnings / payments; person_id?: FtkUuid; interval?: Interval; page: Page; include_closed_session_count?: boolean | Success_instructor_finance_directory_get |
 | `import_directory_get_v1` | runtime / ilgili WF’yi oku | `import.execute` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; page: Page; state?: Text | Success_import_directory_get |
-| `tracking_directory_get_v1` | runtime / ilgili WF’yi oku | `report.read` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; page: Page; kind?: all / operation / preview / job / automation_run / tracked; state?: Text; query?: string; interval?: Interval; summary_scope?: directory / kind; query_actions?: OperationName[]; card?: attention / running / retry / completed | Success_tracking_directory_get |
+| `tracking_directory_get_v1` | runtime / ilgili WF’yi oku | `report.read` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; page: Page; kind?: all / operation / preview / job / automation_run / audit_export / organization_export / notification_dispatch / account_deletion / organization_deletion / tracked; state?: Text; query?: string; interval?: Interval; summary_scope?: directory / kind; query_actions?: AuditAction[]; card?: attention / running / retry / completed | Success_tracking_directory_get |
 | `document_directory_get_v1` | runtime / ilgili WF’yi oku | `document.manage` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; view: documents / versions / acceptances; scope?: center / organization; document_id?: FtkUuid; version_id?: FtkUuid; acceptance_filter?: all / pending; query?: string; page: Page | Success_document_directory_get |
 | `studio_setup_list_v1` | runtime / ilgili WF’yi oku | `account.self` | R / exempt | client_api_version: 1; request_id: FtkUuid; platform_queue?: boolean; page: Page; setup_request_id?: FtkUuid | Success_studio_setup_list |
 | `studio_setup_open_v1` | runtime / ilgili WF’yi oku | `account.self` | W / exempt | client_api_version: 1; request_id: FtkUuid; operation_key: FtkUuid; name: string | Success_studio_setup_open |
@@ -252,7 +252,7 @@
 | `organization_billing_tax_get_v1` | runtime / ilgili WF’yi oku | `org.owner` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid | Success_organization_billing_tax_get |
 | `organization_billing_tax_set_v1` | runtime / ilgili WF’yi oku | `org.owner` | W / config | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; operation_key: FtkUuid; expected_version: Count; tax_office: string ∣ null; tax_identifier: string ∣ null | Success_organization_billing_tax_set |
 | `platform_organization_suspension_set_v1` | runtime / ilgili WF’yi oku | `platform.owner` | W / exempt | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; operation_key: FtkUuid; expected_version: PositiveInt; suspended: boolean; reason: string | Success_platform_organization_suspension_set |
-| `audit_center_export_v1` | runtime / ilgili WF’yi oku | `report.export` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; interval?: Interval; query?: string; query_actions?: OperationName[]; module?: M01 / M02 / M03 / M04 / M05 / M06 / M07 / M08 / M09 / M10 / M11 / M12 / M13 / M14 / M17 / X; result?: recorded; outcome?: recorded / rejected / failed / all | Success_audit_center_export |
+| `audit_center_export_v1` | runtime / ilgili WF’yi oku | `report.export` | E / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; operation_key: FtkUuid; interval?: Interval; query?: string; query_actions?: AuditAction[]; module?: M01 / M02 / M03 / M04 / M05 / M06 / M07 / M08 / M09 / M10 / M11 / M12 / M13 / M14 / M17 / X / SECURITY; result?: recorded; outcome?: recorded / rejected / failed / all | Success_audit_center_export |
 | `platform_invoice_upload_prepare_v1` | runtime / ilgili WF’yi oku | `platform.owner` | W / exempt | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; operation_key: FtkUuid; invoice_number: string; issued_on: Date; mime: application/zip / application/pdf; bytes: integer; checksum: string | Success_platform_invoice_upload_prepare |
 | `platform_invoice_publish_v1` | runtime / ilgili WF’yi oku | `platform.owner` | W / exempt | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; operation_key: FtkUuid; invoice_id: FtkUuid | Success_platform_invoice_publish |
 | `organization_invoices_list_v1` | runtime / ilgili WF’yi oku | `org.owner` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; page: Page | Success_organization_invoices_list |
@@ -264,6 +264,8 @@
 | `page_reads_get_v1` | runtime / ilgili WF’yi oku | `account.self` | R / exempt | client_api_version: 1; request_id: FtkUuid; reads: PageRead[] | Success_page_reads_get |
 | `account_delete_status_get_v1` | runtime / ilgili WF’yi oku | `account.self` | R / exempt | client_api_version: 1; request_id: FtkUuid | Success_account_delete_status_get |
 | `account_delete_cancel_v1` | runtime / ilgili WF’yi oku | `account.self` | W / exempt | client_api_version: 1; request_id: FtkUuid; operation_key: FtkUuid | Success_account_delete_cancel |
+| `organization_export_start_v1` | runtime / ilgili WF’yi oku | `org.owner` | E / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; operation_key: FtkUuid | Success_organization_export_start |
+| `notification_dispatch_retry_v1` | runtime / ilgili WF’yi oku | `center.manage` | W / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; dispatch_id: FtkUuid; operation_key: FtkUuid | Success_notification_dispatch_retry |
 
 ## Sürüm ve okuma desteği
 
@@ -517,7 +519,7 @@
 | organization_billing_tax_get_v1 | read | none | None | not_required |  |
 | organization_billing_tax_set_v1 | command | row_version | organization_billing_tax_get_v1 | implemented | organization_billing_tax_set, receipt, audit |
 | platform_organization_suspension_set_v1 | command | row_version | platform_directory_get_v1 | implemented | platform_organization_suspension_set, receipt, audit |
-| audit_center_export_v1 | read | none | None | not_required |  |
+| audit_center_export_v1 | command | append_or_current_scope_lock | job_status_get_v1 | implemented | report_jobs.versioned_domain_change |
 | platform_invoice_upload_prepare_v1 | command | append_or_current_scope_lock | platform_directory_get_v1 | implemented | platform_invoice_upload_prepare, receipt, audit |
 | platform_invoice_publish_v1 | command | append_or_current_scope_lock | platform_directory_get_v1 | implemented | platform_invoice_publish, receipt, audit |
 | organization_invoices_list_v1 | read | none | None | not_required |  |
@@ -529,6 +531,8 @@
 | page_reads_get_v1 | read | none | None | implemented |  |
 | account_delete_status_get_v1 | read | none | None | uygulanmaz |  |
 | account_delete_cancel_v1 | auth | none | account_delete_status_get_v1 | implemented | accounts.versioned_domain_change, account_links.restored, receipt |
+| organization_export_start_v1 | command | append_or_current_scope_lock | job_status_get_v1 | implemented | report_jobs.versioned_domain_change |
+| notification_dispatch_retry_v1 | command | append_or_current_scope_lock | tracking_directory_get_v1 | implemented | outbox_jobs.versioned_domain_change |
 
 ## Sunucunun hesaplaşma yetki bağlamı
 

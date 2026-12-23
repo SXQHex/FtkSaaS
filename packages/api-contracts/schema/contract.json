@@ -964,7 +964,9 @@
         "instructor_offer_decide_v1",
         "page_reads_get_v1",
         "account_delete_status_get_v1",
-        "account_delete_cancel_v1"
+        "account_delete_cancel_v1",
+        "organization_export_start_v1",
+        "notification_dispatch_retry_v1"
       ]
     },
     "EntityType": {
@@ -6690,6 +6692,32 @@
       "additionalProperties": false,
       "description": "How many records the operation touched. Only the counts that apply to the operation are present."
     },
+    "AuditAccountEvent": {
+      "type": "string",
+      "enum": [
+        "signed_in",
+        "session_labelled",
+        "session_revoked",
+        "other_sessions_revoked",
+        "totp_enabled",
+        "totp_disabled",
+        "email_changed",
+        "phone_changed",
+        "identity_linked",
+        "identity_unlinked"
+      ],
+      "description": "A sign-in or security event of an account, listed in the center audit under module SECURITY."
+    },
+    "AuditAction": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OperationName"
+        },
+        {
+          "$ref": "#/$defs/AuditAccountEvent"
+        }
+      ]
+    },
     "AuditView": {
       "type": "object",
       "properties": {
@@ -6697,7 +6725,7 @@
           "$ref": "#/$defs/FtkUuid"
         },
         "action": {
-          "$ref": "#/$defs/OperationName"
+          "$ref": "#/$defs/AuditAction"
         },
         "subject": {
           "$ref": "#/$defs/AuditSubject"
@@ -6898,6 +6926,79 @@
               "type": "null"
             }
           ]
+        },
+        "job_result": {
+          "enum": [
+            "complete",
+            "partial",
+            "not_applied",
+            "failed",
+            null
+          ],
+          "description": "What a finished import or export came to, on import_apply_v1, report_export_start_v1, audit_center_export_v1 and organization_export_start_v1 rows. null while the job is unfinished and on every other row."
+        },
+        "contains_personal_data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bool"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether the exported file can name or identify a person, on export rows; null on every other row."
+        },
+        "affected_session_count": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How many sessions a session_revoked or other_sessions_revoked event closed; null on every other row."
+        },
+        "tracking_items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/TrackingKind"
+              },
+              "id": {
+                "$ref": "#/$defs/FtkUuid"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The operations list rows this record belongs to, for a reader who sees them there; empty when there is none."
+        },
+        "notification_dispatch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NotificationDispatchSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "automation_run": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AutomationRunSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Present on automation_run_v1 rows; their id is the run's id."
         }
       },
       "required": [
@@ -20119,7 +20220,7 @@
         "query_actions": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/OperationName"
+            "$ref": "#/$defs/AuditAction"
           },
           "minItems": 1,
           "maxItems": 100,
@@ -20142,7 +20243,8 @@
             "M13",
             "M14",
             "M17",
-            "X"
+            "X",
+            "SECURITY"
           ]
         },
         "result": {
@@ -35241,6 +35343,93 @@
               "org_id"
             ]
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "audit_center_export_v1"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "selector": {
+                "properties": {
+                  "operation": {
+                    "const": "audit_center_export_v1"
+                  }
+                }
+              },
+              "org_id": {
+                "$ref": "#/$defs/FtkUuid"
+              }
+            },
+            "required": [
+              "org_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "organization_export_start_v1"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "selector": {
+                "properties": {
+                  "operation": {
+                    "const": "organization_export_start_v1"
+                  }
+                }
+              },
+              "org_id": {
+                "$ref": "#/$defs/FtkUuid"
+              }
+            },
+            "required": [
+              "org_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "notification_dispatch_retry_v1"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "selector": {
+                "properties": {
+                  "operation": {
+                    "const": "notification_dispatch_retry_v1"
+                  }
+                }
+              },
+              "org_id": {
+                "$ref": "#/$defs/FtkUuid"
+              }
+            },
+            "required": [
+              "org_id"
+            ]
+          }
         }
       ]
     },
@@ -40753,6 +40942,15 @@
         },
         {
           "$ref": "#/$defs/ManagementProjection_instructor_offer_decide_v1"
+        },
+        {
+          "$ref": "#/$defs/ManagementProjection_audit_center_export_v1"
+        },
+        {
+          "$ref": "#/$defs/ManagementProjection_organization_export_start_v1"
+        },
+        {
+          "$ref": "#/$defs/ManagementProjection_notification_dispatch_retry_v1"
         }
       ]
     },
@@ -40926,7 +41124,10 @@
         "platform_invoice_publish_v1",
         "platform_operator_access_set_v1",
         "instructor_offer_send_v1",
-        "instructor_offer_decide_v1"
+        "instructor_offer_decide_v1",
+        "audit_center_export_v1",
+        "organization_export_start_v1",
+        "notification_dispatch_retry_v1"
       ]
     },
     "ManagementSelector_account_profile_update_v1": {
@@ -46394,6 +46595,15 @@
         },
         {
           "$ref": "#/$defs/ManagementSelector_instructor_offer_decide_v1"
+        },
+        {
+          "$ref": "#/$defs/ManagementSelector_audit_center_export_v1"
+        },
+        {
+          "$ref": "#/$defs/ManagementSelector_organization_export_start_v1"
+        },
+        {
+          "$ref": "#/$defs/ManagementSelector_notification_dispatch_retry_v1"
         }
       ]
     },
@@ -68552,12 +68762,7 @@
       "type": "object",
       "properties": {
         "kind": {
-          "enum": [
-            "operation",
-            "preview",
-            "job",
-            "automation_run"
-          ]
+          "$ref": "#/$defs/TrackingKind"
         },
         "id": {
           "$ref": "#/$defs/FtkUuid"
@@ -68776,7 +68981,7 @@
         },
         "can_retry": {
           "type": "boolean",
-          "description": "The caller may run this row again; never true for another person's job."
+          "description": "The caller may run this row again: an own or, for managers, any failed job or export of the center, a run's failed jobs, or a dispatch with undelivered e-mails."
         },
         "diff": {
           "anyOf": [
@@ -68852,6 +69057,15 @@
             }
           ],
           "description": "Preview rows only: the operation row that applied this preview."
+        },
+        "notification_dispatch": {
+          "$ref": "#/$defs/NotificationDispatchSummary"
+        },
+        "account_deletion": {
+          "$ref": "#/$defs/AccountDeletionSummary"
+        },
+        "organization_deletion": {
+          "$ref": "#/$defs/OrganizationDeletionSummary"
         }
       },
       "required": [
@@ -68941,6 +69155,18 @@
                 },
                 "automation_runs": {
                   "$ref": "#/$defs/Count"
+                },
+                "failed_imports": {
+                  "$ref": "#/$defs/Count"
+                },
+                "exports": {
+                  "$ref": "#/$defs/Count"
+                },
+                "notification_dispatches": {
+                  "$ref": "#/$defs/Count"
+                },
+                "deletions": {
+                  "$ref": "#/$defs/Count"
                 }
               },
               "required": [
@@ -68950,7 +69176,8 @@
                 "report_retries",
                 "automation_runs"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "description": "With kind tracked or one of the kinds added with it, total equals cards.attention and the parts add up to it."
             },
             "cards": {
               "type": "object",
@@ -69024,9 +69251,14 @@
             "preview",
             "job",
             "automation_run",
+            "audit_export",
+            "organization_export",
+            "notification_dispatch",
+            "account_deletion",
+            "organization_deletion",
             "tracked"
           ],
-          "description": "tracked is the work that passes a preview or runs for a while: every job and automation run, every preview, the operations that applied a preview and product_publish_v1. An applied preview is left out when the operation that applied it is readable. Its summary always counts this set."
+          "description": "tracked is the work that keeps running after it is started: automation runs, member and lead imports, report, audit and organization exports, the organization's erasure, account erasures and the announcements of cancelled or changed lessons and events. Previews and operations that finish at once are not in it. all, operation, preview and job keep their earlier rows; the kinds after automation_run are listed only by themselves and by tracked."
         },
         "state": {
           "$ref": "#/$defs/Text"
@@ -69048,7 +69280,7 @@
         "query_actions": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/OperationName"
+            "$ref": "#/$defs/AuditAction"
           },
           "minItems": 1,
           "maxItems": 100,
@@ -69061,7 +69293,7 @@
             "retry",
             "completed"
           ],
-          "description": "Only the rows this summary card counts; the count is summary.cards. An applied preview is left out of completed when the operation that applied it is among the rows."
+          "description": "Only the rows this summary card counts; the count is summary.cards."
         }
       },
       "required": [
@@ -71075,6 +71307,9 @@
         "center_id": {
           "$ref": "#/$defs/FtkUuid"
         },
+        "operation_key": {
+          "$ref": "#/$defs/FtkUuid"
+        },
         "interval": {
           "$ref": "#/$defs/Interval"
         },
@@ -71086,7 +71321,7 @@
         "query_actions": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/OperationName"
+            "$ref": "#/$defs/AuditAction"
           },
           "minItems": 1,
           "maxItems": 100,
@@ -71109,7 +71344,8 @@
             "M13",
             "M14",
             "M17",
-            "X"
+            "X",
+            "SECURITY"
           ]
         },
         "result": {
@@ -71128,35 +71364,8 @@
         "client_api_version",
         "request_id",
         "org_id",
-        "center_id"
-      ],
-      "additionalProperties": false
-    },
-    "AuditCenterCsv": {
-      "type": "object",
-      "properties": {
-        "filename": {
-          "$ref": "#/$defs/Text"
-        },
-        "mime": {
-          "const": "text/csv"
-        },
-        "csv": {
-          "$ref": "#/$defs/Text"
-        },
-        "row_count": {
-          "$ref": "#/$defs/Count"
-        },
-        "as_of": {
-          "$ref": "#/$defs/Instant"
-        }
-      },
-      "required": [
-        "filename",
-        "mime",
-        "csv",
-        "row_count",
-        "as_of"
+        "center_id",
+        "operation_key"
       ],
       "additionalProperties": false
     },
@@ -71167,7 +71376,7 @@
           "const": true
         },
         "data": {
-          "$ref": "#/$defs/AuditCenterCsv"
+          "$ref": "#/$defs/JobRef"
         },
         "trace_id": {
           "$ref": "#/$defs/FtkUuid"
@@ -73501,7 +73710,17 @@
       "type": "object",
       "properties": {
         "report_kind": {
-          "$ref": "#/$defs/ReportKind"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReportKind"
+            },
+            {
+              "enum": [
+                "audit_log",
+                "organization_data"
+              ]
+            }
+          ]
         },
         "detail": {
           "anyOf": [
@@ -73514,7 +73733,14 @@
           ]
         },
         "interval": {
-          "$ref": "#/$defs/Interval"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Interval"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "currency": {
           "anyOf": [
@@ -74830,6 +75056,519 @@
       "required": [
         "count",
         "codes"
+      ],
+      "additionalProperties": false
+    },
+    "NotificationDispatchSummary": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "session_cancelled",
+            "session_changed",
+            "event_cancelled"
+          ]
+        },
+        "state": {
+          "enum": [
+            "running",
+            "succeeded",
+            "partial",
+            "failed"
+          ]
+        },
+        "recipient_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "in_app_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "email_delivered_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "email_pending_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "email_failed_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "email_off_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "email_unavailable_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "retryable_count": {
+          "$ref": "#/$defs/Count"
+        },
+        "failed_recipients": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "person_id": {
+                "$ref": "#/$defs/FtkUuid"
+              },
+              "display_name": {
+                "$ref": "#/$defs/Text"
+              },
+              "reason": {
+                "enum": [
+                  "EMAIL_ADDRESS_REJECTED",
+                  "EMAIL_TEMPORARILY_REJECTED",
+                  "EMAIL_ADDRESS_SUPPRESSED",
+                  "EMAIL_BOUNCED",
+                  "EMAIL_COMPLAINED",
+                  "EMAIL_FAILED",
+                  "EMAIL_REJECTED",
+                  "NOTIFICATION_UNAVAILABLE",
+                  "POLICY_NOT_CONFIGURED",
+                  "SERVICE_UNAVAILABLE",
+                  "DELIVERY_OUTCOME_UNKNOWN"
+                ]
+              },
+              "retryable": {
+                "$ref": "#/$defs/Bool"
+              }
+            },
+            "required": [
+              "person_id",
+              "display_name",
+              "reason",
+              "retryable"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "state",
+        "recipient_count",
+        "in_app_count",
+        "email_delivered_count",
+        "email_pending_count",
+        "email_failed_count",
+        "email_off_count",
+        "email_unavailable_count",
+        "retryable_count",
+        "failed_recipients"
+      ],
+      "additionalProperties": false,
+      "description": "Deliveries of one lesson's or event's announcement. The five e-mail counts add up to recipient_count: off means the person had e-mail turned off when the message was written, unavailable that the organization's plan or sender could not send. retryable_count is what notification_dispatch_retry_v1 would send now. On an audit row the counts are the sum of every announcement of that operation."
+    },
+    "AccountDeletionSummary": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "withdrawal_period",
+            "running",
+            "retry_wait",
+            "stuck",
+            "completed",
+            "cancelled"
+          ]
+        },
+        "requested_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "cancellable_until": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_attempt_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "RETENTION_HOLD",
+                "SERVICE_NOT_CONFIGURED",
+                "ERASURE_ATTEMPTS_EXHAUSTED"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "support_reference": {
+          "type": "string",
+          "pattern": "^[0-9A-F]{12}$"
+        },
+        "person_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "state",
+        "requested_at",
+        "cancellable_until",
+        "next_attempt_at",
+        "reason",
+        "completed_at",
+        "support_reference",
+        "person_id"
+      ],
+      "additionalProperties": false,
+      "description": "A linked person's account deletion as this organization sees it. The manager can only follow it; support_reference is what to give the platform when it is stuck. Other organizations are never named."
+    },
+    "OrganizationDeletionSummary": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "running",
+            "retry_wait",
+            "stuck",
+            "completed",
+            "cancelled"
+          ]
+        },
+        "requested_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "next_attempt_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "RETENTION_HOLD",
+                "SERVICE_NOT_CONFIGURED",
+                "ERASURE_ATTEMPTS_EXHAUSTED"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "support_reference": {
+          "type": "string",
+          "pattern": "^[0-9A-F]{12}$"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "enum": [
+                  "database",
+                  "storage",
+                  "exports",
+                  "backups"
+                ]
+              },
+              "state": {
+                "enum": [
+                  "pending",
+                  "stuck",
+                  "completed"
+                ]
+              }
+            },
+            "required": [
+              "step",
+              "state"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "state",
+        "requested_at",
+        "next_attempt_at",
+        "reason",
+        "completed_at",
+        "support_reference",
+        "steps"
+      ],
+      "additionalProperties": false,
+      "description": "The organization's own erasure, readable by its Owner as long as their access lasts."
+    },
+    "TrackingKind": {
+      "enum": [
+        "operation",
+        "preview",
+        "job",
+        "automation_run",
+        "audit_export",
+        "organization_export",
+        "notification_dispatch",
+        "account_deletion",
+        "organization_deletion"
+      ]
+    },
+    "Request_organization_export_start": {
+      "type": "object",
+      "properties": {
+        "client_api_version": {
+          "const": 1
+        },
+        "request_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "org_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "operation_key": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "client_api_version",
+        "request_id",
+        "org_id",
+        "operation_key"
+      ],
+      "additionalProperties": false
+    },
+    "Success_organization_export_start": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/JobRef"
+        },
+        "trace_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "ok",
+        "data",
+        "trace_id"
+      ],
+      "additionalProperties": false
+    },
+    "Request_notification_dispatch_retry": {
+      "type": "object",
+      "properties": {
+        "client_api_version": {
+          "const": 1
+        },
+        "request_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "org_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "center_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "dispatch_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "operation_key": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "client_api_version",
+        "request_id",
+        "org_id",
+        "center_id",
+        "dispatch_id",
+        "operation_key"
+      ],
+      "additionalProperties": false
+    },
+    "Success_notification_dispatch_retry": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "operation_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "dispatch_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "queued_count": {
+              "$ref": "#/$defs/Count"
+            }
+          },
+          "required": [
+            "operation_id",
+            "dispatch_id",
+            "queued_count"
+          ],
+          "additionalProperties": false
+        },
+        "trace_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "ok",
+        "data",
+        "trace_id"
+      ],
+      "additionalProperties": false
+    },
+    "ManagementSelector_audit_center_export_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "audit_center_export_v1"
+        },
+        "key": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "ManagementProjection_audit_center_export_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "audit_center_export_v1"
+        },
+        "values": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "ManagementSelector_organization_export_start_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "organization_export_start_v1"
+        },
+        "key": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "ManagementProjection_organization_export_start_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "organization_export_start_v1"
+        },
+        "values": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "ManagementSelector_notification_dispatch_retry_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "notification_dispatch_retry_v1"
+        },
+        "key": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "ManagementProjection_notification_dispatch_retry_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "notification_dispatch_retry_v1"
+        },
+        "values": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "values"
       ],
       "additionalProperties": false
     }
@@ -94819,7 +95558,12 @@
           "Credit corrections, entitlement movements, freezes and attendance closures are visible under the center of their sale or session. Settings changes are visible for the center's own settings and, to organization readers, for organization settings; settings_sections lists the catalog groups of the changed fields.",
           "result stays recorded only; outcome selects attempts and defaults to recorded. outcome rejected and failed return write attempts that were refused or failed after the transaction rolled back: action, actor, subject when it is readable (otherwise the center), error_code and session; no request body is stored. failed covers INTEGRITY_VIOLATION and SERVICE_UNAVAILABLE, every other refusal is rejected. Only attempts of actors linked to the organization with an operation key are kept, and they are deleted after 90 days. outcome all returns recorded rows and attempts together. retention reports that recorded rows stay until organization erasure and attempts for 90 days.",
           "failure_reason explains a refused import_preview_v1 attempt: file_unreadable (missing, wrong type, size or checksum mismatch, not UTF-8), file_format (CSV structure), row_limit (more rows than the configured maximum), mapping_mismatch (mapping does not fit the header) or storage_unavailable (storage could not be read; the error is SERVICE_UNAVAILABLE and the attempt is failed). It is null for every other row.",
-          "request_fields keeps, for a refused or failed attempt, only request values with the published shape whose key is an amount (*_minor), currency, count (quantity, capacity, duration_minutes, days and similar), date (*date) or instant (*_at, until, requested_start), at most 20, path by key and array index. Names, contacts, notes and other request content are not stored. The CSV does not include it."
+          "request_fields keeps, for a refused or failed attempt, only request values with the published shape whose key is an amount (*_minor), currency, count (quantity, capacity, duration_minutes, days and similar), date (*date) or instant (*_at, until, requested_start), at most 20, path by key and array index. Names, contacts, notes and other request content are not stored. The CSV does not include it.",
+          "Sign-ins (signed_in) and the nine account security events are listed under module SECURITY with the person as actor and subject. id and created_at are those of the source event; a sign-in carries its session's own start as created_at. A center manager sees people with a role or relationship in the center until it ended, organization readers everyone linked to the organization, any other reader only their own; nothing from before the account was linked is returned. actor_session gives device and approximate location with a null label. Every sign-in from this release on is kept after its session closes; earlier ones exist only for sessions open at release. IP, contact values, session id and session label are never returned.",
+          "Automation runs are rows with action automation_run_v1, module M17, and take part in filters, order and total_count.",
+          "notification_preferences_set_v1 rows carry channel, purpose and enabled as changes.",
+          "tracking_items names the operations list rows of a record; tracking_directory_get_v1 with that kind lists them.",
+          "account_delete_apply_v1, account_delete_cancel_v1 and privacy_execute_v1 rows with the change deletion_state (requested, cancelled or completed) record a linked person's deletion request, withdrawal and outcome."
         ]
       },
       {
@@ -105031,8 +105775,11 @@
           "Development/test only; final source candidate/main clean required.",
           "Explicit tenant limits and dedicated scoped worker; hosted scheduling remains OPS-W01.",
           "page.sort accepts created_at_asc or created_at_desc; total_count counts rows matching kind, state, query and interval before the cursor.",
-          "Job rows add attempts and max_attempts (3, the queue's existing limit); failure_reason is timeout only when the last lease expired, otherwise the safe_error_code stays the only reason. Import rows add file_name and import_source with the stored file, mapping and namespace; rerun_available is true while the actor's own file is ready, and a new import_preview_v1 with these values reruns or refreshes an expired preview.",
-          "kind automation_run lists the center's automation runs to its managers, with progress over the run's jobs and the same automation_run summary as the automation page. summary.needs_attention counts current previews, partial or not applied imports, report exports that can be restarted and failed or partial automation runs; attention keeps its earlier meaning."
+          "Job rows add attempts and max_attempts (3, the queue's existing limit); failure_reason is timeout only when the last lease expired, otherwise the safe_error_code stays the only reason. Import rows add file_name and import_source with the stored file, mapping and namespace; rerun_available is true while the actor's own file is ready and, for a center manager or organization reader with import access, on the failed job of another account; a new import_preview_v1 with these values reruns it in the actor's name or refreshes the actor's own expired preview. can_retry follows the same rule for failed imports and report exports.",
+          "kind automation_run lists the center's automation runs to its managers, with progress over the run's jobs and the same automation_run summary as the automation page. summary.needs_attention counts current previews, partial or not applied imports, report exports that can be restarted and failed or partial automation runs; attention keeps its earlier meaning.",
+          "With kind tracked, total_count, summary.cards, summary.needs_attention, query, interval and paging all cover the same rows.",
+          "An organization whose erasure was requested answers only its Owner, and only with the organization_deletion row.",
+          "account_deletion rows reach the managers of the centers the person was linked to; nothing tells whether the person belongs to another organization. The manager cannot stop, approve or undo the erasure."
         ],
         "runtime_path": "/functions/v1/backend-v1/tracking_directory_get_v1",
         "runtime_external_path": "/functions/v1/backend-v1/tracking_directory_get_v1",
@@ -105897,7 +106644,7 @@
         ],
         "permission": "report.export",
         "actor_source": "server_verified",
-        "transport": "R",
+        "transport": "E",
         "billing_class": "read",
         "request": {
           "$ref": "#/$defs/Request_audit_center_export"
@@ -105910,7 +106657,11 @@
           "BILLING_OPERATION_RESTRICTED",
           "CLIENT_UPDATE_REQUIRED",
           "FORBIDDEN",
+          "IDEMPOTENCY_PAYLOAD_MISMATCH",
+          "INTEGRITY_VIOLATION",
           "NOT_FOUND",
+          "OPERATION_IN_PROGRESS",
+          "OPERATION_RESULT_EXPIRED",
           "PLAN_FEATURE_UNAVAILABLE",
           "PLAN_LIMIT_REACHED",
           "POLICY_NOT_CONFIGURED",
@@ -105921,24 +106672,25 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "transaction_class": "read",
-        "transaction_guarantee": "Export the complete, authorized center audit projection under the configured export byte budget. No business mutation.",
+        "transaction_class": "job",
+        "transaction_guarantee": "Atomic report_jobs.versioned_domain_change; audit + in-app outbox + receipt. External delivery never determines the domain commit.",
         "transition": {
-          "effect": "read_only_business",
+          "effect": "audit_center_export_append_or_explicit_update",
           "from": [],
-          "to": []
+          "to": [],
+          "invariant": "One key creates one export job; a failed job is restarted through report_export_start_v1 with retry_job_id."
         },
         "semantic_guards": [
           "live_actor_and_scope",
           "billing_gate_read",
-          "required_feature_gates_separate_from_references",
-          "no_business_commit",
-          "scope_filter_before_pagination"
+          "same_key_same_payload_replay",
+          "receipt_audit_outbox_atomic_domain_commit",
+          "required_feature_gates_separate_from_references"
         ],
-        "audit": false,
-        "notification": "none",
-        "concurrency": "Live center, export and original subject authority are evaluated in the same transaction.",
-        "expected_version_subject": "none",
+        "audit": true,
+        "notification": "outbox_if_user_visible_business_result",
+        "concurrency": "Live original permission/tenant scope on every request; target/aggregate lock; append_or_current_scope_lock; idempotent receipt and all declared effects rollback together",
+        "expected_version_subject": "report_jobs: append_or_current_scope_lock; captured target/scope dependencies, no client row version",
         "acceptance_scenario_ids": [
           "A01",
           "A02",
@@ -105960,14 +106712,16 @@
         ],
         "conditional_features": [],
         "operation_contract": {
-          "kind": "read",
-          "target_entity": "centers",
-          "version_mode": "none",
+          "kind": "command",
+          "target_entity": "report_jobs",
+          "version_mode": "append_or_current_scope_lock",
           "version_field": null,
-          "read_operation": null,
-          "atomic_effects": [],
-          "business_commit": false,
-          "read_path_status": "not_required",
+          "read_operation": "job_status_get_v1",
+          "atomic_effects": [
+            "report_jobs.versioned_domain_change"
+          ],
+          "business_commit": true,
+          "read_path_status": "implemented",
           "source_decision": "DS-2026-10-17"
         },
         "decision_delivery": {
@@ -105979,10 +106733,11 @@
           }
         },
         "runtime_limits": [
-          "Only rows visible to the current actor and within the requested filters. Requires existing report export configuration.",
+          "Returns a job. job_status_get_v1 gives its progress, report_file_get_v1 its CSV for seven days, and report_export_start_v1 with retry_job_id restarts a failed one with the same filters.",
+          "The file holds the rows audit_list_v1 lists for the same interval, module, outcome, query and query_actions, automation runs included, as they stood when the export was requested. Row authority is evaluated again while the file is written.",
           "query_actions requires query and widens the query match with the listed operation codes, as in audit_list_v1.",
-          "The CSV lists recorded audit rows, or attempts without a record when outcome is rejected or failed. It omits settings_sections.",
-          "Each successful export writes its own audit record and operation row with the number of exported rows; that record is not part of the exported file."
+          "Headers, operation names, modules, results and values are Turkish and the file starts with a byte order mark. IP, e-mail, phone and tokens are never written.",
+          "A file larger than the organization's configured export size, at most 16 MiB, ends with PLAN_LIMIT_REACHED; narrow the period."
         ],
         "runtime_path": "/functions/v1/backend-v1/audit_center_export_v1",
         "runtime_external_path": "/functions/v1/backend-v1/audit_center_export_v1",
@@ -107116,6 +107871,215 @@
         },
         "runtime_limits": [
           "Only within the withdrawal period and before any erasure step; later INVALID_STATE_TRANSITION. Links closed by this deletion return; roles, permissions, settlement grants and invitations stay closed."
+        ]
+      },
+      {
+        "name": "organization_export_start_v1",
+        "module": "M01",
+        "features": [
+          "F01"
+        ],
+        "permission": "org.owner",
+        "actor_source": "server_verified",
+        "transport": "E",
+        "billing_class": "read",
+        "request": {
+          "$ref": "#/$defs/Request_organization_export_start"
+        },
+        "success": {
+          "$ref": "#/$defs/Success_organization_export_start"
+        },
+        "errors": [
+          "AUTH_REQUIRED",
+          "BILLING_OPERATION_RESTRICTED",
+          "CLIENT_UPDATE_REQUIRED",
+          "FORBIDDEN",
+          "IDEMPOTENCY_PAYLOAD_MISMATCH",
+          "INTEGRITY_VIOLATION",
+          "NOT_FOUND",
+          "OPERATION_IN_PROGRESS",
+          "OPERATION_RESULT_EXPIRED",
+          "PLAN_FEATURE_UNAVAILABLE",
+          "PLAN_LIMIT_REACHED",
+          "POLICY_NOT_CONFIGURED",
+          "SERVICE_UNAVAILABLE",
+          "SESSION_REVOKED",
+          "SUBSCRIPTION_NOT_STARTED",
+          "TEMPORARY_FAILURE",
+          "VALIDATION_FAILED",
+          "VERSION_CONFLICT"
+        ],
+        "transaction_class": "job",
+        "transaction_guarantee": "Atomic report_jobs.versioned_domain_change; audit + in-app outbox + receipt. External delivery never determines the domain commit.",
+        "transition": {
+          "effect": "organization_export_start_append_or_explicit_update",
+          "from": [],
+          "to": [],
+          "invariant": "One key creates one export job."
+        },
+        "semantic_guards": [
+          "live_actor_and_scope",
+          "billing_gate_read",
+          "same_key_same_payload_replay",
+          "receipt_audit_outbox_atomic_domain_commit",
+          "required_feature_gates_separate_from_references"
+        ],
+        "audit": true,
+        "notification": "outbox_if_user_visible_business_result",
+        "concurrency": "Live original permission/tenant scope on every request; target/aggregate lock; append_or_current_scope_lock; idempotent receipt and all declared effects rollback together",
+        "expected_version_subject": "report_jobs: append_or_current_scope_lock; captured target/scope dependencies, no client row version",
+        "acceptance_scenario_ids": [
+          "A01",
+          "A02",
+          "A03",
+          "A23",
+          "A24",
+          "A25",
+          "A41",
+          "A46",
+          "A47",
+          "A55"
+        ],
+        "configuration_policy": "numeric plan limits/prices and legal approval are deployment configuration, never arbitrary allow/deny",
+        "implementation_status": "operational_development_limited",
+        "required_features": [],
+        "runtime_required_features": [],
+        "conditional_features": [],
+        "operation_contract": {
+          "kind": "command",
+          "target_entity": "report_jobs",
+          "version_mode": "append_or_current_scope_lock",
+          "version_field": null,
+          "read_operation": "job_status_get_v1",
+          "atomic_effects": [
+            "report_jobs.versioned_domain_change"
+          ],
+          "business_commit": true,
+          "read_path_status": "implemented",
+          "source_decision": "DS-2026-10-17"
+        },
+        "decision_delivery": {
+          "accepted_contract": "DS-2026-10-17",
+          "runtime_conformance": "implemented_pending_ci",
+          "open_dependencies": [],
+          "target_request": {
+            "$ref": "#/$defs/Request_organization_export_start"
+          }
+        },
+        "runtime_limits": [
+          "Only the organization's Owner starts it, follows it and downloads it. The job's kind in tracking_directory_get_v1 is organization_export.",
+          "Writes one zip of Turkish CSV files: members, sales, debts, cash movements, member credits, instructor payments, sessions, reservations, events and event registrations of every center.",
+          "report_file_get_v1 describes it and, with download=csv in the address, returns the zip for seven days; every download checks the Owner again. report_export_start_v1 with retry_job_id restarts a failed one.",
+          "Start and outcome are audit rows: organization_export_start_v1 and report_build_v1.",
+          "A file larger than the organization's configured export size, at most 16 MiB, ends with PLAN_LIMIT_REACHED."
+        ]
+      },
+      {
+        "name": "notification_dispatch_retry_v1",
+        "module": "M10",
+        "features": [
+          "F26"
+        ],
+        "permission": "center.manage",
+        "actor_source": "server_verified",
+        "transport": "W",
+        "billing_class": "maintenance",
+        "request": {
+          "$ref": "#/$defs/Request_notification_dispatch_retry"
+        },
+        "success": {
+          "$ref": "#/$defs/Success_notification_dispatch_retry"
+        },
+        "errors": [
+          "AUTH_REQUIRED",
+          "BILLING_OPERATION_RESTRICTED",
+          "CLIENT_UPDATE_REQUIRED",
+          "FORBIDDEN",
+          "IDEMPOTENCY_PAYLOAD_MISMATCH",
+          "INTEGRITY_VIOLATION",
+          "NOT_FOUND",
+          "OPERATION_IN_PROGRESS",
+          "OPERATION_RESULT_EXPIRED",
+          "PLAN_FEATURE_UNAVAILABLE",
+          "PLAN_LIMIT_REACHED",
+          "POLICY_NOT_CONFIGURED",
+          "SERVICE_UNAVAILABLE",
+          "SESSION_REVOKED",
+          "SUBSCRIPTION_NOT_STARTED",
+          "TEMPORARY_FAILURE",
+          "VALIDATION_FAILED",
+          "VERSION_CONFLICT"
+        ],
+        "transaction_class": "single",
+        "transaction_guarantee": "New e-mail jobs, audit row and receipt commit together.",
+        "transition": {
+          "effect": "notification_dispatch_retry_append_or_explicit_update",
+          "from": [],
+          "to": [],
+          "invariant": "Only recipients whose e-mail did not arrive and can be sent again get a new message."
+        },
+        "semantic_guards": [
+          "live_actor_and_scope",
+          "billing_gate_maintenance",
+          "same_key_same_payload_replay",
+          "receipt_audit_outbox_atomic_domain_commit",
+          "required_feature_gates_separate_from_references"
+        ],
+        "audit": true,
+        "notification": "outbox_if_user_visible_business_result",
+        "concurrency": "Live original permission/tenant scope on every request; target/aggregate lock; append_or_current_scope_lock; idempotent receipt and all declared effects rollback together",
+        "expected_version_subject": "outbox_jobs: append_or_current_scope_lock; the dispatch is locked, no client row version",
+        "acceptance_scenario_ids": [
+          "A01",
+          "A02",
+          "A03",
+          "A23",
+          "A24",
+          "A25",
+          "A46",
+          "A47",
+          "A55"
+        ],
+        "configuration_policy": "numeric plan limits/prices and legal approval are deployment configuration, never arbitrary allow/deny",
+        "implementation_status": "operational_development_limited",
+        "required_features": [
+          "F26"
+        ],
+        "runtime_required_features": [
+          "F26"
+        ],
+        "conditional_features": [
+          {
+            "feature": "F27",
+            "when": "external_channel",
+            "mode": "required_if_selected"
+          }
+        ],
+        "operation_contract": {
+          "kind": "command",
+          "target_entity": "outbox_jobs",
+          "version_mode": "append_or_current_scope_lock",
+          "version_field": null,
+          "read_operation": "tracking_directory_get_v1",
+          "atomic_effects": [
+            "outbox_jobs.versioned_domain_change"
+          ],
+          "business_commit": true,
+          "read_path_status": "implemented",
+          "source_decision": "DS-2026-10-17"
+        },
+        "decision_delivery": {
+          "accepted_contract": "DS-2026-10-17",
+          "runtime_conformance": "implemented_pending_ci",
+          "open_dependencies": [],
+          "target_request": {
+            "$ref": "#/$defs/Request_notification_dispatch_retry"
+          }
+        },
+        "runtime_limits": [
+          "Sends the original message again to the recipients counted in retryable_count. A delivered, pending, turned-off or complained address gets nothing; a second call finds nothing left and returns queued_count 0.",
+          "Works for session cancellations, session changes and event cancellations whose dispatch the manager sees in tracking_directory_get_v1.",
+          "Delivery follows the center's existing e-mail configuration and limits."
         ]
       }
     ],
@@ -125835,6 +126799,120 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_organization_export_start/properties/request_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_organization_export_start/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_organization_export_start/properties/operation_key",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Success_organization_export_start/properties/trace_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_notification_dispatch_retry/properties/request_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_notification_dispatch_retry/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_notification_dispatch_retry/properties/center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_notification_dispatch_retry/properties/dispatch_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_notification_dispatch_retry/properties/operation_key",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Success_notification_dispatch_retry/properties/trace_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/AuditView/properties/tracking_items/items/properties/id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_management_state_get/allOf/158/then/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_management_state_get/allOf/159/then/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_management_state_get/allOf/160/then/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_audit_center_export/properties/operation_key",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/NotificationDispatchSummary/properties/failed_recipients/items/properties/person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/AccountDeletionSummary/properties/person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Success_notification_dispatch_retry/properties/data/properties/operation_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Success_notification_dispatch_retry/properties/data/properties/dispatch_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -126346,13 +127424,15 @@
         "instructor_offer_decide_v1",
         "page_reads_get_v1",
         "account_delete_status_get_v1",
-        "account_delete_cancel_v1"
+        "account_delete_cancel_v1",
+        "organization_export_start_v1",
+        "notification_dispatch_retry_v1"
       ],
       "auth": "Supabase getUser + live auth.sessions + current account/link/role; no request actor claims",
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 391,
+      "migration_count": 398,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
@@ -127088,7 +128168,9 @@
         "instructor_offer_decide_v1",
         "page_reads_get_v1",
         "account_delete_status_get_v1",
-        "account_delete_cancel_v1"
+        "account_delete_cancel_v1",
+        "organization_export_start_v1",
+        "notification_dispatch_retry_v1"
       ],
       "runtime_deliveries": {
         "starter_attendance_protection": {
@@ -127206,7 +128288,8 @@
           "disciplines_list_v1",
           "discipline_save_v1",
           "center_discipline_set_v1",
-          "management_state_get_v1"
+          "management_state_get_v1",
+          "organization_export_start_v1"
         ],
         "dependencies": [],
         "implementation": "source_operations_present",
@@ -127228,7 +128311,8 @@
           "disciplines_list_v1",
           "discipline_save_v1",
           "center_discipline_set_v1",
-          "management_state_get_v1"
+          "management_state_get_v1",
+          "organization_export_start_v1"
         ],
         "contract_only_operations": [],
         "acceptance_case_ids": [],
@@ -128765,7 +129849,8 @@
           "notification_mark_read_v1",
           "notification_preferences_set_v1",
           "outbox_deliver_v1",
-          "notifications_read_set_v1"
+          "notifications_read_set_v1",
+          "notification_dispatch_retry_v1"
         ],
         "dependencies": [],
         "implementation": "source_operations_present",
@@ -128776,7 +129861,8 @@
           "notification_mark_read_v1",
           "notification_preferences_set_v1",
           "outbox_deliver_v1",
-          "notifications_read_set_v1"
+          "notifications_read_set_v1",
+          "notification_dispatch_retry_v1"
         ],
         "contract_only_operations": [],
         "acceptance_case_ids": [],
@@ -129198,7 +130284,8 @@
         "preview_get_v1",
         "job_status_get_v1",
         "audit_list_v1",
-        "audit_center_export_v1"
+        "audit_center_export_v1",
+        "organization_export_start_v1"
       ],
       "hosted_workers": "five dedicated Supabase Cron lanes; explicit bindings/config; workload/purge/restore limits owned by current acceptance and backlog",
       "report_files": "private database byte objects, authenticated Edge POST on every download; seven-day expiry, no signed read URL",

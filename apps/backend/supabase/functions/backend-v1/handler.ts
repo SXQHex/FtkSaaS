@@ -274,10 +274,10 @@ const handleRequest=async(req:Request):Promise<Response>=>{
     const code=isRecord(context.error)?context.error.code:undefined;
     return json(context,code==='NOT_FOUND'?404:code==='AUTH_REQUIRED'||code==='SESSION_REVOKED'?401:403,true);
    }
-   const file=context._internal_download,filename=importDownload?/^import-skipped-[a-f0-9-]{36}\.csv$/:/^report-[a-f0-9-]{36}\.csv$/;
+   const file=context._internal_download,filename=importDownload?/^import-skipped-[a-f0-9-]{36}\.csv$/:/^(?:(?:report|audit)-[a-f0-9-]{36}\.csv|organization-[a-f0-9-]{36}\.zip)$/;
    if(!isRecord(file)||typeof file.body!=='string'||file.body.length>24*1024*1024||typeof file.filename!=='string'||!filename.test(file.filename))return failure('INTEGRITY_VIOLATION',500);
    const bytes=Uint8Array.from(atob(file.body),x=>x.charCodeAt(0));
-   return new Response(bytes,{headers:{'content-type':'text/csv; charset=utf-8','content-disposition':'attachment; filename="'+file.filename+'"','cache-control':'no-store','x-content-type-options':'nosniff','access-control-allow-origin':'*'}});
+   return new Response(bytes,{headers:{'content-type':file.filename.endsWith('.zip')?'application/zip':'text/csv; charset=utf-8','content-disposition':'attachment; filename="'+file.filename+'"','cache-control':'no-store','x-content-type-options':'nosniff','access-control-allow-origin':'*'}});
   }
   let requiredCount=count;
   for(let attempt=0;attempt<4;attempt++){
@@ -348,7 +348,7 @@ const handleRequest=async(req:Request):Promise<Response>=>{
    }
   }
   if(!validResult(result,operation))return failure("INTEGRITY_VIOLATION",500);
-  return json(result,200,operation.includes('_invoice')||operation==='audit_center_export_v1'||operation==='media_get_v1'||operation.startsWith('calendar_'));
+  return json(result,200,operation.includes('_invoice')||operation==='media_get_v1'||operation.startsWith('calendar_'));
   }
   return failure("TEMPORARY_FAILURE",503);
  }catch{return failure("TEMPORARY_FAILURE",503,true);}

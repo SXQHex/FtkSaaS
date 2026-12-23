@@ -257,6 +257,8 @@ export const runtimeOperationNames = [
   "instructor_offer_decide_v1",
   "page_reads_get_v1",
   "account_delete_status_get_v1",
-  "account_delete_cancel_v1"
+  "account_delete_cancel_v1",
+  "organization_export_start_v1",
+  "notification_dispatch_retry_v1"
 ] as const;
 export type RuntimeOperationName = typeof runtimeOperationNames[number];

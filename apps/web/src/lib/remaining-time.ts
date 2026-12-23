@@ -1,5 +1,4 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import type { SessionView } from "@ftksaas/api-contracts";
 
 export function remainingTime(milliseconds: number) {
   const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
@@ -24,21 +23,4 @@ export function useRemaining(until: string, onEnd?: () => void) {
     return () => window.clearInterval(timer);
   }, [ended]);
   return { ended, text: remainingTime(end - now) };
-}
-
-export function sessionChangeTime(
-  session: Pick<SessionView, "starts_at"> | undefined,
-  startsAt: string,
-  timeZone: string,
-) {
-  const day = new Intl.DateTimeFormat("tr-TR", { timeZone, day: "numeric", month: "short" });
-  const time = new Intl.DateTimeFormat("tr-TR", { timeZone, hour: "2-digit", minute: "2-digit" });
-  const next = new Date(startsAt);
-  const target = `${day.format(next)} ${time.format(next)}`;
-  if (!session) return target;
-  const before = new Date(session.starts_at);
-  if (before.getTime() === next.getTime()) return target;
-  return day.format(before) === day.format(next)
-    ? `${day.format(before)} ${time.format(before)} → ${time.format(next)}`
-    : `${day.format(before)} ${time.format(before)} → ${target}`;
 }

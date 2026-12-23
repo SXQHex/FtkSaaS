@@ -4823,6 +4823,10 @@
       "request": "Özel ders talebi",
       "offer": "Yer teklifi",
       "activity": "CRM takibi"
+    },
+    "eventCancelled": {
+      "title": "Etkinlik iptali",
+      "body": "Kayıtlı olduğun etkinlik iptal edildi."
     }
   },
   "automation": {
@@ -6037,7 +6041,7 @@
     "emptyFilteredOperations": "Bu durumda işlem yok.",
     "filterOperations": "Yalnız {{name}} işlemleri göster",
     "showAllOperations": "Tümünü göster",
-    "operationsDescription": "Önizleme, onay ve uzun süren işler. Kısmen tamamlanan ve yeniden denenecek işler tamamlanmış sayılmaz.",
+    "operationsDescription": "Başladıktan sonra kendi başına süren işler. Kısmen tamamlanan ve yeniden denenecek işler tamamlanmış sayılmaz.",
     "metrics": {
       "attention": "Dikkat gerektiren",
       "running": "Çalışıyor",
@@ -6045,7 +6049,7 @@
       "completed": "Tamamlanan"
     },
     "metricHints": {
-      "attention": "Onay, kısmi ya da yeniden denenebilir",
+      "attention": "Kısmi, takılan ya da yeniden denenebilir",
       "running": "İlerleme canlı",
       "retry": "Sistem kendisi dener",
       "completed": "Bu liste"
@@ -6056,7 +6060,8 @@
       "actor": "Kişi",
       "module": "Modül",
       "result": "Sonuç",
-      "device": "Cihaz"
+      "device": "Cihaz",
+      "reason": "Gerekçe"
     },
     "notProvided": "Bu bilgi sunulmuyor.",
     "details": "Ayrıntı",
@@ -6070,8 +6075,8 @@
     "processedTotal": "{{total}} kaydın {{processed}} tanesi işlendi",
     "processedRatio": "{{processed}} / {{total}}",
     "exportCsv": "Kaydı dışa aktar",
-    "exportFailed": "Bu kapsamdaki denetim kayıtları indirilemedi.",
-    "exportTooLong": "Denetim kayıtları indirilemedi. Daha kısa bir dönem seçip yeniden dene.",
+    "exportFailed": "Dışa aktarma başlatılamadı.",
+    "exportTooLong": "Dışa aktarma başlatılamadı. Daha kısa bir dönem seçip yeniden dene.",
     "nextAttempt": "Sonraki deneme {{time}}",
     "modules": {
       "M01": "Ayarlar",
@@ -6090,7 +6095,7 @@
       "M14": "Belgeler",
       "M17": "Otomasyon",
       "X": "Sistem",
-      "account": "Güvenlik"
+      "SECURITY": "Güvenlik"
     },
     "trackingStates": {
       "pending": "Sırada",
@@ -6107,15 +6112,18 @@
       "expired": "Onay süresi doldu",
       "invalidated": "Geçersiz kılındı",
       "superseded": "Yerine yeni önizleme oluşturuldu",
-      "result_expired": "Sonuç saklama süresi doldu"
+      "result_expired": "Sonuç saklama süresi doldu",
+      "withdrawal_period": "Vazgeçme süresinde",
+      "stuck": "Takıldı",
+      "completed": "Tamamlandı"
     },
     "actions": {
       "account_profile_update": {
-        "done": "Profil güncellendi",
-        "name": "Profil güncelleme"
+        "done": "Ad değişti",
+        "name": "Ad değiştirme"
       },
       "account_delete": {
-        "done": "Hesap silindi",
+        "done": "Hesap silme istendi",
         "name": "Hesap silme"
       },
       "account_delete_cancel": {
@@ -6171,7 +6179,7 @@
         "name": "Organizasyonu yeniden açma"
       },
       "organization_delete": {
-        "done": "Organizasyon silindi",
+        "done": "Organizasyon silme başlatıldı",
         "name": "Organizasyon silme"
       },
       "organization_billing_tax_set": {
@@ -6303,7 +6311,7 @@
         "name": "Ders eğitmeni değişikliği"
       },
       "program": {
-        "done": "Ders programı uygulandı",
+        "done": "Ders programı oluşturuldu",
         "name": "Ders programı değişikliği"
       },
       "session_create": {
@@ -6767,8 +6775,20 @@
         "name": "Takvim bağlantısı yenileme"
       },
       "calendar_link_revoke": {
-        "done": "Takvim bağlantısı kapatıldı",
-        "name": "Takvim bağlantısı kapatma"
+        "done": "Takvim bağlantısı iptal edildi",
+        "name": "Takvim bağlantısı iptali"
+      },
+      "audit_center_export": {
+        "done": "Denetim kaydı dışa aktarma başlatıldı",
+        "name": "Denetim kaydını dışa aktarma"
+      },
+      "organization_export_start": {
+        "done": "Organizasyon verisi dışa aktarma başlatıldı",
+        "name": "Organizasyon verisini dışa aktarma"
+      },
+      "notification_dispatch_retry": {
+        "done": "Bildirim yeniden gönderildi",
+        "name": "Bildirimi yeniden gönderme"
       }
     },
     "subjects": {
@@ -7049,7 +7069,13 @@
       "sharing_notices": "Paylaşım bildirimleri",
       "allow_center_sharing_restrictions": "Merkezler paylaşımı kısıtlayabilir",
       "sharing_restrictions": "Paylaşım kısıtlamaları",
-      "display_name": "Ad soyad"
+      "display_name": "Ad soyad",
+      "given_name": "Ad",
+      "family_name": "Soyad",
+      "deletion_state": "Hesap silme",
+      "purpose": "Amaç",
+      "enabled": "Açık",
+      "emails_queued": "Yeniden gönderilen e-posta"
     },
     "errors": {
       "TEMPORARY_FAILURE": "Geçici bir sorun oluştu",
@@ -7161,37 +7187,14 @@
     "importApplied": "{{applied}} satır aktarıldı.",
     "importPartial": "{{applied}} satır aktarıldı, {{left}} satır aktarılamadı.",
     "importNone": "Satır aktarılmadı.",
-    "expiredNote": "İşlem yapılmadı.",
-    "previewLeft": "Önizleme {{time}} sonra geçersiz olur.",
-    "openPreview": "Önizlemeyi aç",
     "retry": "Yeniden dene",
-    "previewTitle": "Önizleme",
-    "previewUnread": "Önizleme okunamadı. Süresi dolmuş veya kayıt değişmiş olabilir.",
-    "previewApply": "Uygula",
-    "previewOnce": "Uygula düğmesine bir kez bas. Tekrar gönderim aynı sonucu verir, işlem ikinci kez yapılmaz.",
-    "previewElsewhere": "Bu önizlemeyi, işlemi başlattığın ekrandan onaylarsın.",
-    "previewSession": "Seans",
-    "previewConflict": "Çakışma",
-    "previewNoConflict": "Yok",
-    "previewBlocked": "Engel",
-    "previewEffectEmpty": "Bu önizlemede kayıt etkisi yok.",
-    "previewApplied": "Seans değişikliği uygulandı",
     "shownOf": "{{total}} kayıttan {{shown}} tanesi gösteriliyor.",
     "recordCode": "AU-{{code}}",
     "operationCode": "OP-{{code}}",
-    "previewValidity": "{{code}} · {{time}} sonra geçersiz",
     "titled": "{{name}}: {{subject}}",
     "joined": "{{first}} · {{second}}",
     "sessionOn": "{{title}}, {{date}}",
-    "sessionMove": "Seans taşıma: {{subject}}",
-    "changeNotify_one": "{{count}} üyeye bildirim gider",
-    "changeNotify_other": "{{count}} üyeye bildirim gider",
-    "changeNotifyNone": "Bildirim gidecek üye yok",
-    "changeClear": "{{notify}}, çakışma yok.",
-    "changeConflict": "{{notify}}, çakışma var.",
-    "changeBlocked": "{{notify}}, engel var.",
     "autoRetryNote": "Sistem kendisi yeniden deneyecek, senin yapacağın bir şey yok.",
-    "productPublished": "Yeni satışlar bu sürümle yapılır, eski satışlar etkilenmedi.",
     "method": "Yöntem: {{name}}",
     "methods": {
       "cash": "nakit",
@@ -7200,17 +7203,6 @@
     },
     "roleAssigned": "Rol yok → {{role}}",
     "systemDevice": "Sistem işi",
-    "previewNotify": "Bildirim",
-    "previewRecipients_one": "{{count}} üye",
-    "previewRecipients_other": "{{count}} üye",
-    "previewNotifyNone": "Yok",
-    "previewNotifyHint": "Tercihi açık üyelere değişiklik e-postası gider.",
-    "previewNotifyNoneHint": "Bildirim gidecek üye yok.",
-    "previewNotifyUnread": "Üye sayısı okunamadı.",
-    "previewHasConflict": "Var",
-    "previewConflictHint": "Salon veya eğitmen o saatte dolu.",
-    "previewFreeHint": "{{names}} o saatte uygun.",
-    "previewFreeAnyHint": "Salon ve eğitmen o saatte uygun.",
     "runs": {
       "notify": "Toplu bildirim: {{name}}",
       "followup": "Toplu takip görevi: {{name}}",
@@ -7221,8 +7213,6 @@
       "followupFailed_other": "{{count}} üye için görev oluşturulamadı",
       "unknownFailed_one": "{{count}} satır tamamlanamadı",
       "unknownFailed_other": "{{count}} satır tamamlanamadı",
-      "retryFailed": "Başarısızları yeniden dene",
-      "unread": "Toplu bildirim ve otomasyon işleri okunamadı. Liste bu çalışmaları içermiyor.",
       "retryUnread": "Yeniden deneme hazırlanamadı. İş veya otomasyon değişmiş olabilir.",
       "because": "{{text}} ({{reason}})",
       "notifyStarted": "Toplu bildirim başlatıldı",
@@ -7254,21 +7244,39 @@
         "notificationUnavailable": "bildirim artık geçerli değil",
         "emailRejected": "geçersiz adres",
         "emailOutcomeUnknown": "sağlayıcının sonucu doğrulanamadı"
-      }
+      },
+      "notifySucceeded_one": "{{count}} alıcıya gönderildi.",
+      "notifySucceeded_other": "{{count}} alıcıya gönderildi.",
+      "followupSucceeded_one": "{{count}} üye için görev oluşturuldu.",
+      "followupSucceeded_other": "{{count}} üye için görev oluşturuldu.",
+      "unknownSucceeded_one": "{{count}} satır tamamlandı.",
+      "unknownSucceeded_other": "{{count}} satır tamamlandı.",
+      "nothing": "Koşula uyan kayıt yoktu.",
+      "kindNotify": "Toplu bildirim",
+      "kindFollowup": "Toplu takip görevi"
     },
     "results": {
       "recorded": "Başarılı",
       "failed": "Başarısız",
       "denied": "Reddedildi"
     },
-    "ownUnread": "Kendi giriş ve güvenlik kayıtların okunamadı. Liste bu kayıtları içermiyor.",
     "signIn": "Giriş",
+    "sessionsClosed_one": "{{count}} oturum kapatıldı",
+    "sessionsClosed_other": "{{count}} oturum kapatıldı",
     "sessionMoved": "Seans taşındı",
+    "membersImported": "Üyeler içe aktarıldı",
+    "membersNotImported": "Üyeler içe aktarılamadı",
+    "rowsApplied_one": "{{count}} aktarıldı",
+    "rowsApplied_other": "{{count}} aktarıldı",
+    "rowsSkipped_one": "{{count}} atlandı",
+    "rowsSkipped_other": "{{count}} atlandı",
+    "rowsFailed_one": "{{count}} aktarılamadı",
+    "rowsFailed_other": "{{count}} aktarılamadı",
+    "exportFileFailed": "Dosya hazırlanamadı",
+    "personalData": "Kişisel veri içerir",
     "attempted": "{{name}} denendi",
     "reasonLine": "Gerekçe: {{reason}}",
     "versioned": "{{name}} v{{version}}",
-    "productPublishedVersion": "Yeni satışlar v{{version}} ile yapılır, eski satışlar etkilenmedi.",
-    "refundFailed": "İşlem tekrarlanamaz, Finans > İade ile yenisini başlat.",
     "settingsSections": {
       "M01": "Merkez bilgileri",
       "M02": "Çalışma takvimi",
@@ -7319,7 +7327,6 @@
     "remaining": "Kalan ders: {{from}} → {{to}}",
     "creditChange": "Hak değişimi: {{value}}",
     "freezeDates": "Başlangıç {{from}}, bitiş {{to}}",
-    "endMoved": "Bitiş: {{from}} → {{to}}",
     "price": "Fiyat {{value}}",
     "priceKept": "Fiyat değişmedi: {{value}}",
     "priceChanged": "Fiyat {{from}} → {{to}} (yeni satışlar)",
@@ -7330,10 +7337,8 @@
     "retainedUntilErasure": "Organizasyon silinene dek saklanır.",
     "retainedDays_one": "{{count}} gün saklanır.",
     "retainedDays_other": "{{count}} gün saklanır.",
-    "renewPreview": "Önizlemeyi yenile",
     "importTimeout": "Dosya okunamadı, zaman aşımı.",
     "timeout": "İşlem zaman aşımına uğradı.",
-    "changeNotifyUnread": "Bildirim gidecek üye sayısı okunamadı",
     "values": {
       "attendance_state": {
         "open": "Açık",
@@ -7431,6 +7436,10 @@
       "policy_effect": {
         "release": "Hak iade edilir",
         "consume": "Hak düşülür"
+      },
+      "purpose": {
+        "transactional": "Ders ve etkinlik bildirimi",
+        "reminder": "Hatırlatma"
       }
     },
     "effects": {
@@ -7459,8 +7468,6 @@
     "fieldValue": "{{label}}: {{value}}",
     "fieldChanged": "{{label}} değişti",
     "effectsLine": "Etki: {{effects}}",
-    "blockersLine": "Engel: {{reasons}}",
-    "appliedBy": "Uygulayan işlem: {{code}}",
     "none": "Yok",
     "yes": "Evet",
     "no": "Hayır",
@@ -7468,8 +7475,101 @@
     "switchedOff": "kapalı",
     "defaultValue": "varsayılan",
     "effectCount": "{{value}} {{name}}",
-    "blocked": "Engel var",
-    "otherInfo": "Diğer bilgiler"
+    "otherInfo": "Diğer bilgiler",
+    "membersApplied": "{{applied}} üye içe aktarıldı.",
+    "reportRemoved": "Dosya hazırlandı, saklama süresi doldu.",
+    "noFailureReason": "Neden kaydedilmemiş.",
+    "cancelledNote": "İşlem iptal edildi.",
+    "leadImport": "Aday içe aktarma",
+    "leadsApplied": "{{applied}} aday içe aktarıldı.",
+    "notified_one": "{{count}} üyeye bildirim gitti",
+    "notified_other": "{{count}} üyeye bildirim gitti",
+    "retryFailed": "Başarısızları yeniden dene",
+    "dispatch": {
+      "kinds": {
+        "session_cancelled": "Seans iptali bildirimi",
+        "session_changed": "Seans değişikliği bildirimi",
+        "event_cancelled": "Etkinlik iptali bildirimi"
+      },
+      "emails": "E-posta: {{parts}}",
+      "person": "{{name}} ({{reason}})",
+      "delivered_one": "{{count}} üyeye ulaştı",
+      "delivered_other": "{{count}} üyeye ulaştı",
+      "pending_one": "{{count}} yanıt bekliyor",
+      "pending_other": "{{count}} yanıt bekliyor",
+      "off_one": "{{count}} üye kapatmış",
+      "off_other": "{{count}} üye kapatmış",
+      "unavailable_one": "{{count}} üyeye gönderim yapılamıyor",
+      "unavailable_other": "{{count}} üyeye gönderim yapılamıyor",
+      "failed_one": "{{count}} üyeye e-posta ulaşmadı",
+      "failed_other": "{{count}} üyeye e-posta ulaşmadı",
+      "failedPeople_one": "{{count}} üyeye e-posta ulaşmadı: {{people}}",
+      "failedPeople_other": "{{count}} üyeye e-posta ulaşmadı: {{people}}",
+      "others_one": "{{count}} üye daha",
+      "others_other": "{{count}} üye daha",
+      "queued_one": "Yeniden deneme başladı, {{count}} e-posta sıraya alındı.",
+      "queued_other": "Yeniden deneme başladı, {{count}} e-posta sıraya alındı.",
+      "nothingQueued": "Yeniden gönderilecek e-posta kalmamış.",
+      "reasons": {
+        "EMAIL_ADDRESS_REJECTED": "geçersiz adres",
+        "EMAIL_TEMPORARILY_REJECTED": "geçici ret",
+        "EMAIL_ADDRESS_SUPPRESSED": "adres gönderime kapalı",
+        "EMAIL_BOUNCED": "e-posta geri döndü",
+        "EMAIL_COMPLAINED": "istenmeyen e-posta bildirimi",
+        "EMAIL_FAILED": "teslim edilemedi",
+        "EMAIL_REJECTED": "sağlayıcı kabul etmedi",
+        "NOTIFICATION_UNAVAILABLE": "bildirim artık geçerli değil",
+        "POLICY_NOT_CONFIGURED": "gönderim ayarı eksik",
+        "SERVICE_UNAVAILABLE": "sağlayıcı yanıt vermedi",
+        "DELIVERY_OUTCOME_UNKNOWN": "sonuç doğrulanamadı"
+      }
+    },
+    "deletion": {
+      "done": "Hesap silindi",
+      "withdrawableUntil": "Üye {{time}} zamanına kadar vazgeçebilir.",
+      "withdrawable": "Üye vazgeçebilir.",
+      "withdrawn": "Üye vazgeçti, hesap silinmedi.",
+      "running": "Hesap verileri siliniyor.",
+      "completed": "Hesap ve kişisel veriler silindi.",
+      "completedAt": "Silme tamamlandı: {{time}}.",
+      "left": "Kalan: {{steps}}.",
+      "support": "Platform desteğine {{code}} kodunu ilet.",
+      "reasons": {
+        "RETENTION_HOLD": "Saklanması gereken kayıtlar silmeyi durdurdu.",
+        "SERVICE_NOT_CONFIGURED": "Silinecek hizmetlerden birinin bağlantısı eksik.",
+        "ERASURE_ATTEMPTS_EXHAUSTED": "Otomatik denemeler sonuç vermedi."
+      },
+      "steps": {
+        "database": "veritabanı",
+        "storage": "dosyalar",
+        "exports": "dışa aktarma dosyaları",
+        "backups": "yedekler"
+      }
+    },
+    "organizationData": "Organizasyon verisi",
+    "exportDays_one": "{{name}} (son {{count}} gün)",
+    "exportDays_other": "{{name}} (son {{count}} gün)",
+    "exportAll": "{{name}} (tümü)",
+    "exportKind": "Dışa aktarma",
+    "exportStarted": "Dışa aktarma başlatıldı.",
+    "exportReady": "Dosya hazır. Son indirme: {{time}}.",
+    "exportReadyOther": "Dosya hazır, başlatan kişi indirebilir.",
+    "exportShorten": "Daha kısa bir dönem seçip yeniden dışa aktar.",
+    "exportPeriods": {
+      "1": "Bugün",
+      "7": "Son 7 gün",
+      "30": "Son 30 gün",
+      "all": "Tüm dönem"
+    },
+    "exportAllResults": "tüm sonuçlar",
+    "exportCount_one": "{{value}} kayıt",
+    "exportCount_other": "{{value}} kayıt",
+    "download": "İndir",
+    "downloadFailed": "Dosya indirilemedi.",
+    "retryStarted": "Yeniden deneme başladı.",
+    "retryFailedToStart": "Yeniden deneme başlatılamadı.",
+    "importDone": "İçe aktarma tamamlandı.",
+    "fileDone": "Dosya hazırlandı."
   },
   "help": {
     "title": "Yardım",

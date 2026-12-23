@@ -44,25 +44,3 @@ export async function readNewest<Page extends SourcePage<{ created_at: string }>
     cursor = next.next_cursor;
   }
 }
-
-/** İki kaynağı zamana göre birleştirir; daha eski sayfası olan kaynağın gerisindeki satırlar bekletilir. */
-export function mergeNewest<
-  Left extends { created_at: string },
-  Right extends { created_at: string },
->(left: { items: Left[]; more: boolean }, right: { items: Right[]; more: boolean }) {
-  const time = (row: { created_at: string }) => Date.parse(row.created_at);
-  const reach = (source: { items: { created_at: string }[]; more: boolean }) => {
-    const last = source.items.at(-1);
-    return source.more ? (last ? time(last) : Infinity) : -Infinity;
-  };
-  const leftReach = reach(left);
-  const rightReach = reach(right);
-  const limit = Math.max(leftReach, rightReach);
-  return {
-    items: [...left.items, ...right.items]
-      .filter((row) => time(row) >= limit)
-      .sort((a, b) => time(b) - time(a)),
-    fetchLeft: left.more && leftReach === limit,
-    fetchRight: right.more && rightReach === limit,
-  };
-}

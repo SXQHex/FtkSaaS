@@ -40,6 +40,12 @@ export function auditText(t: TFunction, timeZone: string | undefined, now: strin
         from: date(from),
         to: day(from) === day(to) ? time(to) : date(to),
       }),
+    /** Aralığın dokunduğu takvim günü sayısı; bitiş anı aralığa dahil değildir. */
+    dayCount(from: string, to: string) {
+      const date = (value: number) =>
+        Date.parse(new Intl.DateTimeFormat("sv-SE", { timeZone }).format(value));
+      return (date(Date.parse(to) - 1) - date(Date.parse(from))) / 86_400_000 + 1;
+    },
     /** Bugünse yalnız saat. */
     near: (value: string) =>
       same(value, { year: "numeric", month: "numeric", day: "numeric" })
@@ -68,14 +74,6 @@ export function auditText(t: TFunction, timeZone: string | undefined, now: strin
             t(($) => $.audit.sessionOn, { title, date: day(subject.startsAt) }),
             subject.person,
           );
-    },
-    /** İşlem başlığında hakediş ödemesi yalnız kişiyle anılır. */
-    title(subject: AuditSubject, operation: string) {
-      return subject.kind === "money" &&
-        subject.name &&
-        actionKey(operation).startsWith("instructor_payment_")
-        ? subject.name
-        : this.subject(subject, operation);
     },
     details(subject: AuditSubject | undefined, operation: string) {
       if (subject?.kind === "money" && subject.method) {

@@ -484,6 +484,8 @@ Ortak hesabın silinmesi bütün oturum/davet ve organizasyon hesap bağlantıla
 
 Üyenin kendi hesap silme talebini program yürütür: yeniden girişle verilen onay fiziksel silmenin yetkisidir, platform sahibi talep başına onay vermez. Platform sahibi, müşterisi olan organizasyonların silme taleplerini yönetir (kullanıcı kararı, 22 Aralık 2026). Talep 14 gün cayma süresinde bekler; üye bu sürede vazgeçebilir. İptalde üyelik bağlantıları geri gelir, görev rolleri ve yetkileri kapalı kalır. Süre dolunca silme başlar; 30 gün üst sınırdır. Silme işçisi günde iki kez çalışır (kullanıcı kararları, 22 Aralık 2026).
 
+Üyenin bağlı olduğu organizasyonun yöneticisi bu talebi yalnız izler; durduramaz, onaylayamaz, geri alamaz. Talep, vazgeçme ve sonuç o organizasyonun denetim kaydında kalır; hesap silinince kişinin orada görünmüş eski ad değişiklikleri de kalır. İki kayıt da organizasyon silinince silinir ve başka organizasyonun varlığını açmaz (kullanıcı kararı, 23 Aralık 2026).
+
 ### Organizasyon kapatma ve geri dönüş
 
 Yenilememe dönem sonunda hizmeti kapatır; yeni abonelik plan kapsamında geri erişim sağlar. Owner’ın organizasyonu kapatma işlemi hizmeti hemen kapatır, yeni işlem/yenilemeyi durdurur; yeniden açma açık owner işlemi ve geçerli abonelik ister. Veri her iki durumda saklama politikasına tabidir. Kalıcı tüm veri silme ayrı işlemdir; tamamlanınca eski organizasyon geri açılamaz, yeni kuruluş yeni kimlik alır. Kapatma öncesi açık ders/talep/rezervasyon, borç/alacak ve dışa aktarım imkânı gösterilir; kapatma bunları gerçekleşmiş/iade edilmiş/borcu silinmiş saymaz. Yeniden açmada kaçırılmış ders/bildirim/otomasyon geriye çalışmaz; çözülmemiş işler yöneticiye gösterilir.

@@ -14,6 +14,8 @@ const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 export const plainFields = new Set([
   "name",
   "display_name",
+  "given_name",
+  "family_name",
   "package",
   "document",
   "room",
@@ -72,6 +74,10 @@ export const isMoved = ({ old_value, new_value }: FieldChange) =>
 /** İlk değer veya kararın dokunmadığı değer. */
 export const isStated = ({ old_value, new_value }: FieldChange) =>
   new_value !== null && (old_value === null || old_value === new_value);
+
+/** Programın bitiş günü kaynakta dahil değildir; ekranda son geçerli gün yazar. */
+const dayBefore = (value: string) =>
+  new Date(Date.parse(`${value}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 
 /** Alan adları ve değerler. Tanınmayan kod ekrana yazılmaz, yalnız bir bilginin değiştiği söylenir. */
 export function auditChangeText(t: TFunction, text: AuditText) {
@@ -151,6 +157,7 @@ export function auditChangeText(t: TFunction, text: AuditText) {
     if (typeof value === "number") return value.toLocaleString("tr-TR");
     if (leaf === "weekdays") return each(value, weekday);
     if (instantPattern.test(value)) return text.date(value);
+    if (datePattern.test(value) && field === "ends_on") return text.calendarDay(dayBefore(value));
     if (datePattern.test(value)) return text.calendarDay(value);
     if (leaf === "report_kind")
       return reportFileName({ detail: null, report_kind: value as ReportKind }, t);
@@ -206,17 +213,20 @@ export function auditChangeText(t: TFunction, text: AuditText) {
         ),
       ];
     },
-    /** İşlemin dokunduğu kayıtların sayısı; sıfır olanlar yazılmaz. */
+    /** İşlemin dokunduğu kayıtların sayısı; sıfır olanlar ve kaydın kendi seansı yazılmaz. */
     effects(effects: AuditEffects | null | undefined) {
-      const counts = Object.entries<number | null | undefined>({ ...effects }).flatMap(
-        ([key, count]) => {
-          const name = own(effectNames, key);
-          return name && count
-            ? [t(($) => $.audit.effectCount, { value: count.toLocaleString("tr-TR"), name })]
-            : [];
-        },
-      );
-      return counts.length ? [t(($) => $.audit.effectsLine, { effects: counts.join(", ") })] : [];
+      const { members_notified: notified, ...others } = { ...effects };
+      const counts = Object.entries<number | null | undefined>(others).flatMap(([key, count]) => {
+        const name = own(effectNames, key);
+        const itself = count === 1 && ["sessions_changed", "sessions_cancelled"].includes(key);
+        return name && count && !itself
+          ? [t(($) => $.audit.effectCount, { value: count.toLocaleString("tr-TR"), name })]
+          : [];
+      });
+      return [
+        ...(counts.length ? [t(($) => $.audit.effectsLine, { effects: counts.join(", ") })] : []),
+        ...(notified ? [t(($) => $.audit.notified, { count: notified })] : []),
+      ];
     },
   };
 }

@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { ReportTotal, ReportRow, TrackingReportFile } from "@ftksaas/api-contracts";
+import type { Interval, ReportTotal, ReportRow, TrackingReportFile } from "@ftksaas/api-contracts";
 import { formatMinorAmount } from "../../lib/money";
 import { reportRowKey } from "./reports-read";
 import { formatFinanceDirectoryAmount as money } from "../finance/finance-directory";
@@ -94,12 +94,12 @@ export function reportDates(
   return { first, last, today, days, error } as const;
 }
 
-export function reportFilePeriod(meta: TrackingReportFile, timeZone: string) {
+export function reportFilePeriod(interval: Interval, timeZone: string) {
   const day = new Intl.DateTimeFormat("tr-TR", { timeZone, dateStyle: "short" });
   return (
-    day.format(new Date(meta.interval.starts_at)) +
+    day.format(new Date(interval.starts_at)) +
     " - " +
-    day.format(new Date(Date.parse(meta.interval.ends_at) - 1))
+    day.format(new Date(Date.parse(interval.ends_at) - 1))
   );
 }
 export function reportFileName(
@@ -129,6 +129,10 @@ export function reportFileName(
       return t(($) => $.reports.reportKinds.earnings);
     case "crm_conversion":
       return t(($) => $.reports.reportKinds.crm);
+    case "audit_log":
+      return t(($) => $.audit.records);
+    case "organization_data":
+      return t(($) => $.audit.organizationData);
     default:
       return t(($) => $.reports.exportTitle);
   }
