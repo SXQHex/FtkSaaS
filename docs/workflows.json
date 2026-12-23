@@ -933,7 +933,7 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "eae149c327703fa2c3aaf2e3c41c23fae3b5e54739c03f831e28056bbc96c8c0",
+        "fingerprint": "72408c79359e17f9516f1f68dc440ee58308ddf52ea752cce868754329ea5bbd",
         "reason": "Davetten hesap açma: iki anonim davet işlemi, SQL kaynağı, Edge adaptörü ve gerçek Auth kabul testi okundu; rehbere sıra, hata ve parola sınırı eklendi."
       }
     },

@@ -63,6 +63,7 @@ begin
 end$$;
 revoke all on function private.account_invitation_open(text,jsonb) from public,anon,authenticated;
 grant execute on function private.account_invitation_open(text,jsonb) to service_role;
+insert into private.audit_export_labels(kind,code,label) values('action','account_invitation_password_start','Davetle parola belirleme');
 -- A command that prepares sign-in belongs to no center's audit list.
 create or replace function private.audit_operation_visibility(op text) returns text language sql immutable set search_path='' as $$
  select case
