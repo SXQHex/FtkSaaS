@@ -518,3 +518,7 @@ export declare const request_account_delete_status_get_v1: (value: unknown) => v
 export declare const success_account_delete_status_get_v1: (value: unknown) => value is Operations['account_delete_status_get_v1']['response'];
 export declare const request_account_delete_cancel_v1: (value: unknown) => value is Operations['account_delete_cancel_v1']['request'];
 export declare const success_account_delete_cancel_v1: (value: unknown) => value is Operations['account_delete_cancel_v1']['response'];
+export declare const request_organization_export_start_v1: (value: unknown) => value is Operations['organization_export_start_v1']['request'];
+export declare const success_organization_export_start_v1: (value: unknown) => value is Operations['organization_export_start_v1']['response'];
+export declare const request_notification_dispatch_retry_v1: (value: unknown) => value is Operations['notification_dispatch_retry_v1']['request'];
+export declare const success_notification_dispatch_retry_v1: (value: unknown) => value is Operations['notification_dispatch_retry_v1']['response'];

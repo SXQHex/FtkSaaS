@@ -100,6 +100,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-100 | Frontend · Denetim | Backend | [Denetim kaydı okumasını yalnız istenen sayfayla sınırlama](#xreq-100) · [WF00](workflows.md#wf00) | Denetim kaydının ilk sayfası, kayıt sayısı artsa da aynı sürede gelir ve süre sınırına takılmaz | Backend [PR 663](https://github.com/SXQHex/FtkSaaS/pull/663) ile teslim edildi · frontend tarafı hazır | [Kapsam ve kabul](#xreq-100) |
 | XREQ-102 | Frontend · Denetim | Backend | [Denetim kaydı ile İşlemler ayrımı](#xreq-102) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | Her iş denetim kaydında tek satırla görünür; İşlemler yalnız yaşam döngüsü olan işleri gösterir | Backend [PR 667](https://github.com/SXQHex/FtkSaaS/pull/667) ile tamamlandı · frontend tüketimi hazır, kullanıcı kabulü bekleniyor | [Kapsam ve kabul](#xreq-102) · [Backend değerlendirmesi](#xreq-102-backend) |
 | XREQ-103 | Frontend · Denetim | Backend | [Ayrım kuralının kalanı ve yönetici görünümü](#xreq-103) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | İçe aktarma İşlemler'de, belge yayını denetimde tek satırdır; kalan anlık işlemler bitince yalnız denetimde görünür; yönetici merkezinin giriş ve güvenlik olaylarını görür ve başarısız işi yeniden başlatır | Backend [PR 669](https://github.com/SXQHex/FtkSaaS/pull/669) ile teslim edildi · frontend tüketimi hazır, kullanıcı kabulü bekleniyor | [Kapsam ve kabul](#xreq-103) |
+| XREQ-104 | Frontend · Denetim | Backend | [Denetim ve İşlemler, tek ve son talep](#xreq-104) · [WF00](workflows.md#xreq-104) | İşlemler yalnız başlatıldıktan sonra süren işleri gösterir; bildirim, hesap ve organizasyon silme, veri dışa aktarma aynı kümededir; denetim satırı gerekçesini ve İşlemler karşılığını taşır | Backend adayı tek PR'dedir · frontend tüketimi bekleniyor | [Kapsam ve kabul](#xreq-104) · [Backend değerlendirmesi](#xreq-104-backend) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1815,3 +1816,122 @@ Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planı
 **Kabul.** Uygulanan bir içe aktarma İşlemler'de tam bir satırdır ve kartlarda bir kez sayılır. Belge yayını denetimde tam bir satır üretir, uygulandıktan sonra İşlemler'de görünmez. Merkez yöneticisi, merkezindeki bir personelin girişini oturum kapandıktan sonra da görür; başka merkezin yöneticisi ve üye görmez. Yönetici, başkasının başarısız içe aktarmasını yeniden başlatınca yeni iş yöneticinin adıyla görünür.
 
 **Frontend notu, 23 Aralık 2026.** Altı madde ekrana bağlandı. Giriş ve güvenlik satırları yalnız `audit_list_v1` kaynağından gelir, kişinin kendi olayları için ayrı okuma kaldırıldı. Başkasının başarısız işi `can_retry` ve `import_source` alanlarına göre yeniden başlatılır.
+
+## XREQ-104
+
+**Frontend talebi, 23 Aralık 2026.** Bu talep, XREQ-102 ve XREQ-103'teki "bitince de İşlemler'de kalanlar" hükümlerinin yerine geçer. Saklanan kayıtlar silinmez veya değiştirilmez.
+
+**A. İşlemler kümesi**
+
+1. Bir iş ancak başlatıldıktan sonra kendi başına sürüyorsa ve şunlardan en az birini sağlıyorsa girer: dakikalarca sürmesi, çok öğeli olup kısmen başarısız olabilmesi, dış sisteme bağlı olup yeniden denenebilmesi.
+2. Girenler: otomasyon çalışması, üye ve aday içe aktarma, rapor ve denetim dışa aktarma, organizasyon verisi dışa aktarma, organizasyon silme, hesap silme, seans ve etkinlik bildirimi gönderimi.
+3. Çıkanlar: bekleyen ve süresi dolanlar dahil bütün önizlemeler, onaydan sonra anında biten bütün işlemler (satış, ders programı, seans, iade, tahsilat düzeltme dahil), `product_publish_v1`, tek alıcılı bildirimler.
+4. Liste, `total_count`, `summary.cards`, `needs_attention`, arama, tarih ve sayfalama aynı kümeyi sayar.
+5. Yeni işler ayrı `kind` değerleriyle gelir. Raporlar sayfasının kullandığı `kind: job` okuması değişmez.
+
+**B. Seans ve etkinlik bildirimi**
+
+1. Seans iptali, seans değişikliği ve etkinlik iptali için seans veya etkinlik başına tek satır olur.
+2. `event_cancel_apply_v1` bugün katılımcılara bildirim üretmiyor. Kaydı iptal olan her katılımcıya gönderilsin.
+3. Satır şu sayıları ayrı verir: alıcı, uygulama içi bildirim, e-postası teslim edilen, bekleyen, ulaşmayan, e-postayı kapatmış olan. Ulaşmayan üyelerin adı ve güvenli hata nedeni de döner.
+4. Yeniden gönderme komutu eklenir. Yalnız e-postası ulaşmayanlara gider, tekrar çağrılınca ikinci ileti üretmez. Merkez yöneticisi kullanır, `can_retry` buna göre döner.
+5. Gönderimin sonucu ilgili denetim satırında da okunur.
+
+**C. Hesap silme**
+
+1. Üyenin bağlı olduğu her organizasyonda, ilgili merkezin yöneticisine bir İşlemler satırı döner. Başka organizasyonun adı veya varlığı dönmez.
+2. Durumlar: vazgeçme süresinde (bitiş zamanıyla), sürüyor, yeniden denenecek (sonraki deneme zamanıyla), takıldı (güvenli neden ve platforma iletilecek talep numarasıyla), tamamlandı, vazgeçildi.
+3. Yönetici bu işi durduramaz, onaylayamaz, geri alamaz.
+4. Talep, vazgeçme ve sonuç denetim kaydına kalıcı yazılır. Bugün 2 tamamlanmış talep var, denetimde satırı yok.
+5. Hesap silindikten sonra kişinin eski ad değişikliği kayıtları yöneticide görünmeye devam eder. `audit_account_records` bugün yalnız etkin bağı okuyor.
+
+**D. Organizasyon**
+
+1. Organizasyon silme satırı, sahibin erişimi sürdükçe talep, adımlar, hata ve yeniden deneme durumunu gösterir.
+2. Organizasyon verisi dışa aktarma yeni iştir: üye, finans ve takvim kayıtları CSV olarak tek zip dosyasında hazırlanır. Bağlantı 7 gün geçerlidir. Yalnız sahip başlatır. Başlangıcı ve sonucu denetime yazılır.
+
+**E. Denetim kaydı**
+
+1. Gerekçe isteyen her işlemde gerekçe `reason` alanında döner. `event_cancel_apply_v1` bugün boş yazıyor (3 kaydın 3'ü). Sözleşmede `reason` taşıyan bütün önizleme ve komutlar tek tek test edilir.
+2. `notification_preferences_set_v1` görünür olur; hangi kanal ve amacın açılıp kapandığını taşır.
+3. Otomasyon çalışmaları `audit_list_v1` içinde satır olarak gelir; sıralama, süzgeç ve `total_count` onları kapsar.
+4. Denetim satırı, İşlemler'de karşılığı varsa o satırın `kind` ve kimliğini taşır. İçe aktarma satırında `audit_event_id` dolar.
+
+**F. Denetim dışa aktarma**
+
+1. `audit_center_export_v1` arka plan işine döner; ilerleme, dosya, süre sonu ve yeniden deneme rapor dışa aktarmasıyla aynı biçimdedir.
+2. Dosya ekrandaki dönem, modül, sonuç ve arama süzgeçlerini uygular; otomasyon satırlarını içerir.
+3. Başlıklar, işlem adları, modül ve sonuç Türkçe yazılır. İşlem adlarının kaynağı ekranın Türkçe ad listesidir.
+
+**Değişmeyenler.** Satır yetkisi, sıralama, imleç, IP, e-posta, telefon ve belirteçlerin dönmemesi.
+
+**Teslim şartı.** Her madde için sözleşme alanı, örnek yanıt ve test birlikte gelir. Yoklama düzeltme, iade, dondurmayı erken bitirme ve reddedilen deneme için canlı örnek yok; bunlar testle gösterilir. Karşılanmayan madde varsa teslimden önce gerekçesiyle yazılır. Kısmi teslim yapılmaz.
+
+<a id="xreq-104-backend"></a>
+
+**Backend değerlendirmesi, 23 Aralık 2026.** Altı bölüm de kabul edildi; davranış [WF00](workflows.md#xreq-104) sahibindedir, açık kabul [backend planındadır](../apps/backend/docs/remaining-work.md). Örneklerde satırın yalnız konuyla ilgili alanları vardır, kimlikler kısaltılmıştır. Testler `apps/backend/tests` altındadır.
+
+| Madde | Sözleşme alanı | Test |
+| --- | --- | --- |
+| A1–A5 | `kind: tracked`, `TrackingKind`, `summary.cards`, `summary.needs_attention` | `report-finance-tracking-acceptance.mjs` (W1-BE-34, XREQ-098, XREQ-102, XREQ-103) |
+| B1–B5 | `NotificationDispatchSummary`, `notification_dispatch_retry_v1`, `can_retry` | `notification-dispatch-acceptance.mjs` |
+| C1–C5 | `AccountDeletionSummary`, denetimde `deletion_state` | `account-erasure-completion-fixture.mjs` |
+| D1 | `OrganizationDeletionSummary` | `organization-deletion-progress-fixture.mjs`, `p07-lifecycle-acceptance.mjs` içinden |
+| D2 | `organization_export_start_v1` | `long-running-work-acceptance.mjs` |
+| E1 | `AuditView.reason` | `long-running-work-acceptance.mjs` sözleşmedeki her `reason` alanını tek tek dener; `command-reasons.mjs` bütün kabul testlerinde gerçek komutun gerekçesini denetim satırında arar |
+| E2–E4 | `diff.changes`, `automation_run`, `tracking_items`, `audit_event_id` | `long-running-work-acceptance.mjs`, `automation-page-acceptance.mjs`, `report-finance-tracking-acceptance.mjs` |
+| F1–F3 | `JobRef`, `TrackingReportFile.report_kind: audit_log` | `long-running-work-acceptance.mjs`, `automation-page-acceptance.mjs` |
+
+A ve B, `tracking_directory_get_v1` satırı ve özeti:
+
+```json
+{"kind":"notification_dispatch","id":"01a2…7c","operation":"session_cancel_apply_v1","state":"partial","can_retry":true,"audit_event_id":"01a2…5e","reason":"Salon arızası",
+ "notification_dispatch":{"kind":"session_cancelled","state":"partial","recipient_count":4,"in_app_count":4,"email_delivered_count":1,"email_pending_count":0,"email_failed_count":2,"email_off_count":1,"email_unavailable_count":0,"retryable_count":2,
+  "failed_recipients":[{"person_id":"01a2…11","display_name":"Ada Örnek","reason":"EMAIL_TEMPORARILY_REJECTED","retryable":true},{"person_id":"01a2…12","display_name":"Can Örnek","reason":"EMAIL_ADDRESS_REJECTED","retryable":true}]}}
+```
+
+```json
+{"total_count":1,"summary":{"cards":{"attention":1,"running":0,"retry":0,"completed":0},"needs_attention":{"total":1,"notification_dispatches":1,"deletions":0,"exports":0,"failed_imports":0}}}
+```
+
+B4, `notification_dispatch_retry_v1` yanıtı ve ikinci çağrısı: `{"operation_id":"01a2…90","dispatch_id":"01a2…7c","queued_count":2}`, sonra `queued_count: 0`.
+
+C, takılan hesap silme satırı ve denetim satırının değişikliği:
+
+```json
+{"kind":"account_deletion","state":"stuck","can_retry":false,"can_apply":false,"account_deletion":{"state":"stuck","person_id":"01a2…21","requested_at":"2026-12-01T09:00:00Z","cancellable_until":"2026-12-15T09:00:00Z","next_attempt_at":null,"reason":"RETENTION_HOLD","completed_at":null,"support_reference":"4F1A09C2D7E3"}}
+```
+
+```json
+{"action":"privacy_execute_v1","diff":{"changes":[{"field":"deletion_state","old_value":"requested","new_value":"completed"}]}}
+```
+
+D, organizasyon silme ve veri dışa aktarma satırları:
+
+```json
+{"kind":"organization_deletion","state":"retry_wait","progress_count":1,"total_count":4,"organization_deletion":{"state":"retry_wait","requested_at":"2026-12-20T09:00:00Z","next_attempt_at":"2026-12-21T09:00:00Z","reason":null,"completed_at":null,"support_reference":"8B0C55D1E2F4","steps":[{"step":"database","state":"completed"},{"step":"storage","state":"pending"},{"step":"exports","state":"pending"},{"step":"backups","state":"pending"}]}}
+```
+
+```json
+{"kind":"organization_export","state":"succeeded","report_file":{"report_kind":"organization_data","interval":null,"filename":"organization-01a2…33.zip","ready_at":"2026-12-23T12:00:00Z","expires_at":"2026-12-30T12:00:00Z"}}
+```
+
+E, `audit_list_v1` satırları (gerekçe, bildirim tercihi, otomasyon çalışması, içe aktarma):
+
+```json
+[{"action":"event_cancel_apply_v1","reason":"Eğitmen hastalandı","tracking_items":[{"kind":"notification_dispatch","id":"01a2…7d"}]},
+ {"action":"notification_preferences_set_v1","module":"M10","diff":{"changes":[{"field":"channel","old_value":null,"new_value":"email"},{"field":"purpose","old_value":null,"new_value":"transactional"},{"field":"enabled","old_value":true,"new_value":false}]}},
+ {"action":"automation_run_v1","module":"M17","id":"01a2…41","tracking_items":[{"kind":"automation_run","id":"01a2…41"}]},
+ {"action":"import_apply_v1","job_result":"partial","tracking_items":[{"kind":"job","id":"01a2…51"}]}]
+```
+
+F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` biçimindedir; dosyanın ilk satırları:
+
+```csv
+"Kayıt no","Zaman","Modül","İşlem","İşlemi yapan","Konu türü","Konu no","Konu","Sonuç","İşlem durumu","Kişi","Gerekçe","Kayıt kodu","Değişiklikler","Hata"
+"01a2…71","2026-12-23 14:05:00","Bildirimler","Bildirim tercihi değişikliği","Ada Örnek","Üye","01a2…11","Ada Örnek","Başarılı","","Ada Örnek","","AU-0F3C21AB","Kanal: E-posta; Amaç: Ders ve etkinlik bildirimi; Açık: Evet → Hayır",""
+```
+
+**Karşılanamayan geçmiş kayıtlar.** Tamamlanmış 2 hesap silme talebinin organizasyon bağı kalmadığından hangi organizasyona ait olduğu bilinemez ve satır üretilemez; yeni talepler kayda girer. Daha önce silinmiş hesapların ad değişiklikleri de saklanmamıştır. Bu sürümden önceki bildirim tercihi kayıtlarından isteği saklanmamış olanlar açılıp kapandığını söylemez. Uydurma değer dönmez.
+
+**Frontend'in yapacakları.** `audit_center_export_v1` artık `csv` alanı yerine iş döndürür ve `operation_key` ister; ekran iş okuması ve `report_file_get_v1` indirmesine geçene dek dışa aktarma düğmesi çalışmaz. Yeni `kind` değerleri, `automation_run_v1` işlemi, `deletion_state` alanı ve uygulama içi `event_cancelled_by_center` bildirimi için Türkçe metin gerekir.
