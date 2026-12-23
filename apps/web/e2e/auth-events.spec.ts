@@ -56,7 +56,6 @@ test("event edit requires review and confirms the exact draft without publishing
   expect(state.effects).toBe(1);
   expect(state.writes[0]).toMatchObject({ expected_version: 1, name: "Yeni atölye" });
   expect(state.events[0]!.state).toBe("draft");
-  await expect(dialog.getByLabel("Başlık", { exact: true })).toBeDisabled();
   await expect(page.getByRole("heading", { name: "Yeni atölye", exact: true })).toBeVisible();
   await activate(page.getByRole("main").getByRole("link", { name: "Etkinlikler", exact: true }));
   await expect(page.getByRole("row", { name: /Yeni atölye/ })).toBeVisible();

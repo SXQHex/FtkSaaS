@@ -327,7 +327,11 @@ function LeadEditorForm({
     ? t(($) => $.leads.completed.person)
     : mode === "activity"
       ? t(($) =>
-          activityAction ? $.leads.completed.followup[activityAction] : $.leads.completed.activity,
+          activityAction
+            ? $.leads.completed.followup[activityAction]
+            : draft.kind === "followup" && !activity
+              ? $.leads.completed.followup.add
+              : $.leads.completed.activity,
         )
       : mode === "convert"
         ? t(($) => $.leads.completed.converted)

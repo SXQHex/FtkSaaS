@@ -43,7 +43,6 @@ test("mobile session booking keeps explicit sale selection and reads native capa
     operation: "reservation_create_v1",
     request: { person_id: I.self, source_sale_id: S.sale, mode: "flexible" },
   });
-  await activate(state.panel.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(
     page
       .getByRole("grid", { name: "Katılımcılar", exact: true })

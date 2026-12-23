@@ -251,14 +251,13 @@ test("a known followup is completed with its exact activity version", async ({ p
     "Space",
   );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
-  await expectCompletion(page, "Takip tamamlandı", dialog);
+  await expectCompletion(page, "Görüşme kaydedildi", dialog);
   expect(state.writes[0]!.request).toMatchObject({
     activity_id: leadIds.activity,
     expected_version: 2,
     kind: "outcome",
   });
   expect(state.activities[0]!.state).toBe("completed");
-  await closeLead(page);
   await expect(tasks).toHaveAccessibleDescription("Bekleyen iş sayısı 0");
   await expect(applications).toHaveAccessibleDescription("Bekleyen iş sayısı 1");
 });
@@ -516,7 +515,6 @@ test("a new future followup rereads its native activity and due instant", async 
     kind: "followup",
     note: "Programı paylaş",
   });
-  await closeLead(page);
 });
 
 for (const tab of ["Pano", "Liste"] as const) {
@@ -575,7 +573,7 @@ test("stale activity reloads its own version before the reviewed update", async 
     "Space",
   );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
-  await expectCompletion(page, "Takip tamamlandı", dialog);
+  await expectCompletion(page, "Görüşme kaydedildi", dialog);
   expect(state.writes[0]!.request.expected_version).toBe(3);
 });
 test("explicit application candidate creation rereads the same native person without client identity writers", async ({
@@ -678,7 +676,6 @@ test("followup date groups open direct completion and postponement without mutat
     kind: "followup",
     due_at: "2026-11-24T21:00:00Z",
   });
-  await closeLead(page);
   const later = panel.getByRole("grid", { name: "Daha sonra", exact: true });
   const task = later.getByRole("row").filter({ hasText: "İlk görüşmeyi yap" });
   await activate(task.getByRole("button", { name: "Tamamla", exact: true }));
@@ -705,7 +702,6 @@ test("followup date groups open direct completion and postponement without mutat
     due_at: "2026-11-24T21:00:00Z",
     outcome: "Görüşüldü",
   });
-  await closeLead(page);
   await expect(
     panel.getByRole("heading", { name: "Son tamamlananlar", exact: true }),
   ).toBeVisible();
@@ -808,6 +804,5 @@ test("Takip ekle selects an authorized candidate and writes one future followup"
     due_at: "2026-11-25T12:00:00Z",
   });
   expect(native.writes[0]?.request).not.toHaveProperty("expected_version");
-  await closeLead(page);
   await expect(page.getByText("Haftalık dersleri konuş", { exact: true })).toBeVisible();
 });

@@ -264,8 +264,8 @@ test("a closed lesson allows only its center manager to correct the native atten
   await activate(present);
   await expect(present).toBeChecked();
   await activate(page.getByRole("button", { name: "Kaydet — Örnek öğrenci", exact: true }));
+  await expect.poll(() => state.attendance.entries[0]!.result).toBe("attended");
   await expectCompletion(page, "Katılım kaydedildi");
-  expect(state.attendance.entries[0]!.result).toBe("attended");
   expect(state.attendance.closure_state).toBe("open");
   expect(state.attendance.revision).toBe(closeRevision);
   await activate(page.getByRole("button", { name: "Yoklamayı kapat", exact: true }));
@@ -344,7 +344,7 @@ test("a closed lesson allows only its center manager to correct the native atten
     expect(management.writes).toHaveLength(0);
     await activate(review.getByRole("checkbox"), "Space");
     await activate(review.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
-    await expectCompletion(page, "Yoklama düzeltildi, gerekçe geçmişe yazıldı", review);
+    await expectCompletion(manager, "Yoklama düzeltildi, gerekçe geçmişe yazıldı", review);
     expect(management.writes).toEqual([
       {
         operation: "attendance_correct_apply_v1",

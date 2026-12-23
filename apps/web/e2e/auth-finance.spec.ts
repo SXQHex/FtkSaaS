@@ -514,7 +514,6 @@ test("mobile collection uses explicit authority, reference and timezone then rer
     occurred_at: "2026-11-15T11:30:00Z",
     payment: { method: "bank_transfer", reference: "SYNTHETIC-REF" },
   });
-  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
   await activate(page.getByRole("tab", { name: /Açık borçlar/ }));
   await expect(
     page
@@ -660,13 +659,13 @@ for (const action of ["cancel", "change_method"] as const) {
     await activate(confirm);
     if (cancel) {
       await expect(panel).toBeHidden();
-      await inspectCancellationResult(
+      await expectCompletion(
         page,
         "Tahsilat iptal edildi, ₺400 Örnek Eğitmen borcuna eklendi",
-        "success",
+        panel,
       );
     } else {
-      await expectCompletion(page, "Düzeltme kaydedildi, özgün ödeme korunur", panel);
+      await expectCompletion(page, "Ödeme yöntemi değiştirildi", panel);
     }
     expect(state.corrections).toHaveLength(1);
     expect(state.writes).toHaveLength(0);
@@ -906,11 +905,16 @@ for (const [screen, stage] of [
 
       await activate(confirm);
       await expect(dialog).toBeHidden();
-      const result = page.getByRole("main").getByRole("alert").filter({
-        hasText: "Tahsilat iptal edildi, ₺400 Örnek Eğitmen borcuna eklendi",
-      });
-      await expect(result).toHaveAttribute("data-variant", "success");
+      await expectCompletion(
+        page,
+        "Tahsilat iptal edildi, ₺400 Örnek Eğitmen borcuna eklendi",
+        dialog,
+      );
       await expect(movements.getByText("Çıkış düzeltmesi", { exact: true })).toBeVisible();
+      // Bildirim kısa ömürlüdür; kilit, bildirim kalktıktan sonraki kalıcı görünümü karşılaştırır.
+      await expect(
+        page.getByRole("status").filter({ hasText: "Tahsilat iptal edildi" }),
+      ).toHaveCount(0);
       await resetFinanceScroll(page);
     },
     close:

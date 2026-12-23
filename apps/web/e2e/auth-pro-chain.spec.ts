@@ -139,10 +139,9 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
     await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
     await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
-    await expect.poll(() => f.rights()[0]?.available).toBe(8);
-    await expect(panel.getByRole("button", { name: "Kapat", exact: true })).toBeVisible();
+    await expectCompletion(page, "Hak tahsis edildi", panel);
+    expect(f.rights()[0]?.available).toBe(8);
     expect(f.debt()).toBe("100000");
-    await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
   });
   if (starter)
     await test.step("the same Starter student cannot reserve while the sale debt is unpaid", async () => {

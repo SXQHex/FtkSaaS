@@ -273,7 +273,6 @@ test("package practice uses the selected right for eligibility and closes withou
   await activate(sheet.getByRole("checkbox", { name: "Kaydı onaylıyorum", exact: true }), "Space");
   await activate(sheet.getByRole("button", { name: "Kaydı onayla", exact: true }));
   await expectCompletion(page, "{{name}} kaydedildi", sheet);
-  await activate(sheet.getByRole("button", { name: "Güncel verileri yükle", exact: true }));
   await expect(page.getByRole("row", { name: /Örnek Eğitmen/ })).toContainText("Paket uygun");
   const practiceRow = page.getByRole("row", { name: /Örnek Eğitmen/ });
   expect(
@@ -986,5 +985,4 @@ test("event draft publication and participant cancellation preserve separate rev
     reason: "Katılımcı talebi",
   });
   expect(state.event.registrations![0]!.state).toBe("cancelled");
-  await activate(cancel.getByRole("button", { name: "Vazgeç", exact: true }));
 });

@@ -855,7 +855,6 @@ test("WF16 retries all eligible failed run rows once with the server fingerprint
   );
   expect(reads.length).toBeGreaterThan(1);
   expect(reads.every(({ key }) => !key.interval)).toBe(true);
-  await activate(confirm.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(confirm).toHaveCount(0);
   await activate(details.getByRole("button", { name: "Kapat", exact: true }));
   await expect(details).toHaveCount(0);
@@ -904,6 +903,5 @@ test("prepared automation keeps its event trigger and requires fresh approval af
       action: { kind: "create_followup", channel: "in_app", template_key: "Üyeyle görüş" },
     },
   });
-  await activate(drawer.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(drawer).toHaveCount(0);
 });

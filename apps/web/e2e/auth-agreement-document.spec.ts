@@ -304,6 +304,8 @@ test("an open accepted agreement waits for current evidence after native reauthe
   const f = await setup(page, { nativeLogin: true });
   expect(f.native.studio.native.exchange).toBe(1);
   await accept(f.panel);
+  await expectCompletion(page, text.completed, f.panel);
+  await activate(page.getByRole("button", { name: text.open, exact: true }));
   const accepted = f.panel.getByText(text.accepted, { exact: true });
   await expect(accepted).toBeVisible();
 

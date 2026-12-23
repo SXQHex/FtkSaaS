@@ -449,7 +449,6 @@ test("package list sale switch waits for a reason and reflects confirmed native 
     expected_version: 1,
     product_id: seedProduct.id,
   });
-  await activate(confirmation.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(confirmation).toHaveCount(0);
   await expect(control).not.toBeChecked();
 });
@@ -598,9 +597,7 @@ test("an edited package version is kept as a draft, reloads with its note, and i
   await expect(editor.getByText(/Geçerlilik: Süre satışta belirlenir → 60 gün/)).toBeVisible();
   await editor.getByLabel("Sürüm notu", { exact: true }).fill("Aralık fiyatı");
   await activate(editor.getByRole("button", { name: "Taslak olarak sakla", exact: true }));
-  await expect(
-    editor.getByText("Taslak saklandı, satışta v2 sürüyor.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Taslak saklandı, satışta v2 sürüyor.", editor);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]).toMatchObject({
     product_id: seedProduct.id,
@@ -609,7 +606,6 @@ test("an edited package version is kept as a draft, reloads with its note, and i
     terms: { price_minor: "150000", suggested_validity_days: 60 },
   });
   expect(state.lifecycle.versionNumber).toBe(2);
-  await activate(editor.getByRole("button", { name: "Kapat", exact: true }).first());
   await expect(page.getByText(/Ders sayılı · v2 · Taslak var/)).toBeVisible();
   const documentScan = await scanAccessibility(page, "product-draft-list");
   expect(documentScan.violations).toEqual([]);

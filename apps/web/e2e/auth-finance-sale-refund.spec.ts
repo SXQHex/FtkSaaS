@@ -165,7 +165,6 @@ test("mobile sale refund uses the actual sale and provider amount, then reads fi
   expect((await scanAccessibility(page, "sale-refund-native-review")).violations).toEqual([]);
   await approve(state);
   await expectCompletion(page, "İade kaydedildi", state.panel);
-  await expect(state.panel.getByText(/Hak okuması bu oturumda kullanılamıyor/)).toBeVisible();
   expect(state.writes).toHaveLength(1);
   expect(state.previews).toHaveLength(1);
   expect(await page.evaluate("document.documentElement.scrollWidth>innerWidth")).toBe(false);

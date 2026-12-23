@@ -137,9 +137,7 @@ test("member calendar creates rotates and revokes with explicit review and versi
   );
   await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
   dialog = await confirmCalendar(page, "Bağlantıyı iptal et");
-  await expect(dialog.getByText(/İşlem tamamlandı ve güncel durum okundu/)).toBeVisible();
-  await expect(dialog.getByLabel("Kişisel takvim bağlantısı", { exact: true })).toHaveCount(0);
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
+  await expectCompletion(page, "Takvim bağlantısı iptal edildi", dialog);
   expect(state.links[0]!.state).toBe("revoked");
   expect(state.writes).toHaveLength(3);
   expect(state.writes[2]!.request.expected_version).toBe(2);
@@ -287,9 +285,8 @@ test("manager creates, rotates and revokes the studio calendar in the selected c
   await expect(rotate.getByLabel("Kişisel takvim bağlantısı")).toHaveValue(/studio-v2/);
   await activate(rotate.getByRole("button", { name: "Kapat", exact: true }));
   const revoke = await confirmCalendar(page, "Bağlantıyı iptal et");
-  await expect(revoke.getByRole("button", { name: "Kapat", exact: true })).toBeVisible();
-  await expect(revoke.getByLabel("Kişisel takvim bağlantısı")).toHaveCount(0);
-  await activate(revoke.getByRole("button", { name: "Kapat", exact: true }));
+  await expectCompletion(page, "Takvim bağlantısı iptal edildi", revoke);
+  await expect(page.getByLabel("Kişisel takvim bağlantısı")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Bağlantıyı yenile", exact: true })).toHaveCount(0);
 });
 test("unknown calendar uses the same key and freezes navigation without exposing credential in URL or storage", async ({

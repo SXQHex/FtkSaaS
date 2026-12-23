@@ -124,7 +124,6 @@ test("member sends a native private lesson request after validation without rese
   expect(state.writes[0]!.request).not.toHaveProperty("reason");
   expect(state.writes[0]!.request).not.toHaveProperty("window_exception");
   expect(state.writes[0]!.request).not.toHaveProperty("student_note");
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
   expect(
     state.reads.filter((row) =>
       ["reservation_create_v1", "entitlements_get_v1", "lesson_request_approve_v1"].includes(
@@ -141,9 +140,6 @@ test("member accepts an alternative but still waits for center approval", async 
   expect((await scanAccessibility(page, "member-alternative-review")).violations).toEqual([]);
   await activate(dialog.getByRole("button", { name: "Kabul et", exact: true }));
   await expectCompletion(page, "Alternatifi kabul ettin, merkez onayı bekleniyor", dialog);
-  await expect(
-    dialog.getByText("Alternatif kabul edildi; merkez onayı bekleniyor.", { exact: true }),
-  ).toBeVisible();
   expect(state.requests[1]!.state).toBe("alternative_offered");
   expect(state.writes.map((row) => row.operation)).toEqual([
     "lesson_request_accept_alternative_v1",

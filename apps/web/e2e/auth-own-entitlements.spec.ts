@@ -289,7 +289,7 @@ test("event cancellation restores the same purchased right and shows one release
     expect(registration.state).toBe("active");
     await activate(checked, "Space");
     await activate(confirmation.getByRole("button", { name: "Etkinliği iptal et", exact: true }));
-    await expectCompletion(page, "Etkinlik iptal edildi", confirmation);
+    await expectCompletion(operator, "Etkinlik iptal edildi", confirmation);
     expect(registration.state).toBe("cancelled");
 
     const ledgerRead = page.waitForResponse(

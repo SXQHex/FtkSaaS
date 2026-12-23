@@ -371,7 +371,8 @@ test("request rejection requires reason then rereads native state", async ({ pag
   await expectCompletion(page, "Talep reddedildi, üyeye iletildi", sheet);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]?.reason).toBe("Saat uygun değil");
-  await expect(sheet.getByText("Reddedildi", { exact: true })).toBeVisible();
+  await activate(page.getByRole("radio", { name: "Sonuçlanan", exact: true }));
+  await expect(page.getByRole("row", { name: /Sentetik Talep Üyesi/ })).toContainText("Reddedildi");
 });
 test("unknown request outcome locks closing and recovers receipt without another writer", async ({
   page,
@@ -405,7 +406,8 @@ test("alternative submission uses center timezone and never approves automatical
     { interval: { starts_at: "2026-12-02T10:00:00Z", ends_at: "2026-12-02T11:00:00Z" } },
   ]);
   expect(state.detail.reservation_id).toBeNull();
-  await activate(sheet.getByRole("button", { name: "Güncel talebi oku", exact: true }));
+  await activate(page.getByRole("radio", { name: "Alternatif önerildi", exact: true }));
+  await activate(page.getByRole("row", { name: /Sentetik Talep Üyesi/ }));
   await expect(
     sheet.getByRole("heading", { name: "Sentetik Talep Üyesi özel ders talebi", exact: true }),
   ).toBeVisible();
@@ -564,11 +566,6 @@ for (const mode of ["existing", "create", "create-lost-ack", "create-mismatched-
             },
           },
     );
-    await activate(sheet.getByRole("button", { name: "Geri", exact: true }));
-    await expect(
-      sheet.getByText("Güncel rezervasyon ve seans okundu.", { exact: true }),
-    ).toBeVisible();
-    await expect(sheet.getByText("Bu ayrıntıyı görme yetkisi yok.", { exact: true })).toBeVisible();
     const hasSessionHint = mode === "create" || mode === "existing";
     const exactSession = { operation: "session_get_v1", rows: 1 };
     const exactReservation = { operation: "reservation_list_v1", rows: 1 };

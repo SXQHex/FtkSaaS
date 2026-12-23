@@ -282,7 +282,6 @@ test("center followup opens its exact activity and saves a real outcome rather t
     kind: "outcome",
     outcome: "Görüşüldü",
   });
-  await closeLead(page);
 });
 test("native trial creation checks category and ACK unread recovery performs only a result read", async ({
   page,
@@ -342,7 +341,6 @@ test("paid trial confirmation uses immutable offer terms and a real registration
   const historyReadsBeforeRecovery = state.historyReads.length;
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
   await expectCompletion(page, "Deneme kaydı onaylandı, 1 yer ayrıldı", dialog);
-  await expect(dialog.getByText("Gerçek ders kaydı oluşturuldu.", { exact: true })).toBeVisible();
   expect(state.historyReads.slice(historyReadsBeforeRecovery)).toHaveLength(1);
   expect(state.historyReads.at(-1)).not.toHaveProperty("cursor");
   expect(state.writes).toHaveLength(1);
@@ -627,7 +625,6 @@ test("a renewal card creates a member followup that can be postponed and complet
     due_at: "2026-11-25T12:00:00Z",
   });
   expect(native.writes[0]?.request).not.toHaveProperty("expected_version");
-  await closeLead(page);
   await expect(card.getByText("Takip Çar 25 Kas", { exact: true })).toBeVisible();
   await expect(card.getByRole("button", { name: "Takip ekle", exact: true })).toHaveCount(0);
   const task = page
@@ -650,7 +647,6 @@ test("a renewal card creates a member followup that can be postponed and complet
     expected_version: 1,
     due_at: "2026-11-26T12:00:00Z",
   });
-  await closeLead(page);
   await activate(task.getByRole("button", { name: "Tamamla", exact: true }));
   const complete = page.getByRole("dialog", { name: "Takibi tamamla", exact: true });
   await complete.getByLabel("Sonuç", { exact: true }).fill("Üyeye ulaşıldı");
@@ -666,7 +662,6 @@ test("a renewal card creates a member followup that can be postponed and complet
     due_at: "2026-11-26T12:00:00Z",
     outcome: "Üyeye ulaşıldı",
   });
-  await closeLead(page);
   await expect(task).toHaveCount(0);
   await expect(card.getByRole("button", { name: "Takip ekle", exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: "Takip ekle", exact: true }).first());

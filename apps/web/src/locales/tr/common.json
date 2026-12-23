@@ -3546,9 +3546,7 @@
     "windowException": "Süre istisnası iste (native yetki ve politika gerekir)",
     "windowReason": "İstisna gerekçesi",
     "reservation": "Kesin rezervasyon",
-    "reservationConfirmed": "Güncel rezervasyon ve seans okundu.",
     "rights": "Haklar",
-    "rightsRead": "Güncel hak kaynağı okundu.",
     "readSource": "Güncel talebi oku",
     "visibility": {
       "restricted": "Bu ayrıntıyı görme yetkisi yok.",

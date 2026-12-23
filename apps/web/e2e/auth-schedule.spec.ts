@@ -946,10 +946,9 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   await attemptOutsideDismissal(panel);
   await expect(panel).toBeVisible();
   await activate(panel.getByRole("button", { name: "Güncel kaydı oku", exact: true }));
-  await expectCompletion(page, "{{name}} sabit gruba eklendi", panel);
+  await expectCompletion(page, "{{name}} sabit gruba eklendi");
   expect(state.group.creates).toHaveLength(1);
   expect(state.group.effects).toBe(1);
-  await activate(panel.getByRole("button", { name: "Yeni açık işlem", exact: true }));
   await activate(nextRosterPage);
   await expect
     .poll(() => state.group.rosterReads.at(-1))
@@ -1034,6 +1033,7 @@ test("managed session edits invalidate the old review and apply the newly review
   });
   expect(state.session!.version).toBe(4);
   expect(state.session!.capacity.total).toBe(14);
+  await activate(page.getByText("Sentetik program seansı", { exact: true }));
   await expect(panel.getByText("2 / 14", { exact: true })).toBeVisible();
   await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
 });
@@ -1389,6 +1389,7 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
   expect(future.starts_at).toBe("2026-11-17T12:20:00.000Z");
   expect(f.session!.version).toBe(4);
   expect(future.version).toBe(4);
+  await activate(anchorCard);
   await expect(panel).toContainText("15:20");
   await activate(panel.getByRole("button", { name: "Eğitmeni değiştir", exact: true }));
   await panel.locator("#schedule-session-instructor").selectOption(nextInstructor);
@@ -1398,6 +1399,7 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
   expect(f.changes).toHaveLength(1);
   await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
   await expectCompletion(page, "Bu ve sonraki seanslar güncellendi", panel);
+  await activate(anchorCard);
   await expect(panel).toContainText("İkinci sentetik eğitmen");
   for (const row of [f.session!, future]) {
     expect(row.version).toBe(5);

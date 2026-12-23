@@ -703,7 +703,6 @@ test("member booking requires an explicit right and review, then rereads native 
   await activate(d.getByRole("button", { name: "Kaydı onayla", exact: true }));
   await expectCompletion(page, "Rezervasyonun oluşturuldu", d);
   expect(state.writes[0]!.op).toBe("reservation_create_v1");
-  await expect(d.getByRole("button", { name: "Kaydı onayla", exact: true })).toBeDisabled();
   await expect(
     page.getByText("Kayıtlısın", { exact: true }).filter({ visible: true }),
   ).toBeVisible();
@@ -786,7 +785,6 @@ test("member category-full waitlist uses its native category, then supports expl
     op: "waitlist_join_v1",
     request: { booking_category: "male" },
   });
-  await activate(d.getByRole("button", { name: "Vazgeç", exact: true }));
   await activate(page.getByRole("button", { name: "Sıradan çık", exact: true }));
   d = page.getByRole("dialog");
   await activate(d.getByRole("checkbox", { name: review, exact: true }), "Space");

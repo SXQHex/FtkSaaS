@@ -70,10 +70,7 @@ test("existing unprepared registration collects only real debts with immutable f
         row.op === "event_payment_get_v1",
     ),
   ).toBe(false);
-  await activate(confirmation.getByRole("button", { name: "Vazgeç", exact: true }));
-  await expect(sheet).toContainText("300,00");
-  await expect(sheet).toContainText("200,00");
-  await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(sheet).toHaveCount(0);
   await expect(page.getByRole("row", { name: /Mevcut kayıt/ })).toContainText("200,00");
   const row = page.getByRole("row", { name: /Mevcut kayıt/ });
   const collectTarget = await row
@@ -103,7 +100,7 @@ test("existing registration unknown collection locks the sheet and recovers one 
   await expectCompletion(page, "Tahsilat kaydedildi", confirmation);
   expect(state.effects).toBe(1);
   expect(state.writes).toHaveLength(1);
-  await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(sheet).toHaveCount(0);
 });
 test("existing registration ACK recovery repeats only scoped receipt and balance reads", async ({
   page,
@@ -205,8 +202,7 @@ test("existing collection reuses one confirmed event read for the sheet and deta
   await expectCompletion(page, "Tahsilat kaydedildi", confirmation);
   expect(state.writes).toHaveLength(1);
   expect(state.collectionReads).toBe(1);
-  await expect(sheet).toContainText("200,00");
-  await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(sheet).toHaveCount(0);
   await expect(page.getByRole("row", { name: /Mevcut kayıt/ })).toContainText("200,00");
   expect(state.collectionReads).toBe(1);
 });

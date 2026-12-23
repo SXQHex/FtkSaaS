@@ -587,7 +587,6 @@ test("automation retry advances only the failed job and keeps the automation ver
     expected_version: 7,
     retry_job: { id: jobId, version: 12 },
   });
-  await activate(d.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(detail).toContainText("Bekliyor");
   await expect(detail.getByText("Takip oluşturuldu", { exact: true })).toHaveCount(0);
   await expect(detail.getByRole("button", { name: "Başarısız satırı yeniden dene" })).toHaveCount(

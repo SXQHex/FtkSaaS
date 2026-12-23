@@ -115,13 +115,13 @@ function Capacity({
   const showSeats = maximum !== null && maximum <= 120 && count !== null;
   return (
     <>
-      <p className="text-[2rem] leading-[1.1] font-semibold tracking-[-0.02em] tabular-nums">
+      <div className="text-[2rem] leading-[1.1] font-semibold tracking-[-0.02em] tabular-nums">
         {count ?? "—"}
         <span className="text-[1.1rem] font-normal text-muted-foreground">
           {" "}
           / {maximum ?? t(($) => $.events.unlimited)}
         </span>
-      </p>
+      </div>
       <p className="mb-3 text-muted-foreground">
         {maximum === null
           ? t(($) => $.eventDetail.drawing.unlimitedVenue)
