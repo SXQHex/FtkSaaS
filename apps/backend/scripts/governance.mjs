@@ -7,8 +7,12 @@ export function validateGovernance(p,implemented){
  assert.equal(map.size,ops.length,'OP_DUPLICATE');
  equalSet(d.OperationName.enum,ops.map(o=>o.name),'OP_ENUM_COVERAGE');
  assert.equal(d.OperationName.enum.length,ops.length,'OP_ENUM_DUPLICATE');
- for(const [n,k] of [['AuditView','action'],['OperationStatusView','operation'],['Request_operation_status_get','operation'],['Table_audit_events','action'],['Table_operation_receipts','operation']])
+ for(const [n,k] of [['OperationStatusView','operation'],['Request_operation_status_get','operation'],['Table_audit_events','action'],['Table_operation_receipts','operation']])
   assert.equal(d[n].properties[k].$ref,'#/$defs/OperationName','OP_NAME_TYPED '+n);
+ // An audit row names an operation or a known account event, and never a third thing.
+ assert.equal(d.AuditView.properties.action.$ref,'#/$defs/AuditAction','OP_NAME_TYPED AuditView');
+ assert.deepEqual(d.AuditAction,{anyOf:[{$ref:'#/$defs/OperationName'},{$ref:'#/$defs/AuditAccountEvent'}]},'OP_NAME_TYPED AuditAction');
+ assert(d.AuditAccountEvent.enum.length&&d.AuditAccountEvent.enum.every(e=>!map.has(e)),'OP_NAME_TYPED AuditAccountEvent');
  const features=x.feature_delivery;equalSet(Object.keys(features),Array.from({length:33},(_,i)=>'F'+String(i+1).padStart(2,'0')),'FEATURE_COVERAGE');
  equalSet(x.runtime.implemented_operations,[...live],'RUNTIME_SUMMARY_DRIFT');
  const allowedKinds=['read','preview','draft','closure','correction','apply','auth','worker','command'];
