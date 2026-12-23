@@ -229,7 +229,10 @@ test("tracking preserves native global counters, nullable denominator and read-o
   await expect(page.getByRole("listitem").first()).toContainText("Yeniden denenecek");
   await expect(page.getByRole("button", { name: "Daha fazla göster", exact: true })).toHaveCount(0);
   expect(f.requests.filter((row) => !/(_get_v1|_list_v1)$/.test(row.op))).toEqual([]);
-  const native = requestsFor(f.requests, "tracking_directory_get_v1").map(({ r }) => r);
+  // Açılan denetim kaydı çalışmaları önce ister; İşlemler listesinin okumaları başa alınır.
+  const native = requestsFor(f.requests, "tracking_directory_get_v1")
+    .map(({ r }) => r)
+    .sort((left, right) => Number(right.kind === "tracked") - Number(left.kind === "tracked"));
   expect(native.some((r) => r.kind === "tracked" && r.interval !== undefined)).toBe(true);
   // Kart sayıları listenin özetinden gelir; saymak için işler ayrıca istenmez.
   expect(native.some((r) => r.kind === "job")).toBe(false);
@@ -868,7 +871,7 @@ test("audit keeps the read operations when a later refresh is unavailable, but n
   page,
 }) => {
   await page.clock.install({ time: new Date(at) });
-  let refusal: "SERVICE_UNAVAILABLE" | "FORBIDDEN" | undefined;
+  let refusal: "TEMPORARY_FAILURE" | "SERVICE_UNAVAILABLE" | "FORBIDDEN" | undefined;
   const f = await mockAudit(page, async ({ op, r, send, fail }) => {
     if (op === "audit_list_v1") await send(nativePage([]));
     if (op === "tracking_directory_get_v1") {
@@ -911,6 +914,12 @@ test("audit keeps the read operations when a later refresh is unavailable, but n
   await open(/^İşlemler/);
   await expect(alert).toHaveText("Liste yenilenemedi. Son okunan kayıtlar gösteriliyor.");
   await expect(rows).toHaveCount(1);
+  // Sunucunun süre aşımında döndürdüğü kod da listeyi kaldırmaz.
+  refusal = "TEMPORARY_FAILURE";
+  await activate(page.getByRole("button", { name: "Yeniden oku", exact: true }));
+  await expect.poll(lists).toBe(5);
+  await expect(alert).toHaveText("Liste yenilenemedi. Son okunan kayıtlar gösteriliyor.");
+  await expect(rows).toHaveCount(1);
   refusal = "FORBIDDEN";
   await activate(page.getByRole("button", { name: "Yeniden oku", exact: true }));
   await expect(alert).toHaveText("Bu kapsamın kayıtları henüz okunamadı.");
@@ -919,6 +928,37 @@ test("audit keeps the read operations when a later refresh is unavailable, but n
   await activate(page.getByRole("button", { name: "Yeniden oku", exact: true }));
   await expect(rows).toHaveCount(1);
   await expect(alert).toHaveCount(0);
+});
+
+test("audit recovers by itself from one slow moment at the source and reads the open list first", async ({
+  page,
+}) => {
+  const failed = new Set<string>();
+  let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const f = await mockAudit(page, async ({ op, r, send, fail }) => {
+    if (op === "audit_list_v1") {
+      if (!failed.has(op)) {
+        failed.add(op);
+        return fail("TEMPORARY_FAILURE");
+      }
+      await released;
+      await send(nativePage([record]));
+    }
+    if (op === "tracking_directory_get_v1")
+      await send({ ...directoryPage([], r), summary, as_of: at });
+  });
+  const tracked = () =>
+    requestsFor(f.requests, "tracking_directory_get_v1").filter(({ r }) => r.kind === "tracked");
+  await page.goto(completionUrl("audit"));
+  await expect.poll(() => requestsFor(f.requests, "audit_list_v1").length).toBe(2);
+  expect(tracked()).toHaveLength(0);
+  release();
+  await expect(page.getByRole("row")).toHaveCount(2);
+  await expect(page.locator('[data-slot="alert-description"]')).toHaveCount(0);
+  await expect.poll(() => tracked().length).toBe(1);
 });
 
 test("audit without the automation feature shows only its own operations", async ({ page }) => {

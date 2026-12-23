@@ -5,7 +5,7 @@ import type {
   AutomationRunSummary,
   TrackingDirectoryItem,
 } from "@ftksaas/api-contracts";
-import { BackendError } from "../../lib/backend";
+import { BackendError, isTemporaryFailure, temporaryRetryDelay } from "../../lib/backend";
 import type { AccountReadContext, ClientScope } from "../../lib/scoped-backend";
 import { automationJobReason } from "../automation/automation-presentation";
 import {
@@ -32,17 +32,36 @@ import {
 const recordStep = 12;
 const operationStep = 20;
 const liveInterval = 10_000;
+/** Bu süre içinde hiçbir alıcısı sonuçlanmayan çalışma saniyeler içinde bitmez; daha seyrek sorulur. */
+const stalledAfter = 60 * 60_000;
+const stalledInterval = 60_000;
 /** Sekme değişiminde bu süreden yeni okunan listeler yeniden istenmez. */
 export const tabRereadAfter = 30_000;
-const isCode = (error: unknown, codes: string[]) =>
-  error instanceof BackendError && codes.includes(error.code);
 // Okuma sürerken liste değiştiyse kaynak imleci reddeder; okuma en baştan bir kez yinelenir.
-const retry = (count: number, error: unknown) => count < 1 && isCode(error, ["VERSION_CONFLICT"]);
-const options = { retry, retryDelay: 0, refetchOnWindowFocus: false } as const;
+const isChanged = (error: unknown) =>
+  error instanceof BackendError && error.code === "VERSION_CONFLICT";
+const options = {
+  retry: (count: number, error: unknown) =>
+    count < 1 && (isChanged(error) || isTemporaryFailure(error)),
+  retryDelay: (_count: number, error: unknown) => (isChanged(error) ? 0 : temporaryRetryDelay),
+  refetchOnWindowFocus: false,
+} as const;
 
 /** Geçici bir kesinti, daha önce okunan listeyi ekrandan kaldırmaz; yetki reddi kaldırır. */
 const isBlocked = (query: { isError: boolean; error: unknown; data: unknown }) =>
-  query.isError && (!query.data || !isCode(query.error, ["SERVICE_UNAVAILABLE"]));
+  query.isError && (!query.data || !isTemporaryFailure(query.error));
+
+const isRunning = (row: TrackingDirectoryItem) => row.automation_run?.state === "in_progress";
+const isStalled = ({ automation_run: run }: TrackingDirectoryItem) =>
+  run?.state === "in_progress" &&
+  run.succeeded_count + run.failed_count + run.cancelled_count === 0 &&
+  Date.now() - Date.parse(run.created_at) > stalledAfter;
+/** Süren iş varken listenin yeniden okunma aralığı; iş yoksa liste kendiliğinden okunmaz. */
+export function refreshInterval(rows: TrackingDirectoryItem[], counted: number) {
+  const running = Math.max(counted, rows.filter(isRunning).length);
+  if (!running) return false;
+  return rows.filter(isStalled).length < running ? liveInterval : stalledInterval;
+}
 
 function useReveal(resetKey: string, step: number) {
   const [state, setState] = useState({ key: resetKey, shown: step });
@@ -216,12 +235,8 @@ export function useAuditOperations(
     enabled,
     refetchInterval: ({ state }) => {
       const page = state.data?.pages.length === 1 ? state.data.pages[0] : undefined;
-      return visible &&
-        !state.error &&
-        page &&
-        (page.first.summary.running > 0 ||
-          page.items.some((row) => row.automation_run?.state === "in_progress"))
-        ? liveInterval
+      return visible && !state.error && page
+        ? refreshInterval(page.items, page.first.summary.running)
         : false;
     },
     ...options,
@@ -237,13 +252,12 @@ export function useAuditOperations(
       readNewestTracking(scope, "tracked", context.pageParam, context, search, filter),
     getNextPageParam: (last) => last.rest,
     enabled: enabled && visible && isNarrowed,
-    refetchInterval: ({ state }) =>
-      filter === "running" &&
-      !state.error &&
-      state.data?.pages.length === 1 &&
-      state.data.pages[0]?.items.length
-        ? liveInterval
-        : false,
+    refetchInterval: ({ state }) => {
+      const page = state.data?.pages.length === 1 ? state.data.pages[0] : undefined;
+      return filter === "running" && !state.error && page
+        ? refreshInterval(page.items, page.items.length)
+        : false;
+    },
     ...options,
   });
   const paged = isNarrowed ? narrowed : tracking;

@@ -45,6 +45,14 @@ export class BackendError extends Error {
   }
 }
 
+/** Kaynak o an yanıt veremedi: süre aşımı, kesinti veya ağ. Yetki ve doğrulama retleri kalıcıdır. */
+export const isTemporaryFailure = (error: unknown) =>
+  error instanceof BackendError &&
+  ["TEMPORARY_FAILURE", "SERVICE_UNAVAILABLE", "TRANSPORT_ERROR"].includes(error.code);
+
+/** Geçici hatada okuma bir kez, kaynağa toparlanma payı bırakılarak yinelenir. */
+export const temporaryRetryDelay = 2_000;
+
 export function createBackend(config: {
   functionsUrl: string;
   publishableKey: string;

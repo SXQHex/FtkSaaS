@@ -6,6 +6,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
+import { isTemporaryFailure, temporaryRetryDelay } from "../../lib/backend";
 import { readWorkspace } from "./workspace";
 import { verifiedWorkspaceAccount } from "../auth/account-query";
 import { PrivateSessionRevision } from "../auth/private-session-revision";
@@ -52,7 +53,9 @@ export function workspaceQuery(queries: QueryClient, accountId: string, organiza
       ),
     initialData: initial?.data,
     initialDataUpdatedAt: initial?.dataUpdatedAt,
-    retry: false,
+    // The shell drops the page on an error; one slow moment at the source must not do that.
+    retry: (count, error) => count < 1 && isTemporaryFailure(error),
+    retryDelay: temporaryRetryDelay,
     // A loader prefetch error is shown by the workspace shell, not retried on mount.
     retryOnMount: false,
   });

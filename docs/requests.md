@@ -96,7 +96,8 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-096 | Frontend · Denetim | Backend | [İşlem dizininin süre sınırını aşması](#xreq-096) · [WF00](workflows.md#wf00) | Gerçek kayıt sayısında dizin okuması süre sınırının güvenle altında kalır, eş zamanlı okumalar hata vermez | Backend main'de · ayar satırı maliyeti düzeltmesi aday · gerçek ortam kabulü açık | [PR 644](https://github.com/SXQHex/FtkSaaS/pull/644) · Frontend uygulaması [PR 643](https://github.com/SXQHex/FtkSaaS/pull/643) |
 | XREQ-097 | Backend · Hesap silme | Frontend | [Silme talebinden vazgeçme ekranı](#xreq-097) · [WF17](workflows.md#hesap-silme-kapanisi) | Silinmeyi bekleyen hesapla giriş yapan üye süreyi görür ve talebini iptal edebilir | Backend kaynağı hazır · frontend değerlendirmesi bekleniyor | [Kapsam ve kabul](#xreq-097) |
 | XREQ-098 | Frontend · Denetim | Backend | [Denetim ve işlem satırlarının bütün bilgi ihtiyacı](#xreq-098) · [WF00](workflows.md#wf00) | Merkez yöneticisi, kim yapmış olursa olsun merkezin bütün işlemlerini iki sekmede kişi, konu ve değişiklikle görür ve arar | Backend birinci dilimi [PR 652](https://github.com/SXQHex/FtkSaaS/pull/652) ile teslim edildi · ikinci dilim [PR 655](https://github.com/SXQHex/FtkSaaS/pull/655) ile teslim edildi · üçüncü dilim [PR 656](https://github.com/SXQHex/FtkSaaS/pull/656) ile teslim edildi · adsız konu [PR 657](https://github.com/SXQHex/FtkSaaS/pull/657) ile teslim edildi · Tamamlanan sayısı ve kayıt türü düzeltmesi adayda · [frontend işi](#xreq-098-backend) hazır | Frontend tarafı [PR 649](https://github.com/SXQHex/FtkSaaS/pull/649) · [Backend değerlendirmesi](#xreq-098-backend) |
-| XREQ-099 | Frontend · Denetim | Backend | [İşlemler listesini önizlemeli ve uzun süren işlerle sınırlama](#xreq-099) · [WF00](workflows.md#wf00) | İşlemler sekmesi yalnız önizlemeden geçen, onay bekleyen ve arka planda süren işleri, bitenleriyle birlikte listeler ve sayar | Backend [PR 660](https://github.com/SXQHex/FtkSaaS/pull/660) ile teslim edildi · frontend uygulaması [PR 659](https://github.com/SXQHex/FtkSaaS/pull/659) · gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-099) |
+| XREQ-099 | Frontend · Denetim | Backend | [İşlemler listesini önizlemeli ve uzun süren işlerle sınırlama](#xreq-099) · [WF00](workflows.md#wf00) | İşlemler sekmesi yalnız önizlemeden geçen, onay bekleyen ve arka planda süren işleri, bitenleriyle birlikte listeler ve sayar | Backend [PR 660](https://github.com/SXQHex/FtkSaaS/pull/660) ile teslim edildi · frontend uygulaması [PR 659](https://github.com/SXQHex/FtkSaaS/pull/659) · kullanıcı 23 Aralık 2026'da gerçek ekranda kabul etti | [Kapsam ve kabul](#xreq-099) |
+| XREQ-100 | Frontend · Denetim | Backend | [Denetim kaydı okumasını yalnız istenen sayfayla sınırlama](#xreq-100) · [WF00](workflows.md#wf00) | Denetim kaydının ilk sayfası, kayıt sayısı artsa da aynı sürede gelir ve süre sınırına takılmaz | Backend değerlendirmesi bekleniyor · frontend tarafı hazır | [Kapsam ve kabul](#xreq-100) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1738,4 +1739,27 @@ Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planı
 - **Tüketim.** İşlemler listesi, kartları, sekme sayacı ve araması `kind: tracked` okur. Ekranın önizleme ile işlemini birleştiren kendi elemesi kaldırıldı; tekrarı kaynak önler.
 - **Denetim kaydından geçiş.** “İşlem durumunu aç” yalnız `tracked` kümesinde bulunan işlemde görünür. Tek adımlık işlemin ayrıntısı denetim kaydındadır.
 - **Ölçüm.** Aynı merkezde salt okunur veritabanı okuması 235 satır, Tamamlanan 158, dikkat gerektiren 3 ve çalışan 1 döndürdü; 200 satırlık ilk sayfa 1,2 saniye sürdü. Önceki Tamamlanan sayısı 1.015'ti.
-- **Kabul.** Sentetik veriyle doğrulandı. Gerçek ekranda kullanıcı kabulü açık.
+- **Kabul.** Sentetik veriyle doğrulandı. Kullanıcı İşlemler sekmesini 23 Aralık 2026'da gerçek ekranda kabul etti.
+
+## XREQ-100
+
+**Frontend talebi, 23 Aralık 2026 · [Denetim](../apps/web/design-reference/index.html#denetim).** Kullanıcı denetim kaydının yavaş açıldığını ve bazen sayfanın düştüğünü bildirdi. Düşmenin ekran tarafı frontend'de düzeltildi; okumanın kendi süresi kaynakta kalıyor.
+
+**Gözlem (geliştirme ortamı, salt okunur ölçüm, 22-23 Aralık 2026).**
+
+- `audit_list_v1` 24 saatte 29 kez yanıt verdi, bir kez süre aşımıyla 503 döndü. Yanıtların çoğu 1,5-4 saniye, en uzunu 9,3 saniye sürdü.
+- En kalabalık merkezde `private.audit_discovery` ilk çağrıda 1,4 saniye, sonrakilerde 0,4-0,7 saniye sürdü. Süre 12, 50 ve 200 satırlık sayfada aynıdır. Fonksiyon sayfayı seçmeden önce kuruluşun bütün 1.048 kaydı için görünürlük, konu adı, değişiklik ayrıntısı ve oturum bilgisini hesaplıyor. Süre bu yüzden sayfa boyuna değil kayıt sayısına bağlıdır.
+- 23 Aralık 02:35:58-02:36:17 UTC arasında bütün veritabanı yaklaşık 20 saniye takıldı. Denetim, işlem dizini ve rol okumaları süre sınırını aştı. Aynı anda Supabase panelinin performans sorguları 16-24 saniye çalışıyordu; bunların neden mi sonuç mu olduğu doğrulanmadı.
+
+**İhtiyaç.**
+
+1. Arama, sonuç ve bölüm süzgeci yokken görünürlük bütün kayıtlarda, ad, değişiklik ve oturum ayrıntısı ise yalnız dönecek sayfanın satırlarında hesaplanır.
+2. Arama yalnız aradığı alanları bütün kayıtlarda okur; satır ayrıntısı yine sayfayla sınırlı kalır.
+3. İstek ve yanıt alanları, satır yetkisi, `total_count`, sıralama ve imlecin değişen listeyi reddetme davranışı aynı kalır.
+
+**Aynı ölçümde görülen iki işletim gözlemi.** Bunlar ekranın ihtiyacı değildir, backend değerlendirir.
+
+- `private.invitation_dispatch()` içindeki saatlik `cron.job_run_details` temizliği incelenen 24 saatin neredeyse her saat başında 5 saniyelik sınırda iptal oldu. Tablo 143 MB, veritabanının tamamı 231 MB; en eski satır 3 Aralık tarihli.
+- 16 Aralık'ta elle başlatılan 76 alıcılı bir otomasyon çalışması hiçbir alıcısı sonuçlanmadan `in_progress` durumunda duruyor. İşlemler kartında bu yüzden sürekli "Çalışıyor 1" görünüyor.
+
+**Kabul.** Aynı merkezde ilk sayfanın veritabanı süresi, kayıt sayısı katlandığında belirgin biçimde artmaz. Aynı istek için dönen satırlar, sıra ve `total_count` değişiklik öncesiyle birebir aynıdır.
