@@ -6898,6 +6898,14 @@
               "type": "null"
             }
           ]
+        },
+        "job_result": {
+          "enum": ["complete", "partial", "not_applied", "failed", null],
+          "description": "What a finished import or report export came to, on import_apply_v1 and report_export_start_v1 rows. null while the job is unfinished and on every other row."
+        },
+        "contains_personal_data": {
+          "anyOf": [{"$ref": "#/$defs/Bool"}, {"type": "null"}],
+          "description": "Whether the exported file can name or identify a person, on report_export_start_v1 and audit_center_export_v1 rows; null on every other row."
         }
       },
       "required": [
@@ -126352,7 +126360,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 391,
+      "migration_count": 392,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {

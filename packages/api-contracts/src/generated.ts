@@ -11380,6 +11380,14 @@ subject_deleted?: Bool
 subject_context?: (AuditSubjectContext | null)
 amount?: (AuditAmount | null)
 effects?: (AuditEffects | null)
+/**
+ * What a finished import or report export came to, on import_apply_v1 and report_export_start_v1 rows. null while the job is unfinished and on every other row.
+ */
+job_result?: ("complete" | "partial" | "not_applied" | "failed" | null)
+/**
+ * Whether the exported file can name or identify a person, on report_export_start_v1 and audit_center_export_v1 rows; null on every other row.
+ */
+contains_personal_data?: (Bool | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

@@ -389,5 +389,6 @@
   "20261222240000_tracking_applied_previews.sql": "065579934a6391dbe588486d8f70f376ae8cc0b2c8d6c8f23124173cdb132250",
   "20261222250000_tracking_reference_types_and_settings_cost.sql": "fb36b78751de34b89c42626aab5bbc12a0c0e89ef28c1532a47d764c154e909f",
   "20261223000000_tracking_tracked_set.sql": "00fdde3de8a216542defafb7b6b988a4bb568df636ddfd584e8dec43eac178d7",
-  "20261223010000_audit_page_reads_and_cron_history.sql": "17a84cbc4367fe46154ba8a62a7d804ebb7f0ab7f0e98d0656ac775e666505ef"
+  "20261223010000_audit_page_reads_and_cron_history.sql": "17a84cbc4367fe46154ba8a62a7d804ebb7f0ab7f0e98d0656ac775e666505ef",
+  "20261223020000_audit_and_tracking_split.sql": "6961780c4c00b8d7edd93bba24f2891ed53c203b6c9f340c82712a03ae77bfeb"
 }
