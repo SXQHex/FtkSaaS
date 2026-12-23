@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `94b21b704d75b76b2c384e1b8cc0880563aa67bcb8a6e50905ee0ba9300f6dbd`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `092a495fb396144146710ecefdec633d8ca9b078ab94765891916e9650250717`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 393. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 394. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -401,3 +401,4 @@ Sıralı migration: 393. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261223010000_audit_page_reads_and_cron_history.sql](../apps/backend/supabase/migrations/20261223010000_audit_page_reads_and_cron_history.sql) | `17a84cbc4367fe46154ba8a62a7d804ebb7f0ab7f0e98d0656ac775e666505ef` |
 | [20261223020000_audit_and_tracking_split.sql](../apps/backend/supabase/migrations/20261223020000_audit_and_tracking_split.sql) | `6961780c4c00b8d7edd93bba24f2891ed53c203b6c9f340c82712a03ae77bfeb` |
 | [20261223030000_sign_in_audit.sql](../apps/backend/supabase/migrations/20261223030000_sign_in_audit.sql) | `874b8ad68bb86124a600428f2290609673bf3c8891eb7ffd69173369270717e4` |
+| [20261223040000_sign_in_account_removal.sql](../apps/backend/supabase/migrations/20261223040000_sign_in_account_removal.sql) | `ac18e43f240284b11258a88eeeec36332e27f45e3a327a46461906b0f608211c` |
