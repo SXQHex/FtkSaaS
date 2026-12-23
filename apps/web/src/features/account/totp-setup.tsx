@@ -2,6 +2,7 @@ import { XIcon } from "lucide-react";
 import { useState } from "react";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
+import { PendingButton } from "../../components/completion-notice";
 import { z } from "zod";
 import { enrollTotp, confirmTotpSetup } from "./security";
 import { Button } from "@ftksaas/ui/components/button";
@@ -22,7 +23,7 @@ export function TotpSetup({
   onChanged,
   canStart = true,
 }: {
-  onChanged: () => Promise<void>;
+  onChanged: (done: boolean) => Promise<void>;
   canStart?: boolean;
 }) {
   const { t } = useTranslation();
@@ -42,10 +43,10 @@ export function TotpSetup({
         setEnrollment(undefined);
         form.reset();
         setOpen(false);
-        await onChanged();
+        await onChanged(true);
       } catch {
         setFailed(true);
-        await onChanged();
+        await onChanged(false);
       } finally {
         setBusy(false);
       }
@@ -71,7 +72,7 @@ export function TotpSetup({
       setEnrollment(undefined);
       form.reset();
       setOpen(false);
-      await onChanged();
+      await onChanged(false);
     } catch {
       setFailed(true);
     } finally {
@@ -200,9 +201,9 @@ export function TotpSetup({
             {t(($) => $.security.cancel)}
           </Button>
           {enrollment && (
-            <Button type="submit" form="totp-setup" isDisabled={busy}>
+            <PendingButton pending={busy} type="submit" form="totp-setup">
               {t(($) => $.security.verifyCode)}
-            </Button>
+            </PendingButton>
           )}
         </SheetFooter>
       </Sheet>

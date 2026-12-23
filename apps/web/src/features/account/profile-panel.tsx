@@ -11,6 +11,8 @@ import { EmailChange } from "./email-change";
 import { ProfilePhotoRow } from "./profile-photo-row";
 import type { PhotoDraft } from "./profile-photo";
 import { BackendError } from "../../lib/backend";
+import { useCompletion } from "../../lib/completion-notice";
+import { PendingButton } from "../../components/completion-notice";
 import { invalidateAccountProjections, verifiedAccountForId } from "../auth/account-query";
 import {
   capturePrivateReadback,
@@ -189,6 +191,7 @@ export function ProfileForm({
       setNotice((await refresh(true)) ? "saved" : "saved-unread");
     },
   });
+  useCompletion(notice === "saved" ? t(($) => $.profile.saved) : undefined);
   const submitting = useStore(form.store, (state) => state.isSubmitting);
   const textDirty = useStore(form.store, (state) => state.isDirty);
   if (
@@ -297,7 +300,6 @@ export function ProfileForm({
                     draft={photoDraft}
                     onChange={(draft) => {
                       setPhotoDraft(draft);
-                      if (notice === "saved") setNotice("clean");
                     }}
                     disabled={disabled || submitting || reading || writeKnown || preparingPhoto}
                     onBusy={setPreparingPhoto}
@@ -351,7 +353,6 @@ export function ProfileForm({
                               value={field.state.value}
                               onChange={(event) => {
                                 field.handleChange(event.target.value);
-                                if (notice === "saved") setNotice("clean");
                               }}
                               onBlur={field.handleBlur}
                               disabled={
@@ -508,13 +509,11 @@ export function ProfileForm({
               return (
                 <>
                   <span role="status" className="text-[0.8125rem] text-muted-foreground">
-                    {notice === "saved"
-                      ? t(($) => $.profile.saved)
-                      : notice === "clean"
-                        ? dirty
-                          ? t(($) => $.profile.unsaved)
-                          : t(($) => $.profile.unchanged)
-                        : ""}
+                    {notice === "clean" || notice === "saved"
+                      ? dirty
+                        ? t(($) => $.profile.unsaved)
+                        : t(($) => $.profile.unchanged)
+                      : ""}
                   </span>
                   <div className="flex max-w-full flex-wrap gap-2">
                     <Button
@@ -531,12 +530,12 @@ export function ProfileForm({
                     >
                       {t(($) => $.security.cancel)}
                     </Button>
-                    <Button
+                    <PendingButton
+                      pending={pending}
                       type="submit"
                       className={variant === "member" ? "h-10" : undefined}
                       isDisabled={
                         disabled ||
-                        pending ||
                         preparingPhoto ||
                         reading ||
                         writeKnown ||
@@ -546,7 +545,7 @@ export function ProfileForm({
                       }
                     >
                       {t(($) => $.profile.save)}
-                    </Button>
+                    </PendingButton>
                   </div>
                 </>
               );

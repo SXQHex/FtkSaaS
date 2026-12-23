@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { PendingButton } from "../../components/completion-notice";
 import { PlusIcon, XIcon } from "lucide-react";
 import { Card, CardHeader, CardContent, CardFooter } from "@ftksaas/ui/components/card";
 import { Button } from "@ftksaas/ui/components/button";
@@ -38,6 +39,7 @@ export function AvailabilityPanel({
   initialByInstructor,
   readOnly = false,
   loading = false,
+  pending = false,
   onSelectInstructor,
   notice,
   periodControl,
@@ -53,6 +55,7 @@ export function AvailabilityPanel({
   initialByInstructor: Record<string, AvailabilityDraft>;
   readOnly?: boolean;
   loading?: boolean;
+  pending?: boolean;
   onSelectInstructor?: (id: string) => void;
   notice?: string;
   periodControl?: ReactNode;
@@ -368,9 +371,14 @@ export function AvailabilityPanel({
             >
               {t(($) => $.studio.undo)}
             </Button>
-            <Button type="submit" size="sm" isDisabled={!onSave || !enabled}>
+            <PendingButton
+              pending={pending}
+              type="submit"
+              size="sm"
+              isDisabled={!onSave || !enabled}
+            >
               {t(($) => $.studio.save)}
-            </Button>
+            </PendingButton>
           </div>
         </CardFooter>
       </Card>

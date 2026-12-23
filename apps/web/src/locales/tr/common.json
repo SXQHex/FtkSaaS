@@ -124,7 +124,6 @@
     "setupError": "İşlem tamamlanamadı. Güncel kodu kontrol et veya kurulumu iptal etmeyi yeniden dene.",
     "cancel": "Vazgeç",
     "verifyCode": "Kodu doğrula",
-    "updated": "Güvenlik bilgileri yenilendi.",
     "refreshError": "İşlem sonrasında güvenlik bilgileri yenilenemedi.",
     "signinTitle": "Giriş ve doğrulama",
     "mfaDescription": "Girişte doğrulama uygulamandan bir kod iste.",
@@ -154,7 +153,13 @@
     "removeDescription": "“{{name}}” bu hesaptan kaldırılacak. Diğer doğrulama uygulamaları korunur.",
     "removeConfirm": "Uygulamayı kaldır",
     "removeError": "Kaldırma doğrulanamadı. Güncel durumu kontrol edip yeniden dene.",
-    "close": "Kapat"
+    "close": "Kapat",
+    "completed": {
+      "password": "Parolan değişti, diğer oturumlar kapatıldı",
+      "mfaEnabled": "İki adımlı doğrulama açıldı",
+      "factorRemoved": "Doğrulama uygulaması kaldırıldı",
+      "googleUnlinked": "Google bağlantısı kaldırıldı"
+    }
   },
   "sessions": {
     "tab": "Oturumlar",
@@ -173,7 +178,6 @@
     "labelInvalid": "Etiket en fazla 80 karakter olabilir.",
     "labelError": "Etiket kaydedilemedi. Güncel listeyi kontrol et; sürüm değiştiyse bu pencereyi kapatıp yeniden aç.",
     "save": "Kaydet",
-    "updated": "Oturum bilgileri yenilendi.",
     "revokeError": "Oturum kapatma doğrulanamadı. Güncel listeyi kontrol edip yeniden dene.",
     "refreshError": "İşlem sonrasında oturum bilgileri yenilenemedi.",
     "readError": "Oturumlar okunamadı.",
@@ -188,7 +192,12 @@
     "freshError": "Doğrulama tamamlanamadı. Bilgilerini ve gerekiyorsa güncel kodunu kontrol et.",
     "othersError": "Oturum kapatma doğrulanamadı. Güncel listeyi kontrol edip yeniden dene.",
     "confirmOthers": "Diğer oturumları kapat",
-    "continue": "Devam et"
+    "continue": "Devam et",
+    "completed": {
+      "closed": "Oturum kapatıldı",
+      "others": "Diğer oturumlar kapatıldı",
+      "label": "Oturum etiketi güncellendi"
+    }
   },
   "profile": {
     "description": "Adın ve iletişim bilgilerin stüdyo ekibine görünür.",
@@ -207,7 +216,7 @@
     "writeUnknown": "Kaydetme doğrulanamadı. Aynı değerlerle yeniden deneyebilir veya güncel verileri yükleyebilirsin.",
     "readError": "Profil bilgileri okunamadı.",
     "savedReadError": "Profil kaydedildi. Güncel bilgiler yenilenemedi.",
-    "saved": "Değişiklikler kaydedildi.",
+    "saved": "Bilgilerin kaydedildi",
     "unsaved": "Kaydedilmemiş değişiklikler var.",
     "unchanged": "Değişiklik yok.",
     "save": "Değişiklikleri kaydet",
@@ -281,7 +290,7 @@
     "light": "Açık",
     "dark": "Koyu",
     "readonly": "Bu ayar şu anda değiştirilemiyor.",
-    "saved": "Görünüm tercihi kaydedildi.",
+    "saved": "Görünüm tercihi uygulandı",
     "unknown": "İşlemin sonucu doğrulanamadı. Aynı isteği yeniden deneyebilir veya güncel tercihi yükleyebilirsin.",
     "retryWrite": "Aynı isteği yeniden dene",
     "reload": "Güncel tercihi yükle",
@@ -771,7 +780,6 @@
     "revokeReasonLabel": "Kaldırma gerekçesi",
     "instructorEmailInvalid": "Geçerli bir e-posta adresi gir.",
     "instructorImpactRequired": "Sınıf görevlendirmesi etkisini onayla.",
-    "instructorSaved": "İşlemler kaydedildi; güncel bilgiler yüklendi.",
     "instructorConflict": "Bir kayıt başka bir işlemle değişti. Kaydedilmiş adımlar geri alınmaz. Güncel bilgileri yüklemek taslağını değiştirir; ardından kalan değişiklikleri yeniden seç.",
     "instructorRejected": "Bir işlem tamamlanamadı. Önceki başarılı adımlar korunur. Güncel bilgileri yüklemek taslağını değiştirir; ardından erişimini ve kalan değişiklikleri kontrol et.",
     "instructorSavedUnread": "Bütün adımlar kaydedildi; güncel bilgiler okunamadı. Yalnız bilgileri yeniden yükle.",
@@ -857,7 +865,6 @@
     "availabilityConflict": "Bir kuralın sürümü değişmiş. Kaydedilmiş adımlar korunur; güncel kuralları yükleyip taslağı yeniden hazırla.",
     "availabilityRejected": "İşlem reddedildi. Kaydedilmiş adımlar geri alınmadı; güncel kuralları yükleyerek kalan değişikliği yeniden hazırla.",
     "availabilitySavedUnread": "Uygunluk komutları kabul edildi; son okuma tamamlanamadı. Yalnız güncel durumu tekrar oku.",
-    "availabilitySaved": "Uygunluk kuralları güncel kaynaktan okundu. Mevcut seanslar otomatik değiştirilmedi.",
     "availabilityWriteHint": "Saat ve dönem düzenlemesi ile kalıcı kuralı kapatma ayrı işlemlerdir. Mevcut seanslar otomatik değiştirilmez.",
     "newAvailabilityPeriod": "Yeni geçerlilik dönemi",
     "availabilityProgress": "{{total}} komuttan {{done}} tanesi kabul edildi.",
@@ -960,6 +967,21 @@
       "cancelled": "İptal edildi",
       "timezone": "Saat dilimi",
       "reason": "İşlem gerekçesi"
+    },
+    "completed": {
+      "instructor": "Eğitmen güncellendi",
+      "instructorRevoked": "{{name}} için eğitmen rolü kaldırıldı",
+      "instructorGranted": "{{name}} için eğitmen rolü verildi",
+      "invitationQueued": "Davet gönderim sırasına alındı",
+      "roomCreated": "Salon eklendi",
+      "roomUpdated": "Salon güncellendi",
+      "classCreated": "Ders türü eklendi",
+      "classUpdated": "Ders türü güncellendi",
+      "closure": "Kapanış eklendi",
+      "closureCancelled": "Kapanış kaldırıldı",
+      "ruleRetired": "Uygunluk kuralı kapatıldı",
+      "availability": "Uygunluk kaydedildi",
+      "agreement": "{{name}} anlaşması v{{version}} yayınlandı, {{date}} tarihinde başlar"
     }
   },
   "people": {
@@ -1016,11 +1038,9 @@
     "personCreated": "Kişi kaydedildi. Davet için ayrıca onay ver.",
     "sendInvitation": "Daveti gönder",
     "filterUnavailable": "Aktif/Pasif filtreleri şu anda kullanılamıyor.",
-    "creating": "Kişi kaydediliyor…",
     "createdUnread": "Kişi kaydedildi; güncel kayıt henüz okunamadı. Oluşturmayı tekrarlamadan yeniden oku.",
     "openCreatedProfile": "Profili aç ve üyeliği başlat",
     "writeRejected": "İşlem reddedildi. Güncel kaynağı yükleyip yeniden değerlendir.",
-    "inviting": "Davet isteği gönderiliyor…",
     "jobUnread": "Davet işi oluşturuldu; güncel durum okunamadı. Daveti tekrar göndermeden yeniden oku.",
     "refresh": "Güncel durumu oku",
     "rowSummary": {
@@ -1510,12 +1530,14 @@
     "noReplacements": "Bu seansa bağlı telafi kaydı yok.",
     "completed": {
       "created": "Seans oluşturuldu: {{date}}",
-      "series": "Seri oluşturuldu: {{count}} seans, {{name}}",
       "cancelled": "Seans iptal edildi",
       "replacement": "Telafi seansı oluşturuldu",
-      "drafts": "{{count}} seans kaydedildi",
       "future": "Bu ve sonraki seanslar güncellendi",
-      "single": "Yalnız {{date}} seansı değişti"
+      "single": "Yalnız {{date}} seansı değişti",
+      "series_one": "Seri oluşturuldu: {{count}} seans, {{name}}",
+      "series_other": "Seri oluşturuldu: {{count}} seans, {{name}}",
+      "drafts_one": "{{count}} seans kaydedildi",
+      "drafts_other": "{{count}} seans kaydedildi"
     }
   },
   "settings": {
@@ -4066,11 +4088,12 @@
       "unknown": "Kaydetme sonucu bilinmiyor. Aynı işlem anahtarıyla yeniden dene veya işlem durumunu oku.",
       "pending": "İşlem henüz sonuçlanmadı. Aynı işlemin durumunu kontrol et.",
       "saved-unread": "Tercih kaydedildi. Yeniden deneme yalnız güncel durumu okur.",
-      "saved": "Tercih kaydedildi ve güncel durumu okundu.",
       "stale": "Tercih değişti. Güncel bilgileri yükleyip yeniden seç.",
       "rejected": "Tercih kaydedilemedi. Güncel bilgileri kontrol et."
     },
-    "documentContextHint": "Her satır kendi aktif işlemine aittir. Bir işlemdeki kabul başka bir işlemin kabulü yerine geçmez."
+    "documentContextHint": "Her satır kendi aktif işlemine aittir. Bir işlemdeki kabul başka bir işlemin kabulü yerine geçmez.",
+    "preferenceSaved": "Tercih kaydedildi",
+    "calendarRevoked": "Takvim bağlantısı iptal edildi"
   },
   "leads": {
     "title": "Adaylar",
@@ -4920,6 +4943,22 @@
     "eventCancelled": {
       "title": "Etkinlik iptali",
       "body": "Kayıtlı olduğun etkinlik iptal edildi."
+    },
+    "completed": {
+      "all": "Tüm iletiler okundu olarak işaretlendi",
+      "undone": "İşlem geri alındı",
+      "read": "Okundu olarak işaretlendi",
+      "unread": "Okunmadı olarak işaretlendi",
+      "readMany_one": "{{count}} ileti okundu yapıldı",
+      "unreadMany_one": "{{count}} ileti okunmadı yapıldı",
+      "inbox_one": "{{count}} ileti gelen kutusuna taşındı",
+      "archived_one": "{{count}} ileti arşivlendi",
+      "deleted_one": "{{count}} ileti silindi",
+      "readMany_other": "{{count}} ileti okundu yapıldı",
+      "unreadMany_other": "{{count}} ileti okunmadı yapıldı",
+      "inbox_other": "{{count}} ileti gelen kutusuna taşındı",
+      "archived_other": "{{count}} ileti arşivlendi",
+      "deleted_other": "{{count}} ileti silindi"
     }
   },
   "automation": {
@@ -7699,7 +7738,7 @@
     },
     "copyHelp": "Adresi kopyalayıp e-posta uygulamanda kullan.",
     "copy": "Adresi kopyala",
-    "copied": "Destek adresi kopyalandı.",
+    "copied": "Adres kopyalandı",
     "copyFailed": "Adres kopyalanamadı. Yukarıdaki adresi seçerek kopyalayabilirsin.",
     "copySelected": "Adres kopyalanamadı. Seçili adresi kopyalayabilirsin.",
     "shortcuts": "Kısayollar",
@@ -8195,7 +8234,8 @@
         "undelegated": "Devir geri alındı"
       }
     },
-    "created": "Merkez eklendi"
+    "created": "Merkez eklendi",
+    "routed": "{{name}} başvurusu {{center}} merkezine yönlendirildi"
   },
   "platform": {
     "invoices": {
@@ -8391,7 +8431,8 @@
     "pending": "Stüdyo talebi inceleme bekliyor.",
     "fulfilled": "Kuruluş hazır. Merkez kurulumuna geçmek için durumu yeniden oku.",
     "refresh": "Talep durumunu yeniden oku",
-    "readError": "Stüdyo talebi veya hazır kuruluş okunamadı."
+    "readError": "Stüdyo talebi veya hazır kuruluş okunamadı.",
+    "sent": "Stüdyo talebin gönderildi"
   },
   "centerSetup": {
     "title": "İlk merkezini oluştur",
@@ -8421,15 +8462,14 @@
     "savedHint": "Merkez oluşturuldu. Organizasyon ayarlarının Ekip bölümünden merkez yöneticisini belirleyebilirsin.",
     "settings": "Merkez ayarlarını aç",
     "states": {
-      "writing": "Merkez oluşturuluyor…",
       "unknown": "Yanıt alınamadı. Merkez oluşturulmuş sayılmaz. Aynı isteği yeniden dene veya işlem sonucunu oku.",
       "pending": "İşlem sürüyor. Yeni merkez isteği göndermeden sonucunu oku.",
       "saved-unread": "İstek kabul edildi; güncel merkez henüz okunamadı. Yeniden oluşturmadan sonucu oku.",
-      "saved": "Merkez oluşturuldu ve güncel çalışma alanından doğrulandı.",
       "stale": "Kaynak değişti. Güncel koşulları kontrol edip yeniden dene.",
       "rejected": "Merkez oluşturulamadı. Organizasyon yetkisini ve plan sınırını kontrol et."
     },
-    "authorityUnavailable": "Merkez oluşturma yetkisi okunamadı. Yeniden dene."
+    "authorityUnavailable": "Merkez oluşturma yetkisi okunamadı. Yeniden dene.",
+    "completed": "Merkez oluşturuldu"
   },
   "studentDiscipline": {
     "title": "Öğrenci disiplinleri",

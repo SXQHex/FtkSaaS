@@ -6,6 +6,8 @@ import { useBlocker, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { v7 as uuidv7 } from "uuid";
 import { BackendError } from "../../lib/backend";
+import { useCompletion } from "../../lib/completion-notice";
+import { PendingButton } from "../../components/completion-notice";
 import type {
   PersonalCalendarCredentialMutation,
   PersonalCalendarMutation,
@@ -104,6 +106,19 @@ export function MemberCalendarPanel({
     setCopied(false);
     setCopyFailed(false);
   }
+  function close() {
+    if (locked) return;
+    ack.current = undefined;
+    setIntent(undefined);
+    setCredential(undefined);
+  }
+  // Yeni bağlantı yalnız bu panelde bir kez görünür; oluşturma ve yenileme paneli açık bırakır.
+  useCompletion(
+    notice === "saved" && intent?.action === "revoke"
+      ? t(($) => $.memberAccount.calendarRevoked)
+      : undefined,
+    close,
+  );
   async function reread() {
     const result = ack.current;
     if (!result) throw new Error("CALENDAR_ACK_REQUIRED");
@@ -173,7 +188,6 @@ export function MemberCalendarPanel({
         }
         writeRevision.current ??= sessionRevision;
         ack.current = await writeMemberCalendar(scope, intent);
-        setNotice("saved-unread");
       }
       await reread();
     } catch (error) {
@@ -329,11 +343,7 @@ export function MemberCalendarPanel({
       <Sheet
         isOpen={Boolean(intent)}
         onOpenChange={(open) => {
-          if (!open && !locked) {
-            ack.current = undefined;
-            setIntent(undefined);
-            setCredential(undefined);
-          }
+          if (!open) close();
         }}
         isDismissable={!locked}
         isKeyboardDismissDisabled={locked}
@@ -385,22 +395,19 @@ export function MemberCalendarPanel({
             autoFocus={intent?.action === "revoke"}
             variant="outline"
             isDisabled={locked}
-            onPress={() => {
-              ack.current = undefined;
-              setIntent(undefined);
-              setCredential(undefined);
-            }}
+            onPress={close}
           >
             {t(($) => $.accountDeletion.close)}
           </Button>
           {(notice === "ready" || notice === "unknown" || notice === "saved-unread") && (
-            <Button
-              isDisabled={busy || (notice === "ready" && !reviewed)}
+            <PendingButton
+              pending={busy}
+              isDisabled={notice === "ready" && !reviewed}
               variant={intent?.action === "revoke" ? "destructive" : "default"}
               onPress={() => void execute()}
             >
               {notice === "ready" && intent ? names[intent.action] : t(($) => $.auth.retry)}
-            </Button>
+            </PendingButton>
           )}
         </SheetFooter>
       </Sheet>

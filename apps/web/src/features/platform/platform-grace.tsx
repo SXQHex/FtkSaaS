@@ -38,7 +38,11 @@ export function PlatformGrace({
   const [reason, setReason] = useState("");
   const [until, setUntil] = useState("");
   const [invalid, setInvalid] = useState<"reason" | "until">();
-  const [review, setReview] = useState<{ intent: BillingIntent; detail: string }>();
+  const [review, setReview] = useState<{
+    intent: BillingIntent;
+    organization: string;
+    detail: string;
+  }>();
   const key = ["platform-grace", accountId, orgId];
   const query = useQuery({
     queryKey: key,

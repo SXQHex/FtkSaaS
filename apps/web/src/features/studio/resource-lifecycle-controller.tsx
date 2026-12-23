@@ -3,6 +3,7 @@ import { useBlocker, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
+import { useCompletion } from "../../lib/completion-notice";
 import { capturePrivateReadback, clearPrivateQueries } from "../../lib/cache-invalidation";
 import { Button } from "@ftksaas/ui/components/button";
 import type { StudioScope } from "./studio";
@@ -159,7 +160,6 @@ export function ResourceLifecycleController({
         setHasAcknowledgement(true);
       }
       if (!mounted.current) return;
-      setNotice("saved-unread");
       const assertCurrent = capturePrivateReadback(queries);
       const next = await rereadResourceLifecycle(intent.current).finally(assertCurrent);
       await onRefresh().finally(assertCurrent);
@@ -194,6 +194,16 @@ export function ResourceLifecycleController({
     intent.current = resourceLifecycleIntent(base, reason);
     void execute();
   }
+  useCompletion(
+    notice === "saved"
+      ? t(($) =>
+          selection.kind === "rule"
+            ? $.studio.completed.ruleRetired
+            : $.studio.completed.closureCancelled,
+        )
+      : undefined,
+    onClose,
+  );
   const facts: { label: string; value: string }[] = base
     ? [{ label: t(($) => $.studio.scope), value: selection.label }]
     : [];
@@ -221,25 +231,23 @@ export function ResourceLifecycleController({
     });
   }
   const message =
-    notice === "ready"
+    notice === "ready" || notice === "saved"
       ? undefined
       : notice === "reading"
         ? t(($) => $.access.loading)
-        : notice === "saved"
-          ? t(($) => $.access.saved)
-          : notice === "saved-unread"
-            ? t(($) => $.access.savedUnread)
-            : notice === "unknown"
-              ? t(($) => $.studio.resourceUnknown)
-              : notice === "stale"
-                ? t(($) => $.access.stale)
-                : notice === "closed"
-                  ? selection.kind === "rule"
-                    ? t(($) => $.studio.lifecycle.closed)
-                    : t(($) => $.studio.lifecycle.cancelled)
-                  : notice === "rejected"
-                    ? t(($) => $.studio.resourceRejected)
-                    : t(($) => $.studio.resourceReadError);
+        : notice === "saved-unread"
+          ? t(($) => $.access.savedUnread)
+          : notice === "unknown"
+            ? t(($) => $.studio.resourceUnknown)
+            : notice === "stale"
+              ? t(($) => $.access.stale)
+              : notice === "closed"
+                ? selection.kind === "rule"
+                  ? t(($) => $.studio.lifecycle.closed)
+                  : t(($) => $.studio.lifecycle.cancelled)
+                : notice === "rejected"
+                  ? t(($) => $.studio.resourceRejected)
+                  : t(($) => $.studio.resourceReadError);
   return (
     <ResourceLifecycleDialog
       kind={selection.kind}

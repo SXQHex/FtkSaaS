@@ -3,6 +3,8 @@ import { useBlocker } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { XIcon } from "lucide-react";
 import { BackendError } from "../../lib/backend";
+import { showCompletionNotice } from "../../lib/completion-notice";
+import { PendingButton } from "../../components/completion-notice";
 import type { AgreementVersionView, ProductView } from "@ftksaas/api-contracts";
 import type { StudioScope } from "./studio";
 import type { StudioViewData, StudioInstructor } from "./studio-view";
@@ -220,20 +222,29 @@ export function StudioAgreementEditor({
     const current = pending.current;
     if (!current || !acknowledged.current) return;
     const versions = await readStudioAgreements(scope, current.payload.person_id);
-    if (
-      !versions.some(
-        (item) =>
-          item.id === acknowledged.current &&
-          item.discipline_id === current.payload.discipline_id &&
-          item.format === current.payload.format,
-      )
-    )
-      throw new Error("STUDIO_UNAVAILABLE");
+    const published = versions.find(
+      (item) =>
+        item.id === acknowledged.current &&
+        item.discipline_id === current.payload.discipline_id &&
+        item.format === current.payload.format,
+    );
+    if (!published) throw new Error("STUDIO_UNAVAILABLE");
     if (!mounted.current) return;
     await onRefresh();
     if (mounted.current) {
       pending.current = undefined;
       acknowledged.current = undefined;
+      showCompletionNotice(
+        t(($) => $.studio.completed.agreement, {
+          name:
+            data.instructors.find((item) => item.id === published.person_id)?.name ??
+            t(($) => $.studio.instructor),
+          version: published.version,
+          date: new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: "UTC" }).format(
+            new Date(published.valid.starts_at),
+          ),
+        }),
+      );
       onClose();
     }
   }
@@ -261,7 +272,6 @@ export function StudioAgreementEditor({
       if (!pending.current || !mounted.current) return;
       setMutating(true);
       acknowledged.current = await publishAgreement(pending.current);
-      if (mounted.current) setNotice("saved-unread");
       await finishRead();
     } catch (error) {
       if (!mounted.current) return;
@@ -629,9 +639,14 @@ export function StudioAgreementEditor({
         <Button variant="outline" isDisabled={preventClose} onPress={close}>
           {t(($) => $.studio.cancel)}
         </Button>
-        <Button type="submit" form="studio-agreement" isDisabled={!draft || !editable}>
+        <PendingButton
+          pending={mutating}
+          type="submit"
+          form="studio-agreement"
+          isDisabled={!draft || !editable}
+        >
           {t(($) => $.studio.publishVersion)}
-        </Button>
+        </PendingButton>
       </SheetFooter>
     </Sheet>
   );

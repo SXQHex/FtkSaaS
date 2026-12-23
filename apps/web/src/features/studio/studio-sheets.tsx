@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { PendingButton } from "../../components/completion-notice";
 import { XIcon } from "lucide-react";
 import {
   Sheet,
@@ -32,6 +33,7 @@ import type { ClosureDraft } from "./closure";
 
 interface ClosureControl {
   enabled: boolean;
+  pending?: boolean;
   onSubmit: (draft: ClosureDraft) => void;
   notice?: ReactNode;
   timezone?: string;
@@ -714,7 +716,12 @@ function StudioSheetForm({
           {t(($) => $.studio.cancel)}
         </Button>
         {!closure && (
-          <Button type="submit" form="studio-editor" isDisabled={!closureControl?.enabled}>
+          <PendingButton
+            pending={closureControl?.pending ?? false}
+            type="submit"
+            form="studio-editor"
+            isDisabled={!closureControl?.enabled}
+          >
             {selection.kind === "agreement"
               ? t(($) => $.studio.publishVersion)
               : selection.kind === "closure"
@@ -726,7 +733,7 @@ function StudioSheetForm({
                     : !selection.id && selection.kind === "room"
                       ? t(($) => $.studio.createRoom)
                       : t(($) => $.studio.save)}
-          </Button>
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>
