@@ -187,14 +187,17 @@ export function auditEntryText({
       const kind = facts.kinds.get(row.run_id);
       const reasons = facts.reasons.get(row.run_id);
       const name = { name: row.automation_name, count: row.target_count };
+      // Süren çalışmanın sayıları ara durumdur; ilerleme İşlemler'de izlenir.
+      const running = row.state === "in_progress";
+      const started = running || row.state === "cancelled";
       return {
         code,
         action:
           kind === "send_reminder"
-            ? t(($) => $.audit.runs.notifyDone)
+            ? t(($) => (started ? $.audit.runs.notifyStarted : $.audit.runs.notifyDone))
             : kind === "create_followup"
-              ? t(($) => $.audit.runs.followupDone)
-              : t(($) => $.audit.runs.unknownDone),
+              ? t(($) => (started ? $.audit.runs.followupStarted : $.audit.runs.followupDone))
+              : t(($) => (started ? $.audit.runs.unknownStarted : $.audit.runs.unknownDone)),
         subject:
           kind === "send_reminder"
             ? t(($) => $.audit.runs.recipients, name)
@@ -202,14 +205,17 @@ export function auditEntryText({
         actor: row.initiator_display_name ?? t(($) => $.audit.system),
         module: automationModule,
         device: row.initiator_kind === "automation" ? t(($) => $.audit.systemDevice) : undefined,
-        details: [
-          [
-            kind === "send_reminder"
-              ? t(($) => $.audit.runs.sent, { count: row.succeeded_count })
-              : t(($) => $.audit.runs.completed, { count: row.succeeded_count }),
-            ...(row.failed_count ? [runFailure(t, kind, row.failed_count, reasons)] : []),
-          ].join(" "),
-        ],
+        details: running
+          ? []
+          : [
+              [
+                ...(row.state === "cancelled" ? [t(($) => $.audit.runs.cancelled)] : []),
+                kind === "send_reminder"
+                  ? t(($) => $.audit.runs.sent, { count: row.succeeded_count })
+                  : t(($) => $.audit.runs.completed, { count: row.succeeded_count }),
+                ...(row.failed_count ? [runFailure(t, kind, row.failed_count, reasons)] : []),
+              ].join(" "),
+            ],
       };
     }
     const { row } = entry;
