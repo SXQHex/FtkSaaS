@@ -3,7 +3,6 @@ import { useLoaderData, useRouter, type ErrorComponentProps } from "@tanstack/re
 import { useTranslation } from "react-i18next";
 import { AuthLayout } from "../auth/auth-layout";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
-import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import {
   Card,
   CardHeader,
@@ -59,6 +58,13 @@ function InvitationContent({
   // A reload can find the invited account signed in before its password was saved.
   const needsPassword =
     details?.account_state === "password_required" && !otherAddress && !invitation?.passwordSet;
+  const closed = !!invitation && view === "unavailable" && phase === "accept";
+  // Nothing can be accepted here, so the reason takes the place of the introduction.
+  const ended = !invitation
+    ? t(($) => $.invitation.missing)
+    : closed
+      ? notice || t(($) => $.invitation.linkClosed)
+      : undefined;
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     title.current?.focus();
@@ -72,16 +78,17 @@ function InvitationContent({
         <CardHeader className="gap-1">
           <CardTitle>
             <h1 ref={title} tabIndex={-1} className="text-balance outline-none">
-              {t(($) => $.invitation.title)}
+              {closed ? t(($) => $.invitation.unavailableTitle) : t(($) => $.invitation.title)}
             </h1>
           </CardTitle>
-          <CardDescription>
-            {details
-              ? t(($) => $.invitation.invitedTo, {
-                  organization: details.organization_name,
-                  center: details.center_name,
-                })
-              : t(($) => $.invitation.description)}
+          <CardDescription role={ended ? "alert" : undefined}>
+            {ended ??
+              (details
+                ? t(($) => $.invitation.invitedTo, {
+                    organization: details.organization_name,
+                    center: details.center_name,
+                  })
+                : t(($) => $.invitation.description))}
             {details && details.roles.length > 0 && (
               <span className="block">
                 {t(($) => $.invitation.role, {
@@ -93,23 +100,10 @@ function InvitationContent({
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {invitation?.conflictingLink && (
-            <Alert>
-              <AlertDescription>{t(($) => $.invitation.conflictingLink)}</AlertDescription>
-            </Alert>
+            <p role="alert">{t(($) => $.invitation.conflictingLink)}</p>
           )}
-          {!invitation ? (
-            <Alert>
-              <AlertDescription>{t(($) => $.invitation.missing)}</AlertDescription>
-            </Alert>
-          ) : view === "unavailable" && phase === "accept" ? (
-            <>
-              {!notice && (
-                <Alert>
-                  <AlertDescription>{t(($) => $.invitation.linkClosed)}</AlertDescription>
-                </Alert>
-              )}
-              {account && <LinkButton href="/account">{t(($) => $.invitation.account)}</LinkButton>}
-            </>
+          {!invitation ? null : closed ? (
+            account && <LinkButton href="/account">{t(($) => $.invitation.account)}</LinkButton>
           ) : needsPassword ? (
             <>
               <p>{t(($) => $.invitation.passwordDescription)}</p>
@@ -117,14 +111,12 @@ function InvitationContent({
             </>
           ) : otherAddress ? (
             <>
-              <Alert>
-                <AlertDescription>
-                  {t(($) => $.invitation.otherAddress, {
-                    invited: details?.email,
-                    current: signedInAs,
-                  })}
-                </AlertDescription>
-              </Alert>
+              <p role="alert">
+                {t(($) => $.invitation.otherAddress, {
+                  invited: details?.email,
+                  current: signedInAs,
+                })}
+              </p>
               <Button isDisabled={busy} onPress={() => void leaveAccount()}>
                 {t(($) => $.invitation.continueInvited)}
               </Button>
@@ -162,14 +154,10 @@ function InvitationContent({
                 </Field>
               </FieldGroup>
               {differentAccount ? (
-                <Alert>
-                  <AlertDescription>{t(($) => $.invitation.accountChanged)}</AlertDescription>
-                </Alert>
+                <p role="alert">{t(($) => $.invitation.accountChanged)}</p>
               ) : phase === "done" ? (
                 <>
-                  <Alert role="status">
-                    <AlertDescription>{t(($) => $.invitation.accepted)}</AlertDescription>
-                  </Alert>
+                  <p role="status">{t(($) => $.invitation.accepted)}</p>
                   {organizations.length > 0 && (
                     <ul className="flex flex-col gap-2">
                       {organizations.map((org, index) => (
@@ -210,11 +198,7 @@ function InvitationContent({
               )}
             </>
           )}
-          {notice && (
-            <Alert role="alert">
-              <AlertDescription>{notice}</AlertDescription>
-            </Alert>
-          )}
+          {notice && !ended && <p role="alert">{notice}</p>}
           {unavailable && (
             <LinkButton href="/invite/expired" variant="outline">
               {t(($) => $.invitation.help)}
@@ -239,13 +223,11 @@ export function InvitationErrorPage({ error }: ErrorComponentProps) {
   return (
     <AuthLayout>
       <h1>{t(($) => $.invitation.title)}</h1>
-      <Alert>
-        <AlertDescription>
-          {error instanceof Error && error.message === "INVITE_STORAGE_INVALID"
-            ? t(($) => $.invitation.storageError)
-            : t(($) => $.invitation.loadError)}
-        </AlertDescription>
-      </Alert>
+      <p role="alert">
+        {error instanceof Error && error.message === "INVITE_STORAGE_INVALID"
+          ? t(($) => $.invitation.storageError)
+          : t(($) => $.invitation.loadError)}
+      </p>
       <Button onPress={() => void router.invalidate()}>{t(($) => $.invitation.retry)}</Button>
     </AuthLayout>
   );
