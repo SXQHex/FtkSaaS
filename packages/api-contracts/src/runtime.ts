@@ -219,6 +219,8 @@ export const runtimeOperationNames = [
   "calendar_feed_get_v1",
   "settings_preparation_resolve_v1",
   "account_signup_check_v1",
+  "account_invitation_get_v1",
+  "account_invitation_password_start_v1",
   "role_revoke_preview_v1",
   "subscription_period_change_request_v1",
   "instructor_agreement_get_v1",

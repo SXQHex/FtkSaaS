@@ -14,27 +14,51 @@ import {
 } from "@ftksaas/ui/components/card";
 import { Field, FieldLabel, FieldDescription, FieldGroup } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
-import type { AccountView } from "@ftksaas/api-contracts";
+import type { AccountInvitationView, AccountView } from "@ftksaas/api-contracts";
 import { inspectInvitation } from "./invitation";
+import { InvitationPasswordForm } from "./invitation-password-form";
 import { useInvitationAcceptance } from "./use-invitation-acceptance";
 
 export function InvitationPage() {
-  const { account, invitation } = useLoaderData({ from: "/invite" });
+  const { account, invitation, view } = useLoaderData({ from: "/invite" });
   return (
-    <InvitationContent key={account?.id ?? "anonymous"} account={account} invitation={invitation} />
+    <InvitationContent
+      key={account?.id ?? "anonymous"}
+      account={account}
+      invitation={invitation}
+      view={view}
+    />
   );
 }
 
 function InvitationContent({
   account,
   invitation,
+  view,
 }: {
   account: AccountView | null;
   invitation: ReturnType<typeof inspectInvitation>;
+  view: AccountInvitationView | "unavailable" | undefined;
 }) {
   const { t } = useTranslation();
-  const { busy, phase, notice, unavailable, organizations, differentAccount, authenticate, act } =
-    useInvitationAcceptance(account, invitation);
+  const details = view === "unavailable" ? undefined : view;
+  const signedInAs = account?.identity?.email ?? "";
+  const otherAddress =
+    !!account && !!details && signedInAs.toLowerCase() !== details.email.toLowerCase();
+  const {
+    busy,
+    phase,
+    notice,
+    unavailable,
+    organizations,
+    differentAccount,
+    authenticate,
+    leaveAccount,
+    act,
+  } = useInvitationAcceptance(account, invitation, otherAddress);
+  // A reload can find the invited account signed in before its password was saved.
+  const needsPassword =
+    details?.account_state === "password_required" && !otherAddress && !invitation?.passwordSet;
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     title.current?.focus();
@@ -51,7 +75,21 @@ function InvitationContent({
               {t(($) => $.invitation.title)}
             </h1>
           </CardTitle>
-          <CardDescription>{t(($) => $.invitation.description)}</CardDescription>
+          <CardDescription>
+            {details
+              ? t(($) => $.invitation.invitedTo, {
+                  organization: details.organization_name,
+                  center: details.center_name,
+                })
+              : t(($) => $.invitation.description)}
+            {details && details.roles.length > 0 && (
+              <span className="block">
+                {t(($) => $.invitation.role, {
+                  role: details.roles.map((role) => t(($) => $.workspace.roles[role])).join(", "),
+                })}
+              </span>
+            )}
+          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {invitation?.conflictingLink && (
@@ -63,19 +101,43 @@ function InvitationContent({
             <Alert>
               <AlertDescription>{t(($) => $.invitation.missing)}</AlertDescription>
             </Alert>
+          ) : view === "unavailable" && phase === "accept" ? (
+            <>
+              {!notice && (
+                <Alert>
+                  <AlertDescription>{t(($) => $.invitation.linkClosed)}</AlertDescription>
+                </Alert>
+              )}
+              {account && <LinkButton href="/account">{t(($) => $.invitation.account)}</LinkButton>}
+            </>
+          ) : needsPassword ? (
+            <>
+              <p>{t(($) => $.invitation.passwordDescription)}</p>
+              <InvitationPasswordForm email={details.email} />
+            </>
+          ) : otherAddress ? (
+            <>
+              <Alert>
+                <AlertDescription>
+                  {t(($) => $.invitation.otherAddress, {
+                    invited: details?.email,
+                    current: signedInAs,
+                  })}
+                </AlertDescription>
+              </Alert>
+              <Button isDisabled={busy} onPress={() => void leaveAccount()}>
+                {t(($) => $.invitation.continueInvited)}
+              </Button>
+            </>
           ) : !account ? (
-            <div className="flex flex-col gap-2">
-              <Button isDisabled={busy} onPress={() => void authenticate("/login")}>
+            <>
+              {details && (
+                <p>{t(($) => $.invitation.signinDescription, { email: details.email })}</p>
+              )}
+              <Button isDisabled={busy} onPress={() => void authenticate()}>
                 {t(($) => $.invitation.signin)}
               </Button>
-              <Button
-                variant="outline"
-                isDisabled={busy}
-                onPress={() => void authenticate("/signup")}
-              >
-                {t(($) => $.invitation.signup)}
-              </Button>
-            </div>
+            </>
           ) : (
             <>
               <FieldGroup>
@@ -142,11 +204,7 @@ function InvitationContent({
                 )
               )}
               {phase !== "done" && (
-                <Button
-                  variant="outline"
-                  isDisabled={busy}
-                  onPress={() => void authenticate("/login", true)}
-                >
+                <Button variant="outline" isDisabled={busy} onPress={() => void authenticate(true)}>
                   {t(($) => $.invitation.switch)}
                 </Button>
               )}

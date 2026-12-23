@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "2544b6f9f008c366817af480f1814ddbc30bca1c9ed74830bdac95292a6ee717",
-        "reason": "PR 671: Denetim ekranı XREQ-104 kümesine geçti ve test istisnaları kaydedildi. Rehberdeki iş türleri, yeniden gönderme, silme durumları, dışa aktarma ve görünürlük ekranla karşılaştırıldı; ortak API ve backend davranışı değişmedi."
+        "fingerprint": "74841b63ecf343a63b1198dcc7158a79416c2239299940d633db69e4d1adc26b",
+        "reason": "Ortak sözleşme, Edge yönlendirmesi ve suite envanteri okundu; yalnız iki davet işlemi ve testi eklendi, denetim ve işlem dizini davranışı değişmedi."
       }
     },
     {
@@ -474,8 +474,8 @@
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "1f025e786bbd00fe9abfd7cf7735a9cfbedcdd25ad6eb99746a4cba7c4c7bcef",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "2c9f559fad91b36808d8a5f9ac1d4bf34ec13c62aeba659da3133d84116702b1",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -633,8 +633,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "dc9dacab0530a0b8fa67636e08d5966fd8da814eccc935440399fff00f16c43c",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "fbe20b727fda948d882254170fae70080bbc2ba662db061e4508727e67adaf74",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -775,8 +775,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "80dc7989e8756ba214ed76a4b6578ab26fb24ed43ff4df2fd6186c64da0a6bfe",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "6a64b7540c64a05a1ea2cb311de566dcfa2136cfa6f5ff9d0216f6bfd3e09f2d",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -788,6 +788,7 @@
       "tests": [
         "apps/backend/tests/team-invitation-and-manager-revocation-acceptance.mjs",
         "apps/backend/tests/invitation-delivery-acceptance.mjs",
+        "apps/backend/tests/invitation-account-start-acceptance.mjs",
         "apps/backend/tests/person-registry.test.mjs",
         "apps/backend/tests/p07-account-profile-merge-acceptance.mjs",
         "apps/backend/tests/p07-account-revocation-acceptance.mjs",
@@ -812,6 +813,8 @@
         "apps/backend/tests/api-acceptance.test.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/functions/backend-v1/account-invitation.ts",
+        "apps/backend/supabase/migrations/20261223210000_invitation_account_start.sql",
         "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
         "apps/backend/supabase/migrations/20261204223803_pending_invitation_role_reads.sql",
         "apps/backend/database/active-discipline-projection-wrappers.sql",
@@ -829,6 +832,7 @@
         "apps/backend/database/frontend-settings.sql",
         "apps/backend/database/instructor-earnings-wrappers.sql",
         "apps/backend/database/invitation-delivery.sql",
+        "apps/backend/database/invitation-account-start.sql",
         "apps/backend/database/p07-account-profile-auth-merge-wrappers.sql",
         "apps/backend/database/p07-account-profile.sql",
         "apps/backend/database/p07-account-revocation-wrappers.sql",
@@ -914,6 +918,8 @@
         "account_access_send_v1",
         "account_access_revoke_v1",
         "account_access_accept_v1",
+        "account_invitation_get_v1",
+        "account_invitation_password_start_v1",
         "account_link_remove_v1",
         "people_list_v1",
         "person_get_v1",
@@ -927,8 +933,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "7413ab5ca9b5f8f2d629257ababbc7343af6e72a5ade25f374de3fc27eb00e1d",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "eae149c327703fa2c3aaf2e3c41c23fae3b5e54739c03f831e28056bbc96c8c0",
+        "reason": "Davetten hesap açma: iki anonim davet işlemi, SQL kaynağı, Edge adaptörü ve gerçek Auth kabul testi okundu; rehbere sıra, hata ve parola sınırı eklendi."
       }
     },
     {
@@ -1082,8 +1088,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "72bba7e8eb95edbc0773b0811bee2fc04adc55d38bb2351a8f57258c74746f8b",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "048e751a46eb619a011c403acfed148bf5e47647e788b344b9f1b0d5c2bd8651",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -1225,8 +1231,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "0fc8f850ff906e403051d198f66b1ec9483e44d21b9bedeff37115808a81b8b9",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "955c707c4d983b8a3497b314813df521d28d1395ccfb0c1fa8d82254b9fb39fe",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -1314,8 +1320,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "d7851c77b57951438152ee37a87caeeeb6da65be10eab82f9b51c2e22c8d5169",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "daf0cd152b05a1514e28d4df490b8744bfee3e323d3fbfe6deaf4e6df1ac55ad",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -1408,8 +1414,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "6dcd6bfe662855abbf319c082a30b15381df1e81d61a04c400d729775538bbaa",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "8580ebadd1045c741e44f80da375b6238e177019027fbe005c1d1ac61be4fedd",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -1534,8 +1540,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "40426a67bc67a48c4037f71118d94232d6e935d6e503093d4d68690800705f7c",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "22c697e0ab79e61d556164df0c552100542ac51492134e469598c3fa715a4066",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -1638,8 +1644,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "826eb9fdc4976bf85e4d862da2d1347f636e903fa5fa8a8c9a3af9c2d9a728c4",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "1f4fcef0f7ce9ffece1d41258fd8d6a9addad0fa926babdd6dde684ddce988f5",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -1741,8 +1747,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "21f2b5e468af5eec4af1a5ecdfea8ccfae6c5928ee5776d97c12ecb9e445a6fc",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "ad84b8ec7ee714a684bd770226423e50793b12119b29574cac3736a0779245e4",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -1888,8 +1894,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "cdfad006ed028ea6a7286d0e55778575cf5a0f93359e702880cce14e3338d193",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "950b8231c5bda5c3966ad3513edbc888f57c0f8fc51b771daba78a8d39321428",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -1976,8 +1982,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "2b14045fd7503dce1b270616caac483c9e40653f860c32cfa6f6b9e671953945",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "5498c647161d1a05cdb5fb51ad28cb33e1ba44e57593d8e56303cd4f06660c66",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -2057,8 +2063,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "499c894637f46ef8f87aaadbcfc73fad53a7363be245b7402c299074ed41db6a",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "ab12368a12c5880df288470086780568532fc13383cf6841bfaedd03a0505fb6",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -2151,8 +2157,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "738518dc89d57d4ac1876b95633dd43fe3922995508c101d841cee06902f96ea",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "964ac6d90ddfd94bbe08f9d8897f813b9b4a82da57d13b7ace4e11d61b5c2f14",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -2245,8 +2251,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "1558fb2dd496855b138d2687fa981dd07b053736b3d87d00b400625eb41b55ef",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "b8a84db39a4d7b66c6b794f7a60a2b0626fee8cbbe2eef44612b12db507e81c0",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -2438,8 +2444,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "91ac1e3a5766d5310f58f1eb20ca4eb865fabb6d7a8476c08aa9d6bb0de0a33c",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "bde4e53c763847a0993356ba5dbecab3c8ac7d4d9c30b8a79a43356dc07a7658",
+        "reason": "Edge yönlendirmesine eklenen davet dalı okundu; takvim ve herkese açık yollar aynı kaldı."
       }
     },
     {
@@ -2474,8 +2480,8 @@
         "settlement_authority_set_v1"
       ],
       "review": {
-        "fingerprint": "d97f618839d40371f5f2023c55284d761cf86d0e5d815ec31d247fd90115b5bb",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "9b8dd1f3670236721a73c3086e1a8ac8f15805a0be04c70cf7eaf98151fbe2e0",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -2528,8 +2534,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "e75cf7e95f72e52241f85f6d7755a42584c527952cc6a1b42f2553a2d780a14d",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "c7f0958f8a1d2ccd286c7641f4e699e1b6a28e7b2a2e1983353e12f5f0f7c6a6",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     },
     {
@@ -2725,8 +2731,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "e274684dc5e7a9ff3c212ac598ac0dfc87e8d4fa7d668d372e8e40eed3d4bc09",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "6bd060c734721ba2401d3c500fa0ef4d75583de9f10567809f73a7754114ea00",
+        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
       }
     }
   ]

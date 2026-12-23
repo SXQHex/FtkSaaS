@@ -6010,6 +6010,60 @@
       ]
     },
     {
+      "name": "account_invitation_get_v1",
+      "status": "operational_development_limited",
+      "external_path": "/functions/v1/backend-v1/account_invitation_get_v1",
+      "permission": "invite.open",
+      "features": [
+        "F06"
+      ],
+      "required_features": [
+        "F06"
+      ],
+      "runtime_required_features": [],
+      "decision_delivery": {
+        "accepted_contract": "DS-2026-10-17",
+        "runtime_conformance": "implemented_pending_ci",
+        "open_dependencies": [
+          "frontend_invitation_password_flow"
+        ],
+        "target_request": {
+          "$ref": "#/$defs/Request_account_invitation_get"
+        }
+      },
+      "billing_class": "exempt",
+      "limits": [
+        "No session is needed. Expired, revoked, replaced, accepted and unauthorized invitations all return INVITATION_UNAVAILABLE."
+      ]
+    },
+    {
+      "name": "account_invitation_password_start_v1",
+      "status": "operational_development_limited",
+      "external_path": "/functions/v1/backend-v1/account_invitation_password_start_v1",
+      "permission": "invite.open",
+      "features": [
+        "F06"
+      ],
+      "required_features": [
+        "F06"
+      ],
+      "runtime_required_features": [],
+      "decision_delivery": {
+        "accepted_contract": "DS-2026-10-17",
+        "runtime_conformance": "implemented_pending_ci",
+        "open_dependencies": [
+          "frontend_invitation_password_flow"
+        ],
+        "target_request": {
+          "$ref": "#/$defs/Request_account_invitation_password_start"
+        }
+      },
+      "billing_class": "exempt",
+      "limits": [
+        "Then the client calls native verifyOtp, updateUser({password}) and account_access_accept_v1. INVALID_STATE_TRANSITION means the address already has an account: read the invitation again and sign in."
+      ]
+    },
+    {
       "name": "role_revoke_preview_v1",
       "status": "operational_development_limited",
       "external_path": "/functions/v1/backend-v1/role_revoke_preview_v1",

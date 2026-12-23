@@ -4,6 +4,7 @@ import {isRecord,isUnknownArray,parseJson,requireInteger,requireRecord,requireSt
 import {calendarToken,calendarTokenHash,calendarOrigin,calendarSubscriptionUrl,calendarAppUrl} from './calendar-token.ts';
 import {lifecycleReauth} from './lifecycle-auth.ts';
 import {accountSignupCheck} from './account-signup.ts';
+import {accountInvitation} from './account-invitation.ts';
 import {browserCors,applyBrowserCors} from '../../../transports/browser-cors.mjs';
 import {invitationTick} from './invitation-delivery.ts';
 import {accountErasureTick} from './account-erasure.ts';
@@ -69,7 +70,7 @@ const handleRequest=async(req:Request):Promise<Response>=>{
   if(request.client_api_version!==1)return failure("CLIENT_UPDATE_REQUIRED",426);
   if(!validate('request',operation,request))return failure("VALIDATION_FAILED");
   const authorization=req.headers.get("authorization");
-  if(!['account_signup_check_v1','calendar_feed_get_v1','public_calendar_get_v1','public_application_submit_v1'].includes(operation)&&!authorization?.startsWith('Bearer '))return failure('AUTH_REQUIRED',401);
+  if(!['account_signup_check_v1','account_invitation_get_v1','account_invitation_password_start_v1','calendar_feed_get_v1','public_calendar_get_v1','public_application_submit_v1'].includes(operation)&&!authorization?.startsWith('Bearer '))return failure('AUTH_REQUIRED',401);
   const base=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!base||!key)return failure("TEMPORARY_FAILURE",503);
   if(operation==='account_signup_check_v1'){
@@ -80,6 +81,17 @@ const handleRequest=async(req:Request):Promise<Response>=>{
     if(!rpc.ok)throw Error('SIGNUP_RPC_UNAVAILABLE');return responseJson(rpc);
    });
    const out='error' in result?{ok:false,error:{code:result.error,retryable:result.error==='TEMPORARY_FAILURE',trace_id:v7()}}:{ok:true,data:result.data,trace_id:v7()};
+   if(!validResult(out,operation))return failure('INTEGRITY_VIOLATION',500);
+   return json(out,200,true);
+  }
+  if(operation==='account_invitation_get_v1'||operation==='account_invitation_password_start_v1'){
+   if(typeof request.request_id!=='string'||typeof request.token!=='string')return failure('VALIDATION_FAILED');
+   const result=await accountInvitation(operation,{request_id:request.request_id,token:request.token},base,key,async safeRequest=>{
+    const rpc=await fetch(base+'/rest/v1/rpc/'+operation,{method:'POST',headers:{authorization:'Bearer '+key,apikey:key,'content-type':'application/json','Content-Profile':'api_v1'},body:JSON.stringify({p_request:safeRequest,p_actor_auth_id:null,p_session_id:null,p_ids:[],p_aux:null}),signal:AbortSignal.timeout(10000)});
+    if(!rpc.ok)throw Error('INVITATION_RPC_UNAVAILABLE');return responseJson(rpc);
+   });
+   if('error' in result)return json({ok:false,error:{code:result.error,retryable:result.error==='TEMPORARY_FAILURE',trace_id:v7()}},200,true);
+   const out={ok:true,data:result.data,trace_id:v7()};
    if(!validResult(out,operation))return failure('INTEGRITY_VIOLATION',500);
    return json(out,200,true);
   }
