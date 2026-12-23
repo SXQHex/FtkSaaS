@@ -348,7 +348,8 @@
         "apps/backend/supabase/migrations/20261222240000_tracking_applied_previews.sql",
         "apps/backend/supabase/migrations/20261222250000_tracking_reference_types_and_settings_cost.sql",
         "apps/backend/supabase/migrations/20261223000000_tracking_tracked_set.sql",
-        "apps/backend/supabase/migrations/20261223010000_audit_page_reads_and_cron_history.sql"
+        "apps/backend/supabase/migrations/20261223010000_audit_page_reads_and_cron_history.sql",
+        "apps/backend/supabase/migrations/20261223020000_audit_and_tracking_split.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -361,8 +362,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "e819d3f66178d0954dd2ae11ae8a1ccc57031f30eb6d4f85f110075b3a3c6a08",
-        "reason": "Denetim listesi ayrıntıyı yalnız dönen sayfada okur, imleç satır ve sıra değişiminde reddedilir, Cron geçmişi küçük parçalarda temizlenir ve eski organizasyonlar işçilere bağlanır; rehber bunları söyler, yetki ve yanıt alanları değişmedi."
+        "fingerprint": "cb034fab30da58b0241d6a99aff140550b7cf1a4c078e13c842f6b5db71d37ef",
+        "reason": "İçe ve dışa aktarma denetimde tek satırdır, uygulanan anlık düzeltmeler İşlemler listesinden çıkar, takvim bağlantısı ve ad değişikliği denetimde görünür, silinen kaydın merkezi kalıcı tutulur; rehber bunları söyler."
       }
     },
     {
@@ -1395,8 +1396,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "d191d58cb4de561ed12d5167185b149edbdb0dca0484abc8306c2d55123553cf",
-        "reason": "Denetim listesi ayrıntıyı yalnız dönen sayfada okur, imleç satır ve sıra değişiminde reddedilir, Cron geçmişi küçük parçalarda temizlenir ve eski organizasyonlar işçilere bağlanır; rehber bunları söyler, yetki ve yanıt alanları değişmedi."
+        "fingerprint": "51da19d5e999b422cfcdad0677b6d93e03cafdad0976b9357e86e269c5212ce2",
+        "reason": "İçe ve dışa aktarma denetimde tek satırdır, uygulanan anlık düzeltmeler İşlemler listesinden çıkar, takvim bağlantısı ve ad değişikliği denetimde görünür, silinen kaydın merkezi kalıcı tutulur; rehber bunları söyler."
       }
     },
     {
@@ -1625,8 +1626,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "6af6e813a562c986c6a96c0d66238545ba37d3d3bcef44fc6ff99d8ca612d4fe",
-        "reason": "Denetim listesi ayrıntıyı yalnız dönen sayfada okur, imleç satır ve sıra değişiminde reddedilir, Cron geçmişi küçük parçalarda temizlenir ve eski organizasyonlar işçilere bağlanır; rehber bunları söyler, yetki ve yanıt alanları değişmedi."
+        "fingerprint": "d3da408d4604ea0444331b6e75346af2cb8a2817c80adac06236a0bb7f190689",
+        "reason": "İçe ve dışa aktarma denetimde tek satırdır, uygulanan anlık düzeltmeler İşlemler listesinden çıkar, takvim bağlantısı ve ad değişikliği denetimde görünür, silinen kaydın merkezi kalıcı tutulur; rehber bunları söyler."
       }
     },
     {
@@ -2044,8 +2045,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "ae341ac950008d5524bac81f9dec659d843bdcf49f7c1e87ddd3c83c1a21fa69",
-        "reason": "Denetim listesi ayrıntıyı yalnız dönen sayfada okur, imleç satır ve sıra değişiminde reddedilir, Cron geçmişi küçük parçalarda temizlenir ve eski organizasyonlar işçilere bağlanır; rehber bunları söyler, yetki ve yanıt alanları değişmedi."
+        "fingerprint": "a493f95e18623fe63b473b119f5060b11606823ee6d5ac20e3c3313b9836ffe4",
+        "reason": "İçe ve dışa aktarma denetimde tek satırdır, uygulanan anlık düzeltmeler İşlemler listesinden çıkar, takvim bağlantısı ve ad değişikliği denetimde görünür, silinen kaydın merkezi kalıcı tutulur; rehber bunları söyler."
       }
     },
     {

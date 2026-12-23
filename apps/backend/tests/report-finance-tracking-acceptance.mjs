@@ -273,7 +273,7 @@ test('W1-BE-30/34 real private CSV worker exposes whole-file filters and only th
  await db.query("update core.outbox_jobs set state='failed',lease_until=null where id=$1",[rerun.job_id]);
  assert.equal((await trackJob(rerun.job_id)).failure_reason,'timeout');
  const outsider=await authUser('tracking-other-account');assert.equal((await call(outsider,'tracking_directory_get_v1',{org_id:org,center_id:center,page:{}})).result.ok,false);
- const moduleX=await api('audit_list_v1',{module:'X',page:{limit:200}});assert(moduleX.items.some(x=>x.action==='import_upload_prepare_v1'));assert(moduleX.items.every(x=>x.module==='X'));
+ const moduleX=await api('audit_list_v1',{module:'X',page:{limit:200}});assert.deepEqual(moduleX.items.filter(x=>/^(import|file)_/.test(x.action)).map(x=>[x.action,x.subject.id]),[['import_apply_v1',partialJob.job_id]]);assert(moduleX.items.every(x=>x.module==='X'));
  const csvBuyer=(await api('person_create_v1',{display_name:'Synthetic CSV export buyer',contacts:[]})).primary_id;const csvProduct=(await api('product_publish_v1',{terms:{name:'=Synthetic, "CSV" package',kind:'credits',booking_mode:'flexible',credits:1,price_minor:'100',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'center_all_disciplines',center_id:center,discipline_id:null,usage_targets:['lesson']}]}})).primary_id;
  const published=(await api('audit_list_v1',{query:'product_publish_v1',page:{limit:200}})).items.find(x=>x.subject.id===csvProduct);
  assert.deepEqual(published.diff.changes.filter(x=>['price_minor','currency'].includes(x.field)),[{field:'price_minor',old_value:null,new_value:'100'},{field:'currency',old_value:null,new_value:'TRY'}]);
@@ -1113,12 +1113,15 @@ test('XREQ-098 previews tell what they would change in every state and each card
  const everything=(await read()).items,requests=new Map((await rows('select receipt_id,request from private.p06_contexts where org_id=$1',[org])).map(x=>[x.receipt_id,x.request]));
  const settles=x=>{const r=requests.get(x.id);return x.operation.endsWith('_approve_v1')?undefined:r.preview?.id??r.impact_approval?.id??r.impact_approval?.preview?.id;};
  const operations=everything.filter(x=>x.kind==='operation'),settledPreviews=new Set(operations.map(settles).filter(Boolean));
- const trackedSet=everything.filter(x=>x.kind==='operation'?settles(x)||x.operation==='product_publish_v1':x.kind!=='preview'||!settledPreviews.has(x.id)).map(x=>x.id);
+ // XREQ-102: an applied instant correction is finished; only its audit row remains.
+ const finished=x=>/^(freeze|freeze_cancel|freeze_end|person_merge|event_cancel|attendance_correct|settings_reset)_(preview|apply)_v1$|^role_revoke_(preview_)?v1$|^event_regist(er|ration_preview)_v1$/.test(x.operation)&&(x.kind==='operation'?x.state==='succeeded':x.recorded_state==='applied');
+ const trackedSet=everything.filter(x=>!finished(x)&&(x.kind==='operation'?settles(x)||x.operation==='product_publish_v1':x.kind!=='preview'||!settledPreviews.has(x.id))).map(x=>x.id);
  const tracked=async(extra={},as)=>read({kind:'tracked',summary_scope:'kind',...extra},as),list=await tracked(),ids=x=>x.items.map(y=>y.id);
  assert.deepEqual(ids(list),trackedSet);assert.equal(list.summary.total,trackedSet.length);assert.deepEqual((await read({kind:'tracked'})).summary,list.summary);
  for(const operation of ['reservation_create_v1','person_create_v1','collection_record_v1','session_create_v1','settings_update_v1']){assert(operations.some(x=>x.operation===operation),operation);assert(!list.items.some(x=>x.operation===operation),operation);}
- for(const id of [sale.operation_id,done.operation_id,decided.operation_id,early.operation_id,failed,retrying,pending,drop.id])assert(ids(list).includes(id),id);
+ for(const id of [sale.operation_id,decided.operation_id,early.operation_id,failed,retrying,pending,drop.id])assert(ids(list).includes(id),id);
  for(const id of [offer.id,reset.id,limit.id,legacy.id,move.id])assert(!ids(list).includes(id),id);
+ for(const id of [done.operation_id,undone.id])assert(!ids(list).includes(id)&&everything.some(x=>x.id===id),id);
  // A row is the same row as in the whole directory, and each card counts the rows it lists.
  assert.deepEqual(list.items.find(x=>x.id===sale.operation_id),everything.find(x=>x.id===sale.operation_id));
  for(const card of ['attention','running','retry','completed']){const only=await tracked({card});assert.equal(only.items.length,list.summary.cards[card],card);assert(only.items.length>0,card);assert(only.items.every(x=>trackedSet.includes(x.id)),card);}
@@ -1156,7 +1159,7 @@ test('XREQ-098 previews tell what they would change in every state and each card
  // An applied preview stays when its reader cannot see the operation, and never brings one they cannot see.
  const theirs=(await read({},staff)).items,theirTracked=(await tracked({},staff)).items;assert(theirTracked.some(x=>x.id===decided.operation_id));assert(!theirTracked.some(x=>x.id===limit.id));
  for(const item of theirTracked)assert(theirs.some(x=>x.id===item.id),item.operation);
- for(const item of theirs.filter(x=>x.kind==='preview'))assert(theirTracked.some(x=>x.id===item.id||x.kind==='operation'&&settles(x)===item.id),item.operation);
+ for(const item of theirs.filter(x=>x.kind==='preview'&&!finished(x)))assert(theirTracked.some(x=>x.id===item.id||x.kind==='operation'&&settles(x)===item.id),item.operation);
 
  // Reception reads a member's negative limit; the member, another member and an instructor do not,
  // not even with a stored report.read choice.
@@ -1279,4 +1282,142 @@ test('XREQ-100 the audit list reads names and details for the returned page only
  const held=await read({limit:2});await person('Synthetic page late member');
  assert.equal((await call(f.owner,'audit_list_v1',{org_id:org,center_id:center,page:{limit:2,cursor:held.next_cursor}})).result.error.code,'VERSION_CONFLICT');
  const later=await cost({page:{limit:2}});assert(later.total>first.total);for(const [name,calls] of Object.entries(later.calls))assert(calls<=2,name+' ran '+calls+' times after the list grew');
+});
+
+test('XREQ-102 an import and an export are one audit row each and the row tells how the job ended',async t=>{
+ const {createHash}=await import('node:crypto'),{context}=await import('./api-client.mjs'),{reportWorker}=await import('./report-worker-fixture.mjs');
+ const f=await preparationFixture({roomOnly:true}),{db,org,center,api}=f,worker=await reportWorker(t,db,org);
+ await db.query("update core.saas_plan_versions set name='business',features=(select array_agg(distinct x) from unnest(features||array['F28','F31','F33','F06','F19','F16']) x) where id=$1",[f.plan]);
+ await db.query("insert into private.p06_configuration values($1,2097152,5000,16777216) on conflict do nothing",[org]);
+ await db.query("insert into private.p05_upload_configuration values($1,1024,array['text/plain']) on conflict do nothing",[org]);
+ const audit=async(extra={})=>(await api('audit_list_v1',{...extra,page:{limit:200}})).items,put=async(file,body,type)=>{
+  const sent=await fetch(new URL(file.upload_url,context().env.API_URL),{method:'PUT',headers:{apikey:context().env.ANON_KEY,'content-type':type},body});assert.equal(sent.ok,true);
+  await api('file_upload_complete_v1',{file_id:file.file_id,checksum:createHash('sha256').update(body).digest('hex')});
+ };
+ const mapping={columns:['source_key','display_name','email'].map(x=>({source_column:x,target:x}))};
+ const prepared=async(rows,name)=>{
+  const csv='source_key,display_name,email\r\n'+rows.join('\r\n')+'\r\n',file=await api('import_upload_prepare_v1',{filename:name+'.csv',mime:'text/csv',bytes:Buffer.byteLength(csv),checksum:createHash('sha256').update(csv).digest('hex')});
+  await put(file,csv,'text/csv');const {job_id}=await api('import_preview_v1',{file_id:file.file_id,mapping,source_namespace:'xreq102-'+name});await worker.drain();
+  const preview=await api('preview_get_v1',{preview_id:(await api('job_status_get_v1',{job_id})).result_reference.id});return {file,job_id,apply:()=>api('import_apply_v1',{preview:{id:preview.id,token:preview.token}})};
+ };
+ const before=(await audit()).length,added=async()=>(await audit()).slice(before);
+ // Nothing is imported until the preview is applied.
+ const mixed=await prepared(['a,Synthetic good,good@example.invalid','b,Synthetic bad,no-address'],'mixed');assert.deepEqual(await added(),[]);
+ await mixed.apply();let row=await added();
+ assert.deepEqual(row.map(x=>[x.action,x.subject.id,x.job_result,x.effects,x.contains_personal_data]),[['import_apply_v1',mixed.job_id,null,null,null]]);
+ await worker.drain();row=await added();
+ assert.deepEqual(row.map(x=>[x.action,x.subject.id,x.job_result,x.effects.rows_applied,x.effects.rows_skipped,x.effects.rows_failed]),[['import_apply_v1',mixed.job_id,'partial',1,1,0]]);
+ const clean=await prepared(['c,Synthetic whole,whole@example.invalid'],'clean');await clean.apply();await worker.drain();
+ assert.deepEqual((await added()).map(x=>[x.subject.id,x.job_result]),[[mixed.job_id,'partial'],[clean.job_id,'complete']]);
+ const stopped=await prepared(['d,Synthetic stopped,stopped@example.invalid'],'stopped');await stopped.apply();
+ await db.query("update core.import_jobs set state='failed' where id=$1",[stopped.job_id]);await db.query("update core.outbox_jobs set state='failed' where id=$1",[stopped.job_id]);
+ const failed=(await added()).at(-1);assert.deepEqual([failed.subject.id,failed.job_result,failed.effects.rows_applied],[stopped.job_id,'not_applied',0]);
+ assert.equal((await audit()).length,before+3);
+ // The stored records are untouched.
+ const kept=(await db.query("select action,count(*)::int n from core.audit_events where org_id=$1 and action in ('import_upload_prepare_v1','file_upload_complete_v1','import_rows_process_v1') group by 1",[org])).rows;assert.equal(kept.length,3);assert(kept.every(x=>x.n>=3));
+
+ // A document upload is not an import.
+ const contents='Synthetic document',document=await api('document_upload_prepare_v1',{name:'Synthetic document',mime:'text/plain',bytes:Buffer.byteLength(contents)});await put(document,contents,'text/plain');
+ assert.deepEqual((await added()).slice(3).map(x=>x.action),['document_upload_prepare_v1','file_upload_complete_v1']);
+
+ await api('collection_record_v1',{person_id:(await api('person_create_v1',{display_name:'Synthetic payer',contacts:[]})).primary_id,amount_minor:'300',currency:'TRY',occurred_at:new Date().toISOString(),payment:{method:'cash'}});
+ const interval={starts_at:f.day(-30)+'T00:00:00Z',ends_at:f.day(1)+'T00:00:00Z'},start=(report,filters={},extra={})=>api('report_export_start_v1',{report,filters:{interval,center_ids:[center],...filters},format:'csv',...extra});
+ const exported=await start('collections_debts'),listed=async id=>(await audit()).filter(x=>x.subject.id===id).map(x=>[x.action,x.job_result,x.contains_personal_data]);
+ assert.deepEqual(await listed(exported.job_id),[['report_export_start_v1',null,true]]);
+ await worker.drain();assert.deepEqual(await listed(exported.job_id),[['report_export_start_v1','complete',true]]);
+ const broken=await start('earnings');await db.query("update core.report_jobs set state='failed' where id=$1",[broken.job_id]);await db.query("update core.outbox_jobs set state='failed' where id=$1",[broken.job_id]);
+ assert.deepEqual(await listed(broken.job_id),[['report_export_start_v1','failed',true]]);
+ for(const [report,filters,extra,personal] of [['collections_debts',{},{group_by:'center'},false],['collections_debts',{},{columns:['currency','amount_minor']},false],['collections_debts',{detail:'debtors',currency:'TRY'},{},true],
+  ['sales',{breakdown:'person'},{columns:['group_key','amount_minor']},true],['sales',{breakdown:'product'},{},false],['sales',{detail:'weekly_sales',currency:'TRY'},{},false],['collection_breakdown',{breakdown:'person'},{},true],['collection_breakdown',{breakdown:'product'},{},false],
+  ['session_metrics',{},{},false],['session_metrics',{detail:'instructors',currency:'TRY'},{},true],['session_metrics',{detail:'attendance'},{},false],['occupancy',{},{},false],['crm_conversion',{},{},false],['resource_usage',{},{columns:['group_key','count']},true],['instructor_balances',{},{},true],['renewal',{},{},true]]){
+  const {job_id}=await start(report,filters,extra);assert.deepEqual(await listed(job_id),[['report_export_start_v1',null,personal]],report+JSON.stringify([filters,extra]));
+ }
+ await worker.drain();
+ // The answer matches the files: a file told to be impersonal never names a person column.
+ const files=(await db.query("select c.request,convert_from(x.body,'UTF8') body from private.p06_jobs c join private.p06_export_files x on x.job_id=c.job_id where c.org_id=$1",[org])).rows;assert(files.length>=10);assert(files.some(x=>x.body.trim().split('\r\n').length>1));
+ for(const {request,body} of files){
+  const [{personal}]=(await db.query('select private.report_export_personal($1) personal',[request])).rows,lines=body.trim().split('\r\n').map(x=>x.split(',')),people=lines[0].map((name,n)=>/person_id|display_name|subscriber_number/.test(name)?n:-1).filter(n=>n>=0);
+  if(!personal)assert(lines.slice(1).every(x=>people.every(n=>!x[n]||x[n]==='""')),JSON.stringify(request));
+ }
+ await api('audit_center_export_v1',{});const taken=(await audit()).at(-1);assert.deepEqual([taken.action,taken.contains_personal_data,taken.job_result],['audit_center_export_v1',true,null]);
+ for(const item of (await audit()).filter(x=>!/^(import_apply|report_export_start|audit_center_export)_v1$/.test(x.action)))assert.deepEqual([item.job_result,item.contains_personal_data],[null,null],item.action);
+ const refused=(await call(f.owner,'student_activate_v1',{org_id:org,center_id:center,person_id:key()},key())).result;assert.equal(refused.ok,false);
+ const attempt=(await audit({outcome:'rejected'})).find(x=>x.id===refused.error.trace_id);assert.deepEqual([attempt.job_result,attempt.contains_personal_data],[null,null]);
+});
+
+test('XREQ-102 applied corrections leave the tracked list, account changes and rows of deleted subjects stay in the audit list',async t=>{
+ const f=await preparationFixture({schedule:true,studentUser:true,studentMembership:true}),{db,rows,org,center,discipline,studentPerson,api,owner,student}=f;t.after(()=>db.end());
+ await db.query("update core.saas_plan_versions set name='business',features=(select array_agg(distinct x) from unnest(features||array['F28','F31','F33','F06','F19','F20','F16','F17','F21']) x) where id=$1",[f.plan]);
+ await db.query('insert into private.p06_configuration values($1,2097152,5000,16777216) on conflict do nothing',[org]);
+ const tracked=async(extra={})=>{const page=await api('tracking_directory_get_v1',{kind:'tracked',...extra,page:{limit:200}});assert.equal(page.next_cursor,null);assert.equal(page.total_count,page.items.length);return page;};
+ const audit=async(as=owner,extra={},at=center)=>{const out=await must(as,'audit_list_v1',{org_id:org,center_id:at,...extra,page:{limit:200}});assert.equal(out.total_count,out.items.length);return out.items;};
+ const counted=async()=>{const list=await tracked();for(const card of ['attention','running','retry','completed'])assert.equal((await tracked({card})).items.length,list.summary.cards[card],card);assert.equal(list.summary.total,list.items.length);return list.items;};
+ const preview=async(op,body)=>{const out=await api(op,body);return out.preview??out;},apply=(op,p)=>api(op,{preview:{id:p.id,token:p.token}});
+ const terms={name:'Synthetic four lessons',kind:'credits',booking_mode:'flexible',credits:4,price_minor:'400',currency:'TRY',freeze:{enabled:true,extends_validity:true,max_days:30},refund:{method:'credit_ratio'},quota:null,scopes:[{scope_kind:'center_discipline',center_id:center,discipline_id:discipline,usage_targets:['lesson']}]};
+ const product=await api('product_publish_v1',{terms}),offer=await preview('sale_preview_v1',{person_id:studentPerson,product_version_id:product.primary_id,start_date:f.day(0),end_date:f.day(60)}),sale=await apply('sale_apply_v1',offer);
+
+ // The waiting freeze is tracked; the applied one is only in the audit list.
+ const freeze=await preview('freeze_preview_v1',{sale_id:sale.primary_id,dates:{start_date:f.day(10),end_date:f.day(17)},reason:'Synthetic freeze'});
+ let items=await counted();assert.equal(items.find(x=>x.id===freeze.id).state,'current');
+ const frozen=await apply('freeze_apply_v1',freeze);items=await counted();
+ assert(!items.some(x=>x.id===freeze.id||x.id===frozen.operation_id));assert((await audit()).some(x=>x.operation_id===frozen.operation_id&&x.action==='freeze_apply_v1'));
+ assert.deepEqual((await tracked({query:freeze.id})).items,[]);assert.deepEqual((await tracked({query:frozen.operation_id})).items,[]);
+ const lapsing=await preview('freeze_end_preview_v1',{freeze_id:frozen.primary_id,end_date:f.day(12),reason:'Synthetic early end'});
+ await db.query("update core.previews set record=jsonb_set(record,'{expires_at}',to_jsonb(now()-interval '1 minute')) where id=$1",[lapsing.id]);await db.query("update private.p06_previews set expires_at=now()-interval '1 minute' where preview_id=$1",[lapsing.id]);
+ assert.equal((await counted()).find(x=>x.id===lapsing.id).state,'expired');
+ // A cancelled collection is finished, a correction of its amount stays tracked.
+ const paid=await api('collection_record_v1',{person_id:studentPerson,amount_minor:'300',currency:'TRY',occurred_at:new Date().toISOString(),payment:{method:'cash'}}),at=()=>new Date().toISOString();
+ const less=await preview('collection_correct_preview_v1',{cash_movement_id:paid.primary_id,correction:{direction:'decrease',amount_minor:'100',currency:'TRY',occurred_at:at()},reason:'Synthetic correction'}),lowered=await apply('collection_correct_apply_v1',less);
+ const other=await api('collection_record_v1',{person_id:studentPerson,amount_minor:'500',currency:'TRY',occurred_at:at(),payment:{method:'cash'}});
+ const drop=await preview('collection_correct_preview_v1',{cash_movement_id:other.primary_id,action:'cancel',occurred_at:at(),reason:'Synthetic cancel'});assert((await counted()).some(x=>x.id===drop.id));
+ const dropped=await apply('collection_correct_apply_v1',drop);items=await counted();
+ assert(items.some(x=>x.id===lowered.operation_id));assert(!items.some(x=>[drop.id,dropped.operation_id].includes(x.id)));
+ for(const id of [sale.operation_id,product.operation_id])assert(items.some(x=>x.id===id));
+ // The other kinds still return the finished work.
+ const whole=(await api('tracking_directory_get_v1',{page:{limit:200}})).items;for(const id of [freeze.id,frozen.operation_id,drop.id,dropped.operation_id])assert(whole.some(x=>x.id===id));
+ for(const name of ['freeze_cancel','freeze_end','person_merge','event_cancel','attendance_correct','settings_reset'])for(const step of ['preview','apply'])assert.equal((await rows('select private.tracking_instant_operation($1,$2,null) v',[org,`${name}_${step}_v1`]))[0].v,true,name);
+ for(const name of ['session_change_apply_v1','session_cancel_apply_v1','program_apply_v1','sale_apply_v1','sale_refund_apply_v1','sale_terminate_apply_v1','reservation_impact_apply_v1','product_publish_v1'])assert.equal((await rows('select private.tracking_instant_operation($1,$2,null) v',[org,name]))[0].v,false,name);
+
+ // Calendar links and the member's own name, read by the manager of the member's center only.
+ const user=async slug=>{const account=await authUser(slug),{id}=await must(account,'account_get_v1'),person_id=(await api('person_create_v1',{display_name:'Synthetic '+slug,contacts:[]})).primary_id;
+  await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,id,person_id]);return {...account,person_id};};
+ const manager=await user('xreq102-manager'),neighbour=await user('xreq102-neighbour');await api('center_manager_assign_v1',{person_id:manager.person_id});
+ const elsewhere=(await must(owner,'center_create_v1',{org_id:org,name:'Synthetic neighbour',timezone:'UTC'},key())).primary_id;await must(owner,'center_manager_assign_v1',{org_id:org,center_id:elsewhere,person_id:neighbour.person_id},key());
+ const link=await must(student,'calendar_link_create_v1',{organization_scope:{org_id:org},kinds:['lessons']},key()),turned=await must(student,'calendar_link_rotate_v1',{organization_scope:{org_id:org},link_id:link.link.id,expected_version:link.link.version},key());
+ await must(student,'calendar_link_revoke_v1',{link_id:link.link.id,expected_version:turned.link.version},key());
+ const studio=await must(owner,'calendar_link_create_v1',{organization_scope:{org_id:org,center_id:center},kinds:['studio_program']},key());
+ const version=async()=>(await must(student,'management_state_get_v1',{operation:'account_profile_update_v1',selector:{operation:'account_profile_update_v1',key:{}},page:{}})).items[0].versions[0].version;
+ const rename=async body=>must(student,'account_profile_update_v1',{expected_version:await version(),...body},key());
+ await rename({display_name:'Synthetic first name'});await rename({display_name:'Synthetic second name'});
+ const account=(await must(student,'account_get_v1')).id;
+ // A phone or photo change is not a name change.
+ await db.query(`insert into private.p07_account_events(id,account_id,operation_id,created_at,diff) select $1,e.account_id,q.id,clock_timestamp(),jsonb_build_object('before',e.diff->'after','after',(e.diff->'after')||'{"unverified_phone":"+15550001234"}') from private.p07_account_events e
+  cross join lateral (select o.id from core.operation_receipts o where o.actor_account_id=e.account_id and o.operation='calendar_link_create_v1' limit 1) q where e.account_id=$2 order by e.created_at desc limit 1`,[key(),account]);
+ const accountRow=x=>/^(calendar_link_|account_profile_)/.test(x.action),seen=(await audit(manager)).filter(accountRow);
+ assert.deepEqual(seen.map(x=>x.action),['calendar_link_create_v1','calendar_link_rotate_v1','calendar_link_revoke_v1','calendar_link_create_v1','account_profile_update_v1','account_profile_update_v1']);
+ const [created,,revoked,program,,renamed]=seen;
+ assert.deepEqual([created.subject,created.module,created.result,created.operation_id,created.actor_session,created.scope],[{type:'people',id:studentPerson},'M02','recorded',null,null,'center']);assert.equal(created.subject_person_display,created.actor_display);
+ assert.deepEqual(revoked.diff,{changes:[{field:'state',old_value:'active',new_value:'revoked'}]});assert.equal(program.subject.id,f.person);
+ assert.deepEqual(renamed.diff,{changes:[{field:'display_name',old_value:'Synthetic first name',new_value:'Synthetic second name'}]});
+ const told=JSON.stringify(seen);for(const secret of [link,turned,studio].flatMap(x=>[x.subscription_url,new URL(x.subscription_url).pathname.split('/').at(-1).replace('.ics',''),x.link.id]).concat(account,'+15550001234'))assert(!told.includes(secret));
+ assert.deepEqual((await audit(neighbour,{},elsewhere)).filter(accountRow),[]);assert.deepEqual((await audit(owner)).filter(accountRow),seen);
+ // The new rows follow the same search, period, module, order, page and file rules.
+ assert.deepEqual((await audit(manager,{query:'calendar_link_revoke'})).map(x=>x.id),[revoked.id]);assert.deepEqual((await audit(manager,{query:revoked.record_code})).map(x=>x.id),[revoked.id]);
+ assert.deepEqual((await audit(manager,{module:'X'})).filter(accountRow),[]);assert.deepEqual((await audit(manager,{module:'M02'})).filter(accountRow),seen);
+ assert.deepEqual((await audit(manager,{interval:{starts_at:'2020-01-01T00:00:00Z',ends_at:'2020-01-02T00:00:00Z'}})),[]);assert.deepEqual((await audit(manager,{outcome:'rejected'})).filter(accountRow),[]);
+ const paged=[];let cursor;do{const page=await api('audit_list_v1',{page:{limit:7,sort:'created_at_desc',...(cursor?{cursor}:{})}},manager);paged.push(...page.items);cursor=page.next_cursor;}while(cursor);assert.deepEqual(paged.toReversed(),await audit(manager));
+ const file=(await api('audit_center_export_v1',{query:'account_profile_update_v1'})).csv;assert(file.includes('display_name: Synthetic first name → Synthetic second name'));assert(!file.includes(account));
+ assert(!(await api('tracking_directory_get_v1',{page:{limit:200}})).items.some(accountRow));
+ // Without the link a later name is no longer this organization's record.
+ await db.query("update core.account_links set state='revoked' where org_id=$1 and account_id=$2",[org,account]);
+ assert.deepEqual((await audit(manager)).filter(accountRow).map(x=>x.action),['calendar_link_create_v1','calendar_link_rotate_v1','calendar_link_revoke_v1','calendar_link_create_v1']);
+
+ // The center of a command outlives its request copy; without a known center only organization readers see the row.
+ const gone=await api('room_save_v1',{name:'Synthetic gone room',capacity:3});await db.query('delete from core.rooms where org_id=$1 and id=$2',[org,gone.primary_id]);
+ const find=async(as,where)=>(await audit(as,{},where)).find(x=>x.operation_id===gone.operation_id),shown=x=>x&&[x.scope,x.subject_deleted];
+ await db.query('delete from private.p06_contexts where receipt_id=$1',[gone.operation_id]);
+ assert.deepEqual(shown(await find(manager)),['center',true]);assert.deepEqual(shown(await find(owner)),['center',true]);assert.equal(await find(owner,elsewhere),undefined);assert.equal(await find(neighbour,elsewhere),undefined);
+ await db.query('delete from private.operation_centers where receipt_id=$1',[gone.operation_id]);
+ assert.equal(await find(manager),undefined);assert.equal(await find(neighbour,elsewhere),undefined);assert.deepEqual(shown(await find(owner)),['organization',true]);
+ assert(!(await api('tracking_directory_get_v1',{query:gone.operation_id,page:{}})).items.some(x=>x.scope==='organization'));
 });

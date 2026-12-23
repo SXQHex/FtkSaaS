@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `010b9f11c68d7b3c5cdaba3cbc102f75a47c5894784a96e2062de868d9ec11af`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `9ec0cd1da71ddea74197e496f51a48e08802c3f6d447741b0b5b0ef13f810385`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 391. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 392. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -399,3 +399,4 @@ Sıralı migration: 391. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261222250000_tracking_reference_types_and_settings_cost.sql](../apps/backend/supabase/migrations/20261222250000_tracking_reference_types_and_settings_cost.sql) | `fb36b78751de34b89c42626aab5bbc12a0c0e89ef28c1532a47d764c154e909f` |
 | [20261223000000_tracking_tracked_set.sql](../apps/backend/supabase/migrations/20261223000000_tracking_tracked_set.sql) | `00fdde3de8a216542defafb7b6b988a4bb568df636ddfd584e8dec43eac178d7` |
 | [20261223010000_audit_page_reads_and_cron_history.sql](../apps/backend/supabase/migrations/20261223010000_audit_page_reads_and_cron_history.sql) | `17a84cbc4367fe46154ba8a62a7d804ebb7f0ab7f0e98d0656ac775e666505ef` |
+| [20261223020000_audit_and_tracking_split.sql](../apps/backend/supabase/migrations/20261223020000_audit_and_tracking_split.sql) | `f5e9eafcad2313787e9dedfa77d0cfbc9f4b11d67464e90720d5bef2c3117c52` |
