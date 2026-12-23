@@ -9,9 +9,9 @@ import {
   AlertDialogTitle,
   AlertDialogDescription,
   AlertDialogFooter,
-  AlertDialogAction,
   AlertDialogCancel,
 } from "@ftksaas/ui/components/alert-dialog";
+import { PendingButton } from "./completion-notice";
 import { Field, FieldGroup, FieldLabel, FieldError } from "@ftksaas/ui/components/field";
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -166,8 +166,9 @@ export function AccessActionDialog({
         >
           {t(($) => $.people.cancel)}
         </AlertDialogCancel>
-        <AlertDialogAction
+        <PendingButton
           slot={null}
+          pending={busy}
           type="submit"
           form="access-action"
           className="rounded-[0.5rem]"
@@ -175,7 +176,7 @@ export function AccessActionDialog({
           isDisabled={busy || locked || !onConfirm || (unlink && reasonMissing)}
         >
           {t(($) => $.access.actionLabels[selection.kind])}
-        </AlertDialogAction>
+        </PendingButton>
       </AlertDialogFooter>
     </AlertDialog>
   );

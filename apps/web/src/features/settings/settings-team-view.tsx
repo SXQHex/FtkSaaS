@@ -47,11 +47,6 @@ export function SettingsTeamView({
           {t(($) => $.settings.teamPermissions)}
         </TabsTrigger>
       </TabsList>
-      {team.notice && (
-        <p className="team-toast" role="status">
-          {team.notice}
-        </p>
-      )}
       <TabsContent id="people">
         <div className="team-card" data-tmp="people">
           <div className="team-card-header team-people-header">
