@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { XIcon } from "lucide-react";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "@/components/completion-notice";
 import {
   Sheet,
   SheetHeader,
@@ -69,6 +70,7 @@ export function FinanceActionSheet({
   errors,
   notice,
   pending = false,
+  busy = false,
   readOnly = false,
   pinnedSelection = false,
   collectionDisplay,
@@ -91,6 +93,8 @@ export function FinanceActionSheet({
   errors?: Partial<Record<keyof FinanceDraft, string>>;
   notice?: ReactNode;
   pending?: boolean;
+  /** İnceleme veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  busy?: boolean;
   readOnly?: boolean;
   pinnedSelection?: boolean;
   collectionDisplay?: {
@@ -501,17 +505,22 @@ export function FinanceActionSheet({
           {stage === "review" ? t(($) => $.finance.back) : t(($) => $.finance.cancel)}
         </Button>
         {stage === "edit" ? (
-          <Button
+          <PendingButton
             type="submit"
             form="finance-command"
+            pending={busy}
             isDisabled={!onReview || pending || readOnly}
           >
             {t(($) => $.finance.review)}
-          </Button>
+          </PendingButton>
         ) : (
-          <Button onPress={onConfirm} isDisabled={!accepted || !onConfirm || pending || readOnly}>
+          <PendingButton
+            pending={busy}
+            onPress={onConfirm}
+            isDisabled={!accepted || !onConfirm || pending || readOnly}
+          >
             {submitLabel}
-          </Button>
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>
@@ -522,6 +531,7 @@ export function FinanceCancelDialog({
   reason,
   reasonError,
   pending,
+  busy = false,
   readOnly,
   review,
   onReason,
@@ -533,6 +543,7 @@ export function FinanceCancelDialog({
   reason: string;
   reasonError?: string;
   pending: boolean;
+  busy?: boolean;
   readOnly: boolean;
   review?: {
     effects: FinanceEffect[];
@@ -638,22 +649,24 @@ export function FinanceCancelDialog({
           {t(($) => (review ? $.finance.back : $.finance.cancel))}
         </Button>
         {review ? (
-          <Button
+          <PendingButton
             variant="destructive"
+            pending={busy}
             onPress={review.onConfirm}
             isDisabled={!review.accepted || !review.onConfirm || pending || readOnly}
           >
             {t(($) => $.finance.cancelCollection)}
-          </Button>
+          </PendingButton>
         ) : (
-          <Button
+          <PendingButton
             type="submit"
             form="finance-cancel"
             variant="destructive"
+            pending={busy}
             isDisabled={!reason.trim() || !onReview || pending || readOnly}
           >
             {t(($) => $.finance.review)}
-          </Button>
+          </PendingButton>
         )}
       </AlertDialogFooter>
     </AlertDialog>

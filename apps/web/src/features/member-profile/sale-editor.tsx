@@ -10,6 +10,7 @@ import {
   type SaleProductNames,
 } from "./sale-product-details";
 import { readProfileCatalog } from "./profile-read";
+import { useCompletion } from "@/lib/completion-notice";
 import { useMemberCommand } from "./use-member-command";
 import { writeSale, readSaleReceipt, readSaleResult } from "./sale";
 import type { ClientScope } from "../../lib/scoped-backend";
@@ -204,23 +205,23 @@ export function SaleEditor({
         })),
       ]
     : [];
-  const state = command.state,
-    message =
-      state === "writing"
-        ? t(($) => $.memberProfile.saleWriting)
-        : state === "saved"
-          ? t(($) => $.memberProfile.saleSaved)
-          : state === "saved-unread"
-            ? t(($) => $.memberProfile.saleUnread)
-            : state === "unknown"
-              ? t(($) => $.finance.unknownWrite)
-              : state === "pending"
-                ? t(($) => $.finance.pending)
-                : state === "stale"
-                  ? t(($) => $.memberProfile.saleStale)
-                  : state === "rejected"
-                    ? t(($) => $.memberProfile.saleRejected)
-                    : undefined;
+  const state = command.state;
+  useCompletion(state === "saved" ? t(($) => $.memberProfile.saleSaved) : undefined, () => {
+    if (review?.collectAfterSale && onCollect) onCollect(review.preview.sale.currency);
+    else onClose();
+  });
+  const message =
+    state === "saved-unread"
+      ? t(($) => $.memberProfile.saleUnread)
+      : state === "unknown"
+        ? t(($) => $.finance.unknownWrite)
+        : state === "pending"
+          ? t(($) => $.finance.pending)
+          : state === "stale"
+            ? t(($) => $.memberProfile.saleStale)
+            : state === "rejected"
+              ? t(($) => $.memberProfile.saleRejected)
+              : undefined;
   return (
     <MemberActionSheet
       action="allocate"
@@ -240,6 +241,7 @@ export function SaleEditor({
       accepted={accepted}
       errors={errors}
       pending={command.locked}
+      busy={preparing || command.busy}
       readOnly={preparing || !sourceAvailable || state === "saved"}
       notice={
         <>
@@ -313,14 +315,6 @@ export function SaleEditor({
                 </Button>
               )}
             </div>
-          )}
-          {state === "saved" && review?.collectAfterSale && onCollect && (
-            <Button
-              isDisabled={!sourceAvailable || command.busy}
-              onPress={() => onCollect(review.preview.sale.currency)}
-            >
-              {t(($) => $.memberProfile.actions.collect)}
-            </Button>
           )}
         </>
       }

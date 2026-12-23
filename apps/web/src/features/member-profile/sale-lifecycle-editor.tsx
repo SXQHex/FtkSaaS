@@ -13,6 +13,7 @@ import { MemberActionSheet, type MemberEffect } from "@/components/member-action
 import { emptyMemberDraft, type MemberDraft } from "./member-draft";
 import { saleProductDetail, type SaleProductNames } from "./sale-product-details";
 import { readProfileCatalog, readProfileRights } from "./profile-read";
+import { useCompletion } from "@/lib/completion-notice";
 import { useMemberCommand } from "./use-member-command";
 import {
   readSaleInventory,
@@ -108,6 +109,11 @@ export function SaleLifecycleEditor({
     onRefresh,
   });
   const locked = preparing || command.locked || eventLocked;
+  const commandState = command.state;
+  useCompletion(
+    commandState === "saved" ? t(($) => $.memberProfile.lifecycle.saved[action]) : undefined,
+    onClose,
+  );
   useEffect(() => {
     onLockChange(locked);
     return () => onLockChange(false);
@@ -321,6 +327,7 @@ export function SaleLifecycleEditor({
       accepted={accepted}
       errors={errors}
       pending={command.locked || eventLocked}
+      busy={preparing || command.busy}
       readOnly={preparing || !sourceAvailable || command.state === "saved"}
       onClose={() => {
         if (!locked) onClose();
@@ -381,6 +388,7 @@ export function SaleLifecycleEditor({
                 scope={scope}
                 row={eventTarget}
                 disabled={preparing || command.locked || !sourceAvailable}
+                onClose={() => setEventTarget(undefined)}
                 onLockChange={setEventLocked}
                 onAccessLost={onAccessLost}
                 onRefresh={async (target, assertCurrent) => {
@@ -430,8 +438,8 @@ export function SaleLifecycleEditor({
               </AlertDescription>
             </Alert>
           ) : null}
-          {command.state !== "ready" && (
-            <p role="status">{t(($) => $.memberProfile.lifecycle.states[command.state])}</p>
+          {commandState !== "ready" && commandState !== "writing" && commandState !== "saved" && (
+            <p role="status">{t(($) => $.memberProfile.lifecycle.states[commandState])}</p>
           )}
           {["unknown", "pending", "saved-unread"].includes(command.state) && (
             <Button

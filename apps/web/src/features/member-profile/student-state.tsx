@@ -5,6 +5,7 @@ import { z } from "zod";
 import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
 import { readPerson } from "../people/people";
 import { profilePersonOptions } from "./profile-read";
+import { useCompletion } from "@/lib/completion-notice";
 import { useMemberCommand } from "./use-member-command";
 import { MemberStateDialog } from "@/components/member-action-sheet";
 import { Button } from "@ftksaas/ui/components/button";
@@ -98,6 +99,11 @@ export function StudentStateEditor({
     onAccessLost,
   });
   const locked = busy || command.locked;
+  const commandState = command.state;
+  useCompletion(
+    commandState === "saved" ? t(($) => $.memberProfile.studentSaved[action]) : undefined,
+    onClose,
+  );
   useEffect(() => {
     onLockChange(locked);
     return () => onLockChange(false);
@@ -140,7 +146,7 @@ export function StudentStateEditor({
       reason={reason}
       pending={locked}
       readOnly={!sourceAvailable || command.unavailable}
-      completed={command.state === "saved"}
+      busy={busy || command.busy}
       reasonError={invalid ? t(($) => $.memberProfile.lifecycle.required) : undefined}
       onReason={(value) => {
         setReason(value);
@@ -165,11 +171,11 @@ export function StudentStateEditor({
               <AlertDescription>{t(($) => $.memberProfile.lifecycle.sourceError)}</AlertDescription>
             </Alert>
           )}
-          {command.state !== "ready" && (
+          {commandState !== "ready" && commandState !== "writing" && commandState !== "saved" && (
             <p role="status">
               <PlanLimitMessage
                 limit={command.planLimit}
-                fallback={t(($) => $.memberProfile.studentStates[command.state])}
+                fallback={t(($) => $.memberProfile.studentStates[commandState])}
               />
             </p>
           )}

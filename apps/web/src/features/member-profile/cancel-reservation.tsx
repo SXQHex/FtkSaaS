@@ -17,6 +17,7 @@ import {
   type CancellationIntent,
   type CancellationResult,
 } from "./cancellation";
+import { useCompletion } from "@/lib/completion-notice";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { Button } from "@ftksaas/ui/components/button";
@@ -222,7 +223,6 @@ export function CancelReservation({
         primary.current = result.primary_id;
       }
       if (!mounted.current || terminal.current) return;
-      setState("saved-unread");
       await reread();
     } catch (failure) {
       failed(failure);
@@ -281,24 +281,23 @@ export function CancelReservation({
       if (mounted.current) setBusy(false);
     }
   }
+  useCompletion(state === "saved" ? t(($) => $.memberProfile.cancelSaved) : undefined, () =>
+    onClose(true),
+  );
   const message =
     state === "reading"
       ? t(($) => $.memberProfile.cancelReading)
-      : state === "writing"
-        ? t(($) => $.memberProfile.cancelWriting)
-        : state === "saved"
-          ? t(($) => $.memberProfile.cancelSaved)
-          : state === "saved-unread"
-            ? t(($) => $.memberProfile.cancelUnread)
-            : state === "unknown"
-              ? t(($) => $.finance.unknownWrite)
-              : state === "pending"
-                ? t(($) => $.finance.pending)
-                : state === "stale"
-                  ? t(($) => $.memberProfile.cancelStale)
-                  : state === "rejected"
-                    ? t(($) => $.memberProfile.cancelRejected)
-                    : undefined;
+      : state === "saved-unread"
+        ? t(($) => $.memberProfile.cancelUnread)
+        : state === "unknown"
+          ? t(($) => $.finance.unknownWrite)
+          : state === "pending"
+            ? t(($) => $.finance.pending)
+            : state === "stale"
+              ? t(($) => $.memberProfile.cancelStale)
+              : state === "rejected"
+                ? t(($) => $.memberProfile.cancelRejected)
+                : undefined;
   return (
     <MemberStateDialog
       action="cancelReservation"
@@ -307,7 +306,7 @@ export function CancelReservation({
       reasonError={recoveryOnly ? undefined : reasonError}
       pending={locked}
       readOnly={recoveryOnly || state === "saved"}
-      completed={state === "saved"}
+      busy={busy}
       onReason={(value) => {
         if (!recoveryOnly && !locked && state !== "saved") {
           form.setFieldValue("reason", value);
@@ -315,7 +314,7 @@ export function CancelReservation({
         }
       }}
       onClose={() => {
-        if (!locked) onClose(state === "saved");
+        if (!locked) onClose(false);
       }}
       onConfirm={
         !recoveryOnly && state === "ready" && sourceAvailable
