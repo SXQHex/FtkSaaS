@@ -153,10 +153,11 @@ export function AuditContent({
     anchor,
     timezone: timezone ?? "UTC",
   };
-  // The attention count is shown on the tab before it is opened.
+  // The attention count is shown on the tab before it is opened, but it waits for the open list.
+  const [recordsSettled, setRecordsSettled] = useState(false);
   const operations = useAuditOperations(
     scope,
-    !!timezone,
+    !!timezone && (tab === "operations" || recordsSettled),
     tab === "operations",
     operationFilter,
     operationQuery
@@ -193,6 +194,8 @@ export function AuditContent({
     },
     !!timezone && tab === "records",
   );
+  if (!recordsSettled && timezone && tab === "records" && !records.isPending)
+    setRecordsSettled(true);
   const refreshOperations = () => {
     retainFirstInfinitePage(queries, [...trackingKey(scope), "list"]);
     void queries.invalidateQueries({ queryKey: trackingKey(scope) });
