@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { clearCompletionNotice, showCompletionNotice } from "../../lib/completion-notice";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope, AccountReadContext } from "../../lib/scoped-backend";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
@@ -43,7 +44,6 @@ export function AccessContent({
   const [invitationIndex, setInvitationIndex] = useState(0);
   const [accountIndex, setAccountIndex] = useState(0);
   const [selection, setSelection] = useState<AccessAction>();
-  const [resultMessage, setResultMessage] = useState<string>();
   const [locked, setLocked] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [entryGeneration, setEntryGeneration] = useState(0);
@@ -93,7 +93,7 @@ export function AccessContent({
   );
   const accessLost = useCallback(() => {
     setSelection(undefined);
-    setResultMessage(undefined);
+    clearCompletionNotice();
     setEntryOpen(false);
     queries.clear();
     void navigate({ to: "/account", replace: true }).then(() => router.invalidate());
@@ -122,11 +122,6 @@ export function AccessContent({
     }, 300);
     return () => clearTimeout(timer);
   }, [search, queryText]);
-  useEffect(() => {
-    if (!resultMessage) return;
-    const timer = window.setTimeout(() => setResultMessage(undefined), 2600);
-    return () => window.clearTimeout(timer);
-  }, [resultMessage]);
   async function refresh() {
     // Native receipt/action readback has completed before this callback.
     // Cancel older in-flight reads and mark every filter/cursor variant stale.
@@ -190,7 +185,6 @@ export function AccessContent({
         invitationFilter={invitationFilter}
         accountFilter={accountFilter}
         search={search}
-        resultMessage={resultMessage}
         locked={locked || Boolean(selection) || entryOpen}
         onInvitationFilter={(value) => {
           if (!locked) {
@@ -216,11 +210,11 @@ export function AccessContent({
           void Promise.allSettled([refresh(), workspace.refetch()]);
         }}
         onAction={(action) => {
-          setResultMessage(undefined);
+          clearCompletionNotice();
           setSelection(action);
         }}
         onInvite={() => {
-          setResultMessage(undefined);
+          clearCompletionNotice();
           setEntryGeneration((value) => value + 1);
           setEntryOpen(true);
         }}
@@ -257,7 +251,7 @@ export function AccessContent({
           selection={selection}
           onClose={() => setSelection(undefined)}
           onComplete={(message) => {
-            setResultMessage(message);
+            showCompletionNotice(message);
             setSelection(undefined);
           }}
           onLockChange={publishLock}
@@ -276,7 +270,7 @@ export function AccessContent({
           onInvitationReadback={async (status) => {
             await refresh();
             if (status.state === "succeeded") {
-              setResultMessage(formatInvitationJobStatus(t, status));
+              showCompletionNotice(formatInvitationJobStatus(t, status));
               setEntryOpen(false);
             }
           }}

@@ -1513,7 +1513,9 @@ test("the team invitation creates a person and queues one email independently of
   await expect(drawer.getByRole("alert")).toContainText(common.people.jobUnread);
   await activate(send);
   await expect(drawer).toHaveCount(0);
-  await expect(team.getByRole("status")).toContainText(common.studio.invitationJobStates.pending);
+  await expect(
+    page.getByRole("status").getByText(common.studio.invitationJobStates.pending, { exact: true }),
+  ).toBeVisible();
   const create = requestsFor(f.requests, "person_create_v1");
   expect(create.map(({ r }) => r)).toEqual([
     expect.objectContaining({

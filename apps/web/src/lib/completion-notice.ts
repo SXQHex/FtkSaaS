@@ -35,9 +35,9 @@ export function useCompletionNotice() {
 
 /**
  * Panel işinin ortak bitişi. `message`, sonuç sunucudan doğrulanınca verilir;
- * bildirim bir kez gösterilir ve panel kapanır.
+ * bildirim bir kez gösterilir ve varsa panel kapanır.
  */
-export function useCompletion(message: string | undefined, onClose: () => void) {
+export function useCompletion(message: string | undefined, onClose?: () => void) {
   const close = useRef(onClose);
   const announced = useRef(false);
   useEffect(() => {
@@ -51,6 +51,6 @@ export function useCompletion(message: string | undefined, onClose: () => void) 
     if (announced.current) return;
     announced.current = true;
     showCompletionNotice(message);
-    close.current();
+    close.current?.();
   }, [message]);
 }
