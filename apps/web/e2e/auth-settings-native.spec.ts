@@ -1,4 +1,5 @@
 import { authBuildAsset } from "./static-assets.js";
+import type { Locator } from "@playwright/test";
 import { activate, hasTouchInput, submitWithDevice } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
@@ -26,6 +27,13 @@ async function confirm(page: import("@playwright/test").Page) {
   );
   return dialog;
 }
+/** Rol kutuları roller okunana kadar kapalıdır; tuş vuruşu açılmasını kendisi beklemez. */
+async function toggleRole(editor: Locator, name: string) {
+  const role = editor.getByRole("checkbox", { name, exact: true });
+  await expect(role).toBeEnabled();
+  await activate(role, "Space");
+}
+
 test("a pending subscription owner can reach the first payment form through the Plan link", async ({
   page,
 }) => {
@@ -982,7 +990,7 @@ test("staff saves from the team drawer and native channel/template limits stay r
   );
   expect(await directory.evaluate((region) => region.scrollLeft)).toBeGreaterThan(0);
   const editor = page.getByRole("dialog");
-  await activate(editor.getByRole("checkbox", { name: "Personel", exact: true }), "Space");
+  await toggleRole(editor, "Personel");
   await activate(
     editor.getByRole("button", { name: common.settings.teamEditor.save, exact: true }),
   );
@@ -1030,7 +1038,7 @@ test("failed role detail readback stays unread and recovers with one acknowledge
       .getByRole("button", { name: common.settings.teamNative.edit, exact: true }),
   );
   const editor = page.getByRole("dialog");
-  await activate(editor.getByRole("checkbox", { name: "Personel", exact: true }), "Space");
+  await toggleRole(editor, "Personel");
   await activate(
     editor.getByRole("button", { name: common.settings.teamEditor.save, exact: true }),
   );
@@ -1071,7 +1079,7 @@ test("team role save retries the same command when transport fails before assign
   const row = page.getByRole("row").filter({ hasText: "Sentetik yönetici" });
   await activate(row.getByRole("button", { name: "Düzenle", exact: true }));
   const editor = page.getByRole("dialog", { name: "Rolleri düzenle", exact: true });
-  await activate(editor.getByRole("checkbox", { name: "Personel", exact: true }), "Space");
+  await toggleRole(editor, "Personel");
   const save = editor.getByRole("button", { name: "Kaydet", exact: true });
   await activate(save);
   await expect(editor.getByRole("alert")).toHaveText(common.events.commandStates.unknown);
@@ -1118,8 +1126,8 @@ test("the team directory shows reference roles and keeps multiple removals stage
   ).toHaveLength(0);
   await activate(row.getByRole("button", { name: "Düzenle", exact: true }));
   const editor = page.getByRole("dialog", { name: "Rolleri düzenle", exact: true });
-  await activate(editor.getByRole("checkbox", { name: "Merkez yöneticisi", exact: true }), "Space");
-  await activate(editor.getByRole("checkbox", { name: "Personel", exact: true }), "Space");
+  await toggleRole(editor, "Merkez yöneticisi");
+  await toggleRole(editor, "Personel");
   await activate(editor.getByRole("button", { name: "Önizlemeye geç", exact: true }));
   const preview = page.getByRole("dialog", { name: "Rol kaldırma önizlemesi", exact: true });
   await expect(preview.getByRole("button", { name: "Rolü kaldır", exact: true })).toBeDisabled();
@@ -1235,7 +1243,7 @@ test("owner who gives up center management rereads the owner directory under the
   await expect(owner.getByText("Merkez yöneticisi", { exact: true })).toBeVisible();
   await activate(owner.getByRole("button", { name: "Düzenle", exact: true }));
   const editor = page.getByRole("dialog", { name: "Rolleri düzenle", exact: true });
-  await activate(editor.getByRole("checkbox", { name: "Merkez yöneticisi", exact: true }), "Space");
+  await toggleRole(editor, "Merkez yöneticisi");
   await activate(editor.getByRole("button", { name: "Önizlemeye geç", exact: true }));
   const preview = page.getByRole("dialog", { name: "Rol kaldırma önizlemesi", exact: true });
   await activate(preview.getByRole("button", { name: "Rolü kaldır", exact: true }));
@@ -1272,7 +1280,7 @@ for (const staffRemoval of ["handover-unavailable", "forbidden"] as const) {
     const row = page.getByRole("row").filter({ hasText: "Sentetik personel" });
     await activate(row.getByRole("button", { name: "Düzenle", exact: true }));
     const editor = page.getByRole("dialog", { name: "Rolleri düzenle", exact: true });
-    await activate(editor.getByRole("checkbox", { name: "Personel", exact: true }), "Space");
+    await toggleRole(editor, "Personel");
     await activate(editor.getByRole("button", { name: "Önizlemeye geç", exact: true }));
     const preview = page.getByRole("dialog", { name: "Rol kaldırma önizlemesi", exact: true });
     const remove = preview.getByRole("button", { name: "Rolü kaldır", exact: true });
