@@ -6,6 +6,7 @@ import type { ClientScope } from "../../lib/scoped-backend";
 // own query because they are not pages in the document-directory cursor.
 const documentFamilies = new Set([
   "document-directory",
+  "document-acceptances",
   "document-catalog",
   "document-versions",
   "native-document-catalog",
@@ -56,7 +57,9 @@ export async function invalidateDocumentDirectoryViews(
   })) {
     const data = state.data;
     if (
-      (queryKey[0] === "document-catalog" || queryKey[0] === "document-versions") &&
+      (queryKey[0] === "document-catalog" ||
+        queryKey[0] === "document-versions" ||
+        queryKey[0] === "document-acceptances") &&
       data &&
       typeof data === "object" &&
       "pages" in data &&

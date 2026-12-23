@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { JobRef, PersonView } from "@ftksaas/api-contracts";
+import { showCompletionNotice } from "../../lib/completion-notice";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { invalidateCachedFamilies } from "../../lib/cache-invalidation";
@@ -45,12 +46,6 @@ export function useSettingsTeam({
   const queries = useQueryClient();
   const [editor, setEditor] = useState<{ person: PersonView; owner: boolean }>();
   const [inviting, setInviting] = useState(false);
-  const [notice, setNotice] = useState<{ text: string }>();
-  useEffect(() => {
-    if (!notice) return;
-    const timeout = window.setTimeout(() => setNotice(undefined), 5000);
-    return () => window.clearTimeout(timeout);
-  }, [notice]);
   const directory = useQuery({
     queryKey: [
       "settings-team-directory",
@@ -231,7 +226,6 @@ export function useSettingsTeam({
     create: () => {
       if (canCreate) setInviting(true);
     },
-    notice: notice?.text,
     table: people?.map(({ id, person, owner, roles, active, pending }) => ({
       id,
       cells: [
@@ -294,7 +288,7 @@ export function useSettingsTeam({
             onClose={() => setEditor(undefined)}
             onCompleted={(centerAuthorityChanged) => {
               setEditor(undefined);
-              setNotice({ text: t(($) => $.settings.teamEditor.rolesSaved) });
+              showCompletionNotice(t(($) => $.settings.teamEditor.rolesSaved));
               if (centerAuthorityChanged) void invalidateWorkspace(queries, scope.accountId);
             }}
             onSaved={refresh}
@@ -313,7 +307,7 @@ export function useSettingsTeam({
               setInviting(false);
               void invalidateCachedFamilies(queries, [permissionKey]);
               void directory.refetch();
-              setNotice({ text: t(($) => $.studio.invitationJobStates[state]) });
+              showCompletionNotice(t(($) => $.studio.invitationJobStates[state]));
             }}
             onLockChange={onLockChange}
             onAccessLost={onAccessLost}

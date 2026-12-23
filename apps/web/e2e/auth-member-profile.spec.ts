@@ -1123,16 +1123,10 @@ test("negative limit preserves native zero, validates fields, reviews effects an
   expect(writes).toHaveLength(0);
   await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(confirm);
-  await expect(
-    panel.getByText(
-      "Negatif limit kaydedildi; güncel limit, haklar ve etkilenen rezervasyonlar okundu.",
-      { exact: true },
-    ),
-  ).toBeVisible();
+  await expect(page.getByText("Negatif limit kaydedildi", { exact: true })).toBeVisible();
+  await expect(panel).toHaveCount(0);
   expect(writes).toHaveLength(1);
-  await expect(confirm).toBeDisabled();
   expect(await page.evaluate("document.documentElement.scrollWidth>innerWidth")).toBe(false);
-  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
   await expect(section.getByRole("definition")).toHaveText(["2", "0", "₺250"]);
   expect(profileLimitReads).toContain(true);
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentTime);
@@ -1181,12 +1175,7 @@ for (const mode of ["unknown", "unread", "profileUnread"] as const)
       await activate(panel.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true }));
     } else
       await activate(panel.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-    await expect(
-      panel.getByText(
-        "Negatif limit kaydedildi; güncel limit, haklar ve etkilenen rezervasyonlar okundu.",
-        { exact: true },
-      ),
-    ).toBeVisible();
+    await expect(page.getByText("Negatif limit kaydedildi", { exact: true })).toBeVisible();
     expect(writes).toHaveLength(mode === "unknown" ? 2 : 1);
     if (mode === "unknown") {
       expect({ ...writes[0], request_id: null }).toEqual({ ...writes[1], request_id: null });
@@ -1336,11 +1325,7 @@ test("right adjustment rejects zero, reviews the native source and updates right
   expect(writes).toHaveLength(0);
   await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(confirm);
-  await expect(
-    panel.getByText("Hak işlemi kaydedildi; güncel haklar ve etkilenen rezervasyonlar okundu.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(page.getByText("Hak düzeltmesi kaydedildi", { exact: true })).toBeVisible();
   expect(writes).toHaveLength(1);
   expect(writes[0]).toMatchObject({
     quantity: 2,
@@ -1362,11 +1347,7 @@ test("right extension rejects the existing date and binds the new date to the na
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
   await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
-  await expect(
-    panel.getByText("Hak işlemi kaydedildi; güncel haklar ve etkilenen rezervasyonlar okundu.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(page.getByText("Süre uzatıldı", { exact: true })).toBeVisible();
   expect(writes).toHaveLength(1);
   expect(writes[0]).toMatchObject({ end_date: "2026-11-25", expected_version: 1 });
   expect(writes[0]).not.toHaveProperty("quantity");
@@ -1390,7 +1371,7 @@ for (const mode of ["unknown", "unread"] as const)
     if (mode === "unknown")
       await activate(panel.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true }));
     await expect(
-      panel.getByText("Hak işlemi kaydedildi; güncel haklar ve etkilenen rezervasyonlar okundu.", {
+      page.getByText(mode === "unread" ? "Süre uzatıldı" : "Hak düzeltmesi kaydedildi", {
         exact: true,
       }),
     ).toBeVisible();
@@ -1420,11 +1401,7 @@ test("right extension conflict requires a fresh native version, preview and expl
   expect(writes).toHaveLength(1);
   await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
-  await expect(
-    panel.getByText("Hak işlemi kaydedildi; güncel haklar ve etkilenen rezervasyonlar okundu.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(page.getByText("Süre uzatıldı", { exact: true })).toBeVisible();
   expect(previews).toHaveLength(2);
   expect(writes).toHaveLength(2);
   expect(writes[1]!.expected_version).toBe(2);
@@ -1706,16 +1683,11 @@ test("freeze review validates dates and preserves native reserved rights and tim
   expect(writes).toHaveLength(0);
   await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(confirm);
-  await expect(
-    panel.getByText(
-      "Dondurma işlemi kaydedildi; güncel dönem, haklar ve korunan rezervasyonlar okundu.",
-      { exact: true },
-    ),
-  ).toBeVisible();
+  await expect(page.getByText("Dondurma planlandı", { exact: true })).toBeVisible();
   expect(writes).toHaveLength(1);
   expect(row.available).toBe(7);
   expect(row.reserved).toBe(1);
-  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
+  await expect(panel).toHaveCount(0);
   const updatedPeriod = page
     .getByRole("tabpanel", { name: "Haklar" })
     .locator('time[datetime="2026-11-24"]')
@@ -1748,12 +1720,7 @@ test("freeze early end reviews an exact started interval and reads its native en
   const { panel, writes, row } = await freezeReview(page, { existing: "active" });
   await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
-  await expect(
-    panel.getByText(
-      "Dondurma işlemi kaydedildi; güncel dönem, haklar ve korunan rezervasyonlar okundu.",
-      { exact: true },
-    ),
-  ).toBeVisible();
+  await expect(page.getByText("Dondurma bitti", { exact: true })).toBeVisible();
   expect(writes).toHaveLength(1);
   expect(row.freezes![0]!.id).toBe(freezeRecordId);
   expect(row.freezes![0]!.state).toBe("ended");
@@ -1778,17 +1745,12 @@ for (const mode of ["unknown", "unread"] as const)
     if (mode === "unknown")
       await activate(panel.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true }));
     await expect(
-      panel.getByText(
-        "Dondurma işlemi kaydedildi; güncel dönem, haklar ve korunan rezervasyonlar okundu.",
-        { exact: true },
-      ),
+      page.getByText(mode === "unread" ? "Dondurma bitti" : "Dondurma planlandı", { exact: true }),
     ).toBeVisible();
-    await expect(panel).toBeInViewport();
+    await expect(panel).toHaveCount(0);
     expect((await scanAccessibility(page, `freeze-${mode}-recovered-panel`)).violations).toEqual(
       [],
     );
-    await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
-    await expect(panel).toHaveCount(0);
     expect(writes).toHaveLength(mode === "unknown" ? 2 : 1);
     if (mode === "unknown") {
       expect({ ...writes[0], request_id: null }).toEqual({ ...writes[1], request_id: null });
@@ -1815,12 +1777,7 @@ test("freeze stale review requires another native preview and explicit approval"
   expect(writes).toHaveLength(1);
   await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
-  await expect(
-    panel.getByText(
-      "Dondurma işlemi kaydedildi; güncel dönem, haklar ve korunan rezervasyonlar okundu.",
-      { exact: true },
-    ),
-  ).toBeVisible();
+  await expect(page.getByText("Dondurma planlandı", { exact: true })).toBeVisible();
   expect(previews).toHaveLength(2);
   expect(writes[0]!.operation_key).not.toBe(writes[1]!.operation_key);
 });

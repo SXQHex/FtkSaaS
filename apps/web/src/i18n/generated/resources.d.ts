@@ -187,6 +187,7 @@ export default interface Resources {
     },
     "app": {
       "description": "Vite + React + TanStack Router + React Aria",
+      "inProgress": "İşlem sürüyor",
       "title": "FtkSaaS"
     },
     "appearance": {
@@ -2341,24 +2342,17 @@ export default interface Resources {
       "clickCount": "Tıklama sayısı: {{value}}"
     },
     "documents": {
+      "acceptanceCount": "{{count}} kayıt gösteriliyor" | "{{count}} kayıt gösteriliyor" | "{{count}} kayıt gösteriliyor",
       "acceptanceProgress": "{{name}} kabul oranı",
       "acceptanceStates": {
         "accepted": "Kabul etti",
-        "invalidated": "Geçersizleştirilmiş kayıt",
-        "pending": "Bekliyor",
-        "recorded": "Geçmiş kabul kaydı"
+        "pending": "Bekliyor"
       },
       "acceptanceTab": "Kabul durumu",
       "acceptanceUnread": "Kabul durumu okunamadı.",
       "add": "Belge yükle",
-      "allSummary": "Özet bütün belge/arama kapsamına aittir; sayfa satırlarından hesaplanmaz.",
-      "allVersions": "Tüm sürümler",
       "blocked": "Yayın önizlemesinde engel var. Güncel bilgileri yeniden oku.",
       "cancel": "Vazgeç",
-      "centerScope": "Merkez belgeleri",
-      "chooseCatalogDocument": "İçerik kataloğunu görmek için bir belge seç.",
-      "chooseDocument": "Kabul durumunu görmek için bir belge seç.",
-      "chooseRenewal": "Yeni sürüm için kabul politikasını açıkça seç.",
       "close": "Kapat",
       "columns": {
         "acceptance": "Kabul",
@@ -2374,69 +2368,94 @@ export default interface Resources {
         "action": {
           "draft": "Taslağı kaydet",
           "invalidate": "Geçersiz kıl",
-          "publish": "Çeviriyi yayımla",
-          "retire": "Yayından kaldır"
+          "publish": "Yayınla",
+          "retire": "Kaldır"
         },
-        "actions": "İşlemler",
         "channel": "Kanal",
-        "channelDocument": "Belge",
+        "channelDocument": "Uygulama",
         "code": "Kod",
         "content": "İçerik",
+        "count": "{{total}} içerik, {{published}} yayında",
         "draft": "Taslak",
-        "edit": "Taslağı düzenle",
         "effect": {
           "draft": "Çeviri taslağı kaydedilir.",
           "invalidate": "Bu sürümden önceden hazırlanmış metinler de yeni kabul için geçersiz olur.",
           "publish": "Seçili kaynak sürümünün çevirisi yayımlanır.",
           "retire": "Bu sürüm yeni belge seçimlerinde kullanılmaz."
         },
-        "empty": "Bu belge için katalog sürümü yok.",
-        "invalidated": "Geçersiz kılındı",
-        "language": "Dil",
+        "empty": "Henüz dijital metin yok. Belge yükle ile dijital metin ekleyebilirsin.",
+        "footer": "Yayınlanan metin sürümlenir. Eski revizyon korunur, kabuller hangi revizyona verildiğini taşır.",
+        "hints": {
+          "draft": "Taslak yayınlanınca üyeler bu metni okuyup kabul eder.",
+          "published": "Yayınlı metni değiştirmek yeni sürüm açar.",
+          "translation": "Yayınlı çeviriyi değiştirmek yeni taslak revizyonu açar.",
+          "unused": "Bu içerik kullanımda değil."
+        },
+        "invalidated": "Geçersiz",
+        "languages": {
+          "en": "İngilizce",
+          "tr": "Türkçe"
+        },
         "name": "Çeviri adı",
-        "newTranslation": "Çeviri ekle",
-        "published": "Yayın sürümü",
+        "newDraft": "Yeni taslak kaydet",
+        "newTranslation": "{{language}} çeviri ekle",
+        "newVersion": "Yeni sürüm hazırla",
+        "publish": "Yayınla",
+        "published": "Yayında",
         "result": {
-          "draft": "Taslak kaydedildi ve yeniden okundu.",
-          "invalidate": "Sunucu, sürümü geçersiz kıldığını doğruladı.",
-          "publish": "Çeviri yayımlandı ve yeniden okundu.",
-          "retire": "Kaldırılan sürüm yeniden okundu."
+          "draft": "{{name}} taslağı r{{revision}} kaydedildi",
+          "invalidate": "{{name}} geçersiz kılındı",
+          "publish": "{{name}} r{{revision}} yayınlandı",
+          "retire": "{{name}} kaldırıldı"
         },
         "retired": "Kaldırıldı",
-        "revision": "Sürüm ve revizyon",
-        "source": "Kaynak belge sürümü",
+        "revision": "Revizyon",
+        "revisionValue": "r{{revision}}",
+        "saveDraft": "Taslağı kaydet",
         "status": "Durum",
+        "text": "Metin",
         "title": "İçerik kataloğu",
-        "translation": "Belge çevirisi",
-        "unread": "Bu belgenin içerik kataloğu okunamadı."
+        "translation": "{{name}} · {{language}} çeviri",
+        "unread": "İçerik kataloğu okunamadı."
       },
-      "currentOnly": "Bu yetkiyle yalnız güncel işlem gereksinimleri gösterilir; tarihsel kabuller açılmaz.",
       "description": "Üyelerin kabul etmesi gereken metinler. Yeni sürüm yayınlamadan önce etkisini görürsün.",
-      "digitalLanguage": "Metin dili",
-      "directoryUnavailable": "Merkez belge ve kabul listesi şu anda okunamıyor. Yeni belge yükleyebilir ve yayımlayabilirsin.",
+      "digitalBadge": "Dijital",
+      "digitalHint": "Üye uygulamada okuyup kabul eder. En az 20 karakter.",
+      "digitalText": "Metin",
+      "digitalTooLong": "Metin 256 KiB sınırını aşıyor.",
+      "documentCount": "{{published}} belge yayında, {{draft}} taslak",
       "documentsUnread": "Belge listesi okunamadı.",
       "editorDescriptions": {
         "draft": "Taslak, henüz yayınlanmadı.",
         "new": "Yeni belge ilk sürüm olarak yayınlanır.",
-        "version": "Yeni sürüm yüklersen geçmiş sürümler korunur."
+        "version": "Şu an v{{version}} yayında. Yeni sürüm yüklersen geçmiş sürümler korunur."
       },
-      "editorTitle": "Belge yayını",
-      "emptyAcceptances": "Bu kapsamda kabul kaydı yok.",
-      "emptyDocuments": "Bu kapsamda belge yok.",
+      "emptyAcceptances": "Kabul kaydı yok.",
+      "emptyDocuments": "Henüz belge yok.",
+      "emptyPending": "Kabul bekleyen üye yok.",
+      "expired": "Önizlemenin süresi doldu. Etkiyi yeniden göster.",
       "file": "Dosya",
+      "fileErrors": {
+        "empty": "Dosya boş.",
+        "size": "Dosya 2 MiB sınırını aşıyor.",
+        "type": "Yalnızca PDF ya da düz metin (.txt) yüklenebilir."
+      },
       "fileHint": "PDF ya da düz metin, en çok 2 MiB",
+      "fileInfo": "{{name}} · {{size}} KB",
       "filterLabel": "Kabul süzgeci",
       "filters": {
         "all": "Tümü",
         "pending": "Bekleyen"
       },
-      "fixedName": "Yeni sürümde ad değişmez.",
-      "format": "Belge biçimi",
+      "fixedDraftName": "Yüklenen taslakta ad değişmez",
+      "fixedName": "Yeni sürümde ad değişmez",
+      "format": "Biçim",
       "formatDigital": "Dijital metin",
       "formatFile": "Dosya",
+      "formatLabel": "Belge biçimi",
       "gateHints": {
         "attendance": "Seansa katılım işaretlenirken",
-        "event_registration": "Etkinliğe kayıt olurken",
+        "event_registration": "Etkinliğe katılımcı eklenirken ya da kayıt olurken",
         "reservation": "Seansa kayıt olurken",
         "sale": "Paket ya da hak tahsis edilirken"
       },
@@ -2447,20 +2466,37 @@ export default interface Resources {
         "sale": "Satış"
       },
       "history": "Sürüm geçmişi",
-      "historyCount": "{{count}} tarihsel kabul kaydı" | "{{count}} tarihsel kabul kaydı" | "{{count}} tarihsel kabul kaydı",
       "historyHint": "Satıra tıklayarak sürüm geçmişini aç ya da yeni sürüm yükle.",
-      "historyOnly": "Geçmiş kayıt; güncel gereksinim değildir",
+      "historyStates": {
+        "first": "İlk yayın",
+        "kept": "Yeniden kabul istenmedi",
+        "mixed": "İşleme göre farklı kabul istendi",
+        "renewed": "Yeniden kabul istendi"
+      },
       "historyUnread": "Sürüm geçmişi okunamadı.",
       "impact": "Yayın etkisi",
+      "impactRows": {
+        "members": "Kabul etmesi gereken üye",
+        "membersAll": "Tüm üyeler",
+        "membersKept": "Yalnızca henüz kabul etmeyenler.",
+        "membersNew": "Tüm aktif üyeler ilk kabulü verir.",
+        "membersRenewed": "Eski sürümü kabul etmiş üyeler de yeniden kabul eder.",
+        "registrations": "Korunan etkinlik kaydı",
+        "registrationsKept": "Mevcut kayıtlar iptal edilmez.",
+        "reservations": "Korunan kesin rezervasyon",
+        "reservationsKept": "Mevcut rezervasyonlar iptal edilmez, üye bir sonraki işleminde kabul eder.",
+        "reservationsUntouched": "Rezervasyonlar etkilenmez, yalnızca {{gates}} sırasında kabul istenir.",
+        "validity": "Önizleme geçerliliği",
+        "validityHint": "Süre dolarsa etkiyi yeniden göster. Kabulü yönetici adına veremez, üye kendisi verir."
+      },
       "keepAcceptances": "Mevcut kabuller geçerli kalsın",
-      "keepAcceptancesHint": "Yalnızca henüz kabul etmeyenler kabul eder.",
+      "keepAcceptancesHint": "Yalnızca henüz kabul etmeyenler kabul eder",
       "loading": "Belgeler yükleniyor.",
-      "metadataOnly": "Bu kapsamda yalnız izinli metaveri gösterilir.",
       "metricHints": {
-        "draft": "Yayınlanmadı",
-        "lastPublished": "Yeni sürüm",
-        "pending": "En az bir belge",
-        "published": "Sürümlü"
+        "draft": "yayınlanmadı",
+        "lastPublished": "yeni sürüm",
+        "pending": "en az bir belge",
+        "published": "sürümlü"
       },
       "metrics": {
         "draft": "Taslak",
@@ -2468,40 +2504,38 @@ export default interface Resources {
         "pending": "Kabul bekleyen üye",
         "published": "Yayında belge"
       },
-      "mixedRenewal": "İşleme göre farklı kabul politikası",
-      "moreDocuments": "Daha fazla belge seçeneği göster",
-      "moreVersions": "Daha fazla sürüm göster",
+      "more": "Daha fazla göster",
       "name": "Belge adı",
+      "namePlaceholder": "Örn. Kayıt ve katılım şartları",
       "needTitle": "Üye hangi işlemden önce kabul etmeli",
-      "newVersion": "Yeni sürüm yükle",
-      "oldVersion": "Eski sürümü kabul etti ({{version}})",
+      "none": "-",
+      "oldVersion": "Eski sürümü kabul etti (v{{version}})",
+      "oldVersionUnknown": "Eski sürümü kabul etti",
       "operationError": "İşlem doğrulanamadı. Güncel yetkini ve işlem sonucunu kontrol et.",
-      "organizationScope": "Organizasyon belgeleri",
       "preview": "Etkiyi göster",
-      "previewExpiry": "Önizleme son geçerlilik zamanı: {{time}}",
-      "previousEvidenceValid": "Önceki sürüm kanıtı güncel gereksinim için geçerli.",
-      "protectedCount": "Mevcut kaydı korunacak işlem: {{count}}" | "Mevcut kaydı korunacak işlem: {{count}}" | "Mevcut kaydı korunacak işlem: {{count}}",
       "publish": "Yayınla",
-      "publishedVersion": "{{version}} sürümü yayımlandı ve sunucudan yeniden doğrulandı.",
+      "published": "{{name}} yayınlandı",
+      "publishedVersion": "{{name}} v{{version}} yayınlandı",
+      "readOnlyDescriptions": {
+        "draft": "Taslağı yalnızca yükleyen kişi yayınlayabilir.",
+        "inactive": "Belge kullanımda değil.",
+        "organization": "Organizasyon belgesi. Yeni sürümü organizasyon yöneticisi yayınlar.",
+        "unavailable": "Bu yüklemeye devam edilemiyor. Belge yükle ile yeniden başla."
+      },
       "renewAll": "Tüm üyelerden yeniden kabul iste",
-      "renewAllHint": "Eski sürümü kabul etmiş olmak yetmez.",
+      "renewAllHint": "Eski sürümü kabul etmiş olmak yetmez",
       "renewal": "Yeni sürümde kabul",
       "requiredDigitalName": "Belge adı 1–200 karakter arasında olmalı.",
-      "requiredDigitalText": "Boş olmayan ve UTF-8 boyutu en fazla 256 KiB olan metni yaz.",
-      "requiredFile": "En fazla 2 MiB boyutunda, boş olmayan PDF veya düz metin dosyası seç.",
-      "requiredGates": "En az bir işlem seç.",
-      "requiredName": "1–500 karakterlik belge adı gir.",
-      "requiredVersion": "1–500 karakterlik sürüm etiketi gir.",
-      "resumeReady": "Yayına hazırla",
+      "requiredDigitalText": "En az 20 karakter yaz. Metin en çok 256 KiB olabilir.",
       "review": "Etkiyi okudum",
       "reviewHint": "Yayınlayınca bu etki uygulanır.",
-      "scopeHint": "Kapsam: {{scope}}",
-      "scopeLabel": "Belge kapsamı",
-      "search": "Ara",
-      "searchDocument": "Belge adı ara",
-      "searchPerson": "Kişi adı ara",
-      "selectedSummary": "Özet ve kabul kitlesi: {{name}} · seçili merkez",
-      "selfOnly": "Kabulü yalnızca üyenin kendisi verir; yönetici adına onaylanamaz.",
+      "scope": "Kapsam",
+      "scopes": {
+        "center": "Merkez",
+        "organization": "Organizasyon"
+      },
+      "selfOnly": "Kabulü yalnızca üyenin kendisi verir, yönetici adına onaylanamaz.",
+      "stale": "Bilgiler değişti. Etkiyi yeniden göster.",
       "states": {
         "draft": "Taslak",
         "expired": "Yükleme süresi doldu",
@@ -2513,11 +2547,9 @@ export default interface Resources {
       "tabsLabel": "Belge bölümleri",
       "title": "Belgeler",
       "unknown": "—",
-      "uploadUnavailable": "Bu yüklemeye buradan devam edilemiyor. Yeni yükleme için Belge yükle işlemini kullan.",
       "uploadUnknown": "Yükleme sonucu belirsiz. Aynı isteği yeniden dene veya sunucudaki dosyayı doğrula.",
       "verifyUpload": "Yüklenen dosyayı doğrula",
-      "versionLabel": "Sürüm etiketi",
-      "versionUnshared": "Sürüm etiketi bu kapsamda paylaşılmamış"
+      "version": "v{{version}}"
     },
     "earnings": {
       "actions": "İşlemler",
@@ -4563,6 +4595,8 @@ export default interface Resources {
       "financeScope": "Finans görünümü",
       "freezeCancelImpact": "Kaldırılan uzatma: {{days}} gün. Yeni geçerlilik: {{until}}. Kesin rezervasyonlar korunur.",
       "freezeCancelUnavailable": "Başlamamış dondurma için ayrı iptal işlemini kullan.",
+      "freezeCancelled": "Dondurma iptal edildi",
+      "freezeEnded": "Dondurma bitti",
       "freezeErrors": {
         "endDate": "Başlangıçtan sonraki geçerli bitiş tarihini seç.",
         "reason": "İşlem gerekçesini gir.",
@@ -4570,10 +4604,11 @@ export default interface Resources {
       },
       "freezeNotInProduct": "Bu paket sürümünde dondurma hakkı yok.",
       "freezePeriods": "Dondurma dönemleri",
+      "freezePlanned": "Dondurma planlandı",
       "freezeReadError": "Güncel dondurma kaynağı veya işlem önizlemesi okunamadı. Yetkini ve koşulları kontrol edip yeniden incele.",
       "freezeReading": "Dondurma koşulları ve rezervasyon etkisi okunuyor.",
       "freezeRejected": "Dondurma işlemi reddedildi. Geri dönüp güncel koşulları incele.",
-      "freezeSaved": "Dondurma işlemi kaydedildi; güncel dönem, haklar ve korunan rezervasyonlar okundu.",
+      "freezeSaved": "Hak donduruldu",
       "freezeStale": "Dondurma kaynağı veya önizlemesi değişti. Geri dönüp yeniden incele ve onayla.",
       "freezeStates": {
         "active": "Etkin",
@@ -4664,7 +4699,7 @@ export default interface Resources {
       "negativeReadError": "Negatif limit kaynağı veya işlem yetkisi okunamadı. Yeniden oku.",
       "negativeReading": "Negatif limit ve rezervasyon etkisi okunuyor.",
       "negativeRejected": "Negatif limit değişikliği reddedildi. Güncel koşulları yeniden oku.",
-      "negativeSaved": "Negatif limit kaydedildi; güncel limit, haklar ve etkilenen rezervasyonlar okundu.",
+      "negativeSaved": "Negatif limit kaydedildi",
       "negativeStale": "Kaynak veya önizleme değişti. Düzenlemeye dönüp yeni önizlemeyi onayla.",
       "negativeUnread": "Negatif limit kaydedildi; güncel kaynak henüz okunamadı. Tekrar yazmadan sonucu oku.",
       "netMinor": "Satış bedeli (alt birim, isteğe bağlı)",
@@ -4720,6 +4755,7 @@ export default interface Resources {
         "quantity": "Pozitif tam sayı ders adedi gir.",
         "reason": "İşlem gerekçesini gir."
       },
+      "rightExtended": "Süre uzatıldı",
       "rightKinds": {
         "credits": "Kredili paket",
         "timed": "Süreli paket"
@@ -4727,7 +4763,7 @@ export default interface Resources {
       "rightReadError": "Güncel hak veya işlem önizlemesi okunamadı. Yetkini ve koşulları kontrol edip yeniden incele.",
       "rightReading": "Güncel hak ve rezervasyon etkisi okunuyor.",
       "rightRejected": "Hak işlemi reddedildi. Geri dönüp güncel koşulları yeniden incele.",
-      "rightSaved": "Hak işlemi kaydedildi; güncel haklar ve etkilenen rezervasyonlar okundu.",
+      "rightSaved": "Hak düzeltmesi kaydedildi",
       "rightStale": "Hak veya önizleme değişti. Geri dönüp güncel kaynağı yeniden incele ve onayla.",
       "rightStates": {
         "active": "Etkin",

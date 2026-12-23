@@ -12,6 +12,7 @@ import {
   type NegativeLimitReview,
   type NegativeLimitResult,
 } from "@/features/member-profile/negative-limit";
+import { useCompletion } from "@/lib/completion-notice";
 import { useMemberCommand } from "@/features/member-profile/use-member-command";
 import {
   writeNegativeLimit,
@@ -133,20 +134,22 @@ export function NegativeLimitEditor({
       if (mounted.current) setPreparing(false);
     }
   }
+  useCompletion(
+    command.state === "saved" ? t(($) => $.memberProfile.negativeSaved) : undefined,
+    onClose,
+  );
   const stateMessage =
-    command.state === "saved"
-      ? t(($) => $.memberProfile.negativeSaved)
-      : command.state === "saved-unread"
-        ? t(($) => $.memberProfile.negativeUnread)
-        : command.state === "unknown"
-          ? t(($) => $.finance.unknownWrite)
-          : command.state === "pending"
-            ? t(($) => $.finance.pending)
-            : command.state === "stale"
-              ? t(($) => $.memberProfile.negativeStale)
-              : command.state === "rejected"
-                ? t(($) => $.memberProfile.negativeRejected)
-                : undefined;
+    command.state === "saved-unread"
+      ? t(($) => $.memberProfile.negativeUnread)
+      : command.state === "unknown"
+        ? t(($) => $.finance.unknownWrite)
+        : command.state === "pending"
+          ? t(($) => $.finance.pending)
+          : command.state === "stale"
+            ? t(($) => $.memberProfile.negativeStale)
+            : command.state === "rejected"
+              ? t(($) => $.memberProfile.negativeRejected)
+              : undefined;
   const effects: MemberEffect[] = review
     ? [
         {
@@ -195,6 +198,7 @@ export function NegativeLimitEditor({
       accepted={accepted}
       errors={errors}
       pending={locked}
+      busy={preparing || command.busy}
       showDiscipline={!initialDisciplineId}
       readOnly={command.state === "saved" || command.unavailable}
       onDraft={(value) => {

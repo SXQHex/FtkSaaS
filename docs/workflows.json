@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "2544b6f9f008c366817af480f1814ddbc30bca1c9ed74830bdac95292a6ee717",
-        "reason": "PR 671: Denetim ekranı XREQ-104 kümesine geçti ve test istisnaları kaydedildi. Rehberdeki iş türleri, yeniden gönderme, silme durumları, dışa aktarma ve görünürlük ekranla karşılaştırıldı; ortak API ve backend davranışı değişmedi."
+        "fingerprint": "d7330087a412cb0533eb4334a5e7dfec49f155ef1572f443b8466348c5f8fa62",
+        "reason": "PR #662: Belgeler, üye profili, dondurma iptali ve ekip ayarları testlerinin 14 günlük istisna kayıtları incelendi; WF00 davranışı ve XREQ-104 kümesi değişmedi."
       }
     },
     {

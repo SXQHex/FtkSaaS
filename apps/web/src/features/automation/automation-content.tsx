@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { showCompletionNotice, useCompletion } from "../../lib/completion-notice";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { AutomationJobView } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
@@ -236,8 +237,7 @@ export function AutomationContent({
     onAccessLost: accessLost,
     onSaved: () => resetCursors(),
   });
-  // The dialog hides itself after the confirmed readback; the result stays as a status notice
-  // until the next run opens.
+  // The dialog hides itself after the confirmed readback; the shared notice reports the result.
   const runDone =
     run.result && run.target
       ? t(($) => $.automation.run.done, {
@@ -250,6 +250,8 @@ export function AutomationContent({
       ? t(($) => $.automation.toastEnabled, { name: toggle.toast.name })
       : t(($) => $.automation.toastDisabled, { name: toggle.toast.name })
     : undefined;
+  useCompletion(toastText);
+  useCompletion(runDone);
   const screenLocked = locked || toggle.locked || run.locked;
   const directory = useAutomationDirectory(scope, {
     center,
@@ -291,7 +293,7 @@ export function AutomationContent({
   const { resetPages } = directory;
   const onDeleted = useCallback(() => {
     setSelection(undefined);
-    setNotice(t(($) => $.automation.deleteDialog.done));
+    showCompletionNotice(t(($) => $.automation.deleteDialog.done));
     resetPages();
   }, [resetPages, t]);
   function resetCursors() {
@@ -695,22 +697,11 @@ export function AutomationContent({
                 (toggle.command.state === "saved-unread" && !toggle.command.busy)) && (
                 <EventCommandNotice command={toggle.command} onReload={reloadAfterToggle} />
               )}
-            {/* OT-AP04: persistent polite live region exists before the result node is inserted;
-                it has no role so the status queries still see only the result alerts. Empty, it takes no space. */}
+            {/* Biten işler ortak bildirimde yazılır; burada yalnız kalıcı açıklama durur. */}
             <div aria-live="polite" className="grid gap-4 empty:sr-only">
-              {tab === "automations" && toastText && (
-                <Alert role="status">
-                  <AlertDescription>{toastText}</AlertDescription>
-                </Alert>
-              )}
               {notice && (
                 <Alert>
                   <AlertDescription>{notice}</AlertDescription>
-                </Alert>
-              )}
-              {tab === "automations" && runDone && (
-                <Alert role="status">
-                  <AlertDescription>{runDone}</AlertDescription>
                 </Alert>
               )}
             </div>
@@ -759,7 +750,7 @@ export function AutomationContent({
           onSaved={() => refresh(selection.kind === "segment")}
           onStandardSaved={() => {
             setSelection(undefined);
-            setNotice(t(($) => $.events.commandStates.saved));
+            showCompletionNotice(t(($) => $.events.commandStates.saved));
           }}
           onDeleted={onDeleted}
           onClose={() => {
