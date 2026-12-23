@@ -42,21 +42,15 @@ export const recordEntry = (row: AuditView): AuditEntry => ({
   row,
 });
 
-/** Süren çalışma henüz bir sonuç değildir; bitince kayda girer. */
+/** Çalışma başladığı anda tek satırla girer; bitince aynı satır nihai sonucu yazar, ikinci satır açılmaz. */
 export const runEntries = (rows: AutomationRunSummary[]): AuditEntry[] =>
-  rows.flatMap((row) =>
-    row.state === "in_progress" || row.state === "cancelled"
-      ? []
-      : [
-          {
-            source: "run",
-            id: row.run_id,
-            created_at: row.created_at,
-            result: row.state === "succeeded" ? "recorded" : "failed",
-            row,
-          },
-        ],
-  );
+  rows.map((row) => ({
+    source: "run",
+    id: row.run_id,
+    created_at: row.created_at,
+    result: row.state === "failed" || row.state === "partial" ? "failed" : "recorded",
+    row,
+  }));
 
 const maxPages = 10;
 async function readAll<Item>(
