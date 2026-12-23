@@ -320,7 +320,6 @@
     "description": "Davetin gönderildiği adresle giriş yaparak stüdyo erişimini hesabına bağla.",
     "missing": "Davet bağlantısı bulunamadı. E-postandaki davet bağlantısını yeniden aç.",
     "signin": "Giriş yap",
-    "signup": "Hesap oluştur",
     "accept": "Daveti kabul et",
     "email": "E-posta",
     "name": "Ad soyad",
@@ -348,7 +347,23 @@
     "unavailableTitle": "Bu davet kullanılamıyor",
     "unavailableDescription": "Davet süresi dolmuş, iptal edilmiş veya başka bir hesaba ait olabilir. Davetin gönderildiği hesapla tekrar dene. Yeni bağlantı gerekiyorsa stüdyoyla iletişime geç.",
     "checkAccount": "Doğru hesabı kontrol et",
-    "help": "Bağlantı hakkında yardım"
+    "help": "Bağlantı hakkında yardım",
+    "invitedTo": "{{organization}} stüdyosunun {{center}} merkezine davet edildin.",
+    "role": "Görevin: {{role}}",
+    "passwordDescription": "Katılmak için bir parola belirle. E-posta adresin davet bağlantısıyla doğrulandı.",
+    "showPassword": "Göster",
+    "hidePassword": "Gizle",
+    "passwordSubmit": "Parolayı kaydet ve katıl",
+    "passwordPending": "Kaydediliyor…",
+    "passwordError": "Parola kaydedilemedi. Bağlantını kontrol edip yeniden dene.",
+    "signinDescription": "{{email}} adresinin zaten bir hesabı var. Katılmak için bu hesapla giriş yap.",
+    "otherAddress": "Bu davet {{invited}} adresine gönderildi. Şu anda {{current}} hesabıyla giriş yaptın.",
+    "continueInvited": "Çıkış yap ve davetle devam et",
+    "linkClosed": "Bu davet bağlantısı artık geçerli değil. Süresi dolmuş, iptal edilmiş veya daha önce kullanılmış olabilir. Yeni bir davet için stüdyoyla iletişime geç.",
+    "passwordNeedsLength": "En az 8 karakter kullan.",
+    "passwordNeedsUppercase": "En az bir büyük harf ekle (A-Z).",
+    "passwordNeedsLowercase": "En az bir küçük harf ekle (a-z).",
+    "passwordNeedsNumber": "En az bir sayı ekle."
   },
   "accountDeletion": {
     "title": "Hesabı sil",
@@ -6290,6 +6305,10 @@
       "account_signup_check": {
         "done": "Kayıt uygunluğu kontrol edildi",
         "name": "Kayıt uygunluğu kontrolü"
+      },
+      "account_invitation_password_start": {
+        "done": "Davetle parola belirleme başlatıldı",
+        "name": "Davetle parola belirleme"
       },
       "account_access_send": {
         "done": "Hesap daveti gönderildi",

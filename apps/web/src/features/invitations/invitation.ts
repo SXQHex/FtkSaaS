@@ -1,6 +1,8 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
+import type { AccountInvitationView } from "@ftksaas/api-contracts";
 import { BackendError, getBackend } from "../../lib/backend";
+import { requireSupabasePublishableKey } from "../../lib/public-config";
 import { getSupabaseClient } from "../../lib/supabase";
 
 const storageKey = "ftk-invitation";
@@ -9,6 +11,7 @@ const stateSchema = z.object({
   version: z.literal(1),
   token: z.string().min(1),
   returnAfterAuth: z.boolean(),
+  passwordSet: z.boolean().optional(),
   intent: intentSchema.optional(),
   attempted: z.boolean().optional(),
   acknowledged: z.boolean().optional(),
@@ -17,6 +20,24 @@ const stateSchema = z.object({
 });
 export type AcceptanceIntent = z.infer<typeof intentSchema>;
 type InvitationState = z.infer<typeof stateSchema>;
+const viewSchema = z.object({
+  email: z.string().min(1),
+  organization_name: z.string(),
+  center_name: z.string(),
+  roles: z.array(
+    z.enum([
+      "owner",
+      "org_manager",
+      "center_manager",
+      "staff",
+      "instructor",
+      "assistant",
+      "student",
+    ]),
+  ),
+  expires_at: z.string(),
+  account_state: z.enum(["password_required", "sign_in_required"]),
+}) satisfies z.ZodType<AccountInvitationView>;
 
 function readInvitation(): InvitationState | undefined {
   const raw = sessionStorage.getItem(storageKey);
@@ -32,6 +53,7 @@ export function inspectInvitation() {
   return (
     state && {
       intent: state.intent,
+      passwordSet: !!state.passwordSet,
       acknowledged: !!state.acknowledged,
       finalized: !!state.finalized,
       conflictingLink: !!state.conflictingLink,
@@ -79,6 +101,43 @@ export function captureInvitation():
   } catch {
     return "unavailable";
   }
+}
+
+/** The link alone identifies the invitation; no session is needed to read it. */
+export async function openInvitation(): Promise<AccountInvitationView | "unavailable"> {
+  const state = readInvitation();
+  if (!state) throw new Error("INVITE_MISSING");
+  try {
+    return viewSchema.parse(
+      await getBackend(requireSupabasePublishableKey()).read("account_invitation_get_v1", {
+        client_api_version: 1,
+        request_id: uuidv7(),
+        token: state.token,
+      }),
+    );
+  } catch (error) {
+    if (
+      error instanceof BackendError &&
+      ["INVITATION_UNAVAILABLE", "VALIDATION_FAILED"].includes(error.code)
+    )
+      return "unavailable";
+    throw error;
+  }
+}
+export async function startInvitationPassword() {
+  const state = readInvitation();
+  if (!state) throw new Error("INVITE_MISSING");
+  return getBackend(requireSupabasePublishableKey()).call("account_invitation_password_start_v1", {
+    client_api_version: 1,
+    request_id: uuidv7(),
+    token: state.token,
+  });
+}
+/** Setting the password was the invited person's consent, so acceptance follows by itself. */
+export function rememberPasswordSet() {
+  const state = readInvitation();
+  if (!state) throw new Error("INVITE_MISSING");
+  save({ ...state, passwordSet: true });
 }
 
 export function requestInvitationAuth() {

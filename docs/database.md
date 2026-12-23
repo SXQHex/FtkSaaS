@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `ea3b36a9ff5960443faab1bf0f5cc84fbd56c8691dcd95b56e697e5cb552d9c8`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `62008587c8f443c14ee09878cec072b069cb6100151a30023ec0c3ea85c22974`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 398. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 399. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -406,3 +406,4 @@ Sıralı migration: 398. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261223051000_deletion_and_name_records.sql](../apps/backend/supabase/migrations/20261223051000_deletion_and_name_records.sql) | `70df879a51966f57b3dd01443c25be3bf2dee1b603f5b1bb9b02fc61ec8944aa` |
 | [20261223052000_data_exports.sql](../apps/backend/supabase/migrations/20261223052000_data_exports.sql) | `0ce44cc781e4a5a655a445ee96038e17a2a17cef250fc8963bd419d5068f8f52` |
 | [20261223053000_long_running_work.sql](../apps/backend/supabase/migrations/20261223053000_long_running_work.sql) | `87fcb0d6af931f5843b8c74d789ced609db4c202cab07b0202ce1f297730d51d` |
+| [20261223210000_invitation_account_start.sql](../apps/backend/supabase/migrations/20261223210000_invitation_account_start.sql) | `157f6238a4f4854b24fe1d216807b415aca3b3f6ab56b067d1aee068f2f5b40f` |

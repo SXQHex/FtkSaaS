@@ -348,7 +348,8 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 - [ ] **[Davet kabulü](../design-reference/index.html#a-davet)** · `/invite`.
   - [ ] Davet eden stüdyo ve rol, salt okunur e-posta, ilk hesap alanları, parola koşulları, şart onayı ve kabul eylemini karşılaştır.
-  - [ ] Alıcıya kabul öncesinde davet eden stüdyo, atanacak rol veya davet adresi için doğrulanabilir bir okuma yayımlanmıyor. Salt okunur adres ve ad oturumdaki hesaptan gelir. Yeni hesap ve parola native hesap açılışında yönetilir. Yetkili doğrulanmış hesapla kabul, aynı anahtar kurtarması ve son kapsam okuması korunur. [WF04](../../../docs/workflows.md#wf04) · [Tarayıcı regresyonu](../e2e/auth-invitation.spec.ts)
+  - [ ] Alıcı kabul öncesinde stüdyoyu, merkezi, görevini ve davet adresini görür. Hesabı yoksa yalnız parola belirler, hesabı varsa giriş yapar. Başka hesapla açılan davet kabul edilmez. Aynı anahtarla kurtarma ve son kapsam okuması korunur. Gerçek davet e-postasıyla kabulü doğrula. [WF04](../../../docs/workflows.md#wf04) · [Parola belirleme regresyonu](../e2e/auth-invitation-password.spec.ts) · [Kabul regresyonu](../e2e/auth-invitation.spec.ts)
+  - [ ] **Görsel kilit.** [Altı görünüm](../e2e/auth-invitation-password.spec.ts) açık ve koyu temada kilitlenir: parola belirleme, eksik gereklilikler, hesabı olan alıcı, başka hesap uyarısı, kapalı bağlantı ve kabul sonucu. Kullanıcının görsel kabulünü ve masaüstü Chromium ile mobil WebKit referanslarının ana dal kanıtını doğrula.
 
 - [ ] **[Süresi dolan davet](../design-reference/index.html#a-davet-bitti)** · `/invite/expired`.
   - [ ] Süre durumu, açıklama, Stüdyoya haber ver ve Girişe dön eylemini karşılaştır. Geçerlilik bilgisinin ve stüdyoya ulaşma eyleminin yayımlanan karşılığını doğrula.
