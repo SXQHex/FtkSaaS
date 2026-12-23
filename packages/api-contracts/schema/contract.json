@@ -927,6 +927,8 @@
         "calendar_feed_get_v1",
         "settings_preparation_resolve_v1",
         "account_signup_check_v1",
+        "account_invitation_get_v1",
+        "account_invitation_password_start_v1",
         "role_revoke_preview_v1",
         "subscription_period_change_request_v1",
         "instructor_agreement_get_v1",
@@ -75571,6 +75573,151 @@
         "values"
       ],
       "additionalProperties": false
+    },
+    "AccountInvitationView": {
+      "type": "object",
+      "description": "Shown only to the holder of the emailed invitation token.",
+      "properties": {
+        "email": {
+          "type": "string"
+        },
+        "organization_name": {
+          "type": "string"
+        },
+        "center_name": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Role"
+          },
+          "description": "Pending team roles of this exact invitation; empty for member access."
+        },
+        "expires_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "account_state": {
+          "enum": [
+            "password_required",
+            "sign_in_required"
+          ],
+          "description": "password_required: the invited address has no usable account and only a password is needed. sign_in_required: sign in with the existing account for this address."
+        }
+      },
+      "required": [
+        "email",
+        "organization_name",
+        "center_name",
+        "roles",
+        "expires_at",
+        "account_state"
+      ],
+      "additionalProperties": false
+    },
+    "AccountInvitationPasswordStart": {
+      "type": "object",
+      "description": "Single-use native Supabase Auth proof for verifyOtp({type,token_hash}). Keep it out of URLs, logs and storage.",
+      "properties": {
+        "email": {
+          "type": "string"
+        },
+        "token_hash": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verification_type": {
+          "const": "recovery"
+        }
+      },
+      "required": [
+        "email",
+        "token_hash",
+        "verification_type"
+      ],
+      "additionalProperties": false
+    },
+    "Request_account_invitation_get": {
+      "type": "object",
+      "properties": {
+        "client_api_version": {
+          "const": 1
+        },
+        "request_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "token": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "client_api_version",
+        "request_id",
+        "token"
+      ],
+      "additionalProperties": false
+    },
+    "Success_account_invitation_get": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/AccountInvitationView"
+        },
+        "trace_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "ok",
+        "data",
+        "trace_id"
+      ],
+      "additionalProperties": false
+    },
+    "Request_account_invitation_password_start": {
+      "type": "object",
+      "properties": {
+        "client_api_version": {
+          "const": 1
+        },
+        "request_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "token": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "client_api_version",
+        "request_id",
+        "token"
+      ],
+      "additionalProperties": false
+    },
+    "Success_account_invitation_password_start": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/AccountInvitationPasswordStart"
+        },
+        "trace_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "ok",
+        "data",
+        "trace_id"
+      ],
+      "additionalProperties": false
     }
   },
   "x-contract": {
@@ -75652,7 +75799,8 @@
       "calendar.feed": "Public opaque personal calendar bearer link, current hash and live account/org/link/own booking or duty; service-only transport.",
       "preparation.resolve": "Live CM on the explicit destination, source scope/version and real resource/plan guards; no actor choice.",
       "auth.signup": "Hesapsız kayıt: yalnız adres varlığı sonucu; bağlı hesap, ana adres, rol veya oturum açıklanmaz.",
-      "sale.discount": "Existing sale.write authority plus explicit center sale.discount override; organization sale_discount_percent_upper policy required. No automatic owner/manager grant."
+      "sale.discount": "Existing sale.write authority plus explicit center sale.discount override; organization sale_discount_percent_upper policy required. No automatic owner/manager grant.",
+      "invite.open": "Hesapsız davet bağlantısı sahibi: yalnız geçerli e-posta davetinin gizli tokenı; davet özeti ve hesabı olmayan davetli adres için native doğrulama. Organizasyon verisi, oturum veya rol açmaz."
     },
     "tables": [
       {
@@ -103740,6 +103888,179 @@
         ]
       },
       {
+        "name": "account_invitation_get_v1",
+        "module": "M02",
+        "features": [
+          "F06"
+        ],
+        "permission": "invite.open",
+        "actor_source": "public_request_context",
+        "transport": "R",
+        "billing_class": "exempt",
+        "request": {
+          "$ref": "#/$defs/Request_account_invitation_get"
+        },
+        "success": {
+          "$ref": "#/$defs/Success_account_invitation_get"
+        },
+        "errors": [
+          "INVITATION_UNAVAILABLE",
+          "TEMPORARY_FAILURE",
+          "VALIDATION_FAILED",
+          "CLIENT_UPDATE_REQUIRED",
+          "INTEGRITY_VIOLATION"
+        ],
+        "transaction_class": "read",
+        "transaction_guarantee": "Read-only view of one live invitation for the holder of its emailed token.",
+        "transition": {
+          "effect": "read_only_business",
+          "from": [],
+          "to": []
+        },
+        "semantic_guards": [
+          "billing_gate_exempt",
+          "required_feature_gates_separate_from_references",
+          "invitation_token_hash_lookup",
+          "invite7days_one_use_current_sender_permission",
+          "one_public_refusal_for_unavailable_invitation",
+          "no_business_commit"
+        ],
+        "audit": false,
+        "notification": "none",
+        "concurrency": "Advisory snapshot; acceptance rechecks every condition.",
+        "expected_version_subject": "none",
+        "acceptance_scenario_ids": [
+          "A01",
+          "A02",
+          "A03",
+          "A23",
+          "A24",
+          "A25",
+          "A46",
+          "A47",
+          "A55"
+        ],
+        "configuration_policy": "numeric plan limits/prices and legal approval are deployment configuration, never arbitrary allow/deny",
+        "implementation_status": "operational_development_limited",
+        "required_features": [
+          "F06"
+        ],
+        "runtime_required_features": [],
+        "conditional_features": [],
+        "operation_contract": {
+          "kind": "read",
+          "target_entity": "invitations",
+          "version_mode": "none",
+          "version_field": null,
+          "read_operation": null,
+          "atomic_effects": [],
+          "business_commit": false,
+          "read_path_status": "not_required",
+          "source_decision": "contracts/02-FtkSaaS-teknik-sozlesme.md#3-kimlik-davet-ve-erişim-yaşam-döngüsü"
+        },
+        "decision_delivery": {
+          "accepted_contract": "DS-2026-10-17",
+          "runtime_conformance": "implemented_pending_ci",
+          "open_dependencies": [
+            "frontend_invitation_password_flow"
+          ],
+          "target_request": {
+            "$ref": "#/$defs/Request_account_invitation_get"
+          }
+        },
+        "runtime_limits": [
+          "No session is needed. Expired, revoked, replaced, accepted and unauthorized invitations all return INVITATION_UNAVAILABLE."
+        ]
+      },
+      {
+        "name": "account_invitation_password_start_v1",
+        "module": "M02",
+        "features": [
+          "F06"
+        ],
+        "permission": "invite.open",
+        "actor_source": "public_request_context",
+        "transport": "E",
+        "billing_class": "exempt",
+        "request": {
+          "$ref": "#/$defs/Request_account_invitation_password_start"
+        },
+        "success": {
+          "$ref": "#/$defs/Success_account_invitation_password_start"
+        },
+        "errors": [
+          "INVITATION_UNAVAILABLE",
+          "INVALID_STATE_TRANSITION",
+          "TEMPORARY_FAILURE",
+          "VALIDATION_FAILED",
+          "CLIENT_UPDATE_REQUIRED",
+          "INTEGRITY_VIOLATION"
+        ],
+        "transaction_class": "auth",
+        "transaction_guarantee": "Creates or reuses the passwordless native account of the invited address and returns one native proof. Never receives a password, sends mail, accepts the invitation or grants a role.",
+        "transition": {
+          "effect": "start_invited_account_password",
+          "from": [],
+          "to": [],
+          "invariant": "Only an address without a usable account; an unverified signup password never survives."
+        },
+        "semantic_guards": [
+          "billing_gate_exempt",
+          "required_feature_gates_separate_from_references",
+          "invitation_token_hash_lookup",
+          "invite7days_one_use_current_sender_permission",
+          "one_public_refusal_for_unavailable_invitation",
+          "native_auth_owns_password",
+          "unverified_signup_credentials_removed"
+        ],
+        "audit": false,
+        "notification": "none",
+        "concurrency": "Repeatable until a password is set; a newer proof replaces the earlier one.",
+        "expected_version_subject": "none",
+        "acceptance_scenario_ids": [
+          "A01",
+          "A02",
+          "A03",
+          "A23",
+          "A24",
+          "A25",
+          "A46",
+          "A47",
+          "A55"
+        ],
+        "configuration_policy": "numeric plan limits/prices and legal approval are deployment configuration, never arbitrary allow/deny",
+        "implementation_status": "operational_development_limited",
+        "required_features": [
+          "F06"
+        ],
+        "runtime_required_features": [],
+        "conditional_features": [],
+        "operation_contract": {
+          "kind": "auth",
+          "target_entity": "invitations",
+          "version_mode": "none",
+          "version_field": null,
+          "read_operation": null,
+          "atomic_effects": [],
+          "business_commit": false,
+          "read_path_status": "implemented",
+          "source_decision": "contracts/02-FtkSaaS-teknik-sozlesme.md#3-kimlik-davet-ve-erişim-yaşam-döngüsü"
+        },
+        "decision_delivery": {
+          "accepted_contract": "DS-2026-10-17",
+          "runtime_conformance": "implemented_pending_ci",
+          "open_dependencies": [
+            "frontend_invitation_password_flow"
+          ],
+          "target_request": {
+            "$ref": "#/$defs/Request_account_invitation_password_start"
+          }
+        },
+        "runtime_limits": [
+          "Then the client calls native verifyOtp, updateUser({password}) and account_access_accept_v1. INVALID_STATE_TRANSITION means the address already has an account: read the invitation again and sign in."
+        ]
+      },
+      {
         "name": "role_revoke_preview_v1",
         "module": "M02",
         "features": [
@@ -126913,6 +127234,30 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_account_invitation_get/properties/request_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Success_account_invitation_get/properties/trace_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_account_invitation_password_start/properties/request_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Success_account_invitation_password_start/properties/trace_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -127387,6 +127732,8 @@
         "calendar_feed_get_v1",
         "settings_preparation_resolve_v1",
         "account_signup_check_v1",
+        "account_invitation_get_v1",
+        "account_invitation_password_start_v1",
         "role_revoke_preview_v1",
         "subscription_period_change_request_v1",
         "instructor_agreement_get_v1",
@@ -127432,7 +127779,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 398,
+      "migration_count": 399,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
@@ -128130,6 +128477,8 @@
         "calendar_feed_get_v1",
         "settings_preparation_resolve_v1",
         "account_signup_check_v1",
+        "account_invitation_get_v1",
+        "account_invitation_password_start_v1",
         "role_revoke_preview_v1",
         "subscription_period_change_request_v1",
         "instructor_agreement_get_v1",
@@ -128567,6 +128916,8 @@
           "account_sessions_revoke_v1",
           "account_security_history_get_v1",
           "account_signup_check_v1",
+          "account_invitation_get_v1",
+          "account_invitation_password_start_v1",
           "finance_directory_get_v1",
           "products_management_list_v1",
           "member_finance_currencies_get_v1",
@@ -128582,7 +128933,8 @@
           "hosted_cloudflare_location_acceptance",
           "frontend_page_reads_adoption",
           "hosted_page_open_measurement",
-          "frontend_account_deletion_cancel"
+          "frontend_account_deletion_cancel",
+          "frontend_invitation_password_flow"
         ],
         "implementation": "source_operations_present",
         "acceptance": "pending_feature_acceptance",
@@ -128609,6 +128961,8 @@
           "account_sessions_revoke_v1",
           "account_security_history_get_v1",
           "account_signup_check_v1",
+          "account_invitation_get_v1",
+          "account_invitation_password_start_v1",
           "finance_directory_get_v1",
           "products_management_list_v1",
           "member_finance_currencies_get_v1",

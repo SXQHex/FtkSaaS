@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getSupabaseClient } from "../../lib/supabase";
 import { BackendError } from "../../lib/backend";
@@ -15,6 +15,7 @@ import {
 export function useInvitationAcceptance(
   account: AccountView | null,
   invitation: ReturnType<typeof inspectInvitation>,
+  otherAddress: boolean,
 ) {
   const { t } = useTranslation();
   const lock = useRef(false);
@@ -34,7 +35,7 @@ export function useInvitationAcceptance(
     Awaited<ReturnType<typeof readAcceptedContext>>
   >([]);
   const differentAccount = !!invitation?.intent && invitation.intent.accountId !== account?.id;
-  async function authenticate(path: "/login" | "/signup", signout = false) {
+  async function authenticate(signout = false) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
@@ -44,12 +45,22 @@ export function useInvitationAcceptance(
         const { error } = await getSupabaseClient().auth.signOut({ scope: "local" });
         if (error) throw error;
       }
-      window.location.assign(path);
+      window.location.assign("/login");
     } catch {
       setNotice(t(($) => $.invitation.storageError));
       lock.current = false;
       setBusy(false);
     }
+  }
+  /** Signs out only here; the route then shows the step for the invited address. */
+  async function leaveAccount() {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    const { error } = await getSupabaseClient().auth.signOut({ scope: "local" });
+    lock.current = false;
+    setBusy(false);
+    if (error) setNotice(t(($) => $.invitation.loadError));
   }
   function hasIntent() {
     try {
@@ -114,5 +125,25 @@ export function useInvitationAcceptance(
       setBusy(false);
     }
   }
-  return { busy, phase, notice, unavailable, organizations, differentAccount, authenticate, act };
+  const acceptAfterPassword = useEffectEvent(() => {
+    if (phase === "accept") void act();
+  });
+  const passwordSet = !!invitation?.passwordSet;
+  const signedIn = !!account && !otherAddress;
+  useEffect(() => {
+    if (!passwordSet || !signedIn) return;
+    const start = setTimeout(() => acceptAfterPassword(), 0);
+    return () => clearTimeout(start);
+  }, [passwordSet, signedIn]);
+  return {
+    busy,
+    phase,
+    notice,
+    unavailable,
+    organizations,
+    differentAccount,
+    authenticate,
+    leaveAccount,
+    act,
+  };
 }

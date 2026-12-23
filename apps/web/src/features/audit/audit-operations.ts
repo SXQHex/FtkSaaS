@@ -175,6 +175,7 @@ export const auditOperations = [
   "calendar_link_rotate_v1",
   "calendar_link_revoke_v1",
   "account_signup_check_v1",
+  "account_invitation_password_start_v1",
   "role_revoke_preview_v1",
   "subscription_period_change_request_v1",
   "instructor_agreement_accept_v1",
