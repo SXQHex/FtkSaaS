@@ -234,8 +234,22 @@ export function PersonEntry({
       if (mounted.current) setBusy(false);
     }
   }
+  const delivery = jobStatus?.email_delivery?.state;
+  const completed =
+    notice === "job" &&
+    jobStatus?.state === "succeeded" &&
+    delivery !== "bounced" &&
+    delivery !== "complained" &&
+    delivery !== "failed"
+      ? formatInvitationJobStatus(t, jobStatus)
+      : undefined;
+  useCompletion(completed, onClose);
   const message =
-    notice === "ready" || notice === "creating" || notice === "created" || notice === "inviting"
+    completed ||
+    notice === "ready" ||
+    notice === "creating" ||
+    notice === "created" ||
+    notice === "inviting"
       ? undefined
       : notice === "create-unknown" || notice === "invite-unknown"
         ? t(($) => $.studio.resourceUnknown)
@@ -255,17 +269,6 @@ export function PersonEntry({
                     .filter(Boolean)
                     .join(" ")
                 : undefined;
-  const delivery = jobStatus?.email_delivery?.state;
-  useCompletion(
-    notice === "job" &&
-      jobStatus?.state === "succeeded" &&
-      delivery !== "bounced" &&
-      delivery !== "complained" &&
-      delivery !== "failed"
-      ? formatInvitationJobStatus(t, jobStatus)
-      : undefined,
-    onClose,
-  );
   const profileLink =
     person && profileHref && !locked ? (
       <LinkButton variant="outline" href={profileHref(person.id)}>
