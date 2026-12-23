@@ -199,13 +199,7 @@ export const trackingKey = (scope: ClientScope) => ["tracking-directory", scope]
 /** Başkasının işi görünür, fakat onun adına yürütülmez. Kaynak bu alanları vermiyorsa satır kişinindir. */
 export const isOwn = (row: TrackingDirectoryItem) => row.own !== false;
 
-/** Uygulanan önizleme, onu uygulayan işlem listedeyse ayrı satır olmaz; ayrıntıyı işlem taşır. */
-function joinApplied(rows: TrackingDirectoryItem[]) {
-  const operations = new Set(rows.flatMap((row) => (row.kind === "operation" ? [row.id] : [])));
-  return rows.filter(({ applied_operation_id: applied }) => !applied || !operations.has(applied));
-}
-
-/** İşlemler listesi: kişinin görme yetkisi olan bütün merkez işlemleri, en yeniden eskiye. */
+/** İşlemler listesi: önizlemeden geçen ve uzun süren merkez işleri, bitenleriyle, en yeniden eskiye. */
 export function useAuditOperations(
   scope: ClientScope,
   enabled: boolean,
@@ -217,7 +211,7 @@ export function useAuditOperations(
   const tracking = useInfiniteQuery({
     queryKey: [...trackingKey(scope), "list"],
     initialPageParam: undefined as AuditRange | undefined,
-    queryFn: (context) => readNewestTracking(scope, "all", context.pageParam, context),
+    queryFn: (context) => readNewestTracking(scope, "tracked", context.pageParam, context),
     getNextPageParam: (last) => last.rest,
     enabled,
     refetchInterval: ({ state }) => {
@@ -240,7 +234,7 @@ export function useAuditOperations(
     queryKey: [...trackingKey(scope), "narrowed", filter, search],
     initialPageParam: undefined as AuditRange | undefined,
     queryFn: (context) =>
-      readNewestTracking(scope, "all", context.pageParam, context, search, filter),
+      readNewestTracking(scope, "tracked", context.pageParam, context, search, filter),
     getNextPageParam: (last) => last.rest,
     enabled: enabled && visible && isNarrowed,
     refetchInterval: ({ state }) =>
@@ -254,7 +248,7 @@ export function useAuditOperations(
   });
   const paged = isNarrowed ? narrowed : tracking;
   const failed = directoryFailed || (isNarrowed && isBlocked(narrowed));
-  const rows = failed || !paged.data ? undefined : joinApplied(rangePages(paged.data));
+  const rows = failed || !paged.data ? undefined : rangePages(paged.data);
   const items = rows?.map((row): AuditOperation =>
     row.automation_run
       ? {

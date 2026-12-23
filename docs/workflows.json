@@ -360,8 +360,8 @@
         "audit_center_export_v1"
       ],
       "review": {
-        "fingerprint": "1fad4b6feacc0bf4fc475170cd28155b042c11a3eb19a162b3ec6b9907bd7caa",
-        "reason": "kind tracked İşlemler listesinin kümesini, özetini ve uygulanan önizleme kuralını ekler; rehber bunları söyler, diğer türler ve satır yetkisi değişmedi."
+        "fingerprint": "9eb93983bd6aaac4fe0f809e198747c63b5e845dcc8ebd2ff307136c785421c5",
+        "reason": "PR #659: XREQ-099 tracked kümesini doğrulayan üç denetim testi için 14 günlük istisna kaydı incelendi; WF00 davranışı değişmedi."
       }
     },
     {

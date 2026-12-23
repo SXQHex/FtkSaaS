@@ -96,6 +96,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-096 | Frontend · Denetim | Backend | [İşlem dizininin süre sınırını aşması](#xreq-096) · [WF00](workflows.md#wf00) | Gerçek kayıt sayısında dizin okuması süre sınırının güvenle altında kalır, eş zamanlı okumalar hata vermez | Backend main'de · ayar satırı maliyeti düzeltmesi aday · gerçek ortam kabulü açık | [PR 644](https://github.com/SXQHex/FtkSaaS/pull/644) · Frontend uygulaması [PR 643](https://github.com/SXQHex/FtkSaaS/pull/643) |
 | XREQ-097 | Backend · Hesap silme | Frontend | [Silme talebinden vazgeçme ekranı](#xreq-097) · [WF17](workflows.md#hesap-silme-kapanisi) | Silinmeyi bekleyen hesapla giriş yapan üye süreyi görür ve talebini iptal edebilir | Backend kaynağı hazır · frontend değerlendirmesi bekleniyor | [Kapsam ve kabul](#xreq-097) |
 | XREQ-098 | Frontend · Denetim | Backend | [Denetim ve işlem satırlarının bütün bilgi ihtiyacı](#xreq-098) · [WF00](workflows.md#wf00) | Merkez yöneticisi, kim yapmış olursa olsun merkezin bütün işlemlerini iki sekmede kişi, konu ve değişiklikle görür ve arar | Backend birinci dilimi [PR 652](https://github.com/SXQHex/FtkSaaS/pull/652) ile teslim edildi · ikinci dilim [PR 655](https://github.com/SXQHex/FtkSaaS/pull/655) ile teslim edildi · üçüncü dilim [PR 656](https://github.com/SXQHex/FtkSaaS/pull/656) ile teslim edildi · adsız konu [PR 657](https://github.com/SXQHex/FtkSaaS/pull/657) ile teslim edildi · Tamamlanan sayısı ve kayıt türü düzeltmesi adayda · [frontend işi](#xreq-098-backend) hazır | Frontend tarafı [PR 649](https://github.com/SXQHex/FtkSaaS/pull/649) · [Backend değerlendirmesi](#xreq-098-backend) |
+| XREQ-099 | Frontend · Denetim | Backend | [İşlemler listesini önizlemeli ve uzun süren işlerle sınırlama](#xreq-099) · [WF00](workflows.md#wf00) | İşlemler sekmesi yalnız önizlemeden geçen, onay bekleyen ve arka planda süren işleri, bitenleriyle birlikte listeler ve sayar | Backend [PR 660](https://github.com/SXQHex/FtkSaaS/pull/660) ile teslim edildi · frontend uygulaması [PR 659](https://github.com/SXQHex/FtkSaaS/pull/659) · gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-099) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1707,6 +1708,34 @@ Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planı
 - **Raporlar.** Dosyalar sekmesinde başkasının raporu yapanıyla görünür. İndirme, durum ve yeniden deneme yalnız isteyen kişiye açılır.
 - **Değişiklik, tutar ve etki.** İşlem satırları `diff.changes`, `amount` ve `effects` alanlarından yazılır. Tanınmayan alan "Diğer bilgiler değişti" olarak, `hidden` alan eski ve yeni değeri olmadan görünür. Bu alanları taşıyan satır için ayrı kaynak okuması yapılmaz.
 - **Önizleme, neden ve kart sayıları.** Engeller, uygulayan işlem ve başarısızlık nedenleri satırdan, kart sayıları `summary.cards` değerinden, kart süzgeci `card` girdisinden okunur. Denetim kaydı dışa aktarımı sonuç süzgecini `outcome` ile gönderir.
-- **Uygulanan önizleme.** `applied_operation_id` listede olan işlemi gösteriyorsa önizleme ayrı satır olmaz. İşlem henüz listede değilse önizleme uygulayan işlemin numarasını yazar. `summary.cards.completed` ikisini ayrı saydığı için Tamamlanan sayısı görünen satırdan fazla olabilir.
+- **Uygulanan önizleme.** `applied_operation_id` listede olan işlemi gösteriyorsa önizleme ayrı satır olmaz. İşlem henüz listede değilse önizleme uygulayan işlemin numarasını yazar. `summary.cards.completed` de bu ikisini tek sayar ([PR 658](https://github.com/SXQHex/FtkSaaS/pull/658)).
 - **Otomasyon ve CSV.** Tanım ve kuyruk okumaları kaldırıldı, eylem türü ve nedenler satırdan gelir. Bütün dönem indirilemezse ekran daha kısa dönem seçtirir.
 - **Kabul.** Sentetik veriyle doğrulandı. Gerçek ortam kabulü açık.
+
+<a id="xreq-099"></a>
+
+## XREQ-099
+
+**Frontend talebi, 22 Aralık 2026 · [Denetim](../apps/web/design-reference/index.html#denetim).** Hedefte iki sekmenin konusu ayrıdır. Denetim kaydı yapılmış bütün işlemleri, İşlemler ise önizleme, onay ve uzun süren işleri gösterir; bu işlerin bitenleri de listede kalır. Bugün `tracking_directory_get_v1` tek adımlık yazmaları da işlem satırı olarak döndürdüğü için rezervasyon, yoklama veya kişi kaydı iki sekmede tekrarlanıyor.
+
+- **Gözlem (geliştirme ortamı, en kalabalık merkez, salt okunur ölçüm).** `summary.cards.completed` 1.015, dikkat gerektiren 3, çalışan 1. Kayıtların 953'ü `operation`, 132'si `preview`, 6'sı `job`, 1'i `automation_run`.
+- **Mevcut alanlarla neden çözülmüyor.** `kind: preview`, `job` ve `automation_run` ayrı ayrı okunabilir. Ancak 22 Aralık öncesi uygulanan 56 önizlemenin hiçbiri değişiklik, etki veya uygulayan işlem bilgisi taşımıyor; satış önizlemesinin başlığı da boş. Bu bilgiler uygulayan işlemin satırında var. Ekranın 200'lük sayfaları kendi elemesi ise kart sayılarını yanlış bırakır ve bütün geçmişi okutur.
+
+**İhtiyaç.** `kind` girdisine yeni bir küme değeri, önerilen adıyla `tracked`:
+
+1. Bütün `job` ve `automation_run` satırları ile bugünkü kurallarla görünen `preview` satırları.
+2. `operation` satırlarından yalnız bir önizlemeyi uygulayanlar ve hedefte örneği bulunan `product_publish_v1`. Tek adımlık işlemler girmez. Önizlemeyi uygulayan işlemlerin listesini kaynağı bilen backend belirler; `role_revoke_v1` ve `event_register_v1` gibi adında `apply` geçmeyenler de incelenmelidir.
+3. Uygulanan önizleme, onu uygulayan işlem de okunuyorsa listede ayrıca dönmez. `applied_operation_id` taşımayan eski önizleme için de bağ kurulabiliyorsa aynı kural geçerli olur.
+4. `summary_scope: kind` ile `summary.cards`, `total_count`, `card`, `query`, `query_actions`, `interval` ve sayfalama aynı küme üzerinde çalışır; kart sayısı o kartın listesine eşittir.
+5. Elenen tek adımlık satırlar için konu ve değişiklik ayrıntısı hesaplanmaz.
+
+`kind: all` ve diğer değerlerin anlamı, satır yetkisi ve denetim kaydı değişmez. `kind: operation` ile tam kimlik araması sürer.
+
+**Kabul.** Rezervasyon oluşturma, yoklama ve kişi kaydı `tracked` listesinde ve sayılarında yer almaz, denetim kaydında bütün ayrıntılarıyla kalır. Uygulanan satış ve seans iptali tek satırda konusu ve değişikliğiyle görünür. Süren rapor, kısmi içe aktarma ve otomasyon çalışması görünür. Kart sayıları listelerle eşittir.
+
+### Frontend değerlendirmesi — XREQ-099, 23 Aralık 2026
+
+- **Tüketim.** İşlemler listesi, kartları, sekme sayacı ve araması `kind: tracked` okur. Ekranın önizleme ile işlemini birleştiren kendi elemesi kaldırıldı; tekrarı kaynak önler.
+- **Denetim kaydından geçiş.** “İşlem durumunu aç” yalnız `tracked` kümesinde bulunan işlemde görünür. Tek adımlık işlemin ayrıntısı denetim kaydındadır.
+- **Ölçüm.** Aynı merkezde salt okunur veritabanı okuması 235 satır, Tamamlanan 158, dikkat gerektiren 3 ve çalışan 1 döndürdü; 200 satırlık ilk sayfa 1,2 saniye sürdü. Önceki Tamamlanan sayısı 1.015'ti.
+- **Kabul.** Sentetik veriyle doğrulandı. Gerçek ekranda kullanıcı kabulü açık.

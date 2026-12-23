@@ -197,7 +197,7 @@ test("tracking preserves native global counters, nullable denominator and read-o
         ...directoryPage(
           rows.filter(
             ({ kind, state }) =>
-              (r.kind === "all" || kind === r.kind) && (!r.state || state === r.state),
+              (r.kind === "tracked" || kind === r.kind) && (!r.state || state === r.state),
           ),
           r,
           3,
@@ -230,11 +230,13 @@ test("tracking preserves native global counters, nullable denominator and read-o
   await expect(page.getByRole("button", { name: "Daha fazla göster", exact: true })).toHaveCount(0);
   expect(f.requests.filter((row) => !/(_get_v1|_list_v1)$/.test(row.op))).toEqual([]);
   const native = requestsFor(f.requests, "tracking_directory_get_v1").map(({ r }) => r);
-  expect(native.some((r) => r.kind === "all" && r.interval !== undefined)).toBe(true);
+  expect(native.some((r) => r.kind === "tracked" && r.interval !== undefined)).toBe(true);
   // Kart sayıları listenin özetinden gelir; saymak için işler ayrıca istenmez.
   expect(native.some((r) => r.kind === "job")).toBe(false);
   // Yalnız listenin tamamını okuyan istek bütün dizinin özetini ister.
-  expect(native.every((r) => (r.kind === "all") === (r.summary_scope === undefined))).toBe(true);
+  expect(native.every((r) => (r.kind === "tracked") === (r.summary_scope === undefined))).toBe(
+    true,
+  );
   // Genel sayılar aralıksız ilk okumadan gelir.
   expect(native[0]).not.toHaveProperty("interval");
 });
@@ -285,7 +287,7 @@ test("tracking distinguishes definitive partial import counts from worker progre
           },
         ].filter(
           ({ kind, state }) =>
-            (r.kind === "all" || kind === r.kind) && (!r.state || state === r.state),
+            (r.kind === "tracked" || kind === r.kind) && (!r.state || state === r.state),
         ),
         summary: {
           ...summary,
@@ -415,6 +417,8 @@ test("audit opens the exact own operation from a record and keeps the record fil
     ({ r }) => r.query === operationId,
   )!.r;
   expect(exact).not.toHaveProperty("interval");
+  // Bağlantı yalnız İşlemler listesinde bulunan işlem için sunulur.
+  expect(exact.kind).toBe("tracked");
   await activate(page.getByRole("tab", { name: "Denetim kaydı", exact: true }));
   await expect(search).toHaveValue("Sentetik");
 });
@@ -697,6 +701,20 @@ test("audit names a past operation from its record", async ({ page }) => {
   expect(reads).toHaveLength(1);
 });
 
+test("audit leaves one-step writes to the records tab", async ({ page }) => {
+  const f = await mockAuditTarget(page);
+  await page.goto(completionUrl("audit"));
+  await activate(page.getByRole("tab", { name: "İşlemler 3", exact: true }));
+  const panel = page.getByRole("tabpanel", { name: /^İşlemler/ });
+  await expect(panel.getByRole("listitem")).toHaveCount(7);
+  await expect(panel.getByText("Tek Adım")).toHaveCount(0);
+  await page.getByRole("textbox", { name: "İşlemlerde ara", exact: true }).fill("Tek Adım");
+  await expect(page.getByText("Aramana uyan işlem yok.", { exact: true })).toBeVisible();
+  // Tek tür okuyan kayıt sekmesi dışında bütün okumalar aynı kümeden yapılır.
+  const kinds = requestsFor(f.requests, "tracking_directory_get_v1").map(({ r }) => r.kind);
+  expect(new Set(kinds)).toEqual(new Set(["automation_run", "tracked"]));
+});
+
 test("audit status cards filter the operations they count", async ({ page }) => {
   const f = await mockAuditTarget(page);
   await page.goto(completionUrl("audit"));
@@ -726,7 +744,7 @@ test("audit status cards filter the operations they count", async ({ page }) => 
   expect(narrowed.length).toBeGreaterThan(0);
   // Kart ile listesi aynı adı ister; her kart tek okumadır.
   expect(narrowed.map(({ r }) => r.card)).toEqual(["attention", "running", "retry"]);
-  expect(narrowed.every(({ r }) => r.kind === "all" && r.state === undefined)).toBe(true);
+  expect(narrowed.every(({ r }) => r.kind === "tracked" && r.state === undefined)).toBe(true);
 });
 
 test("audit shows other people's work without offering to run it", async ({ page }) => {
@@ -854,9 +872,9 @@ test("audit keeps the read operations when a later refresh is unavailable, but n
   const f = await mockAudit(page, async ({ op, r, send, fail }) => {
     if (op === "audit_list_v1") await send(nativePage([]));
     if (op === "tracking_directory_get_v1") {
-      if (refusal && r.kind === "all") return fail(refusal);
+      if (refusal && r.kind === "tracked") return fail(refusal);
       await send({
-        ...directoryPage(r.kind === "all" ? [tracking] : [], r),
+        ...directoryPage(r.kind === "tracked" ? [tracking] : [], r),
         summary: {
           total: 1,
           previews: 0,
@@ -873,7 +891,8 @@ test("audit keeps the read operations when a later refresh is unavailable, but n
     }
   });
   const lists = () =>
-    requestsFor(f.requests, "tracking_directory_get_v1").filter(({ r }) => r.kind === "all").length;
+    requestsFor(f.requests, "tracking_directory_get_v1").filter(({ r }) => r.kind === "tracked")
+      .length;
   const open = async (name: RegExp) => activate(page.getByRole("tab", { name }));
   await page.goto(completionUrl("audit"));
   await open(/^İşlemler/);
