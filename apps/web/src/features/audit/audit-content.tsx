@@ -1,11 +1,7 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { saveDownload } from "../../lib/save-download";
 import { BackendError } from "../../lib/backend";
-import type {
-  AutomationRunSummary,
-  OperationName,
-  PlanLimitRejection,
-} from "@ftksaas/api-contracts";
+import type { AuditAction, AutomationRunSummary, PlanLimitRejection } from "@ftksaas/api-contracts";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -26,7 +22,13 @@ import {
 } from "./audit-directory";
 import { auditEntryText } from "./audit-entry-text";
 import { auditLabels } from "./audit-labels";
-import { accountModule, auditResults, type AuditEntry } from "./audit-log";
+import {
+  accountEvents,
+  auditResults,
+  operationIdOf,
+  securityModule,
+  type AuditEntry,
+} from "./audit-log";
 import { auditOperationRows, operationRowId, type PreviewItem } from "./audit-operation-rows";
 import { auditOperations } from "./audit-operations";
 import { auditModules, readAuditCsv, readTracking, type OperationFilter } from "./audit-read";
@@ -77,11 +79,9 @@ const rowKey = (item: AuditOperation) =>
 
 export function AuditContent({
   scope,
-  accountName,
   onLockChange,
 }: {
   scope: ClientScope;
-  accountName: string;
   onLockChange: (value: boolean) => void;
   preservePending?: boolean;
 }) {
@@ -133,16 +133,20 @@ export function AuditContent({
   const labels = auditLabels(t);
   const search = query.toLocaleLowerCase("tr");
   // The source knows only operation codes; the searched text is matched to their visible names here.
-  const actionsNamed = (value: string, names: (name: OperationName) => string[]) => {
+  const actionsNamed = <Action extends AuditAction>(
+    actions: readonly Action[],
+    value: string,
+    names: (name: Action) => string[],
+  ) => {
     const wanted = value.toLocaleLowerCase("tr");
-    return auditOperations.filter((name) =>
+    return actions.filter((name) =>
       names(name).some((label) => label.toLocaleLowerCase("tr").includes(wanted)),
     );
   };
   const input = {
     query,
     actions: search
-      ? actionsNamed(query, (name) => [
+      ? actionsNamed<AuditAction>([...accountEvents, ...auditOperations], query, (name) => [
           labels.done(name),
           t(($) => $.audit.attempted, { name: labels.operation(name) }),
           ...(name.startsWith("session_change_") ? [t(($) => $.audit.sessionMoved)] : []),
@@ -163,12 +167,14 @@ export function AuditContent({
     operationQuery
       ? {
           query: operationQuery,
-          actions: actionsNamed(operationQuery, (name) => [labels.operation(name)]),
+          actions: actionsNamed(auditOperations, operationQuery, (name) => [
+            labels.operation(name),
+          ]),
         }
       : undefined,
   );
   const text = auditText(t, timezone, anchor);
-  const modules = [...auditModules, accountModule]
+  const modules = auditModules
     .map((id) => ({ id, label: t(($) => $.audit.modules[id]) }))
     .sort((left, right) => left.label.localeCompare(right.label, "tr"));
   const moduleLabel = (id?: string) => modules.find((row) => row.id === id)?.label ?? id;
@@ -177,7 +183,7 @@ export function AuditContent({
   const facts = runFacts([
     ...new Map([...runs.rows, ...operations.runs].map((row) => [row.run_id, row])).values(),
   ]);
-  const entryText = { t, text, facts, self: accountName };
+  const entryText = { t, text, facts };
   const plain = auditEntryText({ ...entryText, subjects: new Map() });
   const records = useAuditRecords(
     scope,
@@ -221,7 +227,7 @@ export function AuditContent({
     (rows ?? []).flatMap((entry) => {
       if (entry.source !== "record") return [];
       const { row } = entry;
-      if (sourceSubject(row)) return [];
+      if (row.module === securityModule || sourceSubject(row)) return [];
       const { title } = sourceNames(row);
       // The source's title is enough unless the row also shows an amount, a time, a role or a version.
       return title && !detailedSubjects.includes(row.subject.type)
@@ -269,7 +275,7 @@ export function AuditContent({
     ),
   );
   const detail = tab === "records" ? rows?.find((row) => row.id === detailId) : undefined;
-  const operationId = (detail?.source === "record" && detail.row.operation_id) || undefined;
+  const operationId = detail?.source === "record" ? operationIdOf(detail.row) : undefined;
   // The link is offered once the source confirms that the operation is in the list and readable.
   const detailOperation = useQuery({
     queryKey: [...trackingKey(scope), "detail", operationId],
@@ -487,7 +493,7 @@ export function AuditContent({
             outdated ||
             !timezone ||
             exportFailed ||
-            (tab === "records" && (records.ownFailed || runs.isError)) ||
+            (tab === "records" && runs.isError) ||
             (tab === "operations" && runRetryFailed)) && (
             <div className="space-y-3 pb-3">
               {(failed || !timezone) && (
@@ -498,11 +504,6 @@ export function AuditContent({
               {outdated && timezone && (
                 <Alert>
                   <AlertDescription role="alert">{t(($) => $.audit.outdated)}</AlertDescription>
-                </Alert>
-              )}
-              {tab === "records" && records.ownFailed && (
-                <Alert variant="destructive">
-                  <AlertDescription role="alert">{t(($) => $.audit.ownUnread)}</AlertDescription>
                 </Alert>
               )}
               {tab === "records" && !failed && runs.isError && (

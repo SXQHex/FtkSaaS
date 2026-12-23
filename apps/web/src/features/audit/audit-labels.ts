@@ -18,6 +18,10 @@ export function auditLabels(t: TFunction) {
   const actions: Labels<{ done: string; name: string }> = t(($) => $.audit.actions, {
     returnObjects: true,
   });
+  const events: Labels<string> = {
+    ...t(($) => $.security.events, { returnObjects: true }),
+    signed_in: t(($) => $.audit.signIn),
+  };
   const subjects: Labels<string> = t(($) => $.audit.subjects, { returnObjects: true });
   const requestFields: Labels<string> = t(($) => $.audit.requestFields, { returnObjects: true });
   const states: Labels<string> = t(($) => $.audit.trackingStates, { returnObjects: true });
@@ -28,7 +32,8 @@ export function auditLabels(t: TFunction) {
   const attendance: Labels<string> = t(($) => $.audit.attendance, { returnObjects: true });
   const errors: Labels<string> = t(($) => $.audit.errors, { returnObjects: true });
   return {
-    done: (operation: string) => own(actions, actionKey(operation))?.done ?? operation,
+    done: (operation: string) =>
+      own(actions, actionKey(operation))?.done ?? own(events, operation) ?? operation,
     operation: (operation: string) => own(actions, actionKey(operation))?.name ?? operation,
     // Kaynak, güvenli başlık yokken başlık yerine tablo kodunu döndürür.
     subject: (type: string, title?: string) =>

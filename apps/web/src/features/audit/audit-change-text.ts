@@ -14,6 +14,8 @@ const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 export const plainFields = new Set([
   "name",
   "display_name",
+  "given_name",
+  "family_name",
   "package",
   "document",
   "room",

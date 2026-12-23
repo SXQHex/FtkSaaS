@@ -5,8 +5,8 @@ import { getTemporal } from "../../lib/temporal";
 import { readNewest, type AuditRange } from "./audit-newest";
 import { runIsConsistent } from "../automation/automation-discovery";
 import type {
+  AuditAction,
   AuditView,
-  OperationName,
   RequestAuditCenterExport,
   RequestTrackingDirectoryGet,
   TrackingDirectory,
@@ -28,6 +28,7 @@ export const auditModules = [
   "M14",
   "M17",
   "X",
+  "SECURITY",
 ] as const;
 const instant = z.iso.datetime({ offset: true });
 const count = z.number().int().nonnegative().safe();
@@ -39,8 +40,8 @@ const maxActions = 100;
 export type AuditSearch = Pick<AuditInput, "query" | "actions">;
 export type AuditInput = {
   query?: string;
-  /** Türkçe adı aranan metne uyan işlemler; kaynak yalnız kodları bilir. */
-  actions?: OperationName[];
+  /** Türkçe adı aranan metne uyan işlem ve olaylar; kaynak yalnız kodları bilir. */
+  actions?: AuditAction[];
   module?: string;
   result?: string;
   outcome?: AuditOutcome;

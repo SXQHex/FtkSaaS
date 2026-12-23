@@ -14,10 +14,8 @@ import {
 import type { AccountReadContext, ClientScope } from "../../lib/scoped-backend";
 import { automationJobReason } from "../automation/automation-presentation";
 import {
-  accountModule,
   automationModule,
   inRange,
-  readOwnSecurity,
   recordEntry,
   runEntries,
   type AuditEntry,
@@ -107,7 +105,7 @@ export function useAuditRuns(scope: ClientScope, input: AuditInput, enabled: boo
   return { ...query, rows: query.isError ? [] : runsOf(rangePages(query.data)) };
 }
 
-/** Denetim kaydı: merkezin kayıtları ve denemeleri, biten çalışmalar ve kişinin kendi hesap kayıtları. */
+/** Denetim kaydı: merkezin kayıtları, denemeleri, kişilerin güvenlik olayları ve otomasyon çalışmaları. */
 export function useAuditRecords(
   scope: ClientScope,
   input: AuditInput,
@@ -117,7 +115,6 @@ export function useAuditRecords(
   enabled: boolean,
 ) {
   const reveal = useReveal(JSON.stringify([scope, input, result]), recordStep);
-  const center = input.module !== accountModule;
   const outcome =
     result === "denied"
       ? ("rejected" as const)
@@ -130,7 +127,7 @@ export function useAuditRecords(
     initialPageParam: undefined as AuditRange | undefined,
     queryFn: (context) => readNewestAudit(scope, request, context.pageParam, context),
     getNextPageParam: (last) => last.rest,
-    enabled: enabled && center,
+    enabled,
     staleTime: tabRereadAfter,
     ...options,
   });
@@ -140,24 +137,12 @@ export function useAuditRecords(
     enabled,
     ...options,
   });
-  const own = useQuery({
-    queryKey: ["audit-own-security", scope.accountId],
-    queryFn: ({ signal }) => readOwnSecurity(signal),
-    enabled: enabled && (!input.module || input.module === accountModule),
-    staleTime: tabRereadAfter,
-    ...options,
-  });
   const range = interval.data?.range;
   const withRuns = !runs.isError && (!input.module || input.module === automationModule);
   const failed = isBlocked(source) || interval.isError;
-  const isPending =
-    interval.isPending ||
-    (center ? source.isPending : own.isPending) ||
-    (!input.module && own.isPending) ||
-    (withRuns && runs.isPending);
+  const isPending = interval.isPending || source.isPending || (withRuns && runs.isPending);
   const wanted = (entry: AuditEntry) => !result || entry.result === result;
-  const ownRows = !own.isError && (!input.module || !center) ? (own.data ?? []) : [];
-  const extra = [...runEntries(withRuns ? runs.rows : []), ...ownRows].filter(
+  const extra = runEntries(withRuns ? runs.rows : []).filter(
     (row) => inRange(row, range) && matches(row) && wanted(row),
   );
   const moreRuns = withRuns && runs.hasNextPage;
@@ -166,10 +151,8 @@ export function useAuditRecords(
       ? undefined
       : mergeNewest(
           {
-            items: center
-              ? (source.data?.pages.flatMap((page) => page.items.map(recordEntry)) ?? [])
-              : [],
-            more: center && source.hasNextPage,
+            items: source.data?.pages.flatMap((page) => page.items.map(recordEntry)) ?? [],
+            more: source.hasNextPage,
           },
           { items: extra, more: moreRuns },
         );
@@ -178,13 +161,12 @@ export function useAuditRecords(
   const more = !!merged && (merged.fetchLeft || merged.fetchRight);
   // Kaynağın sayısı, yalnız ekranda ayrıca elenmeyen sonuçlarda listenin toplamıdır.
   const counted = !result || result === "denied";
-  const sourceTotal = center ? source.data?.pages[0]?.first.total_count : 0;
+  const sourceTotal = source.data?.pages[0]?.first.total_count;
   return {
     isError: failed,
     isOutdated: !failed && source.isError,
     isPending: !failed && isPending,
-    isFetching: source.isFetching || interval.isFetching || own.isFetching || runs.isFetching,
-    ownFailed: own.isError && !failed,
+    isFetching: source.isFetching || interval.isFetching || runs.isFetching,
     retention: source.data?.pages[0]?.first.retention,
     visible: items?.slice(0, reveal.shown),
     total: !items
@@ -220,7 +202,7 @@ export const isRetryable = (row: TrackingDirectoryItem) =>
 
 export const trackingKey = (scope: ClientScope) => ["tracking-directory", scope] as const;
 
-/** Başkasının işi görünür, fakat onun adına yürütülmez. Kaynak bu alanları vermiyorsa satır kişinindir. */
+/** Başkasının önizlemesi onun adına uygulanmaz. Kaynak bu alanı vermiyorsa satır kişinindir. */
 export const isOwn = (row: TrackingDirectoryItem) => row.own !== false;
 
 /** İşlemler listesi: önizlemeden geçen ve uzun süren merkez işleri, bitenleriyle, en yeniden eskiye. */

@@ -1,11 +1,11 @@
 import type { TFunction } from "i18next";
 import type { RunReason, runFacts } from "./audit-directory";
-import type { SessionLocation } from "@ftksaas/api-contracts";
+import type { AuditView, SessionLocation } from "@ftksaas/api-contracts";
 import {
-  accountModule,
   automationModule,
   deviceName,
   placeName,
+  securityModule,
   type AuditEntry,
 } from "./audit-log";
 import {
@@ -39,6 +39,18 @@ export function runFailure(
         reason: reasons.map((reason) => t(($) => $.audit.runs.reasons[reason])).join(", "),
       })
     : text;
+}
+
+/** İçe aktarmanın son sayıları; aktarılan ve atlanan sıfır olsa da yazılır. */
+function importCounts(t: TFunction, effects: AuditView["effects"]) {
+  if (!effects) return [];
+  const { rows_applied, rows_skipped, rows_failed } = effects;
+  const parts = [
+    typeof rows_applied === "number" && t(($) => $.audit.rowsApplied, { count: rows_applied }),
+    typeof rows_skipped === "number" && t(($) => $.audit.rowsSkipped, { count: rows_skipped }),
+    !!rows_failed && t(($) => $.audit.rowsFailed, { count: rows_failed }),
+  ].filter((part) => typeof part === "string");
+  return parts.length ? [parts.join(", ")] : [];
 }
 
 /** Aynı sonucu alan üyeler, sayıları çoksa tek satırda toplanır. */
@@ -111,6 +123,18 @@ function changeSentences(t: TFunction, text: AuditText, changes: FieldChange[], 
     );
     written.add("freeze_start_date").add("freeze_end_date");
   }
+  const shownName = find("display_name");
+  if (
+    actionKey(action) === "account_profile_update" &&
+    typeof shownName?.old_value === "string" &&
+    typeof shownName.new_value === "string"
+  ) {
+    lines.push(t(($) => $.audit.changed, { from: shownName.old_value, to: shownName.new_value }));
+    // Görünen ad, ad ile soyadı zaten taşır.
+    written.add("display_name").add("given_name").add("family_name");
+  }
+  // Bağlantının açıldığı veya kapandığı işlemin adında yazar.
+  if (actionKey(action).startsWith("calendar_link_")) written.add("state");
   const price = find("price_minor");
   const currency = find("currency");
   if (
@@ -140,13 +164,11 @@ export function auditEntryText({
   text,
   subjects,
   facts,
-  self,
 }: {
   t: TFunction;
   text: AuditText;
   subjects: Map<string, AuditSubject>;
   facts: ReturnType<typeof runFacts>;
-  self: string;
 }) {
   const labels = auditLabels(t);
   const changeText = auditChangeText(t, text);
@@ -163,25 +185,6 @@ export function auditEntryText({
     location?.country_changed ? [t(($) => $.audit.countryChanged)] : [];
   return (entry: AuditEntry) => {
     const code = t(($) => $.audit.recordCode, { code: shortCode(entry.id) });
-    if (entry.source === "session" || entry.source === "security") {
-      const session = entry.source === "session" ? entry.row : entry.session;
-      const device = origin(session?.user_agent ?? null, session?.location);
-      return {
-        code,
-        action:
-          entry.source === "session"
-            ? t(($) => $.audit.signIn)
-            : t(($) => $.security.events[entry.row.action]),
-        subject: t(($) => $.audit.subjects.accounts),
-        actor: self,
-        module: accountModule,
-        device,
-        details: [
-          ...(entry.source === "session" && device ? [device] : []),
-          ...abroad(session?.location),
-        ],
-      };
-    }
     if (entry.source === "run") {
       const { row } = entry;
       const kind = facts.kinds.get(row.run_id);
@@ -219,6 +222,23 @@ export function auditEntryText({
       };
     }
     const { row } = entry;
+    if (row.module === securityModule) {
+      const device = origin(row.actor_session?.device ?? null, row.actor_session?.location);
+      const closed = row.action === "other_sessions_revoked" && row.affected_session_count;
+      return {
+        code,
+        action: labels.done(row.action),
+        subject: t(($) => $.audit.subjects.accounts),
+        actor: labels.actor(row.actor_display, row.actor_state),
+        module: securityModule,
+        device,
+        details: [
+          ...(row.action === "signed_in" && device ? [device] : []),
+          ...(closed ? [t(($) => $.audit.sessionsClosed, { count: closed })] : []),
+          ...abroad(row.actor_session?.location),
+        ],
+      };
+    }
     const attempt = row.result !== undefined && row.result !== "recorded";
     const subject = subjects.get(`${row.action}:${row.subject.id}`);
     const request = requestText(row.request_fields ?? [], labels, text);
@@ -298,14 +318,29 @@ export function auditEntryText({
     // İlk durum, bilinen bir ayrıntıya bir şey eklemez.
     const news = left.filter(({ field, old_value }) => field !== "state" || old_value !== null);
     const other = changeText.lines(known.length || news.length ? news : left, changes, row.amount);
-    const lines = [...other, ...known, ...changeText.effects(row.effects)];
+    const imported = row.action === "import_apply_v1" && !!row.job_result;
+    const lines = [
+      ...other,
+      ...known,
+      ...(imported ? importCounts(t, row.effects) : changeText.effects(row.effects)),
+      ...(row.action === "report_export_start_v1" && row.job_result === "failed"
+        ? [t(($) => $.audit.exportFileFailed)]
+        : []),
+      ...(row.contains_personal_data ? [t(($) => $.audit.personalData)] : []),
+    ];
     return {
       code,
       action: attempt
         ? t(($) => $.audit.attempted, { name: labels.operation(row.action) })
         : moved
           ? t(($) => $.audit.sessionMoved)
-          : labels.done(row.action),
+          : imported
+            ? t(($) =>
+                row.job_result === "not_applied"
+                  ? $.audit.membersNotImported
+                  : $.audit.membersImported,
+              )
+            : labels.done(row.action),
       subject: heading,
       actor: labels.actor(row.actor_display, row.actor_state),
       module: row.module ?? undefined,

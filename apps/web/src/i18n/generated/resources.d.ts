@@ -251,8 +251,8 @@ export default interface Resources {
           "name": "Hesap bağlantısını kaldırma"
         },
         "account_profile_update": {
-          "done": "Profil güncellendi",
-          "name": "Profil güncelleme"
+          "done": "Ad değişti",
+          "name": "Ad değiştirme"
         },
         "account_session_label": {
           "done": "Oturum adı değiştirildi",
@@ -315,8 +315,8 @@ export default interface Resources {
           "name": "Takvim bağlantısı oluşturma"
         },
         "calendar_link_revoke": {
-          "done": "Takvim bağlantısı kapatıldı",
-          "name": "Takvim bağlantısı kapatma"
+          "done": "Takvim bağlantısı iptal edildi",
+          "name": "Takvim bağlantısı iptali"
         },
         "calendar_link_rotate": {
           "done": "Takvim bağlantısı yenilendi",
@@ -1007,6 +1007,7 @@ export default interface Resources {
       "expiredNote": "İşlem yapılmadı.",
       "exportCsv": "Kaydı dışa aktar",
       "exportFailed": "Bu kapsamdaki denetim kayıtları indirilemedi.",
+      "exportFileFailed": "Dosya hazırlanamadı",
       "exportTooLong": "Denetim kayıtları indirilemedi. Daha kısa bir dönem seçip yeniden dene.",
       "fieldChanged": "{{label}} değişti",
       "fieldValue": "{{label}}: {{value}}",
@@ -1071,11 +1072,13 @@ export default interface Resources {
         "event_templates": "Etkinlik şablonları",
         "expires_at": "Son geçerlilik",
         "external_open": "Dışarıdan kayda açık",
+        "family_name": "Soyad",
         "font_package_id": "Yazı tipi paketi",
         "format": "Ders türü",
         "freeze_days": "Dondurma günü",
         "freeze_end_date": "Dondurma bitişi",
         "freeze_start_date": "Dondurma başlangıcı",
+        "given_name": "Ad",
         "grace_until": "Ek süre sonu",
         "granted": "Yetki",
         "import_templates": "İçe aktarma şablonları",
@@ -1196,6 +1199,8 @@ export default interface Resources {
       "importTimeout": "Dosya okunamadı, zaman aşımı.",
       "joined": "{{first}} · {{second}}",
       "loading": "Denetim bilgileri yükleniyor.",
+      "membersImported": "Üyeler içe aktarıldı",
+      "membersNotImported": "Üyeler içe aktarılamadı",
       "method": "Yöntem: {{name}}",
       "methods": {
         "bank_transfer": "havale",
@@ -1231,8 +1236,8 @@ export default interface Resources {
         "M13": "Etkinlikler",
         "M14": "Belgeler",
         "M17": "Otomasyon",
-        "X": "Sistem",
-        "account": "Güvenlik"
+        "SECURITY": "Güvenlik",
+        "X": "Sistem"
       },
       "nativeRecords": "Liste yalnız kesinleşmiş merkez kayıtlarını kapsar.",
       "nextAttempt": "Sonraki deneme {{time}}",
@@ -1248,7 +1253,6 @@ export default interface Resources {
       "organizationRecord": "Organizasyon düzeyindeki kayıt.",
       "otherInfo": "Diğer bilgiler",
       "outdated": "Liste yenilenemedi. Son okunan kayıtlar gösteriliyor.",
-      "ownUnread": "Kendi giriş ve güvenlik kayıtların okunamadı. Liste bu kayıtları içermiyor.",
       "period": "Dönem",
       "periods": {
         "1": "Bugün",
@@ -1256,6 +1260,7 @@ export default interface Resources {
         "7": "7 gün",
         "all": "Tümü"
       },
+      "personalData": "Kişisel veri içerir",
       "previewApplied": "Seans değişikliği uygulandı",
       "previewApply": "Uygula",
       "previewBlocked": "Engel",
@@ -1383,6 +1388,9 @@ export default interface Resources {
       "retainedUntilErasure": "Organizasyon silinene dek saklanır.",
       "retry": "Yeniden dene",
       "roleAssigned": "Rol yok → {{role}}",
+      "rowsApplied": "{{count}} aktarıldı" | "{{count}} aktarıldı",
+      "rowsFailed": "{{count}} aktarılamadı" | "{{count}} aktarılamadı",
+      "rowsSkipped": "{{count}} atlandı" | "{{count}} atlandı",
       "runs": {
         "because": "{{text}} ({{reason}})",
         "cancelled": "Çalışma iptal edildi.",
@@ -1427,6 +1435,7 @@ export default interface Resources {
       "sessionMove": "Seans taşıma: {{subject}}",
       "sessionMoved": "Seans taşındı",
       "sessionOn": "{{title}}, {{date}}",
+      "sessionsClosed": "{{count}} oturum kapatıldı" | "{{count}} oturum kapatıldı",
       "settingsSections": {
         "M01": "Merkez bilgileri",
         "M02": "Çalışma takvimi",
