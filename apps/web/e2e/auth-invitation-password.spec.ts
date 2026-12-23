@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { captureAuth, mockNative, origin } from "./auth-fixture.js";
+import { scanAccessibility } from "./accessibility.js";
 import { mockInvitation } from "./invitation-fixture.js";
 
 const id = "019a7b00-0000-7000-8000-000000000001";
@@ -69,6 +70,7 @@ test("an invited person without an account joins by setting only a password", as
   await activate(submit);
   await expect(password).toBeFocused();
   await expect(password).toHaveAttribute("aria-invalid", "true");
+  expect((await scanAccessibility(page, "invitation-password-error")).violations).toEqual([]);
   expect(calls.starts).toBe(0);
 
   await password.fill("Fixture123");
@@ -143,11 +145,23 @@ test("a different signed-in account is named and cannot use up the invitation", 
     "Bu davet invited@example.invalid adresine gönderildi. Şu anda fixture@example.invalid hesabıyla giriş yaptın.",
   );
   await expect(page.getByRole("button", { name: "Daveti kabul et", exact: true })).toHaveCount(0);
+  expect((await scanAccessibility(page, "invitation-other-account")).violations).toEqual([]);
   await activate(page.getByRole("button", { name: "Çıkış yap ve davetle devam et", exact: true }));
   await expect(page.getByLabel("E-posta", { exact: true })).toHaveValue("invited@example.invalid");
   await expect(page.getByLabel("Parola", { exact: true })).toBeVisible();
   await expect(page).toHaveURL(`${origin}/invite`);
   expect(accepts).toBe(0);
+});
+
+test("an address that already has an account is asked to sign in", async ({ page }) => {
+  await mockNative(page);
+  await mockInvitation(page);
+  await page.goto("/invite#token=fixture-existing-account");
+  await expect(
+    page.getByText("fixture@example.invalid adresinin zaten bir hesabı var.", { exact: false }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Giriş yap", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Parola", { exact: true })).toHaveCount(0);
 });
 
 test("a closed link says so without offering an account", async ({ page }) => {
