@@ -11,6 +11,7 @@ import { invalidateCachedFamilies, readIntoCurrentQuery } from "../../lib/cache-
 import { readPerson } from "../people/people";
 import { invalidatePeoplePages } from "../people/people-query";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { readApplicationsPage } from "./leads-read";
 import { applicationDetailFamilies } from "./leads-query";
 import {
@@ -119,6 +120,10 @@ export function ApplicationEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" ? t(($) => $.leads.completed.applications[action]) : undefined,
+    onClose,
+  );
   function fail(message: string) {
     setError(message);
     requestAnimationFrame(() => errorRef.current?.focus());
@@ -184,7 +189,10 @@ export function ApplicationEditor({
       reviewed={reviewed}
       onReviewed={(value) => form.setFieldValue("reviewed", value)}
       disabled={locked}
-      readOnly={!canReview || command.state !== "ready" || before?.state !== "pending"}
+      pending={preparing || command.busy}
+      readOnly={
+        !command.busy && (!canReview || command.state !== "ready" || before?.state !== "pending")
+      }
       onClose={() => {
         if (!locked) onClose();
       }}

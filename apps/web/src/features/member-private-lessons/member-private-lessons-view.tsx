@@ -22,6 +22,7 @@ import { Textarea } from "@ftksaas/ui/components/textarea";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
@@ -158,6 +159,7 @@ export function OwnRequestSheet({
   offsets,
   errors,
   locked,
+  pending,
   readOnly,
   notice,
   recovery,
@@ -174,6 +176,8 @@ export function OwnRequestSheet({
   offsets: { id: string; label: string }[];
   errors?: Partial<Record<keyof OwnRequestDraft, string>>;
   locked: boolean;
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  pending: boolean;
   readOnly: boolean;
   notice?: ReactNode;
   recovery?: ReactNode;
@@ -444,14 +448,15 @@ export function OwnRequestSheet({
           {t(($) => (readOnly ? $.memberPrivateLessons.close : $.memberPrivateLessons.cancel))}
         </Button>
         {!readOnly && (
-          <Button
+          <PendingButton
             type="submit"
             form="own-request-form"
+            pending={pending}
             variant={mode === "withdraw" ? "destructive" : "default"}
             isDisabled={locked || !onSubmit || (mode !== "create" && !draft.reviewed)}
           >
             {t(($) => $.memberPrivateLessons.submit[mode])}
-          </Button>
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>

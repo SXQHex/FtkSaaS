@@ -171,7 +171,8 @@ export function SettingsTeamEditor({
   const removals = roleOptions.filter((role) => current && !checked(role) && active(role));
   const labels = (options: readonly EditableTeamRole[]) =>
     options.map((role) => t(($) => $.settings.teamNative.roles[role])).join(", ");
-  const recovery = ["unknown", "pending", "saved-unread"].includes(command.state);
+  const { state } = command;
+  const recovery = ["unknown", "pending", "saved-unread"].includes(state);
   const writableAddition = additions.find(canWrite);
   const effects = [
     ...(additions.length
@@ -275,6 +276,7 @@ export function SettingsTeamEditor({
           additions.every(canWrite)
         }
         locked={locked}
+        pending={preparing || command.busy}
         canCheckResult={recovery && !command.busy && !preparing}
         onRole={(role, value) => {
           if (locked || (role !== "center_manager" && role !== "staff")) return;
@@ -289,11 +291,8 @@ export function SettingsTeamEditor({
             ? t(($) => $.settings.teamEditor.verifiedAccountRequired)
             : error || roles.isError
               ? t(($) => $.settings.teamNative.error)
-              : command.state !== "ready" &&
-                  command.state !== "saved" &&
-                  command.state !== "writing" &&
-                  !command.busy
-                ? t(($) => $.events.commandStates[command.state])
+              : state !== "ready" && state !== "saved" && state !== "writing" && !command.busy
+                ? t(($) => $.events.commandStates[state])
                 : additions.includes("staff") && !canReadCenter
                   ? t(($) => $.settings.teamNative.staffSaveAuthority)
                   : undefined

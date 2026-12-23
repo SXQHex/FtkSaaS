@@ -22,6 +22,7 @@ import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-grou
 import { Switch } from "@ftksaas/ui/components/switch";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { EventTermsFields, type EventChoice } from "./event-terms-fields";
 import type { EventDraft } from "./event-draft";
@@ -37,6 +38,7 @@ export function EventSheet({
   disciplines,
   editing = false,
   locked = false,
+  pending = false,
   notice,
   startOffsets = [],
   endOffsets = [],
@@ -55,6 +57,8 @@ export function EventSheet({
   disciplines: EventChoice[];
   editing?: boolean;
   locked?: boolean;
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   notice?: ReactNode;
   startOffsets?: EventChoice[];
   endOffsets?: EventChoice[];
@@ -374,9 +378,14 @@ export function EventSheet({
         <Button type="button" variant="outline" isDisabled={locked} onPress={onClose}>
           {t(($) => $.events.editor.cancel)}
         </Button>
-        <Button type="submit" form={formId} isDisabled={disabled || !draft.reviewed}>
+        <PendingButton
+          type="submit"
+          form={formId}
+          pending={pending}
+          isDisabled={disabled || !draft.reviewed}
+        >
           {t(($) => $.events.editor.save)}
-        </Button>
+        </PendingButton>
       </SheetFooter>
     </Sheet>
   );

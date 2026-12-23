@@ -20,6 +20,7 @@ import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-grou
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 import {
   Sheet,
@@ -304,6 +305,7 @@ export function LessonRequestSheet({
   onClose,
   onSubmit,
   locked = false,
+  pending = false,
   canResolve = false,
   canApprove = canResolve,
   errors = {},
@@ -331,6 +333,8 @@ export function LessonRequestSheet({
   onClose: () => void;
   onSubmit?: () => void;
   locked?: boolean;
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   canResolve?: boolean;
   canApprove?: boolean;
   errors?: Partial<Record<keyof RequestDraft, string>>;
@@ -798,13 +802,14 @@ export function LessonRequestSheet({
             <Button variant="outline" isDisabled={locked} onPress={() => onStage("view")}>
               {t(($) => $.lessonRequests.back)}
             </Button>
-            <Button
+            <PendingButton
               type="submit"
               form="lesson-request-action"
+              pending={pending}
               isDisabled={locked || !onSubmit || (stage === "approve" && !draft.accepted)}
             >
               {submitLabels[stage]}
-            </Button>
+            </PendingButton>
           </>
         )}
       </SheetFooter>

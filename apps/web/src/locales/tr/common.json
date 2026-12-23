@@ -1867,11 +1867,9 @@
     "disciplineStatus": {
       "reading": "Disiplin kaynağı okunuyor.",
       "readError": "Disiplin kaynağı okunamadı. Güncel kaynağı yeniden yükle.",
-      "writing": "Değişiklik kaydediliyor.",
       "unknown": "Yazının sonucu henüz bilinmiyor. Aynı işlemin sonucunu kontrol et.",
       "pending": "İşlem sonucu henüz kesinleşmedi. İşlem durumunu yeniden oku.",
       "saved-unread": "Yazı kabul edildi; güncel sonuç henüz okunamadı. Yalnız sonucu yeniden oku.",
-      "saved": "Güncel disiplin kaydı yeniden okunarak doğrulandı.",
       "stale": "Kaynak veya etki değişti. Değerleri yeniden yükleyip değişikliği tekrar incele.",
       "rejected": "Değişiklik kabul edilmedi. Güncel kaynağı yeniden yükle.",
       "noChanges": "Kaydedilecek değişiklik yok.",
@@ -2041,12 +2039,10 @@
     "paymentReferenceError": "Ödeme referansını gir.",
     "paymentTimeError": "Geçerli bir UTC tarih ve saat gir.",
     "paymentInvalid": "Hatalı alanları düzeltip yeniden incele.",
-    "paymentSubmitted": "Ödeme bildirimi alındı. Platform doğrulaması beklenir; bu sonuç ödemenin doğrulandığını veya planın değiştiğini göstermez.",
     "periodEditorTitle": "Aylık / yıllık dönem",
     "periodEditorChoose": "Yeni dönem",
     "periodEditorEffective": "Yürürlük tarihi",
     "periodEditorHint": "Aynı planın aylık/yıllık dönemini değiştir. Fiyat ve yürürlük tarihi güncel kaynaktan gelir; mevcut ödenmiş dönem korunur.",
-    "periodSubmitted": "Dönem talebi kaydedildi. Yeni dönem, kayıtlı yürürlük tarihinde gerekli ödeme doğrulamasıyla uygulanır.",
     "periodEditorPrice": "Yeni dönem ücreti",
     "periodReplaceHint": "Mevcut bekleyen dönem talebi bu yeni taleple değiştirilir.",
     "subscriptionReload": "Güncel aboneliği yeniden oku",
@@ -2274,15 +2270,30 @@
       "previewHint": "Güncel etkileri ve engelleri incele. Ayrı onay verilmeden işlem yapılmaz. Kapatma ve silme talebi fiziksel imhanın tamamlandığı anlamına gelmez.",
       "reason": "İşlem gerekçesi",
       "review": "Etkileri incele",
-      "closed": "Organizasyon kapatıldı; güncel durum ve kapalı erişim modu doğrulandı.",
       "pending": "Bu hesaba ait önceki organizasyon silme isteğinin durumu okunmalı.",
       "resume": "Aynı isteği sürdür",
       "resumeHint": "Önceden onaylanmış aynı organizasyon silme isteği sürdürülecek. Yeniden doğrulamadan sonra ayrıca onay ver. Yeni silme talebi oluşturulmaz.",
       "unknown": "Yanıt alınamadı. Silme isteği tamamlanmış sayılmaz. Aynı isteği yeniden deneyerek durumunu geri al.",
       "failed": "İşlem hazırlanamadı veya kaynak okunamadı. Gerekçeyi, silme onayını ve güncel yetkini kontrol et.",
-      "reading": "Güncel durum okunuyor…",
       "allData": "Silme kapsamı bütün organizasyon ve merkezleridir. Kişisel kullanıcı hesabın korunur. Fiziksel imhanın tamamlanması ayrıca izlenir.",
       "allDataTitle": "Silme kapsamı"
+    },
+    "completed": {
+      "changes": "Değişiklikler kaydedildi",
+      "reset": "Varsayılana sıfırlandı",
+      "payment": "Havale bildirimi gönderildi",
+      "period": "Dönem değişikliği talebi kaydedildi",
+      "downgrade": "Plan değişikliği planlandı",
+      "changeCancelled": "Bekleyen talep iptal edildi",
+      "renewalStopped": "Abonelik dönem sonunda sona erecek",
+      "renewalResumed": "Yenileme açıldı",
+      "tax": "Fatura bilgileri kaydedildi",
+      "organizationClosed": "Organizasyon kapatıldı",
+      "organizationDeletion": "Silme talebi alındı",
+      "disciplineAdded": "Disiplin eklendi",
+      "disciplineUpdated": "Disiplin güncellendi",
+      "centerAssigned": "Merkez yöneticisi rolü üstlenildi",
+      "permissions": "İzinler kaydedildi"
     }
   },
   "products": {
@@ -3497,11 +3508,9 @@
     },
     "commandStates": {
       "ready": "",
-      "writing": "İşlem kaydediliyor…",
       "unknown": "Sonuç bilinmiyor; aynı isteği yeniden dene veya işlem durumunu oku.",
       "pending": "İşlem sürüyor. Yeni istek göndermeden sonucu oku.",
       "saved-unread": "İşlem alındı; güncel sonuç henüz okunamadı. Yalnız sonucu yeniden oku.",
-      "saved": "İşlem kaydedildi ve güncel talep okundu.",
       "stale": "Kaynak değişti. Yeniden oku ve yeni karar ver.",
       "rejected": "İşlem reddedildi; güncel koşulları kontrol et."
     },
@@ -3510,7 +3519,15 @@
     "directoryLimit": "Güncel tüm talepler listeleniyor. Durum filtreleri ve merkez sayaçları henüz kullanılamıyor.",
     "reload": "Listeyi yeniden oku",
     "previous": "Önceki",
-    "next": "Sonraki"
+    "next": "Sonraki",
+    "completed": {
+      "approve": {
+        "create": "Talep onaylandı, seans oluşturuldu",
+        "existing": "Talep onaylandı, seansa kayıt yapıldı"
+      },
+      "reject": "Talep reddedildi, üyeye iletildi",
+      "alternative": "Alternatif üyeye gönderildi"
+    }
   },
   "instructorToday": {
     "title": "Bugün",
@@ -3921,7 +3938,6 @@
     "noInstructor": "Eğitmen tercihi yok",
     "invalid": "Zorunlu alanları ve geçerli tarih/saat seçimini kontrol et.",
     "sourceChanged": "Talep değişti veya işlem artık kullanılamıyor. Güncel kaydı yeniden oku.",
-    "saved": "İşlem kaydedildi; güncel talep yeniden okundu.",
     "catalogUnread": "Yeni talep seçenekleri okunamadı.",
     "awaitingApproval": "Alternatif kabul edildi; merkez onayı bekleniyor.",
     "sent": "Gönderildi: {{date}}",
@@ -3937,6 +3953,11 @@
       "rejected": "Reddedildi",
       "withdrawn": "Geri çekildi",
       "expired": "Süresi doldu"
+    },
+    "completed": {
+      "create": "Talebin gönderildi",
+      "withdraw": "Talebin geri çekildi",
+      "accept": "Alternatifi kabul ettin, merkez onayı bekleniyor"
     }
   },
   "memberAccount": {
@@ -4174,11 +4195,9 @@
       "assign_center": "Merkeze yönlendir"
     },
     "commandStates": {
-      "writing": "İşlem kaydediliyor…",
       "unknown": "Sonuç bilinmiyor. Aynı işlem anahtarıyla yeniden dene veya işlem durumunu oku.",
       "pending": "İşlem henüz sonuçlanmadı. Durumunu yeniden oku.",
       "saved-unread": "İşlem kaydedildi; güncel kayıt okunamadı. Yalnız okuma yeniden denenecek.",
-      "saved": "İşlem kaydedildi; güncel kayıt okundu.",
       "stale": "Kayıt değişti. Güncel bilgileri yükle ve yeniden incele.",
       "rejected": "İşlem reddedildi. Yetkiyi ve güncel kaydı kontrol et."
     },
@@ -4193,7 +4212,6 @@
     "personCreated": "Kişi oluşturuldu. Aday kaydını ayrı kaydetme adımıyla tamamla.",
     "personSelected": "Mevcut kişi seçildi.",
     "createPersonContinue": "Kişiyi oluştur ve devam et",
-    "continueLead": "Aday kaydına devam et",
     "assignmentPreserved": "Mevcut sorumlu korunur",
     "trialSourceMissing": "Deneme koşulları ve geçmiş teklifler şu anda okunamıyor. Yeni teklif ve kayıt onayı kullanılamıyor.",
     "validationFailed": "İşlem hazırlanamadı. İşaretli alanları kontrol et; gerekirse güncel kaydı yeniden yükle.",
@@ -4298,7 +4316,29 @@
       "closed": "Kapalı"
     },
     "activityMore": "Sonraki faaliyet sayfası",
-    "noStageGroup": "Atanmamış veya katalog dışında"
+    "noStageGroup": "Atanmamış veya katalog dışında",
+    "completed": {
+      "person": "Kişi kaydedildi, aday bilgilerini tamamla",
+      "created": "{{name}} aday olarak eklendi",
+      "updated": "Aday güncellendi",
+      "activity": "Görüşme kaydedildi",
+      "converted": "Aday Üye oldu olarak işaretlendi",
+      "followup": {
+        "add": "Takip eklendi",
+        "complete": "Takip tamamlandı",
+        "reschedule": "Takip ertelendi"
+      },
+      "applications": {
+        "match_existing": "Başvuru mevcut kişiyle eşleştirildi",
+        "create_candidate": "Aday olarak alındı",
+        "close": "Başvuru kapatıldı",
+        "assign_center": "Başvuru merkeze atandı"
+      },
+      "trial": {
+        "offer": "Teklif gönderildi. Aday kabul edince kaydı onaylayabilirsin.",
+        "confirm": "Deneme kaydı onaylandı, 1 yer ayrıldı"
+      }
+    }
   },
   "publicProgram": {
     "skip": "İçeriğe geç",
@@ -4527,7 +4567,6 @@
       "unknown": "Sonuç bilinmiyor. Alanlar kilitli; önce işlem sonucunu kontrol et veya aynı işlemi tekrar dene.",
       "pending": "İşlem sonucu henüz kesinleşmedi. Alanlar kilitli; aynı işlemin sonucunu kontrol et.",
       "saved-unread": "İşlem kaydedildi, güncel sonuç henüz okunamadı. Yalnız sonucu yeniden oku.",
-      "saved": "İşlem kaydedildi; güncel kayıt okundu.",
       "stale": "Kaynak sürümü değişti. Güncel kaydı oku, şartları yeniden incele.",
       "rejected": "İşlem reddedildi. Güncel kaynağı oku ve koşulları kontrol et."
     },
@@ -4718,7 +4757,24 @@
     "registeredPaymentHint": "Tutar kaydın oluşturulduğu andaki bedeldir. Güncel etkinlik ücreti geçmiş kaydın bedelini değiştirmez.",
     "registeredCollectionHint": "Tahsilat yalnız bu kaydın gerçek borçlarına gönderilir; yeni ödeme hazırlığı veya kayıt oluşturulmaz.",
     "registrationFee": "Kaydın değişmez bedeli",
-    "netAmount": "Güncel net borç"
+    "netAmount": "Güncel net borç",
+    "completed": {
+      "publish": "Etkinlik yayınlandı",
+      "complete": "Etkinlik tamamlandı",
+      "cancel": "Etkinlik iptal edildi",
+      "close_attendance": "Yoklama kapatıldı",
+      "cancel_registration": "Etkinlik kaydı iptal edildi",
+      "mark": "Katılım kaydedildi",
+      "correct_attendance": "Yoklama düzeltildi",
+      "record_start": "Yoklama başladı",
+      "correct_start": "Başlangıç saati düzeltildi",
+      "clear_start": "Başlangıç kaydı kaldırıldı",
+      "verify_duty": "Görev sonucu kaydedildi",
+      "created": "Taslak kaydedildi",
+      "updated": "Etkinlik güncellendi",
+      "registered": "{{name}} kaydedildi",
+      "prepared": "Ödeme hazırlığı oluşturuldu"
+    }
   },
   "inbox": {
     "title": "Gelen kutusu",
@@ -5160,6 +5216,13 @@
       "plan": "Bu işlem planında kullanılamıyor.",
       "blocked": "Otomasyon şu an çalıştırılamıyor.",
       "rejected": "İşlem reddedildi. Güncel hâlini yükleyip tekrar dene."
+    },
+    "completed": {
+      "segment": "Segment kaydedildi",
+      "segmentDeleted": "Segment silindi",
+      "enabled": "Otomasyon kaydedildi, açık",
+      "disabled": "Otomasyon kaydedildi, kapalı",
+      "retried": "Yeniden deneme sıraya alındı"
     }
   },
   "reports": {

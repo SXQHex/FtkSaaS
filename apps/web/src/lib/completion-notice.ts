@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const NOTICE_MS = 2_600;
 
@@ -35,11 +35,13 @@ export function useCompletionNotice() {
 
 /**
  * Panel işinin ortak bitişi. `message`, sonuç sunucudan doğrulanınca verilir;
- * bildirim bir kez gösterilir ve varsa panel kapanır.
+ * bildirim bir kez gösterilir ve varsa panel kapanır. Kapanış bir sonraki çizimde
+ * çağrılır; böylece sayfa, işlem kilidinin kalktığını görmüş olur.
  */
 export function useCompletion(message: string | undefined, onClose?: () => void) {
   const close = useRef(onClose);
   const announced = useRef(false);
+  const [closing, setClosing] = useState(0);
   useEffect(() => {
     close.current = onClose;
   });
@@ -51,6 +53,9 @@ export function useCompletion(message: string | undefined, onClose?: () => void)
     if (announced.current) return;
     announced.current = true;
     showCompletionNotice(message);
-    close.current?.();
+    setClosing((count) => count + 1);
   }, [message]);
+  useEffect(() => {
+    if (closing) close.current?.();
+  }, [closing]);
 }

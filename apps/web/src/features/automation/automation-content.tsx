@@ -748,10 +748,6 @@ export function AutomationContent({
           selection={selection}
           ownPersonId={workspace.data?.selected?.self_context?.person_id}
           onSaved={() => refresh(selection.kind === "segment")}
-          onStandardSaved={() => {
-            setSelection(undefined);
-            showCompletionNotice(t(($) => $.events.commandStates.saved));
-          }}
           onDeleted={onDeleted}
           onClose={() => {
             if (!screenLocked) setSelection(undefined);

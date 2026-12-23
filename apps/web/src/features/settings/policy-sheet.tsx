@@ -19,6 +19,7 @@ import {
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import {
   ItemGroup,
   Item,
@@ -47,6 +48,7 @@ export function PolicySheet({
   changes,
   history,
   locked = false,
+  pending = false,
   dirty = false,
   onField,
   onReview,
@@ -62,6 +64,8 @@ export function PolicySheet({
   changes: { id: string; title: string; detail: string }[] | null;
   history: { id: string; title: string; detail: string }[] | null;
   locked?: boolean;
+  /** İnceleme hazırlanırken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   dirty?: boolean;
   onField?: (key: string, value: string) => void;
   onReview?: () => void;
@@ -191,13 +195,14 @@ export function PolicySheet({
         <Button type="button" variant="outline" isDisabled={locked} onPress={onClose}>
           {t(($) => $.settings.discard)}
         </Button>
-        <Button
+        <PendingButton
           type="submit"
           form={`${id}-form`}
+          pending={pending}
           isDisabled={locked || !dirty || !fields?.length || !onReview}
         >
           {t(($) => $.settings.policyEditor.review)}
-        </Button>
+        </PendingButton>
       </SheetFooter>
     </Sheet>
   );

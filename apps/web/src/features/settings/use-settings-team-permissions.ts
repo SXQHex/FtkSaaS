@@ -6,6 +6,7 @@ import { z } from "zod";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import {
   readTeamPermissionDirectory,
   teamPermissionIntent,
@@ -135,6 +136,11 @@ export function useSettingsTeamPermissions({
     return () => onLockChange(false);
   }, [command.locked, onLockChange]);
 
+  useCompletion(
+    command.state === "saved" && matchesReadback
+      ? t(($) => $.settings.completed.permissions)
+      : undefined,
+  );
   const rejected = command.state === "stale" || command.state === "rejected";
   const refreshAfterRejection = useEffectEvent(() => {
     if (enabled && !command.unavailable) void matrix.refetch();

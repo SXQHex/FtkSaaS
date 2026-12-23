@@ -31,6 +31,7 @@ import { studioRoomsQuery } from "../studio/studio-rooms-query";
 import { invalidateMemberPrivateLessonLists } from "../member-private-lessons/member-private-lessons-query";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { ScheduleTimeError } from "../schedule/schedule-time";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
 import { Button } from "@ftksaas/ui/components/button";
@@ -82,8 +83,7 @@ export function LessonRequestEditor({
     [busy, setBusy] = useState(false),
     [error, setError] = useState<string>(),
     [errors, setErrors] = useState<Partial<Record<keyof RequestDraft, string>>>({}),
-    [offsets, setOffsets] = useState<{ id: string; label: string }[]>([]),
-    [saved, setSaved] = useState<Awaited<ReturnType<typeof readRequestResult>>>();
+    [offsets, setOffsets] = useState<{ id: string; label: string }[]>([]);
   const { stage } = step;
   const form = useForm({
     defaultValues: { draft: initialDraft() },
@@ -145,8 +145,6 @@ export function LessonRequestEditor({
       ]);
       assertCurrent();
       await onRefresh();
-      assertCurrent();
-      setSaved(result);
     },
   });
   const locked = busy || command.locked;
@@ -154,6 +152,17 @@ export function LessonRequestEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  const commandState = command.state;
+  useCompletion(
+    commandState === "saved" && stage !== "view"
+      ? t(($) =>
+          stage === "approve"
+            ? $.lessonRequests.completed.approve[draft.mode]
+            : $.lessonRequests.completed[stage],
+        )
+      : undefined,
+    onClose,
+  );
   useEffect(() => {
     for (const failure of [source.error, instructors.error, rooms.error, sessions.error])
       if (failure) onAccessLost(failure);
@@ -250,7 +259,6 @@ export function LessonRequestEditor({
       const fresh = (await source.refetch({ throwOnError: true })).data;
       const reviewedVersion = step.stage === "approve" ? step.version : current.version;
       if (!fresh || fresh.version !== reviewedVersion) {
-        setSaved(undefined);
         form.setFieldValue("draft.accepted", false);
         setStep({ stage: "view" });
         setError(t(($) => $.lessonRequests.sourceChanged));
@@ -308,34 +316,6 @@ export function LessonRequestEditor({
       value: t(($) => $.lessonRequests.approveNote),
     },
   ];
-  if (saved && "reservation" in saved && saved.reservation)
-    eligible.push({
-      id: "reservation",
-      label: t(($) => $.lessonRequests.reservation),
-      value:
-        saved.reservation.status === "available"
-          ? t(($) => $.lessonRequests.reservationConfirmed)
-          : t(
-              ($) =>
-                $.lessonRequests.visibility[
-                  saved.reservation.status === "restricted" ? "restricted" : "not_enabled"
-                ],
-            ),
-    });
-  if (saved && "rights" in saved && saved.rights)
-    eligible.push({
-      id: "rights",
-      label: t(($) => $.lessonRequests.rights),
-      value:
-        saved.rights.status === "available"
-          ? t(($) => $.lessonRequests.rightsRead)
-          : t(
-              ($) =>
-                $.lessonRequests.visibility[
-                  saved.rights.status === "restricted" ? "restricted" : "not_enabled"
-                ],
-            ),
-    });
   return (
     <LessonRequestSheet
       name={current ? row.name : unknown}
@@ -399,6 +379,7 @@ export function LessonRequestEditor({
       offsets={offsets}
       instructorFixed={step.stage === "approve" && Boolean(step.schedule.instructorId)}
       locked={locked}
+      pending={busy || command.busy}
       canResolve={Boolean(available)}
       canApprove={Boolean(
         available &&
@@ -427,13 +408,13 @@ export function LessonRequestEditor({
               <AlertDescription>{error ?? t(($) => $.lessonRequests.sourceError)}</AlertDescription>
             </Alert>
           )}
-          {command.state !== "ready" && (
-            <p role="status">{t(($) => $.lessonRequests.commandStates[command.state])}</p>
+          {commandState !== "ready" && commandState !== "writing" && commandState !== "saved" && (
+            <p role="status">{t(($) => $.lessonRequests.commandStates[commandState])}</p>
           )}
         </>
       }
       recovery={
-        (source.isError || error || command.state !== "ready") && (
+        (source.isError || error || !["ready", "writing", "saved"].includes(command.state)) && (
           <div className="flex flex-wrap gap-2">
             {["unknown", "pending", "saved-unread"].includes(command.state) && (
               <Button
@@ -464,9 +445,7 @@ export function LessonRequestEditor({
                 form.setFieldValue("draft.accepted", false);
                 setStep({ stage: "view" });
                 command.reset();
-                void source.refetch().then((result) => {
-                  if (!result.error) setSaved(undefined);
-                });
+                void source.refetch();
               }}
             >
               {t(($) => $.lessonRequests.readSource)}
