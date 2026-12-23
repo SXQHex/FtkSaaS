@@ -66,14 +66,27 @@ test("an invited person without an account joins by setting only a password", as
 
   const password = page.getByLabel("Parola", { exact: true });
   const submit = page.getByRole("button", { name: "Parolayı kaydet ve katıl", exact: true });
+  await expect(submit).toBeDisabled();
   await password.fill("kisa");
-  await activate(submit);
-  await expect(password).toBeFocused();
+  await expect(password).toHaveAttribute("aria-invalid", "false");
+  await password.press("Enter");
   await expect(password).toHaveAttribute("aria-invalid", "true");
+  const missing = page.locator("#invite-password-error");
+  await expect(missing.getByRole("listitem")).toHaveText([
+    "En az 8 karakter kullan.",
+    "En az bir büyük harf ekle (A-Z).",
+    "En az bir sayı ekle.",
+  ]);
+  await expect(submit).toBeDisabled();
   expect((await scanAccessibility(page, "invitation-password-error")).violations).toEqual([]);
   expect(calls.starts).toBe(0);
 
+  await password.fill("kisa1234");
+  await expect(missing).toHaveText("En az bir büyük harf ekle (A-Z).");
+  await expect(submit).toBeDisabled();
   await password.fill("Fixture123");
+  await expect(missing).toHaveCount(0);
+  await expect(submit).toBeEnabled();
   await activate(page.getByRole("button", { name: "Göster", exact: true }));
   await expect(password).toHaveAttribute("type", "text");
   await activate(submit);
@@ -151,6 +164,19 @@ test("a different signed-in account is named and cannot use up the invitation", 
   await expect(page.getByLabel("Parola", { exact: true })).toBeVisible();
   await expect(page).toHaveURL(`${origin}/invite`);
   expect(accepts).toBe(0);
+});
+
+test("leaving an unfinished password names what is missing", async ({ page }) => {
+  await mockNative(page);
+  await mockInvitation(page, { account_state: "password_required" });
+  await page.goto("/invite#token=fixture-unfinished");
+  const password = page.getByLabel("Parola", { exact: true });
+  await password.fill("UZUNPAROLA");
+  await password.blur();
+  await expect(page.locator("#invite-password-error").getByRole("listitem")).toHaveText([
+    "En az bir küçük harf ekle (a-z).",
+    "En az bir sayı ekle.",
+  ]);
 });
 
 test("an address that already has an account is asked to sign in", async ({ page }) => {

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { revalidateLogic, useForm } from "@tanstack/react-form";
+import { useForm } from "@tanstack/react-form";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -22,18 +22,27 @@ export function InvitationPasswordForm({ email }: { email: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [visible, setVisible] = useState(false);
   const [failure, setFailure] = useState<"weak" | "retry">();
+  const passwordSchema = z
+    .string()
+    .min(
+      8,
+      t(($) => $.invitation.passwordNeedsLength),
+    )
+    .regex(
+      /[A-Z]/,
+      t(($) => $.invitation.passwordNeedsUppercase),
+    )
+    .regex(
+      /[a-z]/,
+      t(($) => $.invitation.passwordNeedsLowercase),
+    )
+    .regex(
+      /[0-9]/,
+      t(($) => $.invitation.passwordNeedsNumber),
+    );
   const form = useForm({
     defaultValues: { password: "" },
-    validationLogic: revalidateLogic({ mode: "submit", modeAfterSubmission: "change" }),
-    validators: {
-      onDynamic: z.object({
-        password: z.string().refine(
-          (value) =>
-            value.length >= 8 && /[A-Z]/.test(value) && /[a-z]/.test(value) && /[0-9]/.test(value),
-          t(($) => $.auth.signupPasswordRules),
-        ),
-      }),
-    },
+    validators: { onChange: z.object({ password: passwordSchema }) },
     onSubmitInvalid: () => {
       requestAnimationFrame(() => input.current?.focus());
     },
@@ -81,7 +90,9 @@ export function InvitationPasswordForm({ email }: { email: string }) {
         <form.Field name="password">
           {(field) => {
             const weak = failure === "weak";
-            const invalid = weak || (field.state.meta.isTouched && !field.state.meta.isValid);
+            // The rules stay neutral until the person leaves the field, then name what is missing.
+            const missing = passwordSchema.safeParse(field.state.value).error?.issues ?? [];
+            const invalid = weak || (field.state.meta.isBlurred && missing.length > 0);
             return (
               <Field className="gap-1" data-invalid={invalid}>
                 <FieldLabel htmlFor="invite-password">{t(($) => $.auth.password)}</FieldLabel>
@@ -102,6 +113,10 @@ export function InvitationPasswordForm({ email }: { email: string }) {
                       field.handleChange(event.target.value);
                     }}
                     onBlur={field.handleBlur}
+                    onKeyDown={(event) => {
+                      // A passive button also blocks Enter; answer it with what is missing.
+                      if (event.key === "Enter") field.handleBlur();
+                    }}
                     aria-invalid={invalid}
                     aria-describedby={invalid ? "invite-password-error" : "invite-password-rules"}
                   />
@@ -128,7 +143,7 @@ export function InvitationPasswordForm({ email }: { email: string }) {
                 <FieldError
                   id="invite-password-error"
                   className="text-[0.8125rem]/normal"
-                  errors={invalid ? field.state.meta.errors : []}
+                  errors={invalid ? missing : []}
                 >
                   {weak ? t(($) => $.auth.signupWeakPassword) : undefined}
                 </FieldError>
@@ -141,9 +156,12 @@ export function InvitationPasswordForm({ email }: { email: string }) {
             <AlertDescription>{t(($) => $.invitation.passwordError)}</AlertDescription>
           </Alert>
         )}
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(pending) => (
-            <Button type="submit" isDisabled={pending}>
+        <form.Subscribe selector={(state) => [state.isSubmitting, state.values.password] as const}>
+          {([pending, password]) => (
+            <Button
+              type="submit"
+              isDisabled={pending || !passwordSchema.safeParse(password).success}
+            >
               {pending
                 ? t(($) => $.invitation.passwordPending)
                 : t(($) => $.invitation.passwordSubmit)}

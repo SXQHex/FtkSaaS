@@ -349,7 +349,11 @@
     "signinDescription": "{{email}} adresinin zaten bir hesabı var. Katılmak için bu hesapla giriş yap.",
     "otherAddress": "Bu davet {{invited}} adresine gönderildi. Şu anda {{current}} hesabıyla giriş yaptın.",
     "continueInvited": "Çıkış yap ve davetle devam et",
-    "linkClosed": "Bu davet bağlantısı artık geçerli değil. Süresi dolmuş, iptal edilmiş veya daha önce kullanılmış olabilir. Yeni bir davet için stüdyoyla iletişime geç."
+    "linkClosed": "Bu davet bağlantısı artık geçerli değil. Süresi dolmuş, iptal edilmiş veya daha önce kullanılmış olabilir. Yeni bir davet için stüdyoyla iletişime geç.",
+    "passwordNeedsLength": "En az 8 karakter kullan.",
+    "passwordNeedsUppercase": "En az bir büyük harf ekle (A-Z).",
+    "passwordNeedsLowercase": "En az bir küçük harf ekle (a-z).",
+    "passwordNeedsNumber": "En az bir sayı ekle."
   },
   "accountDeletion": {
     "title": "Hesabı sil",
