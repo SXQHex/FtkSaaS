@@ -86,24 +86,24 @@ end$$;
 
 -- The latest e-mail of every recipient. A provider's acceptance is still pending
 -- until it reports the outcome. An unknown outcome or a complaint is not sent again.
-create function private.notification_dispatch_emails(p_dispatch uuid)
- returns table(notification_id uuid,person_id uuid,email_state text,reason text,retryable boolean,last_sent_at timestamptz)
+create function private.notification_dispatch_emails(p_dispatches uuid[])
+ returns table(dispatch_id uuid,in_app boolean,notification_id uuid,person_id uuid,email_state text,reason text,retryable boolean,last_sent_at timestamptz)
  language sql stable set search_path='' as $$
  with latest as (
-  select d.org_id,d.center_id,r.notification_id,r.person_id,r.email_disabled,n.id is not null shown,n notice,j.id job_id,j.created_at,j.state,s.safe_error_code,
+  select d.id dispatch_id,d.org_id,d.center_id,r.notification_id,r.person_id,r.email_disabled,n.id is not null shown,n notice,j.id job_id,j.created_at,j.state,s.safe_error_code,
    private.email_delivery_status(j.provider_reference)->>'state' delivery,j.provider_reference
   from private.notification_dispatches d join private.notification_dispatch_recipients r on r.dispatch_id=d.id
   left join core.notifications n on n.org_id=d.org_id and n.id=r.notification_id
   left join lateral (select q.* from core.outbox_jobs q where q.org_id=d.org_id and q.notification_id=r.notification_id and q.kind='transactional_email' order by q.created_at desc,q.id desc limit 1) j on true
   left join private.transactional_email_jobs s on s.job_id=j.id
-  where d.id=p_dispatch
+  where d.id=any(p_dispatches)
  ), judged as (
   select l.*,case when l.job_id is null then case when l.email_disabled then 'off' else 'unavailable' end
     when l.state='succeeded' then case when l.delivery='delivered' then 'delivered' when l.delivery in ('bounced','complained','failed') then 'failed' else 'pending' end
     when l.state in ('failed','cancelled') then 'failed' else 'pending' end verdict
   from latest l
  )
- select j.notification_id,j.person_id,j.verdict,f.reason,
+ select j.dispatch_id,j.shown,j.notification_id,j.person_id,j.verdict,f.reason,
   j.verdict='failed' and f.reason not in ('EMAIL_COMPLAINED','DELIVERY_OUTCOME_UNKNOWN') and private.transactional_email_ready(j.org_id)
    and exists(select 1 from core.notification_preferences p where p.org_id=j.org_id and p.person_id=j.person_id and p.channel='email' and p.purpose='transactional' and p.enabled)
    and private.transactional_email_recipient(j.org_id,j.person_id,j.center_id) is not null
@@ -114,23 +114,25 @@ create function private.notification_dispatch_emails(p_dispatch uuid)
     from private.email_provider_events v where v.provider_reference=j.provider_reference::uuid and v.kind=j.delivery and v.cause is not null order by v.occurred_at desc,v.event_id desc limit 1),'EMAIL_'||upper(j.delivery)) else coalesce(j.safe_error_code,'DELIVERY_OUTCOME_UNKNOWN') end end reason) f
 $$;
 
-create function private.notification_dispatch_view(p_dispatch uuid) returns jsonb language sql stable set search_path='' as $$
- with emails as materialized (select * from private.notification_dispatch_emails(p_dispatch)),
+-- One pass over every announcement of a list; a center can hold thousands.
+create function private.notification_dispatch_views(p_dispatches uuid[]) returns table(dispatch_id uuid,view jsonb) language sql stable set search_path='' as $$
+ with emails as materialized (select * from private.notification_dispatch_emails(p_dispatches)),
  counts as (
-  select count(*) recipients,count(*) filter(where n.id is not null) in_app,
+  select e.dispatch_id,count(*) recipients,count(*) filter(where e.in_app) in_app,
    count(*) filter(where e.email_state='delivered') delivered,count(*) filter(where e.email_state='pending') pending,
    count(*) filter(where e.email_state='failed') failed,count(*) filter(where e.email_state='off') off,
    count(*) filter(where e.email_state='unavailable') unavailable,count(*) filter(where e.retryable) retryable,
    -- Providers stop trying within three days; an outcome that never came does not keep the row open.
    count(*) filter(where e.email_state='pending' and e.last_sent_at>statement_timestamp()-interval '3 days') waiting
-  from emails e left join core.notifications n on n.id=e.notification_id
+  from emails e group by 1
+ ), failures as (
+  select e.dispatch_id,jsonb_agg(jsonb_build_object('person_id',p.id,'display_name',p.display_name,'reason',e.reason,'retryable',e.retryable) order by p.display_name,p.id) people
+  from emails e join private.notification_dispatches d on d.id=e.dispatch_id join core.people p on p.org_id=d.org_id and p.id=private.p07_person_root(d.org_id,e.person_id) where e.email_state='failed' group by 1
  )
- select jsonb_build_object('kind',d.kind,'state',case when c.waiting>0 then 'running' when c.failed=0 then 'succeeded' when c.delivered+c.pending=0 then 'failed' else 'partial' end,
-  'recipient_count',c.recipients,'in_app_count',c.in_app,'email_delivered_count',c.delivered,'email_pending_count',c.pending,'email_failed_count',c.failed,
-  'email_off_count',c.off,'email_unavailable_count',c.unavailable,'retryable_count',c.retryable,
-  'failed_recipients',(select coalesce(jsonb_agg(jsonb_build_object('person_id',p.id,'display_name',p.display_name,'reason',e.reason,'retryable',e.retryable) order by p.display_name,p.id),'[]')
-   from emails e join core.people p on p.org_id=d.org_id and p.id=private.p07_person_root(d.org_id,e.person_id) where e.email_state='failed'))
- from private.notification_dispatches d cross join counts c where d.id=p_dispatch
+ select d.id,jsonb_build_object('kind',d.kind,'state',case when coalesce(c.waiting,0)>0 then 'running' when coalesce(c.failed,0)=0 then 'succeeded' when c.delivered+c.pending=0 then 'failed' else 'partial' end,
+  'recipient_count',coalesce(c.recipients,0),'in_app_count',coalesce(c.in_app,0),'email_delivered_count',coalesce(c.delivered,0),'email_pending_count',coalesce(c.pending,0),'email_failed_count',coalesce(c.failed,0),
+  'email_off_count',coalesce(c.off,0),'email_unavailable_count',coalesce(c.unavailable,0),'retryable_count',coalesce(c.retryable,0),'failed_recipients',coalesce(f.people,'[]'))
+ from private.notification_dispatches d left join counts c on c.dispatch_id=d.id left join failures f on f.dispatch_id=d.id where d.id=any(p_dispatches)
 $$;
 
 -- Queues one new e-mail for each recipient whose last one did not arrive. That
@@ -140,7 +142,7 @@ declare d private.notification_dispatches;target record;job uuid;queued int:=0;
 begin
  select * into d from private.notification_dispatches x where x.org_id=p_org and x.center_id=p_center and x.id=(r->>'dispatch_id')::uuid for update;
  if d.id is null then perform private.fail('NOT_FOUND');end if;
- for target in select e.notification_id,n notice from private.notification_dispatch_emails(d.id) e join core.notifications n on n.org_id=p_org and n.id=e.notification_id where e.retryable order by e.notification_id loop
+ for target in select e.notification_id,n notice from private.notification_dispatch_emails(array[d.id]) e join core.notifications n on n.org_id=p_org and n.id=e.notification_id where e.retryable order by e.notification_id loop
   job:=(private.ops_uuid_bank(1))[1];
   insert into core.outbox_jobs(id,org_id,notification_id,kind,dedupe_key,state,attempts,next_attempt_at)
   values(job,p_org,target.notification_id,'transactional_email','transactional_email:'||job,'pending',0,clock_timestamp());
@@ -228,7 +230,7 @@ select d.id,s.notification_id,s.person_id,not exists(select 1 from core.notifica
 from sent s join dispatched d on d.org_id=s.org_id and d.operation_id=s.operation_id and d.subject_id=s.subject_id;
 
 revoke all on function private.notification_dispatch_register(uuid,uuid,text,text,uuid,uuid,uuid),private.event_cancel_notices(uuid,uuid,uuid,uuid[]),
- private.notification_dispatch_emails(uuid),private.notification_dispatch_view(uuid),private.notification_dispatch_retry(jsonb,uuid,uuid,uuid) from public,anon,authenticated;
+ private.notification_dispatch_emails(uuid[]),private.notification_dispatch_views(uuid[]),private.notification_dispatch_retry(jsonb,uuid,uuid,uuid) from public,anon,authenticated;
 grant execute on function private.notification_dispatch_register(uuid,uuid,text,text,uuid,uuid,uuid),private.event_cancel_notices(uuid,uuid,uuid,uuid[]),
- private.notification_dispatch_emails(uuid),private.notification_dispatch_view(uuid),private.notification_dispatch_retry(jsonb,uuid,uuid,uuid) to service_role;
+ private.notification_dispatch_emails(uuid[]),private.notification_dispatch_views(uuid[]),private.notification_dispatch_retry(jsonb,uuid,uuid,uuid) to service_role;
 commit;

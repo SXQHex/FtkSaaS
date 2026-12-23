@@ -156,7 +156,7 @@ begin
    v.view->>'state',null::timestamptz,(v.view->>'recipient_count')::bigint-(v.view->>'email_pending_count')::bigint,(v.view->>'recipient_count')::bigint,null::text,null::timestamptz,null::jsonb,
    d.subject_table,d.subject_id,'center'::text,coalesce(e.actor_account_id=p_account,false),e.actor_account_id,e.actor_person_id,e.id,manager and (v.view->>'retryable_count')::int>0,jsonb_build_object('notification_dispatch',v.view),
    array[case v.view->>'state' when 'running' then 'running' when 'succeeded' then 'completed' else 'attention' end]
-  from private.notification_dispatches d cross join lateral (select private.notification_dispatch_view(d.id) view) v
+  from private.notification_dispatches d join private.notification_dispatch_views(array(select x.id from private.notification_dispatches x where x.org_id=p_org and x.center_id=p_center)) v on v.dispatch_id=d.id
   left join lateral (select x.id,x.action,x.actor_account_id,x.actor_person_id from core.audit_events x where x.org_id=p_org and x.operation_id=d.operation_id order by x.created_at,x.id limit 1) e on true
   where d.org_id=p_org and d.center_id=p_center;
  end if;
@@ -181,7 +181,7 @@ $$;
 
 -- Several announcements of one command read as one sum on its audit row.
 create function private.notification_dispatch_total(p_org uuid,p_operation uuid,p_names boolean) returns jsonb language sql stable set search_path='' as $$
- with views as (select d.kind,private.notification_dispatch_view(d.id) v from private.notification_dispatches d where d.org_id=p_org and d.operation_id=p_operation),
+ with views as (select x.view->>'kind' kind,x.view v from private.notification_dispatch_views(array(select d.id from private.notification_dispatches d where d.org_id=p_org and d.operation_id=p_operation)) x),
  sums as (select k.key,sum((v.v->>k.key)::bigint) n from views v cross join unnest(array['recipient_count','in_app_count','email_delivered_count','email_pending_count','email_failed_count','email_off_count','email_unavailable_count','retryable_count']) k(key) group by 1)
  select jsonb_build_object('kind',(select min(kind) from views),'state',case when bool_or(v->>'state'='running') then 'running' when bool_and(v->>'state'='succeeded') then 'succeeded' when bool_and(v->>'state'='failed') then 'failed' else 'partial' end,
    'failed_recipients',case when p_names then coalesce((select jsonb_agg(x order by x->>'display_name',x->>'person_id') from views w cross join lateral jsonb_array_elements(w.v->'failed_recipients') x),'[]') else '[]' end)

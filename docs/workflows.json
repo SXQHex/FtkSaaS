@@ -374,7 +374,7 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "05ce06e715f00eed75f644038c4777d12fde6864c54fc9c2cc735083907d5f54",
+        "fingerprint": "a1f5e22d73071eb9d619a52c724cf17ee088ce24852281d5ec724fdb803f2d5b",
         "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
       }
     },
