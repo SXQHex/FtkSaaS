@@ -1,43 +1,33 @@
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
 import type {
-  AuditView,
+  AccountDeletionSummary,
   AutomationRunSummary,
+  NotificationDispatchSummary,
+  OrganizationDeletionSummary,
   TrackingDirectoryItem,
+  TrackingReportFile,
 } from "@ftksaas/api-contracts";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
 import type { ImportRerun } from "../reports/report-import-editor";
 import { reportFileName } from "../reports/reports-presentation";
-import { PreviewCountdown } from "./audit-countdown";
 import {
+  isDirectExport,
   isImportRestart,
   isOwn,
   isPartialImport,
   isRetryable,
-  type AuditOperation,
-  type runFacts,
 } from "./audit-directory";
-import { runFailure, type AuditEntryText } from "./audit-entry-text";
-import { actionKey, auditLabels, trackingTone } from "./audit-labels";
-import { recordEntry, type AuditEntry } from "./audit-log";
-import {
-  operationReference,
-  sourceNames,
-  sourceSessionChange,
-  type AuditSubject,
-  type SessionChange,
-} from "./audit-subject";
-import { auditOutcome, isDraft, untoldChanges, type ProgramSchedule } from "./audit-outcome";
+import { dispatchText } from "./audit-dispatch";
+import { runFailure } from "./audit-entry-text";
+import { auditLabels, trackingTone } from "./audit-labels";
+import { sourceNames } from "./audit-subject";
 import { shortCode, type AuditText } from "./audit-text";
-import { sessionChangeTime } from "./audit-time";
 import type { AuditOperationRow } from "./audit-view";
 
-export const operationRowId = (operation: Pick<AuditOperation, "source"> & { id: string }) =>
-  `${operation.source}:${operation.id}`;
-export type PreviewItem = TrackingDirectoryItem & { expires_at: string };
+export const operationRowId = ({ kind, id }: Pick<TrackingDirectoryItem, "kind" | "id">) =>
+  `${kind}:${id}`;
 
-const isNamed = (row: AuditView) =>
-  !!sourceNames(row).title || !!row.subject_person_display || !!row.settings_sections?.length;
 /** Aynı içe aktarma üye veya aday listesi taşır; türü dosyanın eşlemesinde yazar. */
 const importsLeads = (row: TrackingDirectoryItem) =>
   row.import_source?.mapping.kind === "crm_applications";
@@ -48,65 +38,35 @@ const formatProgress = (processed: number, total: number) =>
     Math.floor((processed / total) * 100) / 100,
   );
 
-/** Satır kendi ayrıntısını taşıyorsa denetim kaydı gibi anlatılır. */
-const detailOf = (row: TrackingDirectoryItem): AuditView | undefined =>
-  row.diff === undefined || !row.subject
-    ? undefined
-    : {
-        ...row,
-        failure_reason: undefined,
-        action: row.operation,
-        subject: row.subject,
-        subject_title: row.subject_title ?? undefined,
-        actor_display: row.actor_display ?? "",
-        reason: row.reason ?? null,
-        diff: row.diff,
-      };
-
 export function auditOperationRows(
-  operations: AuditOperation[],
+  operations: TrackingDirectoryItem[],
   {
     t,
     text,
-    timezone,
     now,
     locked,
     importHref,
-    subjects,
-    records,
-    describe,
-    changes,
-    schedules,
-    facts,
-    onPreview,
-    onPreviewEnd,
+    onDownload,
+    onRetryDispatch,
+    onRetryExport,
     onRetryReport,
     onRetryRun,
     onRerunImport,
   }: {
     t: TFunction;
     text: AuditText;
-    timezone: string;
     now: string;
     locked: boolean;
     importHref: string;
-    subjects: Map<string, AuditSubject>;
-    /** İşlemin denetim kaydı; konusu ve ayrıntısı oradan okunur. */
-    records: Map<string, AuditView>;
-    describe: (entry: AuditEntry) => AuditEntryText;
-    changes: Map<string, SessionChange>;
-    /** Ders programı satırlarının gün ve saati. */
-    schedules: Map<string, ProgramSchedule>;
-    facts: ReturnType<typeof runFacts>;
-    onPreview: (item: PreviewItem) => void;
-    onPreviewEnd: () => void;
+    onDownload: (row: TrackingDirectoryItem) => void;
+    onRetryDispatch: (row: TrackingDirectoryItem) => void;
+    onRetryExport: (row: TrackingDirectoryItem) => void;
     onRetryReport: (item: { id: string; date: string }) => void;
     onRetryRun: (run: AutomationRunSummary) => void;
     onRerunImport: (source: ImportRerun) => void;
   },
 ): AuditOperationRow[] {
   const labels = auditLabels(t);
-  const outcome = auditOutcome(t, text);
   const button = (label: string, onPress: () => void) => (
     <Button
       variant="outline-subtle"
@@ -120,20 +80,47 @@ export function auditOperationRows(
   );
   const code = (id: string) => t(($) => $.audit.operationCode, { code: shortCode(id) });
   const note = (parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" ");
-  const progressLabel = (processed: number, total: number | null) =>
-    total === null
-      ? t(($) => $.audit.processed, { processed: formatCount(processed) })
-      : t(($) => $.audit.processedTotal, {
-          processed: formatCount(processed),
-          total: formatCount(total),
-        });
+  const sentence = (part: string | undefined) => part && `${part}.`;
   const ratio = (processed: number, total: number) =>
     t(($) => $.audit.processedRatio, {
       processed: formatCount(processed),
       total: formatCount(total),
     });
+  /** Süren işte yüzde, sonucu belli olan parçalı işte sayı yazar. */
+  const progress = (processed: number, total: number | null, counted: boolean) => ({
+    count: processed,
+    total: total || undefined,
+    label:
+      total === null
+        ? t(($) => $.audit.processed, { processed: formatCount(processed) })
+        : t(($) => $.audit.processedTotal, {
+            processed: formatCount(processed),
+            total: formatCount(total),
+          }),
+    ratio: !total
+      ? undefined
+      : counted
+        ? ratio(processed, total)
+        : formatProgress(processed, total),
+  });
+  /** Bütün satırların ortak kısmı. İşi başkası başlattıysa adı yazar. */
+  const base = (row: TrackingDirectoryItem, state: string, title: string) => ({
+    id: operationRowId(row),
+    title,
+    context: text.join(
+      code(row.id),
+      isOwn(row) ||
+        row.kind === "account_deletion" ||
+        row.kind === "automation_run" ||
+        (!row.actor_display && row.actor_state !== "system")
+        ? undefined
+        : labels.actor(row.actor_display ?? t(($) => $.audit.unknownActor), row.actor_state),
+    ),
+    state: labels.state(state),
+    stateTone: trackingTone(state),
+  });
 
-  function runDone(kind: ReturnType<typeof facts.kinds.get>, count: number) {
+  function runDone(kind: AutomationRunSummary["action_kind"], count: number) {
     const sent = { count };
     return !count
       ? t(($) => $.audit.runs.nothing)
@@ -144,319 +131,313 @@ export function auditOperationRows(
           : t(($) => $.audit.runs.unknownSucceeded, sent);
   }
 
-  function runRow(row: AutomationRunSummary, canRetry = true): AuditOperationRow {
-    const kind = facts.kinds.get(row.run_id);
-    const reasons = facts.reasons.get(row.run_id);
-    const state = row.state === "in_progress" ? "running" : row.state;
+  function runRow(row: TrackingDirectoryItem, run: AutomationRunSummary): AuditOperationRow {
+    const kind = run.action_kind;
+    const state = run.state === "in_progress" ? "running" : run.state;
     const partial = state === "partial";
-    const processed = partial ? row.succeeded_count : row.job_count - row.in_progress_count;
-    const name = { name: row.automation_name };
+    const processed = partial ? run.succeeded_count : run.job_count - run.in_progress_count;
+    const name = { name: run.automation_name };
     return {
-      id: operationRowId({ source: "run", id: row.run_id }),
-      title:
+      ...base(
+        row,
+        state,
         kind === "send_reminder"
           ? t(($) => $.audit.runs.notify, name)
           : kind === "create_followup"
             ? t(($) => $.audit.runs.followup, name)
             : t(($) => $.audit.runs.unknown, name),
-      context: code(row.run_id),
-      state: labels.state(state),
-      stateTone: trackingTone(state),
+      ),
       note:
-        row.failed_count > 0
-          ? `${runFailure(t, kind, row.failed_count, reasons)}.`
+        run.failed_count > 0
+          ? `${runFailure(t, run)}.`
           : state === "succeeded"
-            ? runDone(kind, row.succeeded_count)
+            ? runDone(kind, run.succeeded_count)
             : state === "cancelled"
               ? t(($) => $.audit.runs.cancelled)
               : "",
       progress:
-        (partial || state === "running") && row.job_count > 0
-          ? {
-              count: processed,
-              total: row.job_count,
-              label: progressLabel(processed, row.job_count),
-              ratio: partial
-                ? ratio(processed, row.job_count)
-                : formatProgress(processed, row.job_count),
-            }
+        (partial || state === "running") && run.job_count > 0
+          ? progress(processed, run.job_count, partial)
           : undefined,
       action:
-        canRetry && (partial || state === "failed") && row.retry_available_count > 0
-          ? button(partial ? t(($) => $.audit.runs.retryFailed) : t(($) => $.audit.retry), () =>
-              onRetryRun(row),
+        row.can_retry !== false && (partial || state === "failed") && run.retry_available_count > 0
+          ? button(partial ? t(($) => $.audit.retryFailed) : t(($) => $.audit.retry), () =>
+              onRetryRun(run),
             )
           : undefined,
     };
   }
 
-  const recordOf = (row: TrackingDirectoryItem) => detailOf(row) ?? records.get(row.id);
-
-  function subjectOf(row: TrackingDirectoryItem) {
-    const reference = operationReference(row, records.get(row.id));
-    return reference && subjects.get(`${row.operation}:${reference.id}`);
+  /** "Seans iptali bildirimi: Salsa orta, 6 Kas 18:00" */
+  function dispatchRow(
+    row: TrackingDirectoryItem,
+    dispatch: NotificationDispatchSummary,
+  ): AuditOperationRow {
+    const { title } = sourceNames(row);
+    const startsAt = row.subject_context?.starts_at;
+    const subject = title ?? labels.subject(row.subject?.type ?? "sessions");
+    const sent = dispatchText(t, dispatch);
+    const { state, recipient_count: total, email_failed_count: failed } = dispatch;
+    const unfinished = state === "partial" || state === "failed";
+    return {
+      ...base(
+        row,
+        state,
+        t(($) => $.audit.titled, {
+          name: t(($) => $.audit.dispatch.kinds[dispatch.kind]),
+          subject: startsAt
+            ? t(($) => $.audit.sessionOn, { title: subject, date: text.date(startsAt) })
+            : subject,
+        }),
+      ),
+      note: note([
+        // Hedefteki gibi eksik kalan iş önce kime ulaşmadığını söyler.
+        sentence(sent.failed),
+        !unfinished && sentence(sent.notified),
+        sentence(sent.emails),
+        row.reason && t(($) => $.audit.reasonLine, { reason: row.reason }),
+      ]),
+      progress:
+        state === "running"
+          ? progress(total - dispatch.email_pending_count, total, false)
+          : state === "partial"
+            ? progress(total - failed, total, true)
+            : undefined,
+      action:
+        row.can_retry && dispatch.retryable_count > 0
+          ? button(
+              state === "failed" ? t(($) => $.audit.retry) : t(($) => $.audit.retryFailed),
+              () => onRetryDispatch(row),
+            )
+          : undefined,
+    };
   }
 
-  /** Satırın konusu; kaydın adı bilinmiyorsa boş kalır. */
-  function trackingSubject(row: TrackingDirectoryItem) {
-    const subject = subjectOf(row);
-    const detail = detailOf(row);
-    const session = subject?.kind === "session" && row.operation.startsWith("session_");
-    if (subject && (!detail || subject.kind === "money" || (session && !row.subject_deleted)))
-      return text.title(subject, row.operation);
-    const record = detail ?? records.get(row.id);
-    if (record && isNamed(record)) return describe(recordEntry(record)).subject;
+  /** Silmenin neden durduğu ve platforma söylenecek destek kodu. */
+  const deletionReason = ({
+    state,
+    reason,
+    support_reference,
+  }: AccountDeletionSummary | OrganizationDeletionSummary) =>
+    note([
+      reason && t(($) => $.audit.deletion.reasons[reason]),
+      state === "stuck" && t(($) => $.audit.deletion.support, { code: support_reference }),
+      state === "retry_wait" && t(($) => $.audit.autoRetryNote),
+    ]);
+  const nextAttempt = (at: string | null) =>
+    at ? t(($) => $.audit.nextAttempt, { time: text.near(at) }) : undefined;
+
+  /** Yönetici üyenin silme işini yalnız izler; düğmesi yoktur. */
+  function accountRow(
+    row: TrackingDirectoryItem,
+    deletion: AccountDeletionSummary,
+  ): AuditOperationRow {
     const { title, person } = sourceNames(row);
-    const name = person ? text.join(person, title) : title;
-    return row.subject_deleted && row.subject
-      ? t(($) => $.audit.deletedSubject, { subject: name ?? labels.subject(row.subject.type) })
-      : name;
+    const until = deletion.cancellable_until;
+    return {
+      ...base(
+        row,
+        deletion.state,
+        t(($) => $.audit.titled, {
+          name: labels.operation(row.operation),
+          subject: person ?? title ?? labels.subject("people"),
+        }),
+      ),
+      note:
+        deletionReason(deletion) ||
+        (deletion.state === "withdrawal_period"
+          ? until
+            ? t(($) => $.audit.deletion.withdrawableUntil, { time: text.date(until) })
+            : t(($) => $.audit.deletion.withdrawable)
+          : deletion.state === "running"
+            ? t(($) => $.audit.deletion.running)
+            : deletion.state === "cancelled"
+              ? t(($) => $.audit.deletion.withdrawn)
+              : deletion.state === "completed"
+                ? deletion.completed_at
+                  ? t(($) => $.audit.deletion.completedAt, {
+                      time: text.date(deletion.completed_at),
+                    })
+                  : t(($) => $.audit.deletion.completed)
+                : ""),
+      detail: nextAttempt(deletion.next_attempt_at),
+    };
   }
 
-  /** Seansın eski ve yeni saati; onay bekleyende okunan, diğerlerinde satırın kendi bilgisi. */
-  const changeOf = (row: TrackingDirectoryItem) =>
-    changes.get(row.id) ??
-    (actionKey(row.operation) === "session_change"
-      ? sourceSessionChange({ ...row, blockers: row.blockers ?? { count: 0, codes: [] } })
-      : undefined);
+  function organizationRow(
+    row: TrackingDirectoryItem,
+    deletion: OrganizationDeletionSummary,
+  ): AuditOperationRow {
+    const { title } = sourceNames(row);
+    const done = deletion.steps.filter(({ state }) => state === "completed").length;
+    const left = deletion.steps
+      .filter(({ state }) => state !== "completed")
+      .map(({ step }) => t(($) => $.audit.deletion.steps[step]));
+    const open = deletion.state !== "completed" && deletion.state !== "cancelled";
+    const name = labels.operation(row.operation);
+    return {
+      ...base(
+        row,
+        deletion.state,
+        title ? t(($) => $.audit.titled, { name, subject: title }) : name,
+      ),
+      note: note([
+        deletionReason(deletion),
+        open && !!left.length && t(($) => $.audit.deletion.left, { steps: left.join(", ") }),
+        deletion.state === "cancelled" && t(($) => $.audit.cancelledNote),
+        !!deletion.completed_at &&
+          t(($) => $.audit.deletion.completedAt, { time: text.date(deletion.completed_at) }),
+      ]),
+      detail: nextAttempt(deletion.next_attempt_at),
+      progress:
+        open && deletion.steps.length ? progress(done, deletion.steps.length, true) : undefined,
+    };
+  }
 
-  function trackingTitle(row: TrackingDirectoryItem) {
+  /** "Denetim kaydı (son 30 gün)" */
+  function exportName(file: TrackingReportFile) {
+    const name = reportFileName(file, t);
+    if (file.report_kind !== "audit_log") return name;
+    return file.interval
+      ? t(($) => $.audit.exportDays, {
+          name,
+          count: text.dayCount(file.interval.starts_at, file.interval.ends_at),
+        })
+      : t(($) => $.audit.exportAll, { name });
+  }
+
+  function jobTitle(row: TrackingDirectoryItem) {
     if (row.report_file)
-      return t(($) => $.audit.reportTitle, { name: reportFileName(row.report_file!, t) });
-    const name = isDraft(row)
-      ? t(($) => $.audit.subjects.product_drafts)
-      : importsLeads(row)
-        ? t(($) => $.audit.leadImport)
-        : labels.operation(row.operation);
+      return t(($) => $.audit.reportTitle, { name: exportName(row.report_file) });
+    const name = importsLeads(row) ? t(($) => $.audit.leadImport) : labels.operation(row.operation);
     const file = row.file_name ?? row.import_source?.file_name;
-    if (file) return t(($) => $.audit.titled, { name, subject: file });
-    const change = changeOf(row);
-    if (change?.title && change.count === 1) {
-      const subject = t(($) => $.audit.sessionOn, {
-        title: change.title,
-        date: sessionChangeTime({ starts_at: change.from }, change.to, timezone),
-      });
-      return Date.parse(change.from) === Date.parse(change.to)
-        ? t(($) => $.audit.titled, { name, subject })
-        : t(($) => $.audit.sessionMove, { subject });
-    }
-    const subject = trackingSubject(row);
-    const schedule = schedules.get(row.id);
-    if (schedule && subject)
-      return t(($) => $.audit.titled, {
-        name,
-        subject: t(($) => $.audit.sessionOn, { title: subject, date: outcome.weekly(schedule) }),
-      });
-    // Adı kalmayan kayıtta işlem ile nesne aynı sözcükse bir kez yazılır.
-    if (row.subject_deleted && subject === t(($) => $.audit.deletedSubject, { subject: name }))
-      return subject;
-    return subject ? t(($) => $.audit.titled, { name, subject }) : name;
+    return file ? t(($) => $.audit.titled, { name, subject: file }) : name;
   }
 
-  function changeNote(change: SessionChange) {
-    const notify =
-      change.recipients === undefined
-        ? t(($) => $.audit.changeNotifyUnread)
-        : change.recipients
-          ? t(($) => $.audit.changeNotify, { count: change.recipients })
-          : t(($) => $.audit.changeNotifyNone);
-    return change.conflict
-      ? t(($) => $.audit.changeConflict, { notify })
-      : change.blocked
-        ? t(($) => $.audit.changeBlocked, { notify })
-        : t(($) => $.audit.changeClear, { notify });
-  }
-
-  /** Önizlemeyi uygulatmayan nedenler; tanınmayan kod yazılmaz. */
-  function blockers(row: TrackingDirectoryItem) {
-    if (!row.blockers?.count) return [];
-    const reasons = row.blockers.codes.flatMap((name) => {
-      const reason = labels.error(name);
-      return reason === name ? [] : [reason];
-    });
-    return [
-      reasons.length
-        ? t(($) => $.audit.blockersLine, { reasons: reasons.join(", ") })
-        : t(($) => $.audit.blocked),
-    ];
-  }
-
-  /** Sonuç cümlesinin söylemediği bilgiler: değişen alanlar, paket, gerekçe ve engeller. */
-  function trackingDetails(row: TrackingDirectoryItem) {
-    const record = recordOf(row);
-    const schedule = schedules.get(row.id);
-    const { title, person } = sourceNames(row);
-    const diff = untoldChanges(row.operation, record?.diff, !!schedule);
-    const sold =
-      row.operation.startsWith("sale_") &&
-      !!title &&
-      !!person &&
-      !diff?.changes.some(({ field }) => field === "package");
-    return [
-      ...(schedule ? [outcome.span(schedule)] : []),
-      ...(sold
-        ? [t(($) => $.audit.fieldValue, { label: t(($) => $.audit.fields.package), value: title })]
-        : []),
-      ...(record ? describe(recordEntry({ ...record, diff, effects: null })).details : []),
-      // Çakışmayı değişikliğin kendi cümlesi söyler.
-      ...(changes.has(row.id) && row.blockers?.codes.every((name) => name === "RESOURCE_CONFLICT")
-        ? []
-        : blockers(row)),
-      ...(row.applied_operation_id
-        ? [t(($) => $.audit.appliedBy, { code: code(row.applied_operation_id) })]
-        : []),
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  }
-
-  /** Hedefte her satır işlemin sonucunu söyler; bilinmeyen sonuç uydurulmaz. */
-  function trackingOutcome(row: TrackingDirectoryItem, state: string) {
-    const effects = recordOf(row)?.effects;
-    if (state === "succeeded" || state === "applied") {
-      const change = changeOf(row);
-      return outcome.done(row.operation, effects, !!change && change.from !== change.to);
-    }
-    if (state === "current") return outcome.planned(row, effects);
-    if (state === "failed" || state === "failed_final") return t(($) => $.audit.noFailureReason);
-    if (state === "invalidated") return t(($) => $.audit.invalidatedNote);
-    if (state === "superseded") return t(($) => $.audit.supersededNote);
-    if (state === "cancelled") return t(($) => $.audit.cancelledNote);
-    if (state === "result_expired") return t(($) => $.audit.resultExpiredNote);
-    return "";
-  }
-
-  function trackingRow(row: TrackingDirectoryItem): AuditOperationRow {
-    const record = records.get(row.id);
+  function importNote(row: TrackingDirectoryItem) {
     const result = row.import_result;
-    const partial = isPartialImport(row);
-    const applied = result ? result.applied_rows + result.replayed_rows : 0;
-    const processed = partial ? applied : row.progress_count;
-    const total = partial && result ? result.total_rows : row.total_count;
-    const reportFile = row.report_file;
-    // Yanıtı artık saklanmayan işlem, kaydı kesinleşmişse tamamlanmıştır.
-    const completed =
-      row.state === "result_expired" &&
-      (row.recorded_state ?? record?.operation_state) === "succeeded";
-    const state = partial ? "partial" : completed ? "succeeded" : row.state;
-    const currentUntil =
-      row.kind === "preview" && row.state === "current" ? row.expires_at : undefined;
-    const change = currentUntil ? changes.get(row.id) : undefined;
-    const subject = subjectOf(row);
-    const version = subject?.kind === "name" ? subject.version : undefined;
+    if (!result) return undefined;
+    const applied = result.applied_rows + result.replayed_rows;
+    const count = { applied: formatCount(applied) };
+    if (result.outcome === "partial")
+      return t(($) => $.audit.importPartial, {
+        ...count,
+        left: formatCount(result.total_rows - applied),
+      });
+    if (result.outcome === "complete")
+      return importsLeads(row)
+        ? t(($) => $.audit.leadsApplied, count)
+        : row.import_source?.mapping.kind === "students"
+          ? t(($) => $.audit.membersApplied, count)
+          : t(($) => $.audit.importApplied, count);
+    return !row.safe_error_code && !row.failure_reason ? t(($) => $.audit.importNone) : undefined;
+  }
+
+  const isFileReady = (row: TrackingDirectoryItem) =>
+    row.state === "succeeded" &&
+    !!row.report_file?.expires_at &&
+    !row.report_file.deleted_at &&
+    Date.parse(row.report_file.expires_at) > Date.parse(now);
+
+  function fileNote(row: TrackingDirectoryItem) {
+    const expires = row.report_file?.expires_at;
+    if (row.state !== "succeeded" || !expires) return undefined;
+    if (!isFileReady(row)) return t(($) => $.audit.reportRemoved);
+    if (!isDirectExport(row)) return t(($) => $.audit.reportReady);
+    return isOwn(row)
+      ? t(($) => $.audit.exportReady, { time: text.date(expires) })
+      : t(($) => $.audit.exportReadyOther);
+  }
+
+  function jobAction(row: TrackingDirectoryItem): ReactNode {
     const own = isOwn(row);
     const canRetry = row.can_retry ?? own;
-    const actor = own
-      ? undefined
-      : labels.actor(row.actor_display ?? t(($) => $.audit.unknownActor), row.actor_state);
     const source = row.import_source?.rerun_available ? row.import_source : undefined;
-    let action: ReactNode;
+    const retry = t(($) => $.audit.retry);
     if (source && canRetry && isImportRestart(row))
-      action = button(
-        t(($) => $.audit.retry),
-        () => onRerunImport(source),
-      );
-    // Süresi dolan önizlemeyi yalnız sahibi yeniler.
-    else if (own && source && row.kind === "preview" && row.state === "expired")
-      action = button(
-        t(($) => $.audit.renewPreview),
-        () => onRerunImport(source),
-      );
-    else if (own && isImportRestart(row))
-      action = locked ? undefined : (
+      return button(retry, () => onRerunImport(source));
+    if (own && isImportRestart(row))
+      return locked ? undefined : (
         <LinkButton variant="outline-subtle" size="sm" className="rounded-md" href={importHref}>
-          {t(($) => $.audit.retry)}
+          {retry}
         </LinkButton>
       );
-    else if (canRetry && isRetryable(row))
-      action = button(
-        t(($) => $.audit.retry),
-        () => onRetryReport({ id: row.id, date: text.date(row.created_at) }),
+    if (canRetry && isRetryable(row))
+      return button(retry, () =>
+        isDirectExport(row)
+          ? onRetryExport(row)
+          : onRetryReport({ id: row.id, date: text.date(row.created_at) }),
       );
-    else if (currentUntil && (row.can_apply ?? own))
-      action = button(
-        t(($) => $.audit.openPreview),
-        () => onPreview({ ...row, expires_at: currentUntil }),
+    // Dosyayı kaynak yalnız başlatana verir.
+    if (own && isDirectExport(row) && isFileReady(row))
+      return button(
+        t(($) => $.audit.download),
+        () => onDownload(row),
       );
-    const notes = note([
-      change && changeNote(change),
+    return undefined;
+  }
+
+  function jobRow(row: TrackingDirectoryItem): AuditOperationRow {
+    const result = row.import_result;
+    const partial = isPartialImport(row);
+    const processed =
+      partial && result ? result.applied_rows + result.replayed_rows : row.progress_count;
+    const total = partial && result ? result.total_rows : row.total_count;
+    const state = partial ? "partial" : row.state;
+    const told = note([
       row.failure_reason === "timeout"
         ? result?.outcome === "not_applied"
           ? t(($) => $.audit.importTimeout)
           : t(($) => $.audit.timeout)
         : row.safe_error_code && `${labels.error(row.safe_error_code)}.`,
+      // Dosyanın boyut sınırı dönem kısaltılarak aşılır.
+      row.kind === "audit_export" &&
+        row.state === "failed" &&
+        row.safe_error_code === "PLAN_LIMIT_REACHED" &&
+        t(($) => $.audit.exportShorten),
       row.state === "retry_wait" && t(($) => $.audit.autoRetryNote),
-      result &&
-        (partial
-          ? t(($) => $.audit.importPartial, {
-              applied: formatCount(applied),
-              left: formatCount(result.total_rows - applied),
-            })
-          : result.outcome === "complete"
-            ? importsLeads(row)
-              ? t(($) => $.audit.leadsApplied, { applied: formatCount(applied) })
-              : row.import_source?.mapping.kind === "students"
-                ? t(($) => $.audit.membersApplied, { applied: formatCount(applied) })
-                : t(($) => $.audit.importApplied, { applied: formatCount(applied) })
-            : !row.safe_error_code && !row.failure_reason && t(($) => $.audit.importNone)),
-      row.state === "succeeded" &&
-        !!reportFile?.expires_at &&
-        (!reportFile.deleted_at && Date.parse(reportFile.expires_at) > Date.parse(now)
-          ? t(($) => $.audit.reportReady)
-          : t(($) => $.audit.reportRemoved)),
-      row.state === "succeeded" &&
-        !row.subject_deleted &&
-        actionKey(row.operation) === "product_publish" &&
-        (isDraft(row)
-          ? t(($) => $.audit.draftSaved)
-          : version === undefined
-            ? t(($) => $.audit.productPublished)
-            : t(($) => $.audit.productPublishedVersion, { version })),
-      row.state === "failed" &&
-        actionKey(row.operation) === "sale_refund" &&
-        t(($) => $.audit.refundFailed),
-      row.kind === "preview" && row.state === "expired" && t(($) => $.audit.expiredNote),
+      importNote(row),
+      fileNote(row),
     ]);
-    // Kendi açıklaması olan sonuç hedefteki gibi yalnız o cümledir.
-    const told = !!notes && !change;
     return {
-      id: operationRowId({ source: "tracking", id: row.id }),
-      title: trackingTitle(row),
-      context: text.join(code(row.id), actor),
-      state: labels.state(state),
-      stateTone: trackingTone(state),
-      action,
-      note: told ? notes : note([notes || trackingOutcome(row, state), trackingDetails(row)]),
-      detail: currentUntil ? (
-        <PreviewCountdown until={currentUntil} onEnd={onPreviewEnd} />
-      ) : row.next_attempt_at ? (
-        [
-          t(($) => $.audit.nextAttempt, { time: text.near(row.next_attempt_at) }),
-          !!row.attempts && !!row.max_attempts && ratio(row.attempts, row.max_attempts),
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      ) : undefined,
+      ...base(row, state, jobTitle(row)),
+      action: jobAction(row),
+      note:
+        told ||
+        (state === "succeeded"
+          ? row.operation === "import_rows_process_v1"
+            ? t(($) => $.audit.importDone)
+            : t(($) => $.audit.fileDone)
+          : state === "failed"
+            ? t(($) => $.audit.noFailureReason)
+            : state === "cancelled"
+              ? t(($) => $.audit.cancelledNote)
+              : ""),
+      detail: row.next_attempt_at
+        ? [
+            nextAttempt(row.next_attempt_at),
+            !!row.attempts && !!row.max_attempts && ratio(row.attempts, row.max_attempts),
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : undefined,
       progress:
         (partial || row.state === "running" || (row.state === "retry_wait" && total === null)) &&
         processed !== null
-          ? {
-              count: processed,
-              total: total || undefined,
-              label: progressLabel(processed, total),
-              ratio: !total
-                ? undefined
-                : partial
-                  ? ratio(processed, total)
-                  : formatProgress(processed, total),
-            }
+          ? progress(processed, total, partial)
           : undefined,
     };
   }
 
-  return operations.map((operation) =>
-    operation.source === "run"
-      ? runRow(operation.row, operation.canRetry)
-      : trackingRow(operation.row),
+  return operations.map((row) =>
+    row.automation_run
+      ? runRow(row, row.automation_run)
+      : row.notification_dispatch
+        ? dispatchRow(row, row.notification_dispatch)
+        : row.account_deletion
+          ? accountRow(row, row.account_deletion)
+          : row.organization_deletion
+            ? organizationRow(row, row.organization_deletion)
+            : jobRow(row),
   );
 }

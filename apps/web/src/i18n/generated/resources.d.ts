@@ -239,7 +239,7 @@ export default interface Resources {
           "name": "Hesap daveti"
         },
         "account_delete": {
-          "done": "Hesap silindi",
+          "done": "Hesap silme istendi",
           "name": "Hesap silme"
         },
         "account_delete_cancel": {
@@ -293,6 +293,10 @@ export default interface Resources {
         "attendance_start": {
           "done": "Yoklama başlatıldı",
           "name": "Yoklama başlatma"
+        },
+        "audit_center_export": {
+          "done": "Denetim kaydı dışa aktarma başlatıldı",
+          "name": "Denetim kaydını dışa aktarma"
         },
         "automation_run": {
           "done": "Otomasyon çalıştı",
@@ -550,6 +554,10 @@ export default interface Resources {
           "done": "Eksi hak değeri kaydedildi",
           "name": "Eksi hak değeri kaydı"
         },
+        "notification_dispatch_retry": {
+          "done": "Bildirim yeniden gönderildi",
+          "name": "Bildirimi yeniden gönderme"
+        },
         "notification_mark_read": {
           "done": "Bildirim okundu",
           "name": "Bildirimi okundu yapma"
@@ -583,8 +591,12 @@ export default interface Resources {
           "name": "Organizasyon oluşturma"
         },
         "organization_delete": {
-          "done": "Organizasyon silindi",
+          "done": "Organizasyon silme başlatıldı",
           "name": "Organizasyon silme"
+        },
+        "organization_export_start": {
+          "done": "Organizasyon verisi dışa aktarma başlatıldı",
+          "name": "Organizasyon verisini dışa aktarma"
         },
         "organization_reopen": {
           "done": "Organizasyon yeniden açıldı",
@@ -663,8 +675,8 @@ export default interface Resources {
           "name": "Paket durumu değişikliği"
         },
         "program": {
-          "done": "Ders programı uygulandı",
-          "name": "Ders programı oluşturma"
+          "done": "Ders programı oluşturuldu",
+          "name": "Ders programı değişikliği"
         },
         "public_application_review": {
           "done": "Başvuru değerlendirildi",
@@ -890,7 +902,6 @@ export default interface Resources {
       "actor": "Kişi",
       "allModules": "Tüm modüller",
       "allResults": "Tüm sonuçlar",
-      "appliedBy": "Uygulayan işlem: {{code}}",
       "approximatePlace": "{{place}} (yaklaşık)",
       "attempted": "{{name}} denendi",
       "attendance": {
@@ -900,16 +911,7 @@ export default interface Resources {
         "unmarked": "İşaretlenmedi"
       },
       "autoRetryNote": "Sistem kendisi yeniden deneyecek, senin yapacağın bir şey yok.",
-      "awaitingApproval": "Onaylanana kadar işlem yapılmaz.",
-      "blocked": "Engel var",
-      "blockersLine": "Engel: {{reasons}}",
       "cancelledNote": "İşlem iptal edildi.",
-      "changeBlocked": "{{notify}}, engel var.",
-      "changeClear": "{{notify}}, çakışma yok.",
-      "changeConflict": "{{notify}}, çakışma var.",
-      "changeNotify": "{{count}} üyeye bildirim gider" | "{{count}} üyeye bildirim gider",
-      "changeNotifyNone": "Bildirim gidecek üye yok",
-      "changeNotifyUnread": "Bildirim gidecek üye sayısı okunamadı",
       "changed": "{{from}} → {{to}}",
       "close": "Kapat",
       "countryChanged": "Oturum, hesabın önceki girişinden farklı bir ülkeden açıldı.",
@@ -918,17 +920,72 @@ export default interface Resources {
       "defaultValue": "varsayılan",
       "deletedActor": "Silinmiş kullanıcı",
       "deletedSubject": "{{subject}} (silindi)",
+      "deletion": {
+        "completed": "Hesap ve kişisel veriler silindi.",
+        "completedAt": "Silme tamamlandı: {{time}}.",
+        "done": "Hesap silindi",
+        "left": "Kalan: {{steps}}.",
+        "reasons": {
+          "ERASURE_ATTEMPTS_EXHAUSTED": "Otomatik denemeler sonuç vermedi.",
+          "RETENTION_HOLD": "Saklanması gereken kayıtlar silmeyi durdurdu.",
+          "SERVICE_NOT_CONFIGURED": "Silinecek hizmetlerden birinin bağlantısı eksik."
+        },
+        "running": "Hesap verileri siliniyor.",
+        "steps": {
+          "backups": "yedekler",
+          "database": "veritabanı",
+          "exports": "dışa aktarma dosyaları",
+          "storage": "dosyalar"
+        },
+        "support": "Platform desteğine {{code}} kodunu ilet.",
+        "withdrawable": "Üye vazgeçebilir.",
+        "withdrawableUntil": "Üye {{time}} zamanına kadar vazgeçebilir.",
+        "withdrawn": "Üye vazgeçti, hesap silinmedi."
+      },
       "description": "Kim, neyi, ne zaman yaptı ve uzun işlerin durumu. Kayıtlar değiştirilemez ve silinemez.",
       "detailLabels": {
         "actor": "Kişi",
         "device": "Cihaz",
         "id": "Kayıt",
         "module": "Modül",
+        "reason": "Gerekçe",
         "result": "Sonuç",
         "time": "Zaman"
       },
       "details": "Ayrıntı",
-      "draftSaved": "Taslak kaydedildi, satışa açılmadı.",
+      "dispatch": {
+        "delivered": "{{count}} üyeye ulaştı" | "{{count}} üyeye ulaştı",
+        "emails": "E-posta: {{parts}}",
+        "failed": "{{count}} üyeye e-posta ulaşmadı" | "{{count}} üyeye e-posta ulaşmadı",
+        "failedPeople": "{{count}} üyeye e-posta ulaşmadı: {{people}}" | "{{count}} üyeye e-posta ulaşmadı: {{people}}",
+        "kinds": {
+          "event_cancelled": "Etkinlik iptali bildirimi",
+          "session_cancelled": "Seans iptali bildirimi",
+          "session_changed": "Seans değişikliği bildirimi"
+        },
+        "nothingQueued": "Yeniden gönderilecek e-posta kalmamış.",
+        "off": "{{count}} üye kapatmış" | "{{count}} üye kapatmış",
+        "others": "{{count}} üye daha" | "{{count}} üye daha",
+        "pending": "{{count}} yanıt bekliyor" | "{{count}} yanıt bekliyor",
+        "person": "{{name}} ({{reason}})",
+        "queued": "Yeniden deneme başladı, {{count}} e-posta sıraya alındı." | "Yeniden deneme başladı, {{count}} e-posta sıraya alındı.",
+        "reasons": {
+          "DELIVERY_OUTCOME_UNKNOWN": "sonuç doğrulanamadı",
+          "EMAIL_ADDRESS_REJECTED": "geçersiz adres",
+          "EMAIL_ADDRESS_SUPPRESSED": "adres gönderime kapalı",
+          "EMAIL_BOUNCED": "e-posta geri döndü",
+          "EMAIL_COMPLAINED": "istenmeyen e-posta bildirimi",
+          "EMAIL_FAILED": "teslim edilemedi",
+          "EMAIL_REJECTED": "sağlayıcı kabul etmedi",
+          "EMAIL_TEMPORARILY_REJECTED": "geçici ret",
+          "NOTIFICATION_UNAVAILABLE": "bildirim artık geçerli değil",
+          "POLICY_NOT_CONFIGURED": "gönderim ayarı eksik",
+          "SERVICE_UNAVAILABLE": "sağlayıcı yanıt vermedi"
+        },
+        "unavailable": "{{count}} üyeye gönderim yapılamıyor" | "{{count}} üyeye gönderim yapılamıyor"
+      },
+      "download": "İndir",
+      "downloadFailed": "Dosya indirilemedi.",
       "effectCount": "{{value}} {{name}}",
       "effects": {
         "attended": "gelen",
@@ -953,58 +1010,11 @@ export default interface Resources {
         "sessions_created": "yeni seans",
         "sessions_offered": "teklif edilen seans"
       },
-      "effectsDone": {
-        "attended": "üye geldi",
-        "blocked": "üyenin katılımı engellendi",
-        "credits_consumed": "ders hakkı kullanıldı",
-        "credits_returned": "ders hakkı iade edildi",
-        "members_notified": "üyeye bildirim gitti",
-        "no_show": "üye gelmedi",
-        "registrations_cancelled": "etkinlik kaydı iptal edildi",
-        "reservations_affected": "rezervasyon etkilendi",
-        "reservations_cancelled": "rezervasyon iptal edildi",
-        "reservations_kept": "rezervasyon korundu",
-        "rows_applied": "satır aktarıldı",
-        "rows_exported": "satır dışa aktarıldı",
-        "rows_failed": "satır aktarılamadı",
-        "rows_invalid": "satır hatalı",
-        "rows_skipped": "satır atlandı",
-        "rows_valid": "satır geçerli",
-        "sessions_affected": "seans etkilendi",
-        "sessions_cancelled": "seans iptal edildi",
-        "sessions_changed": "seans değişti",
-        "sessions_created": "seans oluşturuldu",
-        "sessions_offered": "seans teklif edildi"
-      },
       "effectsLine": "Etki: {{effects}}",
-      "effectsPlanned": {
-        "attended": "üye gelmiş sayılır",
-        "blocked": "üyenin katılımı engellenir",
-        "credits_consumed": "ders hakkı kullanılır",
-        "credits_returned": "ders hakkı iade edilir",
-        "members_notified": "üyeye bildirim gider",
-        "no_show": "üye gelmemiş sayılır",
-        "registrations_cancelled": "etkinlik kaydı iptal edilir",
-        "reservations_affected": "rezervasyon etkilenir",
-        "reservations_cancelled": "rezervasyon iptal edilir",
-        "reservations_kept": "rezervasyon korunur",
-        "rows_applied": "satır aktarılır",
-        "rows_exported": "satır dışa aktarılır",
-        "rows_failed": "satır aktarılamaz",
-        "rows_invalid": "satır hatalı",
-        "rows_skipped": "satır atlanır",
-        "rows_valid": "satır geçerli",
-        "sessions_affected": "seans etkilenir",
-        "sessions_cancelled": "seans iptal edilir",
-        "sessions_changed": "seans değişir",
-        "sessions_created": "seans oluşturulur",
-        "sessions_offered": "seans teklif edilir"
-      },
       "empty": "Bu filtreye uyan kayıt yok.",
       "emptyFilteredOperations": "Bu durumda işlem yok.",
       "emptyOperations": "Bu kapsamda işlem yok.",
       "emptySearchedOperations": "Aramana uyan işlem yok.",
-      "endMoved": "Bitiş: {{from}} → {{to}}",
       "errors": {
         "ACCOUNT_ALREADY_LINKED": "Hesap zaten bağlı",
         "ACCOUNT_LINK_CONFLICT": "Hesap başka bir kayda bağlı",
@@ -1053,11 +1063,25 @@ export default interface Resources {
         "VALIDATION_FAILED": "Girilen bilgiler geçerli değil",
         "VERSION_CONFLICT": "Kayıt bu arada değişti"
       },
-      "expiredNote": "Onay süresi doldu, işlem yapılmadı.",
+      "exportAll": "{{name}} (tümü)",
+      "exportAllResults": "tüm sonuçlar",
+      "exportCount": "{{value}} kayıt" | "{{value}} kayıt",
       "exportCsv": "Kaydı dışa aktar",
-      "exportFailed": "Bu kapsamdaki denetim kayıtları indirilemedi.",
+      "exportDays": "{{name}} (son {{count}} gün)" | "{{name}} (son {{count}} gün)",
+      "exportFailed": "Dışa aktarma başlatılamadı.",
       "exportFileFailed": "Dosya hazırlanamadı",
-      "exportTooLong": "Denetim kayıtları indirilemedi. Daha kısa bir dönem seçip yeniden dene.",
+      "exportKind": "Dışa aktarma",
+      "exportPeriods": {
+        "1": "Bugün",
+        "30": "Son 30 gün",
+        "7": "Son 7 gün",
+        "all": "Tüm dönem"
+      },
+      "exportReady": "Dosya hazır. Son indirme: {{time}}.",
+      "exportReadyOther": "Dosya hazır, başlatan kişi indirebilir.",
+      "exportShorten": "Daha kısa bir dönem seçip yeniden dışa aktar.",
+      "exportStarted": "Dışa aktarma başlatıldı.",
+      "exportTooLong": "Dışa aktarma başlatılamadı. Daha kısa bir dönem seçip yeniden dene.",
       "fieldChanged": "{{label}} değişti",
       "fieldValue": "{{label}}: {{value}}",
       "fields": {
@@ -1104,6 +1128,7 @@ export default interface Resources {
         "cutoff_minutes": "İptal sınırı (dakika)",
         "debt_reduction_minor": "Borçtan düşülen",
         "decision": "Karar",
+        "deletion_state": "Hesap silme",
         "description": "Açıklama",
         "directions": "Yol tarifi",
         "discipline": "Disiplin",
@@ -1114,6 +1139,8 @@ export default interface Resources {
         "duty": "Görev",
         "effect": "Hak etkisi",
         "effective_at": "Geçerlilik başlangıcı",
+        "emails_queued": "Yeniden gönderilen e-posta",
+        "enabled": "Açık",
         "end_date": "Bitiş",
         "ends_at": "Bitiş",
         "ends_on": "Bitiş",
@@ -1186,6 +1213,7 @@ export default interface Resources {
         "public_profile_enabled": "Ziyaretçi profili görünür",
         "publication": "Yayın",
         "published": "Yayında",
+        "purpose": "Amaç",
         "quota_limit": "Kullanım sınırı",
         "quota_period": "Kullanım dönemi",
         "rate_bps": "Oran",
@@ -1232,6 +1260,7 @@ export default interface Resources {
         "work_calendar": "Çalışma takvimi",
         "work_calendar_exceptions_enabled": "Çalışma takvimi istisnaları"
       },
+      "fileDone": "Dosya hazırlandı.",
       "fileFailures": {
         "file_format": "Dosyanın CSV yapısı bozuk",
         "file_unreadable": "Dosya okunamadı",
@@ -1243,10 +1272,10 @@ export default interface Resources {
       "freezeDates": "Başlangıç {{from}}, bitiş {{to}}",
       "immutable": "Bu kayıt değiştirilemez ve silinemez.",
       "importApplied": "{{applied}} satır aktarıldı.",
+      "importDone": "İçe aktarma tamamlandı.",
       "importNone": "Satır aktarılmadı.",
       "importPartial": "{{applied}} satır aktarıldı, {{left}} satır aktarılamadı.",
       "importTimeout": "Dosya okunamadı, zaman aşımı.",
-      "invalidatedNote": "Önizleme geçersiz kılındı, işlem yapılmadı.",
       "joined": "{{first}} · {{second}}",
       "leadImport": "Aday içe aktarma",
       "leadsApplied": "{{applied}} aday içe aktarıldı.",
@@ -1261,7 +1290,7 @@ export default interface Resources {
         "cash": "nakit"
       },
       "metricHints": {
-        "attention": "Onay, kısmi ya da yeniden denenebilir",
+        "attention": "Kısmi, takılan ya da yeniden denenebilir",
         "completed": "Bu liste",
         "retry": "Sistem kendisi dener",
         "running": "İlerleme canlı"
@@ -1295,25 +1324,18 @@ export default interface Resources {
       "nativeRecords": "Liste yalnız kesinleşmiş merkez kayıtlarını kapsar.",
       "nextAttempt": "Sonraki deneme {{time}}",
       "no": "Hayır",
-      "noBlocker": "engel yok",
-      "noConflict": "çakışma yok",
       "noDetails": "Ek ayrıntı yok.",
       "noFailureReason": "Neden kaydedilmemiş.",
       "none": "Yok",
       "notProvided": "Bu bilgi sunulmuyor.",
+      "notified": "{{count}} üyeye bildirim gitti" | "{{count}} üyeye bildirim gitti",
       "openOperation": "İşlem durumunu aç ({{code}})",
-      "openPreview": "Önizlemeyi aç",
       "operationCode": "OP-{{code}}",
       "operations": "İşlemler",
-      "operationsDescription": "Önizleme, onay ve uzun süren işler. Kısmen tamamlanan ve yeniden denenecek işler tamamlanmış sayılmaz.",
+      "operationsDescription": "Başladıktan sonra kendi başına süren işler. Kısmen tamamlanan ve yeniden denenecek işler tamamlanmış sayılmaz.",
+      "organizationData": "Organizasyon verisi",
       "organizationRecord": "Organizasyon düzeyindeki kayıt.",
       "otherInfo": "Diğer bilgiler",
-      "outcomes": {
-        "import_rows_process": "İçe aktarma tamamlandı",
-        "instructor_payment_correct": "Hakediş ödemesi düzeltildi",
-        "program": "Ders programı oluşturuldu",
-        "report_build": "Dosya hazırlandı"
-      },
       "outdated": "Liste yenilenemedi. Son okunan kayıtlar gösteriliyor.",
       "period": "Dönem",
       "periods": {
@@ -1323,39 +1345,12 @@ export default interface Resources {
         "all": "Tümü"
       },
       "personalData": "Kişisel veri içerir",
-      "previewApplied": "Seans değişikliği uygulandı",
-      "previewApply": "Uygula",
-      "previewBlocked": "Engel",
-      "previewConflict": "Çakışma",
-      "previewConflictHint": "Salon veya eğitmen o saatte dolu.",
-      "previewEffectEmpty": "Bu önizlemede kayıt etkisi yok.",
-      "previewElsewhere": "Bu önizlemeyi, işlemi başlattığın ekrandan onaylarsın.",
-      "previewFreeAnyHint": "Salon ve eğitmen o saatte uygun.",
-      "previewFreeHint": "{{names}} o saatte uygun.",
-      "previewHasConflict": "Var",
-      "previewLeft": "Önizleme {{time}} sonra geçersiz olur.",
-      "previewNoConflict": "Yok",
-      "previewNotify": "Bildirim",
-      "previewNotifyHint": "Tercihi açık üyelere değişiklik e-postası gider.",
-      "previewNotifyNone": "Yok",
-      "previewNotifyNoneHint": "Bildirim gidecek üye yok.",
-      "previewNotifyUnread": "Üye sayısı okunamadı.",
-      "previewOnce": "Uygula düğmesine bir kez bas. Tekrar gönderim aynı sonucu verir, işlem ikinci kez yapılmaz.",
-      "previewRecipients": "{{count}} üye" | "{{count}} üye",
-      "previewSession": "Seans",
-      "previewTitle": "Önizleme",
-      "previewUnread": "Önizleme okunamadı. Süresi dolmuş veya kayıt değişmiş olabilir.",
-      "previewValidity": "{{code}} · {{time}} sonra geçersiz",
       "price": "Fiyat {{value}}",
       "priceChanged": "Fiyat {{from}} → {{to}} (yeni satışlar)",
       "priceKept": "Fiyat değişmedi: {{value}}",
       "processed": "{{processed}} kayıt işlendi",
       "processedRatio": "{{processed}} / {{total}}",
       "processedTotal": "{{total}} kaydın {{processed}} tanesi işlendi",
-      "productPublished": "Yeni satışlar bu sürümle yapılır, eski satışlar etkilenmedi.",
-      "productPublishedVersion": "Yeni satışlar v{{version}} ile yapılır, eski satışlar etkilenmedi.",
-      "programMinutes": "{{value}} dakika",
-      "programSpan": "{{from}} ile {{to}} arası",
       "progress": "İşlenen kayıtlar",
       "reasonLine": "Gerekçe: {{reason}}",
       "recordCode": "AU-{{code}}",
@@ -1407,9 +1402,7 @@ export default interface Resources {
       },
       "records": "Denetim kaydı",
       "refresh": "Yeniden oku",
-      "refundFailed": "İşlem tekrarlanamaz, Finans > İade ile yenisini başlat.",
       "remaining": "Kalan ders: {{from}} → {{to}}",
-      "renewPreview": "Önizlemeyi yenile",
       "reportReady": "Hazır, Raporlar > Dosyalar.",
       "reportRemoved": "Dosya hazırlandı, saklama süresi doldu.",
       "reportTitle": "Dışa aktarma: {{name}}",
@@ -1444,7 +1437,6 @@ export default interface Resources {
         "used_unit_minor": "Kullanılan ders ücreti"
       },
       "result": "Sonuç",
-      "resultExpiredNote": "İşlemin sonucu artık saklanmıyor.",
       "results": {
         "denied": "Reddedildi",
         "failed": "Başarısız",
@@ -1453,6 +1445,9 @@ export default interface Resources {
       "retainedDays": "{{count}} gün saklanır." | "{{count}} gün saklanır.",
       "retainedUntilErasure": "Organizasyon silinene dek saklanır.",
       "retry": "Yeniden dene",
+      "retryFailed": "Başarısızları yeniden dene",
+      "retryFailedToStart": "Yeniden deneme başlatılamadı.",
+      "retryStarted": "Yeniden deneme başladı.",
       "roleAssigned": "Rol yok → {{role}}",
       "rowsApplied": "{{count}} aktarıldı" | "{{count}} aktarıldı",
       "rowsFailed": "{{count}} aktarılamadı" | "{{count}} aktarılamadı",
@@ -1466,6 +1461,8 @@ export default interface Resources {
         "followupFailed": "{{count}} üye için görev oluşturulamadı" | "{{count}} üye için görev oluşturulamadı",
         "followupStarted": "Toplu takip görevi başlatıldı",
         "followupSucceeded": "{{count}} üye için görev oluşturuldu." | "{{count}} üye için görev oluşturuldu.",
+        "kindFollowup": "Toplu takip görevi",
+        "kindNotify": "Toplu bildirim",
         "nothing": "Koşula uyan kayıt yoktu.",
         "notify": "Toplu bildirim: {{name}}",
         "notifyDone": "Toplu bildirim gönderildi",
@@ -1489,20 +1486,17 @@ export default interface Resources {
           "temporary": "hizmet geçici olarak kullanılamadı"
         },
         "recipients": "{{name}} · {{count}} alıcı" | "{{name}} · {{count}} alıcı",
-        "retryFailed": "Başarısızları yeniden dene",
         "retryUnread": "Yeniden deneme hazırlanamadı. İş veya otomasyon değişmiş olabilir.",
         "sent": "{{count}} gönderildi." | "{{count}} gönderildi.",
         "unknown": "Otomasyon: {{name}}",
         "unknownDone": "Otomasyon çalıştı",
         "unknownFailed": "{{count}} satır tamamlanamadı" | "{{count}} satır tamamlanamadı",
         "unknownStarted": "Otomasyon başlatıldı",
-        "unknownSucceeded": "{{count}} satır tamamlandı." | "{{count}} satır tamamlandı.",
-        "unread": "Toplu bildirim ve otomasyon işleri okunamadı. Liste bu çalışmaları içermiyor."
+        "unknownSucceeded": "{{count}} satır tamamlandı." | "{{count}} satır tamamlandı."
       },
       "searchLabel": "Denetim kaydında ara",
       "searchOperations": "İşlemlerde ara",
       "searchPlaceholder": "Kişi, işlem veya nesne ara",
-      "sessionMove": "Seans taşıma: {{subject}}",
       "sessionMoved": "Seans taşındı",
       "sessionOn": "{{title}}, {{date}}",
       "sessionsClosed": "{{count}} oturum kapatıldı" | "{{count}} oturum kapatıldı",
@@ -1625,7 +1619,6 @@ export default interface Resources {
         "trial_offers": "Deneme dersi teklifi",
         "waitlist_entries": "Bekleme listesi"
       },
-      "supersededNote": "Yerine yeni önizleme açıldı, işlem yapılmadı.",
       "switchedOff": "kapalı",
       "switchedOn": "açık",
       "system": "Sistem",
@@ -1638,6 +1631,7 @@ export default interface Resources {
       "trackingStates": {
         "applied": "Uygulandı",
         "cancelled": "İptal edildi",
+        "completed": "Tamamlandı",
         "current": "Onay bekliyor",
         "expired": "Onay süresi doldu",
         "failed": "Başarısız",
@@ -1649,8 +1643,10 @@ export default interface Resources {
         "result_expired": "Sonuç saklama süresi doldu",
         "retry_wait": "Yeniden denenecek",
         "running": "Çalışıyor",
+        "stuck": "Takıldı",
         "succeeded": "Tamamlandı",
-        "superseded": "Yerine yeni önizleme oluşturuldu"
+        "superseded": "Yerine yeni önizleme oluşturuldu",
+        "withdrawal_period": "Vazgeçme süresinde"
       },
       "unknownActor": "Bilinmeyen kişi",
       "unread": "Bu kapsamın kayıtları henüz okunamadı.",
@@ -1731,6 +1727,10 @@ export default interface Resources {
         "publication": {
           "draft": "Taslak",
           "published": "Yayında"
+        },
+        "purpose": {
+          "reminder": "Hatırlatma",
+          "transactional": "Ders ve etkinlik bildirimi"
         },
         "quota_period": {
           "month": "Aylık",
@@ -3479,6 +3479,10 @@ export default interface Resources {
       "detail": "İleti ayrıntısı",
       "emailDelivery": "E-posta teslim durumu",
       "empty": "Bu kapsamda görünür ileti yok.",
+      "eventCancelled": {
+        "body": "Kayıtlı olduğun etkinlik iptal edildi.",
+        "title": "Etkinlik iptali"
+      },
       "filter": "Süzgeç",
       "filters": {
         "all": "Tümü",

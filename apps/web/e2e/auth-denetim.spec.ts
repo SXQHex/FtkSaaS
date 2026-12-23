@@ -10,8 +10,8 @@ const operations = (page: Page) =>
   page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
 
 async function openAudit(page: Page) {
-  await mockAuditTarget(page, { supplied: true, past: true });
-  // Önizlemenin geri sayımı görüntüler arasında ilerlemesin.
+  await mockAuditTarget(page, { supplied: true });
+  // Sonraki denemeye kalan süre görüntüler arasında ilerlemesin.
   await page.clock.setFixedTime(auditNow);
   await page.goto(completionUrl("audit"));
 }
@@ -30,16 +30,12 @@ async function operationList(page: Page) {
   await openAudit(page);
   await activate(page.getByRole("tab", { name: "İşlemler 3", exact: true }));
   await expect(operations(page)).toHaveText([
-    /Seans taşıma: Salsa orta, 6 Kas 18:00 → 19:00OP-2041 · 12 üyeye bildirim gider, çakışma yok\./,
+    /Seans değişikliği bildirimi: Salsa orta, 6 Kas 19:00OP-2041 · 2 üyeye e-posta ulaşmadı/,
     /Toplu bildirim: Yeni dönem duyurusuOP-2040 · 4 alıcıya iletilemedi \(geçersiz adres\)\./,
-    /Hakediş ödemesi düzeltmesi: Ceren Bulut/,
+    /Dışa aktarma: .*Yeniden denenecek/,
     /Üye içe aktarma: uyeler-ornek\.csvOP-2038 · Dosya okunamadı, zaman aşımı\./,
     /Dışa aktarma: .*%55/,
-    /İade: Mert Aydın · ₺450/,
-    /Paket sürümü yayını: 12 derslik paket v3/,
-    /Hak düzeltmesi: Onur Çelik · 8 derslik paket/,
-    /Etkinlik katılım kaydı: Derya Sönmez · Tango Milonga Atölyesi/,
-    /Üye aktifleştirme/,
+    /Dışa aktarma: Denetim kaydı \(son 30 gün\)OP-2036 · Dosya hazır\./,
   ]);
 }
 
@@ -57,7 +53,7 @@ lockShots("denetim-kayit-ayrintisi", {
     await records(page);
     await activate(row(page, "Yoklama düzeltildi").getByRole("button"));
     const detail = page.getByRole("dialog");
-    await expect(detail).toContainText("Gelmedi → Geldi · Gerekçe: Yanlış işaretlendi");
+    await expect(detail).toContainText("Gelmedi → Geldi");
     await expect(detail).toContainText("Chrome, Windows · İstanbul (yaklaşık)");
   },
   close: closeDetail,
@@ -86,26 +82,11 @@ lockShots("denetim-dikkat-suzgeci", {
     await activate(card);
     await expect(card).toHaveAttribute("aria-pressed", "true");
     await expect(operations(page)).toHaveText([
-      /^Seans taşıma/,
+      /^Seans değişikliği bildirimi/,
       /^Toplu bildirim/,
       /^Üye içe aktarma/,
     ]);
     // Üzerine gelme görünümü kilide girmesin.
     await page.mouse.move(0, 0);
   },
-});
-lockShots("denetim-onizleme", {
-  dark: true,
-  fullPage: false,
-  open: async (page) => {
-    await operationList(page);
-    await activate(
-      operations(page).first().getByRole("button", { name: "Önizlemeyi aç", exact: true }),
-    );
-    const sheet = page.getByRole("dialog");
-    await expect(sheet).toContainText("6 Kas 18:00 → 19:00, Salon A");
-    await expect(sheet).toContainText("12 üye");
-    await expect(sheet).toContainText("Salon A ve Elif Kara o saatte uygun.");
-  },
-  close: closeDetail,
 });

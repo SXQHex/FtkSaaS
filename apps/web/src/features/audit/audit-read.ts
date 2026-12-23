@@ -6,10 +6,12 @@ import { readNewest, type AuditRange } from "./audit-newest";
 import { runIsConsistent } from "../automation/automation-discovery";
 import type {
   AuditAction,
-  AuditView,
+  NotificationDispatchSummary,
   RequestAuditCenterExport,
   RequestTrackingDirectoryGet,
   TrackingDirectory,
+  TrackingDirectoryItem,
+  TrackingKind,
 } from "@ftksaas/api-contracts";
 export const auditModules = [
   "M01",
@@ -99,15 +101,13 @@ function validatePage(
     instant.parse(item.created_at);
   }
 }
-function actionsFor(input: AuditInput): Pick<RequestAuditCenterExport, "query_actions"> {
+type AuditRequest = Omit<RequestAuditCenterExport, "operation_key">;
+function actionsFor(input: AuditInput): Pick<AuditRequest, "query_actions"> {
   const [first, ...rest] = (input.actions ?? []).slice(0, maxActions);
   return first ? { query_actions: [first, ...rest] } : {};
 }
-async function auditRequest(
-  scope: ClientScope,
-  input: AuditInput,
-): Promise<RequestAuditCenterExport> {
-  const request: RequestAuditCenterExport = auditScope(scope);
+async function auditRequest(scope: ClientScope, input: AuditInput): Promise<AuditRequest> {
+  const request: AuditRequest = auditScope(scope);
   const range = await auditInterval(input);
   if (range) request.interval = range;
   if (input.query?.trim()) {
@@ -144,34 +144,98 @@ export async function readAudit(
     if (outcome !== "all" && result !== outcome) throw Error("AUDIT_SOURCE_INVALID");
     if (input.module && row.module !== input.module) throw Error("AUDIT_SOURCE_INVALID");
     z.string().parse(row.actor_display);
+    if (
+      row.automation_run ? row.automation_run.run_id !== row.id : row.action === "automation_run_v1"
+    )
+      throw Error("AUDIT_SOURCE_INVALID");
+    if (row.automation_run && !runIsConsistent(row.automation_run))
+      throw Error("AUDIT_SOURCE_INVALID");
+    if (row.notification_dispatch) validateDispatch(row.notification_dispatch);
     // Kaynak adsız konuda tablo kodu yerine boş değer de döndürebilir.
     z.string().nullish().parse(row.subject_title);
   }
   return data;
 }
-export async function readAuditCsv(scope: ClientScope, input: AuditInput) {
-  const request = await auditRequest(scope, input);
-  const data = await (
+/** Dosyayı arka planda hazırlatır. Yanıtı alınamayan istek aynı anahtarla yinelenirse ikinci iş açılmaz. */
+export async function startAuditExport(scope: ClientScope, input: AuditInput, key: string) {
+  const { job_id } = await (
     await scopedBackend(scope)
   ).call("audit_center_export_v1", {
-    ...request,
+    ...(await auditRequest(scope, input)),
     ...(input.outcome ? { outcome: input.outcome } : {}),
+    operation_key: key,
   });
-  if (data.filename !== `audit-${scope.centerId}.csv` || data.mime !== "text/csv")
-    throw Error("AUDIT_SOURCE_INVALID");
-  instant.parse(data.as_of);
-  count.parse(data.row_count);
-  z.string().min(1).parse(data.csv);
-  return data;
+  return z.uuid().parse(job_id);
 }
-/** `tracked` önizlemeden geçen veya uzun süren işlerdir; tek adımlık yazmaları içermez. */
-type TrackingKind = NonNullable<RequestTrackingDirectoryGet["kind"]>;
-const isSet = (kind: TrackingKind) => kind === "all" || kind === "tracked";
+/** Başarısız dışa aktarmayı kendi süzgeçleriyle yeniden başlatır. Organizasyon verisi bir merkeze bağlı değildir. */
+export async function retryExport(
+  scope: ClientScope,
+  { id, kind }: Pick<TrackingDirectoryItem, "id" | "kind">,
+  key: string,
+) {
+  const { center_id, ...common } = auditScope(scope);
+  const { job_id } = await (
+    await scopedBackend(scope)
+  ).call("report_export_start_v1", {
+    ...common,
+    center_id: kind === "organization_export" ? null : center_id,
+    retry_job_id: id,
+    operation_key: key,
+  });
+  return z.uuid().parse(job_id);
+}
+/** Ulaşmayan e-postaları yeniden sıraya alır; sıraya giren sayıyı döndürür. */
+export async function retryDispatch(scope: ClientScope, id: string, key: string) {
+  const data = await (
+    await scopedBackend(scope)
+  ).call("notification_dispatch_retry_v1", {
+    ...auditScope(scope),
+    dispatch_id: id,
+    operation_key: key,
+  });
+  if (data.dispatch_id !== id) throw Error("AUDIT_SOURCE_INVALID");
+  return count.parse(data.queued_count);
+}
+/** `tracked`, başlatıldıktan sonra kendi başına süren işlerdir; önizleme ve anlık işlemleri içermez. */
+type TrackingRead = NonNullable<RequestTrackingDirectoryGet["kind"]>;
+const isSet = (kind: TrackingRead) => kind === "all" || kind === "tracked";
+const trackingKinds = z.enum([
+  "operation",
+  "preview",
+  "job",
+  "automation_run",
+  "audit_export",
+  "organization_export",
+  "notification_dispatch",
+  "account_deletion",
+  "organization_deletion",
+] satisfies TrackingKind[]);
+
+/** Kişi başına tek e-posta sonucu vardır; toplamı tutmayan gönderim ekrana yazılmaz. */
+function validateDispatch(dispatch: NotificationDispatchSummary) {
+  z.enum(["running", "succeeded", "partial", "failed"]).parse(dispatch.state);
+  const emails = [
+    dispatch.email_delivered_count,
+    dispatch.email_pending_count,
+    dispatch.email_failed_count,
+    dispatch.email_off_count,
+    dispatch.email_unavailable_count,
+  ];
+  for (const value of [
+    ...emails,
+    dispatch.recipient_count,
+    dispatch.in_app_count,
+    dispatch.retryable_count,
+  ])
+    count.parse(value);
+  if (emails.reduce((sum, value) => sum + value, 0) !== dispatch.recipient_count)
+    throw Error("AUDIT_SOURCE_INVALID");
+}
 
 export async function readTracking(
   scope: ClientScope,
   input: AuditInput & {
-    kind?: TrackingKind;
+    kind?: TrackingRead;
     state?: string;
     card?: OperationFilter;
   },
@@ -205,7 +269,7 @@ export async function readTracking(
   ])
     count.parse(value);
   for (const row of data.items) {
-    z.enum(["operation", "preview", "job", "automation_run"]).parse(row.kind);
+    trackingKinds.parse(row.kind);
     if (
       row.kind === "automation_run"
         ? row.automation_run?.run_id !== row.id ||
@@ -214,6 +278,14 @@ export async function readTracking(
         : row.automation_run
     )
       throw Error("AUDIT_SOURCE_INVALID");
+    // Satır türünün kendi ayrıntısı olmadan sonucu ve kişileri anlatılamaz.
+    if (
+      (row.kind === "notification_dispatch") !== !!row.notification_dispatch ||
+      (row.kind === "account_deletion") !== !!row.account_deletion ||
+      (row.kind === "organization_deletion") !== !!row.organization_deletion
+    )
+      throw Error("AUDIT_SOURCE_INVALID");
+    if (row.notification_dispatch) validateDispatch(row.notification_dispatch);
     if (!isSet(kind) && row.kind !== kind) throw Error("AUDIT_SOURCE_INVALID");
     if (input.state && row.state !== input.state) throw Error("AUDIT_SOURCE_INVALID");
     if (row.expires_at) instant.parse(row.expires_at);
@@ -252,16 +324,6 @@ export async function readTracking(
   }
   return data;
 }
-/** Süresi dolmamış kendi önizlemesi; kaynak özgün yetkiyi yeniden denetler. */
-export async function readOwnPreview(scope: ClientScope, id: string, context?: AccountReadContext) {
-  const data = await (
-    await scopedBackend(scope, undefined, context)
-  ).call("preview_get_v1", { ...auditScope(scope), preview_id: id });
-  if (data.id !== id) throw Error("AUDIT_SOURCE_INVALID");
-  instant.parse(data.expires_at);
-  return data;
-}
-
 /** Tek istekte okunabilen en çok satır. */
 const newestLimit = 200;
 
@@ -284,7 +346,7 @@ export async function readNewestAudit(
 
 export function readNewestTracking(
   scope: ClientScope,
-  kind: TrackingKind,
+  kind: TrackingRead,
   range?: AuditRange,
   context?: AccountReadContext,
   search?: AuditSearch,
@@ -308,36 +370,4 @@ export function readNewestTracking(
       ),
     range,
   );
-}
-
-/** Kaydın işlem bittikten hemen sonra yazılabileceği süre. */
-const recordDelay = 5 * 60_000;
-const maxRecordPages = 5;
-
-/** İşlemlerin denetim kayıtları: konuyu, eski ve yeni değerleri ve gerekçeyi taşır. */
-export async function readOperationRecords(
-  scope: ClientScope,
-  operations: { id: string; created_at: string }[],
-  context?: AccountReadContext,
-) {
-  const missing = new Set(operations.map(({ id }) => id));
-  const times = operations.map(({ created_at }) => Date.parse(created_at));
-  const range = {
-    starts_at: new Date(Math.min(...times)).toISOString(),
-    ends_at: new Date(Math.max(...times) + recordDelay).toISOString(),
-  };
-  const records = new Map<string, AuditView>();
-  let cursor: string | undefined;
-  for (let page = 0; page < maxRecordPages && missing.size; page += 1) {
-    const data = await readAudit(
-      scope,
-      { period: "all", range, cursor, limit: newestLimit, newestFirst: true },
-      context,
-    );
-    for (const row of data.items)
-      if (row.operation_id && missing.delete(row.operation_id)) records.set(row.operation_id, row);
-    cursor = data.next_cursor ?? undefined;
-    if (!cursor) break;
-  }
-  return records;
 }

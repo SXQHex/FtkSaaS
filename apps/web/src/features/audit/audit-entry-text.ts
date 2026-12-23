@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
-import type { RunReason, runFacts } from "./audit-directory";
-import type { AuditView, SessionLocation } from "@ftksaas/api-contracts";
+import type { AuditView, AutomationRunSummary, SessionLocation } from "@ftksaas/api-contracts";
+import { runReasons } from "./audit-directory";
+import { dispatchText } from "./audit-dispatch";
 import {
   automationModule,
   deviceName,
@@ -20,26 +21,30 @@ import { requestText } from "./audit-request";
 import { isMethod, sourceNames, type AuditSubject } from "./audit-subject";
 import { shortCode, type AuditText } from "./audit-text";
 
-export function runFailure(
-  t: TFunction,
-  kind: "send_reminder" | "create_followup" | undefined,
-  count: number,
-  reasons: RunReason[] | undefined,
-) {
-  const failed = { count };
+export function runFailure(t: TFunction, run: AutomationRunSummary) {
+  const failed = { count: run.failed_count };
   const text =
-    kind === "send_reminder"
+    run.action_kind === "send_reminder"
       ? t(($) => $.audit.runs.notifyFailed, failed)
-      : kind === "create_followup"
+      : run.action_kind === "create_followup"
         ? t(($) => $.audit.runs.followupFailed, failed)
         : t(($) => $.audit.runs.unknownFailed, failed);
-  return reasons?.length
+  const reasons = runReasons(run);
+  return reasons.length
     ? t(($) => $.audit.runs.because, {
         text,
         reason: reasons.map((reason) => t(($) => $.audit.runs.reasons[reason])).join(", "),
       })
     : text;
 }
+
+/** Başlatıldığında kayda giren, sonucu dosyası olan işler. */
+const exportActions = [
+  "report_export_start_v1",
+  "audit_center_export_v1",
+  "organization_export_start_v1",
+  "report_build_v1",
+];
 
 /** İçe aktarmanın son sayıları; aktarılan ve atlanan sıfır olsa da yazılır. */
 function importCounts(t: TFunction, effects: AuditView["effects"]) {
@@ -133,6 +138,8 @@ function changeSentences(t: TFunction, text: AuditText, changes: FieldChange[], 
     // Görünen ad, ad ile soyadı zaten taşır.
     written.add("display_name").add("given_name").add("family_name");
   }
+  // Silmenin durumu işlemin adında yazar.
+  written.add("deletion_state");
   // Bağlantının açıldığı veya kapandığı işlemin adında yazar.
   if (actionKey(action).startsWith("calendar_link_")) written.add("state");
   const price = find("price_minor");
@@ -163,12 +170,10 @@ export function auditEntryText({
   t,
   text,
   subjects,
-  facts,
 }: {
   t: TFunction;
   text: AuditText;
   subjects: Map<string, AuditSubject>;
-  facts: ReturnType<typeof runFacts>;
 }) {
   const labels = auditLabels(t);
   const changeText = auditChangeText(t, text);
@@ -187,8 +192,7 @@ export function auditEntryText({
     const code = t(($) => $.audit.recordCode, { code: shortCode(entry.id) });
     if (entry.source === "run") {
       const { row } = entry;
-      const kind = facts.kinds.get(row.run_id);
-      const reasons = facts.reasons.get(row.run_id);
+      const kind = row.action_kind;
       const name = { name: row.automation_name, count: row.target_count };
       // Süren çalışmanın sayıları ara durumdur; ilerleme İşlemler'de izlenir.
       const running = row.state === "in_progress";
@@ -208,6 +212,7 @@ export function auditEntryText({
         actor: row.initiator_display_name ?? t(($) => $.audit.system),
         module: automationModule,
         device: row.initiator_kind === "automation" ? t(($) => $.audit.systemDevice) : undefined,
+        reason: undefined,
         details: running
           ? []
           : [
@@ -216,7 +221,7 @@ export function auditEntryText({
                 kind === "send_reminder"
                   ? t(($) => $.audit.runs.sent, { count: row.succeeded_count })
                   : t(($) => $.audit.runs.completed, { count: row.succeeded_count }),
-                ...(row.failed_count ? [runFailure(t, kind, row.failed_count, reasons)] : []),
+                ...(row.failed_count ? [runFailure(t, row)] : []),
               ].join(" "),
             ],
       };
@@ -232,6 +237,7 @@ export function auditEntryText({
         actor: labels.actor(row.actor_display, row.actor_state),
         module: securityModule,
         device,
+        reason: undefined,
         details: [
           ...(row.action === "signed_in" && device ? [device] : []),
           ...(closed ? [t(($) => $.audit.sessionsClosed, { count: closed })] : []),
@@ -283,7 +289,6 @@ export function auditEntryText({
     const shown = row.subject_deleted
       ? t(($) => $.audit.deletedSubject, { subject: name() })
       : name();
-    const reason = row.reason && t(($) => $.audit.reasonLine, { reason: row.reason });
     const amount = row.amount && text.amount(row.amount.amount_minor, row.amount.currency);
     const heading =
       subject?.kind === "money" ? shown : text.join(shown, request.amount ?? amount ?? undefined);
@@ -319,11 +324,17 @@ export function auditEntryText({
     const news = left.filter(({ field, old_value }) => field !== "state" || old_value !== null);
     const other = changeText.lines(known.length || news.length ? news : left, changes, row.amount);
     const imported = row.action === "import_apply_v1" && !!row.job_result;
+    const sent = row.notification_dispatch && dispatchText(t, row.notification_dispatch);
     const lines = [
       ...other,
       ...known,
       ...(imported ? importCounts(t, row.effects) : changeText.effects(row.effects)),
-      ...(row.action === "report_export_start_v1" && row.job_result === "failed"
+      ...(sent
+        ? [!row.effects?.members_notified && sent.notified, sent.emails, sent.failed].filter(
+            (line) => typeof line === "string",
+          )
+        : []),
+      ...(exportActions.includes(row.action) && row.job_result === "failed"
         ? [t(($) => $.audit.exportFileFailed)]
         : []),
       ...(row.contains_personal_data ? [t(($) => $.audit.personalData)] : []),
@@ -340,7 +351,10 @@ export function auditEntryText({
                   ? $.audit.membersNotImported
                   : $.audit.membersImported,
               )
-            : labels.done(row.action),
+            : // Silme, talebiyle ve bitişiyle iki ayrı kayıttır.
+              find("deletion_state")?.new_value === "completed"
+              ? t(($) => $.audit.deletion.done)
+              : labels.done(row.action),
       subject: heading,
       actor: labels.actor(row.actor_display, row.actor_state),
       module: row.module ?? undefined,
@@ -355,12 +369,10 @@ export function auditEntryText({
           : row.error_code
             ? [labels.error(row.error_code)]
             : []),
-        // Tek satırlık değişiklik gerekçesiyle birlikte okunur.
-        ...(lines.length === 1 && reason
-          ? [t(($) => $.audit.joined, { first: lines[0], second: reason })]
-          : [...lines, ...(reason ? [reason] : [])]),
+        ...lines,
         ...abroad(row.actor_session?.location),
       ],
+      reason: row.reason ?? undefined,
     };
   };
 }

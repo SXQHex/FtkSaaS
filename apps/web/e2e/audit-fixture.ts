@@ -1,12 +1,13 @@
 import type { Page } from "@playwright/test";
-import type { SuccessAccountGet } from "@ftksaas/api-contracts";
-import {
-  mockCompletion,
-  nativeMutation,
-  nativePage,
-  uid,
-  type CompletionRequest,
-} from "./pro-completion-fixture.js";
+import type {
+  AccountDeletionSummary,
+  NotificationDispatchSummary,
+  OrganizationDeletionSummary,
+  SuccessAccountGet,
+  TrackingReportFile,
+} from "@ftksaas/api-contracts";
+import * as validators from "@ftksaas/api-contracts/validators";
+import { mockCompletion, nativeMutation, nativePage, uid } from "./pro-completion-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 
 /** Hedef çizimin saati: 4 Kasım 2026 14:20, Europe/Istanbul. */
@@ -41,28 +42,14 @@ export function directoryPage<Row extends { created_at: string }>(
   };
 }
 
-/** Otomasyon çalışması olmayan merkez; denetim testlerinin çoğu yalnız kendi kaynağını izler. */
-export function mockAudit(page: Page, handler: (request: CompletionRequest) => Promise<void>) {
-  return mockCompletion(page, async (request) => {
-    const key =
-      request.op === "management_state_get_v1" &&
-      request.r.selector.operation === "automation_save_v1"
-        ? (request.r.selector.key as { discovery?: string })
-        : undefined;
-    if (key?.discovery === "runs") return request.send(nativePage([]));
-    return handler(request);
-  });
-}
-
 export const auditTarget = {
   session: uid(80),
-  preview: uid(2041),
+  dispatch: uid(2041),
   run: uid(2040),
-  payment: uid(2039),
+  retriedReport: uid(2039),
   importJob: uid(2038),
   report: uid(2037),
-  product: uid(2036),
-  refund: uid(2035),
+  auditExport: uid(2036),
   automation: uid(700),
 } as const;
 const T = auditTarget;
@@ -113,6 +100,7 @@ const record = (
   settings_sections: null,
   error_code: null,
   failure_reason: null,
+  tracking_items: [] as { kind: string; id: string }[],
   ...details,
   ...(details.changes ? { changes: undefined, diff: { changes: details.changes } } : {}),
 });
@@ -208,7 +196,7 @@ const records = [
     "sales",
     sale,
     "8 derslik paket",
-    T.refund,
+    uid(2035),
     person("Mert Aydın"),
   ),
   record(
@@ -239,7 +227,7 @@ const records = [
     "product_versions",
     uid(508),
     "12 derslik paket",
-    T.product,
+    uid(2034),
     {
       changes: [
         { field: "price_minor", old_value: "170000", new_value: "180000" },
@@ -256,7 +244,7 @@ const records = [
     "instructor_payments",
     payment,
     "Ceren Bulut",
-    T.payment,
+    uid(2033),
     person("Ceren Bulut"),
   ),
   record(
@@ -329,10 +317,6 @@ const row = (
   retry_mode: "none",
   ...extra,
 });
-const done = (type: string, id: string) => ({
-  expires_at: "2026-12-04T11:00:00Z",
-  result_reference: { type, id },
-});
 const run = {
   run_id: T.run,
   automation_id: T.automation,
@@ -355,6 +339,23 @@ const run = {
   email_delivered_count: 38,
   action_kind: "send_reminder",
   failure_reasons: [{ code: "EMAIL_REJECTED", count: 4 }],
+};
+/** Kaynak, otomasyon çalışmasını kayıtlarla aynı listede ve İşlemler'deki satırıyla verir. */
+const runRecord = {
+  ...record(
+    2040,
+    run.created_at,
+    "System",
+    "automation_run_v1",
+    "M17",
+    "automations",
+    T.automation,
+    run.automation_name,
+  ),
+  diff: null,
+  actor_session: null,
+  automation_run: run,
+  tracking_items: [{ kind: "automation_run", id: T.run }],
 };
 const failedJobs = Array.from({ length: 4 }, (_, index) => ({
   id: uid(710 + index),
@@ -497,50 +498,7 @@ const suppliedRecords = [
   ),
 ];
 
-const pastRecords = [
-  record(
-    3901,
-    "2026-10-08T09:00:00Z",
-    "Ayşe Y.",
-    "credit_adjust_v1",
-    "M06",
-    "entitlement_accounts",
-    uid(506),
-    "8 derslik paket",
-    uid(2101),
-    {
-      ...person("Onur Çelik"),
-      reason: "Telafi",
-      changes: [{ field: "remaining", old_value: 1, new_value: 2 }],
-    },
-  ),
-  record(
-    3902,
-    "2026-10-08T08:00:00Z",
-    "Ayşe Y.",
-    "event_register_v1",
-    "M13",
-    "event_registrations",
-    uid(520),
-    "Tango Milonga Atölyesi",
-    uid(2102),
-    person("Derya Sönmez"),
-  ),
-  // Kaynağın adını vermediği konu, tablo adıyla doldurulmaz.
-  record(
-    3903,
-    "2026-10-08T07:00:00Z",
-    "Ayşe Y.",
-    "student_activate_v1",
-    "M03",
-    "center_relationships",
-    uid(521),
-    undefined,
-    uid(2103),
-  ),
-];
-
-/** Merkezde başkalarının başlattığı işler. Kaynak konuyu ve yapanı verir, yürütme iznini vermez. */
+/** Merkezde başkalarının başlattığı işler. Kaynak konuyu ve yapanı verir, dosyayı ve düğmeyi vermez. */
 const other = (name: string, extra: object) => ({
   own: false,
   scope: "center",
@@ -556,23 +514,144 @@ const other = (name: string, extra: object) => ({
   can_retry: false,
   ...extra,
 });
+const mine = (extra: object) => ({ ...other("Ayşe Y.", extra), own: true });
+
+const dispatchSummary = (
+  kind: NotificationDispatchSummary["kind"],
+  state: NotificationDispatchSummary["state"],
+  counts: { recipients: number; delivered?: number; pending?: number; off?: number },
+  failed: [name: string, reason: Failure["reason"], retryable: boolean][] = [],
+): NotificationDispatchSummary => ({
+  kind,
+  state,
+  recipient_count: counts.recipients,
+  in_app_count: counts.recipients,
+  email_delivered_count: counts.delivered ?? 0,
+  email_pending_count: counts.pending ?? 0,
+  email_failed_count: failed.length,
+  email_off_count: counts.off ?? 0,
+  email_unavailable_count: 0,
+  retryable_count: failed.filter(([, , retryable]) => retryable).length,
+  failed_recipients: failed.map(([display_name, reason, retryable], index) => ({
+    person_id: uid(740 + index),
+    display_name,
+    reason,
+    retryable,
+  })),
+});
+type Failure = NotificationDispatchSummary["failed_recipients"][number];
+const dispatchActions = {
+  session_cancelled: "session_cancel_apply_v1",
+  session_changed: "session_change_apply_v1",
+  event_cancelled: "event_cancel_apply_v1",
+} as const;
+const dispatchRow = (
+  id: string,
+  created_at: string,
+  summary: NotificationDispatchSummary,
+  extra: object,
+) =>
+  row(id, created_at, "notification_dispatch", dispatchActions[summary.kind], summary.state, {
+    progress_count: summary.recipient_count - summary.email_pending_count,
+    total_count: summary.recipient_count,
+    ...extra,
+    can_retry: summary.retryable_count > 0,
+    notification_dispatch: summary,
+  });
+const salsa = {
+  subject: { type: "sessions", id: T.session },
+  subject_title: "Salsa orta",
+  subject_context: { starts_at: "2026-11-06T16:00:00Z", ends_at: "2026-11-06T17:00:00Z" },
+};
+const moveDispatch = dispatchSummary(
+  "session_changed",
+  "partial",
+  { recipients: 12, delivered: 9, off: 1 },
+  [
+    ["Ada Örnek", "EMAIL_TEMPORARILY_REJECTED", true],
+    ["Can Örnek", "EMAIL_ADDRESS_REJECTED", false],
+  ],
+);
+/** Bildirimi süren seans değişikliğinin kaydı: gerekçesi, sonucu ve İşlemler'deki satırı. */
+const movedRecord = record(
+  4070,
+  "2026-11-04T11:09:00Z",
+  "Ayşe Y.",
+  "session_change_apply_v1",
+  "M04",
+  "sessions",
+  T.session,
+  "Salsa orta",
+  uid(2141),
+  {
+    reason: "Salon bakımda",
+    changes: [
+      { field: "starts_at", old_value: "2026-11-06T15:00:00Z", new_value: "2026-11-06T16:00:00Z" },
+      { field: "ends_at", old_value: "2026-11-06T16:00:00Z", new_value: "2026-11-06T17:00:00Z" },
+    ],
+    notification_dispatch: moveDispatch,
+    tracking_items: [{ kind: "notification_dispatch", id: T.dispatch }],
+  },
+);
+
+const file = (
+  report_kind: TrackingReportFile["report_kind"],
+  extra: Partial<TrackingReportFile> = {},
+): TrackingReportFile => ({
+  report_kind,
+  detail: null,
+  interval: null,
+  currency: null,
+  ready_at: null,
+  expires_at: null,
+  deleted_at: null,
+  filename: null,
+  exported_rows: null,
+  skipped_rows: null,
+  ...extra,
+});
+const ready = (filename: string) => ({
+  ready_at: "2026-11-02T09:01:00Z",
+  expires_at: "2026-11-09T09:01:00Z",
+  filename,
+});
+const lastMonth = { starts_at: "2026-10-05T21:00:00Z", ends_at: auditNow };
+const exportRow = (
+  id: string,
+  created_at: string,
+  kind: "audit_export" | "organization_export",
+  state: string,
+  report_file: TrackingReportFile,
+  extra: object = {},
+) =>
+  row(
+    id,
+    created_at,
+    kind,
+    kind === "audit_export" ? "audit_center_export_v1" : "organization_export_start_v1",
+    state,
+    { ...mine({}), report_file, attempts: 1, max_attempts: 3, ...extra },
+  );
+
 const centerRows = [
-  row(uid(3001), "2026-10-07T12:00:00Z", "preview", "session_cancel_preview_v1", "current", {
-    expires_at: "2026-11-04T11:35:00Z",
-    ...other("Mehmet K.", {
-      subject: { type: "sessions", id: uid(3101) },
-      subject_title: "Salsa orta",
-      subject_context: { starts_at: "2026-11-06T15:00:00Z", ends_at: "2026-11-06T16:00:00Z" },
+  dispatchRow(
+    uid(3001),
+    "2026-10-07T12:00:00Z",
+    dispatchSummary("event_cancelled", "succeeded", { recipients: 9, delivered: 7, off: 2 }),
+    other("Mehmet K.", {
+      subject: { type: "events", id: uid(3101) },
+      subject_title: "Tango Milonga Atölyesi",
+      subject_context: { starts_at: "2026-10-12T17:00:00Z", ends_at: "2026-10-12T19:00:00Z" },
     }),
-  }),
-  row(uid(3002), "2026-10-07T11:00:00Z", "operation", "student_deactivate_v1", "result_expired", {
-    ...other("Mehmet K.", {
-      subject: { type: "center_relationships", id: uid(3102) },
-      subject_title: "Derya Sönmez",
-      subject_person_display: "Derya Sönmez",
-      recorded_state: "succeeded",
-    }),
-  }),
+  ),
+  exportRow(
+    uid(3002),
+    "2026-10-07T11:00:00Z",
+    "audit_export",
+    "succeeded",
+    file("audit_log", { ...ready("audit.csv"), interval: lastMonth }),
+    other("Mehmet K.", {}),
+  ),
   row(uid(3003), "2026-10-07T10:00:00Z", "job", "report_build_v1", "failed", {
     retry_mode: "report_export",
     ...other("Elif K.", {}),
@@ -581,312 +660,238 @@ const centerRows = [
     file_name: "eylul-uyeleri.csv",
     ...other("Elif K.", {}),
   }),
-  row(uid(3005), "2026-10-07T08:00:00Z", "operation", "role_assign_v1", "succeeded", {
-    ...other("Eski Ad", {
-      actor_state: "deleted",
-      subject: { type: "role_assignments", id: uid(3105) },
-      subject_title: "Merve Tan",
-      subject_person_display: "Merve Tan",
-      subject_context: { role: "staff" },
-    }),
-  }),
-  row(uid(3006), "2026-10-07T07:00:00Z", "operation", "reservation_create_v1", "succeeded", {
-    ...other("Elif K.", {
-      subject: { type: "reservations", id: uid(3106) },
-      subject_deleted: true,
-    }),
-  }),
+  dispatchRow(
+    uid(3005),
+    "2026-10-07T08:00:00Z",
+    dispatchSummary("session_cancelled", "succeeded", { recipients: 3, delivered: 3 }),
+    other("Eski Ad", { ...salsa, actor_state: "deleted" }),
+  ),
+  // Platform işi: yönetici izler, vazgeçiremez ve yeniden başlatamaz.
+  row(
+    uid(3006),
+    "2026-10-07T07:00:00Z",
+    "account_deletion",
+    "account_delete_apply_v1",
+    "withdrawal_period",
+    {
+      ...other("Derya Sönmez", {
+        subject: { type: "people", id: uid(3106) },
+        subject_title: "Derya Sönmez",
+        subject_person_display: "Derya Sönmez",
+      }),
+      account_deletion: {
+        state: "withdrawal_period",
+        requested_at: "2026-10-07T07:00:00Z",
+        cancellable_until: "2026-11-06T07:00:00Z",
+        next_attempt_at: null,
+        reason: null,
+        completed_at: null,
+        support_reference: "00AA00BB00CC",
+        person_id: uid(3106),
+      } satisfies AccountDeletionSummary,
+    },
+  ),
 ];
 
-const detail = (extra: object) =>
-  other("Mehmet K.", { diff: null, amount: null, effects: null, reason: null, ...extra });
-const change = (field: string, old_value: unknown, new_value: unknown) => ({
-  field,
-  old_value,
-  new_value,
-});
-const detailedRows = [
-  row(uid(3201), "2026-10-06T12:00:00Z", "operation", "sale_apply_v1", "succeeded", {
-    ...detail({
-      subject: { type: "sales", id: uid(3301) },
-      subject_title: "8 derslik paket",
-      subject_person_display: "Derya Sönmez",
-      amount: { amount_minor: "180000", currency: "TRY", method: null },
-      diff: {
-        changes: [
-          change("end_date", null, "2026-11-30"),
-          change("package", null, "8 derslik paket"),
-          change("start_date", null, "2026-10-01"),
-        ],
-      },
+const accountDeletion = (
+  id: number,
+  created_at: string,
+  name: string,
+  summary: Partial<AccountDeletionSummary> & Pick<AccountDeletionSummary, "state">,
+) =>
+  row(uid(id), created_at, "account_deletion", "account_delete_apply_v1", summary.state, {
+    ...other(name, {
+      subject: { type: "people", id: uid(id + 100) },
+      subject_title: name,
+      subject_person_display: name,
     }),
+    next_attempt_at: summary.next_attempt_at ?? null,
+    safe_error_code: summary.reason ?? null,
+    account_deletion: {
+      requested_at: created_at,
+      cancellable_until: null,
+      next_attempt_at: null,
+      reason: null,
+      completed_at: null,
+      support_reference: "00AA00BB00CC",
+      person_id: uid(id + 100),
+      ...summary,
+    } satisfies AccountDeletionSummary,
+  });
+const organizationDeletion = {
+  state: "stuck",
+  requested_at: "2026-10-06T09:00:00Z",
+  next_attempt_at: null,
+  reason: "RETENTION_HOLD",
+  completed_at: null,
+  support_reference: "00DD00EE00FF",
+  steps: [
+    { step: "database", state: "completed" },
+    { step: "storage", state: "completed" },
+    { step: "exports", state: "stuck" },
+    { step: "backups", state: "pending" },
+  ],
+} satisfies OrganizationDeletionSummary;
+const followupRun = {
+  ...run,
+  run_id: uid(3207),
+  automation_id: uid(3307),
+  automation_name: "Pasif üye takibi",
+  created_at: "2026-10-06T07:00:00Z",
+  target_count: 5,
+  job_count: 5,
+  succeeded_count: 3,
+  failed_count: 2,
+  retry_available_count: 0,
+  email_accepted_count: 0,
+  email_delivered_count: 0,
+  action_kind: "create_followup",
+  failure_reasons: [
+    { code: "NOT_FOUND", count: 1 },
+    { code: "FORBIDDEN", count: 1 },
+  ],
+};
+/** İşlemler'e giren her iş türü, sürerken, takılınca ve bitince. */
+const everyRow = [
+  accountDeletion(3201, "2026-10-06T12:00:00Z", "Üye 1", { state: "running" }),
+  accountDeletion(3202, "2026-10-06T11:00:00Z", "Üye 2", {
+    state: "retry_wait",
+    next_attempt_at: "2026-11-04T11:35:00Z",
   }),
-  row(uid(3202), "2026-10-06T11:00:00Z", "preview", "session_cancel_preview_v1", "expired", {
-    expires_at: "2026-10-06T11:15:00Z",
-    ...detail({
-      subject: { type: "sessions", id: uid(3302) },
-      subject_title: "Salsa orta",
-      subject_context: { starts_at: "2026-11-06T15:00:00Z", ends_at: "2026-11-06T16:00:00Z" },
-      diff: {
-        changes: [
-          change("state", "planned", "cancelled"),
-          change("starts_at", "2026-11-06T15:00:00+00:00", "2026-11-06T15:00:00+00:00"),
-          change("ends_at", "2026-11-06T16:00:00+00:00", "2026-11-06T16:00:00+00:00"),
-        ],
-      },
-      effects: {
-        sessions_cancelled: 1,
-        reservations_cancelled: 12,
-        credits_returned: 12,
-        members_notified: 12,
-      },
-      reason: "Eğitmen hasta",
-      blockers: { count: 0, codes: [] },
-    }),
+  accountDeletion(3203, "2026-10-06T10:30:00Z", "Üye 3", {
+    state: "stuck",
+    reason: "ERASURE_ATTEMPTS_EXHAUSTED",
   }),
-  row(uid(3203), "2026-10-06T10:00:00Z", "preview", "session_change_preview_v1", "current", {
-    expires_at: "2026-11-04T11:35:00Z",
-    ...detail({
-      subject: { type: "sessions", id: uid(3303) },
-      subject_title: "Bachata orta",
-      subject_context: { starts_at: "2026-11-07T15:00:00Z", ends_at: "2026-11-07T16:00:00Z" },
-      diff: {
-        changes: [
-          change("starts_at", "2026-11-07T15:00:00+00:00", "2026-11-07T16:00:00+00:00"),
-          change("ends_at", "2026-11-07T16:00:00+00:00", "2026-11-07T17:00:00+00:00"),
-        ],
-      },
-      effects: { sessions_changed: 1, members_notified: 3 },
-      blockers: { count: 1, codes: ["RESOURCE_CONFLICT"] },
-    }),
+  accountDeletion(3204, "2026-10-06T10:00:00Z", "Üye 4", {
+    state: "completed",
+    completed_at: "2026-10-20T10:00:00Z",
   }),
-  row(uid(3204), "2026-10-06T09:00:00Z", "preview", "credit_adjust_v1", "applied", {
-    ...detail({
-      subject: { type: "entitlement_accounts", id: uid(3304) },
-      subject_title: "8 derslik paket",
-      subject_person_display: "Üye 1",
-      diff: { changes: [change("remaining", 3, 5)] },
-      blockers: { count: 3, codes: ["RESOURCE_CONFLICT", "CAPACITY_FULL", "FUTURE_BLOCKER"] },
-      applied_operation_id: uid(3205),
-    }),
-  }),
-  row(uid(3206), "2026-10-06T08:00:00Z", "operation", "person_update_v1", "succeeded", {
-    ...detail({
-      subject: { type: "people", id: uid(3306) },
-      subject_title: "Üye 2",
-      diff: {
-        changes: [
-          change("future_field", "future_old", "future_new"),
-          change("person.contacts", null, null),
-        ],
-      },
-    }),
-  }),
-  row(uid(3208), "2026-10-06T06:30:00Z", "operation", "person_update_v1", "succeeded", {
-    ...detail({
-      subject: { type: "people", id: uid(3306) },
-      subject_title: "Üye 3",
-      diff: { changes: [change("name", "Üye 3", "Üye 3 yeni")] },
-    }),
-  }),
-  row(uid(3209), "2026-10-06T06:25:00Z", "preview", "credit_adjust_v1", "applied", {
-    ...detail({
-      subject: { type: "people", id: uid(3306) },
-      subject_title: "Üye 3",
-      applied_operation_id: uid(3208),
-    }),
-  }),
-  row(uid(3207), "2026-10-06T07:00:00Z", "automation_run", "automation_run_v1", "partial", {
+  accountDeletion(3205, "2026-10-06T09:30:00Z", "Üye 5", { state: "cancelled" }),
+  row(
+    uid(3206),
+    "2026-10-06T09:00:00Z",
+    "organization_deletion",
+    "organization_delete_apply_v1",
+    "stuck",
+    {
+      ...mine({
+        scope: "organization",
+        subject: { type: "organizations", id: I.org },
+        subject_title: "Ritim Stüdyo",
+      }),
+      progress_count: 2,
+      total_count: 4,
+      safe_error_code: "RETENTION_HOLD",
+      organization_deletion: organizationDeletion,
+    },
+  ),
+  row(uid(3207), followupRun.created_at, "automation_run", "automation_run_v1", "partial", {
     progress_count: 5,
     total_count: 5,
     result_reference: { type: "automations", id: uid(3307) },
-    automation_run: {
-      ...run,
-      run_id: uid(3207),
-      automation_id: uid(3307),
-      automation_name: "Pasif üye takibi",
-      created_at: "2026-10-06T07:00:00Z",
-      target_count: 5,
-      job_count: 5,
-      succeeded_count: 3,
-      failed_count: 2,
-      retry_available_count: 0,
-      email_accepted_count: 0,
-      email_delivered_count: 0,
-      action_kind: "create_followup",
-      failure_reasons: [
-        { code: "NOT_FOUND", count: 1 },
-        { code: "FORBIDDEN", count: 1 },
-      ],
-    },
+    automation_run: followupRun,
   }),
+  exportRow(
+    uid(3208),
+    "2026-10-06T06:30:00Z",
+    "organization_export",
+    "succeeded",
+    file("organization_data", ready("organization.zip")),
+    { scope: "organization" },
+  ),
+  exportRow(uid(3209), "2026-10-06T06:20:00Z", "audit_export", "failed", file("audit_log"), {
+    safe_error_code: "PLAN_LIMIT_REACHED",
+  }),
+  dispatchRow(
+    uid(3210),
+    "2026-10-06T06:10:00Z",
+    dispatchSummary("session_cancelled", "failed", { recipients: 2 }, [
+      ["Ada Örnek", "SERVICE_UNAVAILABLE", true],
+      ["Can Örnek", "SERVICE_UNAVAILABLE", true],
+    ]),
+    mine({ ...salsa, reason: "Eğitmen hasta" }),
+  ),
+  dispatchRow(
+    uid(3211),
+    "2026-10-06T06:00:00Z",
+    dispatchSummary("session_changed", "running", { recipients: 8, delivered: 5, pending: 3 }),
+    mine(salsa),
+  ),
 ];
 
-/** Merkezdeki işlem türlerinin sonuçları. İlk satırın saati yalnız programın kendisindedir. */
-const oldProgram = uid(3601);
-const oldClass = uid(3602);
-const mine = (extra: object) => ({ ...detail(extra), own: true, actor_display: "Ayşe Y." });
-const salsaTime = { starts_at: "2026-11-06T15:00:00Z", ends_at: "2026-11-06T16:00:00Z" };
-const bachataTime = { starts_at: "2026-11-07T15:00:00Z", ends_at: "2026-11-07T16:00:00Z" };
-const outcomeRows = [
-  row(uid(3501), "2026-10-05T12:00:00Z", "operation", "program_apply_v1", "succeeded", {
-    ...mine({
-      subject: { type: "program_versions", id: oldProgram },
-      subject_title: "Arjantin tango teknik",
-    }),
-  }),
-  row(uid(3502), "2026-10-05T11:50:00Z", "operation", "program_apply_v1", "succeeded", {
-    ...mine({
-      subject: { type: "program_versions", id: uid(3603) },
-      subject_title: "Salsa orta",
-      diff: {
-        changes: [
-          change("weekdays", null, "5"),
-          change("local_start", null, "19:00"),
-          change("duration_minutes", null, 90),
-          change("starts_on", null, "2026-10-01"),
-          change("ends_on", null, "2026-12-01"),
-          change("instructor", null, "Elif Kara"),
-          change("state", null, "active"),
-        ],
-      },
-      effects: { sessions_created: 8 },
-    }),
-  }),
-  row(uid(3503), "2026-10-05T11:40:00Z", "operation", "session_change_apply_v1", "succeeded", {
-    ...mine({
-      subject: { type: "sessions", id: uid(3604) },
-      subject_title: "Bachata orta",
-      subject_context: bachataTime,
-      diff: {
-        changes: [
-          change("starts_at", "2026-11-07T15:00:00+00:00", "2026-11-07T16:00:00+00:00"),
-          change("ends_at", "2026-11-07T16:00:00+00:00", "2026-11-07T17:00:00+00:00"),
-        ],
-      },
-      effects: { sessions_changed: 1, members_notified: 9 },
-    }),
-  }),
-  row(uid(3504), "2026-10-05T11:30:00Z", "preview", "session_change_preview_v1", "expired", {
-    expires_at: "2026-10-05T11:45:00Z",
-    ...mine({
-      subject: { type: "sessions", id: uid(3605) },
-      subject_title: "Salsa orta",
-      subject_context: salsaTime,
-      diff: {
-        changes: [
-          change("starts_at", "2026-11-06T15:00:00+00:00", "2026-11-06T16:00:00+00:00"),
-          change("ends_at", "2026-11-06T16:00:00+00:00", "2026-11-06T17:00:00+00:00"),
-        ],
-      },
-      effects: { sessions_changed: 1, members_notified: 12 },
-      blockers: { count: 0, codes: [] },
-    }),
-  }),
-  row(uid(3505), "2026-10-05T11:20:00Z", "operation", "session_cancel_apply_v1", "succeeded", {
-    ...mine({
-      subject: { type: "sessions", id: uid(3605) },
-      subject_title: "Salsa orta",
-      subject_context: salsaTime,
-      diff: { changes: [change("state", "planned", "cancelled")] },
-      effects: {
-        sessions_cancelled: 1,
-        reservations_cancelled: 12,
-        credits_returned: 12,
-        members_notified: 12,
-      },
-      reason: "Eğitmen hasta",
-    }),
-  }),
-  row(uid(3506), "2026-10-05T11:10:00Z", "operation", "session_cancel_apply_v1", "succeeded", {
-    ...mine({
-      subject: { type: "sessions", id: uid(3605) },
-      subject_title: "Salsa orta",
-      subject_context: salsaTime,
-      diff: { changes: [change("state", "planned", "cancelled")] },
-    }),
-  }),
-  row(uid(3507), "2026-10-05T11:00:00Z", "operation", "sale_apply_v1", "succeeded", {
-    ...mine({
-      subject: { type: "sales", id: uid(3606) },
-      subject_title: "8 derslik paket",
-      subject_person_display: "Derya Sönmez",
-      amount: { amount_minor: "150000", currency: "TRY", method: null },
-    }),
-  }),
-  row(uid(3508), "2026-10-05T10:50:00Z", "operation", "sale_apply_v1", "succeeded", {
-    ...mine({ subject: { type: "sales", id: uid(3607) }, subject_deleted: true }),
-  }),
-  row(uid(3509), "2026-10-05T10:40:00Z", "operation", "product_publish_v1", "succeeded", {
-    ...mine({
-      subject: { type: "product_drafts", id: uid(3608) },
-      subject_title: "4 derslik paket",
-      diff: { changes: [change("publication", null, "draft")] },
-    }),
-  }),
-  row(uid(3510), "2026-10-05T10:30:00Z", "preview", "session_cancel_preview_v1", "current", {
-    expires_at: "2026-11-04T11:35:00Z",
-    ...mine({
-      subject: { type: "sessions", id: uid(3604) },
-      subject_title: "Bachata orta",
-      subject_context: bachataTime,
-      diff: { changes: [change("state", "planned", "cancelled")] },
-      effects: { sessions_cancelled: 1, reservations_cancelled: 3, members_notified: 3 },
-      blockers: { count: 0, codes: [] },
-    }),
-  }),
-];
-
-type DirectoryRow = { kind: string; operation: string; state: string; recorded_state?: unknown };
+type DirectoryRow = {
+  kind: string;
+  id: string;
+  operation: string;
+  state: string;
+  retry_mode?: string;
+  import_result?: { outcome: string };
+  notification_dispatch?: NotificationDispatchSummary;
+  [field: string]: unknown;
+};
 /** Satırın sayıldığı durum kartı; kaynağın kuralı. */
-export function cardOf(item: DirectoryRow & { [field: string]: unknown }) {
-  const { kind, state } = item;
-  const outcome = (item.import_result as { outcome?: string } | undefined)?.outcome;
+export function cardOf({ kind, operation, state, retry_mode, import_result }: DirectoryRow) {
   if (
-    (kind === "preview" && state === "current") ||
-    (kind === "automation_run" && ["failed", "partial"].includes(state)) ||
-    (kind === "job" &&
-      (outcome === "partial" ||
-        outcome === "not_applied" ||
-        item.retry_mode === "report_export" ||
-        (item.operation === "import_rows_process_v1" && state === "failed")))
+    state === "stuck" ||
+    state === "partial" ||
+    (["automation_run", "notification_dispatch"].includes(kind) && state === "failed") ||
+    retry_mode === "report_export" ||
+    (operation === "import_rows_process_v1" && state === "failed") ||
+    import_result?.outcome === "partial" ||
+    import_result?.outcome === "not_applied"
   )
     return "attention";
-  if (["pending", "running", "in_progress"].includes(state)) return "running";
+  if (["pending", "running", "in_progress", "withdrawal_period"].includes(state)) return "running";
   if (state === "retry_wait") return "retry";
-  return state === "succeeded" || state === "applied" || item.recorded_state === "succeeded"
-    ? "completed"
-    : undefined;
+  return state === "succeeded" || state === "completed" ? "completed" : undefined;
 }
-/** Önizleme taşımayan tek adımlık yazma; kaynak bunu isteğinden bilir, satırda alan yoktur. */
-const singleStep = row(
-  uid(3401),
-  "2026-11-04T11:10:00Z",
-  "operation",
-  "reservation_create_v1",
-  "succeeded",
-  {
-    subject: { type: "reservations", id: uid(3402) },
-    subject_title: "Salsa orta",
-    subject_person_display: "Tek Adım",
-  },
-);
-/** `tracked` kümesi: tek adımlık yazma ile işlemi okunan uygulanmış önizleme dönmez. */
-function trackedRows<Row extends { id: string; [field: string]: unknown }>(rows: Row[]) {
-  const ids = new Set(rows.map((item) => item.id));
-  return rows.filter(
-    (item) =>
-      item.id !== singleStep.id &&
-      !(typeof item.applied_operation_id === "string" && ids.has(item.applied_operation_id)),
-  );
-}
-export function cardCounts(rows: (DirectoryRow & { [field: string]: unknown })[]) {
+export function cardCounts(rows: DirectoryRow[]) {
   const count = (card: string) => rows.filter((item) => cardOf(item) === card).length;
   return {
     attention: count("attention"),
     running: count("running"),
     retry: count("retry"),
     completed: count("completed"),
+  };
+}
+/** Bir listenin yanıtı; sayılar bütün satırlardan, sayfa istenen türden ve karttan gelir. */
+export function trackingPage(
+  rows: (DirectoryRow & { created_at: string })[],
+  request: Parameters<typeof directoryPage>[1] & {
+    kind?: string;
+    card?: string;
+    query?: string | null;
+    query_actions?: readonly string[];
+  },
+  limit?: number,
+) {
+  const query = request.query?.toLocaleLowerCase("tr");
+  const found = rows.filter(
+    (item) =>
+      (!request.card || cardOf(item) === request.card) &&
+      (!request.kind || ["all", "tracked", item.kind].includes(request.kind)) &&
+      (!query ||
+        item.id === query ||
+        request.query_actions?.includes(item.operation) ||
+        // Kaynak konu, kişi ve yapan adıyla eşleştirir.
+        ["subject_title", "subject_person_display", "actor_display"].some((field) => {
+          const value = item[field];
+          return typeof value === "string" && value.toLocaleLowerCase("tr").includes(query);
+        })),
+  );
+  const cards = cardCounts(rows);
+  return {
+    ...directoryPage(found, request, limit),
+    summary: {
+      total: rows.length,
+      previews: 0,
+      operations: 0,
+      jobs: rows.filter(({ kind }) => kind === "job").length,
+      automation_runs: rows.filter(({ kind }) => kind === "automation_run").length,
+      ...cards,
+      cards,
+    },
+    as_of: auditNow,
   };
 }
 
@@ -905,7 +910,7 @@ export const importSource = {
   source_namespace: "eski-sistem",
   rerun_available: true,
 };
-/** Üye ve aday dosyalarının tamamlanan aktarımları ile sonradan silinen paket sürümü. */
+/** Üye ve aday dosyalarının tamamlanan aktarımları. */
 const imported = (id: number, kind: string, rows: number) =>
   row(uid(id), "2026-10-05T10:00:00Z", "job", "import_rows_process_v1", "succeeded", {
     file_name: `${kind}.csv`,
@@ -920,28 +925,26 @@ const imported = (id: number, kind: string, rows: number) =>
       unprocessed_rows: 0,
     },
   });
-const importRows = [
-  imported(3511, "students", 7),
-  imported(3512, "crm_applications", 4),
-  row(uid(3513), "2026-10-05T09:50:00Z", "operation", "product_publish_v1", "succeeded", {
-    ...mine({ subject: { type: "product_versions", id: uid(3609) }, subject_deleted: true }),
-  }),
-];
+const importRows = [imported(3511, "students", 7), imported(3512, "crm_applications", 4)];
+
 /** Hedef çizimin satırları: aynı adlar, tutarlar ve saatlerle, yayımlanmış yanıt biçiminde. */
 export async function mockAuditTarget(
   page: Page,
   options: {
-    runs?: "forbidden" | "error";
+    /** Planında otomasyon olmayan merkez. */
+    runs?: "forbidden";
     supplied?: boolean;
     importFile?: "removed";
-    /** Sonucu artık saklanmayan ve yalnız denetim kaydından okunabilen işlemler. */
-    past?: boolean;
     /** Merkezin başka kişilerince başlatılan işlemler. */
     others?: boolean;
-    /** Ayrıntısını kendi satırında taşıyan işlemler. */
-    detailed?: boolean;
-    /** Merkezin sonuçlanmış ve süresi dolmuş işlemleri, türlerine göre. */
-    outcomes?: boolean;
+    /** İşlemler'e giren bütün iş türleri ve durumları. */
+    every?: boolean;
+    /** Tamamlanan üye ve aday içe aktarmaları. */
+    imports?: boolean;
+    /** Bildirimi İşlemler'de süren seans değişikliğinin kaydı. */
+    moved?: boolean;
+    /** Kaynağın dışa aktarmayı başlatmayı reddettiği kod. */
+    exportRefusal?: string;
     /** Başka bir kişinin giriş ve güvenlik olayları. */
     staffSecurity?: boolean;
     /** Kaynak, başkasının başarısız içe aktarmasını yöneticiye açar. */
@@ -949,43 +952,38 @@ export async function mockAuditTarget(
   } = {},
 ) {
   await page.clock.install({ time: auditNow });
-  const expires_at = plus(auditNow, 15);
   const retries: unknown[] = [];
   const audited = [
     ...(options.supplied ? suppliedRecords : records),
-    ...(options.past ? pastRecords : []),
+    ...(options.runs ? [] : [runRecord]),
+    ...(options.moved ? [movedRecord] : []),
     ...signIns,
     ...(options.staffSecurity ? staffSecurity : []),
   ];
-  const operations = [
-    singleStep,
-    row(T.preview, "2026-11-04T11:09:00Z", "preview", "session_change_preview_v1", "current", {
-      expires_at,
-    }),
-    options.supplied
-      ? row(
-          T.payment,
-          "2026-11-03T15:20:00Z",
-          "job",
-          "instructor_payment_correct_v1",
-          "retry_wait",
-          {
-            result_reference: { type: "instructor_payments", id: payment },
+  const operations: (DirectoryRow & { created_at: string })[] = [
+    dispatchRow(T.dispatch, "2026-11-04T11:09:00Z", moveDispatch, mine(salsa)),
+    ...(options.runs
+      ? []
+      : [
+          row(T.run, run.created_at, "automation_run", "automation_run_v1", run.state, {
+            progress_count: run.succeeded_count + run.failed_count,
+            total_count: run.job_count,
+            result_reference: { type: "automations", id: run.automation_id },
+            automation_run: run,
+          }),
+        ]),
+    ...(options.supplied
+      ? [
+          row(T.retriedReport, "2026-11-03T15:20:00Z", "job", "report_build_v1", "retry_wait", {
             safe_error_code: "SERVICE_UNAVAILABLE",
             next_attempt_at: "2026-11-04T11:35:00Z",
             attempts: 2,
             max_attempts: 3,
             retry_mode: "automatic",
-          },
-        )
-      : row(
-          T.payment,
-          "2026-11-03T15:20:00Z",
-          "operation",
-          "instructor_payment_correct_v1",
-          "succeeded",
-          done("instructor_payments", payment),
-        ),
+            report_file: file("session_metrics", { interval: lastMonth }),
+          }),
+        ]
+      : []),
     row(T.importJob, "2026-11-03T15:18:00Z", "job", "import_rows_process_v1", "failed", {
       safe_error_code: "TEMPORARY_FAILURE",
       failure_reason: "timeout",
@@ -1006,56 +1004,37 @@ export async function mockAuditTarget(
     row(T.report, "2026-11-03T15:16:00Z", "job", "report_build_v1", "running", {
       progress_count: 55,
       total_count: 100,
-      report_file: {
-        report_kind: "instructor_balances",
-        detail: null,
+      report_file: file("instructor_balances", {
         interval: { starts_at: "2026-10-31T21:00:00Z", ends_at: auditNow },
-        currency: null,
-        ready_at: null,
-        expires_at: null,
-        deleted_at: null,
-        filename: null,
-        exported_rows: null,
-        skipped_rows: null,
-      },
+      }),
     }),
-    row(
-      T.refund,
-      "2026-11-02T16:44:00Z",
-      "operation",
-      "sale_refund_apply_v1",
-      options.supplied ? "failed" : "succeeded",
-      done("sales", sale),
-    ),
-    row(
-      T.product,
-      "2026-11-01T06:30:00Z",
-      "operation",
-      "product_publish_v1",
+    exportRow(
+      T.auditExport,
+      "2026-11-02T09:00:00Z",
+      "audit_export",
       "succeeded",
-      done("product_versions", uid(508)),
+      file("audit_log", { ...ready(`audit-${T.auditExport}.csv`), interval: lastMonth }),
     ),
+    ...(options.others
+      ? centerRows.map((item) =>
+          options.rerunOthers && item.operation === "import_rows_process_v1"
+            ? {
+                ...item,
+                can_retry: true,
+                import_source: { ...importSource, file_name: "eylul-uyeleri.csv" },
+              }
+            : item,
+        )
+      : []),
+    ...(options.every ? everyRow : []),
+    ...(options.imports ? importRows : []),
   ];
-  if (options.past)
-    operations.push(
-      ...pastRecords.map((item) =>
-        row(item.operation_id!, item.created_at, "operation", item.action, "result_expired"),
-      ),
-    );
-  if (options.others)
-    operations.push(
-      ...centerRows.map((item) =>
-        options.rerunOthers && item.operation === "import_rows_process_v1"
-          ? {
-              ...item,
-              can_retry: true,
-              import_source: { ...importSource, file_name: "eylul-uyeleri.csv" },
-            }
-          : item,
-      ),
-    );
-  if (options.detailed) operations.push(...detailedRows);
-  if (options.outcomes) operations.push(...outcomeRows, ...importRows);
+  /** Başlayan dışa aktarma kendi satırıyla listeye girer. */
+  const start = (kind: "audit_export" | "organization_export", report: TrackingReportFile) => {
+    const id = uid(9000 + operations.length);
+    operations.unshift(exportRow(id, auditNow, kind, "pending", report, { attempts: 0 }));
+    return id;
+  };
   const movement = (
     id: string,
     name: string,
@@ -1084,6 +1063,14 @@ export async function mockAuditTarget(
     movement(uid(512), "Mert Aydın", "45000", "refund", "2026-11-02T16:44:00Z", sale),
   ];
   const fixture = await mockCompletion(page, async ({ op, r, send, fail }) => {
+    // Yayımlanmış yanıt biçimine uymayan örnek satır testi yanlış yerden geçirir.
+    const valid = async (name: keyof typeof validators, data: object) => {
+      if (!validators[name](JSON.parse(JSON.stringify({ ok: true, data, trace_id: uid(990) }))))
+        throw Error(
+          `${name}: ${JSON.stringify((validators[name] as { errors?: unknown }).errors)}`,
+        );
+      await send(data);
+    };
     if (op === "audit_list_v1") {
       const outcome = r.outcome ?? "recorded";
       const text = (value: string | null) =>
@@ -1101,7 +1088,7 @@ export async function mockAuditTarget(
             (/^#[0-9a-f]{4,32}$/i.test(r.query) &&
               item.record_code.endsWith(r.query.slice(1).toUpperCase()))),
       );
-      await send({
+      await valid("success_audit_list_v1", {
         ...directoryPage(named, r),
         retention: { recorded: "until_organization_erasure", attempt_days: 90 },
         as_of: auditNow,
@@ -1117,63 +1104,48 @@ export async function mockAuditTarget(
         safe_error_code: null,
         result_reference: null,
       });
-    if (op === "tracking_directory_get_v1") {
-      if (options.runs === "error" && r.kind === "automation_run")
-        return fail("SERVICE_UNAVAILABLE");
-      // Dizin, çalışmaları yalnız otomasyonu okuyabilen yöneticiye verir.
-      const directory = options.runs
-        ? operations
-        : [
-            ...operations,
-            row(run.run_id, run.created_at, "automation_run", "automation_run_v1", run.state, {
-              progress_count: run.succeeded_count + run.failed_count + run.cancelled_count,
-              total_count: run.job_count,
-              result_reference: { type: "automations", id: run.automation_id },
-              automation_run: run,
-            }),
-          ];
-      const tracked = trackedRows(directory);
-      const cards = cardCounts(r.kind === "tracked" ? tracked : directory);
-      const found = (r.kind === "tracked" ? tracked : directory).filter(
-        (item) =>
-          (!r.card || cardOf(item) === r.card) &&
-          (!r.kind || r.kind === "all" || r.kind === "tracked" || item.kind === r.kind) &&
-          (!r.state || item.state === r.state) &&
-          (!r.query ||
-            item.id === r.query ||
-            item.operation === r.query ||
-            (r.query_actions ?? []).some((name: string) => name === item.operation) ||
-            // Kaynak konu, kişi ve yapan adıyla eşleştirir.
-            ["subject_title", "subject_person_display", "actor_display"].some((field) => {
-              const value = (item as Record<string, unknown>)[field];
-              return (
-                typeof value === "string" &&
-                value.toLocaleLowerCase("tr").includes(r.query!.toLocaleLowerCase("tr"))
-              );
-            })),
-      );
+    if (op === "tracking_directory_get_v1")
+      await valid("success_tracking_directory_get_v1", trackingPage(operations, r));
+    if (op === "audit_center_export_v1") {
+      if (options.exportRefusal) return fail(options.exportRefusal);
+      await send({ job_id: start("audit_export", file("audit_log", { interval: r.interval })) });
+    }
+    if (op === "report_export_start_v1") {
+      const failed = operations.find(({ id }) => id === r.retry_job_id);
+      if (failed?.kind === "audit_export" || failed?.kind === "organization_export")
+        await send({ job_id: start(failed.kind, failed.report_file as TrackingReportFile) });
+    }
+    if (op === "report_file_get_v1")
       await send({
-        ...directoryPage(found, r),
-        summary: {
-          total: directory.length,
-          previews: 1,
-          operations: 3,
-          jobs: 2,
-          attention: 1,
-          running: 1,
-          retry: options.supplied ? 1 : 0,
-          completed: options.supplied ? 1 : 3,
-          automation_runs: options.runs ? 0 : 1,
-          needs_attention: {
-            total: options.runs ? 2 : 3,
-            previews: 1,
-            partial_imports: 1,
-            report_retries: 0,
-            automation_runs: options.runs ? 0 : 1,
-          },
-          cards,
+        file_id: uid(541),
+        download_path: "/functions/v1/backend-v1/report_file_get_v1?download=csv",
+        expires_at: "2099-01-01T00:00:00Z",
+      });
+    if (op === "notification_dispatch_retry_v1") {
+      const index = operations.findIndex(({ id }) => id === r.dispatch_id);
+      const found = operations[index];
+      const summary = found?.notification_dispatch;
+      if (!found || !summary) return fail("NOT_FOUND");
+      const queued = summary.retryable_count;
+      const left = summary.failed_recipients.filter(({ retryable }) => !retryable);
+      operations[index] = {
+        ...found,
+        state: "running",
+        can_retry: false,
+        progress_count: summary.recipient_count - queued,
+        notification_dispatch: {
+          ...summary,
+          state: "running",
+          email_pending_count: queued,
+          email_failed_count: left.length,
+          retryable_count: 0,
+          failed_recipients: left,
         },
-        as_of: auditNow,
+      };
+      await valid("success_notification_dispatch_retry_v1", {
+        operation_id: uid(542),
+        dispatch_id: found.id,
+        queued_count: queued,
       });
     }
     if (op === "account_get_v1")
@@ -1267,44 +1239,10 @@ export async function mockAuditTarget(
           last_30_days: [],
         },
       });
-    if (op === "preview_get_v1")
-      await send({
-        id: T.preview,
-        token: "sentetik-onizleme",
-        scope_hash: "sentetik",
-        dependencies: { versions: [], policy_hashes: [], permission_hash: "sentetik" },
-        effects: [],
-        blockers: [],
-        expires_at,
-        notify_member_count: 12,
-        sessions: [
-          {
-            session_id: T.session,
-            expected_version: 4,
-            interval: { starts_at: "2026-11-06T16:00:00Z", ends_at: "2026-11-06T17:00:00Z" },
-            resources: [{ kind: "room", id: uid(84) }],
-            assignments: [{ person_id: uid(85), duty: "instructor" }],
-            capacity: { total: 12, categories: null },
-          },
-        ],
-      });
     if (op === "session_get_v1") {
       const found = sessions.find((item) => item.id === r.session_id);
       await (found ? send(found) : fail("NOT_FOUND"));
     }
-    if (op === "reservation_list_v1")
-      await send(
-        nativePage(
-          Array.from({ length: 13 }, (_, index) => ({
-            id: uid(620 + index),
-            session_id: r.session_id,
-            person_id: uid(640 + index),
-            state: index === 12 ? "cancelled" : "active",
-            mode: "flexible",
-            version: 1,
-          })),
-        ),
-      );
     if (op === "finance_directory_get_v1") {
       const range = r.interval!;
       await send({
@@ -1359,54 +1297,9 @@ export async function mockAuditTarget(
           },
         ]),
       );
-    if (op === "management_state_get_v1" && r.selector.operation === "class_save_v1")
-      await send(
-        nativePage([
-          {
-            operation: "class_save_v1",
-            entity: { type: "classes", id: oldClass },
-            exists: true,
-            state: "active",
-            versions: [{ entity: { type: "classes", id: oldClass }, version: 1 }],
-            current: { operation: "class_save_v1", values: { class_id: oldClass } },
-            as_of: auditNow,
-          },
-        ]),
-      );
-    if (op === "management_state_get_v1" && r.selector.operation === "program_preview_v1")
-      await send(
-        nativePage([
-          {
-            operation: "program_preview_v1",
-            entity: { type: "program_versions", id: oldProgram },
-            exists: true,
-            state: "active",
-            versions: [{ entity: { type: "program_versions", id: oldProgram }, version: 1 }],
-            current: {
-              operation: "program_preview_v1",
-              values: {
-                class_id: oldClass,
-                program_id: oldProgram,
-                timezone: "Europe/Istanbul",
-                schedule: {
-                  weekdays: [1, 3],
-                  local_start: "14:30:00",
-                  duration_minutes: 60,
-                  starts_on: "2026-09-17",
-                  ends_on: "2026-11-10",
-                  assignments: [],
-                  capacity: { total: 12 },
-                },
-              },
-            },
-            as_of: auditNow,
-          },
-        ]),
-      );
     if (op === "management_state_get_v1" && r.selector.operation === "automation_save_v1") {
       const key = r.selector.key as {
         discovery?: string;
-        state?: string;
         scope: unknown;
         include_retry_fingerprint?: boolean;
       };
@@ -1420,19 +1313,7 @@ export async function mockAuditTarget(
         as_of: auditNow,
         ...extra,
       });
-      if (options.runs && key.discovery === "runs")
-        return fail(
-          options.runs === "forbidden" ? "PLAN_FEATURE_UNAVAILABLE" : "SERVICE_UNAVAILABLE",
-        );
-      if (key.discovery === "runs")
-        await send(
-          nativePage(
-            key.state === "all" || key.state === run.state
-              ? [view("automation_runs", T.run, 1, { automation_run: run })]
-              : [],
-          ),
-        );
-      else if (key.discovery === "jobs")
+      if (key.discovery === "jobs")
         await send({
           ...nativePage(
             failedJobs.map((job) =>
@@ -1485,6 +1366,14 @@ export async function mockAuditTarget(
       retries.push(r);
       await send(nativeMutation(T.automation));
     }
+  });
+  await page.route("**/functions/v1/backend-v1/report_file_get_v1?download=csv", (route) => {
+    const { center_id } = route.request().postDataJSON() as { center_id: string | null };
+    return route.fulfill({
+      status: 200,
+      contentType: center_id ? "text/csv; charset=utf-8" : "application/zip",
+      body: center_id ? "id,action\r\nsentetik,person_update_v1\r\n" : "PK",
+    });
   });
   return { ...fixture, retries };
 }

@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LockIcon } from "lucide-react";
 import {
@@ -21,33 +20,30 @@ export interface AuditDetail {
   module?: string;
   result: AuditResult;
   device?: string;
+  /** İşlemi yapanın yazdığı gerekçe; yazılmadıysa satırı yoktur. */
+  reason?: string;
   details: string[];
   /** Kaydın ne kadar saklandığı; kaynağın söylemediği kayıtta boş kalır. */
   retention?: string;
 }
 export function AuditDetailSheet({
   detail,
-  notice,
-  action,
+  actions,
   onClose,
-  locked = false,
 }: {
   detail: AuditDetail;
-  notice?: ReactNode;
-  action?: { label: string; onAction: () => void };
+  actions: { label: string; onAction: () => void }[];
   onClose: () => void;
-  locked?: boolean;
 }) {
   const { t } = useTranslation();
   return (
     <Sheet
       isOpen
       onOpenChange={(open) => {
-        if (!open && !locked) onClose();
+        if (!open) onClose();
       }}
-      isDismissable={!locked}
-      isKeyboardDismissDisabled={locked}
-      showCloseButton={!locked}
+      isDismissable
+      showCloseButton
       className="**:data-[slot=sheet-close]:right-5"
       closeButtonStyle="ghost"
       closeLabel={t(($) => $.audit.close)}
@@ -57,7 +53,6 @@ export function AuditDetailSheet({
         <SheetDescription className="leading-normal">{detail.subject}</SheetDescription>
       </SheetHeader>
       <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-5 py-4 leading-normal">
-        {notice}
         <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2">
           {(
             [
@@ -67,11 +62,12 @@ export function AuditDetailSheet({
               ["module", detail.module],
               ["result", detail.result],
               ["device", detail.device],
+              ...(detail.reason ? [["reason", detail.reason] as const] : []),
             ] as const
           ).map(([key, value]) => (
             <div key={key} className="contents">
               <dt className="text-muted-foreground">{t(($) => $.audit.detailLabels[key])}</dt>
-              <dd className="min-w-0 wrap-anywhere">
+              <dd className="min-w-0 wrap-anywhere whitespace-pre-line">
                 {key === "result" ? (
                   <Badge variant={resultTone[detail.result]}>
                     {t(($) => $.audit.results[detail.result])}
@@ -99,29 +95,24 @@ export function AuditDetailSheet({
             <p>{t(($) => $.audit.noDetails)}</p>
           )}
         </div>
-        {action && (
+        {actions.map(({ label, onAction }) => (
           <Button
+            key={label}
             variant="outline-subtle"
             size="sm"
             className="mt-3 justify-self-start rounded-md"
-            isDisabled={locked}
-            onPress={action.onAction}
+            onPress={onAction}
           >
-            {action.label}
+            {label}
           </Button>
-        )}
+        ))}
         <p className="mt-3.5 flex items-center text-[0.8125rem] text-muted-foreground">
           <LockIcon aria-hidden className="relative -top-1 size-4 shrink-0" />
           {[t(($) => $.audit.immutable), detail.retention].filter(Boolean).join(" ")}
         </p>
       </div>
       <SheetFooter>
-        <Button
-          variant="outline-subtle"
-          className="rounded-md px-4"
-          isDisabled={locked}
-          onPress={onClose}
-        >
+        <Button variant="outline-subtle" className="rounded-md px-4" onPress={onClose}>
           {t(($) => $.audit.close)}
         </Button>
       </SheetFooter>

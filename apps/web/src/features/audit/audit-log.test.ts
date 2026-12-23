@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TrackingDirectoryItem } from "@ftksaas/api-contracts";
 import { isImportRestart, isRetryable } from "./audit-directory";
-import { deviceName, inRange, placeName, recordResult } from "./audit-log";
+import { deviceName, placeName, recordResult } from "./audit-log";
 
 describe("audit log", () => {
   it.each([
@@ -53,13 +53,6 @@ describe("audit log", () => {
     );
     expect(placeName({ ...location, country: null, city: null })).toBeUndefined();
     expect(placeName(null)).toBeUndefined();
-  });
-
-  it("keeps the source's half-open interval", () => {
-    const range = { starts_at: "2026-11-01T00:00:00Z", ends_at: "2026-11-02T00:00:00Z" };
-    expect(inRange({ created_at: "2026-11-01T00:00:00Z" }, range)).toBe(true);
-    expect(inRange({ created_at: "2026-11-02T00:00:00Z" }, range)).toBe(false);
-    expect(inRange({ created_at: "2026-11-02T00:00:00Z" }, undefined)).toBe(true);
   });
 });
 
