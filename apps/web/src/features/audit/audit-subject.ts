@@ -1,11 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 import { v7 as uuidv7 } from "uuid";
-import type {
-  AuditView,
-  FinanceDirectoryEntry,
-  Role,
-  TrackingDirectoryItem,
-} from "@ftksaas/api-contracts";
+import type { AuditView, FinanceDirectoryEntry, Role } from "@ftksaas/api-contracts";
 import type { AccountReadContext, ClientScope } from "../../lib/scoped-backend";
 import { readTogether } from "../../lib/page-reads";
 import { createReadSlots } from "../../lib/read-slots";
@@ -14,7 +9,7 @@ import { readEarningsDirectory } from "../earnings/earnings-read";
 import { directoryDocuments, readDocumentDirectory } from "../documents/document-directory";
 import { readFinanceDirectory, type DirectoryKind } from "../finance/finance-directory";
 import { readProductHistory, readProductsManagementPage } from "../products/products";
-import { readOwnPreview, readAudit } from "./audit-read";
+import { readAudit } from "./audit-read";
 import { sessionIdentity } from "../schedule/calendar-session";
 import { actionKey } from "./audit-labels";
 
@@ -96,10 +91,6 @@ export function sourceSubject(row: NamedRow): AuditSubject | undefined {
     };
   return undefined;
 }
-
-/** İşlemin konusu satırın kendisinden, eski kaynakta sonucundan veya denetim kaydından gelir. */
-export const operationReference = (row: TrackingDirectoryItem, record?: AuditView) =>
-  row.subject ?? row.result_reference ?? record?.subject;
 
 const movementKinds: Partial<Record<string, DirectoryKind>> = {
   collection_record: "collection",
@@ -404,79 +395,4 @@ export function useAuditSubjects(scope: ClientScope, refs: AuditSubjectRef[]) {
         }),
       ),
   });
-}
-
-/** Önizlemenin seansı, bildirim alacak üye sayısı ve engelleri tek okumada. */
-export async function readSessionChange(
-  scope: ClientScope,
-  previewId: string,
-  context: AccountReadContext,
-) {
-  const preview = await readOwnPreview(scope, previewId, context);
-  const first = preview.sessions?.[0];
-  if (!preview.sessions || !first) return null;
-  const session = await readTitledSession(scope, first.session_id, context);
-  return {
-    title: session.title,
-    from: session.starts_at,
-    to: first.interval.starts_at,
-    count: preview.sessions.length,
-    recipients: preview.notify_member_count,
-    conflict: preview.blockers.some(({ code }) => code === "RESOURCE_CONFLICT"),
-    blocked: preview.blockers.length > 0,
-  };
-}
-export type SessionChange = NonNullable<Awaited<ReturnType<typeof readSessionChange>>>;
-
-/** Aynı bilgi satırın kendi ayrıntısındaysa önizleme ve seans ayrıca okunmaz. */
-export function sourceSessionChange(row: TrackingDirectoryItem): SessionChange | undefined {
-  const start = row.diff?.changes.find(({ field }) => field === "starts_at");
-  const { title } = sourceNames(row);
-  if (
-    !row.blockers ||
-    !title ||
-    typeof start?.new_value !== "string" ||
-    typeof start.old_value !== "string"
-  )
-    return undefined;
-  return {
-    title,
-    from: start.old_value,
-    to: start.new_value,
-    count: row.effects?.sessions_changed ?? 1,
-    recipients: row.effects?.members_notified,
-    conflict: row.blockers.codes.includes("RESOURCE_CONFLICT"),
-    blocked: row.blockers.count > 0,
-  };
-}
-
-export function useSessionChanges(scope: ClientScope, previews: TrackingDirectoryItem[]) {
-  const known = previews.flatMap((row) => {
-    const change = sourceSessionChange(row);
-    return change ? [[row.id, change] as const] : [];
-  });
-  const found = new Set(known.map(([id]) => id));
-  // Başkasının önizlemesi onun adına okunmaz.
-  const rows = previews.filter((row) => row.own !== false && !found.has(row.id));
-  const read = useQueries({
-    queries: rows.map((row) => ({
-      queryKey: ["audit-subject", scope, "session-change", row.id] as const,
-      queryFn: (context: AccountReadContext) =>
-        withSubjectSlot(async () => {
-          context.signal.throwIfAborted();
-          return readSessionChange(scope, row.id, context);
-        }),
-      retry: false,
-      staleTime: subjectStaleTime,
-      refetchOnWindowFocus: false,
-    })),
-    combine: (results) =>
-      new Map(
-        results.flatMap((result, index) => {
-          const row = rows[index];
-          return row && !result.isError && result.data ? [[row.id, result.data] as const] : [];
-        }),
-      ),
-  });
-  return new Map([...read, ...known]);
 }

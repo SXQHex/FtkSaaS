@@ -376,10 +376,16 @@ export function InboxContent({
     const emailState = emailDelivery
       ? t(($) => $.inbox.deliveryStates[emailDelivery.state])
       : undefined;
+    // Etkinlik iptali kaynaktan metinsiz gelir.
+    const cancelled = row.kind === "event_cancelled_by_center";
     return {
       id: row.id,
-      title: row.payload.title || t(($) => $.inbox.titleMissing),
-      body: row.payload.body || t(($) => $.inbox.bodyMissing),
+      title:
+        row.payload.title ||
+        t(($) => (cancelled ? $.inbox.eventCancelled.title : $.inbox.titleMissing)),
+      body:
+        row.payload.body ||
+        t(($) => (cancelled ? $.inbox.eventCancelled.body : $.inbox.bodyMissing)),
       kind: t(($) => $.inbox.notification),
       created: format.format(created),
       createdAt: row.created_at,

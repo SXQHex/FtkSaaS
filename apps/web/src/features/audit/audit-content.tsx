@@ -1,63 +1,55 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { saveDownload } from "../../lib/save-download";
-import { BackendError } from "../../lib/backend";
-import type { AuditAction, AutomationRunSummary, PlanLimitRejection } from "@ftksaas/api-contracts";
-import { useCallback, useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BackendError, isTemporaryFailure } from "../../lib/backend";
+import type {
+  AuditAction,
+  AutomationRunSummary,
+  PlanLimitRejection,
+  TrackingDirectoryItem,
+} from "@ftksaas/api-contracts";
+import { useCallback, useEffect, useId, useState } from "react";
+import { v7 as uuidv7 } from "uuid";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { UploadIcon } from "lucide-react";
-import type { ClientScope } from "../../lib/scoped-backend";
+import type { AccountReadContext, ClientScope } from "../../lib/scoped-backend";
 
 import { AuditView, type AuditFilter } from "./audit-view";
 import { AuditDetailSheet } from "./audit-detail-sheet";
 import {
+  sourceOutcome,
   trackingKey,
   tabRereadAfter,
   useAuditOperations,
   useAuditRecords,
-  useAuditRuns,
-  useOperationRecords,
-  runFacts,
-  type AuditOperation,
 } from "./audit-directory";
 import { auditEntryText } from "./audit-entry-text";
 import { auditLabels } from "./audit-labels";
-import {
-  accountEvents,
-  auditResults,
-  operationIdOf,
-  securityModule,
-  type AuditEntry,
-} from "./audit-log";
-import { auditOperationRows, operationRowId, type PreviewItem } from "./audit-operation-rows";
+import { accountEvents, auditResults, securityModule, type AuditEntry } from "./audit-log";
+import { auditOperationRows, operationRowId } from "./audit-operation-rows";
 import { auditOperations } from "./audit-operations";
-import { auditModules, readAuditCsv, readTracking, type OperationFilter } from "./audit-read";
 import {
-  detailedSubjects,
-  operationReference,
-  sourceNames,
-  sourceSubject,
-  useAuditSubjects,
-  useSessionChanges,
-} from "./audit-subject";
+  auditModules,
+  readTracking,
+  retryDispatch,
+  retryExport,
+  startAuditExport,
+  type OperationFilter,
+} from "./audit-read";
+import { detailedSubjects, sourceNames, sourceSubject, useAuditSubjects } from "./audit-subject";
 import { auditText, shortCode } from "./audit-text";
-import { AuditPreviewSheet } from "./audit-preview-sheet";
 import { automationAt, type AutomationRecord } from "../automation/automation";
 import { AutomationAction } from "../automation/automation-action";
 import { readAutomationQueue } from "../automation/automation-discovery";
 import { ReportExportEditor } from "../reports/report-export-editor";
+import { downloadReport } from "../reports/reports-command";
 import { ReportImportEditor, type ImportRerun } from "../reports/report-import-editor";
 import { retainFirstInfinitePage } from "../../lib/cache-invalidation";
 import { PlanLimitMessage } from "../states/plan-limit-state";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
-/** Dosya, listede seçilen sonucu taşır. */
-const csvOutcomes = {
-  all: "all",
-  recorded: "recorded",
-  failed: "failed",
-  denied: "rejected",
-} as const;
+/** Bir kayıt birçok seansın bildirimini başlatabilir; bağlantıları bu sayıda kalır. */
+const linkedOperations = 5;
 const accessCodes = ["AUTH_REQUIRED", "SESSION_REVOKED", "FORBIDDEN", "NOT_FOUND"];
 function useSettled(value: string) {
   const [settled, setSettled] = useState(value);
@@ -68,14 +60,11 @@ function useSettled(value: string) {
   return settled;
 }
 
+/** Denetim kaydını dışa aktarmak da kayıt ve İşlemler satırı bırakır. */
+const listedOperations = [...auditOperations, "audit_center_export_v1"] as const;
+
 const isOrganizationRecord = (entry: AuditEntry) =>
   entry.source === "record" && !!entry.row.scope && entry.row.scope !== "center";
-
-const rowKey = (item: AuditOperation) =>
-  operationRowId({
-    source: item.source,
-    id: item.source === "run" ? item.row.run_id : item.row.id,
-  });
 
 export function AuditContent({
   scope,
@@ -99,8 +88,7 @@ export function AuditContent({
   const [operationFilter, setOperationFilter] = useState<OperationFilter>();
   const [operationText, setOperationText] = useState("");
   const operationQuery = useSettled(operationText);
-  const [focusItem, setFocusItem] = useState<AuditOperation>();
-  const [previewItem, setPreviewItem] = useState<PreviewItem>();
+  const [focusItem, setFocusItem] = useState<TrackingDirectoryItem>();
   const [retryItem, setRetryItem] = useState<{ id: string; date: string }>();
   const [runRetry, setRunRetry] = useState<{
     before: AutomationRecord;
@@ -117,8 +105,12 @@ export function AuditContent({
     },
     [onLockChange],
   );
+  const exportScopeId = useId();
   const [exporting, setExporting] = useState(false);
   const [exportFailed, setExportFailed] = useState<true | PlanLimitRejection>();
+  const [status, setStatus] = useState<{ text: string; failed?: boolean }>();
+  // Sonucu bilinmeyen istek aynı anahtarla yinelenir; kaynak ikinci iş açmaz.
+  const [commandKeys] = useState(() => new Map<string, string>());
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
   const center =
     !workspace.isError && workspace.data?.selected?.id === scope.orgId
@@ -129,6 +121,7 @@ export function AuditContent({
     setDetail(undefined);
     setExportFailed(undefined);
     setRunRetryFailed(false);
+    setStatus(undefined);
   };
   const labels = auditLabels(t);
   const search = query.toLocaleLowerCase("tr");
@@ -143,13 +136,22 @@ export function AuditContent({
       names(name).some((label) => label.toLocaleLowerCase("tr").includes(wanted)),
     );
   };
+  const runNames = [
+    t(($) => $.audit.runs.notifyStarted),
+    t(($) => $.audit.runs.notifyDone),
+    t(($) => $.audit.runs.followupStarted),
+    t(($) => $.audit.runs.followupDone),
+    t(($) => $.audit.runs.unknownStarted),
+  ];
+  const dispatchNames = Object.values(t(($) => $.audit.dispatch.kinds, { returnObjects: true }));
   const input = {
     query,
     actions: search
-      ? actionsNamed<AuditAction>([...accountEvents, ...auditOperations], query, (name) => [
+      ? actionsNamed<AuditAction>([...accountEvents, ...listedOperations], query, (name) => [
           labels.done(name),
           t(($) => $.audit.attempted, { name: labels.operation(name) }),
           ...(name.startsWith("session_change_") ? [t(($) => $.audit.sessionMoved)] : []),
+          ...(name === "automation_run_v1" ? runNames : []),
         ])
       : undefined,
     module: filter.module,
@@ -167,8 +169,15 @@ export function AuditContent({
     operationQuery
       ? {
           query: operationQuery,
-          actions: actionsNamed(auditOperations, operationQuery, (name) => [
+          actions: actionsNamed(listedOperations, operationQuery, (name) => [
             labels.operation(name),
+            ...(name === "automation_run_v1"
+              ? [t(($) => $.audit.runs.kindNotify), t(($) => $.audit.runs.kindFollowup)]
+              : /^(?:session_(?:change|cancel)|event_cancel)_apply/.test(name)
+                ? dispatchNames
+                : /_export_/.test(name) || name === "report_build_v1"
+                  ? [t(($) => $.audit.exportKind)]
+                  : []),
           ]),
         }
       : undefined,
@@ -178,28 +187,8 @@ export function AuditContent({
     .map((id) => ({ id, label: t(($) => $.audit.modules[id]) }))
     .sort((left, right) => left.label.localeCompare(right.label, "tr"));
   const moduleLabel = (id?: string) => modules.find((row) => row.id === id)?.label ?? id;
-  // Runs appear in both tabs and are searchable by their visible action, so their facts are read first.
-  const runs = useAuditRuns(scope, input, !!timezone && tab === "records");
-  const facts = runFacts([
-    ...new Map([...runs.rows, ...operations.runs].map((row) => [row.run_id, row])).values(),
-  ]);
-  const entryText = { t, text, facts };
-  const plain = auditEntryText({ ...entryText, subjects: new Map() });
-  const records = useAuditRecords(
-    scope,
-    input,
-    filter.result,
-    runs,
-    // The source searches its own records; the merged rows are matched by their visible text.
-    (entry) => {
-      const { action, actor, subject, module } = plain(entry);
-      return [actor, action, subject, moduleLabel(module)]
-        .join(" ")
-        .toLocaleLowerCase("tr")
-        .includes(search);
-    },
-    !!timezone && tab === "records",
-  );
+  const entryText = { t, text };
+  const records = useAuditRecords(scope, input, filter.result, !!timezone && tab === "records");
   if (!recordsSettled && timezone && tab === "records" && !records.isPending)
     setRecordsSettled(true);
   const refreshOperations = () => {
@@ -219,7 +208,9 @@ export function AuditContent({
   const listed = timezone ? operations.items : undefined;
   // A record's operation can be older than the loaded pages.
   const shown =
-    listed && focusItem && !listed.some((item) => rowKey(item) === rowKey(focusItem))
+    listed &&
+    focusItem &&
+    !listed.some((item) => operationRowId(item) === operationRowId(focusItem))
       ? [focusItem, ...listed]
       : listed;
   const readRecordSubjects = useAuditSubjects(
@@ -244,50 +235,24 @@ export function AuditContent({
         : [];
     }),
   ]);
-  const visible = tab === "operations" ? (shown ?? []) : [];
-  const trackingRows = visible.flatMap((item) => (item.source === "tracking" ? [item.row] : []));
-  const operationRecords = useOperationRecords(scope, trackingRows);
-  const readOperationSubjects = useAuditSubjects(
-    scope,
-    trackingRows.flatMap((row) => {
-      const reference = operationReference(row, operationRecords.get(row.id));
-      if (!reference || row.operation === "import_rows_process_v1" || sourceSubject(row)) return [];
-      // The directory names its own subjects; only an amount, a time, a role or a version is read apart.
-      if (row.subject && (row.kind === "preview" || !detailedSubjects.includes(reference.type)))
-        return [];
-      const { title } = sourceNames(row);
-      return [{ ...reference, operation: row.operation, at: row.created_at, title }];
-    }),
-  );
-  const operationSubjects = new Map([
-    ...readOperationSubjects,
-    ...trackingRows.flatMap((row) => {
-      const subject = sourceSubject(row);
-      return row.subject && subject
-        ? [[`${row.operation}:${row.subject.id}`, subject] as const]
-        : [];
-    }),
-  ]);
-  const changes = useSessionChanges(
-    scope,
-    trackingRows.filter(
-      (row) => row.operation === "session_change_preview_v1" && row.state === "current",
-    ),
-  );
   const detail = tab === "records" ? rows?.find((row) => row.id === detailId) : undefined;
-  const operationId = detail?.source === "record" ? operationIdOf(detail.row) : undefined;
-  // The link is offered once the source confirms that the operation is in the list and readable.
-  const detailOperation = useQuery({
-    queryKey: [...trackingKey(scope), "detail", operationId],
-    queryFn: (context) =>
-      readTracking(scope, { query: operationId, kind: "tracked", period: "all" }, context),
-    enabled: !!timezone && !!operationId,
-    retry: false,
-    refetchOnWindowFocus: false,
+  // Bağlantı, satır listeden okunduktan sonra açılır; böylece hangi satıra gittiği kesindir.
+  const linked = useQueries({
+    queries: (detail?.tracking ?? []).slice(0, linkedOperations).map(({ kind, id }) => ({
+      queryKey: [...trackingKey(scope), "detail", kind, id],
+      queryFn: (context: AccountReadContext) =>
+        readTracking(scope, { query: id, kind, period: "all" }, context),
+      enabled: !!timezone,
+      retry: false,
+      refetchOnWindowFocus: false,
+    })),
+    combine: (results) =>
+      results.flatMap((result, index) => {
+        const id = detail?.tracking[index]?.id;
+        const row = result.isError ? undefined : result.data?.items.find((item) => item.id === id);
+        return row ? [row] : [];
+      }),
   });
-  const readableOperation = detailOperation.isError
-    ? undefined
-    : detailOperation.data?.items.find((row) => row.id === operationId);
   const formatCount = (value: number) => value.toLocaleString("tr-TR");
   const refresh = () => {
     reset();
@@ -298,22 +263,107 @@ export function AuditContent({
   const accessLost = (error: unknown) =>
     (error instanceof BackendError && accessCodes.includes(error.code)) ||
     (error instanceof Error && ["AUTH_REQUIRED", "ACCOUNT_CHANGED"].includes(error.message));
-  async function exportCsv() {
+  const exportRequest = { ...input, outcome: sourceOutcome(filter.result) };
+  /** Başlayan işi İşlemler'de gösterir. */
+  async function showOperation(kind: TrackingDirectoryItem["kind"], id: string, message: string) {
+    refreshOperations();
+    const started = await readTracking(scope, { query: id, kind, period: "all" }).catch(
+      () => undefined,
+    );
+    setOperationFilter(undefined);
+    setOperationText("");
+    setFocusItem(started?.items.find((row) => row.id === id));
+    setTab("operations");
+    setStatus({ text: message });
+  }
+  /** Yanıtı gelmeyen istek aynı işi ikinci kez başlatmasın diye anahtarını korur. */
+  async function command<Result>(name: string, run: (key: string) => Promise<Result>) {
+    const key = commandKeys.get(name) ?? uuidv7();
+    commandKeys.set(name, key);
+    try {
+      const result = await run(key);
+      commandKeys.delete(name);
+      return result;
+    } catch (error) {
+      // Kaynağın kesin reddi anahtarı kapatır; bir sonraki deneme yeni istektir.
+      if (error instanceof BackendError && !isTemporaryFailure(error)) commandKeys.delete(name);
+      throw error;
+    }
+  }
+  async function startExport() {
     if (!timezone || exporting || failed || query !== filter.query.trim()) return;
     setExporting(true);
     setExportFailed(undefined);
+    setStatus(undefined);
     try {
-      const data = await readAuditCsv(scope, {
-        ...input,
-        outcome: csvOutcomes[filter.result || "all"],
-      });
-      saveDownload(new Blob([data.csv], { type: data.mime }), data.filename);
+      const id = await command(`export:${JSON.stringify(exportRequest)}`, (key) =>
+        startAuditExport(scope, exportRequest, key),
+      );
+      await showOperation(
+        "audit_export",
+        id,
+        t(($) => $.audit.exportStarted),
+      );
     } catch (error) {
       setExportFailed(error instanceof BackendError ? (error.planLimit ?? true) : true);
     } finally {
       setExporting(false);
     }
   }
+  /** Satırdaki tek adımlık iş: yeniden gönderme, yeniden başlatma veya indirme. */
+  async function rowCommand(run: () => Promise<string | undefined>, failure: string) {
+    if (locked) return;
+    lock(true);
+    setStatus(undefined);
+    try {
+      const text = await run();
+      if (text) setStatus({ text });
+    } catch (error) {
+      const code = error instanceof BackendError ? error.code : undefined;
+      const reason = code && labels.error(code) !== code ? `${labels.error(code)}. ` : "";
+      setStatus({ text: reason + failure, failed: true });
+    } finally {
+      lock(false);
+    }
+  }
+  const resendDispatch = (row: TrackingDirectoryItem) =>
+    rowCommand(
+      async () => {
+        const queued = await command(`dispatch:${row.id}`, (key) =>
+          retryDispatch(scope, row.id, key),
+        );
+        refreshOperations();
+        return queued
+          ? t(($) => $.audit.dispatch.queued, { count: queued })
+          : t(($) => $.audit.dispatch.nothingQueued);
+      },
+      t(($) => $.audit.retryFailedToStart),
+    );
+  const restartExport = (row: TrackingDirectoryItem) =>
+    rowCommand(
+      async () => {
+        const id = await command(`retry:${row.id}`, (key) => retryExport(scope, row, key));
+        await showOperation(
+          row.kind,
+          id,
+          t(($) => $.audit.retryStarted),
+        );
+        return undefined;
+      },
+      t(($) => $.audit.retryFailedToStart),
+    );
+  const downloadExport = (row: TrackingDirectoryItem) =>
+    rowCommand(
+      async () => {
+        const zip = row.kind === "organization_export";
+        saveDownload(
+          await downloadReport(scope, row.id, uuidv7(), zip ? "zip" : "csv"),
+          row.report_file?.filename ?? (zip ? `organization-${row.id}.zip` : `audit-${row.id}.csv`),
+        );
+        return undefined;
+      },
+      t(($) => $.audit.downloadFailed),
+    );
   async function prepareRunRetry(run: AutomationRunSummary) {
     if (locked) return;
     lock(true);
@@ -346,30 +396,43 @@ export function AuditContent({
       ? t(($) => $.audit.retainedUntilErasure)
       : t(($) => $.audit.retainedDays, { count: records.retention.attempt_days });
   }
-  const linked: AuditOperation | undefined =
-    detail?.source === "run"
-      ? { source: "run", created_at: detail.created_at, row: detail.row }
-      : readableOperation && {
-          source: "tracking",
-          created_at: readableOperation.created_at,
-          row: readableOperation,
-        };
+  const exportScope = [
+    t(($) => $.audit.exportPeriods[filter.period]),
+    // Başlayıp sonra başarısız olan işler kaynakta kesinleşmiş kayıttır; dosya ayıklanmış liste vermez.
+    filter.result === "failed" ? t(($) => $.audit.exportAllResults) : undefined,
+    records.exported === undefined
+      ? undefined
+      : t(($) => $.audit.exportCount, {
+          count: records.exported,
+          value: formatCount(records.exported),
+        }),
+  ]
+    .filter(Boolean)
+    .join(", ");
   return (
     <>
       <AuditView
         tab={tab}
         headerAction={
           tab === "records" && (
-            <Button
-              variant="outline-subtle"
-              className="rounded-md has-data-[icon=inline-start]:pl-4"
-              aria-busy={exporting}
-              isDisabled={!rows || fetching || exporting || query !== filter.query.trim()}
-              onPress={() => void exportCsv()}
-            >
-              <UploadIcon data-icon="inline-start" />
-              {t(($) => $.audit.exportCsv)}
-            </Button>
+            <>
+              {rows && (
+                <span id={exportScopeId} className="text-[0.8125rem] text-muted-foreground">
+                  {exportScope}
+                </span>
+              )}
+              <Button
+                variant="outline-subtle"
+                className="rounded-md has-data-[icon=inline-start]:pl-4"
+                aria-busy={exporting}
+                aria-describedby={rows ? exportScopeId : undefined}
+                isDisabled={!rows || fetching || exporting || query !== filter.query.trim()}
+                onPress={() => void startExport()}
+              >
+                <UploadIcon data-icon="inline-start" />
+                {t(($) => $.audit.exportCsv)}
+              </Button>
+            </>
           )
         }
         onTab={(value) => {
@@ -411,17 +474,12 @@ export function AuditContent({
             ? auditOperationRows(shown, {
                 t,
                 text,
-                timezone,
-                now: anchor,
+                now: operations.asOf ?? anchor,
                 locked,
                 importHref: `/o/${scope.orgId}/c/${scope.centerId}/reports?action=import`,
-                subjects: operationSubjects,
-                records: operationRecords,
-                describe: auditEntryText({ ...entryText, subjects: operationSubjects }),
-                changes,
-                facts,
-                onPreview: setPreviewItem,
-                onPreviewEnd: refreshOperations,
+                onDownload: (row) => void downloadExport(row),
+                onRetryDispatch: (row) => void resendDispatch(row),
+                onRetryExport: (row) => void restartExport(row),
                 onRetryReport: setRetryItem,
                 onRetryRun: (run) => void prepareRunRetry(run),
                 onRerunImport: setImportRerun,
@@ -486,14 +544,14 @@ export function AuditContent({
             </Button>
           )
         }
-        focusOperation={focusItem && rowKey(focusItem)}
+        focusOperation={focusItem && operationRowId(focusItem)}
         notice={
           !loading &&
           (failed ||
             outdated ||
             !timezone ||
             exportFailed ||
-            (tab === "records" && runs.isError) ||
+            status ||
             (tab === "operations" && runRetryFailed)) && (
             <div className="space-y-3 pb-3">
               {(failed || !timezone) && (
@@ -506,9 +564,11 @@ export function AuditContent({
                   <AlertDescription role="alert">{t(($) => $.audit.outdated)}</AlertDescription>
                 </Alert>
               )}
-              {tab === "records" && !failed && runs.isError && (
-                <Alert variant="destructive">
-                  <AlertDescription role="alert">{t(($) => $.audit.runs.unread)}</AlertDescription>
+              {status && (
+                <Alert variant={status.failed ? "destructive" : "default"}>
+                  <AlertDescription role={status.failed ? "alert" : "status"}>
+                    {status.text}
+                  </AlertDescription>
                 </Alert>
               )}
               {tab === "operations" && runRetryFailed && (
@@ -546,37 +606,19 @@ export function AuditContent({
             result: detail.result,
             retention: retention(detail),
           }}
-          action={
-            linked
-              ? {
-                  label: t(($) => $.audit.openOperation, {
-                    code: t(($) => $.audit.operationCode, {
-                      code: shortCode(linked.source === "run" ? linked.row.run_id : linked.row.id),
-                    }),
-                  }),
-                  onAction: () => {
-                    setOperationFilter(undefined);
-                    setOperationText("");
-                    setFocusItem(linked);
-                    setTab("operations");
-                    reset();
-                  },
-                }
-              : undefined
-          }
+          actions={linked.map((row) => ({
+            label: t(($) => $.audit.openOperation, {
+              code: t(($) => $.audit.operationCode, { code: shortCode(row.id) }),
+            }),
+            onAction: () => {
+              setOperationFilter(undefined);
+              setOperationText("");
+              setFocusItem(row);
+              setTab("operations");
+              reset();
+            },
+          }))}
           onClose={() => setDetail(undefined)}
-        />
-      )}
-      {previewItem && timezone && (
-        <AuditPreviewSheet
-          key={previewItem.id}
-          scope={scope}
-          item={previewItem}
-          timezone={timezone}
-          onClose={() => setPreviewItem(undefined)}
-          onLockChange={lock}
-          onAccessLost={accessLost}
-          onSaved={refreshOperations}
         />
       )}
       {runRetry && (

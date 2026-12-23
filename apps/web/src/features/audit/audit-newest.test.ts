@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { mergeNewest, readNewest, type AuditRange } from "./audit-newest";
+import { readNewest, type AuditRange } from "./audit-newest";
 
 const start = Date.parse("2026-11-01T00:00:00Z");
 const as_of = "2026-11-30T00:00:00Z";
@@ -55,16 +55,4 @@ describe("readNewest", () => {
     } while (range);
     expect(seen.toSorted((a, b) => a - b)).toEqual(same.map(({ id }) => id));
   });
-});
-
-test("mergeNewest geride kalan kaynağın satırlarını sıra kesinleşene kadar bekletir", () => {
-  const at = (day: number) => ({ created_at: `2026-11-${String(day).padStart(2, "0")}T00:00:00Z` });
-  const merged = mergeNewest(
-    { items: [at(20), at(15)], more: true },
-    { items: [at(18), at(10)], more: true },
-  );
-  expect(merged).toEqual({ items: [at(20), at(18), at(15)], fetchLeft: true, fetchRight: false });
-  expect(
-    mergeNewest({ items: [at(20), at(15)], more: false }, { items: [at(18)], more: false }).items,
-  ).toHaveLength(3);
 });

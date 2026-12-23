@@ -1,5 +1,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { readAudit, readAuditCsv, readNewestTracking, readTracking } from "./audit-read";
+import {
+  readAudit,
+  readNewestTracking,
+  readTracking,
+  retryDispatch,
+  retryExport,
+  startAuditExport,
+} from "./audit-read";
 const call = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: async () => ({ call }) }));
 const id = (n: number) => `019ab7b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
@@ -74,27 +81,80 @@ it("uses center-local midnight for today and binds a stable end instant across c
   });
   expect(call.mock.calls[1]![1].interval).toEqual(call.mock.calls[0]![1].interval);
 });
-it("exports the filtered center without a cursor and rejects a foreign filename", async () => {
-  const csv = {
-    filename: `audit-${scope.centerId}.csv`,
-    mime: "text/csv",
-    csv: "id\r\n",
-    row_count: 0,
-    as_of: input.anchor,
-  };
-  call.mockResolvedValueOnce(csv).mockResolvedValueOnce({ ...csv, filename: `audit-${id(9)}.csv` });
+it("starts the export with the list's own filters and one repeatable key", async () => {
+  call.mockResolvedValueOnce({ job_id: id(6), state: "pending" });
   await expect(
-    readAuditCsv(scope, { ...input, module: "M03", query: " kişi ", cursor: "old" }),
-  ).resolves.toEqual(csv);
+    startAuditExport(
+      scope,
+      { ...input, module: "M03", query: " kişi ", cursor: "old", outcome: "all" },
+      id(7),
+    ),
+  ).resolves.toBe(id(6));
   expect(call.mock.calls[0]![0]).toBe("audit_center_export_v1");
   expect(call.mock.calls[0]![1]).toMatchObject({
     org_id: scope.orgId,
     center_id: scope.centerId,
     module: "M03",
     query: "kişi",
+    outcome: "all",
+    operation_key: id(7),
   });
   expect(call.mock.calls[0]![1]).not.toHaveProperty("page");
-  await expect(readAuditCsv(scope, input)).rejects.toThrow("AUDIT_SOURCE_INVALID");
+  call.mockResolvedValueOnce({ job_id: "audit.csv", state: "pending" });
+  await expect(startAuditExport(scope, input, id(7))).rejects.toThrow();
+});
+it("restarts an organization export outside any center", async () => {
+  call.mockResolvedValue({ job_id: id(6), state: "pending" });
+  await retryExport(scope, { id: id(5), kind: "organization_export" }, id(7));
+  await retryExport(scope, { id: id(5), kind: "audit_export" }, id(7));
+  expect(call.mock.calls.map(([, request]) => request.center_id)).toEqual([null, scope.centerId]);
+  expect(call.mock.calls[0]![1]).toMatchObject({ retry_job_id: id(5), operation_key: id(7) });
+});
+it("resends one announcement and rejects another one's answer", async () => {
+  call.mockResolvedValueOnce({ operation_id: id(6), dispatch_id: id(5), queued_count: 2 });
+  await expect(retryDispatch(scope, id(5), id(7))).resolves.toBe(2);
+  expect(call.mock.calls[0]![0]).toBe("notification_dispatch_retry_v1");
+  expect(call.mock.calls[0]![1]).toMatchObject({ dispatch_id: id(5), operation_key: id(7) });
+  call.mockResolvedValueOnce({ operation_id: id(6), dispatch_id: id(9), queued_count: 2 });
+  await expect(retryDispatch(scope, id(5), id(7))).rejects.toThrow("AUDIT_SOURCE_INVALID");
+});
+it("rejects an announcement whose e-mail results do not add up", async () => {
+  const dispatch = {
+    kind: "session_cancelled",
+    state: "partial",
+    recipient_count: 3,
+    in_app_count: 3,
+    email_delivered_count: 1,
+    email_pending_count: 0,
+    email_failed_count: 1,
+    email_off_count: 1,
+    email_unavailable_count: 0,
+    retryable_count: 1,
+    failed_recipients: [],
+  };
+  const page = (notification_dispatch?: object) => ({
+    items: [
+      {
+        ...tracking,
+        kind: "notification_dispatch",
+        operation: "session_cancel_apply_v1",
+        state: "partial",
+        next_attempt_at: null,
+        notification_dispatch,
+      },
+    ],
+    summary: totals,
+    as_of: input.anchor,
+    next_cursor: null,
+  });
+  call.mockResolvedValueOnce(page(dispatch));
+  expect((await readTracking(scope, { ...input, kind: "tracked" })).items).toHaveLength(1);
+  for (const broken of [{ ...dispatch, email_failed_count: 2 }, undefined]) {
+    call.mockResolvedValueOnce(page(broken));
+    await expect(readTracking(scope, { ...input, kind: "tracked" })).rejects.toThrow(
+      "AUDIT_SOURCE_INVALID",
+    );
+  }
 });
 it("rejects invented result filters, cross-module rows and non-recorded events", async () => {
   await expect(readAudit(scope, { ...input, result: "failed" })).rejects.toThrow();
@@ -285,15 +345,4 @@ it("reads the operations list from its own set and accepts every kind in it", as
   await expect(readTracking(scope, { ...input, kind: "preview" })).rejects.toThrow(
     "AUDIT_SOURCE_INVALID",
   );
-});
-it("exports the outcome chosen in the list", async () => {
-  call.mockResolvedValue({
-    filename: `audit-${scope.centerId}.csv`,
-    mime: "text/csv",
-    csv: "id\r\n",
-    row_count: 0,
-    as_of: input.anchor,
-  });
-  await readAuditCsv(scope, { ...input, outcome: "rejected" });
-  expect(call.mock.calls[0]![1]).toMatchObject({ outcome: "rejected" });
 });

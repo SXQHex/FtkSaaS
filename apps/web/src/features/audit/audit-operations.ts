@@ -192,4 +192,6 @@ export const auditOperations = [
   "platform_operator_access_set_v1",
   "instructor_offer_send_v1",
   "instructor_offer_decide_v1",
+  "organization_export_start_v1",
+  "notification_dispatch_retry_v1",
 ] as const satisfies readonly OperationName[];

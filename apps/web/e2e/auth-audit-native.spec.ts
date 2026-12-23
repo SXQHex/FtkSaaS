@@ -2,20 +2,14 @@ import { activate, closeWithDevice, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
 import {
+  mockCompletion,
   completionUrl,
   nativePage,
-  nativeMutation,
   requestsFor,
   uid,
   at,
 } from "./pro-completion-fixture.js";
-import {
-  directoryPage,
-  auditTarget,
-  importSource,
-  mockAudit,
-  mockAuditTarget,
-} from "./audit-fixture.js";
+import { directoryPage, auditTarget, importSource, mockAuditTarget } from "./audit-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 const record = {
   id: uid(1),
@@ -71,31 +65,62 @@ const summary = {
   },
   cards: { attention: 7, running: 2, retry: 3, completed: 8 },
 };
-// Kaynak yalnız eskiden yeniye sayfalar; en yeni kayıt sayfanın sonundadır.
+/** Kaynak, istendiği gibi en yeni kayıttan başlar. */
 const history = Array.from({ length: 14 }, (_, index) => ({
   ...record,
   id: uid(100 + index),
   created_at: new Date(Date.parse(at) + (index - 13) * 60_000).toISOString(),
   subject_title:
     index === 13 ? "Sentetik kişi" : index === 0 ? "İkinci sentetik kişi" : `Üye ${index}`,
-}));
+})).toReversed();
 test("audit uses native module/search and escaped source detail, with keyboard access", async ({
   page,
 }) => {
   let exportDenied = true;
-  const f = await mockAudit(page, async ({ op, send, fail }) => {
+  const exportJob = {
+    ...tracking,
+    kind: "audit_export",
+    id: uid(54),
+    operation: "audit_center_export_v1",
+    state: "succeeded",
+    progress_count: null,
+    safe_error_code: null,
+    next_attempt_at: null,
+    report_file: {
+      report_kind: "audit_log",
+      detail: null,
+      interval: null,
+      currency: null,
+      ready_at: at,
+      expires_at: "2099-01-01T00:00:00Z",
+      deleted_at: null,
+      filename: `audit-${I.center}.csv`,
+      exported_rows: null,
+      skipped_rows: null,
+    },
+  };
+  const f = await mockCompletion(page, async ({ op, send, fail }) => {
     if (op === "audit_list_v1") await send(nativePage(history));
     if (op === "audit_center_export_v1") {
       if (exportDenied) return fail("FORBIDDEN");
-      await send({
-        filename: `audit-${I.center}.csv`,
-        mime: "text/csv",
-        csv: "id,action\r\nsynthetic,person_update_v1\r\n",
-        row_count: 1,
-        as_of: at,
-      });
+      await send({ job_id: exportJob.id });
     }
+    if (op === "tracking_directory_get_v1")
+      await send({ items: exportDenied ? [] : [exportJob], summary, as_of: at, next_cursor: null });
+    if (op === "report_file_get_v1")
+      await send({
+        file_id: uid(55),
+        download_path: "/functions/v1/backend-v1/report_file_get_v1?download=csv",
+        expires_at: "2099-01-01T00:00:00Z",
+      });
   });
+  await page.route("**/functions/v1/backend-v1/report_file_get_v1?download=csv", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/csv; charset=utf-8",
+      body: "id,action\r\nsynthetic,person_update_v1\r\n",
+    }),
+  );
   await page.goto(completionUrl("audit"));
   await expect(page.getByRole("row").nth(1)).toContainText("Sentetik kişi");
   const row = page.getByRole("row").filter({ hasText: "Sentetik kişi" });
@@ -143,12 +168,18 @@ test("audit uses native module/search and escaped source detail, with keyboard a
     exact: true,
   });
   await activate(exportButton);
-  await expect(
-    page.getByText("Bu kapsamdaki denetim kayıtları indirilemedi.", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Dışa aktarma başlatılamadı.", { exact: true })).toBeVisible();
   exportDenied = false;
-  const download = page.waitForEvent("download");
   await activate(exportButton);
+  // Dosya arka planda hazırlanır; başlayan iş İşlemler'de açılır ve oradan indirilir.
+  await expect(
+    page.getByRole("status").filter({ hasText: "Dışa aktarma başlatıldı." }),
+  ).toBeVisible();
+  const file = page.getByRole("listitem").filter({ hasText: "Dışa aktarma: Denetim kaydı (tümü)" });
+  await expect(file).toBeFocused();
+  await expect(file).toContainText("Dosya hazır.");
+  const download = page.waitForEvent("download");
+  await activate(file.getByRole("button", { name: "İndir", exact: true }));
   expect((await download).suggestedFilename()).toBe(`audit-${I.center}.csv`);
   const exported = f.requests.filter((row) => row.op === "audit_center_export_v1").at(-1)!.r;
   expect(exported).toMatchObject({
@@ -169,10 +200,8 @@ test("tracking preserves native global counters, nullable denominator and read-o
   const rows = [
     ...[30, 29].map((value, index) => ({
       ...tracking,
-      kind: "operation",
       id: uid(20 + index),
       created_at: minutes(value),
-      operation: "person_update_v1",
       state: "succeeded",
       progress_count: null,
       safe_error_code: null,
@@ -190,7 +219,7 @@ test("tracking preserves native global counters, nullable denominator and read-o
     },
     { ...tracking, created_at: minutes(1) },
   ];
-  const f = await mockAudit(page, async ({ op, r, send }) => {
+  const f = await mockCompletion(page, async ({ op, r, send }) => {
     if (op === "audit_list_v1") await send(nativePage([]));
     if (op === "tracking_directory_get_v1")
       await send({
@@ -246,7 +275,7 @@ test("tracking preserves native global counters, nullable denominator and read-o
 test("tracking distinguishes definitive partial import counts from worker progress", async ({
   page,
 }) => {
-  await mockAudit(page, async ({ op, r, send }) => {
+  await mockCompletion(page, async ({ op, r, send }) => {
     if (op === "audit_list_v1") await send(nativePage([]));
     if (op === "tracking_directory_get_v1") {
       await send({
@@ -274,19 +303,6 @@ test("tracking distinguishes definitive partial import counts from worker progre
             state: "failed",
             next_attempt_at: null,
             retry_mode: "report_export",
-          },
-          {
-            ...tracking,
-            kind: "preview",
-            id: uid(9),
-            operation: "document_publication_preview_v1",
-            state: "expired",
-            expires_at: at,
-            progress_count: null,
-            total_count: null,
-            next_attempt_at: null,
-            safe_error_code: null,
-            retry_mode: "none",
           },
         ].filter(
           ({ kind, state }) =>
@@ -316,17 +332,13 @@ test("tracking distinguishes definitive partial import counts from worker progre
   await expect(job.getByText("3 / 9", { exact: true })).toBeVisible();
   await expect(job.getByRole("button")).toHaveCount(0);
   await expect(job.getByRole("link", { name: "Yeniden dene", exact: true })).toBeVisible();
-  // Kaynak 7 önizlemeye kısmi içe aktarma ile yeniden başlatılabilir raporu ekler.
+  // Sekmedeki sayı kaynağın dikkat gerektiren kartıdır.
   await expect(page.getByRole("tab", { name: "İşlemler 9", exact: true })).toBeVisible();
-  const expired = page.getByRole("listitem").filter({ hasText: "Belge sürümü yayını" });
-  await expect(expired).toContainText("Onay süresi doldu");
-  await expect(expired).toContainText("İşlem yapılmadı.");
-  await expect(expired.getByRole("button")).toHaveCount(0);
 });
 test("denied audit source does not become an empty successful table or reveal cached detail", async ({
   page,
 }) => {
-  await mockAudit(page, async ({ op, fail }) => {
+  await mockCompletion(page, async ({ op, fail }) => {
     if (op === "audit_list_v1") await fail("FORBIDDEN");
   });
   await page.goto(completionUrl("audit"));
@@ -343,7 +355,7 @@ test("audit labels an untitled native subject and rereads once when the source r
 }) => {
   let reads = 0;
   const { subject_title: _subjectTitle, ...unlabelled } = record;
-  const fixture = await mockAudit(page, async ({ op, send, fail }) => {
+  const fixture = await mockCompletion(page, async ({ op, send, fail }) => {
     if (op !== "audit_list_v1") return;
     reads += 1;
     if (reads === 1) return fail("VERSION_CONFLICT");
@@ -364,18 +376,22 @@ test("audit opens the exact own operation from a record and keeps the record fil
   const operationId = uid(70);
   const receipt = {
     ...tracking,
-    kind: "operation",
     id: operationId,
-    operation: "person_update_v1",
+    operation: "import_rows_process_v1",
     state: "succeeded",
     progress_count: null,
     safe_error_code: null,
     next_attempt_at: null,
     expires_at: "2026-12-17T12:00:00Z",
   };
-  const own = { ...record, operation_id: operationId, operation_state: "succeeded" };
-  const foreign = { ...own, id: uid(5), operation_id: uid(71), actor_display: "System" };
-  const f = await mockAudit(page, async ({ op, r, send }) => {
+  const own = {
+    ...record,
+    operation_state: "succeeded",
+    tracking_items: [{ kind: "job", id: operationId }],
+  };
+  // Kaynak, okuyanın İşlemler'de görmediği işi kayda bağlamaz.
+  const foreign = { ...own, id: uid(5), tracking_items: [], actor_display: "System" };
+  const f = await mockCompletion(page, async ({ op, r, send }) => {
     if (op === "audit_list_v1") await send(nativePage([own, foreign]));
     if (op === "tracking_directory_get_v1")
       await send({
@@ -393,14 +409,10 @@ test("audit opens the exact own operation from a record and keeps the record fil
     .poll(() => requestsFor(f.requests, "audit_list_v1").at(-1)?.r.query)
     .toBe("Sentetik");
 
-  // Başka hesabın işlemi kaynakta görünmez; bağlantı sunulmaz.
   const detail = page.getByRole("dialog");
   const open = detail.getByRole("button", { name: "İşlem durumunu aç (OP-0070)", exact: true });
   await activate(page.getByRole("row").filter({ hasText: "Sistem" }).getByRole("button"));
   await expect(detail).toBeVisible();
-  await expect
-    .poll(() => requestsFor(f.requests, "tracking_directory_get_v1").at(-1)?.r.query)
-    .toBe(uid(71));
   await expect(open).toHaveCount(0);
   await closeWithDevice(detail.getByRole("button", { name: "Kapat", exact: true }).first());
 
@@ -412,7 +424,7 @@ test("audit opens the exact own operation from a record and keeps the record fil
   await activate(open);
   const operations = page.getByRole("tabpanel", { name: /^İşlemler/ });
   await expect(operations.getByRole("listitem")).toHaveCount(2);
-  const opened = operations.getByRole("listitem").filter({ hasText: "Kişi bilgisi güncelleme" });
+  const opened = operations.getByRole("listitem").filter({ hasText: "Üye içe aktarma" });
   await expect(opened).toBeFocused();
   await expect(opened).toContainText("Tamamlandı");
   expect((await scanAccessibility(page, "audit-operations")).violations).toEqual([]);
@@ -420,153 +432,9 @@ test("audit opens the exact own operation from a record and keeps the record fil
     ({ r }) => r.query === operationId,
   )!.r;
   expect(exact).not.toHaveProperty("interval");
-  // Bağlantı yalnız İşlemler listesinde bulunan işlem için sunulur.
-  expect(exact.kind).toBe("tracked");
+  expect(exact.kind).toBe("job");
   await activate(page.getByRole("tab", { name: "Denetim kaydı", exact: true }));
   await expect(search).toHaveValue("Sentetik");
-});
-
-const sessionId = uid(80);
-const previewRow = {
-  ...tracking,
-  kind: "preview",
-  id: uid(81),
-  operation: "session_change_preview_v1",
-  state: "current",
-  progress_count: null,
-  safe_error_code: null,
-  next_attempt_at: null,
-  retry_mode: "none",
-};
-const plannedSession = {
-  id: sessionId,
-  class_id: uid(82),
-  format: "group",
-  starts_at: "2026-11-20T15:00:00Z",
-  ends_at: "2026-11-20T16:00:00Z",
-  state: "planned",
-  attendance_state: "open",
-  assignments: [{ person_id: uid(85), duty: "instructor" }],
-  version: 4,
-  discipline_id: uid(83),
-  capacity: { total: 12, held: 0, remaining: 12, categories: null },
-  title: "Salsa orta",
-  room_labels: [{ room_id: uid(84), name: "Salon A" }],
-  person_labels: [{ person_id: uid(85), name: "Elif Kara" }],
-};
-const nextInterval = { starts_at: "2026-11-20T16:00:00Z", ends_at: "2026-11-20T17:00:00Z" };
-const previewData = (expires_at: string, blocked = false) => ({
-  id: previewRow.id,
-  token: "sentetik-onizleme",
-  scope_hash: "sentetik",
-  dependencies: {
-    versions: [{ entity: { type: "sessions", id: sessionId }, version: 4 }],
-    policy_hashes: [],
-    permission_hash: "sentetik",
-  },
-  effects: [],
-  notify_member_count: 1,
-  blockers: blocked ? [{ code: "RESOURCE_CONFLICT", retryable: false, trace_id: uid(990) }] : [],
-  expires_at,
-  sessions: [
-    {
-      session_id: sessionId,
-      expected_version: 4,
-      interval: nextInterval,
-      resources: [{ kind: "room", id: uid(84) }],
-      assignments: [{ person_id: uid(85), duty: "instructor" }],
-      capacity: { total: 12, categories: null },
-    },
-  ],
-});
-
-test("audit applies the account's own session preview once and rereads the result", async ({
-  page,
-}) => {
-  const expires_at = new Date(Date.now() + 11 * 60_000).toISOString();
-  let applied = false;
-  const f = await mockAudit(page, async ({ op, r, send }) => {
-    if (op === "audit_list_v1") await send(nativePage([]));
-    if (op === "tracking_directory_get_v1")
-      await send({
-        items:
-          r.kind === "job"
-            ? []
-            : [{ ...previewRow, expires_at, state: applied ? "applied" : "current" }],
-        summary: {
-          ...summary,
-          attention: applied ? 0 : 1,
-          needs_attention: { ...summary.needs_attention, total: applied ? 0 : 1 },
-          cards: { ...summary.cards, attention: applied ? 0 : 1 },
-        },
-        as_of: at,
-        next_cursor: null,
-      });
-    if (op === "preview_get_v1") await send(previewData(expires_at));
-    if (op === "session_get_v1")
-      await send({ ...plannedSession, ...(applied ? { ...nextInterval, version: 5 } : {}) });
-    if (op === "session_change_apply_v1") {
-      applied = true;
-      await send(nativeMutation(sessionId));
-    }
-  });
-  await page.goto(completionUrl("audit"));
-  await activate(page.getByRole("tab", { name: "İşlemler 1", exact: true }));
-  const row = page
-    .getByRole("listitem")
-    .filter({ hasText: "Seans taşıma: Salsa orta, 20 Kas 18:00 → 19:00" });
-  await expect(row).toContainText(/Önizleme \d{2}:\d{2} sonra geçersiz olur\./);
-  await activate(row.getByRole("button", { name: "Önizlemeyi aç", exact: true }));
-  const sheet = page.getByRole("dialog");
-  await expect(sheet).toContainText("Salsa orta");
-  await expect(sheet).toContainText("20 Kas 18:00 → 19:00, Salon A");
-  await expect(sheet).toContainText("Çakışma");
-  await expect(sheet).toContainText("1 üye");
-  expect((await scanAccessibility(page, "audit-preview")).violations).toEqual([]);
-  expect(requestsFor(f.requests, "session_change_apply_v1")).toHaveLength(0);
-  await activate(sheet.getByRole("button", { name: "Uygula", exact: true }));
-  await expect(sheet.getByRole("status")).toContainText("İşlem kaydedildi");
-  const writes = requestsFor(f.requests, "session_change_apply_v1");
-  expect(writes).toHaveLength(1);
-  expect(writes[0]!.r.preview).toEqual({ id: previewRow.id, token: "sentetik-onizleme" });
-  await closeWithDevice(sheet.getByRole("button", { name: "Kapat", exact: true }).first());
-  const result = page.getByRole("listitem").filter({ hasText: "Seans değişikliği" });
-  await expect(result).toContainText("Uygulandı");
-  await expect(result.getByRole("button")).toHaveCount(0);
-});
-
-test("audit does not apply a blocked or unreadable preview", async ({ page }) => {
-  const expires_at = new Date(Date.now() + 11 * 60_000).toISOString();
-  let unavailable = false;
-  const f = await mockAudit(page, async ({ op, r, send, fail }) => {
-    if (op === "audit_list_v1") await send(nativePage([]));
-    if (op === "tracking_directory_get_v1")
-      await send({
-        items: r.kind === "job" ? [] : [{ ...previewRow, expires_at }],
-        summary,
-        as_of: at,
-        next_cursor: null,
-      });
-    if (op === "preview_get_v1") {
-      if (unavailable) await fail("NOT_FOUND");
-      else await send(previewData(expires_at, true));
-    }
-    if (op === "session_get_v1") await send(plannedSession);
-  });
-  await page.goto(completionUrl("audit"));
-  await activate(page.getByRole("tab", { name: /^İşlemler/ }));
-  const open = page.getByRole("button", { name: "Önizlemeyi aç", exact: true });
-  await activate(open);
-  const sheet = page.getByRole("dialog");
-  await expect(sheet).toContainText("Salon veya eğitmen o saatte dolu.");
-  await expect(sheet.getByRole("button", { name: "Uygula", exact: true })).toBeDisabled();
-  await closeWithDevice(sheet.getByRole("button", { name: "Kapat", exact: true }).first());
-  await expect(sheet).toHaveCount(0);
-  unavailable = true;
-  await activate(open);
-  await expect(sheet.getByRole("alert")).toContainText("Önizleme okunamadı.");
-  await expect(sheet.getByRole("button", { name: "Uygula", exact: true })).toHaveCount(0);
-  expect(requestsFor(f.requests, "session_change_apply_v1")).toHaveLength(0);
 });
 
 test("audit restarts a failed export with its original scope after review", async ({ page }) => {
@@ -577,7 +445,7 @@ test("audit restarts a failed export with its original scope after review", asyn
     retry_mode: "report_export",
   };
   const restarted = uid(90);
-  const f = await mockAudit(page, async ({ op, send }) => {
+  const f = await mockCompletion(page, async ({ op, send }) => {
     if (op === "audit_list_v1") await send(nativePage([]));
     if (op === "tracking_directory_get_v1")
       await send({ items: [failed], summary, as_of: at, next_cursor: null });
@@ -643,26 +511,16 @@ test("audit lists runs with operations and retries only the failed recipients", 
   await activate(page.getByRole("tab", { name: "İşlemler 3", exact: true }));
   const items = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
   await expect(items).toHaveText([
-    /Seans taşıma: Salsa orta, 6 Kas 18:00 → 19:00OP-2041 · 12 üyeye bildirim gider, çakışma yok\./,
+    /Seans değişikliği bildirimi: Salsa orta, 6 Kas 19:00OP-2041 · 2 üyeye e-posta ulaşmadı: Ada Örnek \(geçici ret\), Can Örnek \(geçersiz adres\)\. E-posta: 9 üyeye ulaştı, 1 üye kapatmış\./,
     /Toplu bildirim: Yeni dönem duyurusuOP-2040 · 4 alıcıya iletilemedi \(geçersiz adres\)\./,
-    /Hakediş ödemesi düzeltmesi: Ceren Bulut/,
     /Üye içe aktarma: uyeler-ornek\.csvOP-2038 · Dosya okunamadı, zaman aşımı\./,
     /Dışa aktarma: .*%55/,
-    /İade: Mert Aydın · ₺450/,
-    /Paket sürümü yayını: 12 derslik paket v3/,
+    /Dışa aktarma: Denetim kaydı \(son 30 gün\)OP-2036 · Dosya hazır\. Son indirme: 9 Kas 12:01\./,
   ]);
   const run = items.nth(1);
   await expect(run).toContainText("Kısmen tamamlandı");
   await expect(run.getByText("38 / 42", { exact: true })).toBeVisible();
   expect((await scanAccessibility(page, "audit-target-operations")).violations).toEqual([]);
-
-  await activate(items.first().getByRole("button", { name: "Önizlemeyi aç", exact: true }));
-  const sheet = page.getByRole("dialog");
-  await expect(sheet).toContainText("6 Kas 18:00 → 19:00, Salon A");
-  await expect(sheet).toContainText("12 üye");
-  await expect(sheet).toContainText("Tercihi açık üyelere değişiklik e-postası gider.");
-  await expect(sheet).toContainText("Salon A ve Elif Kara o saatte uygun.");
-  await closeWithDevice(sheet.getByRole("button", { name: "Kapat", exact: true }).first());
 
   await activate(run.getByRole("button", { name: "Başarısızları yeniden dene", exact: true }));
   const dialog = page.getByRole("alertdialog").or(page.getByRole("dialog"));
@@ -683,39 +541,92 @@ test("audit lists runs with operations and retries only the failed recipients", 
   });
 });
 
-test("audit names a past operation from its record", async ({ page }) => {
-  const f = await mockAuditTarget(page, { past: true });
+test("audit reads only the background work and links its records to it", async ({ page }) => {
+  const f = await mockAuditTarget(page, { moved: true });
   await page.goto(completionUrl("audit"));
-  await activate(page.getByRole("tab", { name: /^İşlemler/ }));
-  const items = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
-  await expect(items).toHaveCount(10);
-  await expect(items.nth(7)).toContainText("Hak düzeltmesi: Onur Çelik · 8 derslik paket");
-  await expect(items.nth(7)).toContainText("Kalan ders: 1 → 2 · Gerekçe: Telafi");
-  await expect(items.nth(7)).toContainText("Tamamlandı");
-  await expect(items.nth(8)).toContainText(
-    "Etkinlik katılım kaydı: Derya Sönmez · Tango Milonga Atölyesi",
-  );
-  await expect(items.nth(9)).toContainText("Üye aktifleştirme");
-  await expect(items.nth(9)).not.toContainText("Merkez ilişkisi");
-  // Listenin bütün adları tek denetim okumasından gelir.
-  const reads = requestsFor(f.requests, "audit_list_v1").filter(
-    ({ r }) => r.interval?.starts_at === "2026-10-08T07:00:00.000Z",
-  );
-  expect(reads).toHaveLength(1);
+  const record = page.getByRole("row").filter({ hasText: "Seans taşındı" });
+  await expect(record).toContainText("Salsa orta · 6 Kas 18:00 → 19:00");
+  await activate(record.getByRole("button"));
+  const detail = page.getByRole("dialog");
+  // Gerekçe kendi satırındadır; bildirimin sonucu ve ulaşmayan üyeler ayrıntıda yazar.
+  await expect(detail.getByRole("term").filter({ hasText: "Gerekçe" })).toBeVisible();
+  await expect(detail.getByRole("definition").filter({ hasText: "Salon bakımda" })).toBeVisible();
+  await expect(detail.getByRole("listitem")).toHaveText([
+    "12 üyeye bildirim gitti",
+    "E-posta: 9 üyeye ulaştı, 1 üye kapatmış",
+    "2 üyeye e-posta ulaşmadı: Ada Örnek (geçici ret), Can Örnek (geçersiz adres)",
+  ]);
+  expect((await scanAccessibility(page, "audit-dispatch-record")).violations).toEqual([]);
+  await activate(detail.getByRole("button", { name: "İşlem durumunu aç (OP-2041)", exact: true }));
+  const panel = page.getByRole("tabpanel", { name: /^İşlemler/ });
+  await expect(panel.getByRole("listitem")).toHaveCount(5);
+  await expect(panel.getByRole("listitem").first()).toBeFocused();
+  // Bağlantı satırın kendi türünü okur; liste yalnız kendi başına süren işleri ister.
+  const kinds = requestsFor(f.requests, "tracking_directory_get_v1").map(({ r }) => r.kind);
+  expect(new Set(kinds)).toEqual(new Set(["tracked", "notification_dispatch"]));
 });
 
-test("audit leaves one-step writes to the records tab", async ({ page }) => {
+test("audit sends an undelivered notification again and follows it in its row", async ({
+  page,
+}) => {
   const f = await mockAuditTarget(page);
   await page.goto(completionUrl("audit"));
   await activate(page.getByRole("tab", { name: "İşlemler 3", exact: true }));
-  const panel = page.getByRole("tabpanel", { name: /^İşlemler/ });
-  await expect(panel.getByRole("listitem")).toHaveCount(7);
-  await expect(panel.getByText("Tek Adım")).toHaveCount(0);
-  await page.getByRole("textbox", { name: "İşlemlerde ara", exact: true }).fill("Tek Adım");
-  await expect(page.getByText("Aramana uyan işlem yok.", { exact: true })).toBeVisible();
-  // Tek tür okuyan kayıt sekmesi dışında bütün okumalar aynı kümeden yapılır.
-  const kinds = requestsFor(f.requests, "tracking_directory_get_v1").map(({ r }) => r.kind);
-  expect(new Set(kinds)).toEqual(new Set(["automation_run", "tracked"]));
+  const row = page.getByRole("listitem").filter({ hasText: "Seans değişikliği bildirimi" });
+  await expect(row).toContainText("Kısmen tamamlandı");
+  await expect(row.getByText("10 / 12", { exact: true })).toBeVisible();
+  await activate(row.getByRole("button", { name: "Başarısızları yeniden dene", exact: true }));
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Yeniden deneme başladı, 1 e-posta sıraya alındı." }),
+  ).toBeVisible();
+  await expect(row).toContainText("Çalışıyor");
+  await expect(row).toContainText("1 yanıt bekliyor");
+  await expect(row.getByRole("button")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "İşlemler 2", exact: true })).toBeVisible();
+  const writes = requestsFor(f.requests, "notification_dispatch_retry_v1");
+  expect(writes).toHaveLength(1);
+  expect(writes[0]!.r).toMatchObject({ center_id: I.center, dispatch_id: auditTarget.dispatch });
+});
+
+test("audit exports the filtered records as background work", async ({ page }) => {
+  const f = await mockAuditTarget(page);
+  await page.goto(completionUrl("audit"));
+  const button = page.getByRole("button", { name: "Kaydı dışa aktar", exact: true });
+  await expect(button).toHaveAccessibleDescription("Son 30 gün, 21 kayıt");
+  await page
+    .getByRole("combobox", { name: "Modül", exact: true })
+    .selectOption({ label: "Güvenlik" });
+  await expect(button).toHaveAccessibleDescription("Son 30 gün, 2 kayıt");
+  await activate(button);
+  const started = page.getByRole("listitem").filter({ hasText: "Sırada" });
+  await expect(started).toContainText("Dışa aktarma: Denetim kaydı (son 30 gün)");
+  await expect(started).toBeFocused();
+  await expect(started.getByRole("button")).toHaveCount(0);
+  const listed = requestsFor(f.requests, "audit_list_v1").at(-1)!.r;
+  const exported = requestsFor(f.requests, "audit_center_export_v1");
+  expect(exported).toHaveLength(1);
+  // Dosya ekrandaki süzgeçlerle, reddedilen denemeler dahil bütün sonuçları içerir.
+  expect(exported[0]!.r).toMatchObject({
+    module: "SECURITY",
+    interval: listed.interval,
+    outcome: "all",
+  });
+});
+
+test("audit explains a refused export and keeps the page on the records", async ({ page }) => {
+  await mockAuditTarget(page, { exportRefusal: "FORBIDDEN" });
+  await page.goto(completionUrl("audit"));
+  await activate(page.getByRole("radio", { name: "Tümü", exact: true }));
+  await activate(page.getByRole("button", { name: "Kaydı dışa aktar", exact: true }));
+  await expect(page.locator('[data-slot="alert-description"]')).toHaveText(
+    "Dışa aktarma başlatılamadı. Daha kısa bir dönem seçip yeniden dene.",
+  );
+  await expect(page.getByRole("tab", { name: "Denetim kaydı", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
 });
 
 test("audit status cards filter the operations they count", async ({ page }) => {
@@ -723,7 +634,7 @@ test("audit status cards filter the operations they count", async ({ page }) => 
   await page.goto(completionUrl("audit"));
   await activate(page.getByRole("tab", { name: /^İşlemler/ }));
   const items = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
-  await expect(items).toHaveCount(7);
+  await expect(items).toHaveCount(5);
   const card = (name: string) =>
     page.getByRole("button", { name: `Yalnız ${name} işlemleri göster`, exact: true });
   await activate(card("Dikkat gerektiren"));
@@ -731,7 +642,11 @@ test("audit status cards filter the operations they count", async ({ page }) => 
   // Kartın üstündeki seçim alanı sayıyı örtmez.
   await page.mouse.move(0, 0);
   await expect(card("Dikkat gerektiren")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await expect(items).toHaveText([/^Seans taşıma/, /^Toplu bildirim/, /^Üye içe aktarma/]);
+  await expect(items).toHaveText([
+    /^Seans değişikliği bildirimi/,
+    /^Toplu bildirim/,
+    /^Üye içe aktarma/,
+  ]);
   expect((await scanAccessibility(page, "audit-operation-filter")).violations).toEqual([]);
   await activate(card("Çalışıyor"));
   await expect(card("Dikkat gerektiren")).toHaveAttribute("aria-pressed", "false");
@@ -739,7 +654,7 @@ test("audit status cards filter the operations they count", async ({ page }) => 
   await activate(card("Yeniden denenecek"));
   await expect(page.getByText("Bu durumda işlem yok.", { exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: "Tümünü göster", exact: true }));
-  await expect(items).toHaveCount(7);
+  await expect(items).toHaveCount(5);
   await expect(card("Yeniden denenecek")).toHaveAttribute("aria-pressed", "false");
   const narrowed = requestsFor(f.requests, "tracking_directory_get_v1").filter(
     ({ r }) => r.card !== undefined,
@@ -755,27 +670,28 @@ test("audit shows other people's work without offering to run it", async ({ page
   await page.goto(completionUrl("audit"));
   await activate(page.getByRole("tab", { name: /^İşlemler/ }));
   const items = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
-  await expect(items).toHaveCount(13);
-  await expect(items.nth(7)).toContainText(
-    "Seans iptali: Salsa orta · 6 Kas 18:00OP-3001 · Mehmet K.",
+  await expect(items).toHaveCount(11);
+  await expect(items.nth(5)).toContainText(
+    "Etkinlik iptali bildirimi: Tango Milonga Atölyesi, 12 Eki 20:00OP-3001 · Mehmet K. · 9 üyeye bildirim gitti. E-posta: 7 üyeye ulaştı, 2 üye kapatmış.",
   );
-  await expect(items.nth(7)).toContainText("Onay bekliyor");
-  await expect(items.nth(8)).toContainText("Üye pasifleştirme: Derya SönmezOP-3002 · Mehmet K.");
-  await expect(items.nth(8)).toContainText("Tamamlandı");
-  await expect(items.nth(9)).toContainText("OP-3003 · Elif K.");
-  await expect(items.nth(10)).toContainText("Üye içe aktarma: eylul-uyeleri.csvOP-3004 · Elif K.");
-  await expect(items.nth(11)).toContainText("Merve Tan · PersonelOP-3005 · Silinmiş kullanıcı");
-  await expect(items.nth(11)).not.toContainText("Eski Ad");
-  await expect(items.nth(12)).toContainText("Rezervasyon (silindi)OP-3006 · Elif K.");
-  for (const index of [7, 8, 9, 10, 11, 12]) {
+  await expect(items.nth(6)).toContainText(
+    "OP-3002 · Mehmet K. · Dosya hazır, başlatan kişi indirebilir.",
+  );
+  await expect(items.nth(7)).toContainText("OP-3003 · Elif K.");
+  await expect(items.nth(8)).toContainText("Üye içe aktarma: eylul-uyeleri.csvOP-3004 · Elif K.");
+  await expect(items.nth(9)).toContainText("OP-3005 · Silinmiş kullanıcı");
+  await expect(items.nth(9)).not.toContainText("Eski Ad");
+  // Üyenin silme işini yönetici izler; adı ikinci kez yazılmaz.
+  await expect(items.nth(10)).toContainText(
+    "Hesap silme: Derya SönmezOP-3006 · Üye 6 Kas 10:00 zamanına kadar vazgeçebilir.",
+  );
+  for (const index of [5, 6, 7, 8, 9, 10]) {
     await expect(items.nth(index).getByRole("button")).toHaveCount(0);
     await expect(items.nth(index).getByRole("link")).toHaveCount(0);
   }
-  // Kendi işi düğmesini korur ve yapanı ayrıca yazmaz.
-  await expect(items.first().getByRole("button", { name: "Önizlemeyi aç" })).toBeVisible();
-  // Kaynağın verdiği ad ve saat için ayrıca okuma yapılmaz, başkasının önizlemesi istenmez.
-  const previews = requestsFor(f.requests, "preview_get_v1").map(({ r }) => r.preview_id);
-  expect(previews).toEqual([auditTarget.preview]);
+  // Kendi dosyasını indirebilir.
+  await expect(items.nth(4).getByRole("button", { name: "İndir", exact: true })).toBeVisible();
+  // Kaynağın verdiği ad ve saat için ayrıca okuma yapılmaz.
   expect(
     requestsFor(f.requests, "page_reads_get_v1").some(({ r }) =>
       JSON.stringify(r).includes(uid(3101)),
@@ -783,46 +699,91 @@ test("audit shows other people's work without offering to run it", async ({ page
   ).toBe(false);
 });
 
-test("audit explains each operation from its own row without further reads", async ({ page }) => {
-  const f = await mockAuditTarget(page, { detailed: true });
+test("audit explains every kind of background work from its own row", async ({ page }) => {
+  const f = await mockAuditTarget(page, { every: true, imports: true });
   await page.goto(completionUrl("audit"));
   await activate(page.getByRole("tab", { name: /^İşlemler/ }));
   const items = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
-  const item = (code: string) => items.filter({ hasText: code });
-  await expect(items).toHaveCount(14);
-  const sale = item("OP-3201");
-  await expect(sale).toContainText("Satış: Derya Sönmez · ₺1.800");
-  await expect(sale).toContainText("Paket: 8 derslik paket · Başlangıç: 1 Eki · Bitiş: 30 Kas");
-  await expect(sale).toContainText("Mehmet K.");
-  const cancel = item("OP-3202");
-  await expect(cancel).toContainText("Seans iptali: Salsa orta · 6 Kas 18:00");
-  await expect(cancel).toContainText(
-    "İşlem yapılmadı. Durum: Planlandı → İptal edildi · Etki: 1 seans iptali, 12 rezervasyon iptali, 12 iade edilen ders hakkı, 12 üyeye bildirim · Gerekçe: Eğitmen hasta",
-  );
-  const move = item("OP-3203");
-  await expect(move).toContainText("Seans taşıma: Bachata orta, 7 Kas 18:00 → 19:00");
-  await expect(move).toContainText("3 üyeye bildirim gider, çakışma var.");
-  const change = item("OP-3204");
-  await expect(change).toContainText("Üye 1");
-  await expect(change).toContainText("Engel: Çakışma var, Kontenjan dolu");
-  await expect(change).toContainText("Uygulayan işlem: OP-3205");
-  // Uygulayan işlem listedeyse önizleme ayrıca satır olmaz.
-  await expect(item("OP-3208")).toContainText("Üye 3");
-  await expect(item("OP-3209")).toHaveCount(0);
-  await expect(item("OP-3206")).toContainText("Diğer bilgiler değişti · İletişim bilgisi değişti");
-  await expect(item("OP-3207")).toContainText(
-    "2 üye için görev oluşturulamadı (bağlı kayıt bulunamadı, gereken yetki bulunamadı).",
-  );
+  await expect(items).toHaveCount(5 + 11 + 2);
+  const lines: [code: string, title: string, state: string, note: string][] = [
+    ["OP-3201", "Hesap silme: Üye 1", "Çalışıyor", "Hesap verileri siliniyor."],
+    [
+      "OP-3202",
+      "Hesap silme: Üye 2",
+      "Yeniden denenecek",
+      "Sistem kendisi yeniden deneyecek, senin yapacağın bir şey yok.",
+    ],
+    [
+      "OP-3203",
+      "Hesap silme: Üye 3",
+      "Takıldı",
+      "Otomatik denemeler sonuç vermedi. Platform desteğine 00AA00BB00CC kodunu ilet.",
+    ],
+    ["OP-3204", "Hesap silme: Üye 4", "Tamamlandı", "Silme tamamlandı: 20 Eki 13:00."],
+    ["OP-3205", "Hesap silme: Üye 5", "İptal edildi", "Üye vazgeçti, hesap silinmedi."],
+    [
+      "OP-3206",
+      "Organizasyon silme: Ritim Stüdyo",
+      "Takıldı",
+      "Saklanması gereken kayıtlar silmeyi durdurdu. Platform desteğine 00DD00EE00FF kodunu ilet. Kalan: dışa aktarma dosyaları, yedekler.",
+    ],
+    [
+      "OP-3207",
+      "Toplu takip görevi: Pasif üye takibi",
+      "Kısmen tamamlandı",
+      "2 üye için görev oluşturulamadı (bağlı kayıt bulunamadı, gereken yetki bulunamadı).",
+    ],
+    [
+      "OP-3208",
+      "Dışa aktarma: Organizasyon verisi",
+      "Tamamlandı",
+      "Dosya hazır. Son indirme: 9 Kas 12:01.",
+    ],
+    [
+      "OP-3209",
+      "Dışa aktarma: Denetim kaydı (tümü)",
+      "Başarısız",
+      "Plan sınırına ulaşıldı. Daha kısa bir dönem seçip yeniden dışa aktar.",
+    ],
+    [
+      "OP-3210",
+      "Seans iptali bildirimi: Salsa orta, 6 Kas 19:00",
+      "Başarısız",
+      "2 üyeye e-posta ulaşmadı: Ada Örnek (sağlayıcı yanıt vermedi), Can Örnek (sağlayıcı yanıt vermedi). Gerekçe: Eğitmen hasta",
+    ],
+    [
+      "OP-3211",
+      "Seans değişikliği bildirimi: Salsa orta, 6 Kas 19:00",
+      "Çalışıyor",
+      "8 üyeye bildirim gitti. E-posta: 5 üyeye ulaştı, 3 yanıt bekliyor.",
+    ],
+    ["OP-3511", "Üye içe aktarma: students.csv", "Tamamlandı", "7 üye içe aktarıldı."],
+    ["OP-3512", "Aday içe aktarma: crm_applications.csv", "Tamamlandı", "4 aday içe aktarıldı."],
+  ];
+  for (const [code, title, state, note] of lines) {
+    const item = items.filter({ hasText: code });
+    await expect(item).toContainText(`${title}${code}`);
+    await expect(item).toContainText(state);
+    await expect(item.getByText(`${code} · ${note}`, { exact: true })).toBeVisible();
+  }
+  // Hedefteki gibi hiçbir sonuçlanmış satır yalnız kodla kalmaz.
+  for (const text of await items.filter({ hasText: "Tamamlandı" }).allTextContents())
+    expect(text).toMatch(/OP-\d{4} · .+\./);
   await expect(page.getByText(/future_|_minor|RESOURCE_/)).toHaveCount(0);
+  await expect(
+    items.filter({ hasText: "OP-3210" }).getByRole("button", { name: "Yeniden dene", exact: true }),
+  ).toBeVisible();
   expect((await scanAccessibility(page, "audit-operation-details")).violations).toEqual([]);
-  // Satırın taşıdığı bilgi için önizleme, tanım veya kişi satırı ayrıca istenmez.
-  const previews = requestsFor(f.requests, "preview_get_v1").map(({ r }) => r.preview_id);
-  expect(previews).toEqual([auditTarget.preview]);
-  expect(
-    requestsFor(f.requests, "management_state_get_v1").some(({ r }) =>
-      JSON.stringify(r).includes(uid(3207)),
-    ),
-  ).toBe(false);
+  // Organizasyon verisi bir merkeze bağlı değildir; dosyası merkezsiz istenir.
+  const download = page.waitForEvent("download");
+  await activate(
+    items.filter({ hasText: "OP-3208" }).getByRole("button", { name: "İndir", exact: true }),
+  );
+  expect((await download).suggestedFilename()).toBe("organization.zip");
+  expect(requestsFor(f.requests, "report_file_get_v1").at(-1)!.r).toMatchObject({
+    center_id: null,
+    job_id: uid(3208),
+  });
 });
 
 test("audit searches the center's operations without changing the card counts", async ({
@@ -830,41 +791,27 @@ test("audit searches the center's operations without changing the card counts", 
 }) => {
   const f = await mockAuditTarget(page, { others: true });
   await page.goto(completionUrl("audit"));
-  await activate(page.getByRole("tab", { name: "İşlemler 6", exact: true }));
+  await activate(page.getByRole("tab", { name: "İşlemler 5", exact: true }));
   const items = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
-  await expect(items).toHaveCount(13);
+  await expect(items).toHaveCount(11);
   const search = page.getByRole("textbox", { name: "İşlemlerde ara", exact: true });
   await search.fill("Mehmet");
-  await expect(items).toHaveText([/^Seans iptali/, /^Üye pasifleştirme/]);
-  await expect(page.getByRole("tab", { name: "İşlemler 6", exact: true })).toBeVisible();
+  await expect(items).toHaveText([/^Etkinlik iptali bildirimi/, /^Dışa aktarma/]);
+  await expect(page.getByRole("tab", { name: "İşlemler 5", exact: true })).toBeVisible();
   expect((await scanAccessibility(page, "audit-operation-search")).violations).toEqual([]);
   // Görünen işlem adı, kaynağın bildiği kodlarla aranır.
-  await search.fill("pasifleştirme");
-  await expect(items).toHaveText([/^Üye pasifleştirme/]);
+  await search.fill("hesap silme");
+  await expect(items).toHaveText([/^Hesap silme/]);
   expect(requestsFor(f.requests, "tracking_directory_get_v1").at(-1)!.r).toMatchObject({
-    query: "pasifleştirme",
-    query_actions: ["student_deactivate_v1"],
+    query: "hesap silme",
+    query_actions: expect.arrayContaining(["account_delete_apply_v1"]),
   });
   await activate(
     page.getByRole("button", { name: "Yalnız Dikkat gerektiren işlemleri göster", exact: true }),
   );
   await expect(page.getByText("Aramana uyan işlem yok.", { exact: true })).toBeVisible();
   await search.fill("");
-  await expect(items.first()).toContainText("Seans taşıma");
-});
-
-test("audit hides unavailable automation but reports an unread one", async ({ page }) => {
-  await mockAuditTarget(page, { runs: "error" });
-  await page.goto(completionUrl("audit"));
-  // İşlemler listesi çalışmaları kendi dizininden okur; eksik kalan yalnız kayıt listesidir.
-  await expect(page.locator('[data-slot="alert-description"]')).toContainText(
-    "Toplu bildirim ve otomasyon işleri okunamadı.",
-  );
-  await expect(page.getByRole("row").filter({ hasText: "Tahsilat kaydedildi" })).toBeVisible();
-  await activate(page.getByRole("tab", { name: /^İşlemler/ }));
-  await expect(page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem")).toHaveCount(
-    6,
-  );
+  await expect(items.first()).toContainText("Seans değişikliği bildirimi");
 });
 
 test("audit keeps the read operations when a later refresh is unavailable, but not when access is lost", async ({
@@ -872,7 +819,7 @@ test("audit keeps the read operations when a later refresh is unavailable, but n
 }) => {
   await page.clock.install({ time: new Date(at) });
   let refusal: "TEMPORARY_FAILURE" | "SERVICE_UNAVAILABLE" | "FORBIDDEN" | undefined;
-  const f = await mockAudit(page, async ({ op, r, send, fail }) => {
+  const f = await mockCompletion(page, async ({ op, r, send, fail }) => {
     if (op === "audit_list_v1") await send(nativePage([]));
     if (op === "tracking_directory_get_v1") {
       if (refusal && r.kind === "tracked") return fail(refusal);
@@ -938,7 +885,7 @@ test("audit recovers by itself from one slow moment at the source and reads the 
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
-  const f = await mockAudit(page, async ({ op, r, send, fail }) => {
+  const f = await mockCompletion(page, async ({ op, r, send, fail }) => {
     if (op === "audit_list_v1") {
       if (!failed.has(op)) {
         failed.add(op);
@@ -966,7 +913,7 @@ test("audit without the automation feature shows only its own operations", async
   await page.goto(completionUrl("audit"));
   await activate(page.getByRole("tab", { name: "İşlemler 2", exact: true }));
   await expect(page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem")).toHaveCount(
-    6,
+    4,
   );
   await expect(page.getByText("Toplu bildirim ve otomasyon işleri okunamadı.")).toHaveCount(0);
 });
@@ -1104,7 +1051,9 @@ test("audit shows attempts, old and new values, device and retention from the so
   await expect(row("Hakediş ödemesi kaydı denendi")).toContainText("Elif Kara · ₺1.800");
   await expect(row("İade yapıldı")).toContainText("Başarısız");
   await activate(row("Yoklama düzeltildi").getByRole("button"));
-  await expect(page.getByRole("dialog")).toContainText("Gerekçe: Yanlış işaretlendi");
+  await expect(
+    page.getByRole("dialog").getByRole("definition").filter({ hasText: "Yanlış işaretlendi" }),
+  ).toBeVisible();
   await closeWithDevice(
     page.getByRole("dialog").getByRole("button", { name: "Kapat", exact: true }).first(),
   );
@@ -1113,11 +1062,11 @@ test("audit shows attempts, old and new values, device and retention from the so
   await expect(row("Hak düzeltildi")).toContainText("Onur Çelik · 8 derslik paket");
   await expect(row("Dondurma uygulandı")).toContainText("Nehir Gür · 5 gün");
   await read("Yoklama düzeltildi", [
-    "Gelmedi → Geldi · Gerekçe: Yanlış işaretlendi",
+    "Gelmedi → Geldi",
     "Chrome, Windows · İstanbul (yaklaşık)",
     "Bu kayıt değiştirilemez ve silinemez. Organizasyon silinene dek saklanır.",
   ]);
-  await read("Hak düzeltildi", ["Kalan ders: 1 → 2 · Gerekçe: Telafi"]);
+  await read("Hak düzeltildi", ["Kalan ders: 1 → 2", "GerekçeTelafi"]);
   await read("Dondurma uygulandı", ["Başlangıç 5 Kas, bitiş 10 Kas"]);
   await read("Hakediş ödemesi kaydı denendi", [
     "Bu işlem için yetkisi yok",
@@ -1147,6 +1096,7 @@ test("audit opens an import's job from its single record", async ({ page }) => {
     subject: { type: "import_jobs", id: jobId },
     operation_id: uid(73),
     operation_state: "succeeded",
+    tracking_items: [{ kind: "job", id: jobId }],
     job_result: "partial",
     contains_personal_data: null,
     effects: { rows_applied: 38, rows_skipped: 4, rows_failed: 0 },
@@ -1166,7 +1116,7 @@ test("audit opens an import's job from its single record", async ({ page }) => {
     retry_mode: "none",
     audit_event_id: null,
   };
-  const f = await mockAudit(page, async ({ op, r, send }) => {
+  const f = await mockCompletion(page, async ({ op, r, send }) => {
     if (op === "audit_list_v1") await send(nativePage([imported]));
     if (op === "tracking_directory_get_v1")
       await send({

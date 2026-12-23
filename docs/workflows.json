@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "a1f5e22d73071eb9d619a52c724cf17ee088ce24852281d5ec724fdb803f2d5b",
-        "reason": "XREQ-104: İşlemler kümesi, bildirim gönderimi, silme ve dışa aktarma işleri ile denetim alanları WF00 içinde anlatıldı; bu akışın kendi adımları ve yetkileri değişmedi, yalnız okunan iş ve denetim alanları eklendi."
+        "fingerprint": "2544b6f9f008c366817af480f1814ddbc30bca1c9ed74830bdac95292a6ee717",
+        "reason": "PR 671: Denetim ekranı XREQ-104 kümesine geçti ve test istisnaları kaydedildi. Rehberdeki iş türleri, yeniden gönderme, silme durumları, dışa aktarma ve görünürlük ekranla karşılaştırıldı; ortak API ve backend davranışı değişmedi."
       }
     },
     {

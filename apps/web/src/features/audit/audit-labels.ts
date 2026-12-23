@@ -54,9 +54,11 @@ export function auditLabels(t: TFunction) {
   };
 }
 
-export function trackingTone(state: string) {
-  if (["succeeded", "applied"].includes(state)) return "success";
-  if (["failed", "failed_final", "partial"].includes(state)) return "destructive-outline";
+export function trackingTone(
+  state: string,
+): "success" | "destructive-outline" | "secondary" | "outline" {
+  if (["succeeded", "applied", "completed"].includes(state)) return "success";
+  if (["failed", "failed_final", "partial", "stuck"].includes(state)) return "destructive-outline";
   if (["expired", "invalidated", "superseded", "result_expired", "cancelled"].includes(state))
     return "secondary";
   return "outline";

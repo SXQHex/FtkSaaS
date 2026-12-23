@@ -4,7 +4,6 @@ import type {
   AutomationRunSummary,
   SessionLocation,
 } from "@ftksaas/api-contracts";
-import type { AuditRange } from "./audit-newest";
 
 export type AuditResult = "recorded" | "failed" | "denied";
 export const auditResults: AuditResult[] = ["recorded", "failed", "denied"];
@@ -25,10 +24,17 @@ export const accountEvents: AuditAccountEvent[] = [
 ];
 export const automationModule = "M17";
 
-export type AuditEntry = { id: string; created_at: string; result: AuditResult } & (
-  | { source: "record"; row: AuditView }
-  | { source: "run"; row: AutomationRunSummary }
-);
+export type AuditEntry = {
+  id: string;
+  created_at: string;
+  result: AuditResult;
+  /** Kaydın İşlemler'deki satırları; yalnız okuyanın orada gördükleri gelir. */
+  tracking: NonNullable<AuditView["tracking_items"]>;
+} & ({ source: "record"; row: AuditView } | { source: "run"; row: AutomationRunSummary });
+
+/** Çalışma tek satırla girer; bitince aynı satır nihai sonucu yazar. Kısmen tamamlanan çalışma başarılı sayılmaz. */
+const runResult = ({ state }: AutomationRunSummary): AuditResult =>
+  state === "partial" || state === "failed" ? "failed" : "recorded";
 
 /** Kaynak kaydın kendisini kesinleşmiş sayar; işin sonucu ayrı alandan okunur. */
 export function recordResult(state: string | null | undefined): AuditResult {
@@ -42,42 +48,32 @@ const jobFailed = ({ job_result, effects }: AuditView) =>
   job_result === "not_applied" ||
   (job_result === "partial" && !!effects?.rows_failed);
 
-/** Kaydın işi İşlemler'de bulunduğu kimlik: içe ve dışa aktarmada iş kaydın konusudur. */
-export const operationIdOf = (row: AuditView) =>
-  row.action === "import_apply_v1" || row.action === "report_export_start_v1"
-    ? row.subject.id
-    : (row.operation_id ?? undefined);
-
-export const recordEntry = (row: AuditView): AuditEntry => ({
-  source: "record",
-  id: row.id,
-  created_at: row.created_at,
-  // Reddedilen ve başarısız denemeler kaynakta ayrı tutulur; kesinleşmiş kayıt kendi işinin sonucunu taşır.
-  result:
-    row.result === "rejected"
-      ? "denied"
-      : row.result === "failed"
-        ? "failed"
-        : jobFailed(row)
-          ? "failed"
-          : recordResult(row.operation_state),
-  row,
-});
-
-/** Çalışma başladığı anda tek satırla girer; bitince aynı satır nihai sonucu yazar, ikinci satır açılmaz. */
-export const runEntries = (rows: AutomationRunSummary[]): AuditEntry[] =>
-  rows.map((row) => ({
-    source: "run",
-    id: row.run_id,
-    created_at: row.created_at,
-    result: row.state === "failed" || row.state === "partial" ? "failed" : "recorded",
-    row,
-  }));
-
-export const inRange = (entry: { created_at: string }, range: AuditRange | undefined) =>
-  !range ||
-  (Date.parse(entry.created_at) >= Date.parse(range.starts_at) &&
-    Date.parse(entry.created_at) < Date.parse(range.ends_at));
+export const recordEntry = (row: AuditView): AuditEntry =>
+  row.automation_run
+    ? {
+        source: "run",
+        id: row.id,
+        created_at: row.created_at,
+        result: runResult(row.automation_run),
+        tracking: row.tracking_items ?? [],
+        row: row.automation_run,
+      }
+    : {
+        source: "record",
+        id: row.id,
+        created_at: row.created_at,
+        // Reddedilen ve başarısız denemeler kaynakta ayrı tutulur; kesinleşmiş kayıt kendi işinin sonucunu taşır.
+        result:
+          row.result === "rejected"
+            ? "denied"
+            : row.result === "failed"
+              ? "failed"
+              : jobFailed(row)
+                ? "failed"
+                : recordResult(row.operation_state),
+        tracking: row.tracking_items ?? [],
+        row,
+      };
 
 const browsers: [RegExp, string][] = [
   [/\bEdg(?:e|A|iOS)?\//, "Edge"],
