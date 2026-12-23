@@ -98,7 +98,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-098 | Frontend · Denetim | Backend | [Denetim ve işlem satırlarının bütün bilgi ihtiyacı](#xreq-098) · [WF00](workflows.md#wf00) | Merkez yöneticisi, kim yapmış olursa olsun merkezin bütün işlemlerini iki sekmede kişi, konu ve değişiklikle görür ve arar | Backend birinci dilimi [PR 652](https://github.com/SXQHex/FtkSaaS/pull/652) ile teslim edildi · ikinci dilim [PR 655](https://github.com/SXQHex/FtkSaaS/pull/655) ile teslim edildi · üçüncü dilim [PR 656](https://github.com/SXQHex/FtkSaaS/pull/656) ile teslim edildi · adsız konu [PR 657](https://github.com/SXQHex/FtkSaaS/pull/657) ile teslim edildi · Tamamlanan sayısı ve kayıt türü düzeltmesi adayda · [frontend işi](#xreq-098-backend) hazır | Frontend tarafı [PR 649](https://github.com/SXQHex/FtkSaaS/pull/649) · [Backend değerlendirmesi](#xreq-098-backend) |
 | XREQ-099 | Frontend · Denetim | Backend | [İşlemler listesini önizlemeli ve uzun süren işlerle sınırlama](#xreq-099) · [WF00](workflows.md#wf00) | İşlemler sekmesi yalnız önizlemeden geçen, onay bekleyen ve arka planda süren işleri, bitenleriyle birlikte listeler ve sayar | Backend [PR 660](https://github.com/SXQHex/FtkSaaS/pull/660) ile teslim edildi · frontend uygulaması [PR 659](https://github.com/SXQHex/FtkSaaS/pull/659) · kullanıcı 23 Aralık 2026'da gerçek ekranda kabul etti | [Kapsam ve kabul](#xreq-099) |
 | XREQ-100 | Frontend · Denetim | Backend | [Denetim kaydı okumasını yalnız istenen sayfayla sınırlama](#xreq-100) · [WF00](workflows.md#wf00) | Denetim kaydının ilk sayfası, kayıt sayısı artsa da aynı sürede gelir ve süre sınırına takılmaz | Backend değerlendirmesi bekleniyor · frontend tarafı hazır | [Kapsam ve kabul](#xreq-100) |
-| XREQ-101 | Frontend · Denetim | Backend | [Denetim kaydı ile İşlemler ayrımı](#xreq-101) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | Her iş denetim kaydında tek satırla görünür; İşlemler yalnız yaşam döngüsü olan işleri gösterir | Backend değerlendirmesi bekleniyor · frontend'in kendi payı hazır | [Kapsam ve kabul](#xreq-101) |
+| XREQ-102 | Frontend · Denetim | Backend | [Denetim kaydı ile İşlemler ayrımı](#xreq-102) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | Her iş denetim kaydında tek satırla görünür; İşlemler yalnız yaşam döngüsü olan işleri gösterir | Backend değerlendirmesi bekleniyor · frontend'in kendi payı hazır | [Kapsam ve kabul](#xreq-102) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1765,7 +1765,7 @@ Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planı
 
 **Kabul.** Aynı merkezde ilk sayfanın veritabanı süresi, kayıt sayısı katlandığında belirgin biçimde artmaz. Aynı istek için dönen satırlar, sıra ve `total_count` değişiklik öncesiyle birebir aynıdır.
 
-## XREQ-101
+## XREQ-102
 
 **Frontend talebi, 23 Aralık 2026 · [Denetim](../apps/web/design-reference/index.html#denetim).** Kullanıcının ayrım kuralı: Denetim kaydı yapılmış her değişikliğin değişmez izidir. İşlemler yaşam döngüsü olan işleri gösterir: önizleme, onay, arka planda çalışma, kısmi tamamlanma, yeniden deneme ve hata. Denetimde ara durum geçişi tutulmaz; başlangıç satırı yeterlidir, sonuç yalnız başarısızlıkta eklenir.
 
