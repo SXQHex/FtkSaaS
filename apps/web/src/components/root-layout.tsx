@@ -131,7 +131,7 @@ export function RootLayout() {
             className={pendingLocation ? "contents invisible" : "contents"}
             inert={!!pendingLocation}
           />
-          <CompletionNotice hidden={privatePresentationHidden} />
+          <CompletionNotice hidden={privateAuthPending} />
         </div>
         {holdingPrivatePage && !privatePresentationHidden && <RoutePendingPage />}
         <ModalOverlay
