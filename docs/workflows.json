@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "74841b63ecf343a63b1198dcc7158a79416c2239299940d633db69e4d1adc26b",
-        "reason": "Ortak sözleşme, Edge yönlendirmesi ve suite envanteri okundu; yalnız iki davet işlemi ve testi eklendi, denetim ve işlem dizini davranışı değişmedi."
+        "fingerprint": "8c3e0b38d0f0a67a62d1c38d1c8fd5bfefbf4451f5851576e8af08ed1a56a0fc",
+        "reason": "PR #662 test istisnaları ve davet işlemleri birlikte okundu; yalnız iki davet işlemi ile testi eklendi, denetim ve işlem dizini davranışı değişmedi."
       }
     },
     {

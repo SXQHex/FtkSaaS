@@ -1,109 +1,162 @@
-import { useEffect, useRef, useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { XIcon } from "lucide-react";
+import { BanIcon } from "lucide-react";
 import type { DocumentGate } from "@ftksaas/api-contracts";
-import {
-  Sheet,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-  SheetFooter,
-} from "@ftksaas/ui/components/sheet";
+import { Button } from "@ftksaas/ui/components/button";
+import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import {
   Field,
-  FieldGroup,
-  FieldSet,
-  FieldLegend,
-  FieldLabel,
   FieldDescription,
-  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
 } from "@ftksaas/ui/components/field";
-import { Textarea } from "@ftksaas/ui/components/textarea";
-import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Input } from "@ftksaas/ui/components/input";
-import { Checkbox } from "@ftksaas/ui/components/checkbox";
-import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
-import { Button } from "@ftksaas/ui/components/button";
-import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
-import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { RadioGroup } from "@ftksaas/ui/components/radio-group";
 import {
-  ItemGroup,
-  Item,
-  ItemContent,
-  ItemTitle,
-  ItemDescription,
-} from "@ftksaas/ui/components/item";
+  Sheet,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@ftksaas/ui/components/sheet";
+import { Textarea } from "@ftksaas/ui/components/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
+import { PendingButton } from "../../components/completion-notice";
+import { MemberRightOption } from "../../components/member-right-option";
+import { DocumentFactList, type DocumentFact } from "./document-fact-list";
+
 export interface DocumentDraft {
   name: string;
   format: "file" | "digital";
-  language: "tr" | "en";
   digitalText: string;
-  versionLabel: string;
   gates: DocumentGate[];
-  renewedAcceptance: boolean | undefined;
+  renewedAcceptance: boolean;
+  level: "center" | "organization";
 }
-export type DocumentDraftErrors = Partial<
-  Record<"name" | "versionLabel" | "file" | "digitalText" | "gates" | "renewedAcceptance", string>
->;
-export interface DocumentHistoryRow {
-  id: string;
-  version: string;
-  published: string;
-  renewal: string;
+/** Hedefteki işletim sistemi kutusunun ölçüsü; dokunma alanı ortak bileşenden gelir. */
+const smallCheck =
+  "mt-0.75 mr-0.75 ml-1 size-3.25 rounded-[0.15625rem] border-muted-foreground bg-[light-dark(var(--background),var(--muted))] [&_svg]:size-2.5! [&_svg]:stroke-4";
+const documentGates = ["sale", "reservation", "attendance", "event_registration"] as const;
+
+function OptionText({ title, hint }: { title: string; hint: string }) {
+  return (
+    <span className="block leading-normal">
+      <b className="block font-medium">{title}</b>
+      <span className="block text-xs leading-normal text-muted-foreground">{hint}</span>
+    </span>
+  );
 }
+
+function CheckOption({
+  title,
+  hint,
+  selected,
+  disabled,
+  onChange,
+  className,
+}: {
+  title: string;
+  hint: string;
+  selected: boolean;
+  disabled: boolean;
+  onChange: (value: boolean) => void;
+  className?: string;
+}) {
+  const id = useId();
+  return (
+    <Field
+      orientation="horizontal"
+      className={`items-start gap-2.5 rounded-lg border px-3 py-2.5 has-data-selected:border-foreground ${className ?? ""}`}
+    >
+      <Checkbox
+        id={id}
+        className={smallCheck}
+        aria-label={title}
+        aria-describedby={`${id}-hint`}
+        isSelected={selected}
+        isDisabled={disabled}
+        onChange={onChange}
+      />
+      <div className="min-w-0 flex-1 leading-normal">
+        <FieldLabel htmlFor={id} className="w-full cursor-pointer">
+          {title}
+        </FieldLabel>
+        <FieldDescription id={`${id}-hint`} variant="hint" className="mt-0! leading-normal">
+          {hint}
+        </FieldDescription>
+      </div>
+    </Field>
+  );
+}
+
 export function DocumentSheet({
   draft,
   onDraft,
   onFile,
-  fileLabel,
+  fileInfo,
   mode,
+  currentVersion,
+  fixedFormat,
+  scopeChoice,
   history,
-  preview,
+  impact,
+  blocked,
+  stale,
+  error,
   reviewed,
+  valid,
   canPublish,
   onReviewed,
   onPreview,
   onPublish,
   onClose,
-  locked = false,
-  readOnly = false,
-  fixedName = false,
-  errors,
+  locked,
+  pending,
+  readOnly,
   notice,
 }: {
   draft: DocumentDraft;
   onDraft: (value: DocumentDraft) => void;
   onFile: (file: File | undefined) => void;
-  fileLabel?: string;
+  fileInfo?: string;
   mode: "new" | "draft" | "version";
-  history: DocumentHistoryRow[] | null;
-  preview?: ReactNode;
+  currentVersion?: number;
+  fixedFormat: boolean;
+  scopeChoice: boolean;
+  history?: ReactNode;
+  impact?: DocumentFact[];
+  blocked?: string;
+  stale?: string;
+  error?: string;
   reviewed: boolean;
+  valid: boolean;
   canPublish: boolean;
   onReviewed: (value: boolean) => void;
   onPreview: () => void;
   onPublish: () => void;
   onClose: () => void;
-  locked?: boolean;
-  readOnly?: boolean;
-  fixedName?: boolean;
-  errors?: DocumentDraftErrors;
+  locked: boolean;
+  /** Süren iş; ilgili düğmede bekleme işareti gösterilir. */
+  pending?: "preview" | "publish";
+  readOnly: boolean;
   notice?: ReactNode;
 }) {
-  const { t } = useTranslation(),
-    id = useId(),
-    disabled = locked || readOnly;
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (errors && Object.keys(errors).length)
-      form.current
-        ?.querySelector<HTMLElement>(
-          'input[aria-invalid="true"], textarea[aria-invalid="true"], [aria-invalid="true"] input',
-        )
-        ?.focus();
-  }, [errors]);
+  const { t } = useTranslation();
+  const id = useId();
+  const disabled = locked || readOnly;
   const set = <K extends keyof DocumentDraft>(key: K, value: DocumentDraft[K]) =>
     onDraft({ ...draft, [key]: value });
+  const labelRow = "flex items-center justify-between gap-2";
+  const impactHeading = useRef<HTMLHeadingElement>(null),
+    staleNotice = useRef<HTMLParagraphElement>(null);
+  const impactShown = !!impact;
+  useEffect(() => {
+    // Etki gelince basılan düğme kapanır, süre dolunca onay kutusu kalkar; odak panelde kalır.
+    const focused = document.activeElement;
+    if (focused && focused !== document.body && !focused.matches(":disabled")) return;
+    (impactHeading.current ?? staleNotice.current)?.focus({ preventScroll: true });
+  }, [impactShown, stale]);
   return (
     <Sheet
       isOpen
@@ -112,289 +165,303 @@ export function DocumentSheet({
       }}
       isDismissable={!locked}
       isKeyboardDismissDisabled={locked}
-      showCloseButton={false}
+      showCloseButton={!locked}
+      // Hedefte alan ve liste çerçeveleri aynı açık tondadır; yüksek karşıtlıkta koyu ton korunur.
+      className="[--input:var(--control-outline-border)] **:data-[slot=sheet-close]:right-5"
+      closeButtonStyle="ghost"
+      closeLabel={t(($) => $.documents.close)}
     >
-      <SheetHeader className="flex-row items-start justify-between gap-3">
-        <div className="min-w-0">
-          <SheetTitle>{mode === "new" ? t(($) => $.documents.add) : draft.name}</SheetTitle>
-          <SheetDescription>{t(($) => $.documents.editorDescriptions[mode])}</SheetDescription>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          isDisabled={locked}
-          aria-label={t(($) => $.audit.close)}
-          onPress={onClose}
-        >
-          <XIcon />
-        </Button>
+      <SheetHeader className="pe-15">
+        <SheetTitle id={`${id}-title`} className="leading-[1.4] tracking-[-0.01em] wrap-anywhere">
+          {mode === "new" ? t(($) => $.documents.add) : draft.name}
+        </SheetTitle>
+        <SheetDescription className="leading-normal">
+          {t(($) => $.documents.editorDescriptions[mode], {
+            version: currentVersion?.toString() ?? "",
+          })}
+        </SheetDescription>
       </SheetHeader>
       <form
-        ref={form}
         id={id}
         method="post"
-        aria-label={t(($) => $.documents.editorTitle)}
+        aria-labelledby={`${id}-title`}
         noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!disabled) onPreview();
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!disabled && valid && !impact) onPreview();
         }}
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5"
+        className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-5 py-4 leading-normal"
       >
         {notice}
-        {mode === "version" && (
-          <FieldSet>
-            <FieldLegend>{t(($) => $.documents.history)}</FieldLegend>
-            {history === null ? (
-              <p>{t(($) => $.documents.historyUnread)}</p>
-            ) : (
-              <ItemGroup>
-                {history.map((row) => (
-                  <Item key={row.id} role="listitem" className="px-0">
-                    <ItemContent>
-                      <ItemTitle>
-                        <span className="flex w-full flex-wrap justify-between gap-2">
-                          <span>{row.version}</span>
-                          <span className="text-muted-foreground tabular-nums">
-                            {row.published}
-                          </span>
-                        </span>
-                      </ItemTitle>
-                      <ItemDescription>{row.renewal}</ItemDescription>
-                    </ItemContent>
-                  </Item>
-                ))}
-              </ItemGroup>
-            )}
-          </FieldSet>
-        )}
-        <FieldGroup>
-          <Field data-invalid={Boolean(errors?.name)}>
+        {history}
+        <Field>
+          <div className={labelRow}>
             <FieldLabel htmlFor={`${id}-name`}>{t(($) => $.documents.name)}</FieldLabel>
-            <Input
-              id={`${id}-name`}
-              name="name"
-              value={draft.name}
-              readOnly={mode === "version" || fixedName}
-              disabled={disabled}
-              aria-invalid={Boolean(errors?.name)}
-              aria-describedby={errors?.name ? `${id}-name-error` : undefined}
-              onChange={(e) => set("name", e.target.value)}
-            />
-            {(mode === "version" || fixedName) && (
-              <FieldDescription>{t(($) => $.documents.fixedName)}</FieldDescription>
-            )}
-            {errors?.name && <FieldError id={`${id}-name-error`}>{errors.name}</FieldError>}
-          </Field>
-          <Field data-invalid={Boolean(errors?.versionLabel)}>
-            <FieldLabel htmlFor={`${id}-version`}>{t(($) => $.documents.versionLabel)}</FieldLabel>
-            <Input
-              id={`${id}-version`}
-              name="version_label"
-              value={draft.versionLabel}
-              disabled={disabled}
-              aria-invalid={Boolean(errors?.versionLabel)}
-              aria-describedby={errors?.versionLabel ? `${id}-version-error` : undefined}
-              onChange={(e) => set("versionLabel", e.target.value)}
-            />
-            {errors?.versionLabel && (
-              <FieldError id={`${id}-version-error`}>{errors.versionLabel}</FieldError>
-            )}
-          </Field>
-          {mode !== "draft" && (
-            <FieldSet className="gap-0">
-              <FieldLegend variant="label" className="mb-1">
-                {t(($) => $.documents.format)}
-              </FieldLegend>
-              <ToggleGroup
-                aria-label={t(($) => $.documents.format)}
-                variant="segmented"
-                spacing={0.5}
-                selectionMode="single"
-                disallowEmptySelection
-                isDisabled={disabled}
-                selectedKeys={[draft.format]}
-                onSelectionChange={(keys) => {
-                  const value = [...keys][0];
-                  if (value === "file" || value === "digital") set("format", value);
-                }}
+            {mode !== "new" && (
+              <FieldDescription
+                id={`${id}-name-hint`}
+                variant="hint"
+                className="m-0! leading-normal font-medium"
               >
-                <ToggleGroupItem id="file">{t(($) => $.documents.formatFile)}</ToggleGroupItem>
-                <ToggleGroupItem id="digital">
-                  {t(($) => $.documents.formatDigital)}
-                </ToggleGroupItem>
-              </ToggleGroup>
-            </FieldSet>
-          )}
-          {draft.format === "digital" ? (
-            <>
-              <Field>
-                <FieldLabel htmlFor={`${id}-language`}>
-                  {t(($) => $.documents.digitalLanguage)}
-                </FieldLabel>
-                <NativeSelect
-                  id={`${id}-language`}
-                  value={draft.language}
-                  disabled={disabled}
-                  onChange={(event) => set("language", event.target.value === "en" ? "en" : "tr")}
-                >
-                  <NativeSelectOption value="tr">Türkçe</NativeSelectOption>
-                  <NativeSelectOption value="en">English</NativeSelectOption>
-                </NativeSelect>
-              </Field>
-              <Field data-invalid={Boolean(errors?.digitalText)}>
-                <FieldLabel htmlFor={`${id}-digital`}>
-                  {t(($) => $.documents.formatDigital)}
-                </FieldLabel>
-                <Textarea
-                  id={`${id}-digital`}
-                  rows={7}
-                  required
-                  value={draft.digitalText}
-                  disabled={disabled}
-                  aria-invalid={Boolean(errors?.digitalText)}
-                  aria-describedby={errors?.digitalText ? `${id}-digital-error` : undefined}
-                  onChange={(event) => set("digitalText", event.target.value)}
-                />
-                {errors?.digitalText && (
-                  <FieldError id={`${id}-digital-error`}>{errors.digitalText}</FieldError>
-                )}
-              </Field>
-            </>
-          ) : (
-            <Field data-invalid={Boolean(errors?.file)}>
-              <FieldLabel htmlFor={`${id}-file`}>{t(($) => $.documents.file)}</FieldLabel>
-              <Input
-                id={`${id}-file`}
-                name="file"
-                type="file"
-                accept=".pdf,.txt,application/pdf,text/plain"
-                disabled={disabled}
-                aria-invalid={Boolean(errors?.file)}
-                aria-describedby={`${id}-file-hint${errors?.file ? ` ${id}-file-error` : ""}`}
-                onChange={(e) => onFile(e.target.files?.[0])}
-              />
-              <FieldDescription id={`${id}-file-hint`}>
-                {t(($) => $.documents.fileHint)}
-                {fileLabel && <span className="mt-1 block wrap-anywhere">{fileLabel}</span>}
+                {mode === "version"
+                  ? t(($) => $.documents.fixedName)
+                  : t(($) => $.documents.fixedDraftName)}
               </FieldDescription>
-              {errors?.file && <FieldError id={`${id}-file-error`}>{errors.file}</FieldError>}
-            </Field>
-          )}
-          <FieldSet className="gap-2">
-            <FieldLegend>{t(($) => $.documents.needTitle)}</FieldLegend>
-            {(["sale", "reservation", "attendance", "event_registration"] as const).map((gate) => (
-              <Field
-                key={gate}
-                orientation="horizontal"
-                data-invalid={Boolean(errors?.gates)}
-                className="items-start gap-2.5 rounded-lg border border-border px-3 py-2.5 has-[[data-selected]]:border-foreground"
+            )}
+          </div>
+          <Input
+            id={`${id}-name`}
+            name="name"
+            autoComplete="off"
+            autoFocus={mode !== "version"}
+            placeholder={t(($) => $.documents.namePlaceholder)}
+            maxLength={draft.format === "digital" ? 200 : 500}
+            value={draft.name}
+            readOnly={mode !== "new"}
+            disabled={disabled}
+            aria-describedby={mode === "new" ? undefined : `${id}-name-hint`}
+            onChange={(event) => set("name", event.target.value)}
+          />
+        </Field>
+        {scopeChoice && (
+          <div className="grid gap-1">
+            <span className="font-medium">{t(($) => $.documents.scope)}</span>
+            <ToggleGroup
+              aria-label={t(($) => $.documents.scope)}
+              variant="segmented"
+              size="segmented"
+              spacing={0.5}
+              className="w-full rounded-md"
+              selectionMode="single"
+              disallowEmptySelection
+              isDisabled={disabled}
+              selectedKeys={[draft.level]}
+              onSelectionChange={(keys) => {
+                const value = [...keys][0];
+                if (value === "center" || value === "organization") set("level", value);
+              }}
+            >
+              {(["center", "organization"] as const).map((level) => (
+                <ToggleGroupItem
+                  key={level}
+                  id={level}
+                  className="rounded-sm leading-normal data-selected:hover:bg-background"
+                >
+                  {t(($) => $.documents.scopes[level])}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+        )}
+        <div className="grid gap-1">
+          <span className="font-medium">{t(($) => $.documents.format)}</span>
+          <ToggleGroup
+            aria-label={t(($) => $.documents.formatLabel)}
+            variant="segmented"
+            size="segmented"
+            spacing={0.5}
+            className="w-full rounded-md"
+            selectionMode="single"
+            disallowEmptySelection
+            isDisabled={disabled || fixedFormat}
+            selectedKeys={[draft.format]}
+            onSelectionChange={(keys) => {
+              const value = [...keys][0];
+              if (value === "file" || value === "digital") set("format", value);
+            }}
+          >
+            {(["file", "digital"] as const).map((format) => (
+              <ToggleGroupItem
+                key={format}
+                id={format}
+                // Hedefte sabit biçim soluklaşmaz, yalnız değiştirilemez.
+                className="rounded-sm leading-normal disabled:opacity-100 data-selected:shadow-[0_1px_2px_rgb(0_0_0/8%)] data-selected:hover:bg-background"
               >
-                <Checkbox
-                  id={`${id}-${gate}`}
-                  className="mt-0.5"
-                  aria-label={t(($) => $.documents.gates[gate])}
-                  aria-invalid={Boolean(errors?.gates)}
-                  aria-describedby={`${id}-${gate}-hint${errors?.gates ? ` ${id}-gates-error` : ""}`}
-                  isSelected={draft.gates.includes(gate)}
-                  isDisabled={disabled}
-                  onChange={(selected) =>
-                    set(
-                      "gates",
-                      selected
-                        ? [...draft.gates, gate]
-                        : draft.gates.filter((value) => value !== gate),
-                    )
-                  }
-                />
-                <div className="min-w-0 flex-1">
-                  <FieldLabel className="cursor-pointer" htmlFor={`${id}-${gate}`}>
-                    {t(($) => $.documents.gates[gate])}
-                  </FieldLabel>
-                  <FieldDescription id={`${id}-${gate}-hint`}>
-                    {t(($) => $.documents.gateHints[gate])}
-                  </FieldDescription>
-                </div>
-              </Field>
+                {format === "file"
+                  ? t(($) => $.documents.formatFile)
+                  : t(($) => $.documents.formatDigital)}
+              </ToggleGroupItem>
             ))}
-            {errors?.gates && <FieldError id={`${id}-gates-error`}>{errors.gates}</FieldError>}
-          </FieldSet>
-          {mode === "version" && (
-            <FieldSet className="gap-2">
-              <FieldLegend>{t(($) => $.documents.renewal)}</FieldLegend>
-              <RadioGroup
-                aria-label={t(($) => $.documents.renewal)}
-                isInvalid={Boolean(errors?.renewedAcceptance)}
-                aria-describedby={errors?.renewedAcceptance ? `${id}-renewal-error` : undefined}
-                value={
-                  draft.renewedAcceptance === undefined
-                    ? ""
-                    : draft.renewedAcceptance
-                      ? "yes"
-                      : "no"
-                }
-                isDisabled={disabled}
-                onChange={(value) => set("renewedAcceptance", value === "yes")}
+          </ToggleGroup>
+        </div>
+        {draft.format === "digital" ? (
+          <Field>
+            <div className={labelRow}>
+              <FieldLabel htmlFor={`${id}-digital`}>{t(($) => $.documents.digitalText)}</FieldLabel>
+              <FieldDescription
+                id={`${id}-digital-hint`}
+                variant="hint"
+                className="m-0! leading-normal font-medium"
               >
-                <RadioGroupItem value="yes" className="h-auto items-start gap-3">
-                  <span className="flex flex-col gap-1">
-                    <span>{t(($) => $.documents.renewAll)}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {t(($) => $.documents.renewAllHint)}
-                    </span>
-                  </span>
-                </RadioGroupItem>
-                <RadioGroupItem value="no" className="h-auto items-start gap-3">
-                  <span className="flex flex-col gap-1">
-                    <span>{t(($) => $.documents.keepAcceptances)}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {t(($) => $.documents.keepAcceptancesHint)}
-                    </span>
-                  </span>
-                </RadioGroupItem>
-              </RadioGroup>
-              {errors?.renewedAcceptance && (
-                <FieldError id={`${id}-renewal-error`}>{errors.renewedAcceptance}</FieldError>
-              )}
-            </FieldSet>
-          )}
-        </FieldGroup>
-        {preview && (
-          <FieldSet>
-            <FieldLegend>{t(($) => $.documents.impact)}</FieldLegend>
-            {preview}
-            <Field orientation="horizontal">
-              <Checkbox
-                id={`${id}-review`}
-                isSelected={reviewed}
-                isDisabled={disabled}
-                onChange={onReviewed}
-              />
-              <FieldLabel htmlFor={`${id}-review`}>{t(($) => $.documents.review)}</FieldLabel>
-            </Field>
-            <FieldDescription>{t(($) => $.documents.reviewHint)}</FieldDescription>
+                {t(($) => $.documents.digitalHint)}
+              </FieldDescription>
+            </div>
+            <Textarea
+              id={`${id}-digital`}
+              rows={7}
+              required
+              autoFocus={mode === "version"}
+              value={draft.digitalText}
+              disabled={disabled}
+              aria-describedby={`${id}-digital-hint`}
+              className="field-sizing-fixed h-36 resize-y rounded-md border-input bg-transparent px-3 text-sm leading-[normal] shadow-xs"
+              onChange={(event) => set("digitalText", event.target.value)}
+            />
+          </Field>
+        ) : (
+          <Field>
+            <div className={labelRow}>
+              <FieldLabel htmlFor={`${id}-file`}>{t(($) => $.documents.file)}</FieldLabel>
+              <FieldDescription
+                id={`${id}-file-hint`}
+                variant="hint"
+                className="m-0! leading-normal font-medium"
+              >
+                {t(($) => $.documents.fileHint)}
+              </FieldDescription>
+            </div>
+            <Input
+              id={`${id}-file`}
+              name="file"
+              type="file"
+              accept=".pdf,.txt,application/pdf,text/plain"
+              autoFocus={mode === "version"}
+              disabled={disabled}
+              aria-describedby={`${id}-file-hint ${id}-file-info`}
+              className="px-1 py-0.75 leading-7 text-muted-foreground read-only:bg-transparent read-only:shadow-xs file:mr-2.5 file:h-7 file:rounded-sm file:border file:border-solid file:border-input file:bg-background file:px-2.5"
+              onChange={(event) => onFile(event.target.files?.[0])}
+            />
+            <span
+              id={`${id}-file-info`}
+              className="text-xs leading-normal text-muted-foreground wrap-anywhere"
+            >
+              {fileInfo}
+            </span>
+          </Field>
+        )}
+        <FieldSet className="gap-2">
+          <FieldLegend variant="label" className="leading-normal">
+            {t(($) => $.documents.needTitle)}
+          </FieldLegend>
+          {documentGates.map((gate) => (
+            <CheckOption
+              key={gate}
+              title={t(($) => $.documents.gates[gate])}
+              hint={t(($) => $.documents.gateHints[gate])}
+              selected={draft.gates.includes(gate)}
+              disabled={disabled}
+              onChange={(selected) =>
+                set(
+                  "gates",
+                  documentGates.filter((value) =>
+                    value === gate ? selected : draft.gates.includes(value),
+                  ),
+                )
+              }
+            />
+          ))}
+        </FieldSet>
+        {mode === "version" && (
+          <FieldSet className="gap-2">
+            <FieldLegend variant="label" className="leading-normal">
+              {t(($) => $.documents.renewal)}
+            </FieldLegend>
+            <RadioGroup
+              aria-label={t(($) => $.documents.renewal)}
+              className="gap-2 **:data-[slot=radio-group-indicator]:mt-0.75! **:data-[slot=radio-group-indicator]:mr-0.75 **:data-[slot=radio-group-indicator]:ml-1.25 **:data-[slot=radio-group-item]:bg-background! **:data-[slot=radio-group-indicator]:size-3.25"
+              value={draft.renewedAcceptance ? "yes" : "no"}
+              isDisabled={disabled}
+              onChange={(value) => set("renewedAcceptance", value === "yes")}
+            >
+              <MemberRightOption value="yes">
+                <OptionText
+                  title={t(($) => $.documents.renewAll)}
+                  hint={t(($) => $.documents.renewAllHint)}
+                />
+              </MemberRightOption>
+              <MemberRightOption value="no">
+                <OptionText
+                  title={t(($) => $.documents.keepAcceptances)}
+                  hint={t(($) => $.documents.keepAcceptancesHint)}
+                />
+              </MemberRightOption>
+            </RadioGroup>
           </FieldSet>
         )}
-        <Alert>
-          <AlertDescription>{t(($) => $.documents.selfOnly)}</AlertDescription>
-        </Alert>
+        {[error, blocked].map(
+          (text) =>
+            text && (
+              <p
+                key={text}
+                role="alert"
+                className="mt-2 flex items-start gap-2 text-xs leading-normal text-destructive"
+              >
+                <BanIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                <span>{text}</span>
+              </p>
+            ),
+        )}
+        {impact && (
+          <div>
+            <h3
+              ref={impactHeading}
+              tabIndex={-1}
+              className="text-[0.8125rem] font-medium outline-none"
+            >
+              {t(($) => $.documents.impact)}
+            </h3>
+            <DocumentFactList label={t(($) => $.documents.impact)} strong="value" rows={impact} />
+            <CheckOption
+              className="mt-3"
+              title={t(($) => $.documents.review)}
+              hint={t(($) => $.documents.reviewHint)}
+              selected={reviewed}
+              disabled={disabled || !canPublish}
+              onChange={onReviewed}
+            />
+          </div>
+        )}
+        {stale && (
+          <p
+            ref={staleNotice}
+            role="status"
+            tabIndex={-1}
+            className="mt-2 text-xs leading-normal text-muted-foreground outline-none"
+          >
+            {stale}
+          </p>
+        )}
       </form>
-      <SheetFooter className="flex-wrap">
-        <Button variant="outline" isDisabled={locked} onPress={onClose}>
+      <SheetFooter>
+        <Button
+          variant="outline-subtle"
+          className="rounded-md px-4"
+          isDisabled={locked}
+          onPress={onClose}
+        >
           {t(($) => $.documents.cancel)}
         </Button>
-        <Button
-          form={id}
-          type="submit"
-          variant="outline"
-          isDisabled={disabled || (!!preview && canPublish)}
-        >
-          {t(($) => $.documents.preview)}
-        </Button>
-        {preview && (
-          <Button isDisabled={disabled || !canPublish || !reviewed} onPress={onPublish}>
+        {!impact || !canPublish ? (
+          <PendingButton
+            type={impact ? "button" : "submit"}
+            form={id}
+            variant="outline-subtle"
+            className="rounded-md px-4"
+            pending={pending === "preview"}
+            isDisabled={disabled || !valid}
+            onPress={impact ? onPreview : undefined}
+          >
+            {t(($) => $.documents.preview)}
+          </PendingButton>
+        ) : (
+          <PendingButton
+            className="rounded-md px-4"
+            pending={pending === "publish"}
+            isDisabled={disabled || !reviewed}
+            onPress={onPublish}
+          >
             {t(($) => $.documents.publish)}
-          </Button>
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>

@@ -78,6 +78,7 @@ it("M02 trims inactive catalog and version continuations before invalidation", a
     catalog(scope, "organization"),
     versions(scope, "center", "doc-a"),
     versions(scope, "organization", "doc-b"),
+    ["document-acceptances", scope, "all", [["doc-a", "center", "version-a"]]],
   ];
   for (const key of keys) queries.setQueryData(key, infinite());
   const translationKey = ["native-document-catalog", scope, false, "doc-a"];

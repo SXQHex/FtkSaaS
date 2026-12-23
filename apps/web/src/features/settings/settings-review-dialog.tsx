@@ -18,6 +18,7 @@ import {
 import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 
@@ -29,6 +30,7 @@ export function SettingsReviewDialog({
   blockers = [],
   accepted,
   locked = false,
+  pending = false,
   notice,
   onAccepted,
   onClose,
@@ -43,6 +45,8 @@ export function SettingsReviewDialog({
   blockers?: { id: string; text: string }[];
   accepted: boolean;
   locked?: boolean;
+  /** Onaylanan işlem sürerken uygula düğmesinde bekleme işareti gösterilir. */
+  pending?: boolean;
   notice?: string;
   onAccepted?: (value: boolean) => void;
   onClose: () => void;
@@ -114,13 +118,14 @@ export function SettingsReviewDialog({
         <Button autoFocus type="button" variant="outline" isDisabled={locked} onPress={onClose}>
           {t(($) => $.settings.discard)}
         </Button>
-        <Button
+        <PendingButton
           type="button"
+          pending={pending}
           isDisabled={locked || rows === null || blockers.length > 0 || !accepted || !onApply}
           onPress={onApply}
         >
           {applyLabel ?? t(($) => $.settings.applyReview)}
-        </Button>
+        </PendingButton>
       </DialogFooter>
     </Dialog>
   );
