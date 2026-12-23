@@ -99,6 +99,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-099 | Frontend · Denetim | Backend | [İşlemler listesini önizlemeli ve uzun süren işlerle sınırlama](#xreq-099) · [WF00](workflows.md#wf00) | İşlemler sekmesi yalnız önizlemeden geçen, onay bekleyen ve arka planda süren işleri, bitenleriyle birlikte listeler ve sayar | Backend [PR 660](https://github.com/SXQHex/FtkSaaS/pull/660) ile teslim edildi · frontend uygulaması [PR 659](https://github.com/SXQHex/FtkSaaS/pull/659) · kullanıcı 23 Aralık 2026'da gerçek ekranda kabul etti | [Kapsam ve kabul](#xreq-099) |
 | XREQ-100 | Frontend · Denetim | Backend | [Denetim kaydı okumasını yalnız istenen sayfayla sınırlama](#xreq-100) · [WF00](workflows.md#wf00) | Denetim kaydının ilk sayfası, kayıt sayısı artsa da aynı sürede gelir ve süre sınırına takılmaz | Backend [PR 663](https://github.com/SXQHex/FtkSaaS/pull/663) ile teslim edildi · frontend tarafı hazır | [Kapsam ve kabul](#xreq-100) |
 | XREQ-102 | Frontend · Denetim | Backend | [Denetim kaydı ile İşlemler ayrımı](#xreq-102) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | Her iş denetim kaydında tek satırla görünür; İşlemler yalnız yaşam döngüsü olan işleri gösterir | Backend [PR 667](https://github.com/SXQHex/FtkSaaS/pull/667) ile tamamlandı · frontend tüketimi hazır, kullanıcı kabulü bekleniyor | [Kapsam ve kabul](#xreq-102) · [Backend değerlendirmesi](#xreq-102-backend) |
+| XREQ-103 | Frontend · Denetim | Backend | [Ayrım kuralının kalan işlemleri](#xreq-103) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | İçe aktarma İşlemler'de, belge yayını denetimde tek satırdır; kalan anlık işlemler bitince yalnız denetimde görünür | Backend değerlendirmesi bekleniyor · frontend işi yok | [Kapsam ve kabul](#xreq-103) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1786,4 +1787,20 @@ Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planı
 
 **Backend değerlendirmesi, 23 Aralık 2026.** Dört madde de kabul edildi; davranış [WF00](workflows.md#wf00) sahibindedir, açık kabul [backend planındadır](../apps/backend/docs/remaining-work.md). Frontend için yeni alanlar `audit_list_v1` satırındaki `job_result` ve `contains_personal_data`. Başarısız dışa aktarma ayrı satır üretmez, başlangıç satırı `job_result: failed` taşır. Yüklenip uygulanmayan içe aktarma dosyası denetimde satır üretmez, işi İşlemler'de kalır. Takvim bağlantısı ve ad değişikliği satırlarında konu kişidir, `operation_id` null'dır. Merkezi bilinmeyen silinmiş kayıtlar `scope: organization` ile yalnız sahip ve organizasyon yöneticisine döner.
 
-**Frontend notu, 23 Aralık 2026.** Yeni alanlar ekrana bağlandı. Kalan tek gözlem İşlemler'dedir: son 30 günde uygulanan bir içe aktarma, `kind: "tracked"` kümesinde hem `import_apply_v1` işlemi hem `import_rows_process_v1` işi olarak yer alır, çünkü istek uygulanan önizlemeyi taşır. Kod okumasıyla saptandı; geliştirme ortamında 30 günden yeni içe aktarma olmadığı için canlı veride görülmedi. İstenen, yalnız iş satırının kalması ve kart sayılarının buna uymasıdır.
+**Frontend notu, 23 Aralık 2026.** Yeni alanlar ekrana bağlandı. Aynı kuralın bu talepte eksik kalan kısmı [XREQ-103](#xreq-103) altındadır.
+
+## XREQ-103
+
+**Frontend talebi, 23 Aralık 2026 · [Denetim](../apps/web/design-reference/index.html#denetim).** XREQ-102'deki ayrım kuralının o talepte sayılmayan işlemleri. Liste, sözleşmede uygulanan önizleme veya etki onayı (`preview`, `impact_approval`) taşıyan bütün yazmalar ile denetimde aynı iş için art arda satır üreten işlemler taranarak çıkarıldı; bu kural için kalan son taleptir. Yeni alan gerekmez, yalnız iki listeleme kuralı genişler.
+
+**İhtiyaç.**
+
+1. **İçe aktarma İşlemler'de tek satır.** `import_apply_v1` işlemi `kind: "tracked"` kümesinden çıksın, yalnız `import_rows_process_v1` işi kalsın. İstek uygulanan önizlemeyi taşıdığı için bugün ikisi birden girer.
+2. **Kalan anlık işlemler bitince İşlemler'den çıksın.** `private.tracking_instant_operation` listesine şunlar ve önizlemeleri eklensin: `document_version_publish_v1` (`document_publication_preview_v1`), `center_manager_revoke_v1`, `negative_limit_set_v1`, `organization_close_apply_v1`, `organization_delete_apply_v1`, `account_delete_apply_v1`. Bekleyen ve süresi dolan önizlemeleri bugünkü gibi kalır.
+3. **Belge yayını denetimde tek satır.** `document_upload_prepare_v1` ve `file_upload_complete_v1` listelenmesin, `document_version_publish_v1` kalsın. XREQ-102'deki "belge yüklemesinde görünmeye devam etsin" isteğinin yerine geçer: yayımlanmayan yükleme bir değişiklik değildir, içe aktarmayla aynı kurala girer.
+
+**Bitince de İşlemler'de kalanlar.** `sale_apply_v1`, `sale_change_apply_v1`, `sale_renew_apply_v1`, `sale_terminate_apply_v1`, `sale_refund_apply_v1`, `program_apply_v1`, `session_change_apply_v1`, `session_cancel_apply_v1`, `reservation_impact_apply_v1`, `collection_correct_apply_v1` (iptal dışında), `product_publish_v1`, işler ve otomasyon çalışmaları.
+
+**Değişmeyenler.** Saklanan kayıtlar silinmez; satır yetkisi, sıralama, imleç, `total_count` ve kart sayılarının listeyle eşitliği korunur.
+
+**Kabul.** Uygulanan bir içe aktarma İşlemler'de tam bir satırdır ve kartlarda bir kez sayılır. Belge yayını denetimde tam bir satır üretir, uygulandıktan sonra İşlemler'de görünmez.
