@@ -652,3 +652,24 @@ test('O02 Edge critical reporting bounds a hung body and cancels the internal re
  const pending=reportGatewayError(response,'account_get_v1',edgeEnv,async(_,init)=>{signal=init.signal;return {ok:true,json:()=>new Promise(()=>{})};},event=>logs.push(event));
  t.mock.timers.tick(1500);await pending;assert.equal(signal.aborted,true);assert.equal(logs[1].event,'backend_integrity_report_failed');assert.equal(await response.text(),JSON.stringify(body));
 });
+test('Cron history pruning walks the primary key in small steps, keeps the retention windows and other jobs, and starts over',async()=>{
+ const db=await connect(),q=async sql=>(await db.query(sql)).rows;
+ try{
+  await db.query('begin');
+  if((await q("select to_regclass('cron.job_run_details') is null absent"))[0].absent)await db.query('create schema if not exists cron;create table cron.job(jobid bigint primary key,jobname text);create table cron.job_run_details(jobid bigint,runid bigint primary key,status text,start_time timestamptz,end_time timestamptz)');
+  const [{base}]=await q('select coalesce(max(runid),0)::int base from cron.job_run_details');assert.equal(base,0);
+  await db.query("insert into cron.job(jobid,jobname) values(901,'ftksaas-ops-p01'),(902,'ftksaas-invitations'),(903,'synthetic-other')");
+  // Twenty days of history; every fiftieth run failed.
+  await db.query("insert into cron.job_run_details(jobid,runid,status,start_time,end_time) select 901+g%3,g,case when g%50=0 then 'failed' else 'succeeded' end,x,x from (select g,now()-interval '20 days'+g*interval '20 minutes' x from generate_series(1,1400) g) s");
+  const state=async()=>(await q('select last_runid::int from private.cron_history_prune_state'))[0].last_runid,count=async()=>(await q('select count(*)::int n from cron.job_run_details'))[0].n;
+  const due="update private.cron_history_prune_state set ran_at='-infinity'",run='select private.cron_history_prune()';
+  await db.query("update private.cron_history_prune_state set ran_at='-infinity',last_runid=0");
+  await db.query(run);assert.equal(await state(),300);const once=await count();assert(once<1400&&once>=1100);
+  await db.query(run);assert.equal(await count(),once);assert.equal(await state(),300);
+  for(let i=0;i<8;i++){await db.query(due);await db.query(run);}
+  const left=await q("select count(*) filter(where jobid=903)::int other,count(*) filter(where jobid<>903 and status='succeeded' and end_time<now()-interval '3 days')::int old_ok,count(*) filter(where jobid<>903 and status='failed' and end_time<now()-interval '14 days')::int old_failed,count(*) filter(where jobid<>903 and status='failed' and end_time between now()-interval '14 days' and now()-interval '3 days')::int kept_failed,count(*) filter(where jobid<>903 and end_time>=now()-interval '3 days')::int recent from cron.job_run_details");
+  assert.equal(left[0].other,467);assert.equal(left[0].old_ok,0);assert.equal(left[0].old_failed,0);assert(left[0].kept_failed>0);assert(left[0].recent>100);
+  let restarted=false;for(let i=0;i<4;i++){await db.query(due);await db.query(run);restarted||=await state()===0;}assert(restarted);
+  for(const role of ['ftk_ops_invitation','ftk_ops_p01','service_role'])assert.equal((await db.query("select has_function_privilege($1,'private.cron_history_prune()','execute') allowed",[role])).rows[0].allowed,false);
+ }finally{await db.query('rollback');await db.end();}
+});
