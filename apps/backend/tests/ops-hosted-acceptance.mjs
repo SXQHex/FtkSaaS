@@ -687,7 +687,7 @@ test('WF20 due ledger shadow: domain writes mark due work, a real p05 tick clear
   assert.equal((await q("select extract(epoch from sweep_interval)::int s from private.ops_due_settings"))[0].s,60);
   // An outbox job of a lane is due at its retry time and leaves the ledger when it ends.
   jobId=key();const later=new Date(Date.now()+3600e3);
-  await db.query("insert into core.outbox_jobs(id,org_id,kind,dedupe_key,state,attempts,next_attempt_at) values($1,$2,'p06.report','wf20-due:'||$1::text,'pending',0,$3)",[jobId,org,later]);
+  await db.query("insert into core.outbox_jobs(id,org_id,kind,dedupe_key,state,attempts,next_attempt_at) values($1::uuid,$2,'p06.report','wf20-due:'||$1::uuid::text,'pending',0,$3)",[jobId,org,later]);
   assert.equal((await due('p06','job',jobId)).getTime(),later.getTime());
   await db.query("update core.outbox_jobs set state='running',lease_until=clock_timestamp()+interval '60 seconds',attempts=1 where id=$1",[jobId]);
   assert((await due('p06','job',jobId))>new Date());
@@ -695,7 +695,7 @@ test('WF20 due ledger shadow: domain writes mark due work, a real p05 tick clear
   assert.equal(await due('p06','job',jobId),null);
   // Kinds outside the four lanes, such as invitation and email, never enter the ledger.
   const mail=key();
-  await db.query("insert into core.outbox_jobs(id,org_id,kind,dedupe_key,state,attempts,next_attempt_at) values($1,$2,'wf20.due_probe','wf20-due:'||$1::text,'pending',0,clock_timestamp())",[mail]);
+  await db.query("insert into core.outbox_jobs(id,org_id,kind,dedupe_key,state,attempts,next_attempt_at) values($1::uuid,$2,'wf20.due_probe','wf20-due:'||$1::uuid::text,'pending',0,clock_timestamp())",[mail]);
   assert.equal((await q('select count(*)::int n from private.ops_due where ref_id=$1',[mail]))[0].n,0);
   await db.query("update core.outbox_jobs set state='cancelled' where id=$1",[mail]);
   // The subscription period end is a p07 due time that follows the row.
@@ -704,7 +704,7 @@ test('WF20 due ledger shadow: domain writes mark due work, a real p05 tick clear
   // Only the lane identity may observe; client roles have no access.
   await assert.rejects(db.query("select private.ops_due_observe('p05',$1,false,true,clock_timestamp())",[org]),/FORBIDDEN/);
   for(const role of ['authenticated','service_role','ftk_ops_invitation'])for(const fn of ['private.ops_due_observe(text,uuid,boolean,boolean,timestamptz)','private.ops_due_lane_pending(text)','private.ops_due_mark(text,uuid,text,uuid,timestamptz)'])
-   assert.equal((await q('select has_function_privilege($1,$2,$3) allowed',[role,fn,'execute']))[0].allowed,false);
+   assert.equal((await q('select has_function_privilege($1::text,$2::text,$3::text) allowed',[role,fn,'execute']))[0].allowed,false);
   // A real p05 tick visits the bound organization: what was due before the visit
   // goes, a future row stays, the sweep time is recorded and nothing is missed.
   const past=key(),future=key();
