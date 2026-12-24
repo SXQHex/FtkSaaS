@@ -99,6 +99,7 @@ test('XREQ-083 and XREQ-085 preserve live team authority and assignment identity
    expected_version:Number((await db.query('select version from core.people where id=$1',[person_id])).rows[0].version)});
   await setPermission(target,'person.manage',true);
   await setPermission(target,'crm.daily',false);
+  for(const permission of ['crm.read','product.read'])await setPermission(target,permission,false);
   const recipient=await linkedPerson('Synthetic handover staff');
   await api('role_assign_v1',{person_id:recipient.personId,role:'staff',scope:{center_id:center}});
   await setPermission(recipient.personId,'crm.daily',true);
@@ -118,6 +119,8 @@ test('XREQ-083 and XREQ-085 preserve live team authority and assignment identity
   assert.equal(impact.handover_required,true);
   assert(impact.lost_permissions.includes('schedule.manage'));
   assert(impact.lost_permissions.includes('crm.daily'));
+  // Lead and catalog reads are listed too; this person's staff role no longer keeps them.
+  for(const permission of ['crm.read','product.read'])assert(impact.lost_permissions.includes(permission),permission);
   assert(!impact.lost_permissions.includes('person.manage'));
   assert.deepEqual(impact.open_leads.map(row=>row.lead_id),[lead.primary_id]);
   assert.deepEqual(impact.open_leads[0].followups.map(row=>row.activity_id),[activity.primary_id]);
@@ -136,6 +139,7 @@ test('XREQ-083 and XREQ-085 preserve live team authority and assignment identity
   const retainsCrm=(await preview()).center_manager_impact;
   assert.equal(retainsCrm.handover_required,false);
   assert(!retainsCrm.lost_permissions.includes('crm.daily'));
+  assert(!retainsCrm.lost_permissions.includes('crm.read'));
   assert.deepEqual(retainsCrm.open_leads,[]);
   await setPermission(target,'crm.daily',false);
   const fresh=await preview();

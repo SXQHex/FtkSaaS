@@ -73,7 +73,7 @@ Starter canlı limit/özellik/kapsam ve receipt tekrar denetimi uygulanır; [hat
 | `invite.student` | Merkez yöneticisi veya kapsamlı personel varsayılan açık (yönetici kapatabilir), eğitmen izinle kendi sınıf/seans öğrencileri; asistan yok. Owner tek başına yok. Yalnız mevcut kişi ve henüz bağlanmamış hesap erişimi; bağlanmadan yönetim rolü atanamaz. |
 | `invite.accept` | Hedef e-postası doğrulanmış hesap; davet kapsamı/gönderen güncel yetkisi. |
 | `schedule.read` | Org okuyucular ve merkez yöneticisi; program okuma izni olan personel, taslak dışındaki etkinlikler dahil; eğitmen/asistan görevleri; öğrenci izinli yayın veya kendi program projeksiyonu. |
-| `schedule.manage` | İlgili merkez yöneticisi. |
+| `schedule.manage` | İlgili merkez yöneticisi veya program yönetimi izni olan personel. Personel tek seans açar, taşır, telafi seansı açar ve seansa eğitmen atar; tanımlı kontenjanı aşamaz. Sınıf, haftalık program, kontenjan, seans iptali, eğitmen anlaşması ve ücret teklifi yöneticidedir. |
 | `request.write` | Öğrenci kendi adına; merkez yöneticisi veya reservations.write personeli merkez adına. |
 | `request.resolve` | Merkez yöneticisi veya merkez kapsamlı reservations.write personeli; kesin onayda kaynak/hak kontrolü. Öğrencinin alternatif seçimi onay yetkisi vermez. |
 | `reservation.write` | Öğrenci yalnız kendi esnek kaydı; merkez yöneticisi; reservations.write personeli. |
@@ -97,7 +97,7 @@ Starter canlı limit/özellik/kapsam ve receipt tekrar denetimi uygulanır; [hat
 | `import.execute` | Merkez yönetici veya merkez kapsamlı özel imports.write izni; people.write tek başına yetmez. |
 | `subscription.owner` | Owner yalnız org SaaS teklif/değişim/ödeme yönetimi. |
 | `saas.operator` | Platform SaaS yöneticisi; müşteri rolü değil, müşteri hesapları bu actor türünü seçemez. |
-| `event.manage` | İlgili merkez yöneticisi; en az eğitmen/asistan görevi. |
+| `event.manage` | İlgili merkez yöneticisi veya etkinlik yönetimi izni olan personel; en az eğitmen/asistan görevi. Personel ücretsiz ve koşulsuz taslak hazırlar, gerçek başlangıcı kaydeder, etkinliği tamamlar ve katılımcıları görür; ücret, iade ve iptal koşulları, görevli ücreti, yayın ve iptal yöneticidedir. |
 | `event.register` | Öğrenci kendi adına veya merkez yöneticisi/rezervasyon personeli; aktif öğrenci şartı. |
 | `document.manage` | Org çapında Owner/organizasyon yöneticisi; merkez yöneticisi yalnız kendi merkezi. Belge yayını merkez rezervasyonu değiştirmez. |
 | `document.accept` | Doğrulanmış kendi kişi hesabı; merkez vekâleten kabul semantiği hukuki inceleme, kendiliğinden kabul değil. |
@@ -109,7 +109,7 @@ Starter canlı limit/özellik/kapsam ve receipt tekrar denetimi uygulanır; [hat
 | `org.configuration` | Owner/organizasyon yöneticisi org çapında belge/segment/automation; merkez operasyonu vermez. Merkez yöneticisi yalnız kendi merkez scope’u. |
 | `auth.recover` | Hesapsız parola sıfırlama; generic yanıt, bot/rate/provider sınırları. Organizasyon verisi açmaz. |
 | `event.attendance` | Sorumlu merkez yöneticisi veya atanmış eğitmen/asistan; yalnız işaretleme, kapanış yok. |
-| `event.close` | Yalnız etkinliğin sorumlu merkez yöneticisi; bütün sonuçlar tamam. |
+| `event.close` | Yalnız etkinliğin sorumlu merkez yöneticisi; bütün sonuçlar tamam. Yayımlama, iptal, gerçek başlangıç düzeltmesi ve görev doğrulaması dahil; personele verilmez. |
 | `attendance.block` | Yalnız merkez yöneticisi; negatif kredi sınırı seans başlangıcı snapshot’ıyla, eğitmen/asistana finans gerekçesi açılmaz. |
 
 Owner, organizasyon kuralları/tüm merkez görüntüleme/rapor ve kabul edilmiş organizasyon yönetimindedir; başka role ait merkez mutasyonu yapamaz. Özel kuruluş bootstrap, owner’ın merkez oluşturup kendisini manager atamasını sağlar, otomatik manager atamaz. Diğer CM atama owner’a aittir; organizasyon yöneticisinin önce kabul edilen self-center ataması korunur. Merkez yöneticisi başka CM/OM/owner atayamaz; kapsamlı staff/assistant görev yönetimi yapar. OM atama/kaldırma owner, owner atama/kaldırma yalnız platformdur.

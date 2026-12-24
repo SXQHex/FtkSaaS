@@ -1726,7 +1726,7 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 3650,
-          "description": "Advisory validity length for prefilling a sale end date; sales still carry explicit dates and the backend never derives them."
+          "description": "Package duration in days set by a center manager. Sales still carry explicit dates and the backend never derives them. For a manager's sale it only prefills the end date; for a staff sale end_date must equal start_date plus this value (FORBIDDEN otherwise, POLICY_NOT_CONFIGURED when it is missing)."
         }
       },
       "required": [
@@ -2012,6 +2012,29 @@
         "currency"
       ],
       "additionalProperties": false
+    },
+    "EventDutyChange": {
+      "type": "object",
+      "properties": {
+        "person_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "duty": {
+          "$ref": "#/$defs/Duty"
+        },
+        "fee_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "currency": {
+          "$ref": "#/$defs/Currency"
+        }
+      },
+      "required": [
+        "person_id",
+        "duty"
+      ],
+      "additionalProperties": false,
+      "description": "A center manager must send fee_minor and currency. Staff with event.manage must omit both: an unchanged duty keeps its stored fee and a new duty waits for the manager's fee (terms_pending)."
     },
     "CancellationTerms": {
       "type": "object",
@@ -6178,6 +6201,10 @@
             }
           ],
           "description": "Explicit null when the internal room is inactive, absent if the caller cannot read the room."
+        },
+        "terms_pending": {
+          "const": true,
+          "description": "Present on a draft whose terms or duty fees still wait for a center manager. The terms are then placeholders or incomplete, and publishing is refused with POLICY_NOT_CONFIGURED until a manager saves the event."
         }
       },
       "required": [
@@ -18470,7 +18497,7 @@
         "assignments": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/EventDutyInput"
+            "$ref": "#/$defs/EventDutyChange"
           }
         },
         "discipline_ids": {
@@ -18487,12 +18514,11 @@
         "timezone",
         "venue",
         "capacity",
-        "terms",
         "assignments",
         "discipline_ids"
       ],
       "additionalProperties": false,
-      "x-invariant": "Existing target needs expected_version; create rejects expected_version. No silent upsert."
+      "x-invariant": "Existing target needs expected_version; create rejects expected_version. No silent upsert. A center manager must send terms; staff with event.manage must omit them and may only create or edit a draft."
     },
     "Success_event_save": {
       "type": "object",
@@ -26264,6 +26290,9 @@
               "type": "null"
             }
           ]
+        },
+        "terms_pending": {
+          "$ref": "#/$defs/Bool"
         }
       },
       "required": [
@@ -26282,7 +26311,8 @@
         "terms",
         "published",
         "attendance_state",
-        "attendance_revision"
+        "attendance_revision",
+        "terms_pending"
       ],
       "additionalProperties": false,
       "description": " Q-E02: center cancellation full linked settlement; existing occurrence/attendance evidence and append-only journals preserved."
@@ -75808,7 +75838,7 @@
       "invite.student": "Merkez yöneticisi veya kapsamlı personel varsayılan açık (yönetici kapatabilir), eğitmen izinle kendi sınıf/seans öğrencileri; asistan yok. Owner tek başına yok. Yalnız mevcut kişi ve henüz bağlanmamış hesap erişimi; bağlanmadan yönetim rolü atanamaz.",
       "invite.accept": "Hedef e-postası doğrulanmış hesap; davet kapsamı/gönderen güncel yetkisi.",
       "schedule.read": "Org okuyucular ve merkez yöneticisi; program okuma izni olan personel, taslak dışındaki etkinlikler dahil; eğitmen/asistan görevleri; öğrenci izinli yayın veya kendi program projeksiyonu.",
-      "schedule.manage": "İlgili merkez yöneticisi.",
+      "schedule.manage": "İlgili merkez yöneticisi veya program yönetimi izni olan personel. Personel tek seans açar, taşır, telafi seansı açar ve seansa eğitmen atar; tanımlı kontenjanı aşamaz. Sınıf, haftalık program, kontenjan, seans iptali, eğitmen anlaşması ve ücret teklifi yöneticidedir.",
       "request.write": "Öğrenci kendi adına; merkez yöneticisi veya reservations.write personeli merkez adına.",
       "request.resolve": "Merkez yöneticisi veya merkez kapsamlı reservations.write personeli; kesin onayda kaynak/hak kontrolü. Öğrencinin alternatif seçimi onay yetkisi vermez.",
       "reservation.write": "Öğrenci yalnız kendi esnek kaydı; merkez yöneticisi; reservations.write personeli.",
@@ -75832,7 +75862,7 @@
       "import.execute": "Merkez yöneticisi veya merkez kapsamlı açık import.execute override (ürün kararındaki özel imports.write); person.manage tek başına yetmez.",
       "subscription.owner": "Owner yalnız org SaaS teklif/değişim/ödeme yönetimi.",
       "saas.operator": "Platform SaaS yöneticisi; müşteri rolü değil, müşteri hesapları bu actor türünü seçemez.",
-      "event.manage": "İlgili merkez yöneticisi; en az eğitmen/asistan görevi.",
+      "event.manage": "İlgili merkez yöneticisi veya etkinlik yönetimi izni olan personel; en az eğitmen/asistan görevi. Personel ücretsiz ve koşulsuz taslak hazırlar, gerçek başlangıcı kaydeder, etkinliği tamamlar ve katılımcıları görür; ücret, iade ve iptal koşulları, görevli ücreti, yayın ve iptal yöneticidedir.",
       "event.register": "Öğrenci kendi adına veya merkez yöneticisi/rezervasyon personeli; aktif öğrenci şartı.",
       "document.manage": "Org çapında Owner/organizasyon yöneticisi; merkez yöneticisi yalnız kendi merkezi. Belge yayını merkez rezervasyonu değiştirmez.",
       "document.accept": "Doğrulanmış kendi kişi hesabı; merkez vekâleten kabul semantiği hukuki inceleme, kendiliğinden kabul değil.",
@@ -75844,7 +75874,7 @@
       "org.configuration": "Owner/organizasyon yöneticisi org çapında belge/segment/automation; merkez operasyonu vermez. Merkez yöneticisi yalnız kendi merkez scope’u.",
       "auth.recover": "Hesapsız parola sıfırlama; generic yanıt, bot/rate/provider sınırları. Organizasyon verisi açmaz.",
       "event.attendance": "Sorumlu merkez yöneticisi veya atanmış eğitmen/asistan; yalnız işaretleme, kapanış yok.",
-      "event.close": "Yalnız etkinliğin sorumlu merkez yöneticisi; bütün sonuçlar tamam.",
+      "event.close": "Yalnız etkinliğin sorumlu merkez yöneticisi; bütün sonuçlar tamam. Yayımlama, iptal, gerçek başlangıç düzeltmesi ve görev doğrulaması dahil; personele verilmez.",
       "attendance.block": "Yalnız merkez yöneticisi; negatif kredi sınırı seans başlangıcı snapshot’ıyla, eğitmen/asistana finans gerekçesi açılmaz.",
       "management.inspect": "Only the live authority of the named management operation and its exact tenant/center/field scope; not account.self or generic table access.",
       "settlement.read": "Active center_manager with explicit current center-scoped settlement grant; own authorized centers only. Owner/OM role or delegation administration alone provides no financial projection.",
@@ -75855,14 +75885,14 @@
       "settlement.authority.manage": "Organization Owner directly OR active org_manager with explicit live delegation permission grants/revokes settlement authority to an active center_manager in that exact center. Center_manager cannot delegate.",
       "settlement.authority.inspect": "Owner may inspect delegation/grant administration; org_manager with live delegation permission may inspect manageable CM targets; CM may inspect own grant state. Financial records are excluded.",
       "settings.access": "Global user/platform without tenant; own linked member; center live CM; org live Owner/OM. Per-scope closed fields only.",
-      "reservation.capacity_override": "Canlı merkez yöneticisi; merkez kapsamında açık reservation.capacity_override yetkili personel; ilgili seansa atanmış aktif eğitmen. Owner/OM olmak merkez yetkisi sağlamaz.",
+      "reservation.capacity_override": "Canlı merkez yöneticisi veya ilgili seansa atanmış aktif eğitmen; karar yetkisidir, personele verilemez. Owner/OM olmak merkez yetkisi sağlamaz.",
       "media.read": "Own current photo, live org member logo, or current confirmed same-lesson photo opt-in; no arbitrary asset ownership or public read.",
       "templates.resolve": "Own member or explicitly scoped shared template; live report/import domain access required. Configuration sharing never grants execution access.",
       "calendar.self": "Own global account calendar link metadata and lifecycle; explicit nested org is checked live, never an actor selector.",
       "calendar.feed": "Public opaque personal calendar bearer link, current hash and live account/org/link/own booking or duty; service-only transport.",
       "preparation.resolve": "Live CM on the explicit destination, source scope/version and real resource/plan guards; no actor choice.",
       "auth.signup": "Hesapsız kayıt: yalnız adres varlığı sonucu; bağlı hesap, ana adres, rol veya oturum açıklanmaz.",
-      "sale.discount": "Existing sale.write authority plus explicit center sale.discount override; organization sale_discount_percent_upper policy required. No automatic owner/manager grant.",
+      "sale.discount": "Center manager only, with an explicit center sale.discount override; organization sale_discount_percent_upper policy required. No automatic owner/manager grant and never available to staff.",
       "invite.open": "Hesapsız davet bağlantısı sahibi: yalnız geçerli e-posta davetinin gizli tokenı; davet özeti ve hesabı olmayan davetli adres için native doğrulama. Organizasyon verisi, oturum veya rol açmaz."
     },
     "tables": [
@@ -76484,7 +76514,7 @@
             "same_tenant": true
           }
         ],
-        "invariants": "Kredili kredisi>0; süreli kredisi null. Tarihleri satışta kullanıcı girer, yerel00:00 [başlangıç,bitiş). Katalog süre etiketi bitişi kendiliğinden hesaplamaz. Quota üyelik başlangıç çıpalı hafta/ay; son kısa dönemde tam kota, devir yok. iadesizde refund_method=none."
+        "invariants": "Kredili kredisi>0; süreli kredisi null. Tarihler satışta açık gönderilir, yerel00:00 [başlangıç,bitiş). Sunucu bitişi hesaplamaz; personel satışında bitişin başlangıç + suggested_validity_days olduğunu doğrular. Quota üyelik başlangıç çıpalı hafta/ay; son kısa dönemde tam kota, devir yok. iadesizde refund_method=none."
       },
       {
         "name": "product_scopes",
@@ -82371,7 +82401,7 @@
         },
         "runtime_limits": [
           "25 October session capacity revision: single total/category limits and physical room ceiling; acceptance pending.",
-          "needs_instructor=true requires explicit center and live manager authority; returns only open sessions requiring instructor assignment. management_attention is manager-only."
+          "needs_instructor=true requires explicit center and a live center manager or staff with schedule.manage; returns only open sessions requiring instructor assignment. management_attention is returned to the same readers only."
         ]
       },
       {
@@ -82381,7 +82411,7 @@
           "F10",
           "F11"
         ],
-        "permission": "schedule.manage",
+        "permission": "center.manage",
         "actor_source": "server_verified",
         "transport": "W",
         "billing_class": "new",
@@ -82505,7 +82535,7 @@
           "F08",
           "F10"
         ],
-        "permission": "schedule.manage",
+        "permission": "center.manage",
         "actor_source": "server_verified",
         "transport": "P",
         "billing_class": "new",
@@ -82627,7 +82657,7 @@
           "F08",
           "F10"
         ],
-        "permission": "schedule.manage",
+        "permission": "center.manage",
         "actor_source": "server_verified",
         "transport": "A",
         "billing_class": "new",
@@ -83005,7 +83035,7 @@
         },
         "runtime_limits": [
           "25 October session capacity revision: single total/category limits and physical room ceiling; acceptance pending.",
-          "manager-only management_attention=instructor_required flags open unstarted sessions, including overdue; missing instructor does not hide an existing session/reservation."
+          "management_attention=instructor_required, returned only to center managers and staff with schedule.manage, flags open unstarted sessions, including overdue; missing instructor does not hide an existing session/reservation."
         ]
       },
       {
@@ -83293,7 +83323,7 @@
         "features": [
           "F08"
         ],
-        "permission": "schedule.manage",
+        "permission": "center.manage",
         "actor_source": "server_verified",
         "transport": "W",
         "billing_class": "maintenance",
@@ -83435,7 +83465,7 @@
         "features": [
           "F14"
         ],
-        "permission": "schedule.manage",
+        "permission": "center.manage",
         "actor_source": "server_verified",
         "transport": "P",
         "billing_class": "maintenance",
@@ -83545,7 +83575,7 @@
         "features": [
           "F14"
         ],
-        "permission": "schedule.manage",
+        "permission": "center.manage",
         "actor_source": "server_verified",
         "transport": "A",
         "billing_class": "maintenance",
@@ -93372,7 +93402,7 @@
           "F25",
           "F29"
         ],
-        "permission": "event.manage",
+        "permission": "event.close",
         "actor_source": "server_verified",
         "transport": "W",
         "billing_class": "config",
@@ -93993,7 +94023,7 @@
           "F20",
           "F29"
         ],
-        "permission": "event.manage",
+        "permission": "event.close",
         "actor_source": "server_verified",
         "transport": "W",
         "billing_class": "maintenance",
@@ -94143,7 +94173,7 @@
         "features": [
           "F29"
         ],
-        "permission": "event.manage",
+        "permission": "event.close",
         "actor_source": "server_verified",
         "transport": "P",
         "billing_class": "maintenance",
@@ -94281,7 +94311,7 @@
         "features": [
           "F29"
         ],
-        "permission": "event.manage",
+        "permission": "event.close",
         "actor_source": "server_verified",
         "transport": "A",
         "billing_class": "maintenance",
@@ -94977,7 +95007,7 @@
         "features": [
           "F25"
         ],
-        "permission": "schedule.manage",
+        "permission": "center.manage",
         "actor_source": "server_verified",
         "transport": "W",
         "billing_class": "config",
@@ -96962,7 +96992,7 @@
           "F10",
           "F14"
         ],
-        "permission": "schedule.manage",
+        "permission": "center.manage",
         "actor_source": "server_verified",
         "transport": "W",
         "billing_class": "config",
@@ -98452,7 +98482,7 @@
         "runtime_rpc": "api_v1.disciplines_list_v1",
         "runtime_limits": [
           "Pagination supports created_at_asc; cursor is bound to request scope.",
-          "Only org readers or center managers; managers receive active disciplines actively offered by their accessible assigned centers.",
+          "Only org readers, center managers, or staff with schedule.manage or event.manage; center-scoped readers receive active disciplines actively offered by their accessible assigned centers.",
           "include_presentation opt-in adds organization/local metadata and actual local relationship version; optional center_id narrows the authorized page. Legacy requests retain their original response shape and ordering."
         ],
         "required_features": [
@@ -99390,7 +99420,7 @@
         "features": [
           "F29"
         ],
-        "permission": "event.manage",
+        "permission": "event.close",
         "actor_source": "server_verified",
         "transport": "W",
         "billing_class": "maintenance",
@@ -99657,7 +99687,7 @@
         "runtime_limits": [
           "Original live authority and supported selectors are listed in runtime_selectors. Class/program discovery requires explicit organization/center and live schedule.manage; program reuse requires a fresh preview, never a saved approval.",
           "role_assign_v1 selector supports instructor only, explicit matching center/scope and live center manager authority; optional person_id discovers active/inactive assignment IDs and row versions. No account link IDs or general F05 personnel listing.",
-          "session_assignment_set_v1 selector key={} or {session_id} lists open sessions requiring instructor assignment, including overdue; explicit center/live manager, starts_at_asc keyset, real session version and session_detail. No implicit appointment or calendar time window.",
+          "session_assignment_set_v1 selector key={} or {session_id} lists open sessions requiring instructor assignment, including overdue; explicit center and live center manager or staff with schedule.manage, starts_at_asc keyset, real session version and session_detail. No implicit appointment or calendar time window.",
           "Six action-discovery selectors return one authorized source entity with current.values limited to the typed selector key: collection_record, reservation_capacity_override, student_credit_refund/offset, debt_adjust and sale_refund_preview. Original live writer authorization is reused without executing its domain branch; no prior transaction, preview, receipt or amount is invented. Explicit center required; source/person/alias scope and plan gates remain live. This is authority discovery, not a promise that capacity, balance, documents or other write-time conditions will pass.",
           "permission_set_v1: live center manager and original plan/writer gates. An exact permission or permission_summary reads one canonical person. The directory:center selector returns a keyset page of active verified center-role targets with their person version, stored override, native effective staff grant and writable cells.",
           "Instructor assignment rows expose account_access_granted independently of duty state; no account identity or credentials. False includes legacy offline duties. Existing role_assign_v1 write/replay semantics remain unchanged.",
@@ -102418,7 +102448,7 @@
         "runtime_transport": "authenticated Edge adapter -> service-only RPC; rules/transaction in PostgreSQL",
         "runtime_external_path": "/functions/v1/backend-v1/reservation_capacity_override_v1",
         "runtime_limits": [
-          "Single explicit booking; reason required; current center manager, granted staff, or assigned live instructor; no right/debt/time/document bypass; room ceiling always enforced."
+          "Single explicit booking; reason required; current center manager or assigned live instructor, never staff; no right/debt/time/document bypass; room ceiling always enforced."
         ],
         "required_features": [
           "F15"
@@ -108820,6 +108850,12 @@
       },
       {
         "path": "#/$defs/EventDutyInput/properties/person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/EventDutyChange/properties/person_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
@@ -127848,7 +127884,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 410,
+      "migration_count": 411,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {

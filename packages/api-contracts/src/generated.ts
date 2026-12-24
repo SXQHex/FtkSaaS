@@ -4818,6 +4818,7 @@ RoomFee?: RoomFee
 PayTerms?: PayTerms
 VenueSpec?: VenueSpec
 EventDutyInput?: EventDutyInput
+EventDutyChange?: EventDutyChange
 CancellationTerms?: CancellationTerms
 EventTerms?: EventTerms
 DocumentRequirement?: DocumentRequirement
@@ -6710,7 +6711,7 @@ quota?: (QuotaSpec | null)
  */
 scopes: [ProductScope, ...(ProductScope)[]]
 /**
- * Advisory validity length for prefilling a sale end date; sales still carry explicit dates and the backend never derives them.
+ * Package duration in days set by a center manager. Sales still carry explicit dates and the backend never derives them. For a manager's sale it only prefills the end date; for a staff sale end_date must equal start_date plus this value (FORBIDDEN otherwise, POLICY_NOT_CONFIGURED when it is missing).
  */
 suggested_validity_days?: number
 }
@@ -6739,6 +6740,21 @@ person_id: string
 duty: Duty
 fee_minor: Money
 currency: Currency
+}
+/**
+ * A center manager must send fee_minor and currency. Staff with event.manage must omit both: an unchanged duty keeps its stored fee and a new duty waits for the manager's fee (terms_pending).
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "EventDutyChange".
+ */
+export interface EventDutyChange {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+person_id: string
+duty: Duty
+fee_minor?: Money
+currency?: Currency
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -10460,6 +10476,10 @@ venue_room_name?: Text
  * Explicit null when the internal room is inactive, absent if the caller cannot read the room.
  */
 venue_active_room_name?: (Text | null)
+/**
+ * Present on a draft whose terms or duty fees still wait for a center manager. The terms are then placeholders or incomplete, and publishing is refused with POLICY_NOT_CONFIGURED until a manager saves the event.
+ */
+terms_pending?: true
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -16458,8 +16478,8 @@ interval: Interval
 timezone: IanaZone
 venue: VenueSpec
 capacity: EventCapacity
-terms: EventTerms
-assignments: EventDutyInput[]
+terms?: EventTerms
+assignments: EventDutyChange[]
 discipline_ids: EventDisciplineIds
 }
 /**
@@ -19841,6 +19861,7 @@ published: Bool
 attendance_state: AttendanceClosure
 attendance_revision: Int
 actual_started_at?: (Instant | null)
+terms_pending: Bool
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

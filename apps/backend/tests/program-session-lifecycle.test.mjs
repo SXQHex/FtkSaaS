@@ -710,11 +710,10 @@ test('Session capacity revision: total, categories, explicit override and physic
   await fail('reservation_capacity_override_v1',over(5),'FORBIDDEN',teacher.u,k);
   const staff=people[6];await mut('role_assign_v1',{person_id:staff.p,role:'staff',scope:{center_id:center}});
   const sk=key();await fail('reservation_capacity_override_v1',over(6),'FORBIDDEN',staff.u,sk);
-  let pv=(await rows('select version from core.people where id=$1',[staff.p]))[0].version;
-  await mut('permission_set_v1',{person_id:staff.p,expected_version:Number(pv),permission:'reservation.capacity_override',enabled:true});
-  await mut('reservation_capacity_override_v1',over(6),sk,staff.u);
-  pv=(await rows('select version from core.people where id=$1',[staff.p]))[0].version;
-  await mut('permission_set_v1',{person_id:staff.p,expected_version:Number(pv),permission:'reservation.capacity_override',enabled:false});
+  // Only a manager decides on a place above the capacity: it cannot be granted, and a choice stored earlier has no effect.
+  const pv=(await rows('select version from core.people where id=$1',[staff.p]))[0].version;
+  await fail('permission_set_v1',{person_id:staff.p,expected_version:Number(pv),permission:'reservation.capacity_override',enabled:true},'FORBIDDEN');
+  await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'reservation.capacity_override',true)",[key(),org,center,staff.p]);
   await fail('reservation_capacity_override_v1',over(6),'FORBIDDEN',staff.u,sk);
  });
  await t.test('room values and version are readable through the scoped management selector',async()=>{

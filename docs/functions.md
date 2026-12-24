@@ -1,6 +1,6 @@
 # API ve iş akışı haritası
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `2dd85c8ebf316de52ef58163d4cfdb8213add118bd30aa3262949fc3ac7398e6`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `c85b0361fe21dc8855294b4ce123bd2ffe8926ae25df3fe50e34a02a6505fa26`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 DTO/izin/hata/yan etkiler [üretilmiş API kataloğu](contracts/05-FtkSaaS-O4-API-katalogu.md) ve [makine sözleşmesinden](../packages/api-contracts/schema/contract.json) gelir. Edge kodu [backend-v1](../apps/backend/supabase/functions/backend-v1/index.js) altındadır; SQL domain davranışını Edge dosyasından tek başına çıkarma. `implemented.json` içindeki varlık tüm selector/provider/ürün kabulünün tamamlandığı anlamına gelmez. Backend-only satırları tarayıcı endpoint önerisi değildir.
 
@@ -48,16 +48,16 @@ DTO/izin/hata/yan etkiler [üretilmiş API kataloğu](contracts/05-FtkSaaS-O4-AP
 | `person_merge_approve_v1` | runtime (sınırları oku) | command | person.merge | [WF04](workflows.md#wf04) / starter |
 | `person_merge_apply_v1` | runtime (sınırları oku) | apply | person.merge | [WF04](workflows.md#wf04) / starter |
 | `calendar_get_v1` | runtime (sınırları oku) | read | schedule.read | [WF03](workflows.md#wf03) / starter |
-| `class_save_v1` | runtime (sınırları oku) | command | schedule.manage | [WF03](workflows.md#wf03) / starter |
-| `program_preview_v1` | runtime (sınırları oku) | preview | schedule.manage | [WF03](workflows.md#wf03) / starter |
-| `program_apply_v1` | runtime (sınırları oku) | apply | schedule.manage | [WF03](workflows.md#wf03) / starter |
+| `class_save_v1` | runtime (sınırları oku) | command | center.manage | [WF03](workflows.md#wf03) / starter |
+| `program_preview_v1` | runtime (sınırları oku) | preview | center.manage | [WF03](workflows.md#wf03) / starter |
+| `program_apply_v1` | runtime (sınırları oku) | apply | center.manage | [WF03](workflows.md#wf03) / starter |
 | `session_create_v1` | runtime (sınırları oku) | command | schedule.manage | [WF03](workflows.md#wf03) / starter |
 | `session_get_v1` | runtime (sınırları oku) | read | schedule.read | [WF03](workflows.md#wf03) / starter |
 | `session_change_preview_v1` | runtime (sınırları oku) | preview | schedule.manage | [WF03](workflows.md#wf03) / starter |
 | `session_change_apply_v1` | runtime (sınırları oku) | apply | schedule.manage | [WF03](workflows.md#wf03) / starter |
-| `session_capacity_set_v1` | runtime (sınırları oku) | command | schedule.manage | [WF03](workflows.md#wf03) / starter |
-| `session_cancel_preview_v1` | runtime (sınırları oku) | preview | schedule.manage | [WF03](workflows.md#wf03) / starter |
-| `session_cancel_apply_v1` | runtime (sınırları oku) | apply | schedule.manage | [WF03](workflows.md#wf03) / starter |
+| `session_capacity_set_v1` | runtime (sınırları oku) | command | center.manage | [WF03](workflows.md#wf03) / starter |
+| `session_cancel_preview_v1` | runtime (sınırları oku) | preview | center.manage | [WF03](workflows.md#wf03) / starter |
+| `session_cancel_apply_v1` | runtime (sınırları oku) | apply | center.manage | [WF03](workflows.md#wf03) / starter |
 | `replacement_session_create_v1` | runtime (sınırları oku) | command | schedule.manage | [WF03](workflows.md#wf03) / starter |
 | `session_assignment_set_v1` | runtime (sınırları oku) | command | schedule.manage | [WF03](workflows.md#wf03) / starter |
 | `lesson_request_create_v1` | runtime (sınırları oku) | command | request.write | [WF06](workflows.md#wf06) / starter |
@@ -137,19 +137,19 @@ DTO/izin/hata/yan etkiler [üretilmiş API kataloğu](contracts/05-FtkSaaS-O4-AP
 | `saas_payment_verify_v1` | runtime (sınırları oku) | command | saas.operator | [WF17](workflows.md#wf17) / restricted |
 | `saas_grace_extend_v1` | runtime (sınırları oku) | command | saas.operator | [WF17](workflows.md#wf17) / restricted |
 | `event_save_v1` | runtime (sınırları oku) | command | event.manage | [WF15](workflows.md#wf15) / upper-plan |
-| `event_publish_v1` | runtime (sınırları oku) | command | event.manage | [WF15](workflows.md#wf15) / upper-plan |
+| `event_publish_v1` | runtime (sınırları oku) | command | event.close | [WF15](workflows.md#wf15) / upper-plan |
 | `event_register_v1` | runtime (sınırları oku) | command | event.register | [WF15](workflows.md#wf15) / upper-plan |
 | `event_registration_cancel_v1` | runtime (sınırları oku) | command | event.register | [WF15](workflows.md#wf15) / upper-plan |
 | `event_complete_v1` | runtime (sınırları oku) | command | event.manage | [WF15](workflows.md#wf15) / upper-plan |
-| `event_duty_verify_v1` | runtime (sınırları oku) | command | event.manage | [WF15](workflows.md#wf15) / upper-plan |
-| `event_cancel_preview_v1` | runtime (sınırları oku) | preview | event.manage | [WF15](workflows.md#wf15) / upper-plan |
-| `event_cancel_apply_v1` | runtime (sınırları oku) | apply | event.manage | [WF15](workflows.md#wf15) / upper-plan |
+| `event_duty_verify_v1` | runtime (sınırları oku) | command | event.close | [WF15](workflows.md#wf15) / upper-plan |
+| `event_cancel_preview_v1` | runtime (sınırları oku) | preview | event.close | [WF15](workflows.md#wf15) / upper-plan |
+| `event_cancel_apply_v1` | runtime (sınırları oku) | apply | event.close | [WF15](workflows.md#wf15) / upper-plan |
 | `event_list_v1` | runtime (sınırları oku) | read | schedule.read | [WF15](workflows.md#wf15) / upper-plan |
 | `document_upload_prepare_v1` | runtime (sınırları oku) | command | document.manage | [WF11](workflows.md#wf11) / starter |
 | `document_version_publish_v1` | runtime (sınırları oku) | command | document.manage | [WF11](workflows.md#wf11) / starter |
 | `document_requirements_get_v1` | runtime (sınırları oku) | read | person.read | [WF11](workflows.md#wf11) / starter |
 | `document_accept_v1` | runtime (sınırları oku) | command | document.accept | [WF11](workflows.md#wf11) / starter |
-| `publication_set_v1` | runtime (sınırları oku) | command | schedule.manage | [WF09](workflows.md#wf09) / starter |
+| `publication_set_v1` | runtime (sınırları oku) | command | center.manage | [WF09](workflows.md#wf09) / starter |
 | `public_calendar_get_v1` | runtime (sınırları oku) | read | public.apply | [WF09](workflows.md#wf09) / starter |
 | `public_application_submit_v1` | runtime (sınırları oku) | command | public.apply | [WF09](workflows.md#wf09) / starter |
 | `public_application_review_v1` | runtime (sınırları oku) | command | crm.daily | [WF09](workflows.md#wf09) / starter |
@@ -167,7 +167,7 @@ DTO/izin/hata/yan etkiler [üretilmiş API kataloğu](contracts/05-FtkSaaS-O4-AP
 | `report_build_v1` | runtime (sınırları oku) | worker | system.worker | [WF20](workflows.md#wf20) / backend-only |
 | `privacy_execute_v1` | runtime (sınırları oku) | worker | system.worker | [WF20](workflows.md#wf20) / backend-only |
 | `subscription_boundary_apply_v1` | runtime (sınırları oku) | worker | system.worker | [WF20](workflows.md#wf20) / backend-only |
-| `class_assignment_set_v1` | runtime (sınırları oku) | command | schedule.manage | [WF03](workflows.md#wf03) / starter |
+| `class_assignment_set_v1` | runtime (sınırları oku) | command | center.manage | [WF03](workflows.md#wf03) / starter |
 | `event_attendance_mark_v1` | runtime (sınırları oku) | draft | event.attendance | [WF15](workflows.md#wf15) / upper-plan |
 | `platform_owner_set_v1` | runtime (sınırları oku) | command | platform.owner | [WF17](workflows.md#wf17) / restricted |
 | `platform_owner_remove_v1` | runtime (sınırları oku) | command | platform.owner | [WF17](workflows.md#wf17) / restricted |
@@ -187,7 +187,7 @@ DTO/izin/hata/yan etkiler [üretilmiş API kataloğu](contracts/05-FtkSaaS-O4-AP
 | `event_payment_prepare_v1` | runtime (sınırları oku) | command | event.register | [WF15](workflows.md#wf15) / upper-plan |
 | `event_payment_get_v1` | runtime (sınırları oku) | read | person.read | [WF15](workflows.md#wf15) / upper-plan |
 | `event_actual_start_record_v1` | runtime (sınırları oku) | command | event.manage | [WF15](workflows.md#wf15) / upper-plan |
-| `event_actual_start_correct_v1` | runtime (sınırları oku) | correction | event.manage | [WF15](workflows.md#wf15) / upper-plan |
+| `event_actual_start_correct_v1` | runtime (sınırları oku) | correction | event.close | [WF15](workflows.md#wf15) / upper-plan |
 | `management_state_get_v1` | runtime (sınırları oku) | read | management.inspect | [WF00](workflows.md#wf00) / common |
 | `instructor_agreements_list_v1` | runtime (sınırları oku) | read | earnings.manage | [WF14](workflows.md#wf14) / upper-plan |
 | `reservation_impact_preview_v1` | runtime (sınırları oku) | preview | reservation.protection.manage | [WF05](workflows.md#wf05) / starter |

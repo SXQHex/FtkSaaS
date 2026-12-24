@@ -1999,3 +1999,22 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 4. Düzeltme, iade ve hakediş düğmeleri personele gösterilmez.
 
 **Kabul.** Yeni atanan personel varsayılan bölümleri açar. Yönetici program okumasını kapatınca rezervasyon ve yoklama izinleri ekranda da kapanır. İki personel aynı sahipsiz adayı üstlenmeye çalışınca ikincisi güncel sorumluyu görür. Tahsilat izni kapatılınca borç bilgisi yeniden okumadan sonra kapanır.
+
+<a id="xreq-108"></a>
+
+## XREQ-108
+
+**Backend talebi, 24 Aralık 2026.** Kullanıcı kararıyla personel izinleri karar ve operasyon olarak ayrıldı ([ortak izin modeli](contracts/02-FtkSaaS-teknik-sozlesme.md#ortak-izin-modeli)). Program ve etkinlik yönetimi personele verilebilir iki ayrı izin oldu; indirim ve kontenjan aşımı personele verilemez. İşlem listesi, yöneticide kalan kararlar ve hata sonuçları [WF02](workflows.md#xreq-108) sahibindedir.
+
+**Frontend'in yapacakları.**
+
+1. Ekip izin listesi `schedule.manage` ve `event.manage` satırlarını gösterir. İkisi de kapalı gelir ve yalnız Personel rolünde açılabilir. `sale.discount` yalnız yönetici satırında görünür, `reservation.capacity_override` hiçbir satırda ayar olarak görünmez.
+2. Program ekranında tek seans açma, taşıma, telafi ve seansa eğitmen atama `schedule.manage` iznine; sınıf, haftalık program, kontenjan ve seans iptali `center.manage` iznine bakar. Personelin taşıma formu yalnız `scope:single` gönderir ve kontenjan alanını göstermez.
+3. Etkinlik ekranında taslak, başlangıç kaydı ve tamamlama `event.manage` iznine; yayımlama ve iptal `event.close` iznine bakar. Personelin formunda koşullar ve görevli ücreti alanları bulunmaz; istekte `terms`, `fee_minor` ve `currency` gönderilmez. Yönetici formu üçünü de göndermeyi sürdürür.
+4. `terms_pending:true` olan taslakta ücret ve koşul gösterilmez, "Koşulları yönetici belirleyecek" anlamı verilir. Yönetici formu bu taslakta koşul ve görevli ücreti alanlarını boş açar; yer tutucu sıfırları geri göndermez. Yönetici koşulları kaydetmeden yayımlama düğmesi kapalıdır.
+5. Personelin satış ve yenileme formunda bitiş tarihi düzenlenmez; `start_date` + `suggested_validity_days` hesaplanıp gösterilir. Süresi olmayan pakette satış kapalıdır ve süreyi yöneticinin tanımlayacağı anlatılır. İndirim alanı personelde bulunmaz.
+6. Yöneticilik kaldırma önizlemesindeki `crm.read` ve `product.read` izinleri okunur adlarıyla gösterilir.
+
+İsteğe bağlı olan `terms` için etkinlik sonucu doğrulamasının tip uyumu (`event-command.ts`) kullanıcı onayıyla bu backend PR'sinde yapıldı; ekran davranışı değişmedi.
+
+**Kabul.** Yönetici program yönetimini açınca personel tek seans açar ve taşır, sınıf ve program kuramaz. Etkinlik yönetimi açılınca taslak hazırlar; ücreti ve koşulları yönetici girip yayımlar. Personel paketi yalnız tanımlı süresiyle ve liste fiyatıyla satar. İzin kapatılınca düğmeler yeniden okumadan sonra kapanır.

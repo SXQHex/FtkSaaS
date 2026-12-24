@@ -37,11 +37,17 @@ test('S10 permission templates require explicit per-target grants and preserve l
  await denied('FORBIDDEN','permission_set_v1',{person_id:instructorTarget,permission:'reservation.capacity_override',enabled:true,expected_version:instructorVersion});
  const capacityTarget=(await api('person_create_v1',{display_name:'Synthetic capacity staff',contacts:[]})).primary_id;
  await linkAccount(capacityTarget,'permission-preparation-capacity-staff');await api('role_assign_v1',{person_id:capacityTarget,role:'staff',scope:{center_id:center}});
- const capacityTemplate={key:'capacity',name:'Explicit staff capacity',grants:[{permission:'reservation.capacity_override',enabled:true}]};
+ // Placing a member above the capacity is the manager's decision and is refused for staff too.
+ const capacityVersion=Number((await db.query('select version from core.people where id=$1',[capacityTarget])).rows[0].version);
+ for(const permission of ['reservation.capacity_override','sale.discount']){
+  await denied('FORBIDDEN','management_state_get_v1',{operation:'permission_set_v1',selector:{operation:'permission_set_v1',key:{person_id:capacityTarget,permission}}});
+  await denied('FORBIDDEN','permission_set_v1',{person_id:capacityTarget,permission,enabled:true,expected_version:capacityVersion});
+ }
+ const capacityTemplate={key:'capacity',name:'Explicit staff sales',grants:[{permission:'sale.write',enabled:true}]};
  await change('center',{permission_templates:[capacityTemplate]});
  const capacitySource=(await api('settings_catalog_get_v1',{scope:'center'})).preparation_templates.permissions.find(x=>x.source.scope==='center'&&x.template.key==='capacity').source;
  const capacityProposal=await api('settings_preparation_resolve_v1',{kind:'permission',source:capacitySource});assert.deepEqual(capacityProposal.permission_requests,capacityTemplate.grants);
- const capacityRead=()=>api('management_state_get_v1',{operation:'permission_set_v1',selector:{operation:'permission_set_v1',key:{person_id:capacityTarget,permission:'reservation.capacity_override'}}});
+ const capacityRead=()=>api('management_state_get_v1',{operation:'permission_set_v1',selector:{operation:'permission_set_v1',key:{person_id:capacityTarget,permission:'sale.write'}}});
  const capacityBefore=(await capacityRead()).items[0];assert.equal(capacityBefore.current.values.override_exists,false);
  await api('permission_set_v1',{person_id:capacityTarget,expected_version:capacityBefore.versions.find(x=>x.entity.id===capacityTarget).version,...capacityProposal.permission_requests[0]});
  assert.equal((await capacityRead()).items[0].current.values.enabled,true);
