@@ -7,6 +7,7 @@ import { BackendError } from "../../lib/backend";
 import { readIntoCurrentQuery } from "../../lib/cache-invalidation";
 import { formatMinorAmount } from "../../lib/money";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { writeCollection, readCollectionReceipt } from "../finance/finance";
 import {
   checkedRegisteredPayment,
@@ -92,6 +93,7 @@ export function RegisteredEventPayment({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(command.state === "saved" ? t(($) => $.finance.saved) : undefined, onClose);
   useEffect(() => {
     if (source.error) onAccessLost(source.error);
   }, [source.error, onAccessLost]);
@@ -248,6 +250,7 @@ export function RegisteredEventPayment({
             if (!locked) setConfirmation(false);
           }}
           locked={locked}
+          pending={preparing || command.busy}
           disabled={command.state !== "ready" || !row}
           error={error}
           notice={notice}

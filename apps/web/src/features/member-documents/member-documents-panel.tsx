@@ -14,6 +14,8 @@ import {
 import { Field, FieldGroup, FieldLabel } from "@ftksaas/ui/components/field";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
+import { PendingButton } from "@/components/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { PrivateSessionRevision } from "../auth/private-session-revision";
 import {
@@ -209,6 +211,10 @@ export function MemberDocumentEditor({
     },
     onAccessLost,
   });
+  useCompletion(
+    command.state === "saved" ? t(($) => $.memberDocuments.completed) : undefined,
+    onClose,
+  );
   const locked = preparing || command.locked;
   const readOnly = disabled || locked || command.state !== "ready" || !sourceAvailable;
   const content =
@@ -282,14 +288,15 @@ export function MemberDocumentEditor({
             />
             <FieldLabel htmlFor={reviewId}>{t(($) => $.memberDocuments.review)}</FieldLabel>
           </Field>
-          <Button
+          <PendingButton
+            pending={preparing || command.busy}
             isDisabled={readOnly || before.accepted || content.row.accepted}
             onPress={() => {
               void accept();
             }}
           >
             {t(($) => $.memberDocuments.accept)}
-          </Button>
+          </PendingButton>
         </>
       )}
       {error && (

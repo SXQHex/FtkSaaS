@@ -21,6 +21,7 @@ import { Textarea } from "@ftksaas/ui/components/textarea";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
+import { PendingButton } from "@/components/completion-notice";
 import { Button } from "@ftksaas/ui/components/button";
 export interface EarningsPaymentDraft {
   personId: string;
@@ -54,6 +55,7 @@ export function EarningsPaymentSheet({
   notice,
   errors,
   locked = false,
+  pending,
   readOnly = false,
   allowPersonSelection = false,
   onSubmit,
@@ -80,6 +82,7 @@ export function EarningsPaymentSheet({
     Record<"personId" | "amount" | "date" | "reference" | "reason" | "earningIds", string>
   >;
   locked?: boolean;
+  pending: boolean;
   readOnly?: boolean;
   allowPersonSelection?: boolean;
   onSubmit: () => void;
@@ -424,9 +427,14 @@ export function EarningsPaymentSheet({
         <Button variant="outline-subtle" isDisabled={locked} onPress={onClose}>
           {t(($) => $.earnings.cancel)}
         </Button>
-        <Button type="submit" form={id} isDisabled={disabled || !canSubmit}>
+        <PendingButton
+          type="submit"
+          form={id}
+          pending={pending}
+          isDisabled={disabled || !canSubmit}
+        >
           {mode === "new" ? t(($) => $.earnings.savePayment) : t(($) => $.earnings.saveCorrection)}
-        </Button>
+        </PendingButton>
       </SheetFooter>
     </Sheet>
   );

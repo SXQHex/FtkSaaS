@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockMemberLifecycle, lifecycleIds as R } from "./member-lifecycle-fixture.js";
@@ -141,9 +142,7 @@ test("document review resumes the original purchase across repeated checks and r
   expect(f.writes).toHaveLength(0);
   await activate(consent, "Space");
   await activate(f.panel.getByRole("button", { name: "Uygula", exact: true }));
-  await expect(
-    f.panel.getByText("Satış ve güncel hak/finans doğrulandı.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Hak tahsis edildi", f.panel);
   expect(f.writes).toHaveLength(1);
   expect(f.writes[0]!.preview).toEqual({ id: id(803), token: "synthetic-preview-3" });
   expect(f.rights).toHaveLength(2);

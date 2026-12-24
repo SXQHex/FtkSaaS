@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockNative } from "./auth-fixture.js";
@@ -127,8 +128,7 @@ test("verified account submits one studio setup request and hands the fulfilled 
   await activate(submit);
   await expect(dialog.getByRole("status")).toHaveText(common.events.commandStates.unknown);
   await activate(dialog.getByRole("button", { name: common.studio.retrySameRequest, exact: true }));
-  await expect(dialog.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(dialog.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expectCompletion(page, text.sent, dialog);
   await page.reload();
   await expect(page.getByText(text.pending, { exact: true })).toBeVisible();
   await expect(
@@ -169,8 +169,7 @@ test("verified account submits one studio setup request and hands the fulfilled 
   await expect(wizard.getByRole("heading", { name: setup.steps.review })).toBeFocused();
   expect(platformQueries).toBe(0);
   await activate(wizard.getByRole("button", { name: setup.action, exact: true }));
-  await expect(wizard.getByRole("status")).toHaveText(setup.states.saved);
-  await activate(wizard.getByRole("button", { name: common.memberProfile.close, exact: true }));
+  await expectCompletion(page, setup.completed, wizard);
   await expect(page.getByRole("link", { name: setup.settings, exact: true })).toHaveAttribute(
     "href",
     `/o/${I.org}/c/${center.id}/settings`,

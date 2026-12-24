@@ -3,6 +3,7 @@ import { useBlocker } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { ResourceRef } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
+import { showCompletionNotice } from "../../lib/completion-notice";
 import { StudioSheets } from "./studio-sheets";
 import {
   ClosureTimeError,
@@ -109,6 +110,7 @@ export function StudioClosureEditor({
     if (mounted.current) {
       pending.current = undefined;
       acknowledged.current = undefined;
+      showCompletionNotice(t(($) => $.studio.completed.closure));
       onClose();
     }
   }
@@ -140,7 +142,6 @@ export function StudioClosureEditor({
       if (!mounted.current || !pending.current) return;
       setMutating(true);
       acknowledged.current = await saveClosure(pending.current);
-      if (mounted.current) setNotice("saved-unread");
       await finishRead();
     } catch (error) {
       if (!mounted.current) return;
@@ -223,6 +224,7 @@ export function StudioClosureEditor({
           !busy &&
           ["ready", "invalid", "ambiguous", "date-unavailable"].includes(notice),
         ),
+        pending: mutating,
         onSubmit: (draft) => {
           void write(draft);
         },

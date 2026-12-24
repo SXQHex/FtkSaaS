@@ -11,6 +11,7 @@ import {
   DialogFooter,
 } from "@ftksaas/ui/components/dialog";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Field, FieldError, FieldLabel } from "@ftksaas/ui/components/field";
 import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
 import { Textarea } from "@ftksaas/ui/components/textarea";
@@ -37,6 +38,7 @@ export function ScheduleChangeDialog({
   affectedMembers,
   error,
   locked,
+  pending,
   preparing,
   blocked,
   onScope,
@@ -52,6 +54,8 @@ export function ScheduleChangeDialog({
   affectedMembers?: number;
   error?: string;
   locked: boolean;
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  pending: boolean;
   preparing: boolean;
   blocked: boolean;
   onScope: (scope: ChangeScope) => void;
@@ -237,14 +241,15 @@ export function ScheduleChangeDialog({
         <Button variant="outline-subtle" onPress={onClose} isDisabled={locked}>
           {t(($) => $.people.cancel)}
         </Button>
-        <Button
+        <PendingButton
           type="submit"
           form="schedule-save"
+          pending={pending}
           autoFocus
           isDisabled={locked || preparing || blocked}
         >
           {t(($) => $.schedule.saveDraft)}
-        </Button>
+        </PendingButton>
       </DialogFooter>
     </Dialog>
   );

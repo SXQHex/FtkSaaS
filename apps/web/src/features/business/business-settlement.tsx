@@ -23,6 +23,7 @@ import type { CenterView, SettlementRequestView } from "@ftksaas/api-contracts";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { formatMinorAmount } from "../../lib/money";
 import { invalidateCachedFamilies } from "../../lib/cache-invalidation";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { SettingsReviewDialog } from "../settings/settings-review-dialog";
@@ -185,6 +186,14 @@ function Ledger({
     onLockChange(command.locked);
     return () => onLockChange(false);
   }, [command.locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" && intent
+      ? intent.action === "submit"
+        ? t(($) => $.businessCenters.settlement.completed.submit, { name: centerName(intent.peer) })
+        : t(($) => $.businessCenters.settlement.completed[intent.action])
+      : undefined,
+    close,
+  );
   function close() {
     if (command.locked) return;
     if (command.state === "saved") {
@@ -547,6 +556,7 @@ function Ledger({
           onAccepted={setAccepted}
           onClose={close}
           locked={command.locked}
+          pending={command.busy}
           onApply={command.state === "ready" ? () => void command.start(intent) : undefined}
           recoveryActions={
             <EventCommandNotice command={command} receiptAvailable={false} onReload={close} />

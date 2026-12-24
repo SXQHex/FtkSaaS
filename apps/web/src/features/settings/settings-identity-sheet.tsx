@@ -11,6 +11,7 @@ import { Field, FieldLabel, FieldDescription } from "@ftksaas/ui/components/fiel
 import { Input } from "@ftksaas/ui/components/input";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 export function SettingsIdentitySheet({
   title,
   value,
@@ -18,6 +19,7 @@ export function SettingsIdentitySheet({
   reviewing,
   accepted,
   locked,
+  pending,
   readable,
   ready,
   notice,
@@ -34,6 +36,8 @@ export function SettingsIdentitySheet({
   reviewing: boolean;
   accepted: boolean;
   locked: boolean;
+  /** Yazma sürerken kaydet düğmesinde bekleme işareti gösterilir. */
+  pending: boolean;
   readable: boolean;
   ready: boolean;
   notice?: ReactNode;
@@ -105,9 +109,13 @@ export function SettingsIdentitySheet({
             <Button variant="outline" isDisabled={locked || !ready} onPress={onEdit}>
               {t(($) => $.settings.identity.edit)}
             </Button>
-            <Button isDisabled={locked || !accepted || !readable || !ready} onPress={onSave}>
+            <PendingButton
+              pending={pending}
+              isDisabled={locked || !accepted || !readable || !ready}
+              onPress={onSave}
+            >
               {t(($) => $.settings.save)}
-            </Button>
+            </PendingButton>
           </>
         ) : (
           <Button

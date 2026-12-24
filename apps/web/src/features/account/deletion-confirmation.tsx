@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Field, FieldLabel, FieldDescription, FieldError } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -141,9 +141,9 @@ export function DeletionConfirmation({
         </Alert>
       )}
       <p className="text-muted-foreground">{t(($) => $.accountDeletion.revokesSessions)}</p>
-      <Button type="submit" variant="destructive" isDisabled={pending}>
-        {pending ? t(($) => $.auth.pending) : t(($) => $.accountDeletion.submit)}
-      </Button>
+      <PendingButton pending={pending} type="submit" variant="destructive">
+        {t(($) => $.accountDeletion.submit)}
+      </PendingButton>
     </form>
   );
 }

@@ -1,10 +1,10 @@
+import { expectCompletion } from "./completion.js";
 import { activate, attemptOutsideDismissal, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { clickWorkspaceLink } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
 import { mockLeads, openLead, closeLead, leadIds } from "./leads-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
-const saved = "İşlem kaydedildi; güncel kayıt okundu.";
 const footer = (page: import("@playwright/test").Page) =>
   page.locator('[data-slot="sheet-footer"]');
 async function chooseStageInSheet(page: import("@playwright/test").Page, stage: string) {
@@ -160,19 +160,17 @@ test("phone lead creation keeps person and candidate writes separate without an 
   await activate(
     footer(page).getByRole("button", { name: "Kişiyi oluştur ve devam et", exact: true }),
   );
-  await expect(dialog.getByText(/Kişi oluşturuldu. Aday kaydını ayrı/)).toBeVisible();
+  await expectCompletion(page, "Kişi kaydedildi, aday bilgilerini tamamla");
   expect(state.effects).toEqual(["person_create_v1"]);
   expect(state.leads).toHaveLength(1);
-  await activate(dialog.getByRole("button", { name: "Aday kaydına devam et", exact: true }));
   await expect(dialog.getByLabel("İlgilendiği ders", { exact: true })).toHaveValue(
     defaults.interest,
   );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "{{name}} aday olarak eklendi", dialog);
   expect(state.effects).toEqual(["person_create_v1", "lead_save_v1"]);
   expect(state.writes[0]!.request.contacts).toEqual([{ kind: "phone", value: "+905550000001" }]);
   expect(state.writes[1]!.request).toMatchObject(defaults);
-  await closeLead(page);
   await expect(page.getByRole("button", { name: "Telefon adayı", exact: true })).toBeVisible();
 });
 test("stage selection requires a loss reason and never converts a candidate", async ({ page }) => {
@@ -193,11 +191,10 @@ test("stage selection requires a loss reason and never converts a candidate", as
   expect((await scanAccessibility(page, "lead-invalid-loss-reason")).violations).toEqual([]);
   await dialog.getByLabel("Kayıp nedeni", { exact: true }).selectOption("price");
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Aday güncellendi", dialog);
   expect(state.leads[0]!.pipeline?.loss_reason).toBe("price");
   expect(state.leads[0]!.state).toBe("open");
   expect(state.effects).toEqual(["lead_save_v1"]);
-  await closeLead(page);
 });
 test("unknown lead save freezes editing and recovers its receipt with one writer", async ({
   page,
@@ -211,9 +208,8 @@ test("unknown lead save freezes editing and recovers its receipt with one writer
   await attemptOutsideDismissal(dialog);
   await expect(dialog).toBeVisible();
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Aday güncellendi", dialog);
   expect(state.writes).toHaveLength(1);
-  await closeLead(page);
 });
 test("acknowledged lead save repeats only reads", async ({ page }) => {
   const state = await mockLeads(page, { ackUnread: true });
@@ -222,9 +218,8 @@ test("acknowledged lead save repeats only reads", async ({ page }) => {
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
   await expect(dialog.getByText(/İşlem kaydedildi; güncel kayıt okunamadı/)).toBeVisible();
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Aday güncellendi", dialog);
   expect(state.writes).toHaveLength(1);
-  await closeLead(page);
 });
 test("stale lead review reloads the actual version before saving", async ({ page }) => {
   const state = await mockLeads(page);
@@ -238,9 +233,8 @@ test("stale lead review reloads the actual version before saving", async ({ page
   await expect(dialog.getByLabel("İlgilendiği ders", { exact: true })).toHaveValue("Tango");
   await dialog.getByLabel("İlgilendiği ders", { exact: true }).fill("Vals");
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Aday güncellendi", dialog);
   expect(state.writes[0]!.request.expected_version).toBe(3);
-  await closeLead(page);
 });
 test("a known followup is completed with its exact activity version", async ({ page }) => {
   const state = await mockLeads(page);
@@ -257,14 +251,13 @@ test("a known followup is completed with its exact activity version", async ({ p
     "Space",
   );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Görüşme kaydedildi", dialog);
   expect(state.writes[0]!.request).toMatchObject({
     activity_id: leadIds.activity,
     expected_version: 2,
     kind: "outcome",
   });
   expect(state.activities[0]!.state).toBe("completed");
-  await closeLead(page);
   await expect(tasks).toHaveAccessibleDescription("Bekleyen iş sayısı 0");
   await expect(applications).toHaveAccessibleDescription("Bekleyen iş sayısı 1");
 });
@@ -284,11 +277,10 @@ test("conversion keeps the same person, refreshes Members and creates no sale or
     "Space",
   );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Aday Üye oldu olarak işaretlendi", dialog);
   expect(state.effects).toEqual(["lead_convert_v1"]);
   expect(state.leads[0]!.person_id).toBe(leadIds.person);
   expect(state.leads[0]!.state).toBe("converted");
-  await closeLead(page);
   await openLead(page);
   await expect(
     page.getByRole("dialog").getByLabel("İlgilendiği ders", { exact: true }),
@@ -336,10 +328,9 @@ test("application phone suggestion stays a proposal until explicit person match 
     "Space",
   );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Başvuru mevcut kişiyle eşleştirildi", dialog);
   expect(state.app.person_id).toBe(leadIds.person);
   expect(state.effects).toEqual(["public_application_review_v1"]);
-  await closeLead(page);
 });
 test("application close preserves its intake without creating a lead", async ({ page }) => {
   const state = await mockLeads(page);
@@ -354,11 +345,10 @@ test("application close preserves its intake without creating a lead", async ({ 
     "Space",
   );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Başvuru kapatıldı", dialog);
   expect(state.app.state).toBe("closed");
   expect(state.app.intake.phone).toBe("+905550000000");
   expect(state.leads).toHaveLength(1);
-  await closeLead(page);
   await expect(applications).toHaveAccessibleDescription("Bekleyen iş sayısı 0");
   const tab = page.getByRole("tabpanel", { name: "Başvurular", exact: true });
   await expect(tab.getByRole("button", { name: "Başvuran Örnek", exact: true })).toHaveCount(0);
@@ -406,9 +396,8 @@ test("keyboard kanban movement opens review before any native writer", async ({ 
     "Space",
   );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Aday güncellendi", dialog);
   expect(state.leads[0]!.pipeline?.stage.key).toBe("talk");
-  await closeLead(page);
 });
 test("native kanban stage selection opens review without committing a writer", async ({
   page,
@@ -486,10 +475,9 @@ test("an existing person becomes a candidate without a second person writer", as
     .selectOption("019a7b00-0000-7000-8000-000000000005");
   await dialog.getByLabel("İlgilendiği ders", { exact: true }).fill("Tango");
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "{{name}} aday olarak eklendi", dialog);
   expect(state.effects).toEqual(["lead_save_v1"]);
   expect(state.people.size).toBe(2);
-  await closeLead(page);
 });
 test("a duplicate open candidate is rejected without creating another person", async ({ page }) => {
   const state = await mockLeads(page);
@@ -520,14 +508,13 @@ test("a new future followup rereads its native activity and due instant", async 
     "Space",
   );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Takip eklendi", dialog);
   expect(state.effects).toEqual(["crm_activity_save_v1"]);
   expect(state.writes[0]!.request).toMatchObject({
     due_at: "2026-11-21T13:00:00Z",
     kind: "followup",
     note: "Programı paylaş",
   });
-  await closeLead(page);
 });
 
 for (const tab of ["Pano", "Liste"] as const) {
@@ -548,8 +535,7 @@ for (const tab of ["Pano", "Liste"] as const) {
       "Space",
     );
     await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
-    await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
-    await closeLead(page);
+    await expectCompletion(page, "Görüşme kaydedildi", dialog);
 
     await expect(panel.getByText(updatedNote)).toBeVisible();
     await expect(panel.getByText(originalNote)).toHaveCount(0);
@@ -587,9 +573,8 @@ test("stale activity reloads its own version before the reviewed update", async 
     "Space",
   );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Görüşme kaydedildi", dialog);
   expect(state.writes[0]!.request.expected_version).toBe(3);
-  await closeLead(page);
 });
 test("explicit application candidate creation rereads the same native person without client identity writers", async ({
   page,
@@ -612,11 +597,10 @@ test("explicit application candidate creation rereads the same native person wit
     "Space",
   );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Aday olarak alındı", dialog);
   expect(state.effects).toEqual(["public_application_review_v1"]);
   expect(state.people.get(state.app.person_id!)?.display_name).toBe("Başvuran Örnek");
   expect(state.leads.some((lead) => lead.person_id === state.app.person_id)).toBe(true);
-  await closeLead(page);
   await clickWorkspaceLink(page, "Üyeler");
   await expect(candidate).toBeVisible();
 });
@@ -685,14 +669,13 @@ test("followup date groups open direct completion and postponement without mutat
   await expect(postpone.getByText("Pzt 16 Kas → Çar 25 Kas", { exact: true })).toBeVisible();
   await activate(postpone.getByRole("checkbox"), "Space");
   await activate(footer(page).getByRole("button", { name: "Ertele", exact: true }));
-  await expect(postpone.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Takip ertelendi", postpone);
   expect(native.writes[0]?.request).toMatchObject({
     activity_id: leadIds.activity,
     expected_version: 2,
     kind: "followup",
     due_at: "2026-11-24T21:00:00Z",
   });
-  await closeLead(page);
   const later = panel.getByRole("grid", { name: "Daha sonra", exact: true });
   const task = later.getByRole("row").filter({ hasText: "İlk görüşmeyi yap" });
   await activate(task.getByRole("button", { name: "Tamamla", exact: true }));
@@ -711,7 +694,7 @@ test("followup date groups open direct completion and postponement without mutat
   expect(native.writes).toHaveLength(1);
   await activate(reviewed, "Space");
   await activate(footer(page).getByRole("button", { name: "Tamamla", exact: true }));
-  await expect(complete.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Takip tamamlandı", complete);
   expect(native.writes[1]?.request).toMatchObject({
     activity_id: leadIds.activity,
     expected_version: 3,
@@ -719,7 +702,6 @@ test("followup date groups open direct completion and postponement without mutat
     due_at: "2026-11-24T21:00:00Z",
     outcome: "Görüşüldü",
   });
-  await closeLead(page);
   await expect(
     panel.getByRole("heading", { name: "Son tamamlananlar", exact: true }),
   ).toBeVisible();
@@ -813,7 +795,7 @@ test("Takip ekle selects an authorized candidate and writes one future followup"
   expect(native.writes).toHaveLength(0);
   await activate(review, "Space");
   await activate(submit);
-  await expect(add.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Takip eklendi", add);
   expect(native.writes).toHaveLength(1);
   expect(native.writes[0]?.request).toMatchObject({
     lead_id: leadIds.first,
@@ -822,6 +804,5 @@ test("Takip ekle selects an authorized candidate and writes one future followup"
     due_at: "2026-11-25T12:00:00Z",
   });
   expect(native.writes[0]?.request).not.toHaveProperty("expected_version");
-  await closeLead(page);
   await expect(page.getByText("Haftalık dersleri konuş", { exact: true })).toBeVisible();
 });

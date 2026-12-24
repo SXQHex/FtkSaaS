@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { authBuildAsset } from "./static-assets.js";
 import {
   activate,
@@ -945,12 +946,9 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   await attemptOutsideDismissal(panel);
   await expect(panel).toBeVisible();
   await activate(panel.getByRole("button", { name: "Güncel kaydı oku", exact: true }));
-  await expect(
-    panel.getByText("Öncelikli rezervasyon, güncel haklar ve ders okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "{{name}} sabit gruba eklendi");
   expect(state.group.creates).toHaveLength(1);
   expect(state.group.effects).toBe(1);
-  await activate(panel.getByRole("button", { name: "Yeni açık işlem", exact: true }));
   await activate(nextRosterPage);
   await expect
     .poll(() => state.group.rosterReads.at(-1))
@@ -977,14 +975,9 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   const cancel = page.getByRole("alertdialog");
   await cancel.locator("#member-state-reason").fill("Kontrollü ders kaydı iptali");
   await activate(cancel.getByRole("button", { name: "İptal et", exact: true }));
-  await expect(
-    cancel.getByText("Rezervasyon iptal edildi; güncel rezervasyon, seans ve haklar okundu.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expectCompletion(page, "Rezervasyon iptal edildi", cancel);
   expect(state.group.cancels).toHaveLength(1);
   expect(state.group.cancels[0]!.reservation_id).not.toBe(I.self);
-  await activate(cancel.getByRole("button", { name: "Kapat", exact: true }));
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(panel.getByRole("button", { name: /Bu dersten çıkar —/ })).toHaveCount(0);
   await activate(panel.getByRole("button", { name: "Geri", exact: true }));
@@ -1031,9 +1024,7 @@ test("managed session edits invalidate the old review and apply the newly review
   expect(state.changes).toHaveLength(0);
   await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
   await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
-  await expect(
-    panel.getByText("İşlem kaydedildi ve güncel kaynak okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Yalnız {{date}} seansı değişti", panel);
   expect(state.changes).toHaveLength(1);
   expect(state.previews[2]).toMatchObject({
     scope: "single",
@@ -1042,6 +1033,7 @@ test("managed session edits invalidate the old review and apply the newly review
   });
   expect(state.session!.version).toBe(4);
   expect(state.session!.capacity.total).toBe(14);
+  await activate(page.getByText("Sentetik program seansı", { exact: true }));
   await expect(panel.getByText("2 / 14", { exact: true })).toBeVisible();
   await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
 });
@@ -1388,9 +1380,7 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
   await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
   expect(f.changes).toHaveLength(0);
   await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
-  await expect(
-    panel.getByText("İşlem kaydedildi ve güncel kaynak okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Bu ve sonraki seanslar güncellendi", panel);
   expect(f.previews[0]).toMatchObject({
     scope: "this_and_future",
     patch: { interval: { starts_at: "2026-11-16T12:20:00Z", ends_at: "2026-11-16T13:05:00Z" } },
@@ -1399,6 +1389,7 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
   expect(future.starts_at).toBe("2026-11-17T12:20:00.000Z");
   expect(f.session!.version).toBe(4);
   expect(future.version).toBe(4);
+  await activate(anchorCard);
   await expect(panel).toContainText("15:20");
   await activate(panel.getByRole("button", { name: "Eğitmeni değiştir", exact: true }));
   await panel.locator("#schedule-session-instructor").selectOption(nextInstructor);
@@ -1407,9 +1398,8 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
   await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
   expect(f.changes).toHaveLength(1);
   await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
-  await expect(
-    panel.getByText("İşlem kaydedildi ve güncel kaynak okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Bu ve sonraki seanslar güncellendi", panel);
+  await activate(anchorCard);
   await expect(panel).toContainText("İkinci sentetik eğitmen");
   for (const row of [f.session!, future]) {
     expect(row.version).toBe(5);
@@ -1580,9 +1570,13 @@ async function verifyNativeScheduleScope(page: Page, scenario: "single" | "this_
     await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
     expect(f.changes).toHaveLength(previous);
     await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
-    await expect(
-      panel.getByText("İşlem kaydedildi ve güncel kaynak okundu.", { exact: true }),
-    ).toBeVisible();
+    await expectCompletion(
+      page,
+      changeScope === "single"
+        ? "Yalnız {{date}} seansı değişti"
+        : "Bu ve sonraki seanslar güncellendi",
+      panel,
+    );
     expect(f.changes).toHaveLength(previous + 1);
     expect(f.previews.at(-1)).toMatchObject({ scope: changeScope, session_id: occurrences[0]!.id });
   }

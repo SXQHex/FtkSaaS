@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "91e712ebf4913bfcc8e32a89b855afddeee6941232eb895a6b891b5e4e261c1a",
-        "reason": "Vade defteri kabul testinde eksik organizasyon parametresi eklendi; test davranışı ve rehber değişmedi"
+        "fingerprint": "b539fdcd93bb07631e90b787fb61bb45433272893bd197f2c51bc47100535069",
+        "reason": "main birleştirmesi sonrası yeniden okundu: vade defteri gölge modu, imha izi sınıflaması ve PR #676 değişiklikleri birlikte; rehber güncel"
       }
     },
     {
@@ -2734,7 +2734,7 @@
       ],
       "review": {
         "fingerprint": "f3fa0f2b93bdfdef099eb8a756a4462b70027021252a792a1018664a8ab3f31f",
-        "reason": "Vade defteri kabul testinde eksik organizasyon parametresi eklendi; test davranışı ve rehber değişmedi"
+        "reason": "main birleştirmesi sonrası yeniden okundu: vade defteri gölge modu, imha izi sınıflaması ve PR #676 değişiklikleri birlikte; rehber güncel"
       }
     }
   ]

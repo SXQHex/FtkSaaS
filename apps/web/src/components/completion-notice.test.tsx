@@ -1,4 +1,5 @@
 import "../i18n";
+import { useEffect, useState } from "react";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
@@ -39,6 +40,37 @@ it("doğrulanan işi bir kez bildirir, paneli kapatır ve 2,6 saniye sonra kaybo
   expect(screen.getByText("Belge yayınlandı")).toBeVisible();
   act(() => void vi.advanceTimersByTime(1));
   expect(screen.queryByText("Belge yayınlandı")).toBeNull();
+});
+
+it("sayfa kilidi aynı anda kalkınca paneli yine kapatır", () => {
+  function LockedPanel(props: {
+    message?: string;
+    onLockChange: (value: boolean) => void;
+    onClose: () => void;
+  }) {
+    const { message, onLockChange, onClose } = props;
+    useEffect(() => onLockChange(!message), [message, onLockChange]);
+    useCompletion(message, onClose);
+    return <p>Panel açık</p>;
+  }
+  function Page({ message }: { message?: string }) {
+    const [locked, setLocked] = useState(true);
+    const [open, setOpen] = useState(true);
+    if (!open) return null;
+    return (
+      <LockedPanel
+        message={message}
+        onLockChange={setLocked}
+        onClose={() => {
+          if (!locked) setOpen(false);
+        }}
+      />
+    );
+  }
+  const { rerender } = render(<Page />);
+  expect(screen.getByText("Panel açık")).toBeVisible();
+  rerender(<Page message="Kaydedildi" />);
+  expect(screen.queryByText("Panel açık")).toBeNull();
 });
 
 it("yeni bildirim öncekinin yerine geçer ve kendi süresini kullanır", () => {

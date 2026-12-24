@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate, attemptOutsideDismissal, closeWithDevice } from "./device-input.js";
 import { test, expect } from "./test.js";
 import {
@@ -191,10 +192,9 @@ test("first center validates the ready form, records its explicit zone and resto
   await expect(panel.getByText(f.center.name, { exact: true })).toBeVisible();
   expect(f.writes).toHaveLength(0);
   await activate(panel.getByRole("button", { name: text.action, exact: true }));
-  await expect(panel.getByRole("status")).toContainText(text.states.saved);
+  await expectCompletion(page, text.completed, panel);
   expect(f.effects).toBe(1);
   expect(f.writes).toHaveLength(1);
-  await activate(panel.getByRole("button", { name: common.memberProfile.close, exact: true }));
   await expect(page.getByRole("link", { name: text.settings, exact: true })).toHaveAttribute(
     "href",
     `/o/${I.org}/c/${I.center}/settings`,
@@ -269,12 +269,11 @@ test("unknown first-center outcome freezes scope and reuses one immutable comman
   await attemptOutsideDismissal(panel);
   await expect(panel).toBeVisible();
   await activate(panel.getByRole("button", { name: common.finance.retrySame, exact: true }));
-  await expect(panel.getByRole("status")).toContainText(text.states.saved);
+  await expectCompletion(page, text.completed, panel);
   expect(f.effects).toBe(1);
   expect(f.writes).toHaveLength(2);
   expect(f.writes[1]!.operation_key).toBe(f.writes[0]!.operation_key);
   expect(f.writes[1]!.request_id).not.toBe(f.writes[0]!.request_id);
-  await activate(panel.getByRole("button", { name: common.memberProfile.close, exact: true }));
 });
 for (const rejectCreate of ["VERSION_CONFLICT", "PLAN_LIMIT_REACHED"] as const)
   test(`first-center review handles ${rejectCreate} without a phantom center`, async ({ page }) => {
@@ -303,11 +302,10 @@ test("acknowledged first-center creation permits only workspace rereads after a 
     panel.getByRole("button", { name: common.finance.retrySame, exact: true }),
   ).toHaveCount(0);
   await activate(panel.getByRole("button", { name: common.finance.readResult, exact: true }));
-  await expect(panel.getByRole("status")).toContainText(text.states.saved);
+  await expectCompletion(page, text.completed, panel);
   expect(f.effects).toBe(1);
   expect(f.writes).toHaveLength(1);
   expect(f.reads).not.toContain("operation_status_get_v1");
-  await activate(panel.getByRole("button", { name: common.memberProfile.close, exact: true }));
 });
 for (const condition of ["denied", "existing"] as const)
   test(`first-center setup is absent for ${condition} native scope`, async ({ page }) => {

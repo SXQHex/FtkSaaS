@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useCompletion } from "../../lib/completion-notice";
+import { PendingButton } from "../../components/completion-notice";
 import { v7 as uuidv7 } from "uuid";
 import { PencilIcon } from "lucide-react";
 import type { AccountSessionView } from "@ftksaas/api-contracts";
@@ -41,11 +43,12 @@ export function SessionsPanel({ accountId }: { accountId: string }) {
   const queries = useQueryClient();
   const [labelConflict, setLabelConflict] = useState(false);
   const [editing, setEditing] = useState<AccountSessionView>();
-  const [pending, setPending] = useState(false);
+  const [revoking, setRevoking] = useState<string>();
+  const pending = revoking !== undefined;
   const [refreshing, setRefreshing] = useState(false);
   const [failed, setFailed] = useState(false);
   const [refreshError, setRefreshError] = useState<SessionRefresh>();
-  const [changed, setChanged] = useState(false);
+  const [completed, setCompleted] = useState<string>();
   const intents = useRef(new Map<string, string>());
   const sessionKey = ["account-sessions", accountId] as const;
   const historyKey = ["account-security-history", accountId] as const;
@@ -77,7 +80,6 @@ export function SessionsPanel({ accountId }: { accountId: string }) {
       ]);
       assertCurrent();
       await router.invalidate();
-      setChanged(true);
     } catch {
       setRefreshError(mode);
     } finally {
@@ -85,9 +87,9 @@ export function SessionsPanel({ accountId }: { accountId: string }) {
     }
   }
   async function revoke(sessionId: string) {
-    setPending(true);
+    setRevoking(sessionId);
     setFailed(false);
-    setChanged(false);
+    setCompleted(undefined);
     let key = intents.current.get(sessionId);
     if (!key) {
       key = uuidv7();
@@ -110,13 +112,20 @@ export function SessionsPanel({ accountId }: { accountId: string }) {
         return;
       }
       intents.current.delete(sessionId);
+      setCompleted(t(($) => $.sessions.completed.closed));
     } catch {
       setFailed(true);
     } finally {
       if (!currentRevoked) await refresh(confirmed ? "first-page" : "visible-pages");
-      setPending(false);
+      setRevoking(undefined);
     }
   }
+  /** Bildirim yalnız başarılı yazmanın listesi yeniden okununca gösterilir. */
+  function finish(message: string | undefined, mode?: SessionRefresh) {
+    setCompleted(message);
+    return refresh(mode);
+  }
+  useCompletion(!pending && !refreshing && !refreshError ? completed : undefined);
   return (
     <Card>
       <CardHeader>
@@ -125,13 +134,12 @@ export function SessionsPanel({ accountId }: { accountId: string }) {
         </CardTitle>
         <CardDescription>{t(($) => $.sessions.description)}</CardDescription>
         <CardAction>
-          <RevokeOthers onRefresh={refresh} />
+          <RevokeOthers
+            onRefresh={(done) => finish(done ? t(($) => $.sessions.completed.others) : undefined)}
+          />
         </CardAction>
       </CardHeader>
       <CardContent className="min-w-0">
-        {changed && !pending && !refreshing && !failed && !refreshError && !labelConflict && (
-          <p role="status">{t(($) => $.sessions.updated)}</p>
-        )}
         {labelConflict && (
           <Alert>
             <AlertDescription>{t(($) => $.sessions.labelConflict)}</AlertDescription>
@@ -234,7 +242,8 @@ export function SessionsPanel({ accountId }: { accountId: string }) {
                     </TableCell>
                     <TableCell>
                       {!session.current && (
-                        <Button
+                        <PendingButton
+                          pending={revoking === session.session_id}
                           variant="ghost"
                           size="sm"
                           isDisabled={pending || refreshing}
@@ -243,7 +252,7 @@ export function SessionsPanel({ accountId }: { accountId: string }) {
                           }}
                         >
                           {t(($) => $.sessions.close)}
-                        </Button>
+                        </PendingButton>
                       )}
                     </TableCell>
                   </TableRow>
@@ -258,7 +267,9 @@ export function SessionsPanel({ accountId }: { accountId: string }) {
               setEditing(undefined);
               setLabelConflict(conflict);
             }}
-            onRefresh={() => refresh("visible-pages")}
+            onRefresh={(done) =>
+              finish(done ? t(($) => $.sessions.completed.label) : undefined, "visible-pages")
+            }
           />
         )}
       </CardContent>

@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
@@ -237,12 +238,7 @@ test("a reservation cancellation refreshes the warm rights panel on return", asy
   const dialog = page.getByRole("alertdialog");
   await dialog.getByLabel("Gerekçe", { exact: true }).fill("Sentetik iptal");
   await activate(dialog.getByRole("button", { name: "İptal et", exact: true }));
-  await expect(
-    dialog.getByText("Rezervasyon iptal edildi; güncel rezervasyon, seans ve haklar okundu.", {
-      exact: true,
-    }),
-  ).toBeVisible();
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
+  await expectCompletion(page, "Rezervasyon iptal edildi", dialog);
   await activate(nav.getByRole("link", { name: "Haklarım", exact: true }));
   await expect(available.getByText("4", { exact: true })).toBeVisible();
   await expect(track).toHaveCSS("background-image", /37\.5%.*50%/);
@@ -293,9 +289,7 @@ test("event cancellation restores the same purchased right and shows one release
     expect(registration.state).toBe("active");
     await activate(checked, "Space");
     await activate(confirmation.getByRole("button", { name: "Etkinliği iptal et", exact: true }));
-    await expect(
-      confirmation.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-    ).toBeVisible();
+    await expectCompletion(operator, "Etkinlik iptal edildi", confirmation);
     expect(registration.state).toBe("cancelled");
 
     const ledgerRead = page.waitForResponse(

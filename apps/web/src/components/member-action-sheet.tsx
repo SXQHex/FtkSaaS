@@ -531,8 +531,8 @@ export function MemberStateDialog({
   reason,
   notice,
   pending,
+  busy = false,
   readOnly = false,
-  completed = false,
   reasonError,
   onReason,
   onClose,
@@ -543,8 +543,9 @@ export function MemberStateDialog({
   reason: string;
   notice?: ReactNode;
   pending: boolean;
+  /** Yazma sürerken onay düğmesinde bekleme işareti gösterilir. */
+  busy?: boolean;
   readOnly?: boolean;
-  completed?: boolean;
   reasonError?: string;
   onReason: (value: string) => void;
   onClose: () => void;
@@ -616,22 +617,21 @@ export function MemberStateDialog({
       </div>
       <AlertDialogFooter>
         <Button variant="outline" autoFocus isDisabled={pending} onPress={onClose}>
-          {t(($) => (completed ? $.memberProfile.close : $.memberProfile.cancel))}
+          {t(($) => $.memberProfile.cancel)}
         </Button>
-        {!completed && (
-          <Button
-            variant={action === "activate" ? "default" : "destructive"}
-            isDisabled={
-              !onConfirm ||
-              pending ||
-              (action !== "activate" && action !== "cancelReservation" && !reason.trim())
-            }
-            type="submit"
-            form="member-state-form"
-          >
-            {t(($) => $.memberProfile.actions[action])}
-          </Button>
-        )}
+        <PendingButton
+          variant={action === "activate" ? "default" : "destructive"}
+          pending={busy}
+          isDisabled={
+            !onConfirm ||
+            pending ||
+            (action !== "activate" && action !== "cancelReservation" && !reason.trim())
+          }
+          type="submit"
+          form="member-state-form"
+        >
+          {t(($) => $.memberProfile.actions[action])}
+        </PendingButton>
       </AlertDialogFooter>
     </AlertDialog>
   );

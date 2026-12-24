@@ -45,6 +45,7 @@ import {
   previewScheduleCancel,
   replacementSessionIntent,
   scheduleApplyIntent,
+  type ScheduleIntent,
   type ScheduleReview,
 } from "./schedule-command";
 import {
@@ -54,6 +55,7 @@ import {
   type ScheduleOffsetRequest,
 } from "./schedule-time";
 import { useScheduleCommand } from "./use-schedule-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { ScheduleRoster } from "./schedule-roster";
 import { ScheduleReplacements } from "./schedule-replacements";
 
@@ -125,7 +127,8 @@ export function ScheduleContent({
       ? undefined
       : candidateReview;
   const [draftPreviewAttempt, setDraftPreviewAttempt] = useState(0);
-  const [discard, setDiscard] = useState(false);
+  const [discard, setDiscard] = useState(false),
+    [completion, setCompletion] = useState<{ message: string; keepsPanel: boolean }>();
   const draftRows = Object.values(drafts);
   const firstDraft = draftRows[0];
   const [rosterLocked, setRosterLocked] = useState(false);
@@ -314,6 +317,39 @@ export function ScheduleContent({
       ? counts.reduce((sum, count) => sum + count, 0)
       : undefined;
   }
+  function completionMessage(intent: ScheduleIntent): string {
+    const { center, resources } = sources.data!;
+    const dated = (value: string, options: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat("tr-TR", {
+        ...options,
+        day: "numeric",
+        month: "short",
+        timeZone: center.timezone,
+      }).format(new Date(value));
+    switch (intent.operation) {
+      case "session_create_v1":
+        return t(($) => $.schedule.completed.created, {
+          date: dated(intent.request.interval.starts_at, { hour: "2-digit", minute: "2-digit" }),
+        });
+      case "program_apply_v1":
+        return t(($) => $.schedule.completed.series, {
+          count: intent.expectedSessions.length,
+          name:
+            resources.classes.find((row) => row.id === createDraft.classId)?.name ??
+            t(($) => $.schedule.unknown),
+        });
+      case "session_cancel_apply_v1":
+        return t(($) => $.schedule.completed.cancelled);
+      case "replacement_session_create_v1":
+        return t(($) => $.schedule.completed.replacement);
+      case "session_change_apply_v1":
+        if (changesOpen || !selected)
+          return t(($) => $.schedule.completed.drafts, { count: intent.expectedSessions.length });
+        return sessionDraft?.scope === "this_and_future"
+          ? t(($) => $.schedule.completed.future)
+          : t(($) => $.schedule.completed.single, { date: dated(selected.session.starts_at, {}) });
+    }
+  }
   const command = useScheduleCommand({
     onAccessLost: accessLost,
     onRefresh: async (intent) => {
@@ -335,8 +371,6 @@ export function ScheduleContent({
       ]);
       const result = await calendar.refetch();
       if (result.error) throw result.error;
-      if (intent.operation === "session_create_v1" || intent.operation === "program_apply_v1")
-        setCreateOpen(false);
       const temporal = await getTemporal();
       const completed = new Set(intent.expectedSessions.map((x) => x.id));
       const remaining = { ...drafts };
@@ -365,36 +399,24 @@ export function ScheduleContent({
       setDrafts(remaining);
       if (!Object.keys(remaining).length) setChangesOpen(false);
       setChangeScope("single");
-      const sourceTimezone = sources.data!.center.timezone;
-      if (selected && completed.has(selected.session.id)) {
-        const next =
-          intent.operation === "session_cancel_apply_v1"
-            ? {
-                ...selected,
-                session: await readScheduleSession(scope, selected.session.id, false, undefined, {
-                  include_series: true,
-                }),
-              }
-            : await readScheduleEditor(scope, selected.session.id);
-        if (mounted.current) {
-          setSelected(next);
-          if (intent.operation !== "session_cancel_apply_v1") {
-            const baseline = await scheduleSessionDraft(
-              next.session,
-              next.resources,
-              sourceTimezone,
-            );
-            if (!mounted.current) return;
-            setSessionDraft(baseline);
-            setInitialDraft(baseline);
-            setMode("view");
-          }
-        }
+      // Telafi istenen iptalde panel, telafi seansının oluşturulması için açık kalır.
+      const awaitsReplacement =
+        intent.operation === "session_cancel_apply_v1" && Boolean(sessionDraft?.replacement);
+      if (awaitsReplacement && selected && completed.has(selected.session.id)) {
+        const session = await readScheduleSession(scope, selected.session.id, false, undefined, {
+          include_series: true,
+        });
+        if (mounted.current) setSelected({ ...selected, session });
       }
-      if (intent.operation === "replacement_session_create_v1") setSelected(undefined);
+      if (!mounted.current) return;
+      setCompletion({ message: completionMessage(intent), keepsPanel: awaitsReplacement });
       setReview(undefined);
       setError(undefined);
     },
+  });
+  useCompletion(command.state === "saved" ? completion?.message : undefined, () => {
+    setCreateOpen(false);
+    if (!completion?.keepsPanel) setSelected(undefined);
   });
   const { abandon } = command;
   useEffect(() => {
@@ -694,15 +716,13 @@ export function ScheduleContent({
       ? t(($) => $.schedule.writeUnknown)
       : command.state === "saved-unread"
         ? t(($) => $.schedule.savedUnread)
-        : command.state === "saved"
-          ? t(($) => $.schedule.saved)
-          : command.state === "stale"
-            ? t(($) => $.schedule.stale)
-            : command.state === "rejected"
-              ? t(($) => $.schedule.rejected)
-              : command.state === "pending"
-                ? t(($) => $.schedule.receiptPending)
-                : notice;
+        : command.state === "stale"
+          ? t(($) => $.schedule.stale)
+          : command.state === "rejected"
+            ? t(($) => $.schedule.rejected)
+            : command.state === "pending"
+              ? t(($) => $.schedule.receiptPending)
+              : notice;
   const source = sources.data;
   if (!source || sources.isError)
     return (
@@ -795,6 +815,7 @@ export function ScheduleContent({
   const canApply = Boolean(
     review && !review.preview.blockers.length && command.state === "ready" && !locked,
   );
+  const applying = Boolean(review) && command.busy && !busy;
   // A missing edit projection must not hide resources already read for
   // this exact calendar/session version. They remain read-only context.
   const selectedCalendarEntry = calendar.data?.entries.find(
@@ -947,6 +968,8 @@ export function ScheduleContent({
         offsetRequests={createDraft.mode === "weekly" ? offsetRequests : undefined}
         preview={previewRows}
         locked={locked}
+        submitting={busy}
+        applying={applying}
         notice={message}
         error={previewError}
         onClose={() => {
@@ -968,7 +991,7 @@ export function ScheduleContent({
           void submitCreate();
         }}
         onApply={
-          createDraft.mode === "weekly" && canApply
+          createDraft.mode === "weekly" && (canApply || applying)
             ? () => {
                 void apply();
               }
@@ -1006,6 +1029,8 @@ export function ScheduleContent({
           instructors={activeTeachers}
           offsetChoices={offsetRequests[0]?.choices}
           locked={locked}
+          submitting={busy}
+          applying={applying}
           notice={
             [
               mode === "instructor" && selected.session.instructor_required !== undefined
@@ -1106,7 +1131,7 @@ export function ScheduleContent({
               : undefined
           }
           onApply={
-            !readOnly && canApply
+            !readOnly && (canApply || applying)
               ? () => {
                   void apply();
                 }
@@ -1143,6 +1168,7 @@ export function ScheduleContent({
               : undefined)
           }
           locked={locked}
+          pending={command.busy}
           preparing={Boolean(
             draftReason && ((!review && !error) || memberReads.some((read) => read.isPending)),
           )}
@@ -1176,7 +1202,7 @@ export function ScheduleContent({
             ) {
               resetReview();
               setDraftPreviewAttempt((attempt) => attempt + 1);
-            } else if (canApply || command.state === "saved") {
+            } else if (canApply) {
               await apply();
             }
           }}

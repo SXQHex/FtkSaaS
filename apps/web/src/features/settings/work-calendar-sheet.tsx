@@ -12,6 +12,7 @@ import { Field, FieldLabel, FieldSet, FieldLegend } from "@ftksaas/ui/components
 import { Input } from "@ftksaas/ui/components/input";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import type { CenterWorkCalendar } from "@ftksaas/api-contracts";
 export type WorkCalendarDraft =
   | (Omit<CenterWorkCalendar, "rules"> & {
@@ -23,6 +24,7 @@ export function WorkCalendarSheet({
   value,
   timezone,
   disabled,
+  pending,
   editable,
   known,
   notice,
@@ -34,6 +36,8 @@ export function WorkCalendarSheet({
   value: WorkCalendarDraft;
   timezone?: string;
   disabled: boolean;
+  /** İnceleme hazırlanırken basılan düğmede bekleme işareti gösterilir. */
+  pending: boolean;
   editable: boolean;
   known: boolean;
   notice: ReactNode;
@@ -260,9 +264,9 @@ export function WorkCalendarSheet({
           <Button type="button" variant="outline" isDisabled={disabled} onPress={onClose}>
             {t(($) => $.settings.discard)}
           </Button>
-          <Button type="submit" isDisabled={disabled || !editable}>
+          <PendingButton type="submit" pending={pending} isDisabled={disabled || !editable}>
             {t(($) => $.workCalendar.review)}
-          </Button>
+          </PendingButton>
         </SheetFooter>
       </form>
     </Sheet>

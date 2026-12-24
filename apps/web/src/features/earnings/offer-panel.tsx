@@ -8,6 +8,8 @@ import { Badge } from "@ftksaas/ui/components/badge";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { invalidateCachedFamilies } from "../../lib/cache-invalidation";
+import { useCompletion } from "@/lib/completion-notice";
+import { PendingButton } from "@/components/completion-notice";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { sessionScheduleFamilies, scheduleCacheKeys } from "../schedule/schedule-cache";
 import { sessionDetailKeys } from "../session-detail/session-detail-query";
@@ -65,6 +67,7 @@ function OfferSheet(props: Props & { title: string; close: () => void }) {
   const prefix = offerKey(scope);
   const [creating, setCreating] = useState(false);
   const [review, setReview] = useState<OfferIntent>();
+  const [submitted, setSubmitted] = useState<"sent" | "accepted" | "declined" | "withdrawn">();
   const [refreshing, setRefreshing] = useState(false);
   const [readError, setReadError] = useState(false);
   const offers = useQuery({
@@ -109,6 +112,12 @@ function OfferSheet(props: Props & { title: string; close: () => void }) {
       setCreating(false);
     },
   });
+  // Liste açık kalır; yalnız teklif formu veya onay adımı kapanır.
+  useCompletion(
+    command.state === "saved" && submitted
+      ? t(($) => $.earnings.offers.completed[submitted])
+      : undefined,
+  );
   const locked = command.locked || refreshing;
   useEffect(() => {
     onLockChange?.(locked);
@@ -144,8 +153,8 @@ function OfferSheet(props: Props & { title: string; close: () => void }) {
   }
   const stateText = {
     ready: "",
-    writing: t(($) => $.earnings.commandStates.writing),
-    saved: t(($) => $.earnings.offers.saved),
+    writing: "",
+    saved: "",
     unknown: t(($) => $.earnings.commandStates.unknown),
     pending: t(($) => $.earnings.commandStates.pending),
     "saved-unread": t(($) => $.earnings.commandStates["saved-unread"]),
@@ -272,12 +281,14 @@ function OfferSheet(props: Props & { title: string; close: () => void }) {
                 people={active}
                 timezone={timezone}
                 locked={!canAct}
+                pending={command.busy}
                 onCancel={() => {
                   command.reset();
                   setCreating(false);
                 }}
                 onSend={async (intent) => {
                   command.reset();
+                  setSubmitted("sent");
                   await command.start(intent);
                 }}
               />
@@ -324,9 +335,22 @@ function OfferSheet(props: Props & { title: string; close: () => void }) {
                           )}
                         </p>
                         <div className="flex flex-wrap gap-2">
-                          <Button isDisabled={!canAct} onPress={() => void command.start(review)}>
+                          <PendingButton
+                            pending={command.busy}
+                            isDisabled={!canAct}
+                            onPress={() => {
+                              setSubmitted(
+                                review.operation === "session_assignment_set_v1"
+                                  ? "withdrawn"
+                                  : review.request.decision === "accept"
+                                    ? "accepted"
+                                    : "declined",
+                              );
+                              void command.start(review);
+                            }}
+                          >
                             {t(($) => $.earnings.offers.confirm)}
-                          </Button>
+                          </PendingButton>
                           <Button
                             variant="outline"
                             isDisabled={locked}

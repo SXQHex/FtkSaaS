@@ -6,6 +6,7 @@ import { BackendError } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { EventView } from "@ftksaas/api-contracts";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { ScheduleTimeError } from "../schedule/schedule-time";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
@@ -157,8 +158,7 @@ function EventEditorForm({
     readReceipt: readEventReceipt,
     readResult: readEventResult,
     onAccessLost,
-    onRefresh: async (result) => {
-      setBefore(result);
+    onRefresh: async () => {
       await onSaved();
     },
   });
@@ -167,6 +167,12 @@ function EventEditorForm({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved"
+      ? t(($) => (before ? $.eventDetail.completed.updated : $.eventDetail.completed.created))
+      : undefined,
+    onClose,
+  );
   useEffect(() => {
     for (const sourceError of [rooms.error, people.error, disciplines.error, products.error])
       if (sourceError) onAccessLost(sourceError);
@@ -271,6 +277,7 @@ function EventEditorForm({
       disciplines={disciplineChoices}
       editing={!!before}
       locked={locked}
+      pending={preparing || command.busy}
       preparationPicker={
         !before && (
           <PreparationPicker

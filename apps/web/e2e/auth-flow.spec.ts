@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate, closeWithDevice, hasTouchInput, submitWithDevice } from "./device-input.js";
 import type { FailureEnvelope } from "@ftksaas/api-contracts";
 import { test, expect } from "./test.js";
@@ -163,7 +164,7 @@ test("native TOTP enrollment cancels safely then verifies and rereads without re
   await expect(page.getByText("İşlem sonrasında güvenlik bilgileri yenilenemedi.")).toBeVisible();
   await expect(page.getByText("Doğrulama uygulaması etkinleştirildi")).toBeVisible();
   await activate(page.getByRole("button", { name: "Yeniden dene", exact: true }));
-  await expect(page.getByRole("status")).toHaveText("Güvenlik bilgileri yenilendi.");
+  await expectCompletion(page, "İki adımlı doğrulama açıldı");
   expect(calls.verify).toBe(1);
   expect(calls.enroll).toBe(2);
   await expect(page.getByText("SYNTHETIC-TEST-KEY")).toHaveCount(0);
@@ -343,7 +344,7 @@ test("profile uses management versions, preserves conflicting drafts and retries
   await activate(page.getByRole("button", { name: "Değişiklikleri kaydet", exact: true }));
   await expect(page.getByText("Kaydetme doğrulanamadı.", { exact: false })).toBeVisible();
   await activate(page.getByRole("button", { name: "Değişiklikleri kaydet", exact: true }));
-  await expect(page.getByRole("status")).toHaveText("Değişiklikler kaydedildi.");
+  await expectCompletion(page, "Bilgilerin kaydedildi");
   expect(calls.profileKeys[1]).toBe(calls.profileKeys[0]);
   await name.fill("Conflicting draft");
   calls.conflictNextProfile = true;
@@ -407,7 +408,7 @@ test("private photo stays a profile draft until save, reloads through authentica
   await expect(page.getByText("Kaydetme doğrulanamadı.", { exact: false })).toBeVisible();
   await expect(image).toHaveAttribute("data-state", "loaded");
   await activate(page.getByRole("button", { name: "Değişiklikleri kaydet", exact: true }));
-  await expect(page.getByRole("status")).toHaveText("Değişiklikler kaydedildi.");
+  await expectCompletion(page, "Bilgilerin kaydedildi");
   await expect(image).toHaveAttribute("data-state", "loaded");
   expect(calls.profileKeys[1]).toBe(calls.profileKeys[0]);
   await page.reload();
@@ -425,7 +426,7 @@ test("private photo stays a profile draft until save, reloads through authentica
   await expect(image).toHaveCount(0);
   expect(calls.photoWrites).toHaveLength(1);
   await activate(page.getByRole("button", { name: "Değişiklikleri kaydet", exact: true }));
-  await expect(page.getByRole("status")).toHaveText("Değişiklikler kaydedildi.");
+  await expectCompletion(page, "Bilgilerin kaydedildi");
   await page.reload();
   await expect(image).toHaveCount(0);
   expect(calls.photoWrites[1]).toBeNull();
@@ -722,7 +723,7 @@ test("account theme uses versioned user settings, exact retry and read-only reco
   await expect(light).toBeDisabled();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
   await activate(page.getByRole("button", { name: "Aynı isteği yeniden dene", exact: true }));
-  await expect(page.getByText("Görünüm tercihi kaydedildi.")).toBeVisible();
+  await expectCompletion(page, "Görünüm tercihi uygulandı");
   expect(calls.settingsKeys[1]).toBe(calls.settingsKeys[0]);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.getByLabel("Görünen ad", { exact: true })).toHaveValue(

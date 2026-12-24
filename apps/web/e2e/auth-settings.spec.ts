@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { restoreAuthState } from "./auth-fixture.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -198,10 +199,7 @@ test("settings creates a master and an explicitly selected center relation with 
     await activate(
       review.getByRole("button", { name: "Onaylanan değişiklikleri uygula", exact: true }),
     );
-    await expect(sheet.getByRole("status")).toContainText(
-      "Güncel disiplin kaydı yeniden okunarak doğrulandı.",
-    );
-    await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
+    await expectCompletion(page, "Disiplin eklendi", sheet);
     await expect(sheet).toHaveCount(0);
     await page.setViewportSize({ width: 320, height: 1000 });
     await scope.selectOption("center");
@@ -219,10 +217,7 @@ test("settings creates a master and an explicitly selected center relation with 
     await activate(
       review.getByRole("button", { name: "Onaylanan değişiklikleri uygula", exact: true }),
     );
-    await expect(sheet.getByRole("status")).toContainText(
-      "Güncel disiplin kaydı yeniden okunarak doğrulandı.",
-    );
-    await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
+    await expectCompletion(page, "Disiplin güncellendi", sheet);
   }
   expect(writes.map((item) => item.operation)).toEqual([
     "discipline_save_v1",

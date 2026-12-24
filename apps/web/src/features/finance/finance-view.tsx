@@ -418,7 +418,17 @@ export function FinanceView({
                       <TableCell className="text-right font-medium tabular-nums text-destructive">
                         {row.amount}
                       </TableCell>
-                      <TableCell>{actions(row.actions)}</TableCell>
+                      {/* Uzun "Üye alacağını kullan" düğmesi dar ekranda hücreyi doldurur; odaklanan
+                          hücreye düğmelerin dışında en az 24 piksellik dokunma alanı kalır. */}
+                      <TableCell
+                        className={
+                          row.actions.some(({ kind }) => kind === "offset")
+                            ? "max-[600px]:pl-6"
+                            : undefined
+                        }
+                      >
+                        {actions(row.actions)}
+                      </TableCell>
                     </TableRow>
                   )}
                 </TableBody>

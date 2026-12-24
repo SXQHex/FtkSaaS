@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockSessionDetail } from "./session-detail-fixture.js";
@@ -185,13 +186,12 @@ test("own canonical account reads the immutable alias document as text and accep
   await expect(f.panel.getByRole("checkbox", { name: text.review, exact: true })).toBeFocused();
   expect(f.writes).toHaveLength(0);
   await accept(f.panel);
-  await expect(f.panel.getByText(text.accepted, { exact: true })).toBeVisible();
+  await expectCompletion(page, text.completed, f.panel);
   expect(f.effects.size).toBe(1);
   expect(f.writes).toHaveLength(1);
   expect(f.view.agreement.person_id).toBe(id(999));
   expect(f.view.acceptance!.person_id).toBe(I.instructor);
   expect(f.native.writes).toHaveLength(0);
-  await activate(f.panel.getByRole("button", { name: common.memberDocuments.close, exact: true }));
   await activate(page.getByRole("button", { name: text.open, exact: true }));
   await expect(page.getByRole("dialog").getByText(text.accepted, { exact: true })).toBeVisible();
   await expect(
@@ -232,7 +232,7 @@ for (const recovery of ["retry", "receipt"] as const)
         exact: true,
       }),
     );
-    await expect(f.panel.getByText(text.accepted, { exact: true })).toBeVisible();
+    await expectCompletion(page, text.completed, f.panel);
     expect(f.effects.size).toBe(1);
     if (recovery === "retry") {
       expect(f.writes).toHaveLength(2);
@@ -251,7 +251,7 @@ test("acknowledged agreement consent rereads native evidence without another wri
     f.panel.getByText(common.events.commandStates["saved-unread"], { exact: true }),
   ).toBeVisible();
   await activate(f.panel.getByRole("button", { name: common.finance.readResult, exact: true }));
-  await expect(f.panel.getByText(text.accepted, { exact: true })).toBeVisible();
+  await expectCompletion(page, text.completed, f.panel);
   expect(f.writes).toHaveLength(1);
   expect(f.receiptKeys).toHaveLength(0);
 });
@@ -269,7 +269,7 @@ test("changed server document requires reloading and fresh consent before any wr
   await activate(f.panel.getByRole("button", { name: common.memberDocuments.retry, exact: true }));
   await expect(f.panel.getByRole("article")).toContainText("Yeni kontrollü anlaşma metni.");
   await accept(f.panel);
-  await expect(f.panel.getByText(text.accepted, { exact: true })).toBeVisible();
+  await expectCompletion(page, text.completed, f.panel);
   expect(f.writes[0]!.rendered_document_id).toBe(id(883));
 });
 test("native permission loss removes private agreement and financial contents without reporting acceptance", async ({
@@ -304,6 +304,8 @@ test("an open accepted agreement waits for current evidence after native reauthe
   const f = await setup(page, { nativeLogin: true });
   expect(f.native.studio.native.exchange).toBe(1);
   await accept(f.panel);
+  await expectCompletion(page, text.completed, f.panel);
+  await activate(page.getByRole("button", { name: text.open, exact: true }));
   const accepted = f.panel.getByText(text.accepted, { exact: true });
   await expect(accepted).toBeVisible();
 
@@ -329,9 +331,7 @@ test("an open accepted agreement waits for current evidence after native reauthe
   await expect(f.panel.getByText(text.unavailable, { exact: true })).toBeVisible();
   await expect(f.panel.getByRole("article")).toHaveCount(0);
   await expect(accepted).toHaveCount(0);
-  await expect(f.panel.getByText(common.events.commandStates.saved, { exact: true })).toHaveCount(
-    0,
-  );
+  await expect(page.getByText(text.completed, { exact: true })).toHaveCount(0);
   f.documentRead.gate = undefined;
   await activate(f.panel.getByRole("button", { name: common.memberDocuments.retry, exact: true }));
   await expect(accepted).toBeVisible();

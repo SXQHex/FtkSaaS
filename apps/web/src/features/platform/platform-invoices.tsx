@@ -22,6 +22,8 @@ import {
 } from "@ftksaas/ui/components/table";
 import type { PlatformInvoice } from "@ftksaas/api-contracts";
 import { invalidateCachedFamilies, readIntoCurrentQuery } from "../../lib/cache-invalidation";
+import { useCompletion } from "@/lib/completion-notice";
+import { PendingButton } from "@/components/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { SettingsReviewDialog } from "../settings/settings-review-dialog";
@@ -190,6 +192,8 @@ export function PlatformInvoices({
     setAccepted(false);
     publish.reset();
   }
+  useCompletion(upload.state === "saved" ? copy.completed.uploaded : undefined);
+  useCompletion(publish.state === "saved" ? copy.completed.published : undefined, closeReview);
 
   if (platformAccessDenied(history.error))
     return <PlatformReadError error={history.error} onRetry={() => void history.refetch()} />;
@@ -339,9 +343,14 @@ export function PlatformInvoices({
                 <FieldError id={`${id}-file-error`}>{copy.fileError}</FieldError>
               )}
             </Field>
-            <Button type="submit" className="w-fit" isDisabled={locked || upload.state !== "ready"}>
+            <PendingButton
+              type="submit"
+              className="w-fit"
+              pending={readingFile || upload.busy}
+              isDisabled={locked || upload.state !== "ready"}
+            >
               {copy.upload}
-            </Button>
+            </PendingButton>
             <EventCommandNotice command={upload} onReload={reset} receiptAvailable={false} />
           </form>
         )}
@@ -357,7 +366,7 @@ export function PlatformInvoices({
             <p className="text-sm">
               {copy.hash} <span className="font-mono wrap-anywhere">{staged.intent.checksum}</span>
             </p>
-            <p role="status">{published ? copy.published : copy.staged}</p>
+            <p>{published ? copy.publishedStatus : copy.staged}</p>
             <div className="flex flex-wrap gap-2">
               {!published && (
                 <Button isDisabled={locked} onPress={() => setReview(staged)}>
@@ -386,6 +395,7 @@ export function PlatformInvoices({
             onAccepted={setAccepted}
             onClose={closeReview}
             locked={publish.locked}
+            pending={publish.busy}
             onApply={publish.state === "ready" ? () => void publish.start(review) : undefined}
             recoveryActions={
               <EventCommandNotice

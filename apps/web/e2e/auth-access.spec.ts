@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { lockShots } from "./lock-shot.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -589,10 +590,9 @@ test("inviting from Members refreshes the warm access directory in the same SPA"
   await sheet.getByLabel("E-posta", { exact: false }).fill("people-invite@example.invalid");
   await activate(sheet.getByRole("button", { name: "Kişiyi oluştur", exact: true }));
   await expect(sheet.getByText("Kişi kaydedildi. Davet için ayrıca onay ver.")).toBeVisible();
-  await activate(sheet.getByRole("button", { name: "Daveti gönder", exact: true }));
-  await expect(sheet.getByRole("button", { name: "Güncel durumu oku", exact: true })).toBeEnabled();
   state.invitationLabel = "Updated Fixture Invite";
-  await activate(sheet.getByRole("button", { name: "Kapat", exact: true }).first());
+  await activate(sheet.getByRole("button", { name: "Daveti gönder", exact: true }));
+  await expectCompletion(page, "Posta sağlayıcısı gönderimi kabul etti.", sheet);
   const accessLink = page.getByRole("link", { name: "Davetler ve hesaplar", exact: true });
   await expect(accessLink).toHaveAttribute("href", /\/access$/);
   await activate(accessLink);

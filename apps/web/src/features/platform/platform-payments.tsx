@@ -204,6 +204,7 @@ export function PlatformPaymentDetail({
   const [review, setReview] = useState<{
     intent: BillingIntent;
     title: string;
+    organization: string;
     detail: string;
     scopeRevision: number;
     sessionRevision: number;
@@ -237,6 +238,7 @@ export function PlatformPaymentDetail({
         reason: parsed.data,
       }),
       title: t(($) => (accepted ? $.platform.billing.accept : $.platform.billing.reject)),
+      organization: result.organization.name,
       detail: t(($) => $.platform.billing.paymentReview, {
         organization: result.organization.name,
         reference: row.reference || row.id,

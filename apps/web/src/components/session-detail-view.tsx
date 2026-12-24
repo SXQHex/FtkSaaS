@@ -11,6 +11,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
+import { Spinner } from "@ftksaas/ui/components/spinner";
+import { PendingButton } from "./completion-notice";
 import { Card, CardHeader, CardContent, CardFooter } from "@ftksaas/ui/components/card";
 import { Badge } from "@ftksaas/ui/components/badge";
 import {
@@ -71,14 +73,16 @@ function SessionDetailIconButton({
   label,
   icon: Icon,
   isDisabled,
+  pending = false,
   ...props
 }: Pick<ComponentProps<typeof Button>, "variant" | "size" | "isDisabled" | "onPress"> & {
   label: string;
+  pending?: boolean;
   icon: LucideIcon;
 }) {
   const button = (
     <Button aria-label={label} isDisabled={isDisabled} {...props}>
-      <Icon />
+      {pending ? <Spinner /> : <Icon />}
     </Button>
   );
   return isDisabled ? (
@@ -567,6 +571,8 @@ export function SessionAttendance({
   onReason,
   onResult,
   onSaveRow,
+  savingRow,
+  previewing = false,
   onBlock,
   onEdit,
   onCancel,
@@ -589,6 +595,9 @@ export function SessionAttendance({
   onReason: (reason: string) => void;
   onResult?: (id: string, value: AttendanceResult) => void;
   onSaveRow?: (id: string) => void;
+  /** Sonucu kaydedilen satır. */
+  savingRow?: string;
+  previewing?: boolean;
   onBlock?: (id: string) => void;
   onEdit?: () => void;
   onCancel?: () => void;
@@ -710,6 +719,7 @@ export function SessionAttendance({
                       variant="outline-surface"
                       label={t(($) => $.sessionDetail.mark, { name: row.name })}
                       icon={CheckIcon}
+                      pending={savingRow === row.id}
                       isDisabled={
                         locked ||
                         !onSaveRow ||
@@ -781,9 +791,13 @@ export function SessionAttendance({
                 <Button variant="outline" isDisabled={locked} onPress={onCancel}>
                   {t(($) => $.sessionDetail.cancel)}
                 </Button>
-                <Button isDisabled={locked || !onPreview || !reason.trim()} onPress={onPreview}>
+                <PendingButton
+                  pending={previewing}
+                  isDisabled={locked || !onPreview || !reason.trim()}
+                  onPress={onPreview}
+                >
                   {t(($) => $.sessionDetail.previewCorrection)}
-                </Button>
+                </PendingButton>
               </>
             ) : onEdit ? (
               <Button variant="outline" isDisabled={locked} onPress={onEdit}>

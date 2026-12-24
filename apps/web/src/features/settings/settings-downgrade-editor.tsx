@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { StarterRetainedScope } from "@ftksaas/api-contracts";
 import { formatMinorAmount } from "../../lib/money";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { PlanSheet } from "./plan-sheet";
 import { SettingsReviewDialog } from "./settings-review-dialog";
@@ -78,6 +79,10 @@ export function SettingsDowngradeEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" ? t(($) => $.settings.completed.downgrade) : undefined,
+    onClose,
+  );
   const target = before.subscription.billing?.downgrade_options?.find(
     (row) => row.target.id === targetId,
   );
@@ -208,6 +213,7 @@ export function SettingsDowngradeEditor({
           }
         }}
         locked={locked}
+        pending={command.busy}
         recoveryActions={
           <EventCommandNotice
             command={command}
@@ -259,6 +265,7 @@ export function SettingsDowngradeEditor({
           : null
       }
       locked={locked}
+      pending={preparing}
       onReview={() => void prepare()}
       onClose={onClose}
       error={error ? t(($) => $.settings.subscriptionReadError) : undefined}

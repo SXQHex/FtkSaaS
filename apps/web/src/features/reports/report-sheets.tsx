@@ -10,6 +10,7 @@ import {
 import { Field, FieldGroup, FieldLabel, FieldDescription } from "@ftksaas/ui/components/field";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Input } from "@ftksaas/ui/components/input";
+import { PendingButton } from "@/components/completion-notice";
 import { Button } from "@ftksaas/ui/components/button";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Card, CardHeader, CardTitle, CardDescription } from "@ftksaas/ui/components/card";
@@ -40,6 +41,7 @@ export function ReportExportSheet({
   onStart,
   onClose,
   locked = false,
+  pending,
   canStart = true,
   unsupported = [],
   basicSales,
@@ -58,6 +60,7 @@ export function ReportExportSheet({
   onStart: () => void;
   onClose: () => void;
   locked?: boolean;
+  pending: boolean;
   canStart?: boolean;
   basicSales?: boolean;
   unsupported?: ExportReportKind[];
@@ -163,9 +166,9 @@ export function ReportExportSheet({
         <Button variant="outline-subtle" isDisabled={locked} onPress={onClose}>
           {t(($) => $.reports.cancel)}
         </Button>
-        <Button type="submit" form={form} isDisabled={locked || !canStart}>
+        <PendingButton type="submit" form={form} pending={pending} isDisabled={locked || !canStart}>
           {t(($) => (retry ? $.reports.fileActions.retry : $.reports.exportStart))}
-        </Button>
+        </PendingButton>
       </SheetFooter>
     </Sheet>
   );
@@ -218,6 +221,7 @@ export function ReportImportSheet({
   notice,
   error,
   locked = false,
+  pending,
   canPreview = true,
   canApply = true,
   canTemplate = false,
@@ -247,6 +251,7 @@ export function ReportImportSheet({
   notice?: ReactNode;
   error?: string;
   locked?: boolean;
+  pending: boolean;
   canPreview?: boolean;
   canApply?: boolean;
   canTemplate?: boolean;
@@ -444,14 +449,14 @@ export function ReportImportSheet({
             : t(($) => $.reports.cancel)}
         </Button>
         {step === "file" && (
-          <Button isDisabled={locked || !canPreview} onPress={onPreview}>
+          <PendingButton pending={pending} isDisabled={locked || !canPreview} onPress={onPreview}>
             {t(($) => $.reports.preview)}
-          </Button>
+          </PendingButton>
         )}
         {step === "preview" && (
-          <Button isDisabled={locked || !canApply} onPress={onApply}>
+          <PendingButton pending={pending} isDisabled={locked || !canApply} onPress={onApply}>
             {t(($) => $.reports.importApply)}
-          </Button>
+          </PendingButton>
         )}
         {step === "result" && (
           <Button isDisabled={locked || !canReadRows} onPress={onReadRows}>

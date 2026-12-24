@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { restoreAuthState } from "./auth-fixture.js";
 import { activate } from "./device-input.js";
 import { lockShots } from "./lock-shot.js";
@@ -367,12 +368,11 @@ test("request rejection requires reason then rereads native state", async ({ pag
   await expect(reason).toHaveAccessibleDescription(`${hint} ${error}`);
   await reason.fill("Saat uygun değil");
   await activate(sheet.getByRole("button", { name: "Reddi gönder", exact: true }));
-  await expect(
-    sheet.getByText("İşlem kaydedildi ve güncel talep okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Talep reddedildi, üyeye iletildi", sheet);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]?.reason).toBe("Saat uygun değil");
-  await expect(sheet.getByText("Reddedildi", { exact: true })).toBeVisible();
+  await activate(page.getByRole("radio", { name: "Sonuçlanan", exact: true }));
+  await expect(page.getByRole("row", { name: /Sentetik Talep Üyesi/ })).toContainText("Reddedildi");
 });
 test("unknown request outcome locks closing and recovers receipt without another writer", async ({
   page,
@@ -387,9 +387,7 @@ test("unknown request outcome locks closing and recovers receipt without another
   ).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Kapat", exact: true })).toBeDisabled();
   await activate(sheet.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(
-    sheet.getByText("İşlem kaydedildi ve güncel talep okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Talep reddedildi, üyeye iletildi", sheet);
   expect(state.writes).toHaveLength(1);
 });
 test("alternative submission uses center timezone and never approves automatically", async ({
@@ -402,15 +400,14 @@ test("alternative submission uses center timezone and never approves automatical
   await sheet.getByLabel("Gün", { exact: true }).fill("2026-12-02");
   await sheet.getByLabel("Başlangıç", { exact: true }).fill("13:00");
   await activate(sheet.getByRole("button", { name: "Alternatifi gönder", exact: true }));
-  await expect(
-    sheet.getByText("İşlem kaydedildi ve güncel talep okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Alternatif üyeye gönderildi", sheet);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]?.alternatives).toEqual([
     { interval: { starts_at: "2026-12-02T10:00:00Z", ends_at: "2026-12-02T11:00:00Z" } },
   ]);
   expect(state.detail.reservation_id).toBeNull();
-  await activate(sheet.getByRole("button", { name: "Güncel talebi oku", exact: true }));
+  await activate(page.getByRole("radio", { name: "Alternatif önerildi", exact: true }));
+  await activate(page.getByRole("row", { name: /Sentetik Talep Üyesi/ }));
   await expect(
     sheet.getByRole("heading", { name: "Sentetik Talep Üyesi özel ders talebi", exact: true }),
   ).toBeVisible();
@@ -463,9 +460,7 @@ test("new session approval shows the accepted alternative time and assigned inst
     "Space",
   );
   await activate(sheet.getByRole("button", { name: "Onayla ve rezervasyon oluştur", exact: true }));
-  await expect(
-    sheet.getByText("İşlem kaydedildi ve güncel talep okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Talep onaylandı, seans oluşturuldu", sheet);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]).toMatchObject({
     expected_version: 2,
@@ -543,9 +538,13 @@ for (const mode of ["existing", "create", "create-lost-ack", "create-mismatched-
       expect(state.resultReads).toHaveLength(0);
       await activate(sheet.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
     }
-    await expect(
-      sheet.getByText("İşlem kaydedildi ve güncel talep okundu.", { exact: true }),
-    ).toBeVisible();
+    await expectCompletion(
+      page,
+      mode === "existing"
+        ? "Talep onaylandı, seansa kayıt yapıldı"
+        : "Talep onaylandı, seans oluşturuldu",
+      sheet,
+    );
     await info.attach("approval-readback-measurement", {
       body: JSON.stringify({
         reads: state.resultReads,
@@ -567,11 +566,6 @@ for (const mode of ["existing", "create", "create-lost-ack", "create-mismatched-
             },
           },
     );
-    await activate(sheet.getByRole("button", { name: "Geri", exact: true }));
-    await expect(
-      sheet.getByText("Güncel rezervasyon ve seans okundu.", { exact: true }),
-    ).toBeVisible();
-    await expect(sheet.getByText("Bu ayrıntıyı görme yetkisi yok.", { exact: true })).toBeVisible();
     const hasSessionHint = mode === "create" || mode === "existing";
     const exactSession = { operation: "session_get_v1", rows: 1 };
     const exactReservation = { operation: "reservation_list_v1", rows: 1 };

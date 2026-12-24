@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate, newPageForCurrentDevice } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockNative } from "./auth-fixture.js";
@@ -232,16 +233,14 @@ test("platform console pages organizations, reads an independent detail and veri
   await activate(
     suspend.getByRole("button", { name: common.studio.retrySameRequest, exact: true }),
   );
-  await expect(suspend.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(suspend.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expectCompletion(page, text.completed.suspended, suspend);
   await expect(page.getByText(text.suspended, { exact: true })).toBeVisible();
   await expect(page.getByText(text.subscriptions.active, { exact: true })).toBeVisible();
   await expect(activityLog(page).getByRole("listitem")).toHaveCount(1);
   await expect(activityLog(page)).toContainText(activity.actions.suspended);
   await expect(activityLog(page)).not.toContainText("Sentetik askı nedeni");
   const resume = await approve(text.resume, "Sentetik açma nedeni");
-  await expect(resume.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(resume.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expectCompletion(page, text.completed.resumed, resume);
   await expect(page.getByText(text.accessModes.normal, { exact: true })).toBeVisible();
   expect(f.changes()).toBe(2);
   const writes = f.calls.filter(
@@ -524,8 +523,7 @@ test("operator filters a native payment queue, rejects a report and replays one 
 
   await openDecision(page, 1, billing.reject);
   const rejection = await applyBillingReview(page, billing.reject);
-  await expect(rejection.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(rejection.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expectCompletion(page, text.completed.paymentDeclined, rejection);
   await expect(page.getByText(billing.states.rejected, { exact: true })).toBeVisible();
   expect(f.subscription.period_end).toBe(initialPeriod);
 
@@ -536,8 +534,7 @@ test("operator filters a native payment queue, rejects a report and replays one 
   await activate(
     approval.getByRole("button", { name: common.studio.retrySameRequest, exact: true }),
   );
-  await expect(approval.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(approval.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expectCompletion(page, text.completed.paymentAccepted, approval);
   await expect(page.getByText(billing.states.accepted, { exact: true })).toBeVisible();
   await expect(page.getByText(text.subscriptions.active, { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: billing.accept, exact: true })).toHaveCount(0);
@@ -631,8 +628,7 @@ test("operator sees the live grace limit and only extends it after reviewing an 
   await form.getByLabel(text.reason, { exact: true }).fill("Sentetik işlem gerekçesi");
   await activate(action);
   const dialog = await applyBillingReview(page, billing.extend);
-  await expect(dialog.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(dialog.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expectCompletion(page, text.completed.grace, dialog);
   await expect(page.getByText(/25 Kas 2026.*13:30 UTC/)).toBeVisible();
   await expect(activityLog(page).getByRole("listitem")).toContainText(
     activity.actions.graceExtended,
@@ -766,8 +762,7 @@ test("platform creates a queued studio and a direct organization with a publishe
     await page.getByLabel(text.create.plan, { exact: true }).selectOption(plan.id);
     await activate(page.getByRole("button", { name: text.create.review, exact: true }));
     const dialog = await applyBillingReview(page, text.create.title);
-    await expect(dialog.getByRole("status")).toHaveText(common.events.commandStates.saved);
-    await activate(dialog.getByRole("button", { name: common.settings.discard, exact: true }));
+    await expectCompletion(page, text.activity.actions.created, dialog);
     await activate(page.getByRole("link", { name: text.create.openCreated, exact: true }));
   };
   const commandStart = operations.length;
@@ -876,8 +871,7 @@ test("platform operator protects the last eligible member, verifies an addition 
   expect(await review.evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
   expect(writes).toHaveLength(0);
   const grant = await applyBillingReview(page, text.operators.add);
-  await expect(grant.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(grant.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expectCompletion(page, text.completed.operatorAdded, grant);
   await page.setViewportSize(viewport);
   await expect(page.getByText("Sentetik Yeni Operatör", { exact: true })).toBeVisible();
   await expect(activityLog(page).getByRole("listitem")).toContainText(
@@ -1089,9 +1083,7 @@ test("platform stages and publishes one exact private invoice through lost respo
   const review = await applyBillingReview(page, invoice.publish);
   await expect(review.getByRole("status")).toHaveText(common.events.commandStates.unknown);
   await activate(review.getByRole("button", { name: common.studio.retrySameRequest }));
-  await expect(review.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(review.getByRole("button", { name: common.settings.discard }));
-  await expect(page.getByText(invoice.published, { exact: true })).toBeVisible();
+  await expectCompletion(page, invoice.completed.published, review);
   await expect(activityLog(page).getByRole("listitem")).toHaveCount(1);
   await expect(activityLog(page)).toContainText(text.activity.actions.invoicePublished);
   expect(attempts.publication).toHaveLength(2);
@@ -1160,8 +1152,7 @@ test("platform invoices paginate and publish a pending invoice discovered after 
   await expect(grid.getByRole("rowheader", { name: historical.invoice_number })).toBeVisible();
   await activate(grid.getByRole("button", { name: invoice.publish, exact: true }));
   const review = await applyBillingReview(page, invoice.publish);
-  await expect(review.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(review.getByRole("button", { name: common.settings.discard }));
+  await expectCompletion(page, invoice.completed.published, review);
   await expect(grid.getByRole("row").filter({ hasText: pending.invoice_number })).toContainText(
     invoice.publishedStatus,
   );

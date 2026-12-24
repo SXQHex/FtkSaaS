@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { authBuildAsset } from "./static-assets.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -22,7 +23,6 @@ type MemberClass = CalendarItem & {
   capacity: SessionCapacityView;
 };
 const review = "Hak kaynağını ve iptal koşullarını inceledim, işlemi onaylıyorum.";
-const saved = "İşlem kaydedildi; güncel kayıt okundu.";
 const initialDocumentText = "Sentetik belge metni <script>window.documentExecuted=true</script>";
 async function fixture(
   page: Page,
@@ -701,10 +701,8 @@ test("member booking requires an explicit right and review, then rereads native 
   await activate(d.getByRole("radio").first(), "Space");
   await activate(d.getByRole("checkbox", { name: review, exact: true }), "Space");
   await activate(d.getByRole("button", { name: "Kaydı onayla", exact: true }));
-  await expect(page.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Rezervasyonun oluşturuldu", d);
   expect(state.writes[0]!.op).toBe("reservation_create_v1");
-  await expect(d.getByRole("button", { name: "Kaydı onayla", exact: true })).toBeDisabled();
-  await activate(d.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(
     page.getByText("Kayıtlısın", { exact: true }).filter({ visible: true }),
   ).toBeVisible();
@@ -728,7 +726,7 @@ test("member unknown booking recovers from the same receipt and never repeats th
   const state = await fixture(page, { unknown: true });
   await book(page);
   await activate(page.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(page.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Rezervasyonun oluşturuldu");
   expect(state.writes).toHaveLength(1);
 });
 test("member acknowledged booking with a different package link retries only the result read", async ({
@@ -742,7 +740,7 @@ test("member acknowledged booking with a different package link retries only the
     }),
   ).toBeVisible();
   await activate(page.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(page.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Rezervasyonun oluşturuldu");
   expect(state.writes).toHaveLength(1);
 });
 test("member stale lesson preflight prevents booking without inventing capacity override", async ({
@@ -767,7 +765,7 @@ for (const [bookingRejection, message] of [
     const panel = await book(page);
     const error = panel.getByRole("alert").filter({ hasText: message });
     await expect(error).toBeFocused();
-    await expect(panel.getByText(saved, { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Rezervasyonun oluşturuldu", { exact: true })).toHaveCount(0);
     expect(state.writes).toHaveLength(1);
     expect(state.reservation).toBeUndefined();
     expect(state.right).toEqual(right);
@@ -782,17 +780,16 @@ test("member category-full waitlist uses its native category, then supports expl
   await d.getByLabel("Rezervasyon kategorisi", { exact: true }).selectOption("male");
   await activate(d.getByRole("checkbox", { name: review, exact: true }), "Space");
   await activate(d.getByRole("button", { name: "Sıraya gir", exact: true }));
-  await expect(page.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Sıraya girdin", d);
   expect(state.writes[0]).toMatchObject({
     op: "waitlist_join_v1",
     request: { booking_category: "male" },
   });
-  await activate(d.getByRole("button", { name: "Vazgeç", exact: true }));
   await activate(page.getByRole("button", { name: "Sıradan çık", exact: true }));
   d = page.getByRole("dialog");
   await activate(d.getByRole("checkbox", { name: review, exact: true }), "Space");
   await activate(d.getByRole("button", { name: "Sıradan çık", exact: true }));
-  await expect(page.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Sıradan çıktın", d);
   expect(state.entry!.state).toBe("left");
 });
 for (const accept of [true, false])
@@ -807,7 +804,11 @@ for (const accept of [true, false])
     await activate(
       d.getByRole("button", { name: accept ? "Teklifi kabul et" : "Teklifi reddet", exact: true }),
     );
-    await expect(page.getByText(saved, { exact: true })).toBeVisible();
+    await expectCompletion(
+      page,
+      accept ? "Yer senin, rezervasyonun oluştu" : "Teklifi reddettin, sıran silindi",
+      d,
+    );
     expect(state.writes[0]).toMatchObject({
       op: accept ? "seat_offer_accept_v1" : "seat_offer_reject_v1",
       request: { offer_id: id(7), expected_version: 4 },
@@ -820,18 +821,13 @@ test("member reservation cancellation keeps its native reason/version and refres
   const state = await fixture(page);
   const remaining = state.row.capacity.remaining;
   let d = await book(page);
-  await expect(page.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Rezervasyonun oluşturuldu", d);
   expect(state.row.capacity.remaining).toBe(remaining - 1);
-  await activate(d.getByRole("button", { name: "Vazgeç", exact: true }));
   await activate(page.getByRole("button", { name: "İptal et", exact: true }));
   const a = page.getByRole("alertdialog");
   await a.getByLabel("Gerekçe", { exact: true }).fill("Katılamayacağım");
   await activate(a.getByRole("button", { name: "İptal et", exact: true }));
-  await expect(
-    page.getByText("Rezervasyon iptal edildi; güncel rezervasyon, seans ve haklar okundu.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expectCompletion(page, "Rezervasyon iptal edildi", a);
   expect(state.reservation!.state).toBe("cancelled");
   expect(state.row.capacity.remaining).toBe(remaining);
 });

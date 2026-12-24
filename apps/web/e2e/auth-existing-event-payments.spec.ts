@@ -1,9 +1,9 @@
+import { expectCompletion } from "./completion.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
 import { mockEventDetail, detailIds as D } from "./event-detail-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
-const saved = "İşlem kaydedildi; güncel kayıt okundu.";
 async function openPayment(
   page: Page,
   mode: "normal" | "unknown" | "unread" = "normal",
@@ -52,7 +52,7 @@ test("existing unprepared registration collects only real debts with immutable f
     confirmation.getByRole("button", { name: "Tahsilatı kaydet", exact: true }),
   ).toBeDisabled();
   await collect(page);
-  await expect(confirmation.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Tahsilat kaydedildi", confirmation);
   expect(state.writes.map((row) => row.op)).toEqual(["collection_record_v1"]);
   expect(state.writes[0]!.request).toMatchObject({
     person_id: I.instructor,
@@ -70,10 +70,7 @@ test("existing unprepared registration collects only real debts with immutable f
         row.op === "event_payment_get_v1",
     ),
   ).toBe(false);
-  await activate(confirmation.getByRole("button", { name: "Vazgeç", exact: true }));
-  await expect(sheet).toContainText("300,00");
-  await expect(sheet).toContainText("200,00");
-  await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(sheet).toHaveCount(0);
   await expect(page.getByRole("row", { name: /Mevcut kayıt/ })).toContainText("200,00");
   const row = page.getByRole("row", { name: /Mevcut kayıt/ });
   const collectTarget = await row
@@ -100,11 +97,10 @@ test("existing registration unknown collection locks the sheet and recovers one 
   await activate(
     confirmation.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }),
   );
-  await expect(confirmation.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Tahsilat kaydedildi", confirmation);
   expect(state.effects).toBe(1);
   expect(state.writes).toHaveLength(1);
-  await activate(confirmation.getByRole("button", { name: "Vazgeç", exact: true }));
-  await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(sheet).toHaveCount(0);
 });
 test("existing registration ACK recovery repeats only scoped receipt and balance reads", async ({
   page,
@@ -120,7 +116,7 @@ test("existing registration ACK recovery repeats only scoped receipt and balance
   await activate(
     confirmation.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }),
   );
-  await expect(confirmation.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Tahsilat kaydedildi", confirmation);
   expect(state.writes).toHaveLength(1);
 });
 test("changed existing registration balances are rejected before any collection", async ({
@@ -194,7 +190,7 @@ test("existing collection retains its pending frame when the required event read
   await activate(
     confirmation.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }),
   );
-  await expect(confirmation.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Tahsilat kaydedildi", confirmation);
   expect(state.writes).toHaveLength(1);
 });
 
@@ -203,12 +199,10 @@ test("existing collection reuses one confirmed event read for the sheet and deta
 }) => {
   const { state, sheet, confirmation } = await openPayment(page);
   await collect(page);
-  await expect(confirmation.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Tahsilat kaydedildi", confirmation);
   expect(state.writes).toHaveLength(1);
   expect(state.collectionReads).toBe(1);
-  await activate(confirmation.getByRole("button", { name: "Vazgeç", exact: true }));
-  await expect(sheet).toContainText("200,00");
-  await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(sheet).toHaveCount(0);
   await expect(page.getByRole("row", { name: /Mevcut kayıt/ })).toContainText("200,00");
   expect(state.collectionReads).toBe(1);
 });

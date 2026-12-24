@@ -9,6 +9,7 @@ import {
   SheetFooter,
 } from "@ftksaas/ui/components/sheet";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Field, FieldGroup, FieldLabel, FieldDescription } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
@@ -70,6 +71,8 @@ export function ScheduleCreateSheet({
   notice,
   error,
   locked = false,
+  submitting = false,
+  applying = false,
   onClose,
   onDraft,
   onSubmit,
@@ -89,6 +92,10 @@ export function ScheduleCreateSheet({
   notice?: string;
   error?: string;
   locked?: boolean;
+  /** Gönder düğmesinde bekleme işareti. */
+  submitting?: boolean;
+  /** Uygula düğmesinde bekleme işareti. */
+  applying?: boolean;
   onClose: () => void;
   onDraft?: (draft: ScheduleCreateDraft) => void;
   onSubmit?: () => void;
@@ -476,15 +483,24 @@ export function ScheduleCreateSheet({
         <Button variant="outline" onPress={onClose} isDisabled={locked}>
           {t(($) => $.people.cancel)}
         </Button>
-        <Button type="submit" form="schedule-create" isDisabled={locked || !onSubmit}>
+        <PendingButton
+          type="submit"
+          form="schedule-create"
+          pending={submitting}
+          isDisabled={locked || !onSubmit}
+        >
           {draft.mode === "weekly"
             ? t(($) => $.schedule.previewSessions)
             : t(($) => $.schedule.createSingle)}
-        </Button>
+        </PendingButton>
         {onApply && (
-          <Button onPress={onApply} isDisabled={locked || preview.some((row) => row.blocked)}>
+          <PendingButton
+            pending={applying}
+            onPress={onApply}
+            isDisabled={locked || preview.some((row) => row.blocked)}
+          >
             {t(($) => $.schedule.createSeries)}
-          </Button>
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>

@@ -33,10 +33,10 @@ import { workspaceRoles } from "../workspace/workspace";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { ProductManagementEntry, ProductTerms } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
+import { useCompletion } from "@/lib/completion-notice";
 import { formatMinorAmount } from "../../lib/money";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
-import { CircleCheckIcon } from "lucide-react";
 
 export function ProductsContent({
   scope,
@@ -56,11 +56,6 @@ export function ProductsContent({
     base?: ProductManagementEntry;
     saleAction?: "open" | "close";
   } | null>(null);
-  const [publishedNotice, setPublishedNotice] = useState<string>();
-  const onPublished = useCallback((message: string) => {
-    setEditor(null);
-    setPublishedNotice(message);
-  }, []);
   const [search, setSearch] = useState(""),
     [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<ProductFilter>("all");
@@ -241,14 +236,6 @@ export function ProductsContent({
         }
         notice={
           <>
-            <div aria-live="polite" className="empty:hidden">
-              {publishedNotice && (
-                <Alert role="status">
-                  <CircleCheckIcon />
-                  <AlertDescription>{publishedNotice}</AlertDescription>
-                </Alert>
-              )}
-            </div>
             {query.isError && (
               <Alert variant="destructive">
                 <AlertDescription>
@@ -269,7 +256,6 @@ export function ProductsContent({
         onAdd={
           canWrite && !query.isError
             ? () => {
-                setPublishedNotice(undefined);
                 setEditor({});
               }
             : undefined
@@ -277,7 +263,6 @@ export function ProductsContent({
         onSelect={(id) => {
           const base = query.data?.items.find((row) => row.id === id);
           if (base) {
-            setPublishedNotice(undefined);
             setEditor({ base: structuredClone(base) });
           }
         }}
@@ -336,7 +321,6 @@ export function ProductsContent({
               : []
           }
           onClose={() => setEditor(null)}
-          onPublished={onPublished}
           onLockChange={onLockChange}
           onAccessLost={accessLost}
           onRefresh={async (result, historyPage, assertCurrent) => {
@@ -395,7 +379,6 @@ function ProductEditorController({
   canWrite,
   usageCenters,
   onClose,
-  onPublished,
   onRefresh,
   onAccessLost,
   onLockChange,
@@ -411,8 +394,6 @@ function ProductEditorController({
   onRefresh: ProductReadback;
   onAccessLost: (error: unknown) => boolean;
   onLockChange: (locked: boolean) => void;
-  /** A confirmed publish closes the editor; the page shows the result. */
-  onPublished: (message: string) => void;
 }) {
   const { t } = useTranslation();
   const queries = useQueryClient();
@@ -475,14 +456,6 @@ function ProductEditorController({
     onLockChange(command.locked);
     return () => onLockChange(false);
   }, [command.locked, onLockChange]);
-  // A deleted draft returns the editor to the published version without closing it.
-  if (lastAction === "discard" && command.state === "saved" && base) {
-    command.reset();
-    setSavedDraft(null);
-    setDraftApplied(false);
-    setDraft(productDraft(base));
-    setLastAction(undefined);
-  }
   const activeDisciplines =
     disciplines.data?.filter(
       (row) => row.state === "active" && row.presentation.center?.state === "active",
@@ -525,16 +498,40 @@ function ProductEditorController({
     }
   }
   const status = command.state;
-  const published = lastAction === "publish" && status === "saved";
-  useEffect(() => {
-    if (published)
-      onPublished(
-        t(($) => $.products.publishedResult, {
+  function completedText() {
+    const name = base?.name ?? "";
+    switch (lastAction) {
+      case "publish":
+        return t(($) => $.products.publishedResult, {
           name: review?.request.terms.name ?? draft.name,
           version: (base?.version_number ?? 0) + 1,
-        }),
-      );
-  }, [published, onPublished, review, draft.name, base?.version_number, t]);
+        });
+      case "save":
+        return t(($) => $.products.draftSaved, { version: base?.version_number ?? 1 });
+      case "discard":
+        return t(($) => $.products.completed.draftDeleted);
+      case "state":
+        if (stateAction === "open") return t(($) => $.products.completed.opened, { name });
+        if (stateAction === "archive") return t(($) => $.products.completed.archived);
+        return base?.state === "archived"
+          ? t(($) => $.products.completed.restored)
+          : t(($) => $.products.completed.closed, { name });
+      case undefined:
+        return undefined;
+    }
+  }
+  useCompletion(status === "saved" ? completedText() : undefined, () => {
+    if (lastAction !== "discard" || !base) {
+      onClose();
+      return;
+    }
+    // A deleted draft returns the editor to the published version without closing it.
+    command.reset();
+    setSavedDraft(null);
+    setDraftApplied(false);
+    setDraft(productDraft(base));
+    setLastAction(undefined);
+  });
   function reloadSource() {
     void onRefresh(undefined, undefined, capturePrivateReadback(queries))
       .then(onClose)
@@ -551,23 +548,17 @@ function ProductEditorController({
           : t(($) => $.products.closeAction)
         : t(($) => $.products.archive);
   const message =
-    status === "saved"
+    status === "saved-unread"
       ? stateAction
-        ? t(($) => $.products.stateSaved)
-        : lastAction === "save"
-          ? t(($) => $.products.draftSaved, { version: base?.version_number ?? 1 })
-          : t(($) => $.products.saved)
-      : status === "saved-unread"
-        ? stateAction
-          ? t(($) => $.products.stateUnread)
-          : t(($) => $.products.savedUnread)
-        : status === "unknown"
-          ? t(($) => $.products.unknownWrite)
-          : status === "pending"
-            ? t(($) => $.products.pending)
-            : ["stale", "rejected"].includes(status)
-              ? t(($) => $.products.rejected)
-              : undefined;
+        ? t(($) => $.products.stateUnread)
+        : t(($) => $.products.savedUnread)
+      : status === "unknown"
+        ? t(($) => $.products.unknownWrite)
+        : status === "pending"
+          ? t(($) => $.products.pending)
+          : ["stale", "rejected"].includes(status)
+            ? t(($) => $.products.rejected)
+            : undefined;
   function reviewTerms(terms: ProductTerms) {
     const refund = {
       none: "refundNone",
@@ -792,6 +783,7 @@ function ProductEditorController({
         accepted={accepted}
         disciplines={activeDisciplines.map((row) => ({ id: row.id, name: row.name }))}
         pending={command.locked || Boolean(stateAction) || draftLoading}
+        busyAction={command.busy ? lastAction : undefined}
         readOnly={!canWrite || status === "saved"}
         hasChanges={
           !base || draftApplied || JSON.stringify(draft) !== JSON.stringify(productDraft(base))
@@ -855,7 +847,6 @@ function ProductEditorController({
                 )}
               </div>
             )}
-            {status === "saved" && <Button onPress={onClose}>{t(($) => $.products.close)}</Button>}
           </>
         }
         onClose={() => {
@@ -914,6 +905,7 @@ function ProductEditorController({
               reason={reason}
               onReason={setReason}
               pending={command.locked}
+              busy={command.busy}
               notice={
                 <>
                   {message && (
@@ -957,7 +949,7 @@ function ProductEditorController({
               onClose={() => {
                 if (!command.locked) {
                   setStateAction(undefined);
-                  if (status === "saved" || saleAction) onClose();
+                  if (saleAction) onClose();
                 }
               }}
               onConfirm={

@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
 import { clearCompletionNotice, showCompletionNotice } from "../../lib/completion-notice";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope, AccountReadContext } from "../../lib/scoped-backend";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { PersonEntry } from "../people/person-entry";
 import { AccessActionController } from "./access-controller";
-import { formatInvitationJobStatus } from "./access";
 import { accessKeys, invalidateAccessDirectories } from "./access-query";
 import {
   AccessView,
@@ -31,7 +29,6 @@ export function AccessContent({
   scope: ClientScope;
   onLockChange: (value: boolean) => void;
 }) {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const router = useRouter();
   const queries = useQueryClient();
@@ -267,13 +264,7 @@ export function AccessContent({
           onClose={() => setEntryOpen(false)}
           onLockChange={publishLock}
           onCreated={refresh}
-          onInvitationReadback={async (status) => {
-            await refresh();
-            if (status.state === "succeeded") {
-              showCompletionNotice(formatInvitationJobStatus(t, status));
-              setEntryOpen(false);
-            }
-          }}
+          onInvitationReadback={refresh}
         />
       )}
     </>

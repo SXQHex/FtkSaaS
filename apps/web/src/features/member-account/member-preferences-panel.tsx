@@ -4,6 +4,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { v7 as uuidv7 } from "uuid";
 import { BackendError } from "../../lib/backend";
+import { useCompletion } from "../../lib/completion-notice";
 import { readIntoCurrentQuery } from "../../lib/cache-invalidation";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { useMemberCommand } from "../member-profile/use-member-command";
@@ -63,6 +64,7 @@ export function MemberPreferencesPanel({
     onLockChange(command.locked);
     return () => onLockChange(false);
   }, [command.locked, onLockChange]);
+  useCompletion(command.state === "saved" ? t(($) => $.memberAccount.preferenceSaved) : undefined);
   function change(id: PreferenceId, enabled: boolean) {
     if (
       disabled ||
@@ -114,61 +116,65 @@ export function MemberPreferencesPanel({
               </AlertDescription>
             </Alert>
           )}
-          {command.state !== "ready" && command.state !== "writing" && (
-            <Alert
-              variant={
-                command.state === "unknown" || command.state === "rejected"
-                  ? "destructive"
-                  : "default"
-              }
-            >
-              <AlertDescription>
-                {t(
-                  ($) =>
-                    $.memberAccount.preferenceNotices[
-                      command.state === "ready" || command.state === "writing"
-                        ? "pending"
-                        : command.state
-                    ],
-                )}
-                {["unknown", "pending", "saved-unread"].includes(command.state) && (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <Button
-                      isDisabled={command.busy}
-                      variant="outline"
-                      size="sm"
-                      onPress={() => void command.retry()}
-                    >
-                      {t(($) => $.auth.retry)}
-                    </Button>
-                    {command.state !== "saved-unread" && (
+          {command.state !== "ready" &&
+            command.state !== "writing" &&
+            command.state !== "saved" && (
+              <Alert
+                variant={
+                  command.state === "unknown" || command.state === "rejected"
+                    ? "destructive"
+                    : "default"
+                }
+              >
+                <AlertDescription>
+                  {t(
+                    ($) =>
+                      $.memberAccount.preferenceNotices[
+                        command.state === "ready" ||
+                        command.state === "writing" ||
+                        command.state === "saved"
+                          ? "pending"
+                          : command.state
+                      ],
+                  )}
+                  {["unknown", "pending", "saved-unread"].includes(command.state) && (
+                    <div className="mt-2 flex flex-wrap gap-2">
                       <Button
                         isDisabled={command.busy}
                         variant="outline"
                         size="sm"
-                        onPress={() => void command.readReceipt()}
+                        onPress={() => void command.retry()}
                       >
-                        {t(($) => $.memberAccount.checkReceipt)}
+                        {t(($) => $.auth.retry)}
                       </Button>
-                    )}
-                  </div>
-                )}
-                {command.state === "stale" && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onPress={() => {
-                      void query.refetch().then((result) => {
-                        if (!result.isError && result.data) command.reset();
-                      });
-                    }}
-                  >
-                    {t(($) => $.profile.loadCurrent)}
-                  </Button>
-                )}
-              </AlertDescription>
-            </Alert>
-          )}
+                      {command.state !== "saved-unread" && (
+                        <Button
+                          isDisabled={command.busy}
+                          variant="outline"
+                          size="sm"
+                          onPress={() => void command.readReceipt()}
+                        >
+                          {t(($) => $.memberAccount.checkReceipt)}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  {command.state === "stale" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onPress={() => {
+                        void query.refetch().then((result) => {
+                          if (!result.isError && result.data) command.reset();
+                        });
+                      }}
+                    >
+                      {t(($) => $.profile.loadCurrent)}
+                    </Button>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
         </>
       }
     />

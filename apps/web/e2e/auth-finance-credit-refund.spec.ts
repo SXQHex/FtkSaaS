@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { restoreAuthState } from "./auth-fixture.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -136,11 +137,8 @@ test("mobile cash refund reviews current credit, records one native refund and r
   await expect(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true })).toBeChecked();
   expect((await scanAccessibility(page, "credit-refund-review")).violations).toEqual([]);
   await activate(panel.getByRole("button", { name: "İadeyi kaydet", exact: true }));
-  await expect(
-    panel.getByText("Nakit iade hareketi ve güncel alacak doğrulandı.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Nakit iade kaydedildi", panel);
   expect(writes).toHaveLength(1);
-  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
   await expect(
     page
       .getByRole("grid", { name: "Alacaklar", exact: true })
@@ -171,9 +169,7 @@ test("unknown refund preserves its frozen key after receipt failure and cannot d
   await attemptOutsideDismissal(panel);
   await expect(panel).toBeVisible();
   await activate(retry);
-  await expect(
-    panel.getByText("Nakit iade hareketi ve güncel alacak doğrulandı.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Nakit iade kaydedildi", panel);
   expect(writes).toHaveLength(2);
   const [a, b] = writes;
   expect(a!.request_id).not.toBe(b!.request_id);

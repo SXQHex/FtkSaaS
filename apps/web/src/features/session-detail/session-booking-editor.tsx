@@ -15,6 +15,7 @@ import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 import { readPeoplePage } from "../people/people";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { readScheduleSession } from "../schedule/schedule-read";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
 import {
@@ -120,6 +121,16 @@ export function SessionBookingEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved"
+      ? t(($) =>
+          draft.override
+            ? $.sessionDetail.notices.bookingOverride
+            : $.sessionDetail.notices.booking,
+        )
+      : undefined,
+    onClose,
+  );
   useEffect(() => {
     for (const failure of [people.error, rights.error, override.error])
       if (failure) onAccessLost(failure);
@@ -224,7 +235,11 @@ export function SessionBookingEditor({
     if (draft.personId) await rights.refetch();
     if (query !== undefined) await people.refetch();
   }
-  const stateText = t(($) => $.sessionDetail.bookingStates[command.state]);
+  const { state } = command;
+  const stateText =
+    state !== "ready" && state !== "writing" && state !== "saved"
+      ? t(($) => $.sessionDetail.bookingStates[state])
+      : undefined;
   const recovery = (
     <div className="flex flex-wrap gap-2">
       {["unknown", "pending", "saved-unread"].includes(command.state) && (
@@ -299,6 +314,7 @@ export function SessionBookingEditor({
       }))}
       canOverride={canOverride}
       locked={locked}
+      pending={busy || command.busy}
       onClose={() => {
         if (!locked) onClose();
       }}

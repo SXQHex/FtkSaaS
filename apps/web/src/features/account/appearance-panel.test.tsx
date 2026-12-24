@@ -11,7 +11,12 @@ vi.mock("./appearance", async (original) => ({
 import { BackendError } from "../../lib/backend";
 import { AppearancePanel, type AppearanceActions } from "./appearance-panel";
 import type { AppearanceSnapshot } from "./appearance";
-afterEach(() => vi.resetAllMocks());
+import { CompletionNotice } from "../../components/completion-notice";
+import { clearCompletionNotice } from "../../lib/completion-notice";
+afterEach(() => {
+  vi.resetAllMocks();
+  clearCompletionNotice();
+});
 const base: AppearanceSnapshot = {
   values: {
     theme: "system",
@@ -42,15 +47,18 @@ function Harness({
 }) {
   const [snapshot, setSnapshot] = useState(initial);
   return (
-    <AppearancePanel
-      snapshot={snapshot}
-      readError={false}
-      onRefresh={async () => {
-        const next = await refresh();
-        setSnapshot(next);
-        return next;
-      }}
-    />
+    <>
+      <AppearancePanel
+        snapshot={snapshot}
+        readError={false}
+        onRefresh={async () => {
+          const next = await refresh();
+          setSnapshot(next);
+          return next;
+        }}
+      />
+      <CompletionNotice hidden={false} />
+    </>
   );
 }
 it.each([
@@ -64,7 +72,7 @@ it.each([
   const refresh = vi.fn().mockResolvedValue(updated);
   render(<Harness refresh={refresh} />);
   await userEvent.selectOptions(screen.getByRole("combobox", { name: label }), value);
-  await screen.findByText("Görünüm tercihi kaydedildi.");
+  await screen.findByText("Görünüm tercihi uygulandı");
   expect(save).toHaveBeenCalledTimes(1);
   expect(save).toHaveBeenCalledWith(expect.objectContaining({ change, version: 0 }));
   expect(refresh).toHaveBeenCalledTimes(1);
@@ -94,10 +102,11 @@ it("shares the existing write and recovery path with the toolbar theme action", 
         readError={false}
         onRefresh={refresh}
       />
+      <CompletionNotice hidden={false} />
     </>,
   );
   await userEvent.click(screen.getByRole("button", { name: "Toolbar theme" }));
-  await screen.findByText("Görünüm tercihi kaydedildi.");
+  await screen.findByText("Görünüm tercihi uygulandı");
   expect(save).toHaveBeenCalledTimes(1);
   expect(save).toHaveBeenCalledWith(
     expect.objectContaining({ change: { field: "theme", value: "light" }, version: 0 }),
@@ -125,7 +134,7 @@ it("retries an unknown write with the identical intent and version, preserving t
   const retry = await screen.findByRole("button", { name: "Aynı isteği yeniden dene" });
   expect(screen.getByRole("radio", { name: "Açık" })).toBeDisabled();
   await userEvent.click(retry);
-  await screen.findByText("Görünüm tercihi kaydedildi.");
+  await screen.findByText("Görünüm tercihi uygulandı");
   expect(save).toHaveBeenCalledTimes(2);
   expect(save.mock.calls[1][0]).toEqual(save.mock.calls[0][0]);
   expect(save.mock.calls[0][0]).toMatchObject({
@@ -145,7 +154,7 @@ it("retries only reads after an acknowledged write and blocks another selection 
   await screen.findByText("Tercih kaydedildi. Güncel görünüm okunamadı.");
   expect(screen.getByRole("radio", { name: "Koyu" })).toBeDisabled();
   await userEvent.click(screen.getByRole("button", { name: "Yeniden dene" }));
-  await screen.findByText("Görünüm tercihi kaydedildi.");
+  await screen.findByText("Görünüm tercihi uygulandı");
   expect(save).toHaveBeenCalledTimes(1);
 });
 it("requires explicit reload after version conflict and creates a new intent from the returned version", async () => {
@@ -166,7 +175,7 @@ it("requires explicit reload after version conflict and creates a new intent fro
   await userEvent.click(screen.getByRole("button", { name: "Güncel tercihi yükle" }));
   await waitFor(() => expect(screen.getByRole("radio", { name: "Koyu" })).toBeEnabled());
   await userEvent.click(screen.getByRole("radio", { name: "Koyu" }));
-  await screen.findByText("Görünüm tercihi kaydedildi.");
+  await screen.findByText("Görünüm tercihi uygulandı");
   expect(save.mock.calls[1][0]).toMatchObject({
     change: { field: "theme", value: "dark" },
     version: 9,
@@ -198,7 +207,7 @@ it("keeps an arbitrary valid scale and independent field permissions, then resen
   await screen.findByRole("button", { name: "Aynı isteği yeniden dene" });
   expect(select).toBeDisabled();
   await userEvent.click(screen.getByRole("button", { name: "Aynı isteği yeniden dene" }));
-  await screen.findByText("Görünüm tercihi kaydedildi.");
+  await screen.findByText("Görünüm tercihi uygulandı");
   expect(save).toHaveBeenCalledTimes(2);
   expect(save.mock.calls[0][0]).toEqual(save.mock.calls[1][0]);
   expect(save.mock.calls[0][0]).toMatchObject({

@@ -10,6 +10,7 @@ import { Input } from "@ftksaas/ui/components/input";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import {
   billingTaxIntent,
   readBillingTax,
@@ -69,6 +70,15 @@ export function SettingsTaxProfile({
     onLockChange(true);
     return () => onLockChange(false);
   }, [command.locked, onLockChange]);
+  const clearReview = () => {
+    command.reset();
+    setIntent(undefined);
+    setAccepted(false);
+  };
+  useCompletion(
+    command.state === "saved" ? t(($) => $.settings.completed.tax) : undefined,
+    clearReview,
+  );
   const source = profile.isError || denied ? undefined : profile.data;
   const editing = draft?.version === source?.version ? draft : undefined;
   const office = editing?.office ?? source?.tax_office ?? "";
@@ -79,11 +89,6 @@ export function SettingsTaxProfile({
       (identifier.trim() || null) !== source.tax_identifier);
   const officeLabel = t(($) => $.settings.invoices.taxOffice);
   const identifierLabel = t(($) => $.settings.invoices.taxIdentifier);
-  const clearReview = () => {
-    command.reset();
-    setIntent(undefined);
-    setAccepted(false);
-  };
   return (
     <CardContent className="space-y-3">
       <h3 id={headingId} className="text-sm font-semibold">
@@ -180,6 +185,7 @@ export function SettingsTaxProfile({
           accepted={accepted}
           onAccepted={setAccepted}
           locked={command.locked}
+          pending={command.busy}
           onClose={clearReview}
           onApply={
             !locked &&
@@ -192,9 +198,9 @@ export function SettingsTaxProfile({
             <EventCommandNotice
               command={command}
               onReload={() => {
-                if (command.state !== "saved") setDraft(undefined);
+                setDraft(undefined);
                 clearReview();
-                if (command.state !== "saved") void profile.refetch();
+                void profile.refetch();
               }}
             />
           }

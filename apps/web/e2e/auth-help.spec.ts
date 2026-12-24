@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { restoreAuthState } from "./auth-fixture.js";
 import { activate, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -161,9 +162,7 @@ test("help copies the displayed approved contact repeatedly without disabling or
   const displayed = await page.locator("main dd").first().textContent();
   const copy = page.getByRole("button", { name: "Adresi kopyala", exact: true });
   await activate(copy, "Enter");
-  await expect(
-    page.getByRole("status").filter({ hasText: "Destek adresi kopyalandı." }),
-  ).toBeVisible();
+  await expectCompletion(page, "Adres kopyalandı");
   if (!hasTouchInput(page)) {
     await expect(copy).toBeFocused();
   }
@@ -221,9 +220,7 @@ for (const failure of ["denied", "missing"] as const)
       }),
     );
     await activate(copy);
-    await expect(
-      page.getByRole("status").filter({ hasText: "Destek adresi kopyalandı." }),
-    ).toBeVisible();
+    await expectCompletion(page, "Adres kopyalandı");
   });
 test("help remains protected after native signout", async ({ page }) => {
   await setup(page);

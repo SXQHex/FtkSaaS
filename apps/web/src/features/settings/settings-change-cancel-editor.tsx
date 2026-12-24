@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
 import { Button } from "@ftksaas/ui/components/button";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
 import { SettingsReviewDialog } from "./settings-review-dialog";
@@ -70,6 +71,10 @@ export function SettingsChangeCancelEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" ? t(($) => $.settings.completed.changeCancelled) : undefined,
+    onClose,
+  );
   const current =
     !source.isError && !source.isFetching && source.isFetchedAfterMount && !command.unavailable
       ? source.data
@@ -113,6 +118,7 @@ export function SettingsChangeCancelEditor({
       accepted={accepted}
       onAccepted={setAccepted}
       locked={locked}
+      pending={preparing || command.busy}
       blockers={
         error || source.isError
           ? [{ id: "error", text: error ?? t(($) => $.settings.subscriptionReadError) }]

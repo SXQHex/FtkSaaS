@@ -2,6 +2,7 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type
 import { useTranslation } from "react-i18next";
 import { v7 as uuidv7 } from "uuid";
 import { BackendError } from "../../lib/backend";
+import { useCompletion } from "../../lib/completion-notice";
 import {
   saveAppearance,
   type AppearanceSnapshot,
@@ -55,6 +56,7 @@ export function AppearancePanel({
   const card = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const lastField = useRef<AppearanceChange["field"]>("theme");
+  useCompletion(notice === "saved" ? t(($) => $.appearance.saved) : undefined);
   useLayoutEffect(() => {
     if (busy || !previousFocus.current) return;
     const previous = previousFocus.current;
@@ -105,6 +107,7 @@ export function AppearancePanel({
     const current = next ? { change: next, version: snapshot.version, key: uuidv7() } : intent;
     if (!current || !snapshot.writable[current.change.field]) return;
     lastField.current = current.change.field;
+    if (next) setNotice("ready");
     setIntent(current);
     previousFocus.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -116,7 +119,6 @@ export function AppearancePanel({
       await saveAppearance(current);
       accepted = true;
       setIntent(undefined);
-      setNotice("saved-unread");
     } catch (error) {
       if (error instanceof BackendError && error.code === "VERSION_CONFLICT") {
         setIntent(undefined);
@@ -127,6 +129,7 @@ export function AppearancePanel({
       await onRefresh();
       if (accepted) setNotice("saved");
     } catch {
+      if (accepted) setNotice("saved-unread");
       setReadFailed(true);
     } finally {
       locked.current = false;
@@ -358,11 +361,6 @@ export function AppearancePanel({
         )}
         {snapshot && (!snapshot.writable.theme || !snapshot.writable.font_scale) && (
           <p>{t(($) => $.appearance.readonly)}</p>
-        )}
-        {notice === "saved" && (
-          <Alert role="status">
-            <AlertDescription>{t(($) => $.appearance.saved)}</AlertDescription>
-          </Alert>
         )}
         {notice === "unknown" && (
           <Alert variant="destructive">

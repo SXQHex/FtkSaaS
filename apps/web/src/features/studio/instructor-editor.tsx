@@ -10,6 +10,8 @@ import { useTranslation } from "react-i18next";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { XIcon } from "lucide-react";
 import { BackendError } from "../../lib/backend";
+import { useCompletion } from "../../lib/completion-notice";
+import { PendingButton } from "../../components/completion-notice";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
 import { invalidatePersonIdentityViews } from "../people/people-query";
 import {
@@ -185,7 +187,7 @@ function InstructorEditForm({
   const formElement = useRef<HTMLFormElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const preventClose = busy || notice === "unknown" || notice === "saved-unread";
-  const disabled = busy || !["ready", "saved"].includes(notice);
+  const disabled = busy || notice !== "ready";
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -253,18 +255,13 @@ function InstructorEditForm({
     },
   });
 
+  useCompletion(notice === "saved" ? t(($) => $.studio.completed.instructor) : undefined, onClose);
+
   function resetDraft(values: InstructorEditDraft) {
     // reset(values) also updates TanStack's defaults. Keep the React options in
     // sync so its next update cannot restore a previously selected contact.
     setDefaultValues(values);
     form.reset(values);
-  }
-
-  function draftChanged() {
-    if (notice === "saved") {
-      setNotice("ready");
-      setCompleted(0);
-    }
   }
 
   async function reload() {
@@ -342,7 +339,6 @@ function InstructorEditForm({
         setCompleted(current.next);
       }
       accepted.current = true;
-      setNotice("saved-unread");
       await reread();
     } catch (error) {
       if (!mounted.current) return;
@@ -365,17 +361,15 @@ function InstructorEditForm({
   const target = base.roles.find((item) => item.active) ?? base.roles[0];
   const canAssign = active && base.assignments !== null;
   const message =
-    notice === "saved"
-      ? t(($) => $.studio.instructorSaved)
-      : notice === "unknown"
-        ? t(($) => $.studio.resourceUnknown)
-        : notice === "conflict"
-          ? t(($) => $.studio.instructorConflict)
-          : notice === "rejected"
-            ? t(($) => $.studio.instructorRejected)
-            : notice === "saved-unread"
-              ? t(($) => $.studio.instructorSavedUnread)
-              : undefined;
+    notice === "unknown"
+      ? t(($) => $.studio.resourceUnknown)
+      : notice === "conflict"
+        ? t(($) => $.studio.instructorConflict)
+        : notice === "rejected"
+          ? t(($) => $.studio.instructorRejected)
+          : notice === "saved-unread"
+            ? t(($) => $.studio.instructorSavedUnread)
+            : undefined;
   return (
     <Sheet
       isOpen
@@ -432,7 +426,6 @@ function InstructorEditForm({
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(event) => {
-                    draftChanged();
                     field.handleChange(event.target.value);
                   }}
                   aria-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
@@ -475,7 +468,6 @@ function InstructorEditForm({
                       "email",
                       instructorEmailContact(base.person, index)?.value ?? "",
                     );
-                    draftChanged();
                   }}
                 >
                   {base.person.contacts?.map(
@@ -515,7 +507,6 @@ function InstructorEditForm({
                       value={field.state.value}
                       onBlur={field.handleBlur}
                       onChange={(event) => {
-                        draftChanged();
                         field.handleChange(event.target.value);
                       }}
                       aria-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
@@ -573,7 +564,6 @@ function InstructorEditForm({
                               isDisabled={disabled || !canAssign}
                               onBlur={field.handleBlur}
                               onChange={(selected) => {
-                                draftChanged();
                                 field.handleChange(
                                   selected
                                     ? [...field.state.value, lesson.id]
@@ -642,7 +632,7 @@ function InstructorEditForm({
             </div>
             <Switch aria-labelledby="instructor-active-label" isSelected={active} isDisabled />
           </Field>
-          {completed > 0 && (
+          {completed > 0 && notice !== "saved" && (
             <p role="status" className="text-sm">
               {t(($) => $.studio.instructorStepsSaved, { count: completed })}
             </p>
@@ -673,10 +663,7 @@ function InstructorEditForm({
             </ItemGroup>
           )}
           {message && (
-            <Alert
-              role="status"
-              variant={notice === "saved" || notice === "saved-unread" ? "default" : "destructive"}
-            >
+            <Alert role="status" variant={notice === "saved-unread" ? "default" : "destructive"}>
               <AlertDescription className="flex flex-col items-start gap-3">
                 {message}
                 {notice === "unknown" ? (
@@ -751,13 +738,14 @@ function InstructorEditForm({
         </Button>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
-            <Button
+            <PendingButton
+              pending={submitting}
               type="submit"
               form="studio-instructor-profile"
-              isDisabled={disabled || submitting}
+              isDisabled={disabled}
             >
               {t(($) => $.studio.save)}
-            </Button>
+            </PendingButton>
           )}
         </form.Subscribe>
       </SheetFooter>

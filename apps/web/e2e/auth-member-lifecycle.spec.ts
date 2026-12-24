@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
@@ -42,7 +43,7 @@ test("mobile renewal explicitly selects its source and dates, creates a linked s
   await expect(dialog.getByText("31", { exact: true })).toBeVisible();
   expect(state.writes).toHaveLength(0);
   await apply(page);
-  await expect(dialog.getByText(text.lifecycle.states.saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, text.lifecycle.saved.renew, dialog);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]!.operation).toBe("sale_renew_apply_v1");
   expect(state.previews[0]!.request).toMatchObject({
@@ -82,7 +83,7 @@ test("change confirms the transfer to the new sale after separately reviewed kee
   ).toBeVisible();
   expect(state.writes).toHaveLength(1);
   await activate(dialog.getByRole("button", { name: common.finance.readResult, exact: true }));
-  await expect(dialog.getByText(text.lifecycle.states.saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, text.lifecycle.saved.change, dialog);
   expect(state.writes).toHaveLength(1);
   expect(
     state.inventoryReads.some((req) => (req.page as { cursor?: string }).cursor === "native-next"),
@@ -105,7 +106,7 @@ test("termination preserves confirmed obligations and does not create a refund o
   await dialog.getByLabel(text.reason, { exact: true }).fill("Sentetik hak sonlandırma");
   await review(page);
   await apply(page);
-  await expect(dialog.getByText(text.lifecycle.states.saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, text.lifecycle.saved.terminate, dialog);
   expect(state.writes.map((row) => row.operation)).toEqual(["sale_terminate_apply_v1"]);
   expect(state.rights).toHaveLength(1);
   expect(state.rights[0]).toMatchObject({
@@ -126,7 +127,7 @@ test("unknown lifecycle apply recovers its exact receipt without another writer"
   await apply(page);
   await expect(dialog.getByText(text.lifecycle.states.unknown, { exact: true })).toBeVisible();
   await activate(dialog.getByRole("button", { name: common.finance.readResult, exact: true }));
-  await expect(dialog.getByText(text.lifecycle.states.saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, text.lifecycle.saved.renew, dialog);
   expect(state.writes).toHaveLength(1);
 });
 test("ACK with unread rights only rereads the confirmed lifecycle result", async ({ page }) => {
@@ -142,7 +143,7 @@ test("ACK with unread rights only rereads the confirmed lifecycle result", async
     dialog.getByRole("button", { name: common.finance.retrySame, exact: true }),
   ).toHaveCount(0);
   await activate(dialog.getByRole("button", { name: common.finance.readResult, exact: true }));
-  await expect(dialog.getByText(text.lifecycle.states.saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, text.lifecycle.saved.renew, dialog);
   expect(state.writes).toHaveLength(1);
 });
 for (const mode of ["denied", "blocked"] as const)
@@ -179,14 +180,14 @@ test("a future event registration is cancelled with separate reason and approval
   await activate(
     dialog.getByRole("button", { name: text.lifecycle.eventCancellation, exact: true }),
   );
-  await expect(dialog.getByText(text.lifecycle.states.saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, text.lifecycle.eventCancelled);
   expect(state.writes.map((row) => row.operation)).toEqual(["event_registration_cancel_v1"]);
   await activate(dialog.getByRole("button", { name: text.lifecycle.readInventory, exact: true }));
   await expect(dialog.getByText(text.lifecycle.eventsBlock, { exact: true })).toHaveCount(0);
   await dialog.getByLabel(text.reason, { exact: true }).fill("Sentetik paket değişimi");
   await review(page);
   await apply(page);
-  await expect(dialog.getByText(text.lifecycle.states.saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, text.lifecycle.saved.change, dialog);
   expect(state.writes.map((row) => row.operation)).toEqual([
     "event_registration_cancel_v1",
     "sale_change_apply_v1",
@@ -199,13 +200,12 @@ test("student activation and reasoned deactivation use the native center relatio
   await activate(page.getByRole("button", { name: text.actions.activate, exact: true }));
   let dialog = page.getByRole("alertdialog");
   await activate(dialog.getByRole("button", { name: text.actions.activate, exact: true }));
-  await expect(dialog.getByText(text.studentStates.saved, { exact: true })).toBeVisible();
-  await activate(dialog.getByRole("button", { name: text.close, exact: true }));
+  await expectCompletion(page, text.studentSaved.activate, dialog);
   await activate(page.getByRole("button", { name: text.actions.deactivate, exact: true }));
   dialog = page.getByRole("alertdialog");
   await dialog.getByLabel(text.reason, { exact: true }).fill("Sentetik merkez pasifleştirme");
   await activate(dialog.getByRole("button", { name: text.actions.deactivate, exact: true }));
-  await expect(dialog.getByText(text.studentStates.saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, text.studentSaved.deactivate, dialog);
   expect(state.writes.map((row) => row.operation)).toEqual([
     "student_activate_v1",
     "student_deactivate_v1",

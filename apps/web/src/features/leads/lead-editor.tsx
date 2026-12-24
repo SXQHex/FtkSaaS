@@ -9,6 +9,7 @@ import type { ClientScope } from "../../lib/scoped-backend";
 import type { CrmPipelineConfiguration, PersonSummary } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { readPerson } from "../people/people";
 import { ScheduleTimeError } from "../schedule/schedule-time";
 import { PreparationPicker } from "../settings/preparation-picker";
@@ -321,6 +322,26 @@ function LeadEditorForm({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  const personSaved = personCreated && !before;
+  const completion = personSaved
+    ? t(($) => $.leads.completed.person)
+    : mode === "activity"
+      ? t(($) =>
+          activityAction
+            ? $.leads.completed.followup[activityAction]
+            : draft.kind === "followup" && !activity
+              ? $.leads.completed.followup.add
+              : $.leads.completed.activity,
+        )
+      : mode === "convert"
+        ? t(($) => $.leads.completed.converted)
+        : target
+          ? t(($) => $.leads.completed.updated)
+          : t(($) => $.leads.completed.created, { name: selected?.display_name ?? "" });
+  useCompletion(
+    command.state === "saved" ? completion : undefined,
+    personSaved ? command.reset : onClose,
+  );
   const canSubmit =
     command.state === "ready" &&
     (assignmentWritable || draft.assignedTo === (before?.values.assigned_to ?? "")) &&
@@ -617,13 +638,15 @@ function LeadEditorForm({
       }
       details={before ? <p>{target?.name}</p> : undefined}
       disabled={locked}
+      pending={preparing || command.busy}
       readOnly={
-        readError ||
-        command.state !== "ready" ||
-        unavailableFollowup ||
-        Boolean(before && before.state !== "open") ||
-        mode === "offer" ||
-        mode === "confirm"
+        !command.busy &&
+        (readError ||
+          command.state !== "ready" ||
+          unavailableFollowup ||
+          Boolean(before && before.state !== "open") ||
+          mode === "offer" ||
+          mode === "confirm")
       }
       errors={errors}
       onSubmit={canSubmit ? () => void form.handleSubmit() : undefined}
@@ -721,9 +744,6 @@ function LeadEditorForm({
               void reload();
             }}
           />
-          {personCreated && !before && command.state === "saved" && (
-            <Button onPress={() => command.reset()}>{t(($) => $.leads.continueLead)}</Button>
-          )}
         </>
       }
     />

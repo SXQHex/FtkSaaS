@@ -10,6 +10,7 @@ import { BackendError } from "@/lib/backend";
 import type { ClientScope } from "@/lib/scoped-backend";
 import { ScheduleTimeError } from "@/features/schedule/schedule-time";
 import { useMemberCommand } from "@/features/member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { LeadCommandNotice } from "@/features/leads/lead-command-notice";
 import {
   emptyLeadDraft,
@@ -248,6 +249,10 @@ export function FollowupEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" ? t(($) => $.leads.completed.followup[target.action]) : undefined,
+    onClose,
+  );
   function reload() {
     if (target.action === "add") {
       command.reset();
@@ -300,7 +305,8 @@ export function FollowupEditor({
       sessions={[]}
       offers={[]}
       disabled={locked}
-      readOnly={readOnly || command.state !== "ready"}
+      pending={preparing || command.busy}
+      readOnly={!command.busy && (readOnly || command.state !== "ready")}
       offsets={offsets}
       errors={errors}
       submitLabel={t(($) =>
