@@ -71,6 +71,7 @@ function account(linked: boolean): ManagementStateView {
       created_at: instant,
       linked,
       can_send_invitation: !linked,
+      ...(linked ? { linked_at: "2026-03-05T21:30:00Z", last_used_on: "2026-12-01" } : {}),
     },
   };
 }
@@ -165,14 +166,14 @@ describe("scoped access directory", () => {
       )[0],
     ).toMatchObject({ remainingDays: null });
   });
-  it("distinguishes an unlinked person from a removable live link, with unknown native timestamps", () => {
+  it("distinguishes an unlinked person from a removable live link, without inventing dates", () => {
     expect(accountDirectoryRows(page(account(false)))[0]).toMatchObject({
       id: personId,
       binding: "unlinked",
       canInvite: true,
       canRemove: false,
-      linkedLabel: null,
-      lastSigninLabel: null,
+      linkedAt: { state: "unavailable" },
+      lastUsed: { state: "unavailable" },
     });
     expect(accountDirectoryRows(page(account(false)))[0]).not.toHaveProperty("linkId");
     expect(accountDirectoryRows(page(account(true)))[0]).toMatchObject({
@@ -180,6 +181,40 @@ describe("scoped access directory", () => {
       binding: "linked",
       canRemove: true,
       canInvite: false,
+    });
+  });
+  it("shows the link date in the center timezone and the last used day unshifted", () => {
+    const item = account(true);
+    expect(accountDirectoryRows(page(item), "Europe/Istanbul")[0]).toMatchObject({
+      linkedAt: { state: "known", at: "2026-03-05T21:30:00Z", date: "6 Mar 2026" },
+      lastUsed: { state: "known", at: "2026-12-01", date: "1 Ara 2026" },
+    });
+    expect(accountDirectoryRows(page(item), "America/New_York")[0]).toMatchObject({
+      linkedAt: { state: "known", date: "5 Mar 2026" },
+      lastUsed: { state: "known", date: "1 Ara 2026" },
+    });
+    expect(accountDirectoryRows(page(item))[0]).toMatchObject({
+      linkedAt: { state: "unavailable" },
+      lastUsed: { state: "known" },
+    });
+    const detail = item.access_detail;
+    if (detail?.kind !== "person_account") throw new Error("ACCOUNT_FIXTURE_REQUIRED");
+    item.access_detail = { ...detail, last_used_on: null };
+    expect(accountDirectoryRows(page(item), "Europe/Istanbul")[0]).toMatchObject({
+      linkedAt: { state: "known" },
+      lastUsed: { state: "none" },
+    });
+  });
+  it("accepts an earlier response that has no dates yet", () => {
+    const item = account(true);
+    const detail = item.access_detail;
+    if (detail?.kind !== "person_account") throw new Error("ACCOUNT_FIXTURE_REQUIRED");
+    const { linked_at: _linkedAt, last_used_on: _lastUsedOn, ...earlier } = detail;
+    item.access_detail = earlier;
+    expect(accountDirectoryRows(page(item), "Europe/Istanbul")[0]).toMatchObject({
+      binding: "linked",
+      linkedAt: { state: "unavailable" },
+      lastUsed: { state: "unavailable" },
     });
   });
   it("rejects a forged unlinked row with a live link capability", () => {
