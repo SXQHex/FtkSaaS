@@ -18,6 +18,7 @@ import {
 } from "@ftksaas/ui/components/field";
 import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import {
   ItemGroup,
@@ -40,6 +41,7 @@ export function PlanSheet({
   effects,
   description,
   locked = false,
+  pending = false,
   notice,
   error,
   onSelect,
@@ -58,6 +60,8 @@ export function PlanSheet({
   effects: { id: string; title: string; detail: string }[] | null;
   description: string;
   locked?: boolean;
+  /** İnceleme hazırlanırken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   notice?: string;
   error?: string;
   onSelect?: (value: string) => void;
@@ -175,13 +179,14 @@ export function PlanSheet({
         </Button>
         {primaryAction}
         {!readOnly && (
-          <Button
+          <PendingButton
             type="submit"
             form={`${id}-form`}
+            pending={pending}
             isDisabled={locked || !available || effects === null || !onReview}
           >
             {reviewLabel ?? t(($) => $.settings.planEditor.review)}
-          </Button>
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>

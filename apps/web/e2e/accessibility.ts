@@ -122,13 +122,16 @@ export async function scanAccessibility(
   await expect
     .poll(() =>
       page.evaluate(`new Promise(resolve => requestAnimationFrame(() => {
-        for (const element of document.querySelectorAll("button, p, [data-slot$='-overlay'], [data-slot$='-content']")) {
+        for (const element of document.querySelectorAll("button, p, [role='tab'], [data-slot$='-overlay'], [data-slot$='-content']")) {
           const style = getComputedStyle(element);
           void style.color;
           void style.opacity;
         }
         requestAnimationFrame(() => resolve(document.getAnimations().filter(animation => {
-          if (animation.playState !== "running" && !animation.pending) return false;
+          // WebKit can report a transition as finished before its last frame reaches the computed style.
+          const isUnappliedTransition = animation.playState === "finished" && animation.transitionProperty;
+          if (animation.playState !== "running" && !animation.pending && !isUnappliedTransition)
+            return false;
           const effect = animation.effect;
           const isLoadingDecoration = effect?.target?.matches?.(
             "[data-slot='skeleton'], [data-slot='spinner']"

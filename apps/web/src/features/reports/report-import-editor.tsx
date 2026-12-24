@@ -493,6 +493,7 @@ export function ReportImportEditor({
       availableFilters={["all", "pending", "valid", "invalid", "applied", "failed"]}
       onFile={changeFile}
       onTemplate={template}
+      pending={busy || command.busy}
       onPreview={() => void prepare()}
       onApply={() => void apply()}
       onBack={() => {

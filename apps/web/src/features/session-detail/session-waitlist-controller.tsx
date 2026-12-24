@@ -6,6 +6,8 @@ import type { SessionView, WaitlistEntryView, SeatOfferView } from "@ftksaas/api
 import { readPeoplePage } from "../people/people";
 import { readSettingsPolicies, settingsPoliciesKey } from "../settings/settings-policies";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
+import { PendingButton } from "../../components/completion-notice";
 import { readSessionWaitlist } from "./session-detail-read";
 import { useSessionBookingForm } from "./session-booking-form";
 import {
@@ -195,6 +197,18 @@ export function SessionWaitlistController({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  const waitlistState = command.state;
+  useCompletion(
+    waitlistState === "saved" && target
+      ? t(($) => $.sessionDetail.notices.waitlist[target.action], {
+          name:
+            target.name ??
+            people.data?.items.find((row) => row.id === draft.personId)?.display_name ??
+            t(($) => $.sessionDetail.unknown),
+        })
+      : undefined,
+    () => setTarget(undefined),
+  );
   useEffect(() => {
     for (const failure of [
       entries.error,
@@ -312,8 +326,8 @@ export function SessionWaitlistController({
           <AlertDescription>{t(($) => $.sessionDetail.sourceChanged)}</AlertDescription>
         </Alert>
       )}
-      {command.state !== "ready" && (
-        <p role="status">{t(($) => $.sessionDetail.waitlistStates[command.state])}</p>
+      {waitlistState !== "ready" && waitlistState !== "writing" && waitlistState !== "saved" && (
+        <p role="status">{t(($) => $.sessionDetail.waitlistStates[waitlistState])}</p>
       )}
     </>
   );
@@ -590,6 +604,7 @@ export function SessionWaitlistController({
           sales={[]}
           canOverride={false}
           locked={locked}
+          pending={busy || command.busy}
           people={
             people.isError
               ? []
@@ -693,7 +708,8 @@ export function SessionWaitlistController({
                   : $.sessionDetail.close,
               )}
             </AlertDialogCancel>
-            <Button
+            <PendingButton
+              pending={busy || command.busy}
               variant={leaving ? "destructive-outline-subtle" : "default"}
               isDisabled={
                 disabled ||
@@ -707,7 +723,7 @@ export function SessionWaitlistController({
               }}
             >
               {t(($) => (leaving ? $.sessionDetail.waitlistLeaveConfirm : $.sessionDetail.confirm))}
-            </Button>
+            </PendingButton>
           </AlertDialogFooter>
         </AlertDialog>
       ) : null,

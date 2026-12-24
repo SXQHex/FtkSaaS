@@ -6,6 +6,7 @@ import type { ClientScope } from "../../lib/scoped-backend";
 import { EventActionDialog } from "../events/event-action-dialog";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
 import {
   automationIntent,
@@ -61,6 +62,10 @@ export function AutomationAction({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" ? t(($) => $.automation.completed.retried) : undefined,
+    onClose,
+  );
   async function confirm() {
     if (running.current || locked || !reviewed || command.state !== "ready") return;
     running.current = true;
@@ -117,6 +122,7 @@ export function AutomationAction({
       }}
       onClose={onClose}
       locked={locked}
+      pending={preparing || command.busy}
       disabled={command.state !== "ready"}
       error={error}
       notice={<EventCommandNotice command={command} onReload={onReload} />}

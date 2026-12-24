@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { XIcon } from "lucide-react";
 import { BackendError } from "../../lib/backend";
+import { showCompletionNotice } from "../../lib/completion-notice";
+import { PendingButton } from "../../components/completion-notice";
 import type { JobRef, JobStatusView, PlanLimitRejection } from "@ftksaas/api-contracts";
 import { PlanLimitMessage } from "../states/plan-limit-state";
 import { ScopedPlanLimitActions } from "../states/plan-limit-actions";
@@ -59,6 +61,7 @@ export function InstructorEnrollmentSheet({
   const [notice, setNotice] = useState<Notice>("loading");
   const [busy, setBusy] = useState(false);
   const [mutating, setMutating] = useState(false);
+  const [acting, setActing] = useState<EnrollmentIntent["kind"]>();
   const [job, setJob] = useState(initialJob);
   const [jobStatus, setJobStatus] = useState<JobStatusView>();
   const [jobError, setJobError] = useState(false);
@@ -162,6 +165,7 @@ export function InstructorEnrollmentSheet({
       if (mounted.current) {
         setBusy(false);
         setMutating(false);
+        setActing(undefined);
       }
     }
   }
@@ -190,10 +194,14 @@ export function InstructorEnrollmentSheet({
         return;
       }
       await onReady(personId, () => mounted.current);
+      showCompletionNotice(
+        t(($) => $.studio.completed.instructorGranted, { name: next.person.display_name }),
+      );
       return;
     }
     pending.current = undefined;
     receipt.current = undefined;
+    if (accepted) showCompletionNotice(t(($) => $.studio.completed.invitationQueued));
     setNotice("ready");
   }
   async function perform() {
@@ -210,11 +218,11 @@ export function InstructorEnrollmentSheet({
       setJobError(false);
       onJob(accepted.job);
     }
-    setNotice("saved-unread");
     await finishRead();
   }
   async function start(kind: EnrollmentIntent["kind"]) {
     await run(async () => {
+      setActing(kind);
       setChangedAfterWrite(false);
       const fresh = await readInstructorEnrollment(scope, personId);
       if (!mounted.current) return;
@@ -353,7 +361,8 @@ export function InstructorEnrollmentSheet({
                   {state.pendingInvitations > 0 && (
                     <p>{t(($) => $.studio.invitationResendWarning)}</p>
                   )}
-                  <Button
+                  <PendingButton
+                    pending={acting === "invite"}
                     className="h-auto min-h-8 max-w-full whitespace-normal"
                     isDisabled={!canAct}
                     onPress={() => {
@@ -363,7 +372,7 @@ export function InstructorEnrollmentSheet({
                     {state.pendingInvitations
                       ? t(($) => $.studio.resendInstructorInvitation)
                       : t(($) => $.studio.sendInstructorInvitation)}
-                  </Button>
+                  </PendingButton>
                 </AlertDescription>
               </Alert>
             )}
@@ -433,13 +442,14 @@ export function InstructorEnrollmentSheet({
                   )}
                 </form.Field>
                 {state.activeRole && (
-                  <Button
+                  <PendingButton
+                    pending={acting === "grant"}
                     className="mt-3 h-auto min-h-8 max-w-full whitespace-normal"
                     type="submit"
                     isDisabled={!canAct}
                   >
                     {t(($) => $.studio.applyLinkedInstructorRole)}
-                  </Button>
+                  </PendingButton>
                 )}
               </form>
             )}
@@ -553,14 +563,15 @@ export function InstructorEnrollmentSheet({
             {t(($) => $.studio.editInstructorClasses)}
           </Button>
         ) : (
-          <Button
+          <PendingButton
+            pending={acting === "grant"}
             className="h-auto min-h-8 max-w-full whitespace-normal"
             type="submit"
             form="instructor-role-grant"
             isDisabled={!canAct || !state || state.activeLink === false}
           >
             {t(($) => $.studio.grantInstructorRole)}
-          </Button>
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>

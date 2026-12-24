@@ -10,7 +10,7 @@ import { FinanceView, type FinanceTab, type FinanceMovementRow } from "./finance
 import { DebtEditor } from "./debt-editor";
 import type { DebtAction } from "./debt-command";
 import { CreditRefundEditor } from "./credit-refund-editor";
-import { CorrectionEditor, type CollectionCancelResult } from "./correction-editor";
+import { CorrectionEditor } from "./correction-editor";
 import { FinanceActionSheet } from "@/components/finance-action-sheet";
 import { ProfilePagination } from "@/components/profile-pagination";
 import { PreparationPicker } from "../settings/preparation-picker";
@@ -42,6 +42,7 @@ import {
 import { Field, FieldGroup, FieldLabel, FieldError } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
+import { useCompletion } from "@/lib/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 
 export interface FinanceInitialContext {
@@ -58,7 +59,7 @@ export function FinanceContent({
   initialContext,
   onDirectoryReadback,
   onExitAction,
-  onCancelResult,
+  onCancelRejected,
   cancelAlert,
 }: {
   scope: ClientScope;
@@ -67,7 +68,7 @@ export function FinanceContent({
   initialContext?: FinanceInitialContext;
   onDirectoryReadback?: () => Promise<void>;
   onExitAction?: () => void;
-  onCancelResult: (result: CollectionCancelResult) => void;
+  onCancelRejected: (rejected: boolean) => void;
   cancelAlert?: ReactNode;
 }) {
   const { t } = useTranslation(),
@@ -592,7 +593,7 @@ export function FinanceContent({
           personLabel={personLabel}
           sourceAvailable={!workspace.isError}
           onClose={onExitAction ?? (() => setCorrection(undefined))}
-          onCancelResult={onCancelResult}
+          onCancelRejected={onCancelRejected}
           onRefresh={refreshFinance}
           onLockChange={changeLock}
           onAccessLost={accessLost}
@@ -722,21 +723,18 @@ export function CollectionEditor({
       setPreparing(false);
     }
   }
-  const status = command.state,
-    notice =
-      status === "writing"
-        ? t(($) => $.finance.writing)
-        : status === "saved"
-          ? t(($) => $.finance.saved)
-          : status === "saved-unread"
-            ? t(($) => $.finance.savedUnread)
-            : status === "unknown"
-              ? t(($) => $.finance.unknownWrite)
-              : status === "pending"
-                ? t(($) => $.finance.pending)
-                : ["rejected", "stale"].includes(status)
-                  ? t(($) => $.finance.rejected)
-                  : undefined;
+  const status = command.state;
+  useCompletion(status === "saved" ? t(($) => $.finance.saved) : undefined, onClose);
+  const notice =
+    status === "saved-unread"
+      ? t(($) => $.finance.savedUnread)
+      : status === "unknown"
+        ? t(($) => $.finance.unknownWrite)
+        : status === "pending"
+          ? t(($) => $.finance.pending)
+          : ["rejected", "stale"].includes(status)
+            ? t(($) => $.finance.rejected)
+            : undefined;
   return (
     <FinanceActionSheet
       open
@@ -786,6 +784,7 @@ export function CollectionEditor({
       stage={review ? "review" : "edit"}
       accepted={accepted}
       pending={locked}
+      busy={preparing || command.busy}
       readOnly={!canWrite || status === "saved"}
       notice={
         <>

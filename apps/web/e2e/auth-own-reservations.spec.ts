@@ -1,9 +1,9 @@
+import { expectCompletion } from "./completion.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockOwnReservations } from "./member-reservations-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
-const saved = "Rezervasyon iptal edildi; güncel rezervasyon, seans ve haklar okundu.";
 test("student own reservations keep separate native cursors, source package and self attendance", async ({
   page,
 }) => {
@@ -166,9 +166,8 @@ test("student cancellation validates reason and rereads the actual cancelled res
   expect(state.writes).toHaveLength(0);
   await dialog.getByLabel("Gerekçe", { exact: true }).fill("Katılamayacağım");
   await activate(dialog.getByRole("button", { name: "İptal et", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Rezervasyon iptal edildi", dialog);
   expect(state.writes).toHaveLength(1);
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
   await expect(page.getByRole("button", { name: /^İptal et —/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Yeniden oku", exact: true })).toBeFocused();
 });
@@ -180,9 +179,8 @@ test("Starter student keeps their own cancellable reservation after role plan de
   const dialog = page.getByRole("alertdialog");
   await dialog.getByLabel("Gerekçe", { exact: true }).fill("Katılamayacağım");
   await activate(dialog.getByRole("button", { name: "İptal et", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Rezervasyon iptal edildi", dialog);
   expect(state.writes).toHaveLength(1);
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
   await expect(page.getByRole("button", { name: /^İptal et —/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Stüdyo", exact: true })).toHaveCount(0);
 });
@@ -202,9 +200,8 @@ test("student cancellation unknown outcome reads receipt without a second writer
   await attemptOutsideDismissal(dialog);
   await expect(dialog).toBeVisible();
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Rezervasyon iptal edildi", dialog);
   expect(state.writes).toHaveLength(1);
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
 });
 test("student cancellation ACK recovery repeats only result reads", async ({ page }) => {
   const state = await mockOwnReservations(page, { ackUnread: true });
@@ -216,9 +213,8 @@ test("student cancellation ACK recovery repeats only result reads", async ({ pag
     dialog.getByText("İptal alındı; güncel kayıtlar henüz okunamadı.", { exact: true }),
   ).toBeVisible();
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Rezervasyon iptal edildi", dialog);
   expect(state.writes).toHaveLength(1);
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
 });
 test("a denied own list is unknown until retry and unrelated roles do not grant student scope", async ({
   page,

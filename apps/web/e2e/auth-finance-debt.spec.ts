@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { restoreAuthState } from "./auth-fixture.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -148,11 +149,12 @@ for (const action of ["offset", "adjust"] as const)
     await expect(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true })).toBeChecked();
     expect((await scanAccessibility(page, `debt-${action}-review`)).violations).toEqual([]);
     await activate(apply);
-    await expect(
-      panel.getByText("Borç işlemi alındı; güncel borç ve alacak okundu.", { exact: true }),
-    ).toBeVisible();
+    await expectCompletion(
+      page,
+      action === "offset" ? "Üye alacağı borca mahsup edildi" : "Borç düzeltmesi kaydedildi",
+      panel,
+    );
     expect(writes).toHaveLength(1);
-    await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
     await expect(
       page
         .getByRole("grid", { name: "Açık borçlar", exact: true })
@@ -189,9 +191,7 @@ test("unknown offset preserves frozen version and key after receipt read fails",
   await attemptOutsideDismissal(panel);
   await expect(panel).toBeVisible();
   await activate(retry);
-  await expect(
-    panel.getByText("Borç işlemi alındı; güncel borç ve alacak okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Üye alacağı borca mahsup edildi", panel);
   expect(writes).toHaveLength(2);
   const [a, b] = writes;
   expect({ ...a, request_id: null }).toEqual({ ...b, request_id: null });
@@ -213,9 +213,7 @@ test("stale offset requires a fresh debt version and a new explicit approval", a
   ).not.toBeChecked();
   await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(panel.getByRole("button", { name: "Mahsup et", exact: true }));
-  await expect(
-    panel.getByText("Borç işlemi alındı; güncel borç ve alacak okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Üye alacağı borca mahsup edildi", panel);
   expect(authorities).toHaveLength(2);
   expect(writes.map((x) => x.expected_version)).toEqual([2, 3]);
   expect(writes[0]!.operation_key).not.toBe(writes[1]!.operation_key);

@@ -229,7 +229,7 @@ export function MergeView({
           ) : detail.completed ? (
             <Card className="py-0">
               <CardContent className="flex flex-col items-start gap-3 px-5 pt-3.5 pb-4">
-                <Alert role="status">
+                <Alert id="merge-result" tabIndex={-1}>
                   <CheckIcon />
                   <AlertDescription>
                     {detail.notice ?? t(($) => $.peopleMerge.completed)}

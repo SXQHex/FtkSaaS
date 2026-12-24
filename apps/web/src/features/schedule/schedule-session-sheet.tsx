@@ -11,6 +11,7 @@ import {
   SheetFooter,
 } from "@ftksaas/ui/components/sheet";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Badge } from "@ftksaas/ui/components/badge";
 import {
   Field,
@@ -103,6 +104,8 @@ export function ScheduleSessionSheet({
   rosterCandidates = [],
   onAddMember,
   locked = false,
+  submitting = false,
+  applying = false,
   notice,
   error,
   canFuture = false,
@@ -135,6 +138,10 @@ export function ScheduleSessionSheet({
   rosterCandidates?: ScheduleChoice[];
   onAddMember?: () => void;
   locked?: boolean;
+  /** Gönder düğmesinde bekleme işareti. */
+  submitting?: boolean;
+  /** Uygula düğmesinde bekleme işareti. */
+  applying?: boolean;
   notice?: string;
   error?: string;
   canFuture?: boolean;
@@ -893,26 +900,33 @@ export function ScheduleSessionSheet({
               return (
                 <>
                   {onReplacement ? (
-                    <Button type="submit" form="schedule-session" isDisabled={disabled}>
-                      {t(($) => $.schedule.replacementAction)}
-                    </Button>
-                  ) : (
-                    <Button
+                    <PendingButton
                       type="submit"
                       form="schedule-session"
+                      pending={submitting}
+                      isDisabled={disabled}
+                    >
+                      {t(($) => $.schedule.replacementAction)}
+                    </PendingButton>
+                  ) : (
+                    <PendingButton
+                      type="submit"
+                      form="schedule-session"
+                      pending={submitting}
                       isDisabled={disabled || !onPreview}
                     >
                       {t(($) => $.schedule.previewEffect)}
-                    </Button>
+                    </PendingButton>
                   )}
                   {onApply && (
-                    <Button
+                    <PendingButton
+                      pending={applying}
                       onPress={onApply}
                       variant={mode === "cancel" ? "destructive" : "default"}
                       isDisabled={disabled}
                     >
                       {t(($) => $.schedule.apply)}
-                    </Button>
+                    </PendingButton>
                   )}
                 </>
               );

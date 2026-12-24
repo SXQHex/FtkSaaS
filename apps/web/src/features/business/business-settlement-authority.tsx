@@ -9,6 +9,7 @@ import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { SettingsReviewDialog } from "../settings/settings-review-dialog";
@@ -107,6 +108,22 @@ export function BusinessSettlementAuthority({
     onLockChange(command.locked);
     return () => onLockChange(false);
   }, [command.locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" && intent
+      ? t(
+          ($) =>
+            intent.role === "org_manager"
+              ? intent.granted
+                ? $.businessCenters.settlement.completed.delegated
+                : $.businessCenters.settlement.completed.undelegated
+              : intent.granted
+                ? $.businessCenters.settlement.completed.granted
+                : $.businessCenters.settlement.completed.revoked,
+          { name: person?.name ?? "" },
+        )
+      : undefined,
+    close,
+  );
   function close() {
     if (command.locked) return;
     if (command.state === "saved") setReason("");
@@ -244,6 +261,7 @@ export function BusinessSettlementAuthority({
           onAccepted={setAccepted}
           onClose={close}
           locked={command.locked}
+          pending={command.busy}
           onApply={command.state === "ready" ? () => void command.start(intent) : undefined}
           recoveryActions={
             <EventCommandNotice command={command} receiptAvailable={false} onReload={close} />

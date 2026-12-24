@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { PendingButton } from "../../components/completion-notice";
 import { removeTotpFactor } from "./security";
 import { Button } from "@ftksaas/ui/components/button";
 import {
@@ -18,7 +19,7 @@ export function TotpRemove({
 }: {
   factorId: string;
   name: string;
-  onRemoved: () => Promise<void>;
+  onRemoved: (done: boolean) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -30,10 +31,10 @@ export function TotpRemove({
     try {
       await removeTotpFactor(factorId);
       setOpen(false);
-      await onRemoved();
+      await onRemoved(true);
     } catch {
       setFailed(true);
-      await onRemoved();
+      await onRemoved(false);
     } finally {
       setPending(false);
     }
@@ -70,15 +71,15 @@ export function TotpRemove({
           <Button variant="outline" isDisabled={pending} onPress={() => setOpen(false)}>
             {t(($) => $.security.cancel)}
           </Button>
-          <Button
+          <PendingButton
+            pending={pending}
             variant="destructive"
-            isDisabled={pending}
             onPress={() => {
               void remove();
             }}
           >
             {t(($) => $.security.removeConfirm)}
-          </Button>
+          </PendingButton>
         </DialogFooter>
       </Dialog>
     </>

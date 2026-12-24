@@ -55,7 +55,9 @@ export function EventCommandNotice({
   retryAvailable?: boolean;
 }) {
   const { t } = useTranslation();
-  if (command.state === "ready") return null;
+  // Yazma işareti basılan düğmede, sonuç ortak bildirimde gösterilir; burada yalnız çözülmemiş durumlar kalır.
+  const { state } = command;
+  if (state === "ready" || state === "writing" || state === "saved") return null;
   return (
     <Alert
       variant={
@@ -66,7 +68,7 @@ export function EventCommandNotice({
         <p role="status">
           <PlanLimitMessage
             limit={command.planLimit}
-            fallback={t(($) => $.events.commandStates[command.state])}
+            fallback={t(($) => $.events.commandStates[state])}
           />
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -96,7 +98,7 @@ export function EventCommandNotice({
                 {t(($) => $.studio.retrySameRequest)}
               </Button>
             )}
-          {["saved", "stale", "rejected"].includes(command.state) && (
+          {["stale", "rejected"].includes(command.state) && (
             <Button variant="outline" size="sm" isDisabled={command.busy} onPress={onReload}>
               {t(($) => $.profile.loadCurrent)}
             </Button>

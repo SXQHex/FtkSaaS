@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
@@ -67,12 +68,7 @@ test("Studio resource: split availability retries only the unknown step and pres
     [],
   );
   await activate(retry);
-  await expect(
-    page.getByText(
-      "Uygunluk kuralları güncel kaynaktan okundu. Mevcut seanslar otomatik değiştirilmedi.",
-      { exact: true },
-    ),
-  ).toBeVisible();
+  await expectCompletion(page, "Uygunluk kaydedildi");
   expect(state.writes).toHaveLength(3);
   expect(state.writes[0]!.key).toBe(state.writes[1]!.key);
   expect(state.writes[2]!.key).not.toBe(state.writes[0]!.key);
@@ -167,12 +163,7 @@ test("Studio room availability preserves its resource across a lost acknowledgem
   await expect(retry).toBeVisible();
   await expect(resource).toBeDisabled();
   await activate(retry);
-  await expect(
-    page.getByText(
-      "Uygunluk kuralları güncel kaynaktan okundu. Mevcut seanslar otomatik değiştirilmedi.",
-      { exact: true },
-    ),
-  ).toBeVisible();
+  await expectCompletion(page, "Uygunluk kaydedildi");
   expect(writes).toHaveLength(2);
   expect(state.rules).toEqual(originalInstructorRules);
   expect(state.writes).toEqual([]);

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { XIcon } from "lucide-react";
 import { BackendError } from "../../lib/backend";
+import { PendingButton } from "../../components/completion-notice";
 import type { PersonSummary } from "@ftksaas/api-contracts";
 import type { StudioScope } from "./studio";
 import {
@@ -409,14 +410,15 @@ export function NewInstructorPerson({
           {t(($) => $.studio.cancel)}
         </Button>
         {mode === "new" ? (
-          <Button
+          <PendingButton
+            pending={creating}
             className="h-auto min-h-8 max-w-full whitespace-normal"
             type="submit"
             form="new-instructor-person"
             isDisabled={preventClose}
           >
             {t(($) => $.studio.createPersonContinue)}
-          </Button>
+          </PendingButton>
         ) : (
           <Button
             className="h-auto min-h-8 max-w-full whitespace-normal"

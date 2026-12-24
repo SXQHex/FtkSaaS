@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "45c03fa8970e0d7b1ef210429c3ed091cfb472643d910e4b98a316a551f9e980",
-        "reason": "Cron geçmişi saklama penceresi 24 saate indi; migration sayısı 400, kabul testi, API suite hash'i ve floor istisnası okundu"
+        "fingerprint": "26bd634691022de173b0fe8a5a62b9df19273e6c8ebd999d7d9ca4092e0ae313",
+        "reason": "Panel sonuçları ortak bildirime taşındı; eski sonuç yazısını arayan test satırları süreli istisna kaydına bağlandı (PR #676)."
       }
     },
     {

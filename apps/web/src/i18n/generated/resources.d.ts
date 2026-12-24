@@ -176,6 +176,7 @@ export default interface Resources {
       "accept": "Anlaşma metnini kabul et",
       "accepted": "Bu anlaşma belgesine verdiğin kabul doğrulandı.",
       "changed": "Anlaşma belgesi değişti veya güncel kaynak okunamadı. Metni yeniden yükleyip incele.",
+      "completed": "Anlaşma kabul edildi",
       "description": "Onay yalnız burada gösterilen anlaşma belgesine aittir. Ücret şartlarını veya yürürlük tarihlerini değiştirmez.",
       "historical": "Önceki bir kabul kaydı bulunuyor. Bu kayıt, burada yeni bir kabul verdiğin anlamına gelmez.",
       "noSource": "Onaylı anlaşma metni henüz yayımlanmamış. Finansal şartları inceleyebilirsin; belge kabulü verilemez.",
@@ -209,7 +210,7 @@ export default interface Resources {
       "readonly": "Bu ayar şu anda değiştirilemiyor.",
       "reload": "Güncel tercihi yükle",
       "retryWrite": "Aynı isteği yeniden dene",
-      "saved": "Görünüm tercihi kaydedildi.",
+      "saved": "Görünüm tercihi uygulandı",
       "savedReadError": "Tercih kaydedildi. Güncel görünüm okunamadı.",
       "scale": "Ölçek",
       "scaleHint": "Yazı ve ögeleri büyütür.",
@@ -1914,6 +1915,13 @@ export default interface Resources {
         "preview-stale": "Üye listesi değişti. Önizlemeyi yeniden okuyup tekrar onayla.",
         "rejected": "İşlem reddedildi. Güncel hâlini yükleyip tekrar dene."
       },
+      "completed": {
+        "disabled": "Otomasyon kaydedildi, kapalı",
+        "enabled": "Otomasyon kaydedildi, açık",
+        "retried": "Yeniden deneme sıraya alındı",
+        "segment": "Segment kaydedildi",
+        "segmentDeleted": "Segment silindi"
+      },
       "conditionOption": "{{name}}: {{value}}",
       "conditionUnsupported": "Bu segmentin koşulları bu düzenleyicide değiştirilemiyor; mevcut tanım korunuyor.",
       "conditionValue": "{{name}} {{value}} {{unit}}",
@@ -2184,6 +2192,7 @@ export default interface Resources {
       "center": "Merkez adı",
       "chooseCenter": "Merkez seç",
       "chooseTimezone": "Saat dilimi seç",
+      "created": "Merkez eklendi",
       "description": "Organizasyonun merkezlerini, ekip yetkilerini ve merkezler arası hareketlerini yönet.",
       "destination": "Hedef merkez",
       "direction": "Kullanım yönü",
@@ -2230,6 +2239,7 @@ export default interface Resources {
       "review": "İncele",
       "route": "Merkeze yönlendir",
       "routeEffect": "Başvuru seçilen merkezin kuyruğuna taşınır ve yönlendirme geçmişine eklenir.",
+      "routed": "{{name}} başvurusu {{center}} merkezine yönlendirildi",
       "sections": "Merkez bölümleri",
       "settlement": {
         "approve": "Talebi onayla",
@@ -2238,6 +2248,16 @@ export default interface Resources {
         "balance": "Açık bakiye",
         "choose": "Borç hareketi seç",
         "choosePerson": "Yönetici seç",
+        "completed": {
+          "approve": "Talep kabul edildi, hareketler güncellendi",
+          "delegated": "{{name}} için yetki devredildi",
+          "granted": "{{name}} yetkilendirildi",
+          "reject": "Talep reddedildi",
+          "revoked": "Yetki kaldırıldı",
+          "submit": "Talep gönderildi, {{name}} kararını bekliyor",
+          "undelegated": "Devir geri alındı",
+          "withdraw": "Talep geri çekildi"
+        },
         "credit": "Karşı hareket ile mahsup",
         "currency": "Para birimi",
         "debit": "Kapatılacak borç hareketi",
@@ -2308,6 +2328,7 @@ export default interface Resources {
       "authorityUnavailable": "Merkez oluşturma yetkisi okunamadı. Yeniden dene.",
       "back": "Geri",
       "chooseTimezone": "Saat dilimi seç",
+      "completed": "Merkez oluşturuldu",
       "continue": "Devam",
       "description": "Organizasyon hazır. Ders ve kayıt işlemleri için merkezin adını ve saat dilimini belirle.",
       "discipline": "İlk ders türü",
@@ -2325,11 +2346,9 @@ export default interface Resources {
       "states": {
         "pending": "İşlem sürüyor. Yeni merkez isteği göndermeden sonucunu oku.",
         "rejected": "Merkez oluşturulamadı. Organizasyon yetkisini ve plan sınırını kontrol et.",
-        "saved": "Merkez oluşturuldu ve güncel çalışma alanından doğrulandı.",
         "saved-unread": "İstek kabul edildi; güncel merkez henüz okunamadı. Yeniden oluşturmadan sonucu oku.",
         "stale": "Kaynak değişti. Güncel koşulları kontrol edip yeniden dene.",
-        "unknown": "Yanıt alınamadı. Merkez oluşturulmuş sayılmaz. Aynı isteği yeniden dene veya işlem sonucunu oku.",
-        "writing": "Merkez oluşturuluyor…"
+        "unknown": "Yanıt alınamadı. Merkez oluşturulmuş sayılmaz. Aynı isteği yeniden dene veya işlem sonucunu oku."
       },
       "step": "Adım {{step}} / {{total}}",
       "steps": {
@@ -2607,8 +2626,11 @@ export default interface Resources {
         "pending": "İşlemin sonucu bekleniyor.",
         "rejected": "Ödeme işlemi kaydedilemedi. Güncel kaydı kontrol et.",
         "saved-unread": "Ödeme işlemi kaydedildi; güncel hakediş henüz okunamadı.",
-        "unknown": "Sonuç henüz doğrulanamadı. Aynı işlemle devam et.",
-        "writing": "Ödeme işlemi kaydediliyor…"
+        "unknown": "Sonuç henüz doğrulanamadı. Aynı işlemle devam et."
+      },
+      "completed": {
+        "corrected": "Düzeltme kaydedildi, özgün ödeme korunur",
+        "paid": "{{name}} için {{amount}} ödeme kaydedildi"
       },
       "correct": "Düzelt",
       "correctDescription": "Özgün kayıt değişmez, yeni bir düzeltme satırı eklenir.",
@@ -2679,6 +2701,12 @@ export default interface Resources {
         "before": "Eğitmen payından önce",
         "choose": "Eğitmen seç",
         "chooseTerms": "Ücret koşulu seç",
+        "completed": {
+          "accepted": "Teklif kabul edildi",
+          "declined": "Teklif reddedildi",
+          "sent": "Teklif gönderildi",
+          "withdrawn": "Teklif geri çekildi"
+        },
         "confirm": "Tüm seanslar için onayla",
         "credits": "Kredili",
         "custom": "Ayrıntılı ücret koşulları",
@@ -2701,7 +2729,6 @@ export default interface Resources {
         "required": "Yoklamayı kapatmak için en az bir eğitmen görevi kabul etmeli.",
         "room": "Salon payı",
         "sale": "Satış birimi",
-        "saved": "İşlem kaydedildi. Teklifler güncellendi.",
         "send": "Teklif gönder",
         "sessions": "Teklife dahil seanslar",
         "stale": "Teklif veya seans değişti. Güncel koşulları yeniden kontrol et.",
@@ -2746,7 +2773,6 @@ export default interface Resources {
       },
       "saveCorrection": "Düzeltmeyi kaydet",
       "savePayment": "Ödemeyi kaydet",
-      "saved": "Ödeme ve güncel hakediş doğrulandı.",
       "selectInstructor": "Eğitmen seç",
       "selectedEarnings": "Ödenecek hakedişler",
       "selectionEffect": "Ödemeyi bağlayacağın hakedişleri seç.",
@@ -2810,6 +2836,23 @@ export default interface Resources {
       "closedAttendance": "Yoklama kapalı",
       "collectConfirm": "Tahsilatı kaydet",
       "collectionHint": "Tahsilat yalnız gösterilen etkinlik hazırlığının gerçek borcuna yöneltilir. Kesin kayıt ve kontenjan ayrı onaylanır.",
+      "completed": {
+        "cancel": "Etkinlik iptal edildi",
+        "cancel_registration": "Etkinlik kaydı iptal edildi",
+        "clear_start": "Başlangıç kaydı kaldırıldı",
+        "close_attendance": "Yoklama kapatıldı",
+        "complete": "Etkinlik tamamlandı",
+        "correct_attendance": "Yoklama düzeltildi",
+        "correct_start": "Başlangıç saati düzeltildi",
+        "created": "Taslak kaydedildi",
+        "mark": "Katılım kaydedildi",
+        "prepared": "Ödeme hazırlığı oluşturuldu",
+        "publish": "Etkinlik yayınlandı",
+        "record_start": "Yoklama başladı",
+        "registered": "{{name}} kaydedildi",
+        "updated": "Etkinlik güncellendi",
+        "verify_duty": "Görev sonucu kaydedildi"
+      },
       "conditions": "Koşullar",
       "correctedResult": "Yeni yoklama sonucu",
       "correctionHint": "Her katılımcının düzeltmesi ayrı gerekçe ve onayla kaydedilir.",
@@ -2967,7 +3010,6 @@ export default interface Resources {
         "pending": "İşlem sonucu henüz kesinleşmedi. Alanlar kilitli; aynı işlemin sonucunu kontrol et.",
         "ready": "",
         "rejected": "İşlem reddedildi. Güncel kaynağı oku ve koşulları kontrol et.",
-        "saved": "İşlem kaydedildi; güncel kayıt okundu.",
         "saved-unread": "İşlem kaydedildi, güncel sonuç henüz okunamadı. Yalnız sonucu yeniden oku.",
         "stale": "Kaynak sürümü değişti. Güncel kaydı oku, şartları yeniden incele.",
         "unknown": "Sonuç bilinmiyor. Alanlar kilitli; önce işlem sonucunu kontrol et veya aynı işlemi tekrar dene.",
@@ -3111,7 +3153,7 @@ export default interface Resources {
       "cancelReasonExample": "Örn. Yanlış üyeye girildi",
       "cancelReasonRequired": "Zorunlu",
       "cancelRejected": "Tahsilat iptal edilemedi.",
-      "cancelSaved": "Tahsilat iptal edildi.",
+      "cancelSaved": "Tahsilat iptal edildi",
       "cancelSavedWithDebt": "Tahsilat iptal edildi, {{amount}} {{person}} borcuna eklendi",
       "cancelledCollection": "Tahsilat · İptal edildi",
       "card": "Kart/POS",
@@ -3134,10 +3176,9 @@ export default interface Resources {
       "correctionAmount": "Düzeltme farkı (alt birim)",
       "correctionHint": "Yeni toplamı değil, artırılacak veya azaltılacak farkı gir.",
       "correctionRejected": "Düzeltme uygulanamadı. Güncel kaydı kontrol et.",
-      "correctionSaved": "Bağlı düzeltme ve güncel finans doğrulandı.",
+      "correctionSaved": "Düzeltme kaydedildi, özgün ödeme korunur",
       "correctionType": "Düzeltme türü",
       "correctionUnread": "Düzeltme alındı; güncel finans henüz okunamadı.",
-      "correctionWriting": "Düzeltme kaydediliyor…",
       "count": "Bu sayfada {{count}} kayıt" | "Bu sayfada {{count}} kayıt" | "Bu sayfada {{count}} kayıt",
       "credit": "Alacak",
       "creditHint": "Üyeye iade veya borç ödemesi",
@@ -3148,9 +3189,8 @@ export default interface Resources {
       "creditRefundInsufficient": "Üye alacağı iade tutarı için yetersiz.",
       "creditRefundReadError": "İade yetkisi veya güncel alacak okunamadı. Yeniden dene.",
       "creditRefundRejected": "İade uygulanamadı. Güncel alacağı kontrol edip yeniden incele.",
-      "creditRefundSaved": "Nakit iade hareketi ve güncel alacak doğrulandı.",
+      "creditRefundSaved": "Nakit iade kaydedildi",
       "creditRefundUnread": "İade alındı; güncel finans henüz okunamadı.",
-      "creditRefundWriting": "Nakit iade kaydediliyor…",
       "credits": "Alacaklar",
       "currency": "Para birimi",
       "currencyMismatch": "İşlem ve kaynak para birimleri uyuşmuyor.",
@@ -3163,9 +3203,8 @@ export default interface Resources {
       "debtHint": "Tahsilat bekleyen borçlar",
       "debtReadError": "Borç yetkisi veya güncel finans okunamadı. Yeniden incele.",
       "debtRejected": "Borç işlemi uygulanamadı. Güncel kaydı yeniden incele.",
-      "debtSaved": "Borç işlemi alındı; güncel borç ve alacak okundu.",
+      "debtSaved": "Borç düzeltmesi kaydedildi",
       "debtUnread": "İşlem alındı; güncel borç ve alacak henüz okunamadı.",
-      "debtWriting": "Borç işlemi kaydediliyor…",
       "decrease": "Azalt",
       "description": "Üyelere yapılan satışlar, alınan tahsilatlar ve açık borçlar.",
       "direction": "İşlem yönü",
@@ -3196,6 +3235,7 @@ export default interface Resources {
       "memberCredit": "Üye alacağı",
       "method": "Yöntem",
       "methodDetail": "Yöntem / kalem",
+      "methodSaved": "Ödeme yöntemi değiştirildi",
       "moneyHint": "Tutarı para biriminin alt birimiyle gir; örneğin TRY için 120000 = 1.200,00 ₺.",
       "movementKinds": {
         "collection": "Tahsilat",
@@ -3213,6 +3253,7 @@ export default interface Resources {
       "occurredAt": "İşlem tarihi ve saati",
       "offsetHint": "Üye alacağını yalnız seçili borca mahsup et. Nakit hareketi oluşturulmaz. Borç sürümü ve alacak kayıt sırasında yeniden denetlenir.",
       "offsetInsufficient": "Alacak veya kalan borç mahsup tutarı için yetersiz.",
+      "offsetSaved": "Üye alacağı borca mahsup edildi",
       "openDebt": "Açık borç",
       "openDebts": "Açık borçlar",
       "operation": "İşlem",
@@ -3253,13 +3294,12 @@ export default interface Resources {
       "saleRefundError": "Satış iadesi önizlemesi alınamadı. Güncel kaydı kontrol edip yeniden dene.",
       "saleRefundHint": "Tutarı sağlayıcı hesaplar. Satış iadesi nakit ödeme oluşturmaz ve hakları değiştirmez; güncel borç ve alacak işlemden sonra yeniden okunur.",
       "saleRefundReduction": "Satış borcu azaltımı",
-      "saleRefundRightsRestricted": "Hak okuması bu oturumda kullanılamıyor.",
-      "saleRefundSaved": "İade komutu alındı; güncel finans okundu.",
+      "saleRefundSaved": "İade kaydedildi",
       "saleRefundUnread": "İade komutu alındı; güncel finans henüz okunamadı. Yalnız sonucu yeniden oku.",
       "salesHint": "Paket ve etkinlik, iade düşülmüş",
       "saveAdjustment": "Düzeltmeyi kaydet",
       "saveCollection": "Tahsilatı kaydet",
-      "saved": "Tahsilat ve güncel finans doğrulandı.",
+      "saved": "Tahsilat kaydedildi",
       "savedUnread": "Tahsilat alındı; güncel finans henüz okunamadı.",
       "scopeTitle": "Kişi ve para birimi",
       "search": "Üye ara",
@@ -3283,8 +3323,7 @@ export default interface Resources {
       },
       "unavailable": "Merkez geneli finans özeti ve liste kaynağı henüz alınamıyor.",
       "unknown": "Bilinmiyor",
-      "unknownWrite": "Sonuç henüz doğrulanamadı. Aynı işlemle devam et.",
-      "writing": "Tahsilat kaydediliyor…"
+      "unknownWrite": "Sonuç henüz doğrulanamadı. Aynı işlemle devam et."
     },
     "financeDirectory": {
       "back": "Merkez finansına dön",
@@ -3325,7 +3364,7 @@ export default interface Resources {
         "hours": "Pazartesi–Cuma 09:00–18:00\nCumartesi 09:00–13:00",
         "response": "1 iş günü içinde"
       },
-      "copied": "Destek adresi kopyalandı.",
+      "copied": "Adres kopyalandı",
       "copy": "Adresi kopyala",
       "copyFailed": "Adres kopyalanamadı. Yukarıdaki adresi seçerek kopyalayabilirsin.",
       "copyHelp": "Adresi kopyalayıp e-posta uygulamanda kullan.",
@@ -3497,6 +3536,17 @@ export default interface Resources {
       "bodyMissing": "Bildirim metni paylaşılmıyor",
       "choose": "Okumak için bir ileti seç.",
       "complete": "İşlem tamamlandı",
+      "completed": {
+        "all": "Tüm iletiler okundu olarak işaretlendi",
+        "archived": "{{count}} ileti arşivlendi" | "{{count}} ileti arşivlendi",
+        "deleted": "{{count}} ileti silindi" | "{{count}} ileti silindi",
+        "inbox": "{{count}} ileti gelen kutusuna taşındı" | "{{count}} ileti gelen kutusuna taşındı",
+        "read": "Okundu olarak işaretlendi",
+        "readMany": "{{count}} ileti okundu yapıldı" | "{{count}} ileti okundu yapıldı",
+        "undone": "İşlem geri alındı",
+        "unread": "Okunmadı olarak işaretlendi",
+        "unreadMany": "{{count}} ileti okunmadı yapıldı" | "{{count}} ileti okunmadı yapıldı"
+      },
       "delete": "Sil",
       "deleteCancel": "Vazgeç",
       "deleteConfirm": "Silinenler’e taşı",
@@ -3863,18 +3913,37 @@ export default interface Resources {
       "commandStates": {
         "pending": "İşlem henüz sonuçlanmadı. Durumunu yeniden oku.",
         "rejected": "İşlem reddedildi. Yetkiyi ve güncel kaydı kontrol et.",
-        "saved": "İşlem kaydedildi; güncel kayıt okundu.",
         "saved-unread": "İşlem kaydedildi; güncel kayıt okunamadı. Yalnız okuma yeniden denenecek.",
         "stale": "Kayıt değişti. Güncel bilgileri yükle ve yeniden incele.",
-        "unknown": "Sonuç bilinmiyor. Aynı işlem anahtarıyla yeniden dene veya işlem durumunu oku.",
-        "writing": "İşlem kaydediliyor…"
+        "unknown": "Sonuç bilinmiyor. Aynı işlem anahtarıyla yeniden dene veya işlem durumunu oku."
       },
       "completeFollowup": "Tamamla",
       "completeFollowupTitle": "Takibi tamamla",
+      "completed": {
+        "activity": "Görüşme kaydedildi",
+        "applications": {
+          "assign_center": "Başvuru merkeze atandı",
+          "close": "Başvuru kapatıldı",
+          "create_candidate": "Aday olarak alındı",
+          "match_existing": "Başvuru mevcut kişiyle eşleştirildi"
+        },
+        "converted": "Aday Üye oldu olarak işaretlendi",
+        "created": "{{name}} aday olarak eklendi",
+        "followup": {
+          "add": "Takip eklendi",
+          "complete": "Takip tamamlandı",
+          "reschedule": "Takip ertelendi"
+        },
+        "person": "Kişi kaydedildi, aday bilgilerini tamamla",
+        "trial": {
+          "confirm": "Deneme kaydı onaylandı, 1 yer ayrıldı",
+          "offer": "Teklif gönderildi. Aday kabul edince kaydı onaylayabilirsin."
+        },
+        "updated": "Aday güncellendi"
+      },
       "confirmHint": "Teklifin kabul ve kayıt uygunluğu native kaynak tarafından denetlenir. Bu işlem genel aşama değişiminden ayrıdır.",
       "consent": "İzin",
       "consentCount": "Kayıtlı izin kanıtı: {{value}}",
-      "continueLead": "Aday kaydına devam et",
       "conversion": "%{{value}} dönüşüm",
       "convertHint": "Aynı kişi öğrenciliğe geçirilir. İkinci kişi, satış, ödeme veya otomatik davet oluşturulmaz. Davet gerekiyorsa ayrıca gönderilir.",
       "createPersonContinue": "Kişiyi oluştur ve devam et",
@@ -4103,11 +4172,17 @@ export default interface Resources {
         "pending": "İşlem sürüyor. Yeni istek göndermeden sonucu oku.",
         "ready": "",
         "rejected": "İşlem reddedildi; güncel koşulları kontrol et.",
-        "saved": "İşlem kaydedildi ve güncel talep okundu.",
         "saved-unread": "İşlem alındı; güncel sonuç henüz okunamadı. Yalnız sonucu yeniden oku.",
         "stale": "Kaynak değişti. Yeniden oku ve yeni karar ver.",
-        "unknown": "Sonuç bilinmiyor; aynı isteği yeniden dene veya işlem durumunu oku.",
-        "writing": "İşlem kaydediliyor…"
+        "unknown": "Sonuç bilinmiyor; aynı isteği yeniden dene veya işlem durumunu oku."
+      },
+      "completed": {
+        "alternative": "Alternatif üyeye gönderildi",
+        "approve": {
+          "create": "Talep onaylandı, seans oluşturuldu",
+          "existing": "Talep onaylandı, seansa kayıt yapıldı"
+        },
+        "reject": "Talep reddedildi, üyeye iletildi"
       },
       "createSession": "Yeni özel ders seansı oluştur",
       "created": "Talep",
@@ -4161,9 +4236,7 @@ export default interface Resources {
       "reload": "Listeyi yeniden oku",
       "requested": "İstenen zaman",
       "reservation": "Kesin rezervasyon",
-      "reservationConfirmed": "Güncel rezervasyon ve seans okundu.",
       "rights": "Haklar",
-      "rightsRead": "Güncel hak kaynağı okundu.",
       "rightsSummary": "{{credits}} kredi · {{packages}} süreli paket",
       "showing": "{{count}} talep gösteriliyor" | "{{count}} talep gösteriliyor",
       "sourceChanged": "Talep değişti. Güncel durumu inceleyip yeni karar ver.",
@@ -4231,6 +4304,7 @@ export default interface Resources {
       "calendarReadFailed": "Takvim bağlantıları okunamadı.",
       "calendarReview": "Bağlantının gizliliğini ve bu işlemin etkilerini okudum.",
       "calendarRevoke": "Bağlantıyı iptal et",
+      "calendarRevoked": "Takvim bağlantısı iptal edildi",
       "calendarRotate": "Bağlantıyı yenile",
       "calendarStates": {
         "active": "Etkin",
@@ -4261,11 +4335,11 @@ export default interface Resources {
       "preferenceNotices": {
         "pending": "İşlem henüz sonuçlanmadı. Aynı işlemin durumunu kontrol et.",
         "rejected": "Tercih kaydedilemedi. Güncel bilgileri kontrol et.",
-        "saved": "Tercih kaydedildi ve güncel durumu okundu.",
         "saved-unread": "Tercih kaydedildi. Yeniden deneme yalnız güncel durumu okur.",
         "stale": "Tercih değişti. Güncel bilgileri yükleyip yeniden seç.",
         "unknown": "Kaydetme sonucu bilinmiyor. Aynı işlem anahtarıyla yeniden dene veya işlem durumunu oku."
       },
+      "preferenceSaved": "Tercih kaydedildi",
       "preferencesDescription": "Değişiklikler anında kaydedilir.",
       "preferencesReadFailed": "Bildirim tercihleri okunamadı.",
       "preferencesTitle": "Bildirim tercihlerim",
@@ -4297,6 +4371,13 @@ export default interface Resources {
       "chooseMode": "Kayıt türü",
       "chooseRight": "Hak seç",
       "closeSheet": "Çekmeceyi kapat",
+      "completed": {
+        "accept": "Yer senin, rezervasyonun oluştu",
+        "book": "Rezervasyonun oluşturuldu",
+        "join": "Sıraya girdin",
+        "leave": "Sıradan çıktın",
+        "reject": "Teklifi reddettin, sıran silindi"
+      },
       "confirm": "Kaydı onayla",
       "credits": "{{count}} ders kullanılabilir" | "{{count}} ders kullanılabilir" | "{{count}} ders kullanılabilir",
       "cutoff": "İptal sınırı: {{time}}",
@@ -4360,6 +4441,7 @@ export default interface Resources {
       "accepted": "Kabul edildi",
       "chooseContext": "Belge incelemesi için hak",
       "close": "Belgeyi kapat",
+      "completed": "Belge kabul edildi",
       "description": "Bu işlem için gereken belgeleri okuyup ayrı ayrı kabul et. Belge kabulü rezervasyon oluşturmaz.",
       "loading": "Belgeler yükleniyor…",
       "none": "Bu bağlamda kabul bekleyen belge yok.",
@@ -4448,6 +4530,11 @@ export default interface Resources {
       "chooseOffset": "Tekrarlanan saati seç",
       "close": "Kapat",
       "closeSheet": "Çekmeceyi kapat",
+      "completed": {
+        "accept": "Alternatifi kabul ettin, merkez onayı bekleniyor",
+        "create": "Talebin gönderildi",
+        "withdraw": "Talebin geri çekildi"
+      },
       "day": "Tarih",
       "description": "Stüdyodan saat iste, eğitmen uygunluğuna göre onaylanır.",
       "discipline": "Disiplin",
@@ -4474,7 +4561,6 @@ export default interface Resources {
       "retry": "Yeniden oku",
       "review": "Seçtiğim işlemi ve talebin etkisini kontrol ettim.",
       "right": "Hak",
-      "saved": "İşlem kaydedildi; güncel talep yeniden okundu.",
       "sent": "Gönderildi: {{date}}",
       "sourceChanged": "Talep değişti veya işlem artık kullanılamıyor. Güncel kaydı yeniden oku.",
       "states": {
@@ -4554,11 +4640,10 @@ export default interface Resources {
       "cancelRejected": "Rezervasyon iptal edilemedi. Güncel kaydı ve iptal koşullarını kontrol et.",
       "cancelReload": "İptal bilgisini yeniden oku",
       "cancelReservation": "İptal et",
-      "cancelSaved": "Rezervasyon iptal edildi; güncel rezervasyon, seans ve haklar okundu.",
+      "cancelSaved": "Rezervasyon iptal edildi",
       "cancelStale": "Rezervasyon değişti. Güncel kaydı yeniden oku ve tekrar onayla.",
       "cancelUnavailable": "Bu rezervasyon için iptal yetkisi veya güncel kaynak doğrulanamadı.",
       "cancelUnread": "İptal alındı; güncel kayıtlar henüz okunamadı.",
-      "cancelWriting": "Rezervasyon iptal ediliyor…",
       "catalogQuota": "{{limit}} · {{period}} kullanım sınırı",
       "choose": "Seç…",
       "close": "Kapat",
@@ -4671,6 +4756,7 @@ export default interface Resources {
         "debtReduction": "Borçtan düşülecek tutar",
         "effect": "Önizleme etkisi",
         "eventCancellation": "Etkinlik kaydını iptal et",
+        "eventCancelled": "Etkinlik kaydı iptal edildi",
         "eventConfirm": "Bu etkinlik kaydını, iptal koşullarının hak etkisini kabul ederek iptal ediyorum.",
         "eventPolicy": "İptal koşullarına göre ayrılmış hak iade edilebilir veya tüketilebilir. Sonuç etkinlik ve hak kaynağından yeniden okunur.",
         "eventsBlock": "Bu satışa bağlı gelecek etkinlik kaydı var. Paket değişiminden önce etkinlik kaydı ayrıca iptal edilmeli ve envanter yeniden okunmalı.",
@@ -4680,17 +4766,19 @@ export default interface Resources {
         "overlap": "Dönem çakışması (gün)",
         "readInventory": "Güncel bağlı kayıtları oku",
         "required": "Bu alan zorunludur.",
+        "saved": {
+          "change": "Paket değiştirildi",
+          "renew": "Paket yenilendi",
+          "terminate": "Hak sonlandırıldı"
+        },
         "source": "Kaynak paket / satış",
         "sourceError": "Kaynak veya önizleme okunamadı ya da değişti. Güncel kaynağı oku ve yeniden incele.",
         "states": {
           "pending": "İşlem sürüyor; yeni istek göndermeden sonucunu oku.",
-          "ready": "",
           "rejected": "İşlem reddedildi. Güncel koşulları kontrol edip yeniden incele.",
-          "saved": "İşlem ve güncel hak, bağlı kayıtlar ile ilgili finans okundu.",
           "saved-unread": "İşlem alındı; güncel sonuç henüz okunamadı. Yalnız sonucu yeniden oku.",
           "stale": "Önizleme eskidi. Yeniden incele ve onayla.",
-          "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku.",
-          "writing": "İşlem uygulanıyor…"
+          "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku."
         }
       },
       "limitLabel": "Limit (ders, 0 kapalı)",
@@ -4815,7 +4903,7 @@ export default interface Resources {
       "saleRecheckDocuments": "Belge onayını kontrol et",
       "saleRejected": "Satış uygulanamadı. Güncel koşulları yeniden incele.",
       "saleReservedDeficit": "Ayrılmış eksik hak",
-      "saleSaved": "Satış ve güncel hak/finans doğrulandı.",
+      "saleSaved": "Hak tahsis edildi",
       "saleSettles": "Karşılanır",
       "saleSourceChanged": "Önizlemede değişir",
       "saleSourceEffect": "İlgili kayıt etkisi",
@@ -4824,18 +4912,18 @@ export default interface Resources {
       "saleUnlimited": "Ders kotası yok",
       "saleUnread": "Satış alındı; güncel hak/finans henüz okunamadı.",
       "saleUnsettled": "Bekler",
-      "saleWriting": "Satış uygulanıyor…",
       "sections": "Üye bölümleri",
       "stateHint": "Geçmiş kayıtlar korunur. Yetki ve açık rezervasyon koşulları işlem sırasında doğrulanır.",
+      "studentSaved": {
+        "activate": "Üye etkinleştirildi",
+        "deactivate": "Üye pasifleştirildi"
+      },
       "studentStates": {
         "pending": "İşlem sürüyor; yeni istek göndermeden sonucunu oku.",
-        "ready": "",
         "rejected": "İşlem reddedildi. Güncel koşulları kontrol edip yeniden incele.",
-        "saved": "Öğrencilik durumu kaydedildi ve merkez ilişkisi yeniden okundu.",
         "saved-unread": "İşlem alındı; güncel sonuç henüz okunamadı. Yalnız sonucu yeniden oku.",
         "stale": "Önizleme eskidi. Yeniden incele ve onayla.",
-        "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku.",
-        "writing": "İşlem uygulanıyor…"
+        "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku."
       },
       "studentUnknown": "Öğrencilik durumu bilinmiyor",
       "tabs": {
@@ -4877,6 +4965,11 @@ export default interface Resources {
       "cancel": "İptal et",
       "chooseCenter": "Merkez",
       "chooseOrg": "Organizasyon",
+      "completed": {
+        "accept": "Yer senin, rezervasyonun oluştu",
+        "leave": "Sıradan çıktın",
+        "reject": "Teklifi reddettin, sıran silindi"
+      },
       "date": "Tarih",
       "description": "Yaklaşan derslerin, bekleme listesi ve geçmişin.",
       "duration": "{{minutes}} dk",
@@ -5015,7 +5108,6 @@ export default interface Resources {
       "contactHidden": "Paylaşılmıyor",
       "createPerson": "Kişiyi oluştur",
       "createdUnread": "Kişi kaydedildi; güncel kayıt henüz okunamadı. Oluşturmayı tekrarlamadan yeniden oku.",
-      "creating": "Kişi kaydediliyor…",
       "debt": "Borç",
       "description": "Üyelerin hakları, sıradaki dersleri ve açık borçları.",
       "email": "E-posta",
@@ -5031,7 +5123,6 @@ export default interface Resources {
       "import": "İçe aktar",
       "invitations": "Davetler ve hesaplar",
       "invite": "Üye davet et",
-      "inviting": "Davet isteği gönderiliyor…",
       "jobUnread": "Davet işi oluşturuldu; güncel durum okunamadı. Daveti tekrar göndermeden yeniden oku.",
       "loading": "Üyeler yükleniyor…",
       "low": "Az kaldı",
@@ -5214,10 +5305,14 @@ export default interface Resources {
       "rejected": "İşlem reddedildi. Güncel bilgileri okuyup yeniden incele.",
       "reservationConflict": "Kayıtlarda çakışan aktif rezervasyon veya katılım var. İlgili kaydı kendi işleminden çöz ve yeniden önizle.",
       "resourceConflict": "Kişinin zaman veya kaynak rezervasyonları çakışıyor. Çakışmayı kendi işleminden çöz ve yeniden önizle.",
+      "result": {
+        "approved": "Birleştirme onaylandı",
+        "merged": "Kayıtlar birleştirildi",
+        "notDuplicate": "Kopya değil olarak işaretlendi"
+      },
       "resultUnavailable": "Sonuç henüz doğrulanamadı; yeni yazı göndermeden yeniden oku.",
       "retryWrite": "Aynı isteği yeniden dene",
       "reviewed": "Etkiyi okudum",
-      "saved": "İşlem kaydedildi ve güncel sonuç okundu.",
       "savedUnread": "İşlem alındı; güncel sonuç okunamadı. Yalnız sonucu yeniden oku.",
       "search": "Kayıt çiftlerinde ara",
       "searchAction": "Ara",
@@ -5245,15 +5340,14 @@ export default interface Resources {
       "readonly": "Hesaba ait veya yazma izni doğrulanmamış alanlar salt okunurdur. Düzenlenebilir iletişim alanını boş bırakmak o yerel kaydı kaldırır.",
       "review": "Kişi değişikliklerini incele",
       "same": "Kaydedilecek değişiklik yok.",
+      "saved": "Değişiklikler kaydedildi",
       "sourceError": "Kişi bilgileri veya alan izinleri değişti ya da okunamadı. Düzenleyiciyi kapatıp güncel kayıtla yeniden aç.",
       "states": {
         "pending": "İşlem sürüyor; yeni istek göndermeden sonucunu oku.",
         "rejected": "Kişi kaydedilemedi. Güncel kaynağı ve yetkiyi kontrol et.",
-        "saved": "Kişi bilgileri kaydedildi ve yeniden okundu. Öğrencilik durumu ayrı bir işlemdir.",
         "saved-unread": "Kayıt isteği kabul edildi; güncel kişi okunamadı. Yeniden yazmadan sonucu oku.",
         "stale": "Kişi değişti. Düzenleyiciyi kapatıp güncel kayıtla yeniden incele.",
-        "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem sonucunu oku.",
-        "writing": "Kişi bilgileri kaydediliyor…"
+        "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem sonucunu oku."
       },
       "title": "Kişiyi düzenle"
     },
@@ -5331,6 +5425,15 @@ export default interface Resources {
         "untilError": "Alt sınırdan ileri bir UTC tarihi ve saati gir.",
         "untilHint": "Alt sınırdan ileri bir UTC tarihi gir."
       },
+      "completed": {
+        "grace": "{{name}}: ek süre verildi",
+        "operatorAdded": "Platform sahibi eklendi",
+        "operatorRemoved": "Platform sahibi kaldırıldı",
+        "paymentAccepted": "{{name}}: ödeme doğrulandı",
+        "paymentDeclined": "Bildirim reddedildi",
+        "resumed": "Askı kaldırıldı",
+        "suspended": "{{name}} askıya alındı"
+      },
       "create": {
         "choosePlan": "İlk abonelik planını seç.",
         "effect": "Seçilen hesap organizasyon sahibi olacak. Abonelik seçilen plan sürümüyle oluşturulacak.",
@@ -5351,6 +5454,10 @@ export default interface Resources {
       "graceUntil": "Ek sürenin sonu",
       "invoices": {
         "bytes": "{{count}} bayt" | "{{count}} bayt" | "{{count}} bayt",
+        "completed": {
+          "published": "Fatura yayınlandı",
+          "uploaded": "Fatura yüklendi, yayınlayınca organizasyon görür"
+        },
         "date": "Düzenlenme tarihi",
         "dateError": "Düzenlenme tarihini seç.",
         "description": "Dışarıda düzenlenen faturanın orijinalini yükle. Yayımlanınca organizasyon sahibi Plan ekranında indirebilir.",
@@ -5367,7 +5474,6 @@ export default interface Resources {
         "pendingStatus": "Yayın bekliyor",
         "publish": "Faturayı yayımla",
         "publishEffect": "Sunucu dosya bütünlüğünü doğrular ve faturayı organizasyon sahibine açar.",
-        "published": "Fatura yayımlandı ve sunucu sonucu doğrulandı.",
         "publishedStatus": "Yayımlandı",
         "staged": "Dosya yüklendi. Fatura yayın bekliyor.",
         "status": "Yayın durumu",
@@ -5458,6 +5564,13 @@ export default interface Resources {
       "classRestricted": "Belirli sınıfla sınırlı",
       "close": "Kapat",
       "closeAction": "Satışa kapat",
+      "completed": {
+        "archived": "Paket arşivlendi",
+        "closed": "{{name}} satışa kapatıldı",
+        "draftDeleted": "Taslak silindi",
+        "opened": "{{name}} satışa açıldı",
+        "restored": "Paket arşivden çıkarıldı, satışa kapalı"
+      },
       "count": "Bu sayfada {{count}} paket" | "Bu sayfada {{count}} paket" | "Bu sayfada {{count}} paket",
       "creditAllowance": "{{count}} ders" | "{{count}} ders",
       "creditKind": "Ders sayılı",
@@ -5592,7 +5705,6 @@ export default interface Resources {
         "terminated": "Sonlandırılmış"
       },
       "saveDraft": "Taslak olarak sakla",
-      "saved": "Paket yayınlandı ve güncel sürümü okundu.",
       "savedUnread": "Yayın alındı; güncel sürüm henüz okunamadı.",
       "scope": "Kapsam",
       "scopeBoundary": "Geçerli olduğu alan",
@@ -5602,7 +5714,6 @@ export default interface Resources {
       "search": "Paket ara",
       "soldUnit": "adet paket",
       "stateReason": "İşlem gerekçesi",
-      "stateSaved": "Satış durumu kaydedildi ve güncel ürün okundu.",
       "stateUnread": "Satış durumu kaydedildi; güncel ürün henüz okunamadı.",
       "status": "Durum",
       "timeRatio": "Kullanılmamış süre oranı",
@@ -5645,7 +5756,7 @@ export default interface Resources {
       "phoneInvalid": "Telefonu ülke koduyla ve boşluksuz yaz (ör. +905320000000).",
       "readError": "Profil bilgileri okunamadı.",
       "save": "Değişiklikleri kaydet",
-      "saved": "Değişiklikler kaydedildi.",
+      "saved": "Bilgilerin kaydedildi",
       "savedReadError": "Profil kaydedildi. Güncel bilgiler yenilenemedi.",
       "unchanged": "Değişiklik yok.",
       "unsaved": "Kaydedilmemiş değişiklikler var.",
@@ -6088,6 +6199,15 @@ export default interface Resources {
       "choose": "Seç",
       "classLabel": "Ders türü",
       "close": "Kapat",
+      "completed": {
+        "cancelled": "Seans iptal edildi",
+        "created": "Seans oluşturuldu: {{date}}",
+        "drafts": "{{count}} seans kaydedildi" | "{{count}} seans kaydedildi",
+        "future": "Bu ve sonraki seanslar güncellendi",
+        "replacement": "Telafi seansı oluşturuldu",
+        "series": "Seri oluşturuldu: {{count}} seans, {{name}}" | "Seri oluşturuldu: {{count}} seans, {{name}}",
+        "single": "Yalnız {{date}} seansı değişti"
+      },
       "createNotice": "Güncel uygunluk, kapasite ve çakışmalar işlem sırasında değerlendirilir. Önizleme tek başına seans oluşturmaz. Seçilen eğitmen açıkça atanır; diğer sınıf varsayılan görevleri otomatik eklenmez.",
       "createSeries": "Seriyi oluştur",
       "createSingle": "Seansı oluştur",
@@ -6218,7 +6338,6 @@ export default interface Resources {
       "rosterUnavailable": "Sabit grubun kalıcı üyelik okuma/yazma desteği bekleniyor. Seans rezervasyonları ve eğitmen görevleri bu üyelik yerine geçmez.",
       "saveDraft": "Kaydet",
       "saveTitle": "Değişiklikleri kaydet",
-      "saved": "İşlem kaydedildi ve güncel kaynak okundu.",
       "savedUnread": "İşlem kaydedildi; güncel sonuç okunamadı. Yalnız sonucu yeniden oku.",
       "scopeHints": {
         "edit": {
@@ -6283,6 +6402,7 @@ export default interface Resources {
     },
     "scheduleRoster": {
       "accepted": "Bu kişi, satış kaynağı ve somut ders için öncelikli rezervasyon oluşturmayı onaylıyorum.",
+      "completed": "{{name}} sabit gruba eklendi",
       "loading": "Sabit grup yükleniyor…",
       "member": "Üye",
       "moreMembers": "Diğer üyeleri düzenleme ekranında görebilirsin.",
@@ -6301,16 +6421,20 @@ export default interface Resources {
         "pending": "İşlem tamamlanmadı. Yeni kayıt göndermeden güncel sonucu oku.",
         "ready": "",
         "rejected": "İşlem reddedildi. Güncel kaynağı ve gösterilen izin/plan/hak koşullarını kontrol et.",
-        "saved": "Öncelikli rezervasyon, güncel haklar ve ders okundu.",
         "saved-unread": "Kayıt alındı; güncel rezervasyon, hak ve ders henüz okunamadı. Yazıyı tekrar göndermeden yeniden oku.",
         "stale": "Kaynak değişti. Güncel veriyi yeniden oku ve yeni onay ver.",
-        "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku.",
-        "writing": "Rezervasyon kaydediliyor…"
+        "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku."
       }
     },
     "security": {
       "cancel": "Vazgeç",
       "close": "Kapat",
+      "completed": {
+        "factorRemoved": "Doğrulama uygulaması kaldırıldı",
+        "googleUnlinked": "Google bağlantısı kaldırıldı",
+        "mfaEnabled": "İki adımlı doğrulama açıldı",
+        "password": "Parolan değişti, diğer oturumlar kapatıldı"
+      },
       "disabled": "Kapalı",
       "enabled": "Açık",
       "events": {
@@ -6349,7 +6473,6 @@ export default interface Resources {
       "setupTitle": "İki adımlı doğrulamayı kur",
       "signinTitle": "Giriş ve doğrulama",
       "tab": "Güvenlik",
-      "updated": "Güvenlik bilgileri yenilendi.",
       "verifiedFactor": "Doğrulanmış uygulama",
       "verifyCode": "Kodu doğrula"
     },
@@ -6377,11 +6500,9 @@ export default interface Resources {
         "pending": "İşlem tamamlanmadı; yeni yazı göndermeden sonucu oku.",
         "ready": "",
         "rejected": "İşlem reddedildi. Güncel izin, plan ve yoklama koşullarını kontrol et.",
-        "saved": "İşlem kaydedildi; güncel yoklama ve seans okundu.",
         "saved-unread": "İşlem alındı; güncel yoklama ve seans henüz okunamadı. Yeniden yazmadan sonucu oku.",
         "stale": "Yoklama veya seans değişti. Güncel kaynağı oku ve yeniden onayla.",
-        "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku.",
-        "writing": "Yoklama işlemi kaydediliyor…"
+        "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku."
       },
       "attendanceWindow": "Yoklama başlangıç ve işaretleme aralığı {{opens}} – {{closes}}.",
       "availableSeats": "Boş {{remaining}}",
@@ -6398,11 +6519,9 @@ export default interface Resources {
         "pending": "İşlem tamamlanmadı; yeni kayıt göndermeden sonucu oku.",
         "ready": "",
         "rejected": "İşlem reddedildi. Güncel kaynak ve izin, plan veya hak koşullarını kontrol et.",
-        "saved": "Rezervasyon kaydedildi; güncel rezervasyon, haklar ve seans okundu.",
         "saved-unread": "Kayıt alındı; güncel rezervasyon, hak ve seans henüz okunamadı. Yeniden yazmadan sonucu oku.",
         "stale": "Kaynak değişti. Güncel kaynağı oku ve yeni onay ver.",
-        "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku.",
-        "writing": "Rezervasyon kaydediliyor…"
+        "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku."
       },
       "cancel": "Vazgeç",
       "cancelReservation": "İptal et — {{name}}",
@@ -6421,7 +6540,6 @@ export default interface Resources {
       "clearPerson": "Tüm katılımcılar",
       "close": "Kapat",
       "closeAttendance": "Yoklamayı kapat",
-      "closeCorrectionRequest": "Kapat",
       "closeDescription": "İşaretleri ve gerçekleşen eğitmenleri kontrol et. Hak tüketimi ve ilgili etkiler native işlemle uygulanır.",
       "closeReview": "Yoklama sonuçlarını ve gerçekleşen eğitmenleri kontrol ettim.",
       "closeTitle": "Yoklamayı kapatmak istiyor musun?",
@@ -6475,6 +6593,23 @@ export default interface Resources {
       "noChanges": "Değişiklik yok.",
       "noOpenOffer": "Şu an açık teklif yok.",
       "notAvailable": "Bu işlem için güncel yetkili kaynak gerekli.",
+      "notices": {
+        "attendance": {
+          "close": "Yoklama kapatıldı",
+          "correct": "Yoklama düzeltildi, gerekçe geçmişe yazıldı",
+          "mark": "Katılım kaydedildi",
+          "request": "Düzeltme talebi yöneticiye gönderildi",
+          "start": "Yoklama başladı"
+        },
+        "booking": "Rezervasyon oluşturuldu",
+        "bookingOverride": "Kontenjan aşılarak eklendi",
+        "waitlist": {
+          "accept": "{{name}} yeri kabul etti",
+          "join": "{{name}} bekleme listesine eklendi",
+          "leave": "{{name}} sıradan çıkarıldı",
+          "reject": "{{name}} teklifi reddetti"
+        }
+      },
       "occurred": "Gerçekleşti",
       "offerActions": {
         "accept": "Teklifi kabul et",
@@ -6623,11 +6758,9 @@ export default interface Resources {
         "pending": "İşlem tamamlanmadı; yeni işlem göndermeden sonucu oku.",
         "ready": "",
         "rejected": "İşlem reddedildi. Güncel izin ve koşulları kontrol et.",
-        "saved": "İşlem kaydedildi ve güncel sonuç okundu.",
         "saved-unread": "İşlem alındı; güncel sonuç henüz okunamadı. Yeniden yazmadan sonucu oku.",
         "stale": "Kaynak değişti; yeniden oku ve onayla.",
-        "unknown": "Sonuç bilinmiyor; aynı isteği yeniden dene veya işlem durumunu oku.",
-        "writing": "İşlem kaydediliyor…"
+        "unknown": "Sonuç bilinmiyor; aynı isteği yeniden dene veya işlem durumunu oku."
       },
       "windowUnavailable": "Şu anda yoklama başlatılamaz veya işaretlenemez.",
       "withdrawn": "Geri çekildi"
@@ -6636,6 +6769,11 @@ export default interface Resources {
       "actions": "İşlem",
       "close": "Oturumu kapat",
       "closeOthers": "Diğerlerini kapat",
+      "completed": {
+        "closed": "Oturum kapatıldı",
+        "label": "Oturum etiketi güncellendi",
+        "others": "Diğer oturumlar kapatıldı"
+      },
       "confirmOthers": "Diğer oturumları kapat",
       "continue": "Devam et",
       "current": "Bu cihaz",
@@ -6663,8 +6801,7 @@ export default interface Resources {
       "save": "Kaydet",
       "tab": "Oturumlar",
       "title": "Açık oturumlar",
-      "unknownDevice": "Bilinmeyen cihaz",
-      "updated": "Oturum bilgileri yenilendi."
+      "unknownDevice": "Bilinmeyen cihaz"
     },
     "settings": {
       "accentColor": "Vurgu rengi",
@@ -6774,6 +6911,23 @@ export default interface Resources {
         "version": "Yürürlükteki sürüm",
         "when": "Zaman"
       },
+      "completed": {
+        "centerAssigned": "Merkez yöneticisi rolü üstlenildi",
+        "changeCancelled": "Bekleyen talep iptal edildi",
+        "changes": "Değişiklikler kaydedildi",
+        "disciplineAdded": "Disiplin eklendi",
+        "disciplineUpdated": "Disiplin güncellendi",
+        "downgrade": "Plan değişikliği planlandı",
+        "organizationClosed": "Organizasyon kapatıldı",
+        "organizationDeletion": "Silme talebi alındı",
+        "payment": "Havale bildirimi gönderildi",
+        "period": "Dönem değişikliği talebi kaydedildi",
+        "permissions": "İzinler kaydedildi",
+        "renewalResumed": "Yenileme açıldı",
+        "renewalStopped": "Abonelik dönem sonunda sona erecek",
+        "reset": "Varsayılana sıfırlandı",
+        "tax": "Fatura bilgileri kaydedildi"
+      },
       "copyLink": "Bağlantıyı kopyala",
       "description": "Stüdyonun bilgileri, rezervasyon kuralları, bildirimleri ve ekibi.",
       "dirty": "Kaydedilmemiş değişiklikler var",
@@ -6835,14 +6989,12 @@ export default interface Resources {
         "retrySame": "Aynı işlemi tekrar dene",
         "reviewDescription": "Seçili kapsamı, değişen alanları ve güncel etkileri incele. Pasifleştirme geçmiş kayıtları silmez veya işleri kendiliğinden iptal etmez.",
         "reviewTitle": "Disiplin değişikliğini incele",
-        "saved": "Güncel disiplin kaydı yeniden okunarak doğrulandı.",
         "saved-unread": "Yazı kabul edildi; güncel sonuç henüz okunamadı. Yalnız sonucu yeniden oku.",
         "stale": "Kaynak veya etki değişti. Değerleri yeniden yükleyip değişikliği tekrar incele.",
         "state": "Durum",
         "truncated": "Etki listesi kısaltılmıştır. Kaynaktaki toplamları incele; bütün referanslar bu pencerede listelenmez.",
         "unavailable": "Bu kapsamın disiplin yönetimine erişilemiyor.",
-        "unknown": "Yazının sonucu henüz bilinmiyor. Aynı işlemin sonucunu kontrol et.",
-        "writing": "Değişiklik kaydediliyor."
+        "unknown": "Yazının sonucu henüz bilinmiyor. Aynı işlemin sonucunu kontrol et."
       },
       "disciplines": "Disiplinler",
       "documentInvalid": "Alanları, hatırlatma zamanlarını ve #RRGGBB renk biçimini kontrol et.",
@@ -7015,7 +7167,6 @@ export default interface Resources {
         "allDataTitle": "Silme kapsamı",
         "close": "Organizasyonu kapat",
         "closePreview": "Kapanış önizlemesi",
-        "closed": "Organizasyon kapatıldı; güncel durum ve kapalı erişim modu doğrulandı.",
         "delete": "Organizasyon için silme talebi",
         "deletePreview": "Silme önizlemesi",
         "description": "Organizasyonu kapatmadan veya bütün verileri için silme talebi oluşturmadan önce güncel etkileri incele.",
@@ -7023,7 +7174,6 @@ export default interface Resources {
         "ownerOnly": "Bu işlemler yalnız organizasyon sahibine açıktır. Yetki önizlemede yeniden denetlenir.",
         "pending": "Bu hesaba ait önceki organizasyon silme isteğinin durumu okunmalı.",
         "previewHint": "Güncel etkileri ve engelleri incele. Ayrı onay verilmeden işlem yapılmaz. Kapatma ve silme talebi fiziksel imhanın tamamlandığı anlamına gelmez.",
-        "reading": "Güncel durum okunuyor…",
         "reason": "İşlem gerekçesi",
         "resume": "Aynı isteği sürdür",
         "resumeHint": "Önceden onaylanmış aynı organizasyon silme isteği sürdürülecek. Yeniden doğrulamadan sonra ayrıca onay ver. Yeni silme talebi oluşturulmaz.",
@@ -7046,7 +7196,6 @@ export default interface Resources {
       },
       "paymentInvalid": "Hatalı alanları düzeltip yeniden incele.",
       "paymentReferenceError": "Ödeme referansını gir.",
-      "paymentSubmitted": "Ödeme bildirimi alındı. Platform doğrulaması beklenir; bu sonuç ödemenin doğrulandığını veya planın değiştiğini göstermez.",
       "paymentTimeError": "Geçerli bir UTC tarih ve saat gir.",
       "paymentZeroQuoteError": "Geçerli bir tutar gir. Sıfır tutar yalnız bakiyesi sıfır olan bu teklif için kullanılabilir; binlik ayırıcı kullanma.",
       "periodEditorChoose": "Yeni dönem",
@@ -7055,7 +7204,6 @@ export default interface Resources {
       "periodEditorPrice": "Yeni dönem ücreti",
       "periodEditorTitle": "Aylık / yıllık dönem",
       "periodReplaceHint": "Mevcut bekleyen dönem talebi bu yeni taleple değiştirilir.",
-      "periodSubmitted": "Dönem talebi kaydedildi. Yeni dönem, kayıtlı yürürlük tarihinde gerekli ödeme doğrulamasıyla uygulanır.",
       "permissionUnavailable": "Güncel yetki durumu okunamadı.",
       "permissions": "İzin matrisi",
       "planEditor": {
@@ -7648,16 +7796,15 @@ export default interface Resources {
       "required": "Bir disiplin seç.",
       "review": "Disiplin bağını incele",
       "same": "Disiplin bağı zaten seçilen durumda. Yeni işlem gerekmedi.",
+      "saved": "Disiplin bağı kaydedildi",
       "sourceError": "Güncel öğrencilik veya disiplin kaynağı okunamadı. Kaynakları yeniden kontrol et.",
       "state": "Öğrenci disiplin bağının durumu",
       "states": {
         "pending": "İşlem sürüyor; yeni istek göndermeden sonucunu oku.",
         "rejected": "Disiplin bağı kaydedilemedi. Güncel kaynakları ve yetkiyi kontrol et.",
-        "saved": "Disiplin bağı kaydedildi ve kişi kaynağından doğrulandı.",
         "saved-unread": "İstek kabul edildi; güncel disiplin bağı henüz okunamadı. Yeniden yazmadan sonucu oku.",
         "stale": "Disiplin bağı değişti. Yeniden inceleyip onayla.",
-        "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem sonucunu oku.",
-        "writing": "Disiplin bağı kaydediliyor…"
+        "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem sonucunu oku."
       },
       "title": "Öğrenci disiplinleri",
       "unbound": "Bağ yok"
@@ -7707,7 +7854,6 @@ export default interface Resources {
       "availabilityRejected": "İşlem reddedildi. Kaydedilmiş adımlar geri alınmadı; güncel kuralları yükleyerek kalan değişikliği yeniden hazırla.",
       "availabilityRemoveUnsupported": "Kalıcı kuralın tamamını kapatmak için taslak değişikliklerini geri alıp “Kalıcı kuralı kapat” menüsünü kullan.",
       "availabilityResource": "Kaynak",
-      "availabilitySaved": "Uygunluk kuralları güncel kaynaktan okundu. Mevcut seanslar otomatik değiştirilmedi.",
       "availabilitySavedUnread": "Uygunluk komutları kabul edildi; son okuma tamamlanamadı. Yalnız güncel durumu tekrar oku.",
       "availabilityTimeHint": "Saatler merkez saat dilimindedir. Bitişi SS:dd veya SS:dd:ss olarak yaz; gece yarısı için 24:00 kullan. Geceyi aşan aralığı iki güne böl.",
       "availabilityWriteHint": "Saat ve dönem düzenlemesi ile kalıcı kuralı kapatma ayrı işlemlerdir. Mevcut seanslar otomatik değiştirilmez.",
@@ -7756,6 +7902,21 @@ export default interface Resources {
       "compatibility": "Ders ve salon uyumu",
       "compatibilityDescription": "Bir ders yalnız işaretli salonlarda açılabilir. Kontenjanı sığmayan salon kapalıdır.",
       "complete": "Tamamlandı",
+      "completed": {
+        "agreement": "{{name}} anlaşması v{{version}} yayınlandı, {{date}} tarihinde başlar",
+        "availability": "Uygunluk kaydedildi",
+        "classCreated": "Ders türü eklendi",
+        "classUpdated": "Ders türü güncellendi",
+        "closure": "Kapanış eklendi",
+        "closureCancelled": "Kapanış kaldırıldı",
+        "instructor": "Eğitmen güncellendi",
+        "instructorGranted": "{{name}} için eğitmen rolü verildi",
+        "instructorRevoked": "{{name}} için eğitmen rolü kaldırıldı",
+        "invitationQueued": "Davet gönderim sırasına alındı",
+        "roomCreated": "Salon eklendi",
+        "roomUpdated": "Salon güncellendi",
+        "ruleRetired": "Uygunluk kuralı kapatıldı"
+      },
       "componentEntitlement": "Bileşenin kapsadığı hak türü",
       "continueEnrollment": "Kuruluma devam et",
       "copyMonday": "Pazartesiyi hafta içine uygula",
@@ -7842,7 +8003,6 @@ export default interface Resources {
       "instructorRoleAccessDescription": "Rol komutu doğrulanmış hesap bağını sunucuda denetler. Başarıyla uygulandığında bağlı hesaba bu merkezdeki eğitmen yetkilerini açar; ders görevlendirmeleri ayrıca seçilir.",
       "instructorRoleSeparate": "Eğitmen rolünü kaldırmak ayrı etki onayı gerektirir. Profil değişikliklerini önce kaydet veya geri al.",
       "instructorRoleStep": "Eğitmen rolü",
-      "instructorSaved": "İşlemler kaydedildi; güncel bilgiler yüklendi.",
       "instructorSavedUnread": "Bütün adımlar kaydedildi; güncel bilgiler okunamadı. Yalnız bilgileri yeniden yükle.",
       "instructorStepFailed": "Tamamlanamadı",
       "instructorStepLabels": {
@@ -8092,6 +8252,7 @@ export default interface Resources {
       "readError": "Stüdyo talebi veya hazır kuruluş okunamadı.",
       "refresh": "Talep durumunu yeniden oku",
       "review": "Talebi incele",
+      "sent": "Stüdyo talebin gönderildi",
       "submit": "Stüdyo talebini gönder",
       "title": "İlk stüdyo kurulumu"
     },

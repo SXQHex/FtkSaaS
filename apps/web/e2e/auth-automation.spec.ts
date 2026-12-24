@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { openWorkspaceNavigation, restoreAuthState } from "./auth-fixture.js";
 import { activate, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -336,8 +337,6 @@ async function fixture(
 // Tab triggers carry a count pill ("Son işler 1"); the pill value depends on the fixture.
 const tabNamed = (page: Page, name: string) =>
   page.getByRole("tab", { name: new RegExp(`^${name}( \\d+)?$`) });
-const saved = (page: Page) =>
-  page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true });
 const review = "Tanımı ve etkilerini inceledim, kaydetmeyi onaylıyorum.";
 // XREQ-089: the page also reads the scope job summary (discovery:jobs) for the retry banner and
 // pill; segment insight assertions count only segment discoveries.
@@ -396,7 +395,7 @@ test("automation creates a low-credit segment after explicit save without invent
   await expect(d.getByRole("checkbox", { name: review, exact: true })).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
   await activate(d.getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(saved(page)).toBeVisible();
+  await expectCompletion(page, "Segment kaydedildi");
   expect(state.segment!.definition).toEqual({
     all: [
       { field: "active_student", operator: "eq", value: true },
@@ -423,7 +422,7 @@ test("automation saves a native member followup with the selected weekly segment
   await expect(d.getByRole("checkbox", { name: review, exact: true })).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
   await activate(d.getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(saved(page)).toBeVisible();
+  await expectCompletion(page, "Otomasyon kaydedildi, kapalı");
   expect(state.definition).toMatchObject({
     name: "Yeni takip",
     enabled: false,
@@ -478,7 +477,7 @@ test("automation segment chooser reads a valid continuation again after a segmen
   await dialog.getByLabel("Segment adı", { exact: true }).fill("Güncel sentetik segment");
   await expect(dialog.getByRole("checkbox", { name: review, exact: true })).toHaveCount(0);
   await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(saved(page)).toBeVisible();
+  await expectCompletion(page, "Segment kaydedildi");
   await expect(dialog).toHaveCount(0);
   await activate(tabNamed(page, "Otomasyonlar"));
 
@@ -581,14 +580,13 @@ test("automation retry advances only the failed job and keeps the automation ver
   const d = page.getByRole("alertdialog");
   await activate(d.getByRole("checkbox"), "Space");
   await activate(d.getByRole("button", { name: "Yeniden dene", exact: true }));
-  await expect(saved(page)).toBeVisible();
+  await expectCompletion(page, "Yeniden deneme sıraya alındı");
   expect(state.version).toBe(7);
   expect(state.jobs[0]).toMatchObject({ version: 13, state: "pending" });
   expect(state.writes[0]).toMatchObject({
     expected_version: 7,
     retry_job: { id: jobId, version: 12 },
   });
-  await activate(d.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(detail).toContainText("Bekliyor");
   await expect(detail.getByText("Takip oluşturuldu", { exact: true })).toHaveCount(0);
   await expect(detail.getByRole("button", { name: "Başarısız satırı yeniden dene" })).toHaveCount(
@@ -659,7 +657,7 @@ test("automation notification preparation uses the actual template and explicit 
   await activate(d.getByRole("checkbox", { name: "Bana uyarı gönder", exact: true }), "Space");
   await activate(d.getByRole("checkbox", { name: review, exact: true }), "Space");
   await activate(d.getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(saved(page)).toBeVisible();
+  await expectCompletion(page, "Otomasyon kaydedildi, kapalı");
   expect(state.definition).toMatchObject({
     segment_id: null,
     enabled: false,
@@ -813,7 +811,7 @@ test("automation retries an older discovered job outside recent twenty with exac
   const dialog = page.getByRole("alertdialog");
   await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: "Yeniden dene", exact: true }));
-  await expect(saved(page)).toBeVisible();
+  await expectCompletion(page, "Yeniden deneme sıraya alındı");
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]).toMatchObject({
     expected_version: 7,

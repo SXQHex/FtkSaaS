@@ -3,6 +3,7 @@ import { useForm, useStore } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { PayTerms, PayComponent, SessionView } from "@ftksaas/api-contracts";
+import { PendingButton } from "@/components/completion-notice";
 import { Button } from "@ftksaas/ui/components/button";
 import { Field, FieldLabel, FieldDescription, FieldError } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
@@ -84,6 +85,7 @@ export function OfferForm({
   people,
   assigned,
   locked,
+  pending,
   onCancel,
   onSend,
 }: {
@@ -93,6 +95,7 @@ export function OfferForm({
   people: { id: string; name: string }[];
   assigned: { id: string; name: string }[];
   locked: boolean;
+  pending: boolean;
   onCancel: () => void;
   onSend: (intent: OfferIntent) => Promise<void>;
 }) {
@@ -428,8 +431,9 @@ export function OfferForm({
         <Button type="button" variant="outline" isDisabled={locked} onPress={onCancel}>
           {t(($) => $.earnings.cancel)}
         </Button>
-        <Button
+        <PendingButton
           type="submit"
+          pending={pending}
           isDisabled={
             locked ||
             !values.person ||
@@ -437,7 +441,7 @@ export function OfferForm({
           }
         >
           {t(($) => $.earnings.offers.send)}
-        </Button>
+        </PendingButton>
       </div>
     </form>
   );

@@ -6,6 +6,7 @@ import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { readIntoCurrentQuery } from "../../lib/cache-invalidation";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
@@ -89,6 +90,10 @@ export function WorkCalendarEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" ? t(($) => $.settings.completed.changes) : undefined,
+    onClose,
+  );
   function change(value: WorkCalendarDraft) {
     if (locked || review) return;
     setError(undefined);
@@ -153,6 +158,7 @@ export function WorkCalendarEditor({
         value={draft}
         timezone={query.data?.timezone}
         disabled={locked}
+        pending={preparing}
         known={readable}
         editable={readable && !!query.data?.writable && command.state === "ready" && !review}
         onValue={change}
@@ -236,6 +242,7 @@ export function WorkCalendarEditor({
         }
         accepted={accepted}
         locked={locked}
+        pending={command.busy}
         onAccepted={setAccepted}
         onClose={() => {
           if (!locked) {

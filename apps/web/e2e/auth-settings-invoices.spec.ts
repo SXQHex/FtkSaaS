@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockSettingsCompletion } from "./settings-native-fixture.js";
@@ -113,22 +114,20 @@ test("owner updates and clears the tax profile and downloads unchanged original 
   }
   await applyTax();
   await activate(dialog.getByRole("button", { name: common.finance.readResult, exact: true }));
-  await expect(dialog.getByRole("status")).toHaveText(common.events.commandStates.saved);
+  await expectCompletion(page, common.settings.completed.tax, dialog);
   expect(writes).toHaveLength(1);
   expect(writes[0]).toMatchObject({
     expected_version: 0,
     tax_office: "Deneme Vergi Dairesi",
     tax_identifier: "SENTETIK-1",
   });
-  await activate(dialog.getByRole("button", { name: "Vazgeç" }));
   await expect(office).toHaveValue("Deneme Vergi Dairesi");
   await expect(identifier).toHaveValue("SENTETIK-1");
   await office.fill("");
   await identifier.fill("");
   await applyTax();
-  await expect(dialog.getByRole("status")).toHaveText(common.events.commandStates.saved);
+  await expectCompletion(page, common.settings.completed.tax, dialog);
   expect(writes[1]).toMatchObject({ expected_version: 1, tax_office: null, tax_identifier: null });
-  await activate(dialog.getByRole("button", { name: "Vazgeç" }));
   await activate(page.getByRole("button", { name: "Daha fazla fatura" }));
   for (const [index, bytes] of [pdf, zip].entries()) {
     const row = invoices[index]!;

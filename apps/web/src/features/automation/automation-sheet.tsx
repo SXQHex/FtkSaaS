@@ -21,6 +21,7 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 import { Switch } from "@ftksaas/ui/components/switch";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { BanIcon } from "lucide-react";
 import { AutomationEffectList, AutomationSwitchRow } from "../../components/automation-parts";
@@ -44,6 +45,7 @@ export function AutomationSheet({
   canDelete = false,
   review,
   locked = false,
+  pending = false,
   readOnly = false,
   nativeMode = false,
   preparationPicker,
@@ -70,6 +72,8 @@ export function AutomationSheet({
   canDelete?: boolean;
   review?: { checked: boolean; onChange: (value: boolean) => void };
   locked?: boolean;
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   readOnly?: boolean;
   nativeMode?: boolean;
   workAlert?: boolean;
@@ -390,9 +394,14 @@ export function AutomationSheet({
         <Button variant="outline-subtle" type="button" isDisabled={locked} onPress={onClose}>
           {t(($) => $.automation.cancel)}
         </Button>
-        <Button type="submit" form={formId} isDisabled={locked || readOnly || !draft.name.trim()}>
+        <PendingButton
+          type="submit"
+          form={formId}
+          pending={pending}
+          isDisabled={locked || readOnly || !draft.name.trim()}
+        >
           {t(($) => $.automation.save)}
-        </Button>
+        </PendingButton>
       </SheetFooter>
     </Sheet>
   );

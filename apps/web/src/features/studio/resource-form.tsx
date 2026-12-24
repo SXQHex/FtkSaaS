@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
+import { PendingButton } from "../../components/completion-notice";
 import { XIcon } from "lucide-react";
 import { resourceSchema, type ResourceDraft, type ResourceKind } from "./studio";
 import type { StudioClass } from "./studio-view";
@@ -402,17 +403,18 @@ export function StudioResourceForm({
         </Button>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
-            <Button
+            <PendingButton
+              pending={submitting}
               type="submit"
               form="studio-resource-editor"
-              isDisabled={!onSubmit || disabled || submitting}
+              isDisabled={!onSubmit || disabled}
             >
               {selection.id
                 ? t(($) => $.studio.save)
                 : kind === "room"
                   ? t(($) => $.studio.createRoom)
                   : t(($) => $.studio.createClass)}
-            </Button>
+            </PendingButton>
           )}
         </form.Subscribe>
       </SheetFooter>

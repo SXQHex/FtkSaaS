@@ -8,6 +8,7 @@ import { preparePhoto, readPhoto, type PhotoDraft } from "../account/profile-pho
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
 import { SettingsReviewDialog } from "./settings-review-dialog";
@@ -178,6 +179,15 @@ export function useSettingsDocument({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved"
+      ? t(($) => (review?.reset ? $.settings.completed.reset : $.settings.completed.changes))
+      : undefined,
+    () => {
+      setReview(undefined);
+      command.reset();
+    },
+  );
   const source =
     enabled &&
     !accessDenied &&
@@ -527,6 +537,7 @@ export function useSettingsDocument({
       accepted={accepted}
       onAccepted={setAccepted}
       locked={locked}
+      pending={preparing || command.busy}
       blockers={error ? [{ id: "error", text: error }] : []}
       recoveryActions={
         <EventCommandNotice

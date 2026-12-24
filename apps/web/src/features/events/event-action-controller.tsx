@@ -4,6 +4,7 @@ import type { EventView, Preview } from "@ftksaas/api-contracts";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
 import { scheduleTimeChoices, ScheduleTimeError } from "../schedule/schedule-time";
 import { EventActualDateTimeField } from "@/components/event-attendance-view";
@@ -79,6 +80,10 @@ export function EventActionController({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" ? t(($) => $.eventDetail.completed[input.action]) : undefined,
+    onClose,
+  );
   if (recoveryOnly)
     return (
       <EventCommandRecovery locked={locked} onClose={onClose}>
@@ -215,6 +220,7 @@ export function EventActionController({
         if (!locked) onClose();
       }}
       locked={locked}
+      pending={preparing || command.busy}
       disabled={
         command.state !== "ready" ||
         !!preview?.blockers.length ||

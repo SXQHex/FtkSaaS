@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { NotificationReadSelection, NotificationView } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
+import { useCompletion } from "../../lib/completion-notice";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import {
   cacheVerifiedReadback,
@@ -81,6 +82,7 @@ export function InboxContent({
       notifications: NotificationReadSelection[];
     }>(),
     [openedSelection, setOpenedSelection] = useState<NotificationView>(),
+    [completion, setCompletion] = useState(""),
     [preparing, setPreparing] = useState(false),
     [error, setError] = useState<string>();
   const pending = useRef(false),
@@ -279,6 +281,7 @@ export function InboxContent({
     },
   });
   const locked = preparing || command.locked;
+  useCompletion(command.state === "saved" ? completion : undefined);
   useEffect(() => {
     onLockChange(locked);
     return () => onLockChange(false);
@@ -290,6 +293,20 @@ export function InboxContent({
       if (openedSelection) void source.refetch();
       void list.refetch();
     }
+  }
+  function completionText(
+    change: NotificationChange,
+    target: "detail" | "selection" | "undo",
+    count: number,
+  ) {
+    if (target === "undo") return t(($) => $.inbox.completed.undone);
+    if (typeof change !== "boolean")
+      return t(($) => $.inbox.completed[change.visibility], { count });
+    if (target === "detail")
+      return t(($) => (change ? $.inbox.completed.read : $.inbox.completed.unread));
+    return t(($) => (change ? $.inbox.completed.readMany : $.inbox.completed.unreadMany), {
+      count,
+    });
   }
   function markInboxRead() {
     if (
@@ -305,6 +322,7 @@ export function InboxContent({
     command.reset();
     setError(undefined);
     setUndo(undefined);
+    setCompletion(t(($) => $.inbox.completed.all));
     void command.start({ ...markAllNotificationsIntent(scope, actorPersonId), undoing: false });
   }
   async function changeSelected(
@@ -338,6 +356,7 @@ export function InboxContent({
               ? [{ id: detail.id, expected_version: detail.version }]
               : [];
       setUndo(undefined);
+      setCompletion(completionText(change, target, notifications.length));
       const intent = await notificationSetIntent(scope, notifications, change);
       if (mounted.current) await command.start({ ...intent, undoing: target === "undo" });
     } catch (cause) {

@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import common from "../src/locales/tr/common.json" with { type: "json" };
@@ -163,14 +164,10 @@ test("mobile sale refund uses the actual sale and provider amount, then reads fi
   expect(state.writes).toHaveLength(0);
   expect((await scanAccessibility(page, "sale-refund-native-review")).violations).toEqual([]);
   await approve(state);
-  await expect(
-    state.panel.getByText("İade komutu alındı; güncel finans okundu.", { exact: true }),
-  ).toBeVisible();
-  await expect(state.panel.getByText(/Hak okuması bu oturumda kullanılamıyor/)).toBeVisible();
+  await expectCompletion(page, "İade kaydedildi", state.panel);
   expect(state.writes).toHaveLength(1);
   expect(state.previews).toHaveLength(1);
   expect(await page.evaluate("document.documentElement.scrollWidth>innerWidth")).toBe(false);
-  await activate(state.panel.getByRole("button", { name: copy.close, exact: true }));
   await expect(page.getByText("₺500 · EUR €100,00", { exact: true })).toBeVisible();
   await expect(
     page
@@ -205,9 +202,7 @@ test("unknown sale refund preserves its capability and key after receipt failure
   await activate(state.panel.getByRole("button", { name: copy.readResult, exact: true }));
   await expect.poll(() => state.receipts.length).toBe(1);
   await activate(state.panel.getByRole("button", { name: copy.retrySame, exact: true }));
-  await expect(
-    state.panel.getByText("İade komutu alındı; güncel finans okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "İade kaydedildi", state.panel);
   expect(state.writes).toHaveLength(2);
   expect(new Set(state.writes.map((row) => row.operation_key)).size).toBe(1);
   expect(state.previews).toHaveLength(1);
@@ -228,9 +223,7 @@ test("acknowledged sale refund permits read recovery only after finance reading 
     0,
   );
   await activate(state.panel.getByRole("button", { name: copy.readResult, exact: true }));
-  await expect(
-    state.panel.getByText("İade komutu alındı; güncel finans okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "İade kaydedildi", state.panel);
   expect(state.writes).toHaveLength(1);
   expect(state.receipts).toHaveLength(0);
 });
@@ -244,14 +237,11 @@ test("M05 sale refund reads current first page, then reopens an old cursor witho
   expect(cachedSecond).toBe(1);
   await prepare(state);
   await approve(state);
-  await expect(
-    state.panel.getByText("İade komutu alındı; güncel finans okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "İade kaydedildi", state.panel);
   const duringRefresh = state.requests.slice(before);
   expect(duringRefresh.filter((row) => row.page.cursor)).toHaveLength(0);
   expect(duringRefresh.filter((row) => row.view === "movements")).toHaveLength(1);
   expect(state.writes).toHaveLength(1);
-  await activate(state.panel.getByRole("button", { name: copy.close, exact: true }));
   await expect(page.getByText("₺500 · EUR €100,00", { exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: "Sonraki sayfa", exact: true }));
   await expect(
