@@ -645,6 +645,8 @@ test('XREQ-096 directory shares equal authorization decisions, narrows before th
  const person=(await api('person_create_v1',{display_name:'Synthetic tracking staff',contacts:[]})).primary_id;
  await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,account.id,person]);
  await api('role_assign_v1',{person_id:person,role:'staff',scope:{center_id:center}});
+ // The comparison starts from staff without any grant.
+ await db.query('delete from core.permission_overrides where org_id=$1 and person_id=$2',[org,person]);
  const ownerAccount=(await db.query('select id from core.accounts where auth_user_id=$1',[f.owner.id])).rows[0].id;
 
  // Each shared operation is stored with a real target, with unknown targets and for both people.

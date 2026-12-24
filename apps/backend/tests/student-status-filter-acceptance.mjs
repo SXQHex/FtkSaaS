@@ -151,7 +151,10 @@ test('Student status filters selected-center current membership before paginatio
   const first=await read({include_member_summary:true,page:{limit:1}});assert.equal(first.items.length,1);assert(first.next_cursor);assert(first.items[0].member_summary);
   const staff=await authUser('summary-collection-staff'),staffAccount=await must(staff,'account_get_v1'),staffPerson=(await api('person_create_v1',{display_name:'Synthetic staff summary',contacts:[]})).primary_id;
   await db.query("insert into core.account_links(id,org_id,person_id,account_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,staffPerson,staffAccount.id]);await api('role_assign_v1',{person_id:staffPerson,role:'staff',scope:{center_id:center}});
-  for(const permission of ['person.manage','finance.collect'])await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,$5,true)",[key(),org,center,staffPerson,permission]);
+  // Only the permissions under test open for this staff member, one after the other.
+  await db.query('delete from core.permission_overrides where org_id=$1 and person_id=$2',[org,staffPerson]);
+  const open=async permission=>db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,$5,true)",[key(),org,center,staffPerson,permission]);
+  await open('person.manage');
   const restricted=await summary(staff);assert.deepEqual(restricted.rights,{status:'restricted'});assert.deepEqual(restricted.debt,{status:'restricted'});assert.deepEqual(restricted.next_lesson,{status:'restricted'});
   const rightsDisplay={include_member_rights_display:true};
   assert.deepEqual((await summary(owner,rightsDisplay)).rights,{
@@ -246,6 +249,10 @@ test('Student status filters selected-center current membership before paginatio
   assert.equal(adjusted.total_credits,'12');
   assert.equal(adjusted.available_credits,'12');
   const denied=await call(staff,'finance_get_v1',{org_id:org,center_id:center,person_id:target,currency:'USD',page:{}});assert.equal(denied.result.ok,false);assert.equal(denied.result.error.code,'FORBIDDEN');
+  // The collector knows what the member still owes; the other parts stay closed.
+  await open('finance.collect');
+  const collector=await summary(staff);assert.deepEqual(collector.debt,(await summary(owner)).debt);assert.equal(collector.debt.status,'available');assert.deepEqual(collector.rights,{status:'restricted'});assert.deepEqual(collector.next_lesson,{status:'restricted'});
+  assert.equal((await call(staff,'finance_get_v1',{org_id:org,center_id:center,person_id:target,currency:'USD',page:{}})).result.ok,true);
   await db.query("update core.saas_plan_versions set features=array_remove(features,'F19') where id=$1",[plan]);
   try{assert.deepEqual((await summary()).debt,{status:'not_enabled'});}finally{await db.query("update core.saas_plan_versions set features=features||array['F19'] where id=$1",[plan]);}
   // A downgraded visible non-kept person must not gain summaries through list enrichment.
@@ -347,7 +354,7 @@ test('Student status filters selected-center current membership before paginatio
    assert.equal(denied.result.error.code,'FORBIDDEN');
   }
   const inviter=await authUser('directory-inviter'),inviterAccount=await must(inviter,'account_get_v1'),inviterPerson=(await api('person_create_v1',{display_name:'Directory inviter',contacts:[]})).primary_id;
-  await db.query("insert into core.account_links(id,org_id,person_id,account_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,inviterPerson,inviterAccount.id]);await api('role_assign_v1',{person_id:inviterPerson,role:'staff',scope:{center_id:center}});await api('student_activate_v1',{person_id:ids[1]});
+  await db.query("insert into core.account_links(id,org_id,person_id,account_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,inviterPerson,inviterAccount.id]);await api('role_assign_v1',{person_id:inviterPerson,role:'staff',scope:{center_id:center}});await db.query('delete from core.permission_overrides where org_id=$1 and person_id=$2',[org,inviterPerson]);await api('student_activate_v1',{person_id:ids[1]});
   const hiddenName=await directory(op,{}, {},inviter);assert.equal(hiddenName.items.length,1);assert.equal(hiddenName.items[0].access_detail.display_name,null);assert.deepEqual(hiddenName.items[0].access_detail.delivery,{visibility:'restricted'});
   assert.equal((await directory(op,{query:'Directory invite 1'},{},inviter)).access_summary.total,0);
   const noPerson=await call(inviter,'person_get_v1',{org_id:org,center_id:center,person_id:ids[1]});assert.equal(noPerson.result.ok,false);

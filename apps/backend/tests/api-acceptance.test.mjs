@@ -217,6 +217,8 @@ async function apiFixture(t){
  });
  await t.test('staff grants and revocations are live; a center grant cannot target a different center',async()=>{
   const assignment=await mutate(owner,'role_assign_v1',{person_id:studentPerson,role:'staff',scope:{center_id:center}});
+  // The explicit grant below must be the only one.
+  await db.query('delete from core.permission_overrides where org_id=$1 and person_id=$2',[org,studentPerson]);
   await error(student,'person_create_v1',scoped({display_name:'denied',contacts:[]}),'FORBIDDEN');
   let personVersion=(await db.query('select version from core.people where id=$1',[studentPerson])).rows[0].version;
   await mutate(owner,'permission_set_v1',{person_id:studentPerson,permission:'person.manage',enabled:true,expected_version:Number(personVersion)});

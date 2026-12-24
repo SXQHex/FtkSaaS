@@ -152,6 +152,10 @@ test('XREQ-106 managers and staff read one live center permission list for thems
   const current=(await db.query('select version from core.people where org_id=$1 and id=$2',[org,person])).rows[0];
   await api('permission_set_v1',{person_id:person,permission,enabled,expected_version:Number(current.version)});
  };
+ const closeAll=async person=>{
+  const current=(await db.query('select version from core.people where org_id=$1 and id=$2',[org,person])).rows[0];
+  await api('permission_set_v1',{person_id:person,grants:settable.map(permission=>({permission,enabled:false})),expected_version:Number(current.version)});
+ };
  const sql=async(expression,...args)=>(await db.query('select '+expression+' v',args)).rows[0].v;
 
  assert.equal(await read(student),null);
@@ -170,15 +174,17 @@ test('XREQ-106 managers and staff read one live center permission list for thems
  const remote=(await must(owner,'center_create_v1',{org_id:org,name:'Synthetic remote permissions',timezone:'UTC'},key())).primary_id;
  const assigned=await api('role_assign_v1',{person_id:studentPerson,role:'staff',scope:{center_id:center}});
  const own=async()=>{const rows=await read(student);assert.equal(rows.length,1);assert.equal(rows[0].center_id,center);assert.equal(rows[0].staff,true);assert.equal(rows[0].center_manager,false);return rows[0].permissions;};
- // Native invitation authority is on for staff until a manager turns it off.
+ assert.deepEqual(await own(),[...await sql('private.default_staff_permissions()'),'event.register'].sort());
+ // Staff stored before the defaults keep only native invitation authority.
+ await db.query('delete from core.permission_overrides where org_id=$1 and person_id=$2',[org,studentPerson]);
  assert.deepEqual(await own(),['invite.student']);
  assert.equal((await call(student,'roles_list_v1',{org_id:org,person_id:studentPerson,page:{}})).result.error?.code,'FORBIDDEN');
  const create=()=>call(student,'person_create_v1',{org_id:org,center_id:center,display_name:'Synthetic staff-created person',contacts:[]},key());
  assert.equal((await create()).result.error?.code,'FORBIDDEN');
  await grant(studentPerson,'person.manage',true);
- assert.deepEqual(await own(),['invite.student','person.manage','person.read']);
+ assert.deepEqual(await own(),['invite.student','person.manage','person.read','product.read']);
  assert((await create()).result.ok);
- await grant(studentPerson,'person.manage',false);
+ await closeAll(studentPerson);assert.deepEqual(await own(),[]);
 
  for(const permission of settable){
   await grant(studentPerson,permission,true);
@@ -186,7 +192,7 @@ test('XREQ-106 managers and staff read one live center permission list for thems
   assert.equal(await sql('private.staff_grant($1,$2,$3,$4)',org,studentPerson,center,permission),true);
   assert.equal(permissions.includes('schedule.read'),await sql('private.schedule_staff($1,$2,$3)',org,studentPerson,center));
   for(const closed of managerOnly)assert(!permissions.includes(closed),closed);
-  await grant(studentPerson,permission,false);
+  await closeAll(studentPerson);
   assert(!(await own()).includes(permission),permission);
  }
  assert.deepEqual(await own(),[]);
@@ -207,4 +213,100 @@ test('XREQ-106 managers and staff read one live center permission list for thems
  assert((await own()).includes('reservation.write'));
  await db.query("update core.role_assignments set state='inactive' where id=$1",[assigned.primary_id]);
  assert.equal(await read(student),null);
+});
+
+test('First staff assignment opens the default matrix and corrections stay with managers',async t=>{
+ const f=await preparationFixture({studentUser:true,studentMembership:true});
+ const {db,org,center,api,owner,studentPerson}=f;t.after(()=>db.end());
+ await db.query("update core.saas_plan_versions set name='business' where id=$1",[f.plan]);
+ const defaults=['attendance.draft','crm.daily','crm.read','invite.student','person.activate','person.manage','person.read','product.read','request.resolve','request.write','reservation.write','schedule.read'];
+ const staff=await authUser('default-matrix-staff'),account=await must(staff,'account_get_v1');
+ const person=(await api('person_create_v1',{display_name:'Synthetic default staff',contacts:[]})).primary_id;
+ await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,account.id,person]);
+ const stored=async()=>(await db.query('select permission,enabled from core.permission_overrides where org_id=$1 and center_id=$2 and person_id=$3 order by permission',[org,center,person])).rows;
+ const enabled=async()=>(await stored()).filter(x=>x.enabled).map(x=>x.permission);
+ const set=async(grants,expected)=>{
+  const version=Number((await db.query('select version from core.people where id=$1',[person])).rows[0].version);
+  const {result}=await call(owner,'permission_set_v1',{org_id:org,center_id:center,person_id:person,expected_version:version,grants},key());
+  if(expected){assert.equal(result.error?.code,expected,JSON.stringify(result));return;}
+  assert.equal(result.ok,true,JSON.stringify(result));return result.data;
+ };
+ const as=async(operation,body,durable=true)=>(await call(staff,operation,{org_id:org,center_id:center,...body},durable?key():undefined)).result;
+
+ const assigned=await api('role_assign_v1',{person_id:person,role:'staff',scope:{center_id:center}});
+ assert.deepEqual(await enabled(),defaults);assert.equal((await stored()).length,defaults.length);
+ const audit=(await db.query("select diff from core.audit_events where org_id=$1 and operation_id=$2 and action='role_assign_v1'",[org,assigned.operation_id])).rows[0];
+ assert.deepEqual(audit.diff.default_permissions,defaults);
+
+ // The person who answers the phone reads the program, events, packages and members at once.
+ const hour=3600000,interval={starts_at:new Date(Date.now()-hour).toISOString(),ends_at:new Date(Date.now()+72*hour).toISOString()};
+ const event=async state=>{
+  const id=key();await db.query("insert into core.events(id,org_id,center_id,name,starts_at,ends_at,timezone,venue,nominal,maximum,terms,state,published,attendance_state,attendance_revision) values($1,$2,$3,$4,$5,$6,'UTC',$7,10,10,$8,$9,false,'open',0)",
+   [id,org,center,'Synthetic '+state,new Date(Date.now()+24*hour),new Date(Date.now()+25*hour),{kind:'external',timezone:'UTC',name:'Synthetic venue',address:'Synthetic fixture address'},{fee_minor:'0',currency:'TRY',full_payment_required:false,allowed_product_version_ids:[],
+    cancellation:{cutoff_minutes:60,before_cutoff:'release',after_cutoff:'consume',no_show:'consume'},refund:{method:'none'}},state]);return id;
+ };
+ const announced=await event('published'),draft=await event('draft');
+ const events=async()=>{const listed=await as('event_list_v1',{interval,page:{}},false);assert.equal(listed.ok,true,JSON.stringify(listed));return listed.data.items.map(x=>x.id);};
+ assert.deepEqual(await events(),[announced]);
+ assert.equal((await as('event_get_v1',{event_id:announced},false)).ok,true);
+ assert.equal((await as('event_get_v1',{event_id:draft},false)).error?.code,'NOT_FOUND');
+ const reads={schedule:()=>as('calendar_get_v1',{interval,page:{}},false),products:()=>as('products_list_v1',{page:{}},false),leads:()=>as('leads_list_v1',{page:{}},false)};
+ for(const [name,read] of Object.entries(reads))assert.equal((await read()).ok,true,name);
+ const people=async()=>(await as('people_list_v1',{page:{}},false)).data.items.map(x=>x.id);
+ assert((await people()).includes(studentPerson));
+
+ // A read stays without its writes; closing the read closes them; a write brings its read back.
+ await set([{permission:'crm.daily',enabled:false}]);assert.equal((await reads.leads()).ok,true);
+ const closed=await set([{permission:'schedule.read',enabled:false}]);
+ assert.deepEqual((await enabled()).sort(),['crm.read','invite.student','person.activate','person.manage','person.read','product.read']);
+ assert.deepEqual(await events(),[]);assert.equal((await reads.schedule()).error?.code,'FORBIDDEN');
+ const linked=(await db.query("select diff from core.audit_events where org_id=$1 and operation_id=$2 and subject_table='people'",[org,closed.operation_id])).rows[0].diff.linked_grants;
+ assert.deepEqual(linked.map(x=>x.permission),['attendance.draft','request.resolve','request.write','reservation.capacity_override','reservation.write']);
+ await set([{permission:'product.read',enabled:false}]);assert.equal((await reads.products()).error?.code,'FORBIDDEN');
+ await set([{permission:'person.read',enabled:false}]);assert(!(await people()).includes(studentPerson));
+ await set([{permission:'reservation.write',enabled:true}]);
+ assert.deepEqual(await enabled(),['crm.read','person.read','reservation.write','schedule.read']);
+ const before=await stored();
+ await set([{permission:'reservation.write',enabled:true},{permission:'schedule.read',enabled:false}],'VALIDATION_FAILED');
+ assert.deepEqual(await stored(),before);
+
+ // A later assignment keeps the manager's choices instead of the defaults.
+ await db.query("update core.role_assignments set state='inactive' where id=$1",[assigned.primary_id]);
+ await api('role_assign_v1',{person_id:person,role:'staff',scope:{center_id:center}});
+ assert.deepEqual(await stored(),before);
+
+ // With every grantable permission on, no correction becomes available.
+ const settable=(await db.query('select private.settable_team_permissions() p')).rows[0].p;
+ await set(settable.map(permission=>({permission,enabled:true})));
+ assert.deepEqual((await enabled()).sort(),[...settable].sort());
+ const id=key(),reason='Synthetic correction',registration=key(),preview={id,token:'synthetic'},base={reason,expected_version:1};
+ const approval={impact_approval:preview,accepted_reservation_ids:[]};
+ // Real targets prove that the authority, not a missing record, refuses the staff member.
+ const discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'Yoga',state:'active'},key())).primary_id;
+ await api('center_discipline_set_v1',{discipline_id:discipline,state:'active'});
+ const product=(await api('product_publish_v1',{terms:{name:'Synthetic correction credits',kind:'credits',booking_mode:'flexible',credits:4,price_minor:'1000',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'credit_ratio'},scopes:[{scope_kind:'center_discipline',center_id:center,discipline_id:discipline,usage_targets:['lesson']}]}})).primary_id;
+ const offer=await api('sale_preview_v1',{person_id:studentPerson,product_version_id:product,start_date:f.day(1),end_date:f.day(61)});
+ const sale=(await api('sale_apply_v1',{preview:{id:offer.id,token:offer.token}})).primary_id;
+ const debt=(await db.query('select id from core.debts where org_id=$1 and sale_id=$2',[org,sale])).rows[0].id;
+ const collected=await api('collection_record_v1',{person_id:studentPerson,debt_ids:[debt],amount_minor:'400',currency:'TRY',occurred_at:new Date().toISOString()}),payment=collected.primary_id;
+ const paid=key();await db.query("insert into core.instructor_payments(id,org_id,center_id,person_id,amount_minor,currency,occurred_at,operation_id) values($1,$2,$3,$4,1000,'TRY',now(),$5)",[paid,org,center,f.person,collected.operation_id]);
+ const corrections={
+  attendance_correct_preview_v1:[{session_id:id,corrections:[],reason},false],
+  attendance_correct_apply_v1:[{preview}],
+  credit_adjust_v1:[{sale_id:sale,quantity:1,direction:'increase',reason,...approval}],
+  entitlement_extend_v1:[{...base,sale_id:sale,end_date:'2027-01-31',...approval}],
+  sale_terminate_preview_v1:[{sale_id:sale,reason},false],
+  sale_refund_preview_v1:[{sale_id:sale,reason},false],
+  collection_correct_preview_v1:[{cash_movement_id:payment,reason,correction:{direction:'decrease',amount_minor:'1',currency:'TRY',occurred_at:interval.starts_at}},false],
+  collection_correct_apply_v1:[{preview}],
+  debt_adjust_v1:[{debt_id:debt,amount_minor:'1',direction:'decrease',reason}],
+  event_attendance_correct_v1:[{...base,registration_id:registration,result:'attended'}],
+  event_actual_start_correct_v1:[{...base,event_id:announced,actual_started_at:null}],
+  instructor_payment_correct_v1:[{...base,payment_id:paid,correction:{direction:'decrease',amount_minor:'1',currency:'TRY',occurred_at:interval.starts_at}}],
+ };
+ await db.query("insert into core.event_registrations(id,org_id,center_id,event_id,person_id,amount_minor,currency,terms_hash,state,attendance_result,terms_snapshot) select $1,org_id,center_id,id,$2,0,'TRY',$3,'completed','attended',terms from core.events where id=$4",[registration,studentPerson,'a'.repeat(64),announced]);
+ for(const [operation,[body,durable]] of Object.entries(corrections))
+  assert.equal((await as(operation,body,durable??true)).error?.code,'FORBIDDEN',operation);
+ for(const permission of ['attendance.correct','entitlement.correct','finance.refund','event.close','event.manage','earnings.manage'])
+  await set([{permission,enabled:true}],'FORBIDDEN');
 });

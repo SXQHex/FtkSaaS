@@ -19,6 +19,8 @@ test('S10 permission templates require explicit per-target grants and preserve l
  };
  await linkAccount(target,'permission-preparation-staff');
  await api('role_assign_v1',{person_id:target,role:'staff',scope:{center_id:center}});
+ // This target stands for staff stored before the default matrix existed.
+ await db.query('delete from core.permission_overrides where org_id=$1 and person_id=$2',[org,target]);
  const grants=[{permission:'attendance.draft',enabled:true},{permission:'sale.write',enabled:false}],template={key:'desk',name:'Synthetic explicit desk',grants};
  const counts=async()=>{
   const result={};for(const table of ['permission_overrides','role_assignments','operation_receipts','audit_events','notifications'])result[table]=Number((await db.query('select count(*)::int n from core.'+table+' where org_id=$1',[org])).rows[0].n);return result;
@@ -80,8 +82,11 @@ test('S10 permission templates require explicit per-target grants and preserve l
   lastCommand=command;lastCommandKey=commandKey;
   await api('permission_set_v1',command,owner,commandKey);assert.equal((await api('permission_set_v1',command,owner,commandKey)).replayed,true);
  }
- const applied=async()=>(await db.query('select permission,enabled from core.permission_overrides where org_id=$1 and center_id=$2 and person_id=$3 order by permission',[org,center,target])).rows;
+ const applied=async()=>(await db.query('select permission,enabled from core.permission_overrides where org_id=$1 and center_id=$2 and person_id=$3 and permission=any($4) order by permission',[org,center,target,grants.map(x=>x.permission)])).rows;
  assert.deepEqual(await applied(),grants);
+ // Opening the attendance draft also opened the program read it needs, and nothing else.
+ const linked=await db.query('select permission,enabled from core.permission_overrides where org_id=$1 and center_id=$2 and person_id=$3 and permission<>all($4)',[org,center,target,grants.map(x=>x.permission)]);
+ assert.deepEqual(linked.rows,[{permission:'schedule.read',enabled:true}]);
  for(const grant of grants){const state=(await permissionState(grant.permission)).items[0];assert.equal(state.current.values.override_exists,true);assert.equal(state.current.values.enabled,grant.enabled);}
  await denied('VERSION_CONFLICT','permission_set_v1',lastCommand);
  const unassigned=(await api('person_create_v1',{display_name:'Synthetic unassigned permission target',contacts:[]})).primary_id;

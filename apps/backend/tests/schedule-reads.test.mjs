@@ -33,6 +33,8 @@ test('Schedule reads through real Auth -> Edge -> RPC',async t=>{
   if(role==='student')await mut('student_activate_v1',{center_id:c,person_id:p});
   else if(role==='center_manager')grant=await mut('center_manager_assign_v1',{center_id:c,person_id:p});
   else grant=await mut('role_assign_v1',{center_id:c,person_id:p,role,scope:{center_id:c}});
+  // These staff members start closed; every reading below opens its own permission.
+  if(role==='staff')await db.query('delete from core.permission_overrides where org_id=$1 and person_id=$2',[org,p]);
   return {u,p,grant,a};
  }
  const student=await linked('schedule-self','student'),otherStudent=await linked('schedule-other','student');
@@ -519,6 +521,9 @@ test('Schedule reads through real Auth -> Edge -> RPC',async t=>{
  await t.test('permission and role revocation apply to the same JWT and cursor on the next read',async()=>{
   const saved=await list(staff.u,{page:{limit:1}});assert(saved.next_cursor);
   await mut('permission_set_v1',{center_id:c1,person_id:staff.p,expected_version:2,permission:'reservation.write',enabled:false});
+  // The program read opened with the reservation permission stays until it is closed as well.
+  assert((await list(staff.u,{page:{cursor:saved.next_cursor}})).items);
+  await mut('permission_set_v1',{center_id:c1,person_id:staff.p,expected_version:3,permission:'schedule.read',enabled:false});
   await fail(staff.u,'reservation_list_v1',{page:{cursor:saved.next_cursor}},'FORBIDDEN');
   const savedI=await list(instructor.u,{page:{limit:1}});assert(savedI.next_cursor);
   const revokeImpact=await mut('role_revoke_preview_v1',{center_id:c1,assignment_id:instructor.grant.primary_id,expected_version:1});

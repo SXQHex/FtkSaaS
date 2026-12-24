@@ -426,7 +426,7 @@ export type CurrencyBasis = ("sale_unit" | "fixed_unit")
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Permission".
  */
-export type Permission = ("account.self" | "org.read" | "org.manage" | "org.owner" | "center.manage" | "policy.manage" | "person.read" | "person.manage" | "person.activate" | "person.merge" | "invite.student" | "invite.accept" | "schedule.read" | "schedule.manage" | "request.write" | "request.resolve" | "reservation.write" | "attendance.draft" | "attendance.close" | "attendance.correct" | "product.manage" | "sale.write" | "entitlement.correct" | "finance.read" | "finance.collect" | "finance.refund" | "earnings.manage" | "crm.daily" | "crm.manage" | "notification.self" | "report.read" | "report.export" | "import.execute" | "subscription.owner" | "saas.operator" | "event.manage" | "event.register" | "document.manage" | "document.accept" | "public.apply" | "system.worker" | "earnings.read" | "platform.owner" | "center.manager.assign" | "org.configuration" | "auth.recover" | "event.attendance" | "event.close" | "attendance.block" | "reservation.capacity_override" | "sale.discount")
+export type Permission = ("account.self" | "org.read" | "org.manage" | "org.owner" | "center.manage" | "policy.manage" | "person.read" | "person.manage" | "person.activate" | "person.merge" | "invite.student" | "invite.accept" | "schedule.read" | "schedule.manage" | "request.write" | "request.resolve" | "reservation.write" | "attendance.draft" | "attendance.close" | "attendance.correct" | "product.read" | "product.manage" | "sale.write" | "entitlement.correct" | "finance.read" | "finance.collect" | "finance.refund" | "earnings.manage" | "crm.read" | "crm.daily" | "crm.manage" | "notification.self" | "report.read" | "report.export" | "import.execute" | "subscription.owner" | "saas.operator" | "event.manage" | "event.register" | "document.manage" | "document.accept" | "public.apply" | "system.worker" | "earnings.read" | "platform.owner" | "center.manager.assign" | "org.configuration" | "auth.recover" | "event.attendance" | "event.close" | "attendance.block" | "reservation.capacity_override" | "sale.discount")
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "OperationName".
@@ -1118,7 +1118,7 @@ permission?: Permission
 enabled?: Bool
 /**
  * @minItems 1
- * @maxItems 51
+ * @maxItems 53
  */
 grants?: [{
 permission: Permission

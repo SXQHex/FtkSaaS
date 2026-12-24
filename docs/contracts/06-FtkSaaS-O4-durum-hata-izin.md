@@ -66,13 +66,13 @@ Starter canlı limit/özellik/kapsam ve receipt tekrar denetimi uygulanır; [hat
 | `org.owner` | Yalnız mevcut owner, kendi organizasyonunun yönetimi; owner rolü atama/kaldırma veya merkez operasyonu içermez. |
 | `center.manage` | İlgili merkez yöneticisi; owner/org_manager atamasız operasyon yapamaz. Ödeme öncesi yalnız kabul edilen merkez kuruluş ayarı; operasyon yok. |
 | `policy.manage` | Owner/organizasyon yöneticisi; merkez yöneticisi yalnız devredilmiş/tavsiye scope. |
-| `person.read` | Org okuyucular; merkez yöneticisi; personel ilgili işlem için dar alanlar. Eğitmen/asistan yalnız görevlendirildiği katılımcı alanları; öğrenci yalnız kendisi. |
+| `person.read` | Org okuyucular; merkez yöneticisi; üye okuma izni olan personel dar alanlar. Eğitmen/asistan yalnız görevlendirildiği katılımcı alanları; öğrenci yalnız kendisi. |
 | `person.manage` | Merkez yöneticisi veya people.write personeli; rol atayamaz, default öğrenci self erişimi hesap bağlanınca. İletişim alan izni ayrıca. |
 | `person.activate` | Merkez yöneticisi veya people.write personeli, aktif öğrenci ve limit kapısı. |
 | `person.merge` | Tüm etkilenen merkezlerde yönetici veya eksik merkezlerin yönetici onayları. |
 | `invite.student` | Merkez yöneticisi veya kapsamlı personel varsayılan açık (yönetici kapatabilir), eğitmen izinle kendi sınıf/seans öğrencileri; asistan yok. Owner tek başına yok. Yalnız mevcut kişi ve henüz bağlanmamış hesap erişimi; bağlanmadan yönetim rolü atanamaz. |
 | `invite.accept` | Hedef e-postası doğrulanmış hesap; davet kapsamı/gönderen güncel yetkisi. |
-| `schedule.read` | Org okuyucular ve merkez yöneticisi; ilgili personel; eğitmen/asistan görevleri; öğrenci izinli yayın veya kendi program projeksiyonu. |
+| `schedule.read` | Org okuyucular ve merkez yöneticisi; program okuma izni olan personel, taslak dışındaki etkinlikler dahil; eğitmen/asistan görevleri; öğrenci izinli yayın veya kendi program projeksiyonu. |
 | `schedule.manage` | İlgili merkez yöneticisi. |
 | `request.write` | Öğrenci kendi adına; merkez yöneticisi veya reservations.write personeli merkez adına. |
 | `request.resolve` | Merkez yöneticisi veya merkez kapsamlı reservations.write personeli; kesin onayda kaynak/hak kontrolü. Öğrencinin alternatif seçimi onay yetkisi vermez. |
@@ -80,14 +80,16 @@ Starter canlı limit/özellik/kapsam ve receipt tekrar denetimi uygulanır; [hat
 | `attendance.draft` | Seans merkez yöneticisi; görevlendirilmiş eğitmen/asistan; attendance.write personeli. |
 | `attendance.close` | İlgili merkez yöneticisi veya görevlendirilmiş eğitmen; personel/asistan kapatamaz. |
 | `attendance.correct` | Yalnız merkez yöneticisi; gerekçeli. |
+| `product.read` | Merkez yöneticisi veya paket okuma izni olan personel; paket ve fiyat kataloğu yalnız okunur. |
 | `product.manage` | Merkez yöneticisi; fiyat/indirim personelde yok. |
 | `sale.write` | Merkez yöneticisi veya sales.write personeli; personel yalnız tanımlı fiyat/koşul. |
 | `entitlement.correct` | Merkez yöneticisi; gerekçe ve üst sınırlar. |
-| `finance.read` | Org okuyucular/merkez yöneticisi; öğrenci kendi hareketleri; tahsilat personeli yalnız görev için gerekli borç/sonuç, tam finans yok. |
-| `finance.collect` | Merkez yöneticisi veya collections.write personeli. |
+| `finance.read` | Org okuyucular/merkez yöneticisi; öğrenci kendi hareketleri; tahsilat izni olan personel üyenin borçlarını, kalan borcunu ve ödeme geçmişini görür, merkez finans toplamları yok. |
+| `finance.collect` | Merkez yöneticisi veya tahsilat izni olan personel; borç okuma bu iznin parçasıdır. Düzeltme ve iade içermez. |
 | `finance.refund` | Yalnız merkez yöneticisi. |
 | `earnings.manage` | Merkez yöneticisi; instructor öz hakediş okuma ayrı projeksiyon. |
-| `crm.daily` | Merkez yöneticisi; CRM izni personel atanmış aday/merkez; fiyat/segment/automation/export yok. |
+| `crm.read` | Merkez yöneticisi veya CRM okuma izni olan personel; merkezdeki bütün adaylar, takipler ve başvurular yalnız okunur. |
+| `crm.daily` | Merkez yöneticisi; CRM yazma izni olan personel kendi ve sahipsiz adaylarda işlem yapar, sahipsiz adayı üstlenir, başkasına atanmış adayı yalnız okur; fiyat/segment/automation/export yok. |
 | `crm.manage` | Org çapında Owner/organizasyon yöneticisi; merkez yöneticisi yalnız kendi merkez konfigürasyonu. Automation executor merkez operasyon yetkisini ayrıca taşır. |
 | `notification.self` | Alıcı kendi inbox/tercihleri; yönetici başkasının inbox’ını bu izinle okuyamaz. |
 | `report.read` | Owner/organizasyon yöneticisi org, merkez yöneticisi merkez; personel yalnız açık dar rapor izni. Finans alanı ayrıca. |
