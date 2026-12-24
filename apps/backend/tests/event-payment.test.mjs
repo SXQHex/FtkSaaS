@@ -375,9 +375,10 @@ test('P03 linked finance corrections, frozen refunds and instructor payments',as
   assert.equal(staffVersion,2); // Verified link projected the account name over the organization-only name.
   await bad('permission_set_v1',{person_id:staffPerson,permission:'finance.collect',expected_version:1,enabled:true},'VERSION_CONFLICT');
   await m('permission_set_v1',{person_id:staffPerson,permission:'finance.collect',expected_version:staffVersion,enabled:true});
+  // This member owes nothing here; the event finance acceptance covers an open debt.
   // The collector reads the same debt, credit and payments as the manager.
   const collectorView=await must(staff,'finance_get_v1',scope({person_id:person,currency:'TRY',page:{}})),managerView=await read({person_id:person,page:{}});
-  assert(managerView.debts.length>0);assert.deepEqual(collectorView.debts,managerView.debts);assert.equal(collectorView.credit_available_minor,managerView.credit_available_minor);
+  assert(managerView.movements.items.length>0);assert.deepEqual(collectorView.movements.items,managerView.movements.items);assert.deepEqual(collectorView.debts,managerView.debts);assert.equal(collectorView.credit_available_minor,managerView.credit_available_minor);
   const listed=(await must(staff,'people_list_v1',scope({include_member_summary:true,page:{}}))).items.find(x=>x.id===person);assert.equal(listed.member_summary.debt.status,'available');
   const profile=await must(staff,'person_get_v1',scope({person_id:person,profile_payment_page:{limit:20}}));assert.equal(profile.profile_payments.status,'available');
 

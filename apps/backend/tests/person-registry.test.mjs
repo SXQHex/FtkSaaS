@@ -151,6 +151,8 @@ test('P04 CRM/public intent -> review -> trial -> student, real Auth/Edge and is
  const staffPerson=(await mut('person_create_v1',{display_name:'P04 staff',contacts:[]})).primary_id,staffAccount=await must(staff,'account_get_v1');
  await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,staffAccount.id,staffPerson]);
  await mut('role_assign_v1',{person_id:staffPerson,role:'staff',scope:{center_id:center}});
+ // CRM-only staff: the default matrix is cleared before the single grant.
+ await db.query('delete from core.permission_overrides where org_id=$1 and person_id=$2',[org,staffPerson]);
  const grantVersion=async()=>Number((await rows('select version from core.people where id=$1',[staffPerson]))[0].version);
  await mut('permission_set_v1',{person_id:staffPerson,permission:'crm.daily',enabled:true,expected_version:await grantVersion()});
  const discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'P04 dance',state:'active'},key())).primary_id;

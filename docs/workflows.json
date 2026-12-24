@@ -374,7 +374,7 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "7a1d9fc124787c014aafa4fcdee98e6be58b7c0ec18154c39dfab71d136c2f1c",
+        "fingerprint": "782429bb2e1ef6bd3870ed5b9211ee83273cec5e6d1aea6094b51c0ff0123f85",
         "reason": "İzin sözlüğüne crm.read ve product.read eklendi, permission_set grants sınırı 53 oldu; istemci protokolü değişmedi, üretilmiş tip ve doğrulayıcılar aynı kaynaktan yenilendi."
       }
     },
@@ -635,7 +635,7 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "f99464a2facd48a89353104242b57c7afdd46ac9681885eb32ccfebaf506dc5f",
+        "fingerprint": "783d93a6e1e2b03dd7ff36a417152bf7d52c6323c4a86719c9d412803e222351",
         "reason": "Varsayılan personel izin matrisi, dört okuma izni ve okuma/yazma bağlılığı ilk atama, davet kabulü, yeniden atama ve düzeltme işlemlerinin personele kapalılığıyla birlikte incelendi; rehber güncellendi."
       }
     },
@@ -936,7 +936,7 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "1c2e64a6ad4dbbc2e6f5cd89a8f383b612b8e7ac97aea3e9d41ce244ef95d86a",
+        "fingerprint": "cd765a82312e2b237e8294994de8fa08eb42b8b69d25b6950b684a0d5b1d6aec",
         "reason": "Personel kişi okuma ve yazması varsayılan matrisle açılıyor; kişi komutları ve öğrencilik kuralları değişmedi, testlerin başlangıç izinleri uyarlandı."
       }
     },
@@ -1091,7 +1091,7 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "2bdc79f563c93bd4261c6d8e55ac342bcd7aafebb77ce0d190b85382bfa7f24d",
+        "fingerprint": "f44b926b57ffa748d6d61f9372c69ea376b99aa9f39c2e234999719bb1bd66e5",
         "reason": "Paket kataloğu product.read izniyle okunuyor, satış yazması bu okumayı açıyor; hak hesabı ve satış kuralları değişmedi."
       }
     },
@@ -1234,7 +1234,7 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "9d201899195a5f89dbd716b162dd4d54cf85de256554895d64c38d956a604dc4",
+        "fingerprint": "77a4b676c9d8e99b73cdb7f97839f66215fa11db894a863ea622ca13a9e22893",
         "reason": "Rezervasyon izni kişi ve program okumasını açıyor; rezervasyon komutları değişmedi, kapsam testlerinin başlangıç izinleri uyarlandı."
       }
     },
@@ -1418,7 +1418,7 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "aca91c3122b7031a5bd177f31221cb3ae344b299815b54685ad5d7159d9e33ce",
+        "fingerprint": "55c055471aaab6b40490401a4809c177b1e444d54eca8090a059de1a64b77065",
         "reason": "Tahsilat izni olan personelin aynı merkezdeki kişinin borcunu, kalan borcunu ve ödemelerini okuması incelendi; merkez finans dizini, düzeltme ve iade kapalı kaldı, rehber güncellendi."
       }
     },
@@ -1544,7 +1544,7 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "bb4b8efe488cc08e5fafa9645fbbb26d4ee17468a4adac75d97a76d6085ab268",
+        "fingerprint": "e7d68553883cf44510b5e3da5e6385d2ffc50ed9a39ec125f772abe4077994b0",
         "reason": "Üye özetindeki borç bileşeni tahsilat izni olan personele açıldı; başvuru ve kişisel takvim davranışı değişmedi, rehber güncellendi."
       }
     },
@@ -1648,7 +1648,7 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "72f342af3f599f79b9561227c5e28a6c3fbb87cc742bd3fcf6492fda7fbb2c9b",
+        "fingerprint": "cea397b8d069a440d3b89e3c30107972dc107d099b23e6d2915c6167aeacd956",
         "reason": "Bekleyen işler testinde personelin varsayılan izinleri ayrı ayrı kapatılarak doğrulandı; rapor ve içe aktarma davranışı değişmedi."
       }
     },
@@ -2067,7 +2067,7 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "6de082f0d3cd4895207fdb36cf3edf395492441df8c8b2e7de320d5fa66706aa",
+        "fingerprint": "9248e4cddea1c50caa4a5197a4c0d3b2fc88007133ed8aba3b0dff9994e9d41e",
         "reason": "Tahsilat personelinin borç okuması eklendi; hakediş ve eğitmen ödemesi okuma ve düzeltme yetkisi değişmedi."
       }
     },
@@ -2161,7 +2161,7 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "16bdcf1895ee0ade453799f561fd00cf34fa4d18ab1c58d58475a0ea40626168",
+        "fingerprint": "6260d3f9c33c1f06e1d50796c947f3abe32e03a3ac02c57ec47fe8612c8d61f7",
         "reason": "Program okuma izni taslak dışındaki etkinlikleri okutur, tahsilat izni kayıt borcunu okutur; etkinlik yönetimi, özet ve düzeltmeler yöneticide kaldı."
       }
     },
@@ -2256,7 +2256,7 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "1492b16f7eb67d16589e21f588c82b29de11b26db5dbb97ddce219623dcd5174",
+        "fingerprint": "79b4c5b6f17e1fd9f0d8c05fd541e8e9effe879abe550183b073fe8d1e1e0c32",
         "reason": "Merkez kapsamlı aday okuma, kendi ve sahipsiz adayda yazma, eşzamanlı üstlenme ve bekleyen başvuru işinin crm.daily sınırı incelendi; rehber güncellendi."
       }
     },
@@ -2449,8 +2449,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "e0d9d7d037bb1b64eb124b6369f257932aff8c2256b968aecf8c97de6dd0e7ef",
-        "reason": "Hesap ve organizasyon silmenin günlük kullanım kaydını kaldırması ve yaşam döngüsü testi okundu; silme akışı ve rehberi aynı"
+        "fingerprint": "c67c9baf521877d616108df088fa448439e4d15ad0618cb7fc92e956a276f7a8",
+        "reason": "Ortak API kabulündeki personel izin testinin başlangıç izinleri uyarlandı; bu akışın davranışı değişmedi."
       }
     },
     {
