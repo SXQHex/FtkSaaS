@@ -695,7 +695,7 @@ test('WF20 due ledger shadow: domain writes mark due work, a real p05 tick clear
   assert.equal(await due('p06','job',jobId),null);
   // Kinds outside the four lanes, such as invitation and email, never enter the ledger.
   const mail=key();
-  await db.query("insert into core.outbox_jobs(id,org_id,kind,dedupe_key,state,attempts,next_attempt_at) values($1::uuid,$2,'wf20.due_probe','wf20-due:'||$1::uuid::text,'pending',0,clock_timestamp())",[mail]);
+  await db.query("insert into core.outbox_jobs(id,org_id,kind,dedupe_key,state,attempts,next_attempt_at) values($1::uuid,$2,'wf20.due_probe','wf20-due:'||$1::uuid::text,'pending',0,clock_timestamp())",[mail,org]);
   assert.equal((await q('select count(*)::int n from private.ops_due where ref_id=$1',[mail]))[0].n,0);
   await db.query("update core.outbox_jobs set state='cancelled' where id=$1",[mail]);
   // The subscription period end is a p07 due time that follows the row.

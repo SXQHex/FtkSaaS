@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "af185ad5bfd35c9f2e07b66ba89fa96463892238fbd4e4d79b17d7d889756aa1",
-        "reason": "Vade defteri kabul testinde parametre tipleri açıkça belirtildi; test davranışı ve rehber değişmedi"
+        "fingerprint": "91e712ebf4913bfcc8e32a89b855afddeee6941232eb895a6b891b5e4e261c1a",
+        "reason": "Vade defteri kabul testinde eksik organizasyon parametresi eklendi; test davranışı ve rehber değişmedi"
       }
     },
     {
@@ -2733,8 +2733,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "35a8bfbf63a6907ae3d7bb696577906a80b86b5b93c244e459660acfc3238b54",
-        "reason": "Vade defteri kabul testinde parametre tipleri açıkça belirtildi; test davranışı ve rehber değişmedi"
+        "fingerprint": "f3fa0f2b93bdfdef099eb8a756a4462b70027021252a792a1018664a8ab3f31f",
+        "reason": "Vade defteri kabul testinde eksik organizasyon parametresi eklendi; test davranışı ve rehber değişmedi"
       }
     }
   ]
