@@ -673,3 +673,74 @@ test('Cron history pruning walks the primary key in small steps, keeps the reten
   for(const role of ['ftk_ops_invitation','ftk_ops_p01','service_role'])assert.equal((await db.query("select has_function_privilege($1,'private.cron_history_prune()','execute') allowed",[role])).rows[0].allowed,false);
  }finally{await db.query('rollback');await db.end();}
 });
+test('WF20 due ledger shadow: domain writes mark due work, a real p05 tick clears what it visited, and an idle lane would be skipped',async()=>{
+ const db=await connect(),q=async(sql,args=[])=>(await db.query(sql,args)).rows,password=randomBytes(24).toString('hex');
+ let worker,org,health,roleTouched=false,jobId;
+ const resumeBinding=await isolateOpsScopes(db);
+ const due=async(lane,kind,ref)=>(await q('select due_at from private.ops_due where lane=$1 and org_id=$2 and kind=$3 and ref_id=$4',[lane,org,kind,ref]))[0]?.due_at??null;
+ const shadow=async lane=>(await q('select ticks::int,would_skip::int,gate_misses::int,visits::int,visit_misses::int from private.ops_due_shadow where lane=$1',[lane]))[0];
+ try{
+  const {platform,plan}=await fixturePlatform(),owner=await authUser('wf20-due-owner');
+  const account=await must(owner,'account_get_v1');
+  org=(await must(platform,'organization_create_v1',{verified_account_id:account.id,name:'Synthetic WF20 due ledger',initial_plan_id:plan},key())).primary_id;
+  // The fallback interval has one owner row; the user decision is one minute.
+  assert.equal((await q("select extract(epoch from sweep_interval)::int s from private.ops_due_settings"))[0].s,60);
+  // An outbox job of a lane is due at its retry time and leaves the ledger when it ends.
+  jobId=key();const later=new Date(Date.now()+3600e3);
+  await db.query("insert into core.outbox_jobs(id,org_id,kind,dedupe_key,state,attempts,next_attempt_at) values($1,$2,'p06.report','wf20-due:'||$1::text,'pending',0,$3)",[jobId,org,later]);
+  assert.equal((await due('p06','job',jobId)).getTime(),later.getTime());
+  await db.query("update core.outbox_jobs set state='running',lease_until=clock_timestamp()+interval '60 seconds',attempts=1 where id=$1",[jobId]);
+  assert((await due('p06','job',jobId))>new Date());
+  await db.query("update core.outbox_jobs set state='succeeded',lease_until=null where id=$1",[jobId]);
+  assert.equal(await due('p06','job',jobId),null);
+  // Kinds outside the four lanes, such as invitation and email, never enter the ledger.
+  const mail=key();
+  await db.query("insert into core.outbox_jobs(id,org_id,kind,dedupe_key,state,attempts,next_attempt_at) values($1,$2,'wf20.due_probe','wf20-due:'||$1::text,'pending',0,clock_timestamp())",[mail]);
+  assert.equal((await q('select count(*)::int n from private.ops_due where ref_id=$1',[mail]))[0].n,0);
+  await db.query("update core.outbox_jobs set state='cancelled' where id=$1",[mail]);
+  // The subscription period end is a p07 due time that follows the row.
+  const sub=(await q("select id,period_end from core.saas_subscriptions where org_id=$1 and state not in ('pending_payment','ended') order by created_at desc limit 1",[org]))[0];
+  if(sub)assert.equal((await due('p07','period',sub.id)).getTime(),sub.period_end.getTime());
+  // Only the lane identity may observe; client roles have no access.
+  await assert.rejects(db.query("select private.ops_due_observe('p05',$1,false,true,clock_timestamp())",[org]),/FORBIDDEN/);
+  for(const role of ['authenticated','service_role','ftk_ops_invitation'])for(const fn of ['private.ops_due_observe(text,uuid,boolean,boolean,timestamptz)','private.ops_due_lane_pending(text)','private.ops_due_mark(text,uuid,text,uuid,timestamptz)'])
+   assert.equal((await q('select has_function_privilege($1,$2,$3) allowed',[role,fn,'execute']))[0].allowed,false);
+  // A real p05 tick visits the bound organization: what was due before the visit
+  // goes, a future row stays, the sweep time is recorded and nothing is missed.
+  const past=key(),future=key();
+  await db.query("select private.ops_due_mark('p05',$1,'probe',$2,clock_timestamp()-interval '1 minute'),private.ops_due_mark('p05',$1,'probe',$3,clock_timestamp()+interval '1 day')",[org,past,future]);
+  health=(await q("select enabled from private.ops_worker_health where lane='p05'"))[0];
+  await db.query(`alter role ftk_ops_p05 password '${password}'`);roleTouched=true;
+  await db.query("insert into private.p05_worker_scopes values('ftk_ops_p05',$1)",[org]);
+  await db.query("update private.ops_worker_health set enabled=true where lane='p05'");
+  const url=new URL(context().env.DB_URL);assert(['127.0.0.1','localhost','[::1]'].includes(url.hostname));url.username='ftk_ops_p05';url.password=password;
+  worker=new pg.Client({connectionString:url.href});await worker.connect();
+  const before=await shadow('p05');
+  // Organization creation may queue in-app work; a visit that claims leaves the
+  // ledger for the next visit, so tick until a visit has finished everything due.
+  let ticks=0;
+  do{await runOpsTick(worker,'p05');ticks++;}while(ticks<5&&await due('p05','probe',past)!==null);
+  const first=await shadow('p05');
+  assert.equal(first.ticks-before.ticks,ticks);assert(first.visits>before.visits);assert.equal(first.visit_misses,before.visit_misses);assert.equal(first.gate_misses,before.gate_misses);
+  assert.equal(await due('p05','probe',past),null);assert.notEqual(await due('p05','probe',future),null);
+  assert.equal((await q("select count(*)::int n from private.ops_due_sweeps where lane='p05' and org_id=$1 and swept_at>clock_timestamp()-interval '1 minute'",[org]))[0].n,1);
+  // Right after the visit nothing is due and the sweep is fresh: the gate would skip.
+  await runOpsTick(worker,'p05');
+  const second=await shadow('p05');
+  assert.equal(second.ticks-first.ticks,1);assert.equal(second.would_skip-first.would_skip,1);assert.equal(second.gate_misses,first.gate_misses);
+ }finally{
+  try{
+   if(worker)await worker.end();
+   if(org){
+    await db.query("delete from private.ops_due where org_id=$1",[org]);
+    await db.query("delete from private.ops_due_sweeps where org_id=$1",[org]);
+   }
+  }finally{
+   try{
+    await resumeBinding();
+    if(org)await db.query("delete from private.p05_worker_scopes where db_role='ftk_ops_p05' and org_id=$1",[org]);
+    if(health)await db.query("update private.ops_worker_health set enabled=$1 where lane='p05'",[health.enabled]);
+   }finally{try{if(roleTouched)await db.query('alter role ftk_ops_p05 password null');}finally{await db.end();}}
+  }
+ }
+});

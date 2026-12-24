@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "45c03fa8970e0d7b1ef210429c3ed091cfb472643d910e4b98a316a551f9e980",
-        "reason": "Cron geçmişi saklama penceresi 24 saate indi; migration sayısı 400, kabul testi, API suite hash'i ve floor istisnası okundu"
+        "fingerprint": "3467861fc044eee307d0d2a743c3ac3c2001f67af89cd75486998aaa31636b11",
+        "reason": "Üretilen işlem dizini farkı ve kabul testi okundu; vade defteri gölge modu yalnız ops iç yüzeyi ekler, API değişmedi; migration sayısı 401"
       }
     },
     {
@@ -2618,6 +2618,7 @@
         "apps/backend/supabase/migrations/20261214110000_cron_history_one_day_retention.sql",
         "apps/backend/supabase/migrations/20261214150000_cron_history_retention_windows.sql",
         "apps/backend/supabase/migrations/20261224010000_cron_history_one_day_success_window.sql",
+        "apps/backend/supabase/migrations/20261224020000_ops_due_ledger_shadow.sql",
         "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
@@ -2732,8 +2733,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "fe1c27dae6a02af25b259df9cc6dfe99a407970315ca03b9dc8f656b31fd6ea4",
-        "reason": "Cron geçmişinde başarılı çalışma saklama süresi 3 günden 24 saate indi; migration sayısı 400; rehber ve kabul testi okundu"
+        "fingerprint": "90b745630578195af20658c353646407ebaaf28c480405feab827220cdee8e4b",
+        "reason": "Vade defteri gölge modu eklendi: tablolar, triggerlar, tick yaması, yedek tarama ayarı ve WF20 metni okundu; migration sayısı 401"
       }
     }
   ]
