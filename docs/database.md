@@ -1,6 +1,6 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `dcca999925ebee12c6bda1ce0b68dbda9a71defce167ec9c69f35d07f8c79505`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `26592e9b1e54b57fa417c8763bd9348c4037b3df626cbe10633f4aa483d3a347`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
@@ -408,4 +408,4 @@ Sıralı migration: 401. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261223053000_long_running_work.sql](../apps/backend/supabase/migrations/20261223053000_long_running_work.sql) | `87fcb0d6af931f5843b8c74d789ced609db4c202cab07b0202ce1f297730d51d` |
 | [20261223210000_invitation_account_start.sql](../apps/backend/supabase/migrations/20261223210000_invitation_account_start.sql) | `157f6238a4f4854b24fe1d216807b415aca3b3f6ab56b067d1aee068f2f5b40f` |
 | [20261224010000_cron_history_one_day_success_window.sql](../apps/backend/supabase/migrations/20261224010000_cron_history_one_day_success_window.sql) | `a9910c6725da642ba9daec3988eb7ee90ff30e5b02e0ad3ff0712e35ef09564e` |
-| [20261224020000_ops_due_ledger_shadow.sql](../apps/backend/supabase/migrations/20261224020000_ops_due_ledger_shadow.sql) | `f0f744e99931f6353bb2194a9cd9884dd1272fcb9e7a7e8ff4995667e7574fa1` |
+| [20261224020000_ops_due_ledger_shadow.sql](../apps/backend/supabase/migrations/20261224020000_ops_due_ledger_shadow.sql) | `3e66d56fb3cd78675856273df37a4dd99e613073afaf3a9098638b928604f9cc` |

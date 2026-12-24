@@ -57,8 +57,7 @@ create table private.ops_due_shadow(
  gate_misses bigint not null default 0,
  visits bigint not null default 0,
  visit_misses bigint not null default 0,
- last_miss_at timestamptz,
- last_miss_org uuid
+ last_miss_at timestamptz
 );
 alter table private.ops_due_shadow enable row level security;
 revoke all on private.ops_due_shadow from public,anon,authenticated,service_role;
@@ -85,8 +84,14 @@ language sql immutable set search_path='' as $$
 $$;
 create function private.ops_due_outbox_trigger() returns trigger
 language plpgsql security definer set search_path='' as $$
-declare l text:=private.ops_due_outbox_lane(new.kind);
+declare l text;
 begin
+ if tg_op='DELETE' then
+  l:=private.ops_due_outbox_lane(old.kind);
+  if l is not null then perform private.ops_due_unmark(l,old.org_id,'job',old.id);end if;
+  return null;
+ end if;
+ l:=private.ops_due_outbox_lane(new.kind);
  if l is null then return null;end if;
  if new.state in ('pending','retry_wait') and new.attempts<3 then
   perform private.ops_due_mark(l,new.org_id,'job',new.id,coalesce(new.next_attempt_at,clock_timestamp()));
@@ -97,43 +102,60 @@ begin
  end if;
  return null;
 end$$;
-create trigger ops_due_outbox after insert or update of state,attempts,next_attempt_at,lease_until on core.outbox_jobs
+create trigger ops_due_outbox after insert or update of state,attempts,next_attempt_at,lease_until or delete on core.outbox_jobs
  for each row execute function private.ops_due_outbox_trigger();
 
 create function private.ops_due_seat_offer_trigger() returns trigger
 language plpgsql security definer set search_path='' as $$
 begin
+ if tg_op='DELETE' then
+  perform private.ops_due_unmark('p01',old.org_id,'offer',old.id);
+  return null;
+ end if;
  if new.state='active' then perform private.ops_due_mark('p01',new.org_id,'offer',new.id,new.expires_at);
  else perform private.ops_due_unmark('p01',new.org_id,'offer',new.id);end if;
  return null;
 end$$;
-create trigger ops_due_seat_offer after insert or update of state,expires_at on core.seat_offers
+create trigger ops_due_seat_offer after insert or update of state,expires_at or delete on core.seat_offers
  for each row execute function private.ops_due_seat_offer_trigger();
 
 create function private.ops_due_request_trigger() returns trigger
 language plpgsql security definer set search_path='' as $$
 begin
+ if tg_op='DELETE' then
+  perform private.ops_due_unmark('p01',old.org_id,'request',old.id);
+  return null;
+ end if;
  if new.state in ('pending','alternative_offered') then
   perform private.ops_due_mark('p01',new.org_id,'request',new.id,coalesce(new.expires_at,new.requested_start));
  else perform private.ops_due_unmark('p01',new.org_id,'request',new.id);end if;
  return null;
 end$$;
-create trigger ops_due_request after insert or update of state,expires_at,requested_start on core.lesson_requests
+create trigger ops_due_request after insert or update of state,expires_at,requested_start or delete on core.lesson_requests
  for each row execute function private.ops_due_request_trigger();
 
 create function private.ops_due_alternative_trigger() returns trigger
 language plpgsql security definer set search_path='' as $$
 begin
+ if tg_op='DELETE' then
+  perform private.ops_due_unmark('p01',old.org_id,'alternative',old.id);
+  return null;
+ end if;
  if new.state in ('offered','accepted') then perform private.ops_due_mark('p01',new.org_id,'alternative',new.id,new.starts_at);
  else perform private.ops_due_unmark('p01',new.org_id,'alternative',new.id);end if;
  return null;
 end$$;
-create trigger ops_due_alternative after insert or update of state,starts_at on core.request_alternatives
+create trigger ops_due_alternative after insert or update of state,starts_at or delete on core.request_alternatives
  for each row execute function private.ops_due_alternative_trigger();
 
 create function private.ops_due_subscription_trigger() returns trigger
 language plpgsql security definer set search_path='' as $$
 begin
+ if tg_op='DELETE' then
+  perform private.ops_due_unmark('p07',old.org_id,'period',old.id);
+  perform private.ops_due_unmark('p07',old.org_id,'grace',old.id);
+  return null;
+ end if;
  if new.state not in ('pending_payment','ended') and new.period_end is not null then
   perform private.ops_due_mark('p07',new.org_id,'period',new.id,new.period_end);
  else perform private.ops_due_unmark('p07',new.org_id,'period',new.id);end if;
@@ -142,17 +164,21 @@ begin
  else perform private.ops_due_unmark('p07',new.org_id,'grace',new.id);end if;
  return null;
 end$$;
-create trigger ops_due_subscription after insert or update of state,period_end,grace_until on core.saas_subscriptions
+create trigger ops_due_subscription after insert or update of state,period_end,grace_until or delete on core.saas_subscriptions
  for each row execute function private.ops_due_subscription_trigger();
 
 create function private.ops_due_change_trigger() returns trigger
 language plpgsql security definer set search_path='' as $$
 begin
+ if tg_op='DELETE' then
+  perform private.ops_due_unmark('p07',old.org_id,'change',old.id);
+  return null;
+ end if;
  if new.state='scheduled' then perform private.ops_due_mark('p07',new.org_id,'change',new.id,new.effective_at);
  else perform private.ops_due_unmark('p07',new.org_id,'change',new.id);end if;
  return null;
 end$$;
-create trigger ops_due_change after insert or update of state,effective_at on core.saas_change_requests
+create trigger ops_due_change after insert or update of state,effective_at or delete on core.saas_change_requests
  for each row execute function private.ops_due_change_trigger();
 
 revoke all on function private.ops_due_outbox_lane(text),private.ops_due_outbox_trigger(),private.ops_due_seat_offer_trigger(),
@@ -213,8 +239,7 @@ begin
  perform private.ops_identity(p_lane);
  update private.ops_due_shadow s set visits=s.visits+1,
   visit_misses=s.visit_misses+(p_claimed and not p_due)::int,
-  last_miss_at=case when p_claimed and not p_due then clock_timestamp() else s.last_miss_at end,
-  last_miss_org=case when p_claimed and not p_due then p_org else s.last_miss_org end
+  last_miss_at=case when p_claimed and not p_due then clock_timestamp() else s.last_miss_at end
  where s.lane=p_lane;
  if not p_claimed then
   delete from private.ops_due d where d.lane=p_lane and d.org_id=p_org and d.due_at<=p_visit and d.marked_at<=p_visit;
@@ -236,6 +261,19 @@ revoke all on function private.ops_due_pending(text,uuid),private.ops_due_lane_p
 grant execute on function private.ops_due_pending(text,uuid),private.ops_due_lane_pending(text),
  private.ops_due_observe(text,uuid,boolean,boolean,timestamptz),private.ops_due_tick(text,boolean,integer)
  to ftk_ops_p01,ftk_ops_p05,ftk_ops_p06,ftk_ops_p07;
+
+-- Ledger rows hold only scheduling metadata. Deleting a domain row clears its
+-- ledger row; what remains for an erased organization is classified like the
+-- lane bindings: the retained organization ID with a role or due time.
+do $footprint$
+declare source text:=pg_get_functiondef('private.organization_live_database_footprint(text)'::regprocedure);
+ prior text:=$prior$  when 'private.p07_worker_scopes' then 'r.org_id=$2'$prior$;
+begin
+ if array_length(string_to_array(source,prior),1)<>2 then raise exception 'Unexpected organization_live_database_footprint definition';end if;
+ execute replace(source,prior,prior||$added$
+  when 'private.ops_due' then 'r.org_id=$2'
+  when 'private.ops_due_sweeps' then 'r.org_id=$2'$added$);
+end$footprint$;
 
 -- The tick records the ledger's view next to what it actually does.
 do $patch$

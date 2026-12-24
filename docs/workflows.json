@@ -2733,8 +2733,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "90b745630578195af20658c353646407ebaaf28c480405feab827220cdee8e4b",
-        "reason": "Vade defteri gölge modu eklendi: tablolar, triggerlar, tick yaması, yedek tarama ayarı ve WF20 metni okundu; migration sayısı 401"
+        "fingerprint": "4c397d940416a7344b5b631e7ad875ec2bf6da094f9cb72ad9d1643d7bacc4cb",
+        "reason": "Vade defteri silme triggerları, organizasyon imha izi sınıflandırması ve org kimliği tutmayan gölge tablo okundu; WF20 metnine silme ve imha izi cümlesi eklendi"
       }
     }
   ]
