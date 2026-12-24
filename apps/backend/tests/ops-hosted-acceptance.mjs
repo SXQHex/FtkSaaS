@@ -758,3 +758,87 @@ test('WF20 due ledger shadow: domain writes mark due work, a real p05 tick clear
   }
  }
 });
+test('WF20 a worker that meets a user lock steps back at once and keeps the attempt',async()=>{
+ const db=await connect(),holder=await connect(),q=async(sql,args=[])=>(await db.query(sql,args)).rows,password=randomBytes(24).toString('hex');
+ let worker,org,health,roleTouched=false,holding=false;
+ const resumeBinding=await isolateOpsScopes(db);
+ const waits=async()=>(await q("select waits::int,returned::int from private.ops_lock_waits where lane='p05'"))[0];
+ const step=async(name,ctx)=>(await worker.query('select private.ops_tick_step($1,$2,$3::jsonb) ctx',['p05',name,ctx])).rows[0].ctx;
+ const hold=async()=>{await holder.query('begin');holding=true;await holder.query('select 1 from core.organizations where id=$1 for update',[org]);};
+ const release=async()=>{holding=false;await holder.query('rollback');};
+ const timed=async run=>{const started=Date.now(),out=await run();return {out,ms:Date.now()-started};};
+ try{
+  const {platform,plan}=await fixturePlatform(),owner=await authUser('wf20-lock-owner');
+  const account=await must(owner,'account_get_v1');
+  org=(await must(platform,'organization_create_v1',{verified_account_id:account.id,name:'Synthetic WF20 lock wait',initial_plan_id:plan},key())).primary_id;
+  // Only the lane identity may note a lock wait; client roles have no access.
+  await assert.rejects(db.query("select private.ops_lock_wait('p05',null)"),/FORBIDDEN/);
+  for(const role of ['authenticated','service_role','ftk_ops_invitation'])
+   assert.equal((await q("select has_function_privilege($1::text,'private.ops_lock_wait(text,jsonb)','execute') allowed",[role]))[0].allowed,false);
+  // A pending in-app delivery is claimable work for the lane.
+  const person=(await q('select owner_person_id from core.organizations where id=$1',[org]))[0].owner_person_id,notice=key();
+  await db.query("insert into core.notifications(id,org_id,recipient_person_id,kind,subject_id,payload) values($1,$2,$3,'security',$3,'{}')",[notice,org,person]);
+  await db.query("insert into core.outbox_jobs(id,org_id,notification_id,kind,dedupe_key,state,attempts,next_attempt_at) values($1::uuid,$2,$3,'in_app',$1::text,'pending',0,clock_timestamp())",[key(),org,notice]);
+  health=(await q("select enabled from private.ops_worker_health where lane='p05'"))[0];
+  await db.query(`alter role ftk_ops_p05 password '${password}'`);roleTouched=true;
+  await db.query("insert into private.p05_worker_scopes values('ftk_ops_p05',$1)",[org]);
+  await db.query("update private.ops_worker_health set enabled=true where lane='p05'");
+  const url=new URL(context().env.DB_URL);assert(['127.0.0.1','localhost','[::1]'].includes(url.hostname));url.username='ftk_ops_p05';url.password=password;
+  worker=new pg.Client({connectionString:url.href});await worker.connect();
+  const before=await waits();
+  // Claim: a user transaction holds the organization row. The claim gives way
+  // well inside a second, takes nothing, reports no claim error and leaves the
+  // due work for the next visit.
+  let ctx=await step('start',null);assert.equal(ctx.org,org);
+  await hold();
+  let run=await timed(()=>step('claim',ctx));ctx=run.out;
+  assert(run.ms<2000,`claim waited ${run.ms} ms`);assert.equal(ctx.busy,true);assert.equal(ctx.job,null);
+  assert.equal(ctx.it_claim_error,false);assert.equal(ctx.claim_error,false);
+  ctx=await step('execute',ctx);ctx=await step('advance',ctx);
+  await release();
+  assert.equal(ctx.next,'finish');assert.equal(ctx.busy,undefined);
+  assert((await q("select count(*)::int n from private.ops_due where lane='p05' and org_id=$1 and kind='job'",[org]))[0].n>0);
+  ctx=await step('finish',ctx);await step('unlock',ctx);
+  assert.deepEqual((await q("select last_status,last_error_code from private.ops_worker_health where lane='p05'"))[0],{last_status:'idle',last_error_code:null});
+  const afterClaim=await waits();
+  assert.equal(afterClaim.waits-before.waits,1);assert.equal(afterClaim.returned,before.returned);
+  // Execute: the claim succeeds, then the user lock arrives. The work rolls back,
+  // the claim goes back with its attempt and nothing counts as a failure.
+  ctx=await step('start',null);ctx=await step('claim',ctx);
+  assert(ctx.job,'a claimable delivery');const job=ctx.job.request.job_id;
+  assert.deepEqual((await q('select state,attempts from core.outbox_jobs where id=$1',[job]))[0],{state:'running',attempts:1});
+  await hold();
+  run=await timed(()=>step('execute',ctx));ctx=run.out;
+  await release();
+  assert(run.ms<2000,`execute waited ${run.ms} ms`);
+  assert.equal(ctx.busy,true);assert.equal(ctx.claimed,false);assert.equal(ctx.claims,0);assert.equal(ctx.failures,0);assert.equal(ctx.code,null);
+  const back=(await q('select state,attempts,lease_until,next_attempt_at>clock_timestamp() later from core.outbox_jobs where id=$1',[job]))[0];
+  assert.deepEqual(back,{state:'retry_wait',attempts:0,lease_until:null,later:true});
+  assert.equal((await q("select count(*)::int n from private.p05_jobs where job_id=$1 and safe_error_code is not null",[job]))[0].n,0);
+  assert.equal((await q("select count(*)::int n from private.ops_due where lane='p05' and kind='job' and ref_id=$1",[job]))[0].n,1);
+  ctx=await step('advance',ctx);assert.equal(ctx.next,'finish');
+  ctx=await step('finish',ctx);await step('unlock',ctx);
+  assert.deepEqual((await q("select last_status,last_error_code from private.ops_worker_health where lane='p05'"))[0],{last_status:'idle',last_error_code:null});
+  const afterExecute=await waits();
+  assert.equal(afterExecute.waits-afterClaim.waits,1);assert.equal(afterExecute.returned-afterClaim.returned,1);
+  // Without the user lock the next tick delivers it on its first attempt.
+  await db.query('update core.outbox_jobs set next_attempt_at=clock_timestamp() where id=$1',[job]);
+  await runOpsTick(worker,'p05');
+  assert.deepEqual((await q('select state,attempts from core.outbox_jobs where id=$1',[job]))[0],{state:'succeeded',attempts:1});
+ }finally{
+  try{
+   if(holding)await holder.query('rollback');
+   if(worker)await worker.end();
+   if(org){
+    await db.query("delete from private.ops_due where org_id=$1",[org]);
+    await db.query("delete from private.ops_due_sweeps where org_id=$1",[org]);
+   }
+  }finally{
+   try{
+    await resumeBinding();
+    if(org)await db.query("delete from private.p05_worker_scopes where db_role='ftk_ops_p05' and org_id=$1",[org]);
+    if(health)await db.query("update private.ops_worker_health set enabled=$1 where lane='p05'",[health.enabled]);
+   }finally{try{if(roleTouched)await db.query('alter role ftk_ops_p05 password null');}finally{await holder.end();await db.end();}}
+  }
+ }
+});

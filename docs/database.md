@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `c2c94158bf224a28b203844c10728826e52b87e1509db33398bda18b34c7255a`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `f75e6306a6de1755755ecf762c2ee1d8528b109a2c5f5cdad6880b9019b517a1`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 404. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 405. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -412,3 +412,4 @@ Sıralı migration: 404. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261224030000_ops_due_gate.sql](../apps/backend/supabase/migrations/20261224030000_ops_due_gate.sql) | `33909a15dc496bcf7ec689f64a545448727a97a56e25c39289191b6dcd1bcc22` |
 | [20261224040000_ops_night_window_and_email_interval.sql](../apps/backend/supabase/migrations/20261224040000_ops_night_window_and_email_interval.sql) | `eb2ed908b84ebeb47fd78d96ec314c8df1dfb4e91453c56a890557f288eb4059` |
 | [20261224050000_ops_cron_names_and_night_privacy.sql](../apps/backend/supabase/migrations/20261224050000_ops_cron_names_and_night_privacy.sql) | `2b00e1b38a86858e000876c48bb2538bba3efd172a9470bb2bf8bf8694c8a9a0` |
+| [20261224060000_ops_lock_wait_without_attempt.sql](../apps/backend/supabase/migrations/20261224060000_ops_lock_wait_without_attempt.sql) | `ba4d9d017c0d4068022b5e3ef939a3cd205c7aa9c2f0cf4e934bfcfe2e67a87e` |
