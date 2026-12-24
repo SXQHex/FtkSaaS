@@ -111,12 +111,14 @@ export function BusinessSettlementAuthority({
   useCompletion(
     command.state === "saved" && intent
       ? t(
-          ($) => {
-            const completed = $.businessCenters.settlement.completed;
-            if (intent.role === "org_manager")
-              return intent.granted ? completed.delegated : completed.undelegated;
-            return intent.granted ? completed.granted : completed.revoked;
-          },
+          ($) =>
+            intent.role === "org_manager"
+              ? intent.granted
+                ? $.businessCenters.settlement.completed.delegated
+                : $.businessCenters.settlement.completed.undelegated
+              : intent.granted
+                ? $.businessCenters.settlement.completed.granted
+                : $.businessCenters.settlement.completed.revoked,
           { name: person?.name ?? "" },
         )
       : undefined,
