@@ -102,6 +102,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-102 | Frontend · Denetim | Backend | [Denetim kaydı ile İşlemler ayrımı](#xreq-102) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | Her iş denetim kaydında tek satırla görünür; İşlemler yalnız yaşam döngüsü olan işleri gösterir | Backend [PR 667](https://github.com/SXQHex/FtkSaaS/pull/667) ile tamamlandı · frontend tüketimi hazır, kullanıcı kabulü bekleniyor | [Kapsam ve kabul](#xreq-102) · [Backend değerlendirmesi](#xreq-102-backend) |
 | XREQ-103 | Frontend · Denetim | Backend | [Ayrım kuralının kalanı ve yönetici görünümü](#xreq-103) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | İçe aktarma İşlemler'de, belge yayını denetimde tek satırdır; kalan anlık işlemler bitince yalnız denetimde görünür; yönetici merkezinin giriş ve güvenlik olaylarını görür ve başarısız işi yeniden başlatır | Backend [PR 669](https://github.com/SXQHex/FtkSaaS/pull/669) ile teslim edildi · frontend tüketimi hazır, kullanıcı kabulü bekleniyor | [Kapsam ve kabul](#xreq-103) |
 | XREQ-104 | Frontend · Denetim | Backend | [Denetim ve İşlemler, tek ve son talep](#xreq-104) · [WF00](workflows.md#xreq-104) | İşlemler yalnız başlatıldıktan sonra süren işleri gösterir; bildirim, hesap ve organizasyon silme, veri dışa aktarma aynı kümededir; denetim satırı gerekçesini ve İşlemler karşılığını taşır | Backend main'de · frontend adayı PR 671'dedir, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-104) · [Backend değerlendirmesi](#xreq-104-backend) |
+| XREQ-105 | Frontend · Davetler ve hesaplar | Backend | [Hesap bağlantılarında bağlanma ve son giriş tarihi](#xreq-105) · [WF04](workflows.md#wf04) · `management_state_get_v1` | Bağlı üyenin satırı, bağlantının kurulduğu tarihi ve hesabın son giriş tarihini verir | Backend değerlendirmesi bekliyor | [Kapsam ve kabul](#xreq-105) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1951,3 +1952,23 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 **Karşılanamayan geçmiş kayıtlar.** Tamamlanmış 2 hesap silme talebinin organizasyon bağı kalmadığından hangi organizasyona ait olduğu bilinemez ve satır üretilemez; yeni talepler kayda girer. Daha önce silinmiş hesapların ad değişiklikleri de saklanmamıştır. Bu sürümden önceki bildirim tercihi kayıtlarından isteği saklanmamış olanlar açılıp kapandığını söylemez. Uydurma değer dönmez.
 
 **Frontend'in yapacakları.** `audit_center_export_v1` artık `csv` alanı yerine iş döndürür ve `operation_key` ister; ekran iş okuması ve `report_file_get_v1` indirmesine geçene dek dışa aktarma düğmesi çalışmaz. Yeni `kind` değerleri, `automation_run_v1` işlemi, `deletion_state` alanı ve uygulama içi `event_cancelled_by_center` bildirimi için Türkçe metin gerekir.
+
+<a id="xreq-105"></a>
+
+## XREQ-105
+
+**Frontend talebi, 24 Aralık 2026.** Davetler ve hesaplar sayfasının Hesap bağlantıları sekmesinde Bağlandı ve Son giriş sütunları bağlı her üyede "Paylaşılmıyor" yazar. Kişi dizini bu iki tarihi vermez, [WF04](workflows.md#wf04) de eklenmediğini belirtir. Kullanıcı 24 Aralık 2026'da iki tarihin de gösterilmesine karar verdi.
+
+**İstenen bilgi.** `management_state_get_v1(operation: account_link_remove_v1, selector.key: {directory: center, view: people})` yanıtındaki `person_account` satırında:
+
+1. Aktif hesap bağlantısının kurulduğu an. Kişi kaydının tarihi olan `created_at` bunun yerine geçmez.
+2. Hesabın son giriş anı. Bu değer hesabın tamamına aittir, üyenin başka bir kuruluş için yaptığı girişi de yansıtabilir. Kullanıcı bunu bilerek seçti.
+
+**Kabul ölçütleri**
+
+- Bağlı olmayan kişide iki değer de boş döner. Bağlı olup kayıtlı girişi olmayan hesapta yalnız son giriş boştur. Ekran bu iki durumu ayırabilir.
+- Tarihleri yalnız bu dizini bugün okuyabilen merkez yöneticisi görür. Hesap kimliği, e-posta, cihaz, konum ve başka kuruluşun adı dönmez.
+- Yönetici sayfalar arasında gezerken bir üyenin giriş yapması listeyi baştan okutmaz.
+- Web istemcisi yanıtta tanımadığı alanı reddettiği için yeni alanlar yayındaki eski ekranı bozmaz. Alanların yalnız istendiğinde dönmesi bunu sağlar.
+
+**Frontend'in yapacakları.** Alanlar sözleşmede yayımlanınca ekran tarihleri merkezin saat dilimiyle gösterir, girişi olmayan hesapta "Giriş yapmadı" yazar.
