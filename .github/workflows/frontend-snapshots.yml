@@ -2,7 +2,7 @@ name: Frontend lock snapshots
 # Kabul kilidi referans görüntülerini (apps/web/e2e/lock-shot.ts) CI'ın Linux tarayıcılarında üretir ve
 # hedef branch'e tek commit olarak işler. Aynı repodan açılmış PR'ye "update-snapshots" etiketi eklenince
 # ya da main dışındaki bir branch için elle tetiklenince çalışır; main'e yazmaz. Kabul yerine geçmez.
-# Commit, APP_ID/APP_PRIVATE_KEY secret'larıyla alınan GitHub App token'ıyla push edilir; böylece PR
+# Commit, APP_CLIENT_ID değişkeni ve APP_PRIVATE_KEY secret'ıyla alınan GitHub App token'ıyla push edilir; böylece PR
 # kontrolleri ve Merge proof zinciri onaysız başlar ve yeni görüntüler aynı commit'te karşılaştırılır.
 on:
   pull_request:
@@ -89,7 +89,8 @@ jobs:
           done
           # auth-*.spec.ts regresyon testlerini de taşır; yalnız lockShots testleri koşar.
           node scripts/playwright.mjs test "${files[@]}" --grep='-lock\] ' --update-snapshots=changed --reporter=list
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Upload profile snapshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lock-snapshots-${{ matrix.profile }}
           # Yalnız bu profilin görüntüleri: checkout'tan gelen diğer profil dosyaları commit işinde yenilerini ezer.
@@ -97,7 +98,8 @@ jobs:
             apps/web/e2e/lock-*.spec.ts-snapshots/*-${{ matrix.profile }}-linux.png
             apps/web/e2e/auth-*.spec.ts-snapshots/*-${{ matrix.profile }}-linux.png
           if-no-files-found: ignore
-      - if: failure()
+      - name: Upload failure report
+        if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lock-snapshots-failure-${{ matrix.profile }}
@@ -120,7 +122,7 @@ jobs:
       - id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ secrets.APP_ID }}
+          client-id: ${{ vars.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
           permission-contents: write
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
