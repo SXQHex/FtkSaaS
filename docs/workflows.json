@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "2f1e580ce2a307febe2c32470cc3ad44150e454b134f969cacc1bfd6d7f9e942",
-        "reason": "Etkinlik kaydının isteğe bağlı koşul ve görevli ücreti alanları ile yöneticiye taşınan işlemlerin izni ortak protokolle karşılaştırıldı."
+        "fingerprint": "11ea73a426a953158d9bcd7a6159f5f0a38656bde4b4ff93a3f021bd86736d20",
+        "reason": "Yalnız onaylı test istisna kayıtları eklendi; ortak protokolün anlatımı, API sırası ve yetki sınırları değişmedi."
       }
     },
     {

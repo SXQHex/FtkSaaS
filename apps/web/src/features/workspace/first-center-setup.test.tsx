@@ -46,13 +46,12 @@ it("keeps an owned center result without replacing the newer session's shared wo
   };
   const previous: CreatedCenter = {
     center,
-    workspace: { organizations: [], selected: undefined, centers: [center], roles: [] },
+    workspace: { organizations: [], selected: undefined, centers: [center] },
   };
   const current: CreatedCenter["workspace"] = {
     organizations: [],
     selected: undefined,
     centers: [],
-    roles: [],
   };
   const queries = new QueryClient();
   const key = workspaceKeys.projection(accountId, orgId);

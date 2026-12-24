@@ -1,4 +1,5 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
+import { offersAction } from "../workspace/workspace";
 import { invalidateAndReadFirstPage } from "../../lib/cache-invalidation";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -224,6 +225,11 @@ export function LessonRequestsContent({
           initial={selected.detail}
           row={selected.row}
           timezone={center.timezone}
+          canResolveRequests={offersAction(workspace.data, scope.centerId, "request.resolve")}
+          canCreateSession={
+            offersAction(workspace.data, scope.centerId, "schedule.manage") ||
+            offersAction(workspace.data, scope.centerId, "event.manage")
+          }
           onClose={() => {
             if (!locked) setSelected(undefined);
           }}

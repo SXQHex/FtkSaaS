@@ -64,8 +64,7 @@ function createValues(sources: Sources, draft: ScheduleCreateDraft) {
   const lesson = sources.resources.classes.find((item) => item.id === draft.classId && item.active);
   const room = sources.resources.rooms.find((item) => item.id === draft.roomId && item.active);
   const instructor = sources.instructors.find(
-    (item) =>
-      item.person.id === draft.instructorId && item.active && item.accountAccessGranted === true,
+    (item) => item.person.id === draft.instructorId && item.assignable,
   );
   if (!lesson || !room || !instructor) throw new Error("SCHEDULE_INVALID");
   return {

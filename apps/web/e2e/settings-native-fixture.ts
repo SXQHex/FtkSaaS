@@ -11,7 +11,7 @@ import {
   type NativeRequest,
   type RecordedRequest,
 } from "./pro-completion-fixture.js";
-import { studioIds as I } from "./studio-fixture.js";
+import { selfScope, studioIds as I } from "./studio-fixture.js";
 export async function mockSettingsCompletion(
   page: Page,
   options: {
@@ -93,20 +93,48 @@ export async function mockSettingsCompletion(
     keptCenterId: undefined as string | null | undefined,
     failed: false,
   };
+  // Reads, daily work and the two planning grants; decisions never appear in a staff row.
   const staffPermissions = [
+    "person.read",
     "person.manage",
     "person.activate",
     "invite.student",
+    "schedule.read",
+    "schedule.manage",
     "reservation.write",
-    "attendance.draft",
-    "sale.write",
-    "finance.collect",
-    "sale.discount",
-    "reservation.capacity_override",
     "request.write",
     "request.resolve",
+    "attendance.draft",
+    "event.manage",
+    "product.read",
+    "sale.write",
+    "finance.collect",
+    "crm.read",
     "crm.daily",
   ];
+  // The grants the server moves together, as WF02 lists them.
+  const linkedGrants = [
+    ["person.read", "person.manage"],
+    ["person.read", "person.activate"],
+    ["person.read", "invite.student"],
+    ["person.read", "reservation.write"],
+    ["person.read", "sale.write"],
+    ["person.read", "finance.collect"],
+    ["schedule.read", "reservation.write"],
+    ["schedule.read", "request.write"],
+    ["schedule.read", "request.resolve"],
+    ["schedule.read", "attendance.draft"],
+    ["schedule.read", "schedule.manage"],
+    ["schedule.read", "event.manage"],
+    ["crm.read", "crm.daily"],
+    ["product.read", "sale.write"],
+  ] as const;
+  const selectPermission = (id: string, permission: string, enabled: boolean) => {
+    permissionSelections.set(`${id}:${permission}`, enabled);
+    for (const [read, write] of linkedGrants)
+      if (enabled && write === permission) permissionSelections.set(`${id}:${read}`, true);
+      else if (!enabled && read === permission) permissionSelections.set(`${id}:${write}`, false);
+  };
   const permissionVersions = new Map<string, number>();
   const permissionSelections = new Map<string, boolean>([[`${I.self}:sale.discount`, true]]);
   const permissionResults = new Map<
@@ -122,7 +150,8 @@ export async function mockSettingsCompletion(
         override_exists: enabled !== null,
         enabled,
         override_version: enabled === null ? null : personVersion(id),
-        effective_staff_grant: enabled ?? (id === I.instructor && permission === "person.manage"),
+        effective_staff_grant:
+          enabled ?? (id === I.instructor && ["person.read", "person.manage"].includes(permission)),
       };
     });
   let returnedStalePermissionVersion = false;
@@ -561,6 +590,7 @@ export async function mockSettingsCompletion(
           if (handover && r.handover_person_id !== I.self) return fail("FORBIDDEN");
         }
         existing.state = "inactive";
+        if (existing === selfManager) studio.self.self_management_scope!.managed_center_ids = [];
         existing.version++;
         await send({ ...nativeMutation(existing.id), version: existing.version });
       } else {
@@ -697,9 +727,9 @@ export async function mockSettingsCompletion(
         if (new Set(r.grants.map(({ permission }) => permission)).size !== r.grants.length)
           return fail("VALIDATION_FAILED");
         for (const { permission, enabled } of r.grants)
-          permissionSelections.set(`${r.person_id}:${permission}`, enabled);
+          selectPermission(r.person_id, permission, enabled);
       } else if (r.permission !== undefined && r.enabled !== undefined) {
-        permissionSelections.set(`${r.person_id}:${r.permission}`, r.enabled);
+        selectPermission(r.person_id, r.permission, r.enabled);
       } else {
         return fail("VALIDATION_FAILED");
       }
@@ -924,7 +954,12 @@ export async function mockSettingsCompletion(
           r.page?.cursor
             ? nativePage([
                 member(uid(130), "Canlı yönetici", ["center_manager"], ["sale.discount"]),
-                member(I.self, "Sentetik hesap", ["center_manager", "staff"], staffPermissions),
+                member(
+                  I.self,
+                  "Sentetik hesap",
+                  ["center_manager", "staff"],
+                  [...staffPermissions, "sale.discount"],
+                ),
                 member(uid(132), "İkinci personel", ["staff"], staffPermissions),
                 member(uid(131), "Stüdyo eğitmeni", ["instructor"], ["attendance.draft"]),
               ])
@@ -1017,6 +1052,10 @@ export async function mockSettingsCompletion(
   f.studio.people.push({ ...f.studio.people[0]!, id: I.self, display_name: "Sentetik hesap" });
   f.studio.people.push({ ...f.studio.people[0]!, id: uid(130), display_name: "Sentetik yönetici" });
   const studio = f.studio;
+  // This account leads the organization and, unless a scenario says otherwise, the center too.
+  studio.self = selfScope(options.billingOwner ? "owner" : "org_manager");
+  if (!options.ownerWithoutCenterManagement)
+    studio.self.self_management_scope!.managed_center_ids = [I.center];
   studio.people.push({
     ...studio.people[0]!,
     id: uid(768),

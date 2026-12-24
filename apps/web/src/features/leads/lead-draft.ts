@@ -3,6 +3,16 @@ import { getTemporal } from "@/lib/temporal";
 import { scheduleTimeChoices, ScheduleTimeError } from "../schedule/schedule-time";
 
 export type LeadActivityAction = "add" | "complete" | "reschedule";
+/** Who the current person is for the center's leads; the server repeats every check. */
+export interface LeadAccess {
+  manages: boolean;
+  /** Set for staff: saving an unassigned lead makes this person its assignee. */
+  claimant?: string;
+  /** Own and unassigned leads can be worked on; another person's lead is only read. */
+  canWork: (assignedTo: string | null | undefined) => boolean;
+  canCreatePerson: boolean;
+  canConvert: boolean;
+}
 export type LeadMode = "edit" | "stage" | "activity" | "offer" | "confirm" | "convert";
 export const leadDraftSchema = z.object({
   source: z.string(),

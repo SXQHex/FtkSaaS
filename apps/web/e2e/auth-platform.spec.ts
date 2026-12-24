@@ -2,7 +2,7 @@ import { expectCompletion } from "./completion.js";
 import { activate, newPageForCurrentDevice } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockNative } from "./auth-fixture.js";
-import { studioIds as I } from "./studio-fixture.js";
+import { selfScope, studioIds as I } from "./studio-fixture.js";
 import { nativeMutation, uid } from "./pro-completion-fixture.js";
 import { mockSettingsCompletion } from "./settings-native-fixture.js";
 import type { AccountView } from "@ftksaas/api-contracts";
@@ -81,6 +81,7 @@ async function platformFixture(
             state: "active",
             access_mode: "normal",
             self_context: { person_id: I.self, subscriber_number: null, centers: [] },
+            ...selfScope(role),
           },
         ]),
       );
@@ -93,19 +94,6 @@ async function platformFixture(
             timezone: "Europe/Istanbul",
             state: "active",
             accessible: true,
-            version: 1,
-          },
-        ]),
-      );
-    if (role !== "platform" && operation === "roles_list_v1")
-      return send(
-        list([
-          {
-            id: I.role,
-            person_id: I.self,
-            role,
-            scope_center_id: role === "staff" ? I.center : null,
-            state: "active",
             version: 1,
           },
         ]),

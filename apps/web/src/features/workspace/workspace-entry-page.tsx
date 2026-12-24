@@ -113,9 +113,11 @@ export function WorkspaceEntryPage() {
               ? "org_manager"
               : scope?.managed_center_ids.length
                 ? "center_manager"
-                : organization.self_context?.centers.some((center) => center.instructor)
-                  ? "instructor"
-                  : undefined;
+                : organization.self_center_permissions?.some((center) => center.staff)
+                  ? "staff"
+                  : organization.self_context?.centers.some((center) => center.instructor)
+                    ? "instructor"
+                    : undefined;
           return {
             id: organization.id,
             name: organization.name,

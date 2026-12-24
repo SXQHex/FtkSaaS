@@ -806,3 +806,35 @@ test("Takip ekle selects an authorized candidate and writes one future followup"
   expect(native.writes[0]?.request).not.toHaveProperty("expected_version");
   await expect(page.getByText("Haftalık dersleri konuş", { exact: true })).toBeVisible();
 });
+
+test("staff claim an unassigned lead and see the current assignee when a colleague was first", async ({
+  page,
+}) => {
+  const state = await mockLeads(page, { staff: true });
+  const lead = state.leads[0]!;
+  lead.assigned_to = null;
+  await page.reload();
+  let dialog = await openLead(page);
+  // A colleague claims the same lead while this sheet is open.
+  lead.assigned_to = leadIds.person;
+  lead.version++;
+  await activate(dialog.getByRole("button", { name: "Adayı üstlen", exact: true }));
+  await expect(dialog.getByText("Aday üstlenilemedi. Güncel bilgiler yüklendi.")).toBeVisible();
+  await expect(
+    dialog.getByText("Bu adayın sorumlusu Aday A. Bilgileri okuyabilirsin, değiştiremezsin.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Adayı üstlen", exact: true })).toHaveCount(0);
+  await expect(footer(page).getByRole("button", { name: "Kaydet", exact: true })).toHaveCount(0);
+  expect(state.effects).toHaveLength(0);
+  await closeLead(page);
+
+  lead.assigned_to = null;
+  lead.version++;
+  await page.reload();
+  dialog = await openLead(page);
+  await activate(dialog.getByRole("button", { name: "Adayı üstlen", exact: true }));
+  await expect.poll(() => lead.assigned_to).toBe(I.self);
+  expect(state.effects).toEqual(["lead_save_v1"]);
+});

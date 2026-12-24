@@ -1,10 +1,10 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import type { Session } from "@supabase/supabase-js";
-import { BackendError, getBackend } from "../../lib/backend";
+import { getBackend } from "../../lib/backend";
 import { getSupabaseClient } from "../../lib/supabase";
 import { sameNativeSession } from "../auth/native-session-id";
-import type { OrganizationView, CenterView, RoleView } from "@ftksaas/api-contracts";
+import type { OrganizationView, CenterView, Permission, RoleView } from "@ftksaas/api-contracts";
 
 const organizationAuthority = z.object({
   id: z.guid(),
@@ -29,22 +29,18 @@ const organizationAuthority = z.object({
       managed_center_ids: z.array(z.guid()),
     })
     .nullish(),
+  self_center_permissions: z
+    .array(
+      z.object({
+        center_id: z.guid(),
+        center_manager: z.boolean(),
+        staff: z.boolean(),
+        permissions: z.array(z.string()),
+      }),
+    )
+    .nullish(),
 });
 const centerAuthority = z.object({ id: z.guid(), accessible: z.boolean() });
-const roleAuthority = z.object({
-  person_id: z.guid(),
-  scope_center_id: z.guid().nullable(),
-  role: z.enum([
-    "owner",
-    "org_manager",
-    "center_manager",
-    "staff",
-    "instructor",
-    "assistant",
-    "student",
-  ]),
-  account_access_granted: z.boolean().optional(),
-});
 
 function nextWorkspaceCursor(next: unknown, seen: Set<string>) {
   if (next === null || next === undefined) return undefined;
@@ -116,6 +112,7 @@ async function readWorkspaceProjection(
         client_api_version: 1,
         request_id: uuidv7(),
         include_self_management_scope: true,
+        include_self_center_permissions: true,
         page: { limit: 50, ...(cursor ? { cursor } : {}) },
       },
       signal,
@@ -133,38 +130,8 @@ async function readWorkspaceProjection(
     : organizations.length === 1
       ? organizations[0]
       : undefined;
-  const nothing: { centers: CenterView[]; roles: RoleView[] } = { centers: [], roles: [] };
-  if (!selected) return { organizations, selected, ...nothing };
-  const personId = selected.self_context?.person_id;
-  // Merkez ve rol okumaları birbirine bağlı değildir; sayfa açılışında ikisi birlikte başlar.
-  const [centers, own] = await Promise.all([
-    readWorkspaceCenters(backend, selected.id, signal),
-    personId
-      ? readWorkspaceRoles(backend, selected.id, personId, signal).then(
-          (roles) => ({ roles }),
-          (error: unknown) => ({ roles: nothing.roles, error }),
-        )
-      : { roles: nothing.roles },
-  ]);
-  if ("error" in own) {
-    const { error } = own;
-    if (!(error instanceof BackendError)) throw error;
-    const ownScopeAvailable =
-      selected.self_management_scope !== undefined ||
-      selected.self_context?.centers.some(
-        (self) =>
-          (self.instructor || self.student) &&
-          centers.some((center) => center.id === self.center_id),
-      );
-    if (
-      error.code !== "FORBIDDEN" &&
-      !(error.code === "PLAN_FEATURE_UNAVAILABLE" && ownScopeAvailable) &&
-      !(error.code === "SUBSCRIPTION_NOT_STARTED" && selected.access_mode === "bootstrap")
-    )
-      throw error;
-    // The denied directory contributes no roles. Native own scope remains authoritative.
-  }
-  return { organizations, selected, centers, roles: own.roles };
+  const centers = selected ? await readWorkspaceCenters(backend, selected.id, signal) : [];
+  return { organizations, selected, centers };
 }
 
 async function readWorkspaceCenters(
@@ -197,73 +164,69 @@ async function readWorkspaceCenters(
   return centers;
 }
 
-async function readWorkspaceRoles(
-  backend: ReturnType<typeof getBackend>,
-  organizationId: string,
-  personId: string,
-  signal?: AbortSignal,
-) {
-  const roles: RoleView[] = [];
-  const cursors = new Set<string>();
-  let cursor: string | undefined;
-  do {
-    const page = await backend.read(
-      "roles_list_v1",
-      {
-        client_api_version: 1,
-        request_id: uuidv7(),
-        org_id: organizationId,
-        person_id: personId,
-        page: { limit: 50, ...(cursor ? { cursor } : {}) },
-      },
-      signal,
-    );
-    if (
-      !Array.isArray(page.items) ||
-      !page.items.every((role) => roleAuthority.safeParse(role).success)
-    )
-      throw new Error("WORKSPACE_PROJECTION_INVALID");
-    roles.push(...page.items.filter((role) => role.state === "active"));
-    cursor = nextWorkspaceCursor(page.next_cursor, cursors);
-  } while (cursor);
-  return roles;
-}
-
 type Workspace = Awaited<ReturnType<typeof readWorkspace>>;
+
+function accessibleOrganization(view: Workspace | undefined, centerId?: string) {
+  if (centerId && !view?.centers.some((center) => center.id === centerId && center.accessible))
+    return undefined;
+  return view?.selected;
+}
 
 function isManagementRole(role: RoleView["role"]) {
   return role === "owner" || role === "org_manager" || role === "center_manager";
 }
 
 export function workspaceRoles(view: Workspace | undefined, centerId?: string) {
-  if (
-    !view?.selected ||
-    (centerId && !view.centers.some((center) => center.id === centerId && center.accessible))
-  )
-    return [];
-  const roles = view.roles.flatMap((role) =>
-    role.state === "active" &&
-    role.account_access_granted !== false &&
-    role.person_id === view.selected?.self_context?.person_id &&
-    (role.scope_center_id === null || role.scope_center_id === centerId)
-      ? [role.role]
-      : [],
-  );
-  const scope = view.selected.self_management_scope;
-  if (scope === undefined) return roles;
-  // Null is the server's explicit absence of own management scope.
-  const result: RoleView["role"][] = roles.filter((role) => !isManagementRole(role));
-  if (scope?.owner === true) result.push("owner");
-  if (scope?.org_manager === true) result.push("org_manager");
-  if (
-    centerId &&
-    Array.isArray(scope?.managed_center_ids) &&
-    scope.managed_center_ids.includes(centerId)
-  )
-    result.push("center_manager");
+  const selected = accessibleOrganization(view, centerId);
+  if (!selected) return [];
+  const scope = selected.self_management_scope;
+  const result: RoleView["role"][] = [];
+  if (scope?.owner) result.push("owner");
+  if (scope?.org_manager) result.push("org_manager");
+  if (!centerId) return result;
+  if (scope?.managed_center_ids.includes(centerId)) result.push("center_manager");
+  if (selected.self_center_permissions?.some((row) => row.center_id === centerId && row.staff))
+    result.push("staff");
+  const self = selected.self_context?.centers.find((row) => row.center_id === centerId);
+  if (self?.instructor) result.push("instructor");
+  // An assistant duty has no panel of its own; it only completes another role's label.
+  if (self?.assistant && result.length) result.push("assistant");
   return result;
 }
 
 export function hasWorkspaceManagementScope(view: Workspace | undefined, centerId: string) {
   return workspaceRoles(view, centerId).some(isManagementRole);
+}
+
+/**
+ * Whether to offer a section or an action in the selected center. The server
+ * still decides plan features, record conditions and the write itself.
+ */
+export function hasCenterPermission(
+  view: Workspace | undefined,
+  centerId: string,
+  permission: Permission,
+) {
+  const selected = accessibleOrganization(view, centerId);
+  const scope = selected?.self_management_scope;
+  if (scope?.owner || scope?.org_manager) return true;
+  const own = selected?.self_center_permissions?.find((row) => row.center_id === centerId);
+  if (own) return own.permissions.includes(permission);
+  // The list is null while the subscription is not running; a manager then keeps the management views.
+  return Boolean(scope?.managed_center_ids.includes(centerId));
+}
+
+/**
+ * Hides an action only from staff who lack its permission. Instructors keep the actions of
+ * their own duties, which are not part of the center permission list.
+ */
+export function offersAction(
+  view: Workspace | undefined,
+  centerId: string,
+  permission: Permission,
+) {
+  return (
+    !workspaceRoles(view, centerId).includes("staff") ||
+    hasCenterPermission(view, centerId, permission)
+  );
 }

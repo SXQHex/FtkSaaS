@@ -2,10 +2,16 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { isCancelledError, QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "../../test/server";
-import type { OrganizationView } from "@ftksaas/api-contracts";
+import type { OrganizationView, Permission } from "@ftksaas/api-contracts";
 const { native } = vi.hoisted(() => ({ native: { getSession: vi.fn() } }));
 vi.mock("../../lib/supabase", () => ({ getSupabaseClient: () => ({ auth: native }) }));
-import { hasWorkspaceManagementScope, readWorkspace, workspaceRoles } from "./workspace";
+import {
+  hasCenterPermission,
+  hasWorkspaceManagementScope,
+  offersAction,
+  readWorkspace,
+  workspaceRoles,
+} from "./workspace";
 import { refreshWorkspace, workspaceKeys, workspaceQuery } from "./workspace-query";
 import { accountQuery } from "../auth/account-query";
 const accountId = "019a7b00-0000-7000-8000-000000000001";
@@ -14,9 +20,10 @@ const personId = "019a7b00-0000-7000-8000-000000000003";
 const centerId = "019a7b00-0000-7000-8000-000000000004";
 let empty: boolean, multiple: boolean, scopeChanged: boolean;
 let selfRole: "instructor" | "student" | undefined;
-let roleReadError: string | undefined;
+let centerReadError: string | undefined;
 let repeatedCursor: string | undefined;
 let selfManagement: OrganizationView["self_management_scope"];
+let selfPermissions: OrganizationView["self_center_permissions"];
 let organizationAccess: OrganizationView["access_mode"];
 const requests: { operation: string; bearer: string | null; body: Record<string, unknown> }[] = [];
 beforeEach(() => {
@@ -24,9 +31,10 @@ beforeEach(() => {
   multiple = false;
   scopeChanged = false;
   selfRole = undefined;
-  roleReadError = undefined;
+  centerReadError = undefined;
   repeatedCursor = undefined;
   selfManagement = undefined;
+  selfPermissions = undefined;
   organizationAccess = "normal";
   requests.length = 0;
   vi.stubEnv("VITE_SUPABASE_URL", "https://backend.invalid");
@@ -72,6 +80,9 @@ beforeEach(() => {
                     ...(selfManagement !== undefined
                       ? { self_management_scope: selfManagement }
                       : {}),
+                    ...(selfPermissions !== undefined
+                      ? { self_center_permissions: selfPermissions }
+                      : {}),
                     self_context: {
                       person_id: personId,
                       subscriber_number: null,
@@ -103,6 +114,11 @@ beforeEach(() => {
             next_cursor: repeatedCursor === operation ? "repeated" : null,
             as_of: "2026-11-14T06:00:00Z",
           };
+        else if (centerReadError)
+          return HttpResponse.json(
+            { ok: false, error: { code: centerReadError, retryable: false, trace_id: accountId } },
+            { status: 200 },
+          );
         else if (operation === "centers_list_v1")
           data = {
             items: [
@@ -126,26 +142,12 @@ beforeEach(() => {
             next_cursor: repeatedCursor === operation ? "repeated" : null,
             as_of: "2026-11-14T06:00:00Z",
           };
-        else if (roleReadError)
-          return HttpResponse.json(
-            { ok: false, error: { code: roleReadError, retryable: false, trace_id: accountId } },
-            { status: roleReadError === "FORBIDDEN" ? 403 : 200 },
-          );
+        // Staff have no access to their own role rows any more (XREQ-106).
         else
-          data = {
-            items: [
-              {
-                id: accountId,
-                person_id: personId,
-                role: "owner",
-                scope_center_id: null,
-                state: "active",
-                version: 1,
-              },
-            ],
-            next_cursor: repeatedCursor === operation ? "repeated" : null,
-            as_of: "2026-11-14T06:00:00Z",
-          };
+          return HttpResponse.json(
+            { ok: false, error: { code: "FORBIDDEN", retryable: false, trace_id: accountId } },
+            { status: 403 },
+          );
         return HttpResponse.json({ ok: true, data, trace_id: accountId });
       },
     ),
@@ -159,13 +161,13 @@ it.each([
   ["organizations_list_v1", { id: orgId, access_mode: true }],
   ["centers_list_v1", { id: centerId, accessible: "false" }],
   [
-    "roles_list_v1",
+    "organizations_list_v1",
     {
-      person_id: personId,
-      scope_center_id: centerId,
-      role: "center_manager",
-      state: "active",
-      account_access_granted: "false",
+      id: orgId,
+      access_mode: "normal",
+      self_center_permissions: [
+        { center_id: centerId, center_manager: false, staff: "true", permissions: [] },
+      ],
     },
   ],
 ])("rejects malformed workspace authority from %s", async (operation, item) => {
@@ -205,7 +207,7 @@ it("rejects a non-string workspace cursor before requesting another page", async
   await expect(readWorkspace(accountId)).rejects.toThrow("WORKSPACE_PROJECTION_INVALID");
   expect(read).toHaveBeenCalledTimes(1);
 });
-it.each(["organizations_list_v1", "centers_list_v1", "roles_list_v1"])(
+it.each(["organizations_list_v1", "centers_list_v1"])(
   "stops a repeated %s cursor after the second response",
   async (operation) => {
     repeatedCursor = operation;
@@ -213,15 +215,17 @@ it.each(["organizations_list_v1", "centers_list_v1", "roles_list_v1"])(
     expect(requests.filter((request) => request.operation === operation)).toHaveLength(2);
   },
 );
-it("reads only the actor's organizations and exposes only accessible centers and own roles", async () => {
+it("reads only the actor's organizations and exposes only accessible centers and own scope", async () => {
+  selfManagement = { owner: true, org_manager: false, managed_center_ids: [] };
   const result = await readWorkspace(accountId);
   expect(result.selected?.id).toBe(orgId);
   expect(result.centers.map((c) => c.id)).toEqual([centerId]);
-  expect(result.roles.map((r) => r.role)).toEqual(["owner"]);
-  expect(requests.find((r) => r.operation === "roles_list_v1")?.body).toMatchObject({
-    org_id: orgId,
-    person_id: personId,
+  expect(workspaceRoles(result, centerId)).toEqual(["owner"]);
+  expect(requests.find((r) => r.operation === "organizations_list_v1")?.body).toMatchObject({
+    include_self_management_scope: true,
+    include_self_center_permissions: true,
   });
+  expect(requests.map((r) => r.operation)).not.toContain("roles_list_v1");
   expect(requests.every((r) => r.bearer === "Bearer native-fixture")).toBe(true);
   expect(native.getSession).toHaveBeenCalledTimes(1);
 });
@@ -230,7 +234,7 @@ it("requires explicit organization selection when there are several and invents 
   const result = await readWorkspace(accountId);
   expect(result.selected).toBeUndefined();
   expect(result.centers).toEqual([]);
-  expect(result.roles).toEqual([]);
+  expect(workspaceRoles(result)).toEqual([]);
   expect(requests.map((r) => r.operation)).toEqual(["account_get_v1", "organizations_list_v1"]);
 });
 it("returns a real empty account context and clears an unavailable organization selection", async () => {
@@ -241,22 +245,23 @@ it("returns a real empty account context and clears an unavailable organization 
   expect(result.centers).toEqual([]);
   expect(result.organizations).toEqual([]);
 });
-it("retains instructor self scope when the management role registry is forbidden", async () => {
+it("retains instructor self scope without any center permission row", async () => {
   selfRole = "instructor";
-  roleReadError = "FORBIDDEN";
   const result = await readWorkspace(accountId);
   expect(result.selected?.id).toBe(orgId);
   expect(result.selected?.self_context?.centers).toEqual([
     { center_id: centerId, instructor: true, student: false, assistant: false },
   ]);
   expect(result.centers.map((c) => c.id)).toEqual([centerId]);
-  expect(result.roles).toEqual([]);
+  expect(workspaceRoles(result, centerId)).toEqual(["instructor"]);
+  expect(hasWorkspaceManagementScope(result, centerId)).toBe(false);
 });
 it.each(["instructor", "student"] as const)(
-  "retains verified %s scope without deriving management access from a Starter plan denial",
+  "retains verified %s scope without deriving management access from it",
   async (role) => {
     selfRole = role;
-    roleReadError = "PLAN_FEATURE_UNAVAILABLE";
+    selfManagement = null;
+    selfPermissions = [];
     const result = await readWorkspace(accountId, orgId);
     expect(result.selected?.self_context?.centers).toEqual([
       {
@@ -267,11 +272,11 @@ it.each(["instructor", "student"] as const)(
       },
     ]);
     expect(result.centers.map((center) => center.id)).toEqual([centerId]);
-    expect(result.roles).toEqual([]);
+    expect(hasWorkspaceManagementScope(result, centerId)).toBe(false);
+    expect(hasCenterPermission(result, centerId, "person.read")).toBe(false);
   },
 );
-it("requests native self management and keeps a Starter owner scope when F05 role rows are denied", async () => {
-  roleReadError = "PLAN_FEATURE_UNAVAILABLE";
+it("requests native self management and keeps a Starter owner scope without role rows", async () => {
   selfManagement = { owner: true, org_manager: false, managed_center_ids: [centerId] };
   const result = await readWorkspace(accountId, orgId);
   expect(requests.find((row) => row.operation === "organizations_list_v1")?.body).toMatchObject({
@@ -281,13 +286,11 @@ it("requests native self management and keeps a Starter owner scope when F05 rol
   expect(workspaceRoles(result, centerId)).toEqual(["owner", "center_manager"]);
   expect(hasWorkspaceManagementScope(result, centerId)).toBe(true);
   expect(hasWorkspaceManagementScope(result, personId)).toBe(false);
-  expect(result.roles).toEqual([]);
 });
 
-it("treats explicit null and center-specific scope as authoritative over old role rows", async () => {
+it("treats explicit null and center-specific scope as authoritative", async () => {
   selfManagement = null;
   const revoked = await readWorkspace(accountId, orgId);
-  expect(revoked.roles.map((row) => row.role)).toEqual(["owner"]);
   expect(workspaceRoles(revoked, centerId)).toEqual([]);
 
   selfManagement = { owner: false, org_manager: false, managed_center_ids: [centerId] };
@@ -296,34 +299,78 @@ it("treats explicit null and center-specific scope as authoritative over old rol
   expect(workspaceRoles(scoped)).toEqual([]);
 });
 
-it("does not grant legacy management access from a role without account access", async () => {
+it("does not grant management access when the organization read carries no own scope", async () => {
   const view = await readWorkspace(accountId, orgId);
-  expect(workspaceRoles(view, centerId)).toEqual(["owner"]);
-  view.roles[0].account_access_granted = false;
   expect(workspaceRoles(view, centerId)).toEqual([]);
+  expect(hasCenterPermission(view, centerId, "person.read")).toBe(false);
 });
-it("surfaces a management plan denial when there is no verified personal scope", async () => {
-  roleReadError = "PLAN_FEATURE_UNAVAILABLE";
-  await expect(readWorkspace(accountId, orgId)).rejects.toMatchObject({ code: roleReadError });
+
+it("opens for staff only what their own permission row carries in that center", async () => {
+  selfPermissions = [
+    {
+      center_id: centerId,
+      center_manager: false,
+      staff: true,
+      permissions: ["person.read", "finance.collect"],
+    },
+  ];
+  const view = await readWorkspace(accountId, orgId);
+  expect(workspaceRoles(view, centerId)).toEqual(["staff"]);
+  expect(hasWorkspaceManagementScope(view, centerId)).toBe(false);
+  const permitted = (
+    ["person.read", "finance.collect", "finance.read", "finance.refund"] as const
+  ).filter((permission: Permission) => hasCenterPermission(view, centerId, permission));
+  expect(permitted).toEqual(["person.read", "finance.collect"]);
+  expect(offersAction(view, centerId, "finance.collect")).toBe(true);
+  expect(offersAction(view, centerId, "finance.refund")).toBe(false);
+  // A center the person cannot open gives nothing, whatever the rows say.
+  expect(workspaceRoles(view, personId)).toEqual([]);
+  expect(hasCenterPermission(view, personId, "person.read")).toBe(false);
+});
+
+it("uses the manager's own row and keeps the management views when the list is null", async () => {
+  selfManagement = { owner: false, org_manager: false, managed_center_ids: [centerId] };
+  selfPermissions = [
+    { center_id: centerId, center_manager: true, staff: false, permissions: ["finance.read"] },
+  ];
+  const running = await readWorkspace(accountId, orgId);
+  expect(hasCenterPermission(running, centerId, "finance.read")).toBe(true);
+  expect(hasCenterPermission(running, centerId, "crm.read")).toBe(false);
+
+  selfPermissions = null;
+  const stopped = await readWorkspace(accountId, orgId);
+  expect(hasCenterPermission(stopped, centerId, "crm.read")).toBe(true);
+  expect(hasCenterPermission(stopped, personId, "crm.read")).toBe(false);
+});
+
+it("does not hide an instructor's own duty actions for lacking a center permission", async () => {
+  selfRole = "instructor";
+  const view = await readWorkspace(accountId, orgId);
+  expect(hasCenterPermission(view, centerId, "attendance.draft")).toBe(false);
+  expect(offersAction(view, centerId, "attendance.draft")).toBe(true);
+});
+it("surfaces a plan denial of the center list", async () => {
+  centerReadError = "PLAN_FEATURE_UNAVAILABLE";
+  await expect(readWorkspace(accountId, orgId)).rejects.toMatchObject({ code: centerReadError });
 });
 it("keeps verified setup centers readable while a subscription has yet to start", async () => {
   organizationAccess = "bootstrap";
   selfManagement = null;
-  roleReadError = "SUBSCRIPTION_NOT_STARTED";
+  selfPermissions = null;
   const result = await readWorkspace(accountId, orgId);
   expect(result.selected?.access_mode).toBe("bootstrap");
   expect(result.centers.map(({ id }) => id)).toEqual([centerId]);
-  expect(result.roles).toEqual([]);
+  expect(workspaceRoles(result, centerId)).toEqual([]);
   expect(hasWorkspaceManagementScope(result, centerId)).toBe(false);
 });
 it("surfaces a subscription denial outside organization setup", async () => {
-  roleReadError = "SUBSCRIPTION_NOT_STARTED";
-  await expect(readWorkspace(accountId, orgId)).rejects.toMatchObject({ code: roleReadError });
+  centerReadError = "SUBSCRIPTION_NOT_STARTED";
+  await expect(readWorkspace(accountId, orgId)).rejects.toMatchObject({ code: centerReadError });
 });
-it("surfaces a temporary role read failure even when the actor has personal scope", async () => {
+it("surfaces a temporary center read failure even when the actor has personal scope", async () => {
   selfRole = "instructor";
-  roleReadError = "TEMPORARY_FAILURE";
-  await expect(readWorkspace(accountId, orgId)).rejects.toMatchObject({ code: roleReadError });
+  centerReadError = "TEMPORARY_FAILURE";
+  await expect(readWorkspace(accountId, orgId)).rejects.toMatchObject({ code: centerReadError });
 });
 it("preserves available organizations when the selected organization loses access", async () => {
   const result = await readWorkspace(accountId, personId);
@@ -451,8 +498,9 @@ it("cannot publish a delayed setup refresh over a newer session's workspace", as
   });
   let aborted = false;
   server.use(
+    // The first read goes to the native gateway, which hands over to this Edge fallback.
     http.post(
-      "https://backend.invalid/functions/v1/backend-v1/roles_list_v1",
+      "https://backend.invalid/functions/v1/backend-v1/centers_list_v1",
       async ({ request }) => {
         request.signal.addEventListener("abort", () => {
           aborted = true;
@@ -465,11 +513,11 @@ it("cannot publish a delayed setup refresh over a newer session's workspace", as
           data: {
             items: [
               {
-                id: accountId,
-                person_id: personId,
-                role: "owner",
-                scope_center_id: null,
+                id: centerId,
+                name: "Available",
+                timezone: "Europe/Istanbul",
                 state: "active",
+                accessible: true,
                 version: 1,
               },
             ],

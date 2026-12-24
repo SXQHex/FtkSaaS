@@ -511,6 +511,12 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 ## Ortak talep kabulleri
 
+<a id="ortak-izin-modeli-kabulu"></a>
+
+- [ ] **XREQ-106, XREQ-107 ve XREQ-108 · Ortak izin modeli.** Menü, düğme ve formlar kişinin merkezdeki izinlerine uyarlandı. Sentetik veriyle personel menüsü ve yetki kaybı, bağlı ekip izinleri, aday üstlenme çakışması, tek ders taşıma, koşulsuz etkinlik taslağı ve süreli paket satışı doğrulandı. [WF02](../../../docs/workflows.md#wf02) · [Personel regresyonu](../e2e/auth-staff-permission.spec.ts) · [Ekip regresyonu](../e2e/auth-settings-native.spec.ts)
+  - [ ] Geliştirme ortamında gerçek bir personel hesabıyla varsayılan bölümleri, izin kapatıldıktan sonraki yeniden okumayı ve iki personelin aynı adayı üstlenmesini doğrula. [XREQ-106](../../../docs/requests.md#xreq-106) · [XREQ-107](../../../docs/requests.md#xreq-107)
+  - [ ] Personelin tek ders taşımasını, koşulsuz etkinlik taslağını ve yöneticinin koşulları girip yayımlamasını, süreli ve süresiz paket satışını doğrula. [XREQ-108](../../../docs/requests.md#xreq-108)
+
 <a id="xreq-078-istemci-uyumu"></a>
 
 - [x] **XREQ-078 · İstemci uyumu.** [Ortak talep](../../../docs/requests.md#xreq-078) · [Kaynak ve CI kanıtı](handover.md#xreq-078-kaynak-kabulu)

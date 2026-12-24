@@ -360,14 +360,16 @@ test("Starter period keeps the same confirmed reservations, attendance, purchase
   const previousReads = state.reads.length;
 
   state.enterStarterPeriod();
-  const roleRead = page.waitForResponse((response) =>
-    new URL(response.url()).pathname.endsWith("/roles_list_v1"),
+  const workspaceRead = page.waitForResponse((response) =>
+    new URL(response.url()).pathname.endsWith("/organizations_list_v1"),
   );
   await page.reload();
-  expect(await (await roleRead).json()).toMatchObject({
-    ok: false,
-    error: { code: "PLAN_FEATURE_UNAVAILABLE" },
+  const ownScope = await workspaceRead;
+  expect(ownScope.request().postDataJSON()).toMatchObject({
+    include_self_management_scope: true,
+    include_self_center_permissions: true,
   });
+  expect(await ownScope.json()).toMatchObject({ ok: true });
   await expectHistoricalReservations();
   await expect(
     page.getByText("Güncel bekleme listesi ve teklifler okunamadı.", { exact: true }),
@@ -377,6 +379,8 @@ test("Starter period keeps the same confirmed reservations, attendance, purchase
   await expectHistoricalRights();
 
   const after = state.reads.slice(previousReads);
+  // The member's own scope comes with the organization; the role directory stays unread.
+  expect(after.filter(({ operation }) => operation === "roles_list_v1")).toEqual([]);
   expect(after).toContainEqual(
     expect.objectContaining({
       operation: "reservation_list_v1",

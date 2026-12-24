@@ -38,10 +38,12 @@ export function RegisteredEventPayment({
   onSaved,
   onLockChange,
   onAccessLost,
+  canCollect = true,
 }: {
   scope: ClientScope;
   before: EventView;
   registrationId: string;
+  canCollect?: boolean;
   onClose: () => void;
   onSaved: (detailVerified: boolean, personId?: string) => Promise<void>;
   recoveryOnly?: boolean;
@@ -204,6 +206,7 @@ export function RegisteredEventPayment({
                   setConfirmation(true);
                 }}
                 canCollect={
+                  canCollect &&
                   !source.isFetching &&
                   payment.status === "available" &&
                   payment.remaining_minor !== null &&

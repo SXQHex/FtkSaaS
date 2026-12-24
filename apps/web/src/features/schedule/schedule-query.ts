@@ -8,6 +8,7 @@ export function scheduleRangeQuery(
   scope: ClientScope,
   range?: Interval,
   filters: { roomId?: string; instructorId?: string } = {},
+  managementLabels = false,
 ) {
   return queryOptions({
     queryKey: [
@@ -16,10 +17,20 @@ export function scheduleRangeQuery(
       range?.ends_at,
       filters.roomId,
       filters.instructorId,
+      ...(managementLabels ? (["labels"] as const) : []),
     ] as const,
     queryFn: ({ signal, client }) => {
       if (!range) throw new Error("SCHEDULE_RANGE_INVALID");
-      return readScheduleRange(scope, range, filters, signal, { client, signal });
+      return readScheduleRange(
+        scope,
+        range,
+        filters,
+        signal,
+        { client, signal },
+        {
+          managementLabels,
+        },
+      );
     },
     retry: false,
   });

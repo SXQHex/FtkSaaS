@@ -1116,10 +1116,13 @@ test("signup validates policy, stops existing accounts and requests native confi
   ).toMatchObject({
     org_id: studioIds.org,
   });
-  expect(scopeReads.find((row) => row.operation === "roles_list_v1")?.request).toMatchObject({
-    org_id: studioIds.org,
-    person_id: studioIds.self,
+  expect(
+    scopeReads.find((row) => row.operation === "organizations_list_v1")?.request,
+  ).toMatchObject({
+    include_self_management_scope: true,
+    include_self_center_permissions: true,
   });
+  expect(scopeReads.filter((row) => row.operation === "roles_list_v1")).toEqual([]);
   await page.goto("/verify-email");
   await expect(page.getByRole("heading", { name: "E-postan doğrulandı" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Yeniden gönder" })).toHaveCount(0);

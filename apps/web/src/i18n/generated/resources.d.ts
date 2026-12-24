@@ -3114,6 +3114,9 @@ export default interface Resources {
       "sourceError": "Etkinlik kaynağı okunamadı. Güncel yetkili kaynağı yeniden oku.",
       "status": "Durum",
       "summaryUnavailable": "Merkez özeti bu yetki kapsamında okunamıyor.",
+      "termsMissingHint": "Bu taslağın koşulları henüz belirlenmedi. Yayımlamadan önce düzenleyip ücreti, koşulları ve görev ücretlerini kaydet.",
+      "termsPending": "Koşulları yönetici belirleyecek",
+      "termsPendingHint": "Ücreti, iptal koşullarını ve görev ücretlerini yönetici belirler. Etkinlik, yönetici koşulları kaydedince yayımlanabilir.",
       "timeAmbiguous": "Bu yerel saat iki kez yaşanıyor. İlgili UTC farkını seç.",
       "timeGap": "Seçilen saat bu saat diliminde yaşanmıyor. Başka bir saat seç.",
       "title": "Etkinlikler",
@@ -3902,12 +3905,16 @@ export default interface Resources {
       },
       "applicationsDrawingNote": "Başvurular herkese açık ders sayfasından gelir. Telefon eşleşmesi yalnızca öneridir, kişi bilgileri otomatik birleşmez. Aynı kişinin başvuruları ayrı geçmiş olarak durur.",
       "applicationsHint": "Telefon eşleşmesi yalnızca öneridir. Hesap bağı, öğrencilik ve rezervasyon otomatik oluşmaz.",
+      "assignedToOther": "Bu adayın sorumlusu {{name}}. Bilgileri okuyabilirsin, değiştiremezsin.",
       "assignmentPreserved": "Mevcut sorumlu korunur",
       "boardHint": "Kartı sürükle ya da Alt + ok tuşlarıyla aşama değiştir.",
       "boardRegion": "Aday panosu",
       "cancelFollowup": "Vazgeç",
       "candidate": "Aday",
       "choose": "Seç",
+      "claim": "Adayı üstlen",
+      "claimHint": "Bu adayın sorumlusu yok. Üstlenirsen veya bilgilerini değiştirirsen sorumlusu sen olursun. Not ve takip eklemek sorumluyu değiştirmez.",
+      "claimLost": "Aday üstlenilemedi. Güncel bilgiler yüklendi.",
       "close": "Kapat",
       "columnLate": "{{count}} gecikmiş" | "{{count}} gecikmiş",
       "commandStates": {
@@ -4071,6 +4078,7 @@ export default interface Resources {
       "postponeFollowup": "Ertele",
       "postponeFollowupTitle": "Takibi ertele",
       "readFailed": "Aday kaydı okunamadı.",
+      "readOnly": "Aday bilgilerini okuyabilirsin, değiştiremezsin.",
       "recentFollowups": "Son tamamlananlar",
       "recordPagination": "Kayıt sayfaları",
       "reload": "Güncel kaydı yükle",
@@ -4817,6 +4825,8 @@ export default interface Resources {
       "noProducts": "Bu kapsamda uygun paketler henüz alınmadı.",
       "noRecords": "Kayıt yok.",
       "noUpcomingReservations": "Rezervasyon yok",
+      "packagePeriodHint": "Bitiş tarihi paketin tanımlı süresinden hesaplanır.",
+      "packagePeriodMissing": "Bu paketin süresi tanımlı değil. Satış yapılabilmesi için yöneticinin paket süresini tanımlaması gerekir.",
       "past": "Geçmiş haklar",
       "paymentChoices": {
         "collect": "Satıştan sonra tahsilatı aç",
@@ -5555,6 +5565,7 @@ export default interface Resources {
       "back": "Geri",
       "booking": "Rezervasyon biçimi",
       "cancel": "Vazgeç",
+      "catalogCount": "{{count}} paket" | "{{count}} paket",
       "catalogOnly": "Arama ve durum filtresi merkezdeki ürünlere uygulanır. Özetler merkezin tamamını kapsar; tutarlar para birimine göre ayrı gösterilir.",
       "centerAll": "Bu merkezin tüm disiplinleri",
       "centerDiscipline": "Bu merkezde bir disiplin",
@@ -6195,6 +6206,7 @@ export default interface Resources {
         "female": "Kadın kontenjanı",
         "male": "Erkek kontenjanı"
       },
+      "capacityLimitHint": "Sınıfın son programındaki kontenjanı aşamazsın. Sınıfın programı yoksa oda kapasitesi geçerlidir.",
       "changeScope": "Değişiklik kapsamı",
       "choose": "Seç",
       "classLabel": "Ders türü",
@@ -6261,6 +6273,7 @@ export default interface Resources {
         "debtBooking": "Ödenmemiş borç nedeniyle rezervasyon yapılamıyor.",
         "document": "Gerekli belge koşulu karşılanmıyor.",
         "entitlement": "Hak veya kredi koşulu bu işleme izin vermiyor.",
+        "operatorLimit": "Bu işlem için yetkin yeterli değil. Kontenjan sınıfın programını aşıyorsa veya eğitmende yanıt bekleyen özel teklif varsa işlemi yönetici yapmalıdır.",
         "plan": "Plan veya abonelik bu işleme izin vermiyor.",
         "reservation": "Mevcut rezervasyonlar bu değişikliği engelliyor. Güncel etkiyi incele."
       },
@@ -7425,6 +7438,7 @@ export default interface Resources {
           "product.manage": "Ürün ve paketleri yönetme",
           "report.export": "Raporları dışa aktarma",
           "report.read": "Raporları görüntüleme",
+          "reservation.capacity_override": "Kapasite istisnası",
           "schedule.manage": "Ders programını düzenleme"
         },
         "managerPreviewError": "Merkez yöneticisi rolü kaldırma önizlemesi okunamadı.",
@@ -7490,7 +7504,11 @@ export default interface Resources {
             "draft": "Yoklama taslağı"
           },
           "crm": {
-            "daily": "Aday ve CRM işlemleri"
+            "daily": "Aday ve CRM işlemleri",
+            "read": "Adayları görüntüleme"
+          },
+          "event": {
+            "manage": "Etkinlik hazırlama"
           },
           "finance": {
             "collect": "Tahsilat"
@@ -7500,19 +7518,26 @@ export default interface Resources {
           },
           "person": {
             "activate": "Öğrencilik etkinleştirme",
-            "manage": "Kişi yönetimi"
+            "manage": "Kişi yönetimi",
+            "read": "Kişileri görüntüleme"
+          },
+          "product": {
+            "read": "Paketleri görüntüleme"
           },
           "request": {
             "resolve": "Özel ders talebi değerlendirme",
             "write": "Özel ders talebi oluşturma"
           },
           "reservation": {
-            "capacity_override": "Kapasite istisnası",
             "write": "Rezervasyon işlemleri"
           },
           "sale": {
             "discount": "Satış indirimi",
             "write": "Satış"
+          },
+          "schedule": {
+            "manage": "Tek dersleri yönetme",
+            "read": "Programı görüntüleme"
           }
         },
         "permissionsChanged": "Güncel izinler okundu. Bazı değerler kaydetme sırasında değişti.",

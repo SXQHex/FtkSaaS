@@ -83,14 +83,16 @@ test("verified account submits one studio setup request and hands the fulfilled 
                   state: "active",
                   version: 1,
                   self_context: { person_id: I.self, subscriber_number: null, centers: [] },
+                  self_management_scope: null,
+                  self_center_permissions: null,
                 },
               ]
             : [],
         ),
       );
-    if (op === "centers_list_v1" || op === "roles_list_v1") {
+    if (op === "centers_list_v1") {
       expect(r.org_id).toBe(I.org);
-      return send(list(op === "centers_list_v1" && centerCreated ? [center] : []));
+      return send(list(centerCreated ? [center] : []));
     }
     if (op === "settings_catalog_get_v1" && r.scope === "organization") {
       expect(r.org_id).toBe(I.org);

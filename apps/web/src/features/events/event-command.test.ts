@@ -219,3 +219,49 @@ it("uses the actual center month boundary through DST and rejects repeated list 
     "EVENT_PAGE_UNAVAILABLE",
   );
 });
+
+it("saves a staff draft without terms or duty fees and keeps a later reader's pending terms", async () => {
+  const duties = [{ personId: id(7), duty: "instructor" as const, fee: "", currency: "" }];
+  const intent = await eventSaveIntent(scope, { ...draft(), fee: "", duties }, undefined, false);
+  expect(intent.request).not.toHaveProperty("terms");
+  expect(intent.request.assignments).toEqual([{ person_id: id(7), duty: "instructor" }]);
+
+  call.mockResolvedValue({
+    ...base,
+    terms_pending: true,
+    version: 1,
+    assignments: [{ person_id: id(7), duty: "instructor" }],
+    assignment_terms: undefined,
+  });
+  await expect(readEventResult(intent, base.id)).resolves.toMatchObject({ terms_pending: true });
+});
+it("still requires the manager to give the terms and every duty fee", async () => {
+  await expect(eventSaveIntent(scope, { ...draft(), fee: "" })).rejects.toThrow();
+  await expect(
+    eventSaveIntent(scope, {
+      ...draft(),
+      duties: [{ personId: id(7), duty: "instructor", fee: "", currency: "" }],
+    }),
+  ).rejects.toThrow();
+});
+it("opens a pending draft with blank terms instead of the server's placeholders", async () => {
+  const pending: EventView = {
+    ...base,
+    terms_pending: true,
+    assignments: [{ person_id: id(7), duty: "instructor" }],
+    assignment_terms: undefined,
+  };
+  const value = await eventDraft(pending);
+  expect(value).toMatchObject({ fee: "", currency: "", name: "Tango", nominal: "10" });
+  expect(value.duties).toEqual([
+    expect.objectContaining({ personId: id(7), duty: "instructor", fee: "", currency: "" }),
+  ]);
+});
+it("does not let staff prepare a change of a published event", async () => {
+  const published: EventView = { ...base, state: "published" };
+  call.mockResolvedValue(published);
+  const value = await eventDraft(published, "", false);
+  await expect(
+    eventSaveIntent(scope, { ...value, reviewed: true }, published, false),
+  ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
+});

@@ -192,7 +192,7 @@ export function useSettingsTeam({
       manager: canReadCenter && owner.roles.includes("center_manager"),
       staff: owner.roles.includes("staff"),
       owner: true,
-      canAdjust: false,
+      adjustable: () => false,
       cells: {},
     });
   permissionPeople.sort(

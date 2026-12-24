@@ -92,6 +92,7 @@ export function ScheduleView({
   onRoom,
   onInstructor,
   onAdd,
+  offersAdd = true,
   onEvent,
   onRange,
   onDraftChange,
@@ -120,6 +121,8 @@ export function ScheduleView({
   onRoom?: (id: string) => void;
   onInstructor?: (id: string) => void;
   onAdd?: () => void;
+  /** False hides the button from someone who may not add, instead of disabling it. */
+  offersAdd?: boolean;
   onEvent?: (id: string) => void;
   onRange?: (range: { start: string; end: string; timezone: string }) => void;
   onDraftChange?: (change: ScheduleDraftChange) => void;
@@ -310,14 +313,16 @@ export function ScheduleView({
             {t(($) => $.schedule.description)}
           </p>
         </div>
-        <Button
-          className="has-data-[icon=inline-start]:pl-4"
-          onPress={onAdd}
-          isDisabled={locked || !onAdd}
-        >
-          <PlusIcon data-icon="inline-start" />
-          {t(($) => $.schedule.add)}
-        </Button>
+        {offersAdd && (
+          <Button
+            className="has-data-[icon=inline-start]:pl-4"
+            onPress={onAdd}
+            isDisabled={locked || !onAdd}
+          >
+            <PlusIcon data-icon="inline-start" />
+            {t(($) => $.schedule.add)}
+          </Button>
+        )}
       </header>
       <Card className="min-w-0 gap-0 rounded-[0.75rem] pt-0">
         <CardContent className="px-0">
