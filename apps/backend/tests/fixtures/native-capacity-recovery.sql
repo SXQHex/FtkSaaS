@@ -110,6 +110,8 @@ begin
  read:=pg_temp.ncr_must('operation_status_get_v1',jsonb_build_object('operation','replacement_session_create_v1','key',replace_key));
  if read->>'status'<>'result_expired' or read->>'result_available'<>'false' or read->'result_reference'<>'null'::jsonb then raise exception 'EXPIRED_ACK_RECOVERY_WRONG %',read;end if;
  -- Recovery never turns an old receipt/capability into current center authority.
+ -- The Owner manages every center; hand ownership over to test the center role alone.
+ update core.organizations set owner_person_id=c.third where id=c.org;
  update core.role_assignments set state='inactive',version=version+1 where org_id=c.org and person_id=c.actor and role='center_manager';
  for ctx in select * from (values('session_create_v1',create_key),('replacement_session_create_v1',replace_key),('session_capacity_set_v1',capacity_key)) x(op,k) loop
   r:=pg_temp.ncr_call('operation_status_get_v1',jsonb_build_object('operation',ctx.op,'key',ctx.k));

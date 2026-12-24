@@ -764,7 +764,7 @@
     },
     {
       "path": "apps/backend/tests/registry.test.mjs",
-      "sha256": "b98ebf4f33912ebfb8fbba955135f9ccc7ba58014d533b6be367179bee6138ae",
+      "sha256": "d1c19f666810069b035f26c7ed6465d219f2e24813529769804f13baa8dcf31e",
       "shared": [
         [
           12,
@@ -775,12 +775,8 @@
           22
         ],
         [
-          136,
-          136
-        ],
-        [
-          142,
-          142
+          138,
+          138
         ],
         [
           144,
@@ -791,8 +787,12 @@
           146
         ],
         [
-          157,
-          157
+          148,
+          148
+        ],
+        [
+          159,
+          159
         ]
       ],
       "parts": [
@@ -801,7 +801,7 @@
           "ranges": [
             [
               23,
-              135
+              137
             ]
           ]
         }
@@ -929,7 +929,7 @@
         {
           "line": 13,
           "path": "apps/backend/tests/p05-acceptance.mjs",
-          "sha256": "6ef4be2423f98444782327e8f5cf1c58e2d5644deca52fddd8b4724ffe8c1ade"
+          "sha256": "f9b37e997e428b55fb398a88e5d93986cdee42a3571585cf280e046de16a4394"
         },
         {
           "line": 14,
@@ -1009,32 +1009,32 @@
           "sha256": "db388d6fc05606bcdd0e34622a83cc123f1d83840d27c8d08974189f654e8300"
         },
         {
-          "line": 137,
+          "line": 139,
           "path": "apps/backend/tests/ops-hosted-acceptance.mjs",
           "sha256": "d46fb271ea574bb95df1b8258c2a028b28bf48b129f36f374e64c09882bf3d24"
         },
         {
-          "line": 138,
+          "line": 140,
           "path": "apps/backend/tests/p07-account-revocation-acceptance.mjs",
           "sha256": "6a34716da015dc4da57a345c8106e2b0ac89e1e03491e74ff5a8454f723c61bf"
         },
         {
-          "line": 139,
+          "line": 141,
           "path": "apps/backend/tests/p07-account-profile-merge-acceptance.mjs",
           "sha256": "e356ccef1f5f695a403d4b67f1808695a70744d174afb1ecc4ee78f580b8218f"
         },
         {
-          "line": 140,
+          "line": 142,
           "path": "apps/backend/tests/p07-subscription-lifecycle-acceptance.mjs",
           "sha256": "08cab358e5d1834b26196ba6c5cbc6c1c3d1a3739488f58b9c1580685b2c2831"
         },
         {
-          "line": 141,
+          "line": 143,
           "path": "apps/backend/tests/p07-lifecycle-acceptance.mjs",
           "sha256": "53866d2729d2c4f8464428f0350e1d9206b4dcb247724bc042362f36e9c9b784"
         },
         {
-          "line": 143,
+          "line": 145,
           "path": "apps/backend/tests/starter-plan-gates-acceptance.mjs",
           "sha256": "99fa87b72e572390133bede13558771881931158906a657ae3e726ca5cd4a14a",
           "shared": [
@@ -1074,27 +1074,27 @@
           ]
         },
         {
-          "line": 145,
+          "line": 147,
           "path": "apps/backend/tests/starter-studio-acceptance.mjs",
           "sha256": "fbf0e5b97ddda2d4c877b3578d87f2390fe194c923b00c71bc977c3052eb6c90"
         },
         {
-          "line": 147,
+          "line": 149,
           "path": "apps/backend/tests/document-self-requirements-acceptance.mjs",
           "sha256": "c71d21409d151be93f6867a476828e412c7a6935f106a5220eb4a58f2f2dca05"
         },
         {
-          "line": 148,
+          "line": 150,
           "path": "apps/backend/tests/crm-application-intake-acceptance.mjs",
           "sha256": "6469e3c04f62ac23e4f15268c1b713025efcd38a4b936439417dd9759c96e113"
         },
         {
-          "line": 149,
+          "line": 151,
           "path": "apps/backend/tests/crm-application-review-acceptance.mjs",
           "sha256": "2f1fb13abde1b2a8d123ab8ea619bf29bcd9ba1677db648940a12a128a6d1c9c"
         },
         {
-          "line": 150,
+          "line": 152,
           "path": "apps/backend/tests/crm-provider-intake-acceptance.mjs",
           "sha256": "c54e0810890a76848c6e829630b4debb1c172e74707a45ad8662368c18f8aab8",
           "shared": [
@@ -1125,72 +1125,72 @@
           ]
         },
         {
-          "line": 151,
+          "line": 153,
           "path": "apps/backend/tests/crm-provider-webhook-acceptance.mjs",
           "sha256": "44518d5b6bc6b7fceac9fa29985cfd8f755cd14a635fdc0551d20201ff58cc32"
         },
         {
-          "line": 152,
+          "line": 154,
           "path": "apps/backend/tests/crm-meta-queue-acceptance.mjs",
           "sha256": "b51c9068c8b2f35270d3a59f5424232969cd79c4ee953a50679e9ce7ed16dcbe"
         },
         {
-          "line": 153,
+          "line": 155,
           "path": "apps/backend/tests/crm-meta-queue-authority-acceptance.mjs",
           "sha256": "e4793fd5442a5c5dc29c3aa2b4036852a442f405f7b7cbab1ea71724931a14d6"
         },
         {
-          "line": 154,
+          "line": 156,
           "path": "apps/backend/tests/crm-provider-host-acceptance.mjs",
           "sha256": "b0742d774364a2274bd279e79c0729538c77f3c535197c701d8ee1a85e6b93a0"
         },
         {
-          "line": 155,
+          "line": 157,
           "path": "apps/backend/tests/crm-import-acceptance.mjs",
           "sha256": "7645d6b44bd287155c95bb0072fb30a2cb516bbbdd3e27ba7193dd9794adb7f2"
         },
         {
-          "line": 156,
+          "line": 158,
           "path": "apps/backend/tests/crm-import-authority-acceptance.mjs",
           "sha256": "ea0fd8e153e435b9b85d7e6ea509f38fde1c30e1009496fbb132d561655e5d43"
         },
         {
-          "line": 158,
+          "line": 160,
           "path": "apps/backend/tests/reminder-scheduling-acceptance.mjs",
           "sha256": "9d5981f6b909b58318c1b0bb00b76678aaba7633c97034765b6c38e9dedbb108"
         },
         {
-          "line": 159,
+          "line": 161,
           "path": "apps/backend/tests/automation-results-acceptance.mjs",
           "sha256": "60d20855a07ca62559c1f29fe6e451fe43f469388d85db00667c553f2c371cfc"
         },
         {
-          "line": 160,
+          "line": 162,
           "path": "apps/backend/tests/people-self-scale-acceptance.mjs",
           "sha256": "034e743e40b37d8c8de37804c7e06c32332245ce6310d59abf8d5476f81eb4b8"
         },
         {
-          "line": 161,
+          "line": 163,
           "path": "apps/backend/tests/agreement-preparation-acceptance.mjs",
           "sha256": "2fe53423eaa60416ba9cf61f38afb5b8f3a48ad9de83bc4bde975c9a7064db5f"
         },
         {
           "path": "apps/backend/tests/permission-preparation-acceptance.mjs",
           "sha256": "2faa652c8460abb51c2778d201d26fb9de8d52c1e3022b5da854e62261244aa9",
-          "line": 162
+          "line": 164
         },
         {
-          "line": 163,
+          "line": 165,
           "path": "apps/backend/tests/plan-target-discovery-acceptance.mjs",
           "sha256": "72c6d7cdbde2776bfa86906a8329c21dfff72d2bc847b663bb518538aea76211"
         },
         {
           "path": "apps/backend/tests/sale-change-inventory-acceptance.mjs",
           "sha256": "1a20e05d1a193764589e6f07a1f6fbc180a26f018683e27133ede7dcfb42d843",
-          "line": 164
+          "line": 166
         },
         {
-          "line": 165,
+          "line": 167,
           "path": "apps/backend/tests/sharing-consent-acceptance.mjs",
           "sha256": "4b50470c4d7696cdab0abc74f20cdfb57071950aceb8f46a614608e4756fbfa8",
           "shared": [
@@ -1230,37 +1230,37 @@
           ]
         },
         {
-          "line": 166,
+          "line": 168,
           "path": "apps/backend/tests/content-catalog-acceptance.mjs",
           "sha256": "89bf4f2c48f63ac3d6a2a0be2541645c1cd75739c953e4e474e9ba49221ade84"
         },
         {
-          "line": 167,
+          "line": 169,
           "path": "apps/backend/tests/content-documents-acceptance.mjs",
           "sha256": "eaef16866ed00818135ba46f466df80a560e38e32f2c23e204654940c4d3f22f"
         },
         {
-          "line": 168,
+          "line": 170,
           "path": "apps/backend/tests/spa-public-acceptance.mjs",
           "sha256": "2deb77735b7f2477767802b796e720984fc79fff949f0e4c59297dcc72858ab5"
         },
         {
-          "line": 169,
+          "line": 171,
           "path": "apps/backend/tests/plan-limit-rejection-acceptance.mjs",
           "sha256": "afe9f18baf89ae5172da56c837f7e2e107853ab1eda646a5e6f87c0dee277088"
         },
         {
-          "line": 170,
+          "line": 172,
           "path": "apps/backend/tests/automation-page-acceptance.mjs",
           "sha256": "9fdba80fff45c520ccdef2b55a463fa6bdb647aeb4bc5c2a8bb01750b970b46c"
         },
         {
-          "line": 171,
+          "line": 173,
           "path": "apps/backend/tests/segment-page-acceptance.mjs",
           "sha256": "738267af8f622c605ad7a581b81c9fa35198d0ef0bbdd066ef53936956dce94d"
         },
         {
-          "line": 172,
+          "line": 174,
           "path": "apps/backend/tests/notification-dispatch-acceptance.mjs",
           "sha256": "4c47f798ede41d64427e66394687afdfcfced8fb54021be764342cff96d9b106"
         }
@@ -1269,7 +1269,7 @@
     },
     {
       "path": "apps/backend/tests/room-role-registry.test.mjs",
-      "sha256": "7007bd0dec078af3a5d30a4d1d4d9dc13868b6d0ce8baee4c06ff92f2b2f49a6",
+      "sha256": "269898708bb6feae27fbeb4890e7dcdd42af051c1907ae0966e0aa18e71f5c3b",
       "shared": [
         [
           2,
@@ -1282,7 +1282,7 @@
           "ranges": [
             [
               10,
-              315
+              319
             ]
           ]
         }
@@ -1294,27 +1294,27 @@
           "sha256": "3cab3efa3f617ae6a1baf5deab78654c0d983d8974f5f706c4c4610c14513607"
         },
         {
-          "line": 316,
+          "line": 320,
           "path": "apps/backend/tests/studio-setup-status-acceptance.mjs",
           "sha256": "d0eb7f2f67f3b2be7244084d0b98dd040684a6b183f0c198fd578da487a7b979"
         },
         {
-          "line": 317,
+          "line": 321,
           "path": "apps/backend/tests/role-directory-filter-acceptance.mjs",
-          "sha256": "6037d42e8df4d3c8520c17dd6b2e2c540c3e7e8ca7bc3a77f12a34cf6d4999da"
+          "sha256": "da6794ff97f43e981c5f697ec0d78c96b30d67c18eabfc87968366cafec2ef73"
         },
         {
-          "line": 318,
+          "line": 322,
           "path": "apps/backend/tests/staff-role-revocation-acceptance.mjs",
           "sha256": "464d6bab0dc76b853e5e0233329c3385fcfe1bff8c27a56f84a349db765555e3"
         },
         {
-          "line": 319,
+          "line": 323,
           "path": "apps/backend/tests/team-invitation-and-manager-revocation-acceptance.mjs",
           "sha256": "0d10aa4b2e899c024b831341054262c73442e7cfaa208c1b6c3e9c3078696cfd"
         },
         {
-          "line": 320,
+          "line": 324,
           "path": "apps/backend/tests/owner-center-authority-acceptance.mjs",
           "sha256": "74c57d0bb7201a1526d21e62e6f5a57258dbf7faab2736c12283533d5d2f5ec6"
         }

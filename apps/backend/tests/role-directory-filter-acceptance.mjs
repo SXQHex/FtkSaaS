@@ -123,12 +123,13 @@ test('W1-BE-42 native Starter self scope preserves live management authority and
  // changes. The older first center is the kept center for this fixture.
  await db.query("update core.saas_plan_versions set name='business' where id=$1",[f.plan]);
  const remote=(await must(owner,'center_create_v1',{org_id:org,name:'Synthetic second managed center',timezone:'UTC'},key())).primary_id;
- assert.deepEqual(await read(owner),ownerScope);
+ assert.deepEqual(await read(owner),{...ownerScope,managed_center_ids:[center,remote].sort()});
  assert.deepEqual((await own(owner)).self_context.centers.map(x=>x.center_id),[center,remote].sort());
  await api('center_manager_assign_v1',{center_id:remote,person_id:person});
  assert.deepEqual(await read(manager),{...managerScope,managed_center_ids:[center,remote].sort()});
  assert((await directory(owner,person)).result.ok);
  await db.query("update core.saas_plan_versions set name='starter' where id=$1",[f.plan]);
+ assert.deepEqual(await read(owner),ownerScope);
  assert.deepEqual(await read(manager),managerScope);
  assert.deepEqual((await own(owner)).self_context.centers.map(x=>x.center_id),[center]);
  await assertStarterGate();
