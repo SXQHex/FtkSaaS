@@ -374,7 +374,7 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "1975d866d4c0d8ca089e55b11d78a545eb4d3e71a5631cd84cf95ddb97d1e7ae",
+        "fingerprint": "ee58c20793b3b79da58700982398f7b85d11a1bd1182e65d47a01de0f3128a7c",
         "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
@@ -1654,7 +1654,7 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "59e3eb17230166f08eb0cdaaea339f3d93eb6c84103838151c71a1b0a3368f0f",
+        "fingerprint": "dad9b60f5284b85721df7a81dd7b7632da42d88e4898a282346b1988ee94819f",
         "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
