@@ -1112,14 +1112,14 @@
       "billing_class": "read",
       "limits": [
         "25 October session capacity revision: single total/category limits and physical room ceiling; acceptance pending.",
-        "needs_instructor=true requires explicit center and live manager authority; returns only open sessions requiring instructor assignment. management_attention is manager-only."
+        "needs_instructor=true requires explicit center and a live center manager or staff with schedule.manage; returns only open sessions requiring instructor assignment. management_attention is returned to the same readers only."
       ]
     },
     {
       "name": "class_save_v1",
       "status": "operational_development_limited",
       "external_path": "/functions/v1/backend-v1/class_save_v1",
-      "permission": "schedule.manage",
+      "permission": "center.manage",
       "features": [
         "F10",
         "F11"
@@ -1145,7 +1145,7 @@
       "name": "program_preview_v1",
       "status": "operational_development_limited",
       "external_path": "/functions/v1/backend-v1/program_preview_v1",
-      "permission": "schedule.manage",
+      "permission": "center.manage",
       "features": [
         "F08",
         "F10"
@@ -1178,7 +1178,7 @@
       "name": "program_apply_v1",
       "status": "operational_development_limited",
       "external_path": "/functions/v1/backend-v1/program_apply_v1",
-      "permission": "schedule.manage",
+      "permission": "center.manage",
       "features": [
         "F08",
         "F10"
@@ -1263,7 +1263,7 @@
       "billing_class": "read",
       "limits": [
         "25 October session capacity revision: single total/category limits and physical room ceiling; acceptance pending.",
-        "manager-only management_attention=instructor_required flags open unstarted sessions, including overdue; missing instructor does not hide an existing session/reservation."
+        "management_attention=instructor_required, returned only to center managers and staff with schedule.manage, flags open unstarted sessions, including overdue; missing instructor does not hide an existing session/reservation."
       ]
     },
     {
@@ -1336,7 +1336,7 @@
       "name": "session_capacity_set_v1",
       "status": "operational_development_limited",
       "external_path": "/functions/v1/backend-v1/session_capacity_set_v1",
-      "permission": "schedule.manage",
+      "permission": "center.manage",
       "features": [
         "F08"
       ],
@@ -1363,7 +1363,7 @@
       "name": "session_cancel_preview_v1",
       "status": "operational_development_limited",
       "external_path": "/functions/v1/backend-v1/session_cancel_preview_v1",
-      "permission": "schedule.manage",
+      "permission": "center.manage",
       "features": [
         "F14"
       ],
@@ -1386,7 +1386,7 @@
       "name": "session_cancel_apply_v1",
       "status": "operational_development_limited",
       "external_path": "/functions/v1/backend-v1/session_cancel_apply_v1",
-      "permission": "schedule.manage",
+      "permission": "center.manage",
       "features": [
         "F14"
       ],
@@ -3583,7 +3583,7 @@
       "name": "event_publish_v1",
       "status": "operational_development_limited",
       "external_path": "/functions/v1/backend-v1/event_publish_v1",
-      "permission": "event.manage",
+      "permission": "event.close",
       "features": [
         "F25",
         "F29"
@@ -3687,7 +3687,7 @@
       "name": "event_duty_verify_v1",
       "status": "operational_development_limited",
       "external_path": "/functions/v1/backend-v1/event_duty_verify_v1",
-      "permission": "event.manage",
+      "permission": "event.close",
       "features": [
         "F20",
         "F29"
@@ -3716,7 +3716,7 @@
       "name": "event_cancel_preview_v1",
       "status": "operational_development_limited",
       "external_path": "/functions/v1/backend-v1/event_cancel_preview_v1",
-      "permission": "event.manage",
+      "permission": "event.close",
       "features": [
         "F29"
       ],
@@ -3741,7 +3741,7 @@
       "name": "event_cancel_apply_v1",
       "status": "operational_development_limited",
       "external_path": "/functions/v1/backend-v1/event_cancel_apply_v1",
-      "permission": "event.manage",
+      "permission": "event.close",
       "features": [
         "F29"
       ],
@@ -3903,7 +3903,7 @@
       "name": "publication_set_v1",
       "status": "operational_development_limited",
       "external_path": "/functions/v1/backend-v1/publication_set_v1",
-      "permission": "schedule.manage",
+      "permission": "center.manage",
       "features": [
         "F25"
       ],
@@ -4413,7 +4413,7 @@
       "name": "class_assignment_set_v1",
       "status": "operational_development_limited",
       "external_path": "/functions/v1/backend-v1/class_assignment_set_v1",
-      "permission": "schedule.manage",
+      "permission": "center.manage",
       "features": [
         "F10",
         "F14"
@@ -4719,7 +4719,7 @@
       "billing_class": "read",
       "limits": [
         "Pagination supports created_at_asc; cursor is bound to request scope.",
-        "Only org readers or center managers; managers receive active disciplines actively offered by their accessible assigned centers.",
+        "Only org readers, center managers, or staff with schedule.manage or event.manage; center-scoped readers receive active disciplines actively offered by their accessible assigned centers.",
         "include_presentation opt-in adds organization/local metadata and actual local relationship version; optional center_id narrows the authorized page. Legacy requests retain their original response shape and ordering."
       ]
     },
@@ -4933,7 +4933,7 @@
       "name": "event_actual_start_correct_v1",
       "status": "operational_development_limited",
       "external_path": "/functions/v1/backend-v1/event_actual_start_correct_v1",
-      "permission": "event.manage",
+      "permission": "event.close",
       "features": [
         "F29"
       ],
@@ -4986,7 +4986,7 @@
       "limits": [
         "Original live authority and supported selectors are listed in runtime_selectors. Class/program discovery requires explicit organization/center and live schedule.manage; program reuse requires a fresh preview, never a saved approval.",
         "role_assign_v1 selector supports instructor only, explicit matching center/scope and live center manager authority; optional person_id discovers active/inactive assignment IDs and row versions. No account link IDs or general F05 personnel listing.",
-        "session_assignment_set_v1 selector key={} or {session_id} lists open sessions requiring instructor assignment, including overdue; explicit center/live manager, starts_at_asc keyset, real session version and session_detail. No implicit appointment or calendar time window.",
+        "session_assignment_set_v1 selector key={} or {session_id} lists open sessions requiring instructor assignment, including overdue; explicit center and live center manager or staff with schedule.manage, starts_at_asc keyset, real session version and session_detail. No implicit appointment or calendar time window.",
         "Six action-discovery selectors return one authorized source entity with current.values limited to the typed selector key: collection_record, reservation_capacity_override, student_credit_refund/offset, debt_adjust and sale_refund_preview. Original live writer authorization is reused without executing its domain branch; no prior transaction, preview, receipt or amount is invented. Explicit center required; source/person/alias scope and plan gates remain live. This is authority discovery, not a promise that capacity, balance, documents or other write-time conditions will pass.",
         "permission_set_v1: live center manager and original plan/writer gates. An exact permission or permission_summary reads one canonical person. The directory:center selector returns a keyset page of active verified center-role targets with their person version, stored override, native effective staff grant and writable cells.",
         "Instructor assignment rows expose account_access_granted independently of duty state; no account identity or credentials. False includes legacy offline duties. Existing role_assign_v1 write/replay semantics remain unchanged.",
@@ -5644,7 +5644,7 @@
       },
       "billing_class": "reservation",
       "limits": [
-        "Single explicit booking; reason required; current center manager, granted staff, or assigned live instructor; no right/debt/time/document bypass; room ceiling always enforced."
+        "Single explicit booking; reason required; current center manager or assigned live instructor, never staff; no right/debt/time/document bypass; room ceiling always enforced."
       ]
     },
     {

@@ -115,7 +115,8 @@ test('XREQ023/024 action discovery reuses live writer authority without domain e
   assert.equal((await read(actions[0][0],{person_id:staff.p},staff.u)).items.length,1);
   for(const index of [2,4,5])await denied(actions[index][0],actions[index][1],'FORBIDDEN',staff.u);
   await denied(actions[1][0],actions[1][1],'FORBIDDEN',staff.u);
-  await grant('reservation.capacity_override',true);assert.equal((await read(actions[1][0],actions[1][1],staff.u)).items.length,1);
+  // A place above the capacity is the manager's decision; an old stored staff choice opens nothing.
+  await grant('reservation.capacity_override',true);await denied(actions[1][0],actions[1][1],'FORBIDDEN',staff.u);
   await grant('finance.collect',false);await grant('reservation.capacity_override',false);
   await denied(actions[0][0],actions[0][1],'FORBIDDEN',staff.u);await denied(actions[3][0],actions[3][1],'FORBIDDEN',staff.u);await denied(actions[1][0],actions[1][1],'FORBIDDEN',staff.u);
  });

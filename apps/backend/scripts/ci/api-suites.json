@@ -713,7 +713,7 @@
     },
     {
       "path": "apps/backend/tests/program-session-lifecycle.test.mjs",
-      "sha256": "6d271e4421bbc5d14c2dd3d8895184ff3da9cd042cfcb9b6993454b0ee12ab61",
+      "sha256": "f1c547fad71231a6c78bd62b957a0b69c39be2e862a435bc1903d4d1d8bb2494",
       "shared": [
         [
           1,
@@ -743,7 +743,7 @@
           "ranges": [
             [
               607,
-              726
+              725
             ]
           ]
         }
@@ -830,7 +830,7 @@
         {
           "line": 5,
           "path": "apps/backend/tests/action-management-acceptance.mjs",
-          "sha256": "844b1f83fd8a513198fa6d3fa1679cdac71f60a23692a88d8b2689668a67ada8"
+          "sha256": "4fa408ed26cf17ae3335132250c8dd12b34c8dd4f90286c6e3ec16b32913178e"
         },
         {
           "line": 6,
@@ -1176,7 +1176,7 @@
         },
         {
           "path": "apps/backend/tests/permission-preparation-acceptance.mjs",
-          "sha256": "34f6f8e07fe4c6e89e5f731a8204789a6bffaf9d49e68018233aa8b1c232fed4",
+          "sha256": "346400e4f769777246a47dbe07deb536fc37758a34271ae026e8dc3c68c09298",
           "line": 162
         },
         {
@@ -1301,7 +1301,7 @@
         {
           "line": 317,
           "path": "apps/backend/tests/role-directory-filter-acceptance.mjs",
-          "sha256": "84a7eeb8809af54520e42f4bc20197870ed3bab54347130c369243f86686d558"
+          "sha256": "6037d42e8df4d3c8520c17dd6b2e2c540c3e7e8ca7bc3a77f12a34cf6d4999da"
         },
         {
           "line": 318,
@@ -1311,7 +1311,7 @@
         {
           "line": 319,
           "path": "apps/backend/tests/team-invitation-and-manager-revocation-acceptance.mjs",
-          "sha256": "82e203cb785bd4c54b6462da55809146ee3ab5007081bc9e0efce32859584070"
+          "sha256": "0d10aa4b2e899c024b831341054262c73442e7cfaa208c1b6c3e9c3078696cfd"
         }
       ],
       "estimated_seconds": 211

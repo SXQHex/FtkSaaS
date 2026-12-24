@@ -408,5 +408,6 @@
   "20261224080000_self_center_permissions.sql": "b2853f7eea1f35735e2bb439ce2c968f0b23f207ea1173434bb145b78b5a89da",
   "20261224090000_staff_default_permission_matrix.sql": "febe5f333faafa62b223c8832414d4f158b53bd29e8401f0c7c486a9a084ce54",
   "20261224091000_staff_crm_center_scope.sql": "757eee090d91f66d840f60176bf1b4d9fe8a0e851b84eb49077f8df0762f2200",
-  "20261224092000_collection_staff_debt_read.sql": "1815adff4bccd2ca43015fb8eaf3bbed63ed684eb6e007687aa9a39f719ce33d"
+  "20261224092000_collection_staff_debt_read.sql": "1815adff4bccd2ca43015fb8eaf3bbed63ed684eb6e007687aa9a39f719ce33d",
+  "20261224093000_staff_schedule_event_management.sql": "d143bcf16a0d7bcf3b78045337f37e8da77a098ae42ae8c9414072bf335619d4"
 }

@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "782429bb2e1ef6bd3870ed5b9211ee83273cec5e6d1aea6094b51c0ff0123f85",
-        "reason": "İzin sözlüğüne crm.read ve product.read eklendi, permission_set grants sınırı 53 oldu; istemci protokolü değişmedi, üretilmiş tip ve doğrulayıcılar aynı kaynaktan yenilendi."
+        "fingerprint": "2f1e580ce2a307febe2c32470cc3ad44150e454b134f969cacc1bfd6d7f9e942",
+        "reason": "Etkinlik kaydının isteğe bağlı koşul ve görevli ücreti alanları ile yöneticiye taşınan işlemlerin izni ortak protokolle karşılaştırıldı."
       }
     },
     {
@@ -474,8 +474,8 @@
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "2c9f559fad91b36808d8a5f9ac1d4bf34ec13c62aeba659da3133d84116702b1",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "dda0a9d6cbf519f80508e6eb84744a969752a9b5f50a6d9adc18ca952096d3dd",
+        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
       }
     },
     {
@@ -607,7 +607,8 @@
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
-        "apps/backend/supabase/migrations/20261224090000_staff_default_permission_matrix.sql"
+        "apps/backend/supabase/migrations/20261224090000_staff_default_permission_matrix.sql",
+        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql"
       ],
       "operations": [
         "organizations_list_v1",
@@ -635,8 +636,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "783d93a6e1e2b03dd7ff36a417152bf7d52c6323c4a86719c9d412803e222351",
-        "reason": "Varsayılan personel izin matrisi, dört okuma izni ve okuma/yazma bağlılığı ilk atama, davet kabulü, yeniden atama ve düzeltme işlemlerinin personele kapalılığıyla birlikte incelendi; rehber güncellendi."
+        "fingerprint": "79accbaa0ca04e54d53f3f7e2f1c0f9a1f754dc59bb8feb99f8229d672df01ea",
+        "reason": "Karar ve operasyon ayrımı, personele verilebilen izinler, form okumaları ve yöneticilik kaldırma önizlemesi yeni kaynak ve testle incelendi."
       }
     },
     {
@@ -754,7 +755,8 @@
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261204193605_session_change_notification_preference.sql",
         "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql",
-        "apps/backend/supabase/migrations/20261221133000_calendar_unlimited_event_capacity.sql"
+        "apps/backend/supabase/migrations/20261221133000_calendar_unlimited_event_capacity.sql",
+        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql"
       ],
       "operations": [
         "availability_save_v1",
@@ -777,8 +779,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "c62cf4d696cbec483bbf7f8bbe03f0f02a625f2646db964df253f7adbf3944cd",
-        "reason": "Testlerdeki personel kurulumu yeni varsayılan izinlere uyarlandı; program ve seans yazma yetkisi değişmedi."
+        "fingerprint": "c9203dfc92b071a47e9d875fff61efd7a95847bba6b6e8cd6775191e7605ec55",
+        "reason": "Tek seans işlerinin personel izni, kontenjan sınırı, eğitmen anlaşmasının korunması ve yöneticide kalan program komutları yeni kaynak ve testle incelendi."
       }
     },
     {
@@ -936,8 +938,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "cd765a82312e2b237e8294994de8fa08eb42b8b69d25b6950b684a0d5b1d6aec",
-        "reason": "Personel kişi okuma ve yazması varsayılan matrisle açılıyor; kişi komutları ve öğrencilik kuralları değişmedi, testlerin başlangıç izinleri uyarlandı."
+        "fingerprint": "be6b06496e8fbde70472fde62ef556382505efadf20456e87ad1b7cec8813ca9",
+        "reason": "Yöneticilik kaldırma önizlemesindeki izinler ekip akışıyla incelendi; kişi ve öğrencilik kuralı değişmedi."
       }
     },
     {
@@ -1059,7 +1061,8 @@
         "apps/backend/supabase/migrations/20261201000340_index_pinned_document_versions.sql",
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
-        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql"
+        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
+        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql"
       ],
       "operations": [
         "products_list_v1",
@@ -1091,8 +1094,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "f44b926b57ffa748d6d61f9372c69ea376b99aa9f39c2e234999719bb1bd66e5",
-        "reason": "Paket kataloğu product.read izniyle okunuyor, satış yazması bu okumayı açıyor; hak hesabı ve satış kuralları değişmedi."
+        "fingerprint": "7580576494057f3896ec6efd4edaca3fb490b6474fb7f3d7535ab1f8971d7431",
+        "reason": "Personel satışının paket süresine bağlanması ve indirimin yöneticide kalması yeni kaynak ve testle incelendi."
       }
     },
     {
@@ -1219,7 +1222,8 @@
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql",
-        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql"
+        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
+        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql"
       ],
       "operations": [
         "lesson_request_create_v1",
@@ -1234,8 +1238,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "77a4b676c9d8e99b73cdb7f97839f66215fa11db894a863ea622ca13a9e22893",
-        "reason": "Rezervasyon izni kişi ve program okumasını açıyor; rezervasyon komutları değişmedi, kapsam testlerinin başlangıç izinleri uyarlandı."
+        "fingerprint": "df31adb441cdfb2f185ee94b6c223934c17e5bcb37687cf482da4664de54f260",
+        "reason": "Kontenjan aşımının personele kapanması yeni kaynak ve testlerle incelendi; atanmış eğitmenin yetkisi değişmedi."
       }
     },
     {
@@ -1323,8 +1327,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "2d1695e054c41cc27d9e2a071d80ff298571ad86f57a3c3a15cdf22b27fdec20",
-        "reason": "Yoklama taslağı izni program okumasını açıyor; kapanış ve düzeltme yalnız mevcut sahiplerinde kaldı."
+        "fingerprint": "f674c7100b2c6260f826674bc838735e9d1f2f41f25936adc049a3dab6e266e0",
+        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
       }
     },
     {
@@ -1418,8 +1422,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "55c055471aaab6b40490401a4809c177b1e444d54eca8090a059de1a64b77065",
-        "reason": "Tahsilat izni olan personelin aynı merkezdeki kişinin borcunu, kalan borcunu ve ödemelerini okuması incelendi; merkez finans dizini, düzeltme ve iade kapalı kaldı, rehber güncellendi."
+        "fingerprint": "d2d280da0b1dca24bfa7ee7f5dff43702a3fdf46521c2a5e700dce27dc7337ed",
+        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
       }
     },
     {
@@ -1544,8 +1548,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "e7d68553883cf44510b5e3da5e6385d2ffc50ed9a39ec125f772abe4077994b0",
-        "reason": "Üye özetindeki borç bileşeni tahsilat izni olan personele açıldı; başvuru ve kişisel takvim davranışı değişmedi, rehber güncellendi."
+        "fingerprint": "ea218a82447781c77f575bbcc99fded36a46e3cc65cc9a6eba679c4f297d8dc1",
+        "reason": "Program yayınının merkez yönetimi iznine taşınması incelendi; yayın yöneticide kalır."
       }
     },
     {
@@ -1648,8 +1652,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "cea397b8d069a440d3b89e3c30107972dc107d099b23e6d2915c6167aeacd956",
-        "reason": "Bekleyen işler testinde personelin varsayılan izinleri ayrı ayrı kapatılarak doğrulandı; rapor ve içe aktarma davranışı değişmedi."
+        "fingerprint": "258947cb1cd7acbfd49347168a7bd2d04ed0d372c792198acb7ad141aa2b47a9",
+        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
       }
     },
     {
@@ -1751,8 +1755,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "b2c2375b54f766ff8ab8083a4dab446cb95afe64965a78d5bcba36b3db795b68",
-        "reason": "Yalnız çözümleme izni olan personel testinin başlangıç izinleri uyarlandı; bildirim ve gelen kutusu davranışı değişmedi."
+        "fingerprint": "90f33e34d07c3a5305a14eda729f086f78a7a422f8a422100bb69e7069284714",
+        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
       }
     },
     {
@@ -1898,8 +1902,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "d1c5bf0c3ee8e7a57567885853871f9868e215fd023f7848007766a77e47dbb6",
-        "reason": "İzin hazırlığı testinde bağlı okuma kaydı beklenen sonuca eklendi; ayar ve medya davranışı değişmedi."
+        "fingerprint": "af0985ec73be5dd94d911ce5fc9fe5dde6139fbfed340314cdbd19d8db1260b2",
+        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
       }
     },
     {
@@ -1986,8 +1990,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "825d1e4d9e24b76e40ef8c8363ec09e38be98e90117657775bdb032365d16dc1",
-        "reason": "Pro personel testi varsayılan izin kaydıyla uyumlu hale getirildi; plan kapıları değişmedi."
+        "fingerprint": "dda264b3261a47c745c90fd3c86d5f3526379c77cd014f93b4025a999584dfdc",
+        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
       }
     },
     {
@@ -2067,8 +2071,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "9248e4cddea1c50caa4a5197a4c0d3b2fc88007133ed8aba3b0dff9994e9d41e",
-        "reason": "Tahsilat personelinin borç okuması eklendi; hakediş ve eğitmen ödemesi okuma ve düzeltme yetkisi değişmedi."
+        "fingerprint": "442d5e77d1f5789d0ed93c0b48466988f74677b76ad8dda172be78777b9cffab",
+        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
       }
     },
     {
@@ -2138,7 +2142,8 @@
         "apps/backend/supabase/migrations/20261130165454_unify_public_address_lookups.sql",
         "apps/backend/supabase/migrations/20261130215312_maintain_period_quota_deltas.sql",
         "apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql",
-        "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql"
+        "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
+        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql"
       ],
       "operations": [
         "event_save_v1",
@@ -2161,8 +2166,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "6260d3f9c33c1f06e1d50796c947f3abe32e03a3ac02c57ec47fe8612c8d61f7",
-        "reason": "Program okuma izni taslak dışındaki etkinlikleri okutur, tahsilat izni kayıt borcunu okutur; etkinlik yönetimi, özet ve düzeltmeler yöneticide kaldı."
+        "fingerprint": "5f65e66e03dacebc3233e06162d68103c73e50021bd0a0e784ace3b842679b01",
+        "reason": "Personelin etkinlik taslağı, bekleyen koşullar, görevli ücretinin korunması ve yöneticide kalan yayın ve iptal yeni kaynak ve testle incelendi."
       }
     },
     {
@@ -2256,8 +2261,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "79b4c5b6f17e1fd9f0d8c05fd541e8e9effe879abe550183b073fe8d1e1e0c32",
-        "reason": "Merkez kapsamlı aday okuma, kendi ve sahipsiz adayda yazma, eşzamanlı üstlenme ve bekleyen başvuru işinin crm.daily sınırı incelendi; rehber güncellendi."
+        "fingerprint": "a32585e4e9d34263fdf1ced5c8c837a6479245740da7d1a1bb037aa485b37d6a",
+        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
       }
     },
     {
@@ -2449,8 +2454,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "c67c9baf521877d616108df088fa448439e4d15ad0618cb7fc92e956a276f7a8",
-        "reason": "Ortak API kabulündeki personel izin testinin başlangıç izinleri uyarlandı; bu akışın davranışı değişmedi."
+        "fingerprint": "0f098a2e8c4e2fc033a55ffc59b646687f8cbb65f372caae6936fd090e844080",
+        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
       }
     },
     {
@@ -2485,8 +2490,8 @@
         "settlement_authority_set_v1"
       ],
       "review": {
-        "fingerprint": "9b8dd1f3670236721a73c3086e1a8ac8f15805a0be04c70cf7eaf98151fbe2e0",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "802ab41c5be48d3d16e9025bfdf46b203d930cd8b9837142346fb8fb65f23f3e",
+        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
       }
     },
     {
@@ -2539,8 +2544,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "441595edc5e1d49c91bc6720fe9627594589e71656125f6d6bd50112c2cf8271",
-        "reason": "Ortak takvim testinde personelin başlangıç izinleri uyarlandı; bekleme listesi ve yer teklifi davranışı değişmedi."
+        "fingerprint": "f6ea8aacc2fbc129fe5bcbfee8e1c19d1547531b0aca4ef645c224c57d6063cb",
+        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
       }
     },
     {
@@ -2742,8 +2747,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "4a77e02eb888d9a7f71d10b76e5ef5e2d1f9b22a6a3361a3528c7ae3004dd28a",
-        "reason": "Plan kapısı testinde personel izin kaydı uyarlandı; worker ve işletim davranışı değişmedi."
+        "fingerprint": "50bf32bbb25d17797a356e280ff0e345cd85b92a252517cb940bf8cad1966169",
+        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
       }
     }
   ]
