@@ -351,6 +351,9 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    const foreignSessionAuditBefore=await sessionAudit(foreignSessionAudit);
    const signIns=account=>q('select id,at,session_id,device from private.account_sign_ins where account_id=$1 order by id',[account]);
    const ownSignIns=await signIns(memberAccount.id),foreignSignIns=await signIns(account.id);assert(ownSignIns.some(x=>x.session_id===member.session_id)&&foreignSignIns.length);
+   const linkUsage=account=>q('select u.link_id,u.last_used_on::text from private.account_link_usage u join core.account_links l on l.id=u.link_id where l.account_id=$1 order by u.link_id',[account]);
+   await db.query("insert into private.account_link_usage(link_id,last_used_on) select id,'2026-12-01' from core.account_links where account_id=any($1::uuid[]) on conflict(link_id) do nothing",[[memberAccount.id,account.id]]);
+   const foreignLinkUsage=await linkUsage(account.id);assert((await linkUsage(memberAccount.id)).length&&foreignLinkUsage.length);
    const securityEvent=async id=>(await q('select * from private.account_security_events where id=$1',[id]))[0];
    const ownSecurityBefore=await securityEvent(ownSecurityEvent),foreignSecurityBefore=await securityEvent(foreignSecurityEvent);
    await assert.rejects(db.query('update private.account_security_events set session_id=null where id=$1',[ownSecurityEvent]),/INTEGRITY_VIOLATION/);
@@ -437,6 +440,7 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    assert.deepEqual(await securityEvent(foreignSecurityEvent),foreignSecurityBefore);
    assert.deepEqual(await sessionAudit(ownSessionAudit),{session_id:null,session_started_at:null,device:null});
    assert.deepEqual(await signIns(memberAccount.id),ownSignIns.map(x=>({...x,session_id:null,device:null})));assert.deepEqual(await signIns(account.id),foreignSignIns);
+   assert.deepEqual(await linkUsage(memberAccount.id),[]);assert.deepEqual(await linkUsage(account.id),foreignLinkUsage);
    assert.deepEqual(await sessionAudit(foreignSessionAudit),foreignSessionAuditBefore);
    assert.deepEqual(await execute(c,securityEntry,true),securityPass);
    const securityProof=(await q('select minimized_rows from private.account_security_history_minimizations where request_id=$1',[request]))[0];

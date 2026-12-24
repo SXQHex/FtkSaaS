@@ -403,5 +403,6 @@
   "20261224030000_ops_due_gate.sql": "33909a15dc496bcf7ec689f64a545448727a97a56e25c39289191b6dcd1bcc22",
   "20261224040000_ops_night_window_and_email_interval.sql": "eb2ed908b84ebeb47fd78d96ec314c8df1dfb4e91453c56a890557f288eb4059",
   "20261224050000_ops_cron_names_and_night_privacy.sql": "2b00e1b38a86858e000876c48bb2538bba3efd172a9470bb2bf8bf8694c8a9a0",
-  "20261224060000_ops_lock_wait_without_attempt.sql": "ba4d9d017c0d4068022b5e3ef939a3cd205c7aa9c2f0cf4e934bfcfe2e67a87e"
+  "20261224060000_ops_lock_wait_without_attempt.sql": "ba4d9d017c0d4068022b5e3ef939a3cd205c7aa9c2f0cf4e934bfcfe2e67a87e",
+  "20261224070000_account_link_usage_dates.sql": "7859c873017a875eb31d11f56bbef969dbd7ae226bf156e2ae43185dc92ed9e8"
 }

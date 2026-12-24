@@ -102,6 +102,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-102 | Frontend · Denetim | Backend | [Denetim kaydı ile İşlemler ayrımı](#xreq-102) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | Her iş denetim kaydında tek satırla görünür; İşlemler yalnız yaşam döngüsü olan işleri gösterir | Backend [PR 667](https://github.com/SXQHex/FtkSaaS/pull/667) ile tamamlandı · frontend tüketimi hazır, kullanıcı kabulü bekleniyor | [Kapsam ve kabul](#xreq-102) · [Backend değerlendirmesi](#xreq-102-backend) |
 | XREQ-103 | Frontend · Denetim | Backend | [Ayrım kuralının kalanı ve yönetici görünümü](#xreq-103) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | İçe aktarma İşlemler'de, belge yayını denetimde tek satırdır; kalan anlık işlemler bitince yalnız denetimde görünür; yönetici merkezinin giriş ve güvenlik olaylarını görür ve başarısız işi yeniden başlatır | Backend [PR 669](https://github.com/SXQHex/FtkSaaS/pull/669) ile teslim edildi · frontend tüketimi hazır, kullanıcı kabulü bekleniyor | [Kapsam ve kabul](#xreq-103) |
 | XREQ-104 | Frontend · Denetim | Backend | [Denetim ve İşlemler, tek ve son talep](#xreq-104) · [WF00](workflows.md#xreq-104) | İşlemler yalnız başlatıldıktan sonra süren işleri gösterir; bildirim, hesap ve organizasyon silme, veri dışa aktarma aynı kümededir; denetim satırı gerekçesini ve İşlemler karşılığını taşır | Backend main'de · frontend adayı PR 671'dedir, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-104) · [Backend değerlendirmesi](#xreq-104-backend) |
+| XREQ-105 | Backend · Hesap bağlantıları | Frontend | [Bağlantı ve son kullanım tarihini gösterme](#xreq-105) · [WF04](workflows.md#xreq-105) · `management_state_get_v1` | Hesap bağlantıları sekmesi bağlı üyenin bağlantı tarihini ve bu organizasyondaki son kullanım gününü gösterir | Backend kaynağı hazır · frontend değerlendirmesi bekleniyor | [Kapsam ve kabul](#xreq-105) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1951,3 +1952,18 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 **Karşılanamayan geçmiş kayıtlar.** Tamamlanmış 2 hesap silme talebinin organizasyon bağı kalmadığından hangi organizasyona ait olduğu bilinemez ve satır üretilemez; yeni talepler kayda girer. Daha önce silinmiş hesapların ad değişiklikleri de saklanmamıştır. Bu sürümden önceki bildirim tercihi kayıtlarından isteği saklanmamış olanlar açılıp kapandığını söylemez. Uydurma değer dönmez.
 
 **Frontend'in yapacakları.** `audit_center_export_v1` artık `csv` alanı yerine iş döndürür ve `operation_key` ister; ekran iş okuması ve `report_file_get_v1` indirmesine geçene dek dışa aktarma düğmesi çalışmaz. Yeni `kind` değerleri, `automation_run_v1` işlemi, `deletion_state` alanı ve uygulama içi `event_cancelled_by_center` bildirimi için Türkçe metin gerekir.
+
+<a id="xreq-105"></a>
+
+## XREQ-105
+
+**Backend talebi, 24 Aralık 2026.** Kullanıcı, Davetler ve Hesap Bağlantıları sayfasının Hesap bağlantıları sekmesinde bağlantı tarihini ve son kullanımı istedi. "Son giriş" yerine "Son kullanım" gösterilmesine ve yalnız bu organizasyondaki kullanımın sayılmasına karar verdi. Alanların anlamı [WF04](workflows.md#xreq-105) sahibindedir.
+
+**Frontend'in yapacakları.**
+
+1. "Bağlandı" sütunu `access_detail.linked_at` değerini merkezin saat dilimiyle gösterir.
+2. "Son giriş" sütununun adı "Son kullanım" olur ve `access_detail.last_used_on` gününü gösterir. Değer takvim günüdür; saat dilimi dönüşümü uygulanmaz.
+3. `last_used_on` `null` ise "Paylaşılmıyor" yerine henüz kayıtlı kullanım olmadığını anlatan bir metin gösterilir. Kayıt bu sürümle başladığı için ilk günlerde bu durum normaldir.
+4. Alanlar yanıtta yoksa ekran hata vermez.
+
+**Kabul.** Bağlı üyede iki tarih görünür, bağlı olmayan üyede görünmez. Üye bu organizasyonu kullandığı gün son kullanım o güne ilerler; başka organizasyondaki kullanım tarihi değiştirmez.

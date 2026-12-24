@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "87e749050b465da57802da5e4fd6cf13b8b3af8e7f76956e76a8df556b14a268",
-        "reason": "Kilit testinde bigint deneme sayısı int olarak okunuyor"
+        "fingerprint": "e3b6b7da1b99e80ff7561535b1112c1aaa05de228e4cabfbd1fb6cf32c420ae1",
+        "reason": "Ortak dağıtıcıya eklenen günlük organizasyon kullanımı kaydı ve person_account yanıt alanları okundu; istek protokolü aynı, anlatım WF04'te; migration sayısı 406"
       }
     },
     {
@@ -633,8 +633,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "fbe20b727fda948d882254170fae70080bbc2ba662db061e4508727e67adaf74",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "9eb6e7de7df3903fe6125bbb7b8477fc10080c535155d2aa4e77d91bb740e0cb",
+        "reason": "Ortak test dosyasına eklenen hesap bağlantısı tarih kontrolleri okundu; bu akışın davranışı ve rehberi değişmedi"
       }
     },
     {
@@ -775,8 +775,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "6a64b7540c64a05a1ea2cb311de566dcfa2136cfa6f5ff9d0216f6bfd3e09f2d",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "a783f3caeddc1cc0d5266afb6a2a6c78cf53235ee750a72618368697770c09c7",
+        "reason": "Ortak test dosyasına eklenen hesap bağlantısı tarih kontrolleri okundu; bu akışın davranışı ve rehberi değişmedi"
       }
     },
     {
@@ -912,7 +912,8 @@
         "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261202181730_member_list_rights_display.sql",
-        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql"
+        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
+        "apps/backend/supabase/migrations/20261224070000_account_link_usage_dates.sql"
       ],
       "operations": [
         "account_access_send_v1",
@@ -933,8 +934,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "72408c79359e17f9516f1f68dc440ee58308ddf52ea752cce868754329ea5bbd",
-        "reason": "Davetten hesap açma: iki anonim davet işlemi, SQL kaynağı, Edge adaptörü ve gerçek Auth kabul testi okundu; rehbere sıra, hata ve parola sınırı eklendi."
+        "fingerprint": "6c649e57b37f91c5739f2107008378c15ca8ebf6cb0b2d3ce8f0f216fa1e5ba6",
+        "reason": "Hesap bağlantısı dizininin linked_at ve last_used_on alanları, günlük kullanım kaydı ve kabul testi okundu; rehbere anlam ve sınırlar eklendi"
       }
     },
     {
@@ -1088,8 +1089,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "048e751a46eb619a011c403acfed148bf5e47647e788b344b9f1b0d5c2bd8651",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "e4170cc37f5d7753c8efb5e26e20bc550bd9f1080cfd9113c1d892e0d42424a4",
+        "reason": "Ortak test dosyasına eklenen hesap bağlantısı tarih kontrolleri okundu; bu akışın davranışı ve rehberi değişmedi"
       }
     },
     {
@@ -1231,8 +1232,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "955c707c4d983b8a3497b314813df521d28d1395ccfb0c1fa8d82254b9fb39fe",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "f0feb371fa41b6998033e96669edb01c07d3ae9aa03f088e87ce80233db52673",
+        "reason": "Ortak test dosyasına eklenen hesap bağlantısı tarih kontrolleri okundu; bu akışın davranışı ve rehberi değişmedi"
       }
     },
     {
@@ -1540,8 +1541,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "22c697e0ab79e61d556164df0c552100542ac51492134e469598c3fa715a4066",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "52597c38d137da02e5420651ed28182b38986615e5ef32a97b616806254ff551",
+        "reason": "Ortak test dosyasına eklenen hesap bağlantısı tarih kontrolleri okundu; bu akışın davranışı ve rehberi değişmedi"
       }
     },
     {
@@ -1982,8 +1983,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "5498c647161d1a05cdb5fb51ad28cb33e1ba44e57593d8e56303cd4f06660c66",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "e6176bd1e5122b5a1bbab2ce8f18146cef0ee1af56a2017a37ee65686ecfac71",
+        "reason": "Ortak test dosyasına eklenen hesap bağlantısı tarih kontrolleri okundu; bu akışın davranışı ve rehberi değişmedi"
       }
     },
     {
@@ -2444,8 +2445,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "bde4e53c763847a0993356ba5dbecab3c8ac7d4d9c30b8a79a43356dc07a7658",
-        "reason": "Edge yönlendirmesine eklenen davet dalı okundu; takvim ve herkese açık yollar aynı kaldı."
+        "fingerprint": "e0d9d7d037bb1b64eb124b6369f257932aff8c2256b968aecf8c97de6dd0e7ef",
+        "reason": "Hesap ve organizasyon silmenin günlük kullanım kaydını kaldırması ve yaşam döngüsü testi okundu; silme akışı ve rehberi aynı"
       }
     },
     {
@@ -2737,8 +2738,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "d2e11a71f1ddccc3ca98c08f87d278ea460106e6453d6a893c330ead7ee5fdd9",
-        "reason": "Kilit testinde bigint deneme sayısı int olarak okunuyor"
+        "fingerprint": "61aa7943c293585d071037a21492d86eedc97ef6acefeedabda370fed9c1c14a",
+        "reason": "Ortak test dosyasına eklenen hesap bağlantısı tarih kontrolleri okundu; bu akışın davranışı ve rehberi değişmedi"
       }
     }
   ]

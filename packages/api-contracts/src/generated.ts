@@ -2636,6 +2636,14 @@ display_name: string
 created_at: Instant
 linked: boolean
 can_send_invitation: boolean
+/**
+ * When the active account link was created. Present only on linked rows.
+ */
+linked_at?: string
+/**
+ * Last calendar day the linked account used this organization, in the used center's timezone. Present only on linked rows; null until the first recorded use. Use of another organization is never reflected.
+ */
+last_used_on?: (Date | null)
 })
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
