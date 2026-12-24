@@ -291,7 +291,6 @@ export async function readEventResult(intent: EventSaveIntent, id?: string) {
   const primary = z.uuid().parse(id),
     result = await readEvent(intent.scope, primary),
     request = intent.request;
-  const terms = request.terms;
   const T = await getTemporal();
   const sorted = (values: string[]) => [...values].sort().join();
   if (
@@ -315,20 +314,20 @@ export async function readEventResult(intent: EventSaveIntent, id?: string) {
       : "kind" in request.capacity ||
         result.capacity.nominal !== request.capacity.nominal ||
         result.capacity.maximum !== request.capacity.maximum) ||
-    !terms ||
-    result.terms.fee_minor !== terms.fee_minor ||
-    result.terms.currency !== terms.currency ||
-    result.terms.full_payment_required !== terms.full_payment_required ||
+    result.terms.fee_minor !== request.terms.fee_minor ||
+    result.terms.currency !== request.terms.currency ||
+    result.terms.full_payment_required !== request.terms.full_payment_required ||
     sorted(result.terms.allowed_product_version_ids) !==
-      sorted(terms.allowed_product_version_ids) ||
-    (result.terms.package_usage ?? "consume") !== (terms.package_usage ?? "consume") ||
-    result.terms.cancellation.before_cutoff !== terms.cancellation.before_cutoff ||
-    result.terms.cancellation.after_cutoff !== terms.cancellation.after_cutoff ||
-    result.terms.cancellation.no_show !== terms.cancellation.no_show ||
+      sorted(request.terms.allowed_product_version_ids) ||
+    (result.terms.package_usage ?? "consume") !== (request.terms.package_usage ?? "consume") ||
+    result.terms.cancellation.before_cutoff !== request.terms.cancellation.before_cutoff ||
+    result.terms.cancellation.after_cutoff !== request.terms.cancellation.after_cutoff ||
+    result.terms.cancellation.no_show !== request.terms.cancellation.no_show ||
     (result.terms.cancellation.cutoff_minutes ?? null) !==
-      (terms.cancellation.cutoff_minutes ?? null) ||
-    result.terms.refund.method !== terms.refund.method ||
-    (result.terms.refund.used_unit_minor ?? null) !== (terms.refund.used_unit_minor ?? null) ||
+      (request.terms.cancellation.cutoff_minutes ?? null) ||
+    result.terms.refund.method !== request.terms.refund.method ||
+    (result.terms.refund.used_unit_minor ?? null) !==
+      (request.terms.refund.used_unit_minor ?? null) ||
     sorted(result.assignments.map((row) => `${row.person_id}:${row.duty}`)) !==
       sorted(request.assignments.map((row) => `${row.person_id}:${row.duty}`)) ||
     sorted(

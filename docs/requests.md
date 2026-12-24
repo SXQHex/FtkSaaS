@@ -2015,6 +2015,6 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 5. Personelin satış ve yenileme formunda bitiş tarihi düzenlenmez; `start_date` + `suggested_validity_days` hesaplanıp gösterilir. Süresi olmayan pakette satış kapalıdır ve süreyi yöneticinin tanımlayacağı anlatılır. İndirim alanı personelde bulunmaz.
 6. Yöneticilik kaldırma önizlemesindeki `crm.read` ve `product.read` izinleri okunur adlarıyla gösterilir.
 
-İsteğe bağlı olan `terms` için etkinlik sonucu doğrulamasının tip uyumu (`event-command.ts`) kullanıcı onayıyla bu backend PR'sinde yapıldı; ekran davranışı değişmedi.
+**İlk iş, tip uyumu.** `event_save_v1` isteğinde `terms` artık isteğe bağlıdır. `apps/web/src/features/events/event-command.ts` içindeki `readEventResult` bu alanı zorunlu saydığı için web tip denetimi yeni sözleşmeyle hata verir. İstekte `terms` yoksa sonucu eşleşmemiş sayan bir kontrol yeterlidir; ekran davranışı değişmez.
 
 **Kabul.** Yönetici program yönetimini açınca personel tek seans açar ve taşır, sınıf ve program kuramaz. Etkinlik yönetimi açılınca taslak hazırlar; ücreti ve koşulları yönetici girip yayımlar. Personel paketi yalnız tanımlı süresiyle ve liste fiyatıyla satar. İzin kapatılınca düğmeler yeniden okumadan sonra kapanır.
