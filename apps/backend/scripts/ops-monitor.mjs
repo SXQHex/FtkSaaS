@@ -3,8 +3,8 @@
 const lanes=['p01','p05','p06','p07','p07_privacy'];
 // Stale after about three missed schedules plus one tick budget; never below two minutes.
 // p07 runs every five minutes, the others every 5-30 seconds or every minute.
-// p07_privacy works in two one-hour windows a day, so a missed window is stale.
-const staleAfterMs=key=>key==='worker:p07_privacy'?46800000:key==='worker:p07'?900000:120000;
+// p07_privacy works only in the nightly two-hour window, so a missed night is stale.
+const staleAfterMs=key=>key==='worker:p07_privacy'?90000000:key==='worker:p07'?900000:120000;
 const keys=['availability',...lanes.map(lane=>'worker:'+lane),'worker:invitation','jobs:stuck','jobs:exhausted','jobs:integrity','backup'];
 const validIncident=incident=>{
  const reason=incident.key==='availability'?['unavailable']:incident.key.startsWith('worker:')?['stale','claim_error','job_error']:incident.key==='backup'?['failed','missing','old','unavailable']:[incident.key.slice(5)];

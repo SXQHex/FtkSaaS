@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "9032f0f350c555ece933155f3fcd386537b436dd001455dc68f63cffdc772617",
-        "reason": "Gece penceresi, p06 gündüz kapısı, p07 ayrı yedek tarama ve 10 saniyelik e-posta Cron'u okundu; WF20 metni ve kabul testi güncellendi; migration sayısı 403"
+        "fingerprint": "ae2aa80d8f5e770b496558a3df32c74965194440d5c02825d2a4c38a6ea27965",
+        "reason": "Cron adlandırması ve gizlilik gece penceresi, sağlık eşiği 25 saat, kurulum/sağlık betikleri ve monitör testi okundu; migration sayısı 404"
       }
     },
     {
@@ -2621,6 +2621,7 @@
         "apps/backend/supabase/migrations/20261224020000_ops_due_ledger_shadow.sql",
         "apps/backend/supabase/migrations/20261224030000_ops_due_gate.sql",
         "apps/backend/supabase/migrations/20261224040000_ops_night_window_and_email_interval.sql",
+        "apps/backend/supabase/migrations/20261224050000_ops_cron_names_and_night_privacy.sql",
         "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
@@ -2735,8 +2736,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "5800a24dbbca486c1a39a3745451cf7b7eb39c603b22b6a121568fc89e6d6785",
-        "reason": "Gece penceresi, p06 gündüz kapısı, p07 ayrı yedek tarama ve 10 saniyelik e-posta Cron'u okundu; WF20 metni ve kabul testi güncellendi; migration sayısı 403"
+        "fingerprint": "6dd96e0ed314a228aaa1b4ca1325548259264a82f699df38f7871dcfbe42f410",
+        "reason": "Cron adlandırması ve gizlilik gece penceresi, sağlık eşiği 25 saat, kurulum/sağlık betikleri ve monitör testi okundu; migration sayısı 404"
       }
     }
   ]
