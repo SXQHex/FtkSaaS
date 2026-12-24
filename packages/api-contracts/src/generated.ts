@@ -4859,6 +4859,7 @@ WorkerResult?: WorkerResult
 ContactView?: ContactView
 AccountView?: AccountView
 OrganizationSelfManagementScope?: OrganizationSelfManagementScope
+SelfCenterPermissions?: SelfCenterPermissions
 OrganizationView?: OrganizationView
 CenterView?: CenterView
 RoleView?: RoleView
@@ -8859,6 +8860,19 @@ managed_center_ids: string[]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "SelfCenterPermissions".
+ */
+export interface SelfCenterPermissions {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+center_id: string
+center_manager: Bool
+staff: Bool
+permissions: Permission[]
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "OrganizationView".
  */
 export interface OrganizationView {
@@ -8872,6 +8886,7 @@ access_mode: ("bootstrap" | "normal" | "grace" | "closed")
 version: PositiveInt
 logo?: (SettingsMediaAsset | null)
 self_context?: (AccountSelfContext | null)
+self_center_permissions?: (SelfCenterPermissions[] | null)
 self_management_scope?: (OrganizationSelfManagementScope | null)
 regional_defaults?: OrganizationRegionalDefaults
 brand_colors?: OrganizationBrandColors
@@ -12183,6 +12198,7 @@ client_api_version: 1
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 request_id: string
+include_self_center_permissions?: Bool
 include_self_management_scope?: Bool
 page: Page
 }
