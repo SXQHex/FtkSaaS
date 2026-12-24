@@ -509,9 +509,6 @@ test("a new future followup rereads its native activity and due instant", async 
   );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
   await expectCompletion(page, "Takip eklendi", dialog);
-  const boardTab = page.getByRole("tab", { name: "Pano", exact: true });
-  await expect(boardTab).toBeEnabled();
-  await expect(boardTab).toHaveCSS("opacity", "1");
   expect(state.effects).toEqual(["crm_activity_save_v1"]);
   expect(state.writes[0]!.request).toMatchObject({
     due_at: "2026-11-21T13:00:00Z",

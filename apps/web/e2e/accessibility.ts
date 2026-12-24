@@ -128,7 +128,10 @@ export async function scanAccessibility(
           void style.opacity;
         }
         requestAnimationFrame(() => resolve(document.getAnimations().filter(animation => {
-          if (animation.playState !== "running" && !animation.pending) return false;
+          // WebKit can report a transition as finished before its last frame reaches the computed style.
+          const isUnappliedTransition = animation.playState === "finished" && animation.transitionProperty;
+          if (animation.playState !== "running" && !animation.pending && !isUnappliedTransition)
+            return false;
           const effect = animation.effect;
           const isLoadingDecoration = effect?.target?.matches?.(
             "[data-slot='skeleton'], [data-slot='spinner']"
