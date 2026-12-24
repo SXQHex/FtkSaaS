@@ -374,7 +374,7 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "111f11b8475e39c20dd01099b175b2ba1f67245c0ad45d671e8aac06a2e207a4",
+        "fingerprint": "2f1e580ce2a307febe2c32470cc3ad44150e454b134f969cacc1bfd6d7f9e942",
         "reason": "Etkinlik kaydının isteğe bağlı koşul ve görevli ücreti alanları ile yöneticiye taşınan işlemlerin izni ortak protokolle karşılaştırıldı."
       }
     },
@@ -636,7 +636,7 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "9572dbddad289632205bef9752aa699f5094a55e8d702cb64bb83c66e0ddf618",
+        "fingerprint": "79accbaa0ca04e54d53f3f7e2f1c0f9a1f754dc59bb8feb99f8229d672df01ea",
         "reason": "Karar ve operasyon ayrımı, personele verilebilen izinler, form okumaları ve yöneticilik kaldırma önizlemesi yeni kaynak ve testle incelendi."
       }
     },
@@ -779,7 +779,7 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "d2ea37a66f89d4f892d9f39885e45697e812c3665c69f469fc1c4537b98e6fc5",
+        "fingerprint": "c9203dfc92b071a47e9d875fff61efd7a95847bba6b6e8cd6775191e7605ec55",
         "reason": "Tek seans işlerinin personel izni, kontenjan sınırı, eğitmen anlaşmasının korunması ve yöneticide kalan program komutları yeni kaynak ve testle incelendi."
       }
     },
@@ -1094,7 +1094,7 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "c8bbe9796d8acbe30b494112191c28b0d41b97df710c3e3af765a8c4406d754b",
+        "fingerprint": "7580576494057f3896ec6efd4edaca3fb490b6474fb7f3d7535ab1f8971d7431",
         "reason": "Personel satışının paket süresine bağlanması ve indirimin yöneticide kalması yeni kaynak ve testle incelendi."
       }
     },
@@ -1238,7 +1238,7 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "3e18e7e7fb6cea052574f11ef6b53e451021da9f8d4887ff766856428c6dad05",
+        "fingerprint": "df31adb441cdfb2f185ee94b6c223934c17e5bcb37687cf482da4664de54f260",
         "reason": "Kontenjan aşımının personele kapanması yeni kaynak ve testlerle incelendi; atanmış eğitmenin yetkisi değişmedi."
       }
     },
@@ -2166,7 +2166,7 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "84a904f4355f12313a108e47e592070c9b66445cb1ddb4ec8ca6cfa8c43c40de",
+        "fingerprint": "5f65e66e03dacebc3233e06162d68103c73e50021bd0a0e784ace3b842679b01",
         "reason": "Personelin etkinlik taslağı, bekleyen koşullar, görevli ücretinin korunması ve yöneticide kalan yayın ve iptal yeni kaynak ve testle incelendi."
       }
     },

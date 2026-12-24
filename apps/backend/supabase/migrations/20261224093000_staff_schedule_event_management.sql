@@ -183,6 +183,17 @@ begin
  end if;
 end$$;
 
+-- A special offer that still waits for its answer is the manager's decision. Staff
+-- cannot save a duty for the same instructor, because that would replace the offer.
+create function private.staff_special_offer_guard(org uuid,session uuid,duties jsonb) returns void
+language plpgsql stable security invoker set search_path='' as $$
+begin
+ if exists(select 1 from jsonb_array_elements(duties) d join private.instructor_offers o
+   on o.org_id=org and o.person_id=(d->>'person_id')::uuid
+  where d->>'duty'='instructor' and o.state='pending' and o.agreement_id is null
+   and o.sessions @> jsonb_build_array(jsonb_build_object('session_id',session))) then perform private.fail('FORBIDDEN');end if;
+end$$;
+
 -- Staff never choose pay, so an instructor who already has a duty or an open offer
 -- on the session keeps the agreement behind it. When the last offer for the
 -- session carried a manager's special terms, only a manager can assign that
@@ -191,6 +202,7 @@ create function private.staff_duty_terms(org uuid,session uuid,duties jsonb) ret
 language plpgsql stable security invoker set search_path='' as $$
 declare item jsonb;result jsonb:='[]';held core.session_assignments;offered private.instructor_offers;
 begin
+ perform private.staff_special_offer_guard(org,session,duties);
  for item in select d from jsonb_array_elements(duties) with ordinality x(d,n) order by n loop
   if item->>'agreement_id' is null and item->>'duty'='instructor' then
    select * into held from core.session_assignments a where a.org_id=org and a.session_id=session and a.state='active'
@@ -242,11 +254,11 @@ end$$;
 revoke all on function private.center_grant(uuid,uuid,uuid,text),private.program_editor(uuid,uuid,uuid),
  private.duty_directory_reader(uuid,uuid,uuid,text),private.duties_without_pay(jsonb),
  private.staff_program_guard(text,jsonb,uuid,uuid),private.staff_session_capacity(text,jsonb,uuid,uuid),
- private.staff_duty_terms(uuid,uuid,jsonb), private.event_save_plan(uuid,uuid,jsonb,boolean),private.manager_decision_permissions() from public,anon,authenticated;
+ private.staff_duty_terms(uuid,uuid,jsonb), private.staff_special_offer_guard(uuid,uuid,jsonb), private.event_save_plan(uuid,uuid,jsonb,boolean),private.manager_decision_permissions() from public,anon,authenticated;
 grant execute on function private.center_grant(uuid,uuid,uuid,text),private.program_editor(uuid,uuid,uuid),
  private.duty_directory_reader(uuid,uuid,uuid,text),private.duties_without_pay(jsonb),
  private.staff_program_guard(text,jsonb,uuid,uuid),private.staff_session_capacity(text,jsonb,uuid,uuid),
- private.staff_duty_terms(uuid,uuid,jsonb), private.event_save_plan(uuid,uuid,jsonb,boolean),private.manager_decision_permissions() to service_role;
+ private.staff_duty_terms(uuid,uuid,jsonb), private.staff_special_offer_guard(uuid,uuid,jsonb), private.event_save_plan(uuid,uuid,jsonb,boolean),private.manager_decision_permissions() to service_role;
 
 do $patch$
 declare change record;target regprocedure;body text;
@@ -366,6 +378,23 @@ $b$),
    $b$elsif r#>'{patch,assignments}' is not null and not private.is_manager(org,person,center) then
    schedule_plan:=private.schedule_build_change(org,center,jsonb_set(r,'{patch,assignments}',private.staff_duty_terms(org,(r->>'session_id')::uuid,r#>'{patch,assignments}')));
   else schedule_plan:=private.schedule_build_change(org,center,r);end if;$b$),
+  -- Checked again on apply, because the manager can send the offer after the preview.
+  ('execute_schedule_operation',
+   $a$schedule_rows:=schedule_plan->'rows';schedule_blockers:='[]';
+$a$,
+   $b$schedule_rows:=schedule_plan->'rows';schedule_blockers:='[]';
+  if not private.is_manager(org,person,center) then
+   perform private.staff_special_offer_guard(org,(x->>'id')::uuid,x->'assignments') from jsonb_array_elements(schedule_rows) x;
+  end if;
+$b$),
+  ('execute_schedule_operation',
+   $a$  before_rows:=private.schedule_before(org,schedule_rows);
+  if p_operation='program_apply_v1' then$a$,
+   $b$  if not private.is_manager(org,person,center) then
+   perform private.staff_special_offer_guard(org,(x->>'id')::uuid,x->'assignments') from jsonb_array_elements(schedule_rows) x;
+  end if;
+  before_rows:=private.schedule_before(org,schedule_rows);
+  if p_operation='program_apply_v1' then$b$),
   ('execute_schedule_operation',
    $a$   proposal:=proposal||jsonb_build_object('assignments',entry,'_touch',true);
    if ses$a$,

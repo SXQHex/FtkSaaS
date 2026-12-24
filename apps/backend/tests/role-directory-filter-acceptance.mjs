@@ -418,6 +418,25 @@ test('Staff run single sessions and event drafts while programs, terms and publi
  assert.deepEqual(helped.blockers,[]);await ok('session_change_apply_v1',preview(helped));
  assert.equal(await pay(),agreed);assert.deepEqual(await offers('pending'),[]);
  await removed();
+ // Moving the session or leaving the instructor out of a change does not either.
+ const reschedule=(id,patch)=>ok('session_change_preview_v1',{session_id:id,scope:'single',reason,patch},false);
+ await ok('session_change_apply_v1',preview(await reschedule(special,{interval:span(6,'14','15')})));assert.deepEqual(await offers('pending'),[]);
+ await refused('FORBIDDEN','session_assignment_set_v1',await reassign());
+ await api('session_assignment_set_v1',{...await reassign(),offer_terms:payTerms});await acceptSessionOffer(owner,org,center,instructor,special);
+ await ok('session_change_apply_v1',preview(await reschedule(special,{assignments:[]})));
+ await refused('FORBIDDEN','session_change_preview_v1',{session_id:special,scope:'single',reason,patch:{assignments:[teacher]}},false);
+
+ // Special pay that the manager sends after a staff preview, or next to a standard duty, stays pending.
+ const later=(await api('session_create_v1',session({interval:span(7,'12','13'),assignments:[],inherit_class_assignments:false}))).primary_id;
+ const waits=async()=>(await db.query("select count(*)::int n from private.instructor_offers where org_id=$1 and state='pending' and agreement_id is null and sessions @> $2::jsonb",[org,JSON.stringify([{session_id:later}])])).rows[0].n;
+ const offerSpecial=async()=>api('session_assignment_set_v1',{session_id:later,expected_version:await version('sessions',later),...teacher,offer_terms:payTerms});
+ const early=await reschedule(later,{assignments:[teacher]});assert.deepEqual(early.blockers,[]);
+ await offerSpecial();assert.equal(await waits(),1);
+ assert(['FORBIDDEN','PREVIEW_STALE'].includes((await send('session_change_apply_v1',preview(early))).error?.code));assert.equal(await waits(),1);
+ await api('session_assignment_set_v1',{session_id:later,expected_version:await version('sessions',later),...teacher});
+ await acceptSessionOffer(owner,org,center,instructor,later);await offerSpecial();assert.equal(await waits(),1);
+ await refused('FORBIDDEN','session_change_preview_v1',{session_id:later,scope:'single',reason,patch:{interval:span(7,'14','15')}},false);
+ assert.equal(await waits(),1);
 
  // A make-up session replaces a session that the manager cancelled, within its capacity.
  await api('session_cancel_apply_v1',preview(await api('session_cancel_preview_v1',{session_id:second,reason})));
