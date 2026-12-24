@@ -22,8 +22,12 @@ begin
  if array_length(string_to_array(body,a_start),1)<>2 or array_length(string_to_array(body,a_claim),1)<>2
   or array_length(string_to_array(body,a_observe),1)<>2
  then raise exception 'Ops tick anchor drift';end if;
- body:=replace(body,a_start,$b$  return ctx||jsonb_build_object('lane',lane,
-   'next',case when lane in ('p01','p05','p07') and ctx->>'due_lane'='false' then 'finish' else 'claim' end,$b$);
+ -- The cron command always runs claim, execute and advance after start. A gated
+ -- tick carries no scope, so the claim does nothing and advance ends the tick.
+ body:=replace(body,a_start,$b$  if lane in ('p01','p05','p07') and ctx->>'due_lane'='false' then
+   ctx:=ctx||jsonb_build_object('org',null,'has_scope',false);
+  end if;
+$b$||a_start);
  body:=replace(body,a_claim,$b$  if ctx->>'enabled'='true' and (org is not null or (lane<>'p06' and ctx->>'has_scope'='true'))
    and (lane not in ('p01','p05','p07') or coalesce((ctx->>'due_pre')::boolean,true)) then$b$);
  -- A passed-over visit proves nothing, so it neither clears rows nor moves the sweep.
