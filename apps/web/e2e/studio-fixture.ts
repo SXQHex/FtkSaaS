@@ -2,6 +2,8 @@ import { activate } from "./device-input.js";
 import type { ResourceRef } from "@ftksaas/api-contracts";
 import { expect, type Page, type Route } from "@playwright/test";
 import type {
+  OrganizationView,
+  Permission,
   AgreementVersionView,
   AvailabilityRule,
   CenterSetupStatus,
@@ -90,11 +92,91 @@ export const initialAgreement: AgreementVersionView = {
     room_fee: { kind: "free", order: "after_instructor_share" },
   },
 };
+export type SelfRole = "owner" | "org_manager" | "center_manager" | "staff";
+export type SelfScope = Pick<OrganizationView, "self_management_scope" | "self_center_permissions">;
+/** What the server lists for a center manager; sale.discount needs its own grant. */
+export const managerPermissions: Permission[] = [
+  "center.manage",
+  "policy.manage",
+  "person.read",
+  "person.manage",
+  "person.activate",
+  "invite.student",
+  "schedule.read",
+  "schedule.manage",
+  "request.write",
+  "request.resolve",
+  "reservation.write",
+  "reservation.capacity_override",
+  "attendance.draft",
+  "attendance.close",
+  "attendance.correct",
+  "attendance.block",
+  "product.read",
+  "product.manage",
+  "sale.write",
+  "entitlement.correct",
+  "finance.read",
+  "finance.collect",
+  "finance.refund",
+  "earnings.read",
+  "earnings.manage",
+  "crm.read",
+  "crm.daily",
+  "crm.manage",
+  "report.read",
+  "report.export",
+  "import.execute",
+  "event.manage",
+  "event.register",
+  "event.attendance",
+  "event.close",
+  "document.manage",
+];
+/** The grants a first staff assignment opens, with the event registration they carry. */
+export const defaultStaffPermissions: Permission[] = [
+  "person.read",
+  "person.manage",
+  "person.activate",
+  "invite.student",
+  "schedule.read",
+  "reservation.write",
+  "request.write",
+  "request.resolve",
+  "attendance.draft",
+  "crm.read",
+  "crm.daily",
+  "product.read",
+  "event.register",
+];
+export function selfScope(
+  role: SelfRole,
+  permissions = defaultStaffPermissions,
+  centers: string[] = [I.center],
+): SelfScope {
+  const staff = role === "staff";
+  return {
+    self_management_scope: staff
+      ? null
+      : {
+          owner: role === "owner",
+          org_manager: role === "org_manager",
+          managed_center_ids: role === "center_manager" ? centers : [],
+        },
+    self_center_permissions: centers.map((center_id) => ({
+      center_id,
+      center_manager: !staff,
+      staff,
+      permissions: staff ? permissions : managerPermissions,
+    })),
+  };
+}
 type Write = { operation: string; key: string; payload: Record<string, unknown> };
 export async function mockStudio(page: Page, origins?: Parameters<typeof mockNative>[2]) {
   const native = await mockNative(page, false, origins);
   const state = {
     native,
+    self: selfScope("owner"),
     setupStatus: undefined as CenterSetupStatus | undefined,
     accountLinked: false,
     rooms: [
@@ -268,6 +350,7 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
             access_mode: "normal",
             version: 1,
             self_context: { person_id: I.self, subscriber_number: null, centers: [] },
+            ...state.self,
           },
         ]),
       );
@@ -285,7 +368,35 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
       } satisfies InstructorRevocationPreview);
     }
     if (op === "people_list_v1") return send(route, list(state.people));
-    if (op === "roles_list_v1")
+    if (op === "roles_list_v1") {
+      const own = state.self.self_center_permissions?.find((row) => row.staff);
+      if (own) {
+        // Staff read nobody's roles; a planning grant opens instructor and assistant names only.
+        const plans = own.permissions.some((permission) =>
+          ["schedule.manage", "event.manage"].includes(permission),
+        );
+        if (!plans || (r.role !== "instructor" && r.role !== "assistant") || r.person_id)
+          return fail(route, "FORBIDDEN");
+        return send(
+          route,
+          list(
+            r.role === "instructor"
+              ? state.roles
+                  .filter((row) => row.active)
+                  .map((row) => ({
+                    id: row.id,
+                    person_id: row.personId,
+                    person_display_name: state.people.find((person) => person.id === row.personId)!
+                      .display_name,
+                    role: "instructor",
+                    scope_center_id: I.center,
+                    state: "active",
+                    version: row.version,
+                  }))
+              : [],
+          ),
+        );
+      }
       return send(
         route,
         list([
@@ -299,6 +410,7 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
           },
         ]),
       );
+    }
     if (op === "settings_catalog_get_v1")
       return send(route, {
         scope: "center",

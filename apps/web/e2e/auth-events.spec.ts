@@ -288,3 +288,53 @@ test("limited event reader retains native filters without requesting manager sum
   await expect.poll(() => state.reads.at(-1)!.status).toBe("published");
   expect(state.reads.at(-1)!).not.toHaveProperty("include_summary");
 });
+
+test("staff with event management save a draft without terms and leave the decision to the manager", async ({
+  page,
+}) => {
+  const state = await mockEvents(page, "normal", { staff: ["schedule.read", "event.manage"] });
+  const dialog = await openEvent(page);
+  await expect(
+    dialog.getByText(
+      "Ücreti, iptal koşullarını ve görev ücretlerini yönetici belirler. Etkinlik, yönetici koşulları kaydedince yayımlanabilir.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(dialog.locator("#event-fee")).toHaveCount(0);
+  await expect(dialog.locator("#event-currency")).toHaveCount(0);
+  await dialog.getByLabel("Başlık", { exact: true }).fill("Personel taslağı");
+  await reviewEvent(page);
+  await activate(dialog.getByRole("button", { name: "Taslak kaydet", exact: true }));
+  await expectCompletion(page, "Etkinlik güncellendi", dialog);
+  expect(state.writes).toHaveLength(1);
+  expect(state.writes[0]).not.toHaveProperty("terms");
+  for (const row of state.writes[0]!.assignments) {
+    expect(row).not.toHaveProperty("fee_minor");
+    expect(row).not.toHaveProperty("currency");
+  }
+  await expect(
+    page.getByText("Koşulları yönetici belirleyecek", { exact: true }).first(),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Yayınla", exact: true })).toHaveCount(0);
+});
+
+test("a manager opens a pending draft with blank terms and cannot publish it yet", async ({
+  page,
+}) => {
+  const state = await mockEvents(page);
+  Object.assign(state.events[0]!, {
+    terms_pending: true,
+    terms: { ...state.events[0]!.terms, fee_minor: "0" },
+    assignment_terms: undefined,
+  });
+  await page.reload();
+  await expect(page.getByRole("row", { name: /Tango atölyesi/ })).toContainText(
+    "Koşulları yönetici belirleyecek",
+  );
+  await activate(page.getByRole("row", { name: /Tango atölyesi/ }));
+  await expect(page.getByRole("button", { name: "Yayınla", exact: true })).toBeDisabled();
+  await activate(page.getByRole("button", { name: "Düzenle", exact: true }));
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator("#event-fee")).toHaveValue("");
+  expect(state.writes).toHaveLength(0);
+});

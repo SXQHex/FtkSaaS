@@ -1,4 +1,5 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
+import { hasCenterPermission, hasWorkspaceManagementScope } from "../workspace/workspace";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -49,6 +50,7 @@ import { cacheVerifiedReadback, invalidateCachedFamilies } from "../../lib/cache
 import { settingsSubscriptionQuery } from "../settings/settings-subscription";
 import { CollectionEditor } from "../finance/finance-content";
 import { BackendError } from "../../lib/backend";
+import type { Permission } from "@ftksaas/api-contracts";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { formatMinorAmount } from "../../lib/money";
 import { MemberFinanceScope } from "@/components/member-finance-scope";
@@ -112,6 +114,13 @@ export function MemberProfileContent({
   const reservationRegion = useRef<HTMLDivElement>(null);
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId),
     center = workspace.data?.centers.find((x) => x.id === scope.centerId && x.accessible);
+  const can = (permission: Permission) =>
+    hasCenterPermission(workspace.data, scope.centerId, permission);
+  // Staff sell a package for its own length and list price; dates and discount are the manager's.
+  const packageTerms = !hasWorkspaceManagementScope(workspace.data, scope.centerId);
+  const canCorrectRights = can("entitlement.correct"),
+    canCollect = can("finance.collect"),
+    canReadFinance = canCollect || can("finance.read");
   const personKey = ["profile-person", scope.accountId, scope.orgId, scope.centerId, personId],
     rightsKey = profileRightsKey(scope, personId),
     paymentHistoryKey = financeKeys.profileHistory(scope, personId);
@@ -130,7 +139,7 @@ export function MemberProfileContent({
   const catalog = useQuery({
     queryKey: ["profile-catalog", scope.accountId, scope.orgId, scope.centerId],
     queryFn: (readContext) => readProfileCatalog(scope, readContext),
-    enabled: Boolean(center && person.data),
+    enabled: Boolean(center && person.data && can("product.read")),
     retry: false,
   });
   const disciplines = useQuery({
@@ -183,7 +192,7 @@ export function MemberProfileContent({
   });
   const negativeLimit = useQuery({
     ...negativeLimitQuery(scope, personId, automaticDiscipline?.id, true),
-    enabled: Boolean(center && automaticDiscipline),
+    enabled: Boolean(center && automaticDiscipline && canCorrectRights),
   });
   const financeKey = (code: string, cursor?: string) => [
     "finance",
@@ -201,7 +210,7 @@ export function MemberProfileContent({
         client,
         signal,
       }),
-    enabled: Boolean(center && person.data && currency),
+    enabled: Boolean(center && person.data && currency && canReadFinance),
     retry: false,
   });
   const paymentOptions = (cursor?: string) =>
@@ -212,9 +221,10 @@ export function MemberProfileContent({
     });
   const paymentHistory = useQuery({
     ...paymentOptions(cursors[index]),
-    enabled: Boolean(center && person.data && !person.isError),
+    enabled: Boolean(center && person.data && !person.isError && canReadFinance),
   });
   const refreshPaymentHistory = async () => {
+    if (!canReadFinance) return;
     await queries.cancelQueries({ queryKey: paymentHistoryKey });
     await queries.invalidateQueries({ queryKey: paymentHistoryKey, refetchType: "none" });
     await queries.fetchQuery(paymentOptions());
@@ -267,8 +277,8 @@ export function MemberProfileContent({
       center && !workspace.isError && person.data && !person.isError && !invalid,
     ),
     p = person.isError ? undefined : person.data,
-    f = finance.isError ? undefined : finance.data,
-    paymentPage = paymentHistory.isError ? undefined : paymentHistory.data,
+    f = finance.isError || !canReadFinance ? undefined : finance.data,
+    paymentPage = paymentHistory.isError || !canReadFinance ? undefined : paymentHistory.data,
     currencies = paymentPage?.status === "available" ? paymentPage.currencies : [],
     collectionCurrency = currency ?? (currencies.length === 1 ? currencies[0] : undefined);
   const studentRows =
@@ -276,11 +286,14 @@ export function MemberProfileContent({
     [];
   const activeStudent = studentRows.some((row) => row.state === "active");
   const inactiveStudent = studentRows.length > 0 && !activeStudent;
-  const canEditLocalPerson = Boolean(
-    writablePersonField(p?.field_policy?.display_name) ||
-    p?.contacts?.some((row) => writablePersonField(row.field_policy)),
-  );
-  const canManageDiscipline = activeStudent && negativeDisciplines.length > 0;
+  const canEditLocalPerson =
+    can("person.manage") &&
+    Boolean(
+      writablePersonField(p?.field_policy?.display_name) ||
+      p?.contacts?.some((row) => writablePersonField(row.field_policy)),
+    );
+  const canManageDiscipline =
+    can("person.manage") && activeStudent && negativeDisciplines.length > 0;
   const personEditor = editPerson && (!invalid || preservePending) && (
     <PersonEditor
       key={personId + ":edit"}
@@ -329,10 +342,10 @@ export function MemberProfileContent({
                     workspace.refetch(),
                     person.refetch(),
                     rights.refetch(),
-                    catalog.refetch(),
+                    ...(can("product.read") ? [catalog.refetch()] : []),
                     disciplines.refetch(),
-                    ...(currency ? [finance.refetch()] : []),
-                    ...(tab === "payments" ? [paymentHistory.refetch()] : []),
+                    ...(currency && canReadFinance ? [finance.refetch()] : []),
+                    ...(tab === "payments" && canReadFinance ? [paymentHistory.refetch()] : []),
                   ]);
                 }}
               >
@@ -396,7 +409,7 @@ export function MemberProfileContent({
                   id: freeze.id,
                   period: `${period(freeze.starts_at)} – ${period(freeze.actual_end ?? freeze.planned_end)}`,
                   state: t(($) => $.memberProfile.freezeStates[freeze.state]),
-                  ...(open
+                  ...(open && canCorrectRights
                     ? {
                         action: {
                           kind: future ? ("cancelFreeze" as const) : ("unfreeze" as const),
@@ -423,7 +436,7 @@ export function MemberProfileContent({
                     : {}),
                 };
               }),
-              actions: row.actions.map((action) =>
+              actions: (canCorrectRights ? row.actions : []).map((action) =>
                 action.kind === "freeze"
                   ? {
                       ...action,
@@ -516,6 +529,7 @@ export function MemberProfileContent({
             ...row,
             ...(source.reservation.state === "active" &&
             source.reservation.person_id === personId &&
+            can("reservation.write") &&
             sourceAvailable &&
             !locked
               ? {
@@ -591,18 +605,23 @@ export function MemberProfileContent({
             : null
         }
         actions={[
-          ...(!inactiveStudent ? (["renew", "change"] as const) : []).map((action) => ({
-            kind: action,
-            disabled:
-              !sourceAvailable ||
-              locked ||
-              rights.isError ||
-              !rights.data?.length ||
-              catalog.isError ||
-              !catalog.data,
-            onPress: () => setLifecycle({ action }),
-          })),
-          ...(p
+          ...(["renew", "change"] as const)
+            .filter(
+              (action) =>
+                !inactiveStudent && can(action === "renew" ? "sale.write" : "entitlement.correct"),
+            )
+            .map((action) => ({
+              kind: action,
+              disabled:
+                !sourceAvailable ||
+                locked ||
+                rights.isError ||
+                !rights.data?.length ||
+                catalog.isError ||
+                !catalog.data,
+              onPress: () => setLifecycle({ action }),
+            })),
+          ...(p && can("person.activate")
             ? [
                 {
                   kind: activeStudent ? ("deactivate" as const) : ("activate" as const),
@@ -611,7 +630,7 @@ export function MemberProfileContent({
                 },
               ]
             : []),
-          ...(!inactiveStudent
+          ...(!inactiveStudent && can("sale.write")
             ? [
                 {
                   kind: "allocate" as const,
@@ -624,6 +643,10 @@ export function MemberProfileContent({
                     locked,
                   onPress: () => setSale(true),
                 },
+              ]
+            : []),
+          ...(!inactiveStudent && canCollect
+            ? [
                 {
                   kind: "collect" as const,
                   disabled: !sourceAvailable || locked,
@@ -699,7 +722,7 @@ export function MemberProfileContent({
         }
 
         negative={
-          showNegativeLimit
+          showNegativeLimit && canCorrectRights
             ? {
                 limit:
                   negativeLimit.isError || negativeLimit.data?.effective_limit == null
@@ -1059,19 +1082,25 @@ export function MemberProfileContent({
             disciplines: disciplines.isError ? [] : (disciplines.data ?? []),
           }}
           sourceAvailable={sourceAvailable && !catalog.isError && !rights.isError}
+          packageTerms={packageTerms}
+          canCollect={canCollect}
           onClose={() => setSale(false)}
           onLockChange={changeLock}
           onAccessLost={accessLost}
           onRefresh={async (result, assertCurrent) => {
-            await invalidateFinanceViews(queries, scope, personId, result.finance.currency);
+            await invalidateFinanceViews(queries, scope, personId, result.currency);
             assertCurrent();
             await Promise.all([
               cacheVerifiedReadback(queries, rightsKey, result.entitlements),
-              cacheVerifiedReadback(
-                queries,
-                financeKey(result.finance.currency, undefined),
-                result.finance,
-              ),
+              ...(result.finance
+                ? [
+                    cacheVerifiedReadback(
+                      queries,
+                      financeKey(result.currency, undefined),
+                      result.finance,
+                    ),
+                  ]
+                : []),
             ]);
             const productId = catalog.data?.find(
               (product) => product.version_id === result.entitlement.product_version_id,
@@ -1083,7 +1112,7 @@ export function MemberProfileContent({
               invalidateProductSalesViews(queries, scope, productId ? [productId] : undefined),
             ]);
             assertCurrent();
-            setCurrency(result.finance.currency);
+            setCurrency(result.currency);
             await Promise.all([person.refetch({ throwOnError: true }), refreshPaymentHistory()]);
           }}
           onCollect={(code) => {
@@ -1156,6 +1185,8 @@ export function MemberProfileContent({
             !rights.isError &&
             (lifecycle.action === "terminate" || !catalog.isError)
           }
+          packageTerms={packageTerms}
+          canCollect={canCollect}
           onClose={() => setLifecycle(undefined)}
           onLockChange={changeLock}
           onAccessLost={accessLost}

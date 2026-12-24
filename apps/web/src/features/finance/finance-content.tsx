@@ -1,6 +1,7 @@
 import { cacheVerifiedReadback } from "../../lib/cache-invalidation";
 import { financeKeys, invalidateFinanceViews } from "./finance-query";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
+import { offersAction } from "../workspace/workspace";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -184,7 +185,9 @@ export function FinanceContent({
     finance.data.currency === selection?.currency
       ? finance.data
       : undefined;
-  const canCollect = !workspace.isError && !authority.isError && authority.data === true;
+  const canCollect = !workspace.isError && !authority.isError && authority.data === true,
+    canCorrect = offersAction(workspace.data, scope.centerId, "finance.refund"),
+    canOffset = offersAction(workspace.data, scope.centerId, "finance.collect");
   const nextMovementCursor = source?.movements.next_cursor;
   const nextPersonCursor = people.isError ? undefined : people.data?.next_cursor;
   const accessLost = useCallback(
@@ -248,7 +251,11 @@ export function FinanceContent({
           amount: formatMinorAmount(row.amount_minor, row.currency),
           cancelled: row.kind === "collection" && row.cancelled,
           actions:
-            row.kind === "collection" && !row.cancelled && !workspace.isError && !locked
+            canCorrect &&
+            row.kind === "collection" &&
+            !row.cancelled &&
+            !workspace.isError &&
+            !locked
               ? (["correct", "cancel"] as const).map((kind) => ({
                   kind,
                   onPress: () => setCorrection({ id: row.id, cancel: kind === "cancel" }),
@@ -428,9 +435,12 @@ export function FinanceContent({
                                 ]
                               : []),
                             ...(
-                              (BigInt(source.credit_available_minor) > 0n
-                                ? ["offset", "adjust"]
-                                : ["adjust"]) as DebtAction[]
+                              [
+                                ...(canOffset && BigInt(source.credit_available_minor) > 0n
+                                  ? ["offset"]
+                                  : []),
+                                ...(canCorrect ? ["adjust"] : []),
+                              ] as DebtAction[]
                             ).map((action) => ({
                               kind: action,
                               onPress: () =>
@@ -459,7 +469,10 @@ export function FinanceContent({
                         source.currency,
                       ),
                       actions:
-                        !workspace.isError && !locked && BigInt(source.credit_available_minor) > 0n
+                        canCorrect &&
+                        !workspace.isError &&
+                        !locked &&
+                        BigInt(source.credit_available_minor) > 0n
                           ? [
                               {
                                 kind: "credit-refund" as const,

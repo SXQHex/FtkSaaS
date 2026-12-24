@@ -306,6 +306,8 @@ export function LessonRequestSheet({
   onSubmit,
   locked = false,
   pending = false,
+  showDecisions = true,
+  canCreateSession = true,
   canResolve = false,
   canApprove = canResolve,
   errors = {},
@@ -335,6 +337,8 @@ export function LessonRequestSheet({
   locked?: boolean;
   /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
   pending?: boolean;
+  showDecisions?: boolean;
+  canCreateSession?: boolean;
   canResolve?: boolean;
   canApprove?: boolean;
   errors?: Partial<Record<keyof RequestDraft, string>>;
@@ -615,9 +619,11 @@ export function LessonRequestSheet({
                       <NativeSelectOption value="existing">
                         {t(($) => $.lessonRequests.existingSession)}
                       </NativeSelectOption>
-                      <NativeSelectOption value="create">
-                        {t(($) => $.lessonRequests.createSession)}
-                      </NativeSelectOption>
+                      {canCreateSession && (
+                        <NativeSelectOption value="create">
+                          {t(($) => $.lessonRequests.createSession)}
+                        </NativeSelectOption>
+                      )}
                     </NativeSelect>
                   </Field>
                   {draft.mode === "existing" ? (
@@ -772,7 +778,7 @@ export function LessonRequestSheet({
         {recovery}
       </div>
       <SheetFooter key={stage} className="flex-wrap">
-        {stage === "view" && finalState ? (
+        {stage === "view" && (finalState || !showDecisions) ? (
           <Button variant="outline" isDisabled={locked} onPress={onClose}>
             {t(($) => $.lessonRequests.close)}
           </Button>

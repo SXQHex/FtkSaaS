@@ -2,11 +2,12 @@ import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import { clickWorkspaceLink } from "./auth-fixture.js";
 import { test, expect } from "./test.js";
-import { mockStudio, openStudio, studioIds as I } from "./studio-fixture.js";
+import { mockStudio, openStudio, selfScope, studioIds as I } from "./studio-fixture.js";
 import type { CenterWorkCalendar } from "@ftksaas/api-contracts";
 import { scanAccessibility } from "./accessibility.js";
 async function fixture(page: import("@playwright/test").Page) {
   const studio = await mockStudio(page);
+  studio.self = selfScope("center_manager");
   studio.roles[0]!.accountAccessGranted = true;
   const state = {
     version: 1,
@@ -29,20 +30,6 @@ async function fixture(page: import("@playwright/test").Page) {
       route.fulfill({
         status,
         json: { ok: false, error: { code, retryable: status === 503, trace_id: I.role } },
-      });
-    if (op === "roles_list_v1")
-      return send({
-        items: [
-          {
-            id: I.role,
-            person_id: I.self,
-            role: "center_manager",
-            scope_center_id: I.center,
-            state: "active",
-            version: 1,
-          },
-        ],
-        next_cursor: null,
       });
     if (op === "settings_catalog_get_v1" && r.scope !== "user")
       return send({

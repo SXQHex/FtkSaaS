@@ -125,6 +125,7 @@ export async function leadSaveIntent(
   catalog: CrmPipelineConfiguration | undefined,
   before?: LeadDetail,
   assignmentWritable = false,
+  claimant?: string,
 ): Promise<LeadIntent> {
   z.uuid().parse(personId);
   const source = z.string().trim().min(1).parse(draft.source),
@@ -147,7 +148,7 @@ export async function leadSaveIntent(
       ...(assignmentWritable
         ? { assigned_to: draft.assignedTo ? z.uuid().parse(draft.assignedTo) : null }
         : before
-          ? { assigned_to: before.values.assigned_to }
+          ? { assigned_to: before.values.assigned_to ?? claimant ?? null }
           : {}),
       ...(before
         ? {

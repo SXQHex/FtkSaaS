@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import { BackendError } from "../../lib/backend";
 import { advancePrivateQueryRevision, capturePrivateReadback } from "../../lib/cache-invalidation";
-import type { SafeError } from "@ftksaas/api-contracts";
+import type { Permission, SafeError } from "@ftksaas/api-contracts";
 import { accountQueryKeys } from "./account-query";
 import { workspaceKeys, workspaceQuery } from "../workspace/workspace-query";
 import type { readWorkspace } from "../workspace/workspace";
@@ -21,14 +21,6 @@ type Workspace = Awaited<ReturnType<typeof readWorkspace>>;
 const orgId = "org-a";
 const accountId = "account-a";
 const centerId = "center-a";
-const role = (name: "owner" | "student", center = centerId) => ({
-  person_id: "person-a",
-  role: name,
-  scope_center_id: name === "owner" ? null : center,
-  state: "active",
-  account_access_granted: true,
-  version: 1,
-});
 const view = (options: { manager?: boolean; accessible?: boolean; org?: string } = {}) =>
   ({
     organizations: [],
@@ -36,6 +28,11 @@ const view = (options: { manager?: boolean; accessible?: boolean; org?: string }
       id: options.org ?? orgId,
       access_mode: "normal",
       self_context: { person_id: "person-a", centers: [] },
+      self_management_scope: {
+        owner: options.manager !== false,
+        org_manager: false,
+        managed_center_ids: [],
+      },
     },
     centers:
       options.accessible === false
@@ -50,7 +47,6 @@ const view = (options: { manager?: boolean; accessible?: boolean; org?: string }
               version: 1,
             },
           ],
-    roles: options.manager === false ? [role("student")] : [role("owner")],
   }) as unknown as Workspace;
 
 function fixture() {
@@ -230,7 +226,10 @@ describe("M06: cross-feature access reconciliation", () => {
       id: "center-b",
       name: "New center",
     });
-    added.roles.push({ ...added.roles[0]!, role: "center_manager", scope_center_id: "center-b" });
+    added.selected!.self_management_scope!.managed_center_ids.push("center-b");
+    added.selected!.self_center_permissions = [
+      { center_id: "center-b", center_manager: true, staff: false, permissions: ["person.read"] },
+    ];
     expect(workspaceAccessLost(original, added)).toBe(false);
     const closed = structuredClone(original);
     closed.selected!.access_mode = "closed";
@@ -275,6 +274,22 @@ describe("M06: cross-feature access reconciliation", () => {
       managed_center_ids: [],
     };
     expect(workspaceAccessLost(oldOwn, newOwn)).toBe(true);
+  });
+
+  it("treats a closed staff permission as lost access and an opened one as no loss", () => {
+    const staff = (permissions: Permission[]) => {
+      const value = view({ manager: false });
+      value.selected!.self_center_permissions = [
+        { center_id: centerId, center_manager: false, staff: true, permissions },
+      ];
+      return value;
+    };
+    const before = staff(["person.read", "crm.read"]);
+    expect(workspaceAccessLost(before, staff(["person.read"]))).toBe(true);
+    expect(workspaceAccessLost(staff(["person.read"]), before)).toBe(false);
+    expect(workspaceAccessLost(before, staff(["crm.read", "person.read"]))).toBe(false);
+    expect(workspaceAuthority(before)).toBe(workspaceAuthority(staff(["crm.read", "person.read"])));
+    expect(workspaceAccessLost(before, view({ manager: false }))).toBe(true);
   });
 
   it("leaves platform-only FORBIDDEN to its own permission UI instead of choosing an unrelated organization", async () => {

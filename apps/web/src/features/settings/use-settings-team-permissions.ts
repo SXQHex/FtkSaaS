@@ -9,6 +9,7 @@ import { useMemberCommand } from "../member-profile/use-member-command";
 import { useCompletion } from "@/lib/completion-notice";
 import {
   readTeamPermissionDirectory,
+  linkedPermissions,
   teamPermissionIntent,
   teamPermissions,
   writeTeam,
@@ -153,13 +154,21 @@ export function useSettingsTeamPermissions({
     enabled && !command.unavailable && !matrix.isError
       ? (matrix.data ?? []).map((person) => {
           const owner = person.id === ownerPersonId;
-          return { ...person, owner, canAdjust: person.staff && !person.manager && !owner };
+          return {
+            ...person,
+            owner,
+            // Only a manager can hold the discount; every other grant belongs to staff.
+            adjustable: (permission: TeamPermission) =>
+              Boolean(person.cells[permission]?.writable) &&
+              (permission === "sale.discount"
+                ? person.manager
+                : person.staff && !person.manager && !owner),
+          };
         })
       : [];
   const peopleById = new Map(people.map((person) => [person.id, person]));
   const changes = [...draft.values()].filter(({ personId, permission }) => {
-    const person = peopleById.get(personId);
-    return person?.canAdjust && person.cells[permission]?.writable;
+    return peopleById.get(personId)?.adjustable(permission);
   });
   const editable = enabled && matrix.isSuccess && !matrix.isFetching && !locked && !command.locked;
   const recovery = command.locked && !command.busy;
@@ -188,16 +197,27 @@ export function useSettingsTeamPermissions({
     status,
     canSave,
     canDiscard,
-    selected: (personId: string, permission: TeamPermission, current: boolean) =>
-      rejected ? current : (draft.get(cellKey(personId, permission))?.enabled ?? current),
+    selected: (personId: string, permission: TeamPermission, current: boolean) => {
+      if (rejected) return current;
+      const own = draft.get(cellKey(personId, permission));
+      if (own) return own.enabled;
+      const linked = (enabled: boolean) =>
+        linkedPermissions(permission, !enabled).some(
+          (other) => draft.get(cellKey(personId, other))?.enabled === enabled,
+        );
+      // A drafted write shows its reads as open; a drafted closed read shows its writes as closed.
+      return linked(true) || (!linked(false) && current);
+    },
     change: (personId: string, permission: TeamPermission, enabled: boolean) => {
       const person = peopleById.get(personId);
       const cell = person?.cells[permission];
-      if (!editable || !person?.canAdjust || !cell?.writable) return;
+      if (!editable || !cell || !person?.adjustable(permission)) return;
       command.reset();
       form.setFieldValue("draft", (previous) => {
         const key = cellKey(personId, permission);
         const next = new Map(rejected ? undefined : previous);
+        for (const linked of linkedPermissions(permission, enabled))
+          next.delete(cellKey(personId, linked));
         if (enabled === (cell.enabled ?? cell.effective)) next.delete(key);
         else
           next.set(key, {

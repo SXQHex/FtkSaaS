@@ -49,7 +49,7 @@ vi.mock("../workspace/studio-setup-request-card", () => ({
 vi.mock("../workspace/workspace-layout", () => ({
   WorkspaceLayout: ({ children }: WorkspaceProps) =>
     children({
-      workspace: { organizations: [], selected: undefined, centers: [], roles: [] },
+      workspace: { organizations: [], selected: undefined, centers: [] },
       loading: false,
     }),
 }));
@@ -75,13 +75,11 @@ it("does not restore an old setup workspace after the same account receives a ne
     organizations: [oldOrganization],
     selected: oldOrganization,
     centers: [],
-    roles: [],
   };
   const current: Workspace = {
     organizations: [],
     selected: undefined,
     centers: [],
-    roles: [],
   };
   let release!: (value: Workspace) => void;
   reader.mockReturnValue(

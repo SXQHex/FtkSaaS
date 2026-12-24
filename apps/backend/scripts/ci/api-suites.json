@@ -282,15 +282,15 @@
     },
     {
       "path": "apps/backend/tests/event-payment.test.mjs",
-      "sha256": "d507f995c5954f9ec5806a158906663da029476a6705ed49030306c37e05978c",
+      "sha256": "5ef3883fcd1e2e0a5c1b3fb289c8ed109e24e705a2c406d845ef86f0d7170e80",
       "shared": [
         [
           3,
           46
         ],
         [
-          314,
-          315
+          316,
+          317
         ]
       ],
       "parts": [
@@ -302,8 +302,8 @@
               168
             ],
             [
-              316,
-              316
+              318,
+              318
             ]
           ]
         },
@@ -315,8 +315,8 @@
               215
             ],
             [
-              317,
-              317
+              319,
+              319
             ]
           ]
         },
@@ -328,8 +328,8 @@
               267
             ],
             [
-              318,
-              318
+              320,
+              320
             ]
           ]
         },
@@ -338,11 +338,11 @@
           "ranges": [
             [
               268,
-              313
+              315
             ],
             [
-              319,
-              319
+              321,
+              321
             ]
           ]
         },
@@ -350,8 +350,8 @@
           "id": "event-payment-root-2",
           "ranges": [
             [
-              320,
-              531
+              322,
+              533
             ]
           ]
         }
@@ -368,37 +368,37 @@
           "sha256": "e6f5c26016b889b2d70b8024912ee93244cbb63051c1aabee456bbb896078655"
         },
         {
-          "line": 532,
+          "line": 534,
           "path": "apps/backend/tests/event-directory-finance-acceptance.mjs",
           "sha256": "5bce9eb463252982838ac121eefe363a946e25e32a6d8d61f2082bd7d8fdf649"
         },
         {
-          "line": 533,
+          "line": 535,
           "path": "apps/backend/tests/ledger-inbox-automation-acceptance.mjs",
           "sha256": "69aa57f2ddbb3595939ea928fedf5aeb005b2dc4797037fdba92d71a76348459"
         },
         {
-          "line": 534,
+          "line": 536,
           "path": "apps/backend/tests/intake-crm-work-acceptance.mjs",
           "sha256": "6e6e2891c4ccd9bc878a215536c63fbf351582eb53be88c48bb802b25c68068a"
         },
         {
-          "line": 535,
+          "line": 537,
           "path": "apps/backend/tests/public-program-discovery-acceptance.mjs",
           "sha256": "8b70b419e524ad2e278f10da38edaeb79fa111504335f617b3cbb3936315aa49"
         },
         {
-          "line": 536,
+          "line": 538,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
           "sha256": "3b00112a3cd316ee809c0c89d60c2c41ec9339907ec7e540be63655f7464028f"
         },
         {
-          "line": 537,
+          "line": 539,
           "path": "apps/backend/tests/document-directory-acceptance.mjs",
           "sha256": "6c801ff5ebcbc804837ff6959b27fdf452fc852a1204e37d350a7b0a5a435159"
         },
         {
-          "line": 538,
+          "line": 540,
           "path": "apps/backend/tests/long-running-work-acceptance.mjs",
           "sha256": "b8c1ed7d99730a2714d27ffc73b9418a0ca80c5a28bfe2d171fd3b4a9e5dd08d"
         }
@@ -1021,7 +1021,7 @@
         {
           "line": 139,
           "path": "apps/backend/tests/p07-account-profile-merge-acceptance.mjs",
-          "sha256": "4fd7d34cdd69127a69485992c8d6b8a114648523028e28639efc46f0aed95e12"
+          "sha256": "e356ccef1f5f695a403d4b67f1808695a70744d174afb1ecc4ee78f580b8218f"
         },
         {
           "line": 140,

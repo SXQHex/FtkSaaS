@@ -274,7 +274,9 @@ async function paymentFixture(t){
   await fail('event_payment_get_v1',{preparation_id:a.id},'NOT_FOUND',key(),outsider);
   const otherCenter=(await must(owner,'center_create_v1',{org_id:org,name:'Other center',timezone:'Europe/Istanbul'},key())).primary_id;
   await fail('event_payment_get_v1',{preparation_id:a.id,center_id:otherCenter},'NOT_FOUND');
-  await fail('student_credit_refund_v1',{person_id:p,center_id:otherCenter,amount_minor:'1',currency:'TRY',occurred_at:new Date().toISOString(),reason:'wrong center'},'FORBIDDEN');
+  await asOrganizationManager(db,org,ownerPerson,async()=>{
+   await fail('student_credit_refund_v1',{person_id:p,center_id:otherCenter,amount_minor:'1',currency:'TRY',occurred_at:new Date().toISOString(),reason:'wrong center'},'FORBIDDEN');
+  });
   await mutate('center_manager_assign_v1',{person_id:ownerPerson,center_id:otherCenter});
   await fail('event_register_v1',{event_id:e,person_id:p,preparation_id:a.id,center_id:otherCenter},'NOT_FOUND');
   await fail('student_credit_refund_v1',{person_id:p,center_id:otherCenter,amount_minor:'1',currency:'TRY',occurred_at:new Date().toISOString(),reason:'no cross-center credit'},'INSUFFICIENT_STUDENT_CREDIT');

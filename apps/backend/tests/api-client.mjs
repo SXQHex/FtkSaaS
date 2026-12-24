@@ -35,15 +35,18 @@ export async function acceptSessionOffer(user,org_id,center_id,person_id,session
 
 // The Owner manages every center without an assignment. Checks that need the same
 // organization reads without center authority run as an organization manager.
-export async function asOrganizationManager(db,org,person,run){
+export async function becomeOrganizationManager(db,org,person){
  const successor=newUuidV7(),grant=newUuidV7();
  await db.query("insert into core.people(id,org_id,display_name,state) values($1,$2,'Synthetic interim owner','active')",[successor,org]);
  await db.query("insert into core.role_assignments(id,org_id,person_id,role,state,account_link_id) select $1,$2,$3,'org_manager','active',id from core.account_links where org_id=$2 and person_id=$3 and state='active'",[grant,org,person]);
  await db.query('update core.organizations set owner_person_id=$2 where id=$1 and owner_person_id=$3',[org,successor,person]);
- try{return await run();}
- finally{
+ return async()=>{
   await db.query('update core.organizations set owner_person_id=$2 where id=$1 and owner_person_id=$3',[org,person,successor]);
   await db.query('delete from core.role_assignments where id=$1',[grant]);
   await db.query('delete from core.people where id=$1',[successor]);
- }
+ };
+}
+export async function asOrganizationManager(db,org,person,run){
+ const restore=await becomeOrganizationManager(db,org,person);
+ try{return await run();}finally{await restore();}
 }

@@ -51,6 +51,8 @@ export function SessionAttendanceController({
   audience = "management",
   canCorrectAttendance = false,
   allowCloseAttendance = true,
+  allowStartAttendance = true,
+  allowMarkAttendance = true,
   correctionRequesterId,
   startTime,
   session,
@@ -70,6 +72,8 @@ export function SessionAttendanceController({
   audience?: "management" | "instructor";
   canCorrectAttendance?: boolean;
   allowCloseAttendance?: boolean;
+  allowStartAttendance?: boolean;
+  allowMarkAttendance?: boolean;
   correctionRequesterId?: string;
   startTime?: string;
   session: SessionView;
@@ -426,7 +430,10 @@ export function SessionAttendanceController({
       onResult={
         attendance &&
         (editing ||
-          (draftAllowed && attendance.closure_state === "open" && attendance.actual_started_at))
+          (allowMarkAttendance &&
+            draftAllowed &&
+            attendance.closure_state === "open" &&
+            attendance.actual_started_at))
           ? (id, value) => {
               if (!locked) {
                 reset();
@@ -440,7 +447,7 @@ export function SessionAttendanceController({
       savingRow={busy || command.busy ? savingRow : undefined}
       previewing={busy && !command.busy}
       onSaveRow={
-        draftAllowed && attendance?.actual_started_at
+        allowMarkAttendance && draftAllowed && attendance?.actual_started_at
           ? (id) => {
               const entry = attendance.entries.find((row) => row.reservation_id === id),
                 result = results[id] ?? entry?.result;
@@ -454,7 +461,7 @@ export function SessionAttendanceController({
           : undefined
       }
       onBlock={
-        draftAllowed && attendance?.actual_started_at
+        allowMarkAttendance && draftAllowed && attendance?.actual_started_at
           ? (id) => {
               const reason = attendance.entries.find((row) => row.reservation_id === id)
                 ?.eligibility_snapshot?.reason;
@@ -522,6 +529,7 @@ export function SessionAttendanceController({
   return children({
     panel,
     onStart:
+      allowStartAttendance &&
       (audience === "management" || Boolean(startTime)) &&
       attendance &&
       !attendance.actual_started_at &&

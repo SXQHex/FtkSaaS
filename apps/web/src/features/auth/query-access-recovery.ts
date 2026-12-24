@@ -35,17 +35,17 @@ export function workspaceAuthority(view: Workspace | undefined): string | undefi
         .map((row) => JSON.stringify([row.center_id, row.student, row.instructor, row.assistant]))
         .sort() ?? [],
     centers: view.centers.map((row) => JSON.stringify([row.id, row.accessible, row.state])).sort(),
-    roles: view.roles
-      .map((row) =>
-        JSON.stringify([
-          row.person_id,
-          row.role,
-          row.scope_center_id,
-          row.state,
-          row.account_access_granted,
-        ]),
-      )
-      .sort(),
+    ownPermissions:
+      selected?.self_center_permissions
+        ?.map((row) =>
+          JSON.stringify([
+            row.center_id,
+            row.center_manager,
+            row.staff,
+            [...row.permissions].sort(),
+          ]),
+        )
+        .sort() ?? null,
   });
 }
 
@@ -95,18 +95,18 @@ export function workspaceAccessLost(before: Workspace | undefined, after: Worksp
   )
     return true;
 
-  return before.roles.some(
-    (role) =>
-      role.state === "active" &&
-      role.account_access_granted !== false &&
-      !after?.roles.some(
-        (fresh) =>
-          fresh.person_id === role.person_id &&
-          fresh.role === role.role &&
-          fresh.scope_center_id === role.scope_center_id &&
-          fresh.state === "active" &&
-          fresh.account_access_granted !== false,
-      ),
+  // Closing one permission closes its section, so its cached reads must go too.
+  return Boolean(
+    previous.self_center_permissions?.some((row) => {
+      const fresh = current.self_center_permissions?.find(
+        (candidate) => candidate.center_id === row.center_id,
+      );
+      return (
+        (row.center_manager && !fresh?.center_manager) ||
+        (row.staff && !fresh?.staff) ||
+        row.permissions.some((permission) => !fresh?.permissions.includes(permission))
+      );
+    }),
   );
 }
 

@@ -819,17 +819,22 @@ test("team matrix saves native permission cells and recovers a lost response wit
   await expect(panel.getByRole("columnheader", { name: "Canlı M. yöneticisi" })).toBeVisible();
   await expect(panel.getByRole("columnheader", { name: /Stüdyo/ })).toHaveCount(0);
   await expect(panel.getByRole("rowheader")).toHaveText([
+    "Kişileri görüntüleme",
     "Kişi yönetimi",
     "Öğrencilik etkinleştirme",
     "Hesap daveti",
+    "Programı görüntüleme",
+    "Tek dersleri yönetme",
     "Rezervasyon işlemleri",
-    "Yoklama taslağı",
-    "Satış",
-    "Tahsilat",
-    "Satış indirimi",
-    "Kapasite istisnası",
     "Özel ders talebi oluşturma",
     "Özel ders talebi değerlendirme",
+    "Yoklama taslağı",
+    "Etkinlik hazırlama",
+    "Paketleri görüntüleme",
+    "Satış",
+    "Satış indirimi",
+    "Tahsilat",
+    "Adayları görüntüleme",
     "Aday ve CRM işlemleri",
   ]);
   const reservation = panel.getByRole("switch", {
@@ -841,31 +846,42 @@ test("team matrix saves native permission cells and recovers a lost response wit
     exact: true,
   });
   const discount = panel.getByRole("switch", {
-    name: "İkinci personel: Satış indirimi",
+    name: "Canlı yönetici: Satış indirimi",
+    exact: true,
+  });
+  const scheduleRead = panel.getByRole("switch", {
+    name: "Sentetik personel: Programı görüntüleme",
     exact: true,
   });
   const save = panel.getByRole("button", { name: common.settings.save, exact: true });
   const discard = panel.getByRole("button", { name: common.settings.discard, exact: true });
   await expect(save).toBeDisabled();
   await expect(discard).toBeDisabled();
+  // A manager row carries one choice, the discount; staff rows never offer it.
   await expect(
-    panel.getByRole("switch", { name: /^(Canlı yönetici|Sentetik hesap):/ }),
+    panel.getByRole("switch", { name: /^(Canlı yönetici|Sentetik hesap): (?!Satış indirimi)/ }),
   ).toHaveCount(0);
+  await expect(panel.getByRole("switch", { name: /personel: Satış indirimi$/ })).toHaveCount(0);
+  await expect(panel.getByText("Kapasite istisnası", { exact: true })).toHaveCount(0);
   await expect(
     panel
       .getByRole("row", { name: /^Kişi yönetimi/ })
       .getByRole("cell", { name: "Açık", exact: true }),
   ).toHaveCount(2);
-  const discountRow = panel.getByRole("row", { name: /^Satış indirimi/ });
-  await expect(discountRow.getByRole("cell", { name: "Açık", exact: true })).toHaveCount(1);
-  await expect(discountRow.getByRole("cell", { name: "Kapalı", exact: true })).toHaveCount(1);
+  await expect(
+    panel.getByRole("switch", { name: "Sentetik hesap: Satış indirimi", exact: true }),
+  ).toBeChecked();
+  await expect(discount).not.toBeChecked();
   await expect(
     panel.getByRole("switch", { name: "Sentetik personel: Kişi yönetimi", exact: true }),
   ).toBeChecked();
   await activate(reservation, "Space");
   await expect(reservation).toBeChecked();
+  // The write shows the read it needs as open before anything is saved.
+  await expect(scheduleRead).toBeChecked();
   await activate(discard);
   await expect(reservation).not.toBeChecked();
+  await expect(scheduleRead).not.toBeChecked();
   expect(requestsFor(f.writes, "permission_set_v1")).toHaveLength(0);
   const permissionReads = () =>
     requestsFor(f.requests, "management_state_get_v1").filter(
@@ -922,7 +938,7 @@ test("team matrix saves native permission cells and recovers a lost response wit
     },
     { person_id: I.instructor, permission: "attendance.draft", expected_version: 4, enabled: true },
     { person_id: I.instructor, permission: "attendance.draft", expected_version: 4, enabled: true },
-    { person_id: uid(132), permission: "sale.discount", expected_version: 3, enabled: true },
+    { person_id: uid(130), permission: "sale.discount", expected_version: 3, enabled: true },
   ]);
   expect(writes.map(({ org_id, center_id }) => ({ org_id, center_id }))).toEqual(
     Array.from({ length: 4 }, () => ({ org_id: I.org, center_id: I.center })),
@@ -947,6 +963,42 @@ test("team matrix saves native permission cells and recovers a lost response wit
     ...centerPages,
     ...centerPages,
     ...centerPages,
+  ]);
+});
+test("closing a read closes its writes on screen and after the server's own readback", async ({
+  page,
+}) => {
+  const f = await mockSettingsCompletion(page, {
+    billingOwner: true,
+    startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+  });
+  await activate(page.getByRole("tab", { name: "İzinler", exact: true }));
+  const panel = page.getByRole("tabpanel", { name: "İzinler", exact: true });
+  const permission = (name: string) =>
+    panel.getByRole("switch", { name: `Sentetik personel: ${name}`, exact: true });
+  const save = panel.getByRole("button", { name: common.settings.save, exact: true });
+  await activate(permission("Rezervasyon işlemleri"), "Space");
+  await activate(permission("Yoklama taslağı"), "Space");
+  await activate(save);
+  await expect(panel.getByRole("status")).toHaveText(common.settings.teamNative.permissionsSaved);
+  await expect(permission("Programı görüntüleme")).toBeChecked();
+
+  await activate(permission("Programı görüntüleme"), "Space");
+  await expect(permission("Rezervasyon işlemleri")).not.toBeChecked();
+  await expect(permission("Yoklama taslağı")).not.toBeChecked();
+  await activate(save);
+  await expect(panel.getByRole("status")).toHaveText(common.settings.teamNative.permissionsSaved);
+  for (const name of ["Programı görüntüleme", "Rezervasyon işlemleri", "Yoklama taslağı"])
+    await expect(permission(name)).not.toBeChecked();
+  await expect(permission("Kişileri görüntüleme")).toBeChecked();
+  const writes = requestsFor(f.writes, "permission_set_v1").map(({ r }) => [
+    r.permission,
+    r.enabled,
+  ]);
+  expect(writes).toEqual([
+    ["reservation.write", true],
+    ["attendance.draft", true],
+    ["schedule.read", false],
   ]);
 });
 test("staff saves from the team drawer and native channel/template limits stay read-only on mobile", async ({

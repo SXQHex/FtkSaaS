@@ -1,6 +1,6 @@
 // Existing registry shard: native Auth -> Edge -> service-only RPC.
 import test,{resources} from './p07-diagnostics.mjs';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
-import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';import {timedFetch} from './request-diagnostics.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
+import {authUser,fixturePlatform,must,call,context,becomeOrganizationManager} from './api-client.mjs';import {timedFetch} from './request-diagnostics.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
 test('P07 account profile and manual cross-center alias merge',async t=>{
  const guard=resources(t);
  const {platform,plan}=await fixturePlatform(),owner=await authUser('p07-a2-owner'),second=await authUser('p07-a2-manager'),member=await authUser('p07-a2-member');
@@ -66,6 +66,8 @@ test('P07 account profile and manual cross-center alias merge',async t=>{
   const existingReservation=(await mut('reservation_create_v1',{person_id:source,session_id:firstSession,source_sale_id:sold,mode:'flexible'})).primary_id;
   const foreignOrg=(await must(platform,'organization_create_v1',{verified_account_id:secondAccount.id,name:'P07 foreign scope',initial_plan_id:plan},key())).primary_id;
   const foreignPerson=(await rows('select owner_person_id from core.organizations where id=$1',[foreignOrg]))[0].owner_person_id;
+  // The merge starts from a manager of the first center only, so the second center must approve.
+  await becomeOrganizationManager(db,org,(await rows('select owner_person_id from core.organizations where id=$1',[org]))[0].owner_person_id);
   const preview=()=>must(owner,'person_merge_preview_v1',scope({source_id:source,target_id:target}));let p;
   await t.test('same-org only, management scopes, root versions and required center approval',async()=>{
    const a=await must(owner,'management_state_get_v1',scope({operation:'person_merge_preview_v1',selector:{operation:'person_merge_preview_v1',key:{source_id:source,target_id:target}}}));assert.equal(a.items[0].versions.length,2);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { invalidatePeoplePages } from "../people/people-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,6 +33,7 @@ import {
 import {
   leadDraftSchema,
   followupDateDraft,
+  type LeadAccess,
   type LeadActivityAction,
   type LeadMode,
   type LeadDraft,
@@ -58,6 +59,8 @@ export function LeadEditor({
   catalog,
   advanced = true,
   owners = [],
+  access,
+  assigneeName,
   assignmentWritable = false,
   timezone,
   onClose,
@@ -69,6 +72,8 @@ export function LeadEditor({
   catalog?: CrmPipelineConfiguration;
   advanced?: boolean;
   owners?: { id: string; name: string }[];
+  access: LeadAccess;
+  assigneeName: (personId: string) => string | undefined;
   assignmentWritable?: boolean;
   timezone: string;
   onClose: () => void;
@@ -161,6 +166,8 @@ export function LeadEditor({
       catalog={catalog}
       advanced={advanced}
       owners={owners}
+      access={access}
+      assigneeName={assigneeName}
       assignmentWritable={assignmentWritable}
       timezone={timezone}
       onClose={onClose}
@@ -178,6 +185,8 @@ function LeadEditorForm({
   catalog,
   advanced,
   owners,
+  access,
+  assigneeName,
   assignmentWritable,
   timezone,
   onClose,
@@ -196,6 +205,8 @@ function LeadEditorForm({
   catalog?: CrmPipelineConfiguration;
   advanced: boolean;
   owners: { id: string; name: string }[];
+  access: LeadAccess;
+  assigneeName: (personId: string) => string | undefined;
   assignmentWritable: boolean;
   timezone: string;
   onClose: () => void;
@@ -226,7 +237,7 @@ function LeadEditorForm({
   });
   const { draft, person: personDraft } = useStore(form.store, (state) => state.values);
   const [selected, setSelected] = useState<PersonSummary | null>(null),
-    [personKind, setPersonKind] = useState("new"),
+    [personKind, setPersonKind] = useState(access.canCreatePerson ? "new" : "existing"),
     [personCreated, setPersonCreated] = useState(false);
   const [preparing, setPreparing] = useState(false),
     [error, setError] = useState(""),
@@ -318,6 +329,44 @@ function LeadEditorForm({
       setPreparing(false);
     }
   }
+  const claiming = useRef(false);
+  async function claim() {
+    if (!before || !claimable || locked || command.state !== "ready" || actionRef.current) return;
+    actionRef.current = true;
+    setPreparing(true);
+    setError("");
+    try {
+      const intent = await leadSaveIntent(
+        scope,
+        before.personId,
+        leadDraft(before),
+        catalog,
+        before,
+        false,
+        access.claimant,
+      );
+      claiming.current = true;
+      await command.start(intent);
+    } catch (error) {
+      if (error instanceof BackendError && error.code === "VERSION_CONFLICT") await claimLost();
+      else invalid(t(($) => $.leads.validationFailed));
+    } finally {
+      actionRef.current = false;
+      setPreparing(false);
+    }
+  }
+  // Someone else saved first: show the current assignee instead of a retry.
+  const claimLost = async () => {
+    claiming.current = false;
+    await reload();
+    setError(t(($) => $.leads.claimLost));
+  };
+  const reportClaimLost = useEffectEvent(() => {
+    if (claiming.current && !command.unavailable) void claimLost();
+  });
+  useEffect(() => {
+    if (command.state === "stale" || command.state === "rejected") reportClaimLost();
+  }, [command.state]);
   useEffect(() => {
     onLockChange(locked);
     return () => onLockChange(false);
@@ -342,8 +391,14 @@ function LeadEditorForm({
     command.state === "saved" ? completion : undefined,
     personSaved ? command.reset : onClose,
   );
+  const assignee = before?.values.assigned_to;
+  const canWork = !before || access.canWork(assignee);
+  const claimable = Boolean(
+    before && before.state === "open" && access.claimant && !assignee && canWork,
+  );
   const canSubmit =
     command.state === "ready" &&
+    canWork &&
     (assignmentWritable || draft.assignedTo === (before?.values.assigned_to ?? "")) &&
     !readError &&
     !command.unavailable &&
@@ -382,7 +437,15 @@ function LeadEditorForm({
         if (mode === "stage" && !draft.stageKey) throw new Error("LEAD_STAGE_REQUIRED");
         if (!before) await readPerson(scope, personId);
         await command.start(
-          await leadSaveIntent(scope, personId, draft, catalog, before, assignmentWritable),
+          await leadSaveIntent(
+            scope,
+            personId,
+            draft,
+            catalog,
+            before,
+            assignmentWritable,
+            access.claimant,
+          ),
         );
       } else if (mode === "activity" && before) {
         if (
@@ -475,7 +538,7 @@ function LeadEditorForm({
   }
   const personFields = (
     <div className="flex flex-col gap-3">
-      {!personCreated && (
+      {!personCreated && access.canCreatePerson && (
         <ToggleGroup
           aria-label={t(($) => $.leads.personMode)}
           variant="outline"
@@ -602,12 +665,17 @@ function LeadEditorForm({
       owners={
         before?.values.assigned_to && !owners.some((row) => row.id === before.values.assigned_to)
           ? [
-              { id: before.values.assigned_to, name: t(($) => $.leads.assignmentPreserved) },
+              {
+                id: before.values.assigned_to,
+                name:
+                  assigneeName(before.values.assigned_to) ?? t(($) => $.leads.assignmentPreserved),
+              },
               ...owners,
             ]
           : owners
       }
       assignmentWritable={assignmentWritable}
+      canConvert={access.canConvert}
       products={[]}
       sessions={[]}
       offers={[]}
@@ -616,23 +684,25 @@ function LeadEditorForm({
         !before ? (
           <>
             {personFields}
-            <PreparationPicker
-              scope={scope}
-              kind="crm"
-              disabled={locked || readError || command.state !== "ready"}
-              onApply={(preparation) => {
-                if (preparation.kind !== "crm") return;
-                const { source, interest } = preparation.defaults;
-                form.setFieldValue("draft", (current) => ({
-                  ...current,
-                  source,
-                  interest,
-                  reviewed: false,
-                }));
-                setErrors({});
-                setError("");
-              }}
-            />
+            {access.manages && (
+              <PreparationPicker
+                scope={scope}
+                kind="crm"
+                disabled={locked || readError || command.state !== "ready"}
+                onApply={(preparation) => {
+                  if (preparation.kind !== "crm") return;
+                  const { source, interest } = preparation.defaults;
+                  form.setFieldValue("draft", (current) => ({
+                    ...current,
+                    source,
+                    interest,
+                    reviewed: false,
+                  }));
+                  setErrors({});
+                  setError("");
+                }}
+              />
+            )}
           </>
         ) : undefined
       }
@@ -644,6 +714,7 @@ function LeadEditorForm({
         (readError ||
           command.state !== "ready" ||
           unavailableFollowup ||
+          !canWork ||
           Boolean(before && before.state !== "open") ||
           mode === "offer" ||
           mode === "confirm")
@@ -675,7 +746,7 @@ function LeadEditorForm({
         <>
           <LeadActivitiesView
             rows={historyRows}
-            disabled={locked || command.state !== "ready"}
+            disabled={locked || !canWork || command.state !== "ready"}
             onOpen={(id) => {
               void editActivity(id);
             }}
@@ -696,6 +767,35 @@ function LeadEditorForm({
       }
       recovery={
         <>
+          {before && !access.manages && before.state === "open" && !canWork && (
+            <Alert>
+              <AlertDescription role="status">
+                {assignee
+                  ? t(($) => $.leads.assignedToOther, {
+                      name: assigneeName(assignee) ?? t(($) => $.leads.unknownPerson),
+                    })
+                  : t(($) => $.leads.readOnly)}
+              </AlertDescription>
+            </Alert>
+          )}
+          {claimable && mode !== "activity" && command.state === "ready" && (
+            <Alert>
+              <AlertDescription>
+                <p>{t(($) => $.leads.claimHint)}</p>
+                {mode === "edit" && (
+                  <Button
+                    className="mt-2"
+                    variant="outline"
+                    size="sm"
+                    isDisabled={locked || readError}
+                    onPress={() => void claim()}
+                  >
+                    {t(($) => $.leads.claim)}
+                  </Button>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
           {unavailableFollowup && (
             <Alert>
               <AlertDescription>{t(($) => $.leads.followupAlreadyClosed)}</AlertDescription>

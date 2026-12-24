@@ -71,6 +71,8 @@ export function MemberActionSheet({
   showDiscipline = true,
   readOnly = false,
   freezePlanned = false,
+  packageTerms = false,
+  canCollect = true,
   onDraft,
   onClose,
   onReview,
@@ -98,6 +100,9 @@ export function MemberActionSheet({
   showDiscipline?: boolean;
   readOnly?: boolean;
   freezePlanned?: boolean;
+  /** The package's own length and list price apply: no discount and no editable end date. */
+  packageTerms?: boolean;
+  canCollect?: boolean;
   onDraft: (draft: MemberDraft) => void;
   onClose: () => void;
   onReview?: () => void;
@@ -215,7 +220,7 @@ export function MemberActionSheet({
                   <FieldError id="member-product-error">{errors?.productVersionId}</FieldError>
                 </FieldSet>
               )}
-              {action === "allocate" && (
+              {action === "allocate" && !packageTerms && (
                 <Field data-invalid={Boolean(errors?.netMinor)}>
                   <FieldLabel htmlFor="member-netMinor">
                     {t(($) => $.memberProfile.netMinor)}
@@ -257,8 +262,16 @@ export function MemberActionSheet({
                         required
                         value={draft[key]}
                         disabled={pending || readOnly}
+                        readOnly={packageTerms && key === "endDate"}
                         aria-invalid={Boolean(errors?.[key])}
-                        aria-describedby={errors?.[key] ? `member-${key}-error` : undefined}
+                        aria-describedby={
+                          [
+                            packageTerms && key === "endDate" && "member-package-period",
+                            errors?.[key] && `member-${key}-error`,
+                          ]
+                            .filter(Boolean)
+                            .join(" ") || undefined
+                        }
                         onChange={(event) => set(key, event.target.value)}
                       />
                       <FieldError id={`member-${key}-error`}>{errors?.[key]}</FieldError>
@@ -267,8 +280,13 @@ export function MemberActionSheet({
                 </div>
               )}
               {dateEnd && (
-                <p className="text-xs text-muted-foreground">
-                  {t(($) => $.memberProfile.dateHint)}
+                <p
+                  id={packageTerms ? "member-package-period" : undefined}
+                  className="text-xs text-muted-foreground"
+                >
+                  {t(($) =>
+                    packageTerms ? $.memberProfile.packagePeriodHint : $.memberProfile.dateHint,
+                  )}
                 </p>
               )}
               {action === "negative" && showDiscipline && (
@@ -426,26 +444,28 @@ export function MemberActionSheet({
                     isDisabled={pending || readOnly}
                     onChange={(value) => set("collectAfterSale", value === "collect")}
                   >
-                    {(["debt", "collect"] as const).map((key) => (
-                      <Field key={key} orientation="horizontal">
-                        <RadioGroupItem
-                          id={`member-payment-${key}`}
-                          value={key}
-                          aria-labelledby={`member-payment-label-${key}`}
-                        />
-                        <div>
-                          <FieldLabel
-                            id={`member-payment-label-${key}`}
-                            htmlFor={`member-payment-${key}`}
-                          >
-                            {t(($) => $.memberProfile.paymentChoices[key])}
-                          </FieldLabel>
-                          <FieldDescription>
-                            {t(($) => $.memberProfile.paymentDetails[key])}
-                          </FieldDescription>
-                        </div>
-                      </Field>
-                    ))}
+                    {(canCollect ? (["debt", "collect"] as const) : (["debt"] as const)).map(
+                      (key) => (
+                        <Field key={key} orientation="horizontal">
+                          <RadioGroupItem
+                            id={`member-payment-${key}`}
+                            value={key}
+                            aria-labelledby={`member-payment-label-${key}`}
+                          />
+                          <div>
+                            <FieldLabel
+                              id={`member-payment-label-${key}`}
+                              htmlFor={`member-payment-${key}`}
+                            >
+                              {t(($) => $.memberProfile.paymentChoices[key])}
+                            </FieldLabel>
+                            <FieldDescription>
+                              {t(($) => $.memberProfile.paymentDetails[key])}
+                            </FieldDescription>
+                          </div>
+                        </Field>
+                      ),
+                    )}
                   </RadioGroup>
                 </FieldSet>
               )}

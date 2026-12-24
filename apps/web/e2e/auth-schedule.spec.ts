@@ -13,14 +13,16 @@ import type { i18n as I18n } from "i18next";
 import type {
   CalendarItem,
   MemberLessonDiscovery,
+  Permission,
   RequestSessionChangePreview,
   SchedulePreviewItem,
   SessionView,
   SessionSeries,
 } from "@ftksaas/api-contracts";
-import { mockStudio, studioIds as I } from "./studio-fixture.js";
+import { mockStudio, selfScope, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
+import common from "../src/locales/tr/common.json" with { type: "json" };
 import { event } from "./events-fixture.js";
 
 const scheduleUrl = `${origin}/o/${I.org}/c/${I.center}/schedule`;
@@ -49,6 +51,7 @@ async function scheduleFixture(
     dragCase = false,
     visitAccount = false,
     pastSession = false,
+    staff,
   }: {
     withSession?: boolean;
     verifiedInstructor?: boolean;
@@ -59,6 +62,8 @@ async function scheduleFixture(
     dragCase?: boolean;
     visitAccount?: boolean;
     pastSession?: boolean;
+    /** Staff with these grants instead of the owner. */
+    staff?: Permission[];
   } = {},
 ) {
   if (withSession && !withEvent && !dragCase && !series)
@@ -67,6 +72,7 @@ async function scheduleFixture(
     );
   const fixture = await mockStudio(page);
   fixture.native.weekStart = weekStart;
+  if (staff) fixture.self = selfScope("staff", staff);
   if (verifiedInstructor) fixture.roles[0]!.accountAccessGranted = true;
   let session: SessionView | undefined, future: SessionView | undefined;
   if (series) {
@@ -584,7 +590,9 @@ async function scheduleFixture(
     page.goto(scheduleUrl),
   ]);
   await expect(page).toHaveURL(scheduleUrl);
-  await expect(page.getByRole("button", { name: "Seans ekle", exact: true })).toBeEnabled();
+  const add = page.getByRole("button", { name: "Seans ekle", exact: true });
+  if (staff && !staff.includes("schedule.manage")) await expect(add).toHaveCount(0);
+  else await expect(add).toBeEnabled();
   await expect.poll(() => reads.includes("calendar_get_v1")).toBe(true);
   return {
     writes,
@@ -1486,10 +1494,6 @@ async function verifyNativeScheduleScope(page: Page, scenario: "single" | "this_
           },
         ]),
       );
-    if (operation === "roles_list_v1") {
-      expect(request.person_id).toBe(personId);
-      return send(list([]));
-    }
     if (operation === "session_get_v1" && reader === "instructor") {
       expect(request).toMatchObject({
         org_id: I.org,
@@ -1638,4 +1642,56 @@ test("single schedule change reaches instructor and member", async ({ page }) =>
 
 test("future schedule change reaches instructor and member", async ({ page }) => {
   await verifyNativeScheduleScope(page, "this_and_future");
+});
+
+test("staff with schedule management move one session without a capacity or cancellation choice", async ({
+  page,
+}) => {
+  const state = await scheduleFixture(page, {
+    withSession: true,
+    managed: true,
+    staff: ["person.read", "schedule.read", "schedule.manage"],
+  });
+  await activate(page.getByRole("button", { name: "Seans ekle", exact: true }));
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByText(common.schedule.capacityLimitHint, { exact: true })).toBeVisible();
+  await expect(panel.getByText(common.schedule.weekly, { exact: true })).toHaveCount(0);
+  await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
+
+  await activate(page.getByText("Sentetik program seansı", { exact: true }));
+  await expect(
+    panel.getByRole("button", { name: common.schedule.panelTitles.cancel, exact: true }),
+  ).toHaveCount(0);
+  await activate(panel.getByRole("button", { name: "Seansı düzenle", exact: true }));
+  await expect(panel.locator("#schedule-session-reason")).toBeVisible();
+  await expect(panel.locator("#schedule-session-capacity")).toHaveCount(0);
+  await panel.getByLabel("Başlangıç", { exact: true }).fill("10:00");
+  await panel.locator("#schedule-session-reason").fill("Eğitmenin isteği");
+  await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
+  await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
+  await expectCompletion(page, "Yalnız {{date}} seansı değişti", panel);
+  expect(state.previews).toHaveLength(1);
+  expect(state.previews[0]).toMatchObject({ scope: "single" });
+  expect(state.previews[0]!.patch).not.toHaveProperty("capacity");
+  expect(state.changes).toHaveLength(1);
+});
+
+test("staff who only read the schedule open a session without planning actions", async ({
+  page,
+}) => {
+  const state = await scheduleFixture(page, {
+    withSession: true,
+    managed: true,
+    staff: ["schedule.read"],
+  });
+  await activate(page.getByText("Sentetik program seansı", { exact: true }));
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByText("2 / 12", { exact: true })).toBeVisible();
+  for (const name of [
+    "Seansı düzenle",
+    common.schedule.panelTitles.instructor,
+    common.schedule.panelTitles.cancel,
+  ])
+    await expect(panel.getByRole("button", { name, exact: true })).toHaveCount(0);
+  expect(state.writes).toHaveLength(0);
 });

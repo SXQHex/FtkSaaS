@@ -152,7 +152,7 @@ test("production artifact reads the center calendar in its own timezone after a 
   const [workspaceRead, state] = await Promise.all([
     page.waitForResponse(
       (response) =>
-        response.url() === `${authOrigin}/functions/v1/backend-v1/roles_list_v1` &&
+        response.url() === `${authOrigin}/functions/v1/backend-v1/organizations_list_v1` &&
         response.request().method() === "POST" &&
         response.ok(),
     ),

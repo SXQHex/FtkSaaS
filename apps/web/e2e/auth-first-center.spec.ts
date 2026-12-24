@@ -78,8 +78,6 @@ async function setup(
       }
       return send(list(created ? [center] : []));
     }
-    // Owner is held on the organization, not a fabricated role-assignment row.
-    if (op === "roles_list_v1") return send(list([]));
     if (
       options.managesCenter &&
       ((op === "management_state_get_v1" && r.operation === "room_save_v1") ||

@@ -23,7 +23,7 @@ import { Switch } from "@ftksaas/ui/components/switch";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Button } from "@ftksaas/ui/components/button";
 import { PendingButton } from "../../components/completion-notice";
-import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { Alert, AlertDescription, AlertTitle } from "@ftksaas/ui/components/alert";
 import { EventTermsFields, type EventChoice } from "./event-terms-fields";
 import type { EventDraft } from "./event-draft";
 
@@ -46,6 +46,7 @@ export function EventSheet({
   readOnly = false,
   productsFooter,
   preparationPicker,
+  canSetTerms = true,
 }: {
   draft: EventDraft;
   onDraft: (value: EventDraft) => void;
@@ -66,6 +67,7 @@ export function EventSheet({
   readOnly?: boolean;
   productsFooter?: ReactNode;
   preparationPicker?: ReactNode;
+  canSetTerms?: boolean;
 }) {
   const { t } = useTranslation();
   const formId = useId();
@@ -117,33 +119,35 @@ export function EventSheet({
               required
             />
           </Field>
-          <Field>
-            <FieldLabel>{t(($) => $.events.editor.kind)}</FieldLabel>
-            <ToggleGroup
-              selectionMode="single"
-              disallowEmptySelection
-              aria-label={t(($) => $.events.editor.kind)}
-              variant="segmented"
-              selectedKeys={[draft.kind]}
-              onSelectionChange={(keys) => {
-                const kind = [...keys][0];
-                if (kind === "workshop" || kind === "practice")
-                  onDraft({
-                    ...draft,
-                    kind,
-                    ...(kind === "practice" ? { fee: "0" } : {}),
-                    reviewed: false,
-                  });
-              }}
-            >
-              <ToggleGroupItem id="workshop" isDisabled={disabled}>
-                {t(($) => $.events.editor.workshop)}
-              </ToggleGroupItem>
-              <ToggleGroupItem id="practice" isDisabled={disabled}>
-                {t(($) => $.events.editor.practice)}
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </Field>
+          {canSetTerms && (
+            <Field>
+              <FieldLabel>{t(($) => $.events.editor.kind)}</FieldLabel>
+              <ToggleGroup
+                selectionMode="single"
+                disallowEmptySelection
+                aria-label={t(($) => $.events.editor.kind)}
+                variant="segmented"
+                selectedKeys={[draft.kind]}
+                onSelectionChange={(keys) => {
+                  const kind = [...keys][0];
+                  if (kind === "workshop" || kind === "practice")
+                    onDraft({
+                      ...draft,
+                      kind,
+                      ...(kind === "practice" ? { fee: "0" } : {}),
+                      reviewed: false,
+                    });
+                }}
+              >
+                <ToggleGroupItem id="workshop" isDisabled={disabled}>
+                  {t(($) => $.events.editor.workshop)}
+                </ToggleGroupItem>
+                <ToggleGroupItem id="practice" isDisabled={disabled}>
+                  {t(($) => $.events.editor.practice)}
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </Field>
+          )}
           <FieldSet>
             <FieldLegend variant="label">{t(($) => $.events.editor.disciplines)}</FieldLegend>
             {disciplines.map((row) => (
@@ -346,7 +350,14 @@ export function EventSheet({
               ))}
             </FieldGroup>
           )}
+          {!canSetTerms && (
+            <Alert>
+              <AlertTitle>{t(($) => $.events.termsPending)}</AlertTitle>
+              <AlertDescription>{t(($) => $.events.termsPendingHint)}</AlertDescription>
+            </Alert>
+          )}
           <EventTermsFields
+            canSetTerms={canSetTerms}
             draft={draft}
             onDraft={onDraft}
             products={products}

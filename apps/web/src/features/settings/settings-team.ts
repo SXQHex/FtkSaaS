@@ -24,20 +24,46 @@ export type TeamRemovalRole = "center_manager" | "staff";
 export type TeamDirectoryRole = TeamRole | ManagerRole;
 export const directoryRoles = [...teamRoles, "center_manager", "org_manager"] as const;
 export const teamPermissions = [
+  "person.read",
   "person.manage",
   "person.activate",
   "invite.student",
+  "schedule.read",
+  "schedule.manage",
   "reservation.write",
-  "attendance.draft",
-  "sale.write",
-  "finance.collect",
-  "sale.discount",
-  "reservation.capacity_override",
   "request.write",
   "request.resolve",
+  "attendance.draft",
+  "event.manage",
+  "product.read",
+  "sale.write",
+  "sale.discount",
+  "finance.collect",
+  "crm.read",
   "crm.daily",
 ] as const satisfies readonly Permission[];
 export type TeamPermission = (typeof teamPermissions)[number];
+/** Opening a write opens the reads it needs, and closing a read closes these writes. */
+export const linkedPermissionReads: Partial<Record<TeamPermission, readonly TeamPermission[]>> = {
+  "person.manage": ["person.read"],
+  "person.activate": ["person.read"],
+  "invite.student": ["person.read"],
+  "reservation.write": ["person.read", "schedule.read"],
+  "sale.write": ["person.read", "product.read"],
+  "finance.collect": ["person.read"],
+  "request.write": ["schedule.read"],
+  "request.resolve": ["schedule.read"],
+  "attendance.draft": ["schedule.read"],
+  "schedule.manage": ["schedule.read"],
+  "event.manage": ["schedule.read"],
+  "crm.daily": ["crm.read"],
+};
+/** The permissions whose own draft a new choice replaces, because the server moves them together. */
+export function linkedPermissions(permission: TeamPermission, enabled: boolean) {
+  return enabled
+    ? [...(linkedPermissionReads[permission] ?? [])]
+    : teamPermissions.filter((write) => linkedPermissionReads[write]?.includes(permission));
+}
 export type TeamPermissionMember = {
   id: string;
   name: string | null;

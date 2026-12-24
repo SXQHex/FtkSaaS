@@ -28,9 +28,9 @@ export interface ProductRow {
   conditions: string;
   price: string;
   unitPrice: string | null;
-  activeRights: number;
+  activeRights: number | null;
   salesState: ProductFilter | null;
-  versionNumber: number;
+  versionNumber: number | null;
   hasDraft: boolean;
 }
 export interface ProductSummary {
@@ -49,6 +49,7 @@ export function ProductsView({
   search,
   filter,
   filtersAvailable = false,
+  catalogOnly = false,
   count,
   notice,
   onSearch,
@@ -64,11 +65,13 @@ export function ProductsView({
   search: string;
   filter: ProductFilter;
   filtersAvailable?: boolean;
+  /** Price catalog for a reader who does not manage packages: no totals, filters or sale state. */
+  catalogOnly?: boolean;
   count: string;
   notice?: ReactNode;
   onSearch?: (value: string) => void;
   onFilter?: (value: ProductFilter) => void;
-  onSelect: (id: string) => void;
+  onSelect?: (id: string) => void;
   onSaleChange?: (id: string, onSale: boolean) => void;
   onAdd?: () => void;
   pagination?: ReactNode;
@@ -107,29 +110,33 @@ export function ProductsView({
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">{t(($) => $.products.description)}</p>
         </div>
-        <Button className="px-4" onPress={onAdd} isDisabled={!onAdd}>
-          <PlusIcon data-icon="inline-start" />
-          {t(($) => $.products.add)}
-        </Button>
+        {!catalogOnly && (
+          <Button className="px-4" onPress={onAdd} isDisabled={!onAdd}>
+            <PlusIcon data-icon="inline-start" />
+            {t(($) => $.products.add)}
+          </Button>
+        )}
       </header>
-      <div className="grid min-w-0 grid-cols-2 gap-3 min-[901px]:grid-cols-4">
-        {stats.map((stat) => (
-          <article key={stat.label} className="min-w-0">
-            <Card className="grid min-h-[95px] h-full gap-0.5 px-4 py-3">
-              <p className="text-xs text-muted-foreground">{stat.label}</p>
-              <div className="text-[1.375rem]/[1.3] font-semibold wrap-anywhere tabular-nums">
-                {stat.value ?? unknown}
-                {stat.total && (
-                  <small className="ms-1 text-sm font-normal text-muted-foreground">
-                    / {stat.total}
-                  </small>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground">{stat.hint}</p>
-            </Card>
-          </article>
-        ))}
-      </div>
+      {!catalogOnly && (
+        <div className="grid min-w-0 grid-cols-2 gap-3 min-[901px]:grid-cols-4">
+          {stats.map((stat) => (
+            <article key={stat.label} className="min-w-0">
+              <Card className="grid min-h-[95px] h-full gap-0.5 px-4 py-3">
+                <p className="text-xs text-muted-foreground">{stat.label}</p>
+                <div className="text-[1.375rem]/[1.3] font-semibold wrap-anywhere tabular-nums">
+                  {stat.value ?? unknown}
+                  {stat.total && (
+                    <small className="ms-1 text-sm font-normal text-muted-foreground">
+                      / {stat.total}
+                    </small>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">{stat.hint}</p>
+              </Card>
+            </article>
+          ))}
+        </div>
+      )}
       {notice}
       <Card className="min-w-0 gap-0 pt-3" aria-busy={state === "loading"}>
         <CardHeader className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3">
@@ -147,35 +154,37 @@ export function ProductsView({
               autoComplete="off"
             />
           </InputGroup>
-          <ToggleGroup
-            variant="segmented"
-            size="segmented"
-            spacing={0.5}
-            selectionMode="single"
-            disallowEmptySelection
-            className="max-w-full flex-wrap [&_[data-slot=toggle-group-item]]:px-3"
-            aria-label={t(($) => $.products.status)}
-            selectedKeys={new Set([filter])}
-            onSelectionChange={(keys) => onFilter?.(String([...keys][0]) as ProductFilter)}
-          >
-            <ToggleGroupItem id="all">{t(($) => $.products.all)}</ToggleGroupItem>
-            <ToggleGroupItem id="on" isDisabled={!filtersAvailable}>
-              {t(($) => $.products.onSale)}
-            </ToggleGroupItem>
-            <ToggleGroupItem id="off" isDisabled={!filtersAvailable}>
-              {t(($) => $.products.offSale)}
-            </ToggleGroupItem>
-            <ToggleGroupItem id="archived" isDisabled={!filtersAvailable}>
-              {t(($) => $.products.archived)}
-            </ToggleGroupItem>
-          </ToggleGroup>
+          {!catalogOnly && (
+            <ToggleGroup
+              variant="segmented"
+              size="segmented"
+              spacing={0.5}
+              selectionMode="single"
+              disallowEmptySelection
+              className="max-w-full flex-wrap [&_[data-slot=toggle-group-item]]:px-3"
+              aria-label={t(($) => $.products.status)}
+              selectedKeys={new Set([filter])}
+              onSelectionChange={(keys) => onFilter?.(String([...keys][0]) as ProductFilter)}
+            >
+              <ToggleGroupItem id="all">{t(($) => $.products.all)}</ToggleGroupItem>
+              <ToggleGroupItem id="on" isDisabled={!filtersAvailable}>
+                {t(($) => $.products.onSale)}
+              </ToggleGroupItem>
+              <ToggleGroupItem id="off" isDisabled={!filtersAvailable}>
+                {t(($) => $.products.offSale)}
+              </ToggleGroupItem>
+              <ToggleGroupItem id="archived" isDisabled={!filtersAvailable}>
+                {t(($) => $.products.archived)}
+              </ToggleGroupItem>
+            </ToggleGroup>
+          )}
         </CardHeader>
         <CardContent className="min-w-0 pb-1">
           <Table
             aria-label={t(($) => $.products.title)}
             aria-busy={state === "loading"}
             className="min-w-[34rem] table-fixed [&_td]:px-0 [&_td]:whitespace-normal [&_th]:px-0 [&_td+td]:ps-3 [&_th+th]:ps-3 [&_th:last-child]:text-left [&_td:last-child]:text-left min-[901px]:[&_tbody_tr]:h-16"
-            onRowAction={(key) => onSelect(String(key))}
+            onRowAction={onSelect && ((key) => onSelect(String(key)))}
           >
             <TableHeader>
               <TableHead isRowHeader className="w-[20%]">
@@ -184,10 +193,12 @@ export function ProductsView({
               <TableHead className="w-[17%]">{t(($) => $.products.scope)}</TableHead>
               <TableHead className="w-[29%]">{t(($) => $.products.validity)}</TableHead>
               <TableHead className="w-[14%] text-right">{t(($) => $.products.price)}</TableHead>
-              <TableHead className="w-[10%] whitespace-normal text-right">
-                {t(($) => $.products.activeRights)}
-              </TableHead>
-              <TableHead>{t(($) => $.products.onSale)}</TableHead>
+              {!catalogOnly && (
+                <TableHead className="w-[10%] whitespace-normal text-right">
+                  {t(($) => $.products.activeRights)}
+                </TableHead>
+              )}
+              {!catalogOnly && <TableHead>{t(($) => $.products.onSale)}</TableHead>}
             </TableHeader>
             <TableBody
               items={state === "ready" ? rows : []}
@@ -211,7 +222,8 @@ export function ProductsView({
                     <span>{row.name}</span>
                     <p className="text-xs text-muted-foreground">
                       {row.kind}
-                      {` · ${t(($) => $.products.versionLabel, { version: row.versionNumber })}`}
+                      {row.versionNumber !== null &&
+                        ` · ${t(($) => $.products.versionLabel, { version: row.versionNumber })}`}
                       {row.salesState === "archived" && ` · ${t(($) => $.products.inArchive)}`}
                       {row.hasDraft && ` · ${t(($) => $.products.draftBadge)}`}
                     </p>
@@ -237,28 +249,32 @@ export function ProductsView({
                       </p>
                     )}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {row.activeRights === 0 ? (
-                      <span className="text-muted-foreground">{row.activeRights}</span>
-                    ) : (
-                      row.activeRights.toLocaleString("tr-TR")
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {row.salesState === "archived" ? (
-                      <Badge variant="secondary">{t(($) => $.products.archived)}</Badge>
-                    ) : row.salesState === null ? (
-                      unknown
-                    ) : (
-                      <Switch
-                        size="lg"
-                        aria-label={t(($) => $.products.rowSaleState, { name: row.name })}
-                        isSelected={row.salesState === "on"}
-                        isDisabled={!onSaleChange}
-                        onChange={(onSale) => onSaleChange?.(row.id, onSale)}
-                      />
-                    )}
-                  </TableCell>
+                  {!catalogOnly && (
+                    <TableCell className="text-right tabular-nums">
+                      {row.activeRights === 0 ? (
+                        <span className="text-muted-foreground">{row.activeRights}</span>
+                      ) : (
+                        (row.activeRights?.toLocaleString("tr-TR") ?? unknown)
+                      )}
+                    </TableCell>
+                  )}
+                  {!catalogOnly && (
+                    <TableCell>
+                      {row.salesState === "archived" ? (
+                        <Badge variant="secondary">{t(($) => $.products.archived)}</Badge>
+                      ) : row.salesState === null ? (
+                        unknown
+                      ) : (
+                        <Switch
+                          size="lg"
+                          aria-label={t(($) => $.products.rowSaleState, { name: row.name })}
+                          isSelected={row.salesState === "on"}
+                          isDisabled={!onSaleChange}
+                          onChange={(onSale) => onSaleChange?.(row.id, onSale)}
+                        />
+                      )}
+                    </TableCell>
+                  )}
                 </TableRow>
               )}
             </TableBody>
@@ -266,7 +282,7 @@ export function ProductsView({
         </CardContent>
         <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 px-5 text-[0.8125rem] text-muted-foreground [.border-t]:pt-2.5">
           <span>{count}</span>
-          <span>{t(($) => $.products.saleNote)}</span>
+          {!catalogOnly && <span>{t(($) => $.products.saleNote)}</span>}
           {pagination}
         </CardFooter>
       </Card>

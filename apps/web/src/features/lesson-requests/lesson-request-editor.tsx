@@ -63,6 +63,8 @@ export function LessonRequestEditor({
   initial,
   row,
   timezone,
+  canResolveRequests = true,
+  canCreateSession = true,
   onClose,
   onLockChange,
   onAccessLost,
@@ -72,6 +74,9 @@ export function LessonRequestEditor({
   initial: LessonRequestView;
   row: RequestRow;
   timezone: string;
+  canResolveRequests?: boolean;
+  /** A new session needs the room list, which is only readable with a planning permission. */
+  canCreateSession?: boolean;
   onClose: () => void;
   onLockChange: (value: boolean) => void;
   onAccessLost: (failure: unknown) => boolean;
@@ -380,6 +385,8 @@ export function LessonRequestEditor({
       instructorFixed={step.stage === "approve" && Boolean(step.schedule.instructorId)}
       locked={locked}
       pending={busy || command.busy}
+      showDecisions={canResolveRequests}
+      canCreateSession={canCreateSession}
       canResolve={Boolean(available)}
       canApprove={Boolean(
         available &&

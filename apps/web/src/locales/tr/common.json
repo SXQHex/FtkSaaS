@@ -1378,6 +1378,7 @@
     "seriesLastSession": "Son seans {{date}}",
     "seriesHint": "Her hafta seçilen günlerde, sonlu bir program oluştur.",
     "singleHint": "Programda yalnız bir kez görünür.",
+    "capacityLimitHint": "Sınıfın son programındaki kontenjanı aşamazsın. Sınıfın programı yoksa oda kapasitesi geçerlidir.",
     "classLabel": "Ders türü",
     "choose": "Seç",
     "firstDate": "İlk seans",
@@ -1537,6 +1538,7 @@
       "reservation": "Mevcut rezervasyonlar bu değişikliği engelliyor. Güncel etkiyi incele.",
       "plan": "Plan veya abonelik bu işleme izin vermiyor.",
       "debtBooking": "Ödenmemiş borç nedeniyle rezervasyon yapılamıyor.",
+      "operatorLimit": "Bu işlem için yetkin yeterli değil. Kontenjan sınıfın programını aşıyorsa veya eğitmende yanıt bekleyen özel teklif varsa işlemi yönetici yapmalıdır.",
       "document": "Gerekli belge koşulu karşılanmıyor.",
       "entitlement": "Hak veya kredi koşulu bu işleme izin vermiyor."
     },
@@ -1865,7 +1867,8 @@
         "event.close": "Etkinliği kapatma",
         "event.attendance": "Etkinlik yoklaması",
         "document.manage": "Belgeleri yönetme",
-        "person.merge": "Kişileri birleştirme"
+        "person.merge": "Kişileri birleştirme",
+        "reservation.capacity_override": "Kapasite istisnası"
       },
       "staffPreviewError": "Personel rolü kaldırma önizlemesi okunamadı.",
       "reloadPreview": "Önizlemeyi yenile",
@@ -2242,6 +2245,7 @@
       "assignmentRemoved": "Görev kaldırılacak",
       "permissions": {
         "person": {
+          "read": "Kişileri görüntüleme",
           "manage": "Kişi yönetimi",
           "activate": "Öğrencilik etkinleştirme"
         },
@@ -2249,8 +2253,17 @@
           "student": "Hesap daveti"
         },
         "reservation": {
-          "write": "Rezervasyon işlemleri",
-          "capacity_override": "Kapasite istisnası"
+          "write": "Rezervasyon işlemleri"
+        },
+        "schedule": {
+          "read": "Programı görüntüleme",
+          "manage": "Tek dersleri yönetme"
+        },
+        "event": {
+          "manage": "Etkinlik hazırlama"
+        },
+        "product": {
+          "read": "Paketleri görüntüleme"
         },
         "attendance": {
           "draft": "Yoklama taslağı"
@@ -2267,6 +2280,7 @@
           "resolve": "Özel ders talebi değerlendirme"
         },
         "crm": {
+          "read": "Adayları görüntüleme",
           "daily": "Aday ve CRM işlemleri"
         }
       },
@@ -2502,6 +2516,8 @@
     "freezeMaximum_one": "En fazla {{count}} gün",
     "freezeMaximum_other": "En fazla {{count}} gün",
     "perLesson": "{{price}} / ders",
+    "catalogCount_one": "{{count}} paket",
+    "catalogCount_other": "{{count}} paket",
     "listCount_one": "{{count}} paket gösteriliyor, {{active}} etkin paket",
     "listCount_other": "{{count}} paket gösteriliyor, {{active}} etkin paket",
     "rowSaleState": "{{name}} satışta",
@@ -2931,6 +2947,8 @@
     "product": "Paket",
     "noProducts": "Bu kapsamda uygun paketler henüz alınmadı.",
     "dateHint": "Başlangıç ve bitiş açıkça seçilir; geçerlilik ve gün sınırları önizlemede doğrulanır.",
+    "packagePeriodHint": "Bitiş tarihi paketin tanımlı süresinden hesaplanır.",
+    "packagePeriodMissing": "Bu paketin süresi tanımlı değil. Satış yapılabilmesi için yöneticinin paket süresini tanımlaması gerekir.",
     "fields": {
       "startDate": "Başlangıç",
       "endDate": "Bitiş",
@@ -4155,6 +4173,11 @@
     "boardRegion": "Aday panosu",
     "noStage": "Aşama atanmamış",
     "unassigned": "Atanmamış",
+    "claim": "Adayı üstlen",
+    "claimHint": "Bu adayın sorumlusu yok. Üstlenirsen veya bilgilerini değiştirirsen sorumlusu sen olursun. Not ve takip eklemek sorumluyu değiştirmez.",
+    "claimLost": "Aday üstlenilemedi. Güncel bilgiler yüklendi.",
+    "assignedToOther": "Bu adayın sorumlusu {{name}}. Bilgileri okuyabilirsin, değiştiremezsin.",
+    "readOnly": "Aday bilgilerini okuyabilirsin, değiştiremezsin.",
     "noNext": "Sonraki adım yok",
     "noFollowupPlan": "Takip planı yok",
     "emptyStage": "Bu aşamada aday yok.",
@@ -4529,6 +4552,9 @@
     "status": "Durum",
     "unread": "Etkinlik listesi henüz okunamadı.",
     "empty": "Bu kapsamda görünür etkinlik yok.",
+    "termsPending": "Koşulları yönetici belirleyecek",
+    "termsPendingHint": "Ücreti, iptal koşullarını ve görev ücretlerini yönetici belirler. Etkinlik, yönetici koşulları kaydedince yayımlanabilir.",
+    "termsMissingHint": "Bu taslağın koşulları henüz belirlenmedi. Yayımlamadan önce düzenleyip ücreti, koşulları ve görev ücretlerini kaydet.",
     "practiceHint": "Paketli Pratik ücretsizdir, yalnızca izinli ürünü olan üye kayıt olur ve ders hakkı değişmez.",
     "externalVenue": "Dış mekan",
     "freePractice": "Ücretsiz",
