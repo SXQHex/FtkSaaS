@@ -305,6 +305,37 @@ test('Student status filters selected-center current membership before paginatio
   const personView=await directory(linkOp,{...aliasQuery,view:'people',status:'linked'},{limit:1},managerUser);
   assert.deepEqual(personView.items.map(item=>({link:item.entity.id,person:item.access_detail.person_id})),[{link:aliasLink,person:canonical}]);
   assert.deepEqual(personView.access_summary,{total:1,filtered:1,by_state:[{state:'linked',count:1}]});
+  // Dates belong to this organization's link; another organization's use stays invisible.
+  const usage=async()=>(await directory(linkOp,{...aliasQuery,view:'people',status:'linked'},{limit:1},managerUser)).items[0].access_detail;
+  const linkedAt=(await db.query('select created_at from core.account_links where id=$1',[aliasLink])).rows[0].created_at;
+  assert.equal(Date.parse(personView.items[0].access_detail.linked_at),linkedAt.getTime());
+  assert.equal(personView.items[0].access_detail.last_used_on,null);
+  const elsewhere=(await must(platform,'organization_create_v1',{verified_account_id:aliasAccount.id,name:'Synthetic other organization',initial_plan_id:plan},key())).primary_id;
+  await must(aliasUser,'centers_list_v1',{org_id:elsewhere,page:{}});
+  assert.equal((await db.query('select count(*)::int n from private.account_link_usage u join core.account_links l on l.id=u.link_id where l.org_id=$1',[elsewhere])).rows[0].n,1);
+  assert.equal((await usage()).last_used_on,null);
+  const rejected=await call(aliasUser,'management_state_get_v1',{org_id:org,center_id:center,operation:linkOp,selector:{operation:linkOp,key:{directory:'center',view:'people'}},page:{}});
+  assert.equal(rejected.result.error.code,'FORBIDDEN');
+  assert.equal((await usage()).last_used_on,null);
+  const today=async()=>(await db.query("select (clock_timestamp() at time zone 'UTC')::date::text d")).rows[0].d,before=await today();
+  await must(aliasUser,'centers_list_v1',{org_id:org,page:{}});
+  assert([before,await today()].includes((await usage()).last_used_on));
+  // An older day advances; a later stored day never moves back.
+  await db.query("update private.account_link_usage set last_used_on='2026-01-01' where link_id=$1",[aliasLink]);
+  await must(aliasUser,'centers_list_v1',{org_id:org,page:{}});assert([before,await today()].includes((await usage()).last_used_on));
+  await db.query("update private.account_link_usage set last_used_on='2099-01-01' where link_id=$1",[aliasLink]);
+  await must(aliasUser,'centers_list_v1',{org_id:org,page:{}});assert.equal((await usage()).last_used_on,'2099-01-01');
+  // A concurrent first request of the day is never waited for.
+  await db.query("update private.account_link_usage set last_used_on='2026-01-01' where link_id=$1",[aliasLink]);
+  await db.query('begin');
+  try{
+   await db.query("select pg_advisory_xact_lock(hashtextextended('account_link_usage:'||$1,0))",[aliasLink]);
+   await must(aliasUser,'centers_list_v1',{org_id:org,page:{}});
+  }finally{await db.query('rollback');}
+  assert.equal((await usage()).last_used_on,'2026-01-01');
+  const unlinkedView=await directory(linkOp,{query:'Directory invite 1',view:'people',status:'unlinked'},{limit:1});
+  assert.equal(unlinkedView.items.length,1);
+  for(const field of ['linked_at','last_used_on'])assert.equal(field in unlinkedView.items[0].access_detail,false);
   const legacyView=await directory(linkOp,{...aliasQuery,status:'active'},{limit:1},managerUser);
   assert.deepEqual(legacyView.items.map(item=>item.entity.id),[aliasLink]);
   for(const selectorKey of [{...aliasQuery,view:'people',status:'linked'},{...aliasQuery,status:'active'}]){
