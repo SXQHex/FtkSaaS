@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "8c3e0b38d0f0a67a62d1c38d1c8fd5bfefbf4451f5851576e8af08ed1a56a0fc",
-        "reason": "PR #662 test istisnaları ve davet işlemleri birlikte okundu; yalnız iki davet işlemi ile testi eklendi, denetim ve işlem dizini davranışı değişmedi."
+        "fingerprint": "45c03fa8970e0d7b1ef210429c3ed091cfb472643d910e4b98a316a551f9e980",
+        "reason": "Cron geçmişi saklama penceresi 24 saate indi; migration sayısı 400, kabul testi, API suite hash'i ve floor istisnası okundu"
       }
     },
     {
@@ -2617,6 +2617,7 @@
         "apps/backend/supabase/migrations/20261204140118_ops_cron_transaction_phases.sql",
         "apps/backend/supabase/migrations/20261214110000_cron_history_one_day_retention.sql",
         "apps/backend/supabase/migrations/20261214150000_cron_history_retention_windows.sql",
+        "apps/backend/supabase/migrations/20261224010000_cron_history_one_day_success_window.sql",
         "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
@@ -2731,8 +2732,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "6bd060c734721ba2401d3c500fa0ef4d75583de9f10567809f73a7754114ea00",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "fe1c27dae6a02af25b259df9cc6dfe99a407970315ca03b9dc8f656b31fd6ea4",
+        "reason": "Cron geçmişinde başarılı çalışma saklama süresi 3 günden 24 saate indi; migration sayısı 400; rehber ve kabul testi okundu"
       }
     }
   ]
