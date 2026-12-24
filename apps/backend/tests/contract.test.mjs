@@ -859,6 +859,18 @@ test('W1-BE-42 organization management scope is an opt-in closed self projection
  assert(!valid('OrganizationView',{...org,self_management_scope:{...scope,account_id:id}}));
 });
 
+test('XREQ-106 own center permissions are an opt-in closed projection',()=>{
+ const request={request_id:id,client_api_version:1,page:{},include_self_center_permissions:true};
+ assert(valid('Request_organizations_list',request));
+ assert(!valid('Request_organizations_list',{...request,person_id:id}));
+ const org={id,name:'Synthetic own organization',state:'active',access_mode:'normal',version:1};
+ const row={center_id:id,center_manager:false,staff:true,permissions:['reservation.write','schedule.read']};
+ assert(valid('OrganizationView',{...org,self_center_permissions:[row]}));
+ assert(valid('OrganizationView',{...org,self_center_permissions:null}));
+ assert(!valid('OrganizationView',{...org,self_center_permissions:[{...row,account_id:id}]}));
+ assert(!valid('OrganizationView',{...org,self_center_permissions:[{...row,permissions:['unknown.permission']}]}));
+});
+
 test('the latest collection allocation migration is generated from the current SQL rule',()=>{
  const migrations=fs.readdirSync('supabase/migrations').filter(name=>name.endsWith('_collection_allocation.sql')).sort();
  assert.ok(migrations.length>0);

@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `48d8dfdf33b5e367f376be33dbbbadc327378153ab7c73c68af324db06ebb666`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `d9e689e6ad62c6d537cce2d13d522d10c8e7efa201e9d4c7c0cb608b218ed028`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 406. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 407. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -414,3 +414,4 @@ Sıralı migration: 406. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261224050000_ops_cron_names_and_night_privacy.sql](../apps/backend/supabase/migrations/20261224050000_ops_cron_names_and_night_privacy.sql) | `2b00e1b38a86858e000876c48bb2538bba3efd172a9470bb2bf8bf8694c8a9a0` |
 | [20261224060000_ops_lock_wait_without_attempt.sql](../apps/backend/supabase/migrations/20261224060000_ops_lock_wait_without_attempt.sql) | `ba4d9d017c0d4068022b5e3ef939a3cd205c7aa9c2f0cf4e934bfcfe2e67a87e` |
 | [20261224070000_account_link_usage_dates.sql](../apps/backend/supabase/migrations/20261224070000_account_link_usage_dates.sql) | `7859c873017a875eb31d11f56bbef969dbd7ae226bf156e2ae43185dc92ed9e8` |
+| [20261224080000_self_center_permissions.sql](../apps/backend/supabase/migrations/20261224080000_self_center_permissions.sql) | `b2853f7eea1f35735e2bb439ce2c968f0b23f207ea1173434bb145b78b5a89da` |

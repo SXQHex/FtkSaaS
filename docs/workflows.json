@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "e3b6b7da1b99e80ff7561535b1112c1aaa05de228e4cabfbd1fb6cf32c420ae1",
-        "reason": "Ortak dağıtıcıya eklenen günlük organizasyon kullanımı kaydı ve person_account yanıt alanları okundu; istek protokolü aynı, anlatım WF04'te; migration sayısı 406"
+        "fingerprint": "5d58ecff82b3cf80e0e4fff9d346a25547d4f27a34d7948507a4759b0818e03d",
+        "reason": "organizations_list_v1 isteğe bağlı kendi merkez izinleri bayrağı ve kapalı yanıt tipi okundu; ortak istek protokolü ve rehberi aynı, anlatım WF02'de; migration sayısı 407"
       }
     },
     {
@@ -579,6 +579,7 @@
         "apps/backend/supabase/migrations/20261201100521_route_role_directory_read.sql",
         "apps/backend/database/account-self-management-scope.sql",
         "apps/backend/supabase/migrations/20261118110633_account_self_management_scope.sql",
+        "apps/backend/supabase/migrations/20261224080000_self_center_permissions.sql",
         "apps/backend/database/studio-setup-requests.sql",
         "apps/backend/supabase/migrations/20261118214200_studio_setup_requests.sql",
         "apps/backend/database/platform-console-completion.sql",
@@ -633,8 +634,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "9eb6e7de7df3903fe6125bbb7b8477fc10080c535155d2aa4e77d91bb740e0cb",
-        "reason": "Ortak test dosyasına eklenen hesap bağlantısı tarih kontrolleri okundu; bu akışın davranışı ve rehberi değişmedi"
+        "fingerprint": "255d7d818dbd3182c60ee3bf002e1002de096d0322ba7140e6470ed87b3ff07c",
+        "reason": "Yönetici ve personelin ortak izin okuması, canlı komut kapılarıyla karşılaştıran kabul testi okundu; rehbere izin listesinin anlamı ve sınırları eklendi"
       }
     },
     {

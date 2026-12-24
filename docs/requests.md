@@ -103,6 +103,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-103 | Frontend · Denetim | Backend | [Ayrım kuralının kalanı ve yönetici görünümü](#xreq-103) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | İçe aktarma İşlemler'de, belge yayını denetimde tek satırdır; kalan anlık işlemler bitince yalnız denetimde görünür; yönetici merkezinin giriş ve güvenlik olaylarını görür ve başarısız işi yeniden başlatır | Backend [PR 669](https://github.com/SXQHex/FtkSaaS/pull/669) ile teslim edildi · frontend tüketimi hazır, kullanıcı kabulü bekleniyor | [Kapsam ve kabul](#xreq-103) |
 | XREQ-104 | Frontend · Denetim | Backend | [Denetim ve İşlemler, tek ve son talep](#xreq-104) · [WF00](workflows.md#xreq-104) | İşlemler yalnız başlatıldıktan sonra süren işleri gösterir; bildirim, hesap ve organizasyon silme, veri dışa aktarma aynı kümededir; denetim satırı gerekçesini ve İşlemler karşılığını taşır | Backend main'de · frontend adayı PR 671'dedir, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-104) · [Backend değerlendirmesi](#xreq-104-backend) |
 | XREQ-105 | Backend · Hesap bağlantıları | Frontend | [Bağlantı ve son kullanım tarihini gösterme](#xreq-105) · [WF04](workflows.md#xreq-105) · `management_state_get_v1` | Hesap bağlantıları sekmesi bağlı üyenin bağlantı tarihini ve bu organizasyondaki son kullanım gününü gösterir | Backend [PR 685](https://github.com/SXQHex/FtkSaaS/pull/685) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-105) |
+| XREQ-106 | Backend · Ortak izin modeli | Frontend | [Menü ve düğmeleri kişinin kendi izinleriyle açma](#xreq-106) · [WF02](workflows.md#xreq-106) · `organizations_list_v1` | Yalnız personel rolü olan kişi yönetim panelini açar ve yalnız izinli bölümleri görür; yönetici görünümü değişmez | Backend adayı hazır · frontend değerlendirmesi bekliyor | [Kapsam ve kabul](#xreq-106) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1967,3 +1968,18 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 4. Alanlar yanıtta yoksa ekran hata vermez.
 
 **Kabul.** Bağlı üyede iki tarih görünür, bağlı olmayan üyede görünmez. Üye bu organizasyonu kullandığı gün son kullanım o güne ilerler; başka organizasyondaki kullanım tarihi değiştirmez.
+
+<a id="xreq-106"></a>
+
+## XREQ-106
+
+**Backend talebi, 24 Aralık 2026.** Kullanıcı, yönetici ve personelin aynı paneli ve aynı izin listesini kullanmasına karar verdi ([ortak izin modeli](contracts/02-FtkSaaS-teknik-sozlesme.md#ortak-izin-modeli)). Panel bugün personel rolünü `roles_list_v1` ile arıyor. Bu dizin personele kapalıdır ve `FORBIDDEN` döner; panel bunu rol yok sayıp yalnız Hesap menüsünü açar. Tarayıcı testleri sahte yanıtta personele kendi rolünü döndürdüğü için bunu göstermiyor. Alanların anlamı [WF02](workflows.md#xreq-106) sahibindedir.
+
+**Frontend'in yapacakları.**
+
+1. Çalışma alanı okuması `include_self_center_permissions: true` gönderir ve seçili merkezin satırını kullanır.
+2. Yönetim menüsü `center_manager` veya `staff` satırıyla açılır. Bölümler ve düğmeler `permissions` listesine bakar; sahip ve organizasyon yöneticisi görünümü `self_management_scope` ile sürer.
+3. Kişinin kendi rolü için `roles_list_v1` çağrısı kaldırılır.
+4. Test verisi gerçek davranışa uyar: personelin `roles_list_v1` isteği `FORBIDDEN` döner.
+
+**Kabul.** Yalnız personel rolü olan kişi izinli bölümleri görür, izinsiz bölümleri görmez. Yönetici bir izni kapattığında yeniden okumadan sonra ilgili bölüm kapanır. Yönetici, sahip, eğitmen ve öğrenci görünümleri değişmez.

@@ -47,6 +47,16 @@ Bu dosya **Starter, Pro ve Business’ın tamamı için backend görevlerinin te
 - [ ] **Tek ve son Denetim talebi (XREQ-104).** İşlemler yalnız başlatıldıktan sonra süren işleri verir; seans ve etkinlik bildirimi, hesap ve organizasyon silme, organizasyon verisi ve denetim dışa aktarma bu kümeye girer; denetim satırı gerekçesini, bildirim tercihini, otomasyon çalışmasını ve İşlemler karşılığını taşır ([WF00](../../../docs/workflows.md#xreq-104)). Kabul: aday CI, main, development ve gerçek merkezde kart sayılarının listeye, denetim dosyasının ekrandaki satırlara eşitliği.
 - [ ] **Hesap bağlantısı ve son kullanım tarihi (XREQ-105).** Hesap bağlantısı dizini bağlantının kurulduğu anı ve bu organizasyondaki son kullanım gününü verir ([WF04](../../../docs/workflows.md#xreq-105)). Kabul: aday CI, main, development ve gerçek merkezde tarihlerin okunması.
 
+<a id="ortak-izin-modeli-backend"></a>
+## Yönetici ve personel için ortak izin modeli
+
+Karar [teknik sözleşmededir](../../../docs/contracts/02-FtkSaaS-teknik-sozlesme.md#ortak-izin-modeli).
+
+- [ ] **Kişinin kendi merkez izinleri (XREQ-106).** `organizations_list_v1` oturum sahibinin yönetici veya personel olduğu her merkezdeki geçerli izinlerini verir ([WF02](../../../docs/workflows.md#xreq-106)). Kabul: aday CI, main, development ve gerçek merkezde personel hesabıyla okuma.
+- [ ] **Varsayılan personel matrisi.** İlk personel ataması sözleşmedeki varsayılan izinlerle açılır; bekleyen davette izinler kabulle birlikte geçerli olur, mevcut personelin izinleri değişmez. Program ve etkinlik okuması yazmadan bağımsız açılır. Kabul: ilk atama, davet kabulü, rolün kaldırılıp yeniden verilmesi ve yöneticinin kendi seçimlerinin korunması.
+- [ ] **Personelin CRM kapsamı.** `crm.daily` bugün yalnız kişiye atanmış adayları gösterir. Merkezdeki bütün adaylar okunur; kendi ve sahipsiz adaylarda yazılır, sahipsiz aday üstlenilir. Kabul: iki personelin aynı sahipsiz adayı eşzamanlı üstlenmesinde tek sahip, başkasının adayına yazmanın reddi, izinsiz personel ve başka merkez.
+- [ ] **Program ve etkinlik yönetiminin personele verilebilmesi.** `schedule.manage` ve etkinlik yönetimi, ortak izin kontrolüyle grup grup açılır. Kabul: izinli personel, izinsiz personel, başka merkez ve izin geri alma; iade, hak düzeltme, ürün ve yetki dağıtma kapalı kalır.
+
 <a id="backend-yapisal-refaktor"></a>
 ## Backend şema ve iş kurallarını sadeleştir
 

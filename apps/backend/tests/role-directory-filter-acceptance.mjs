@@ -133,3 +133,78 @@ test('W1-BE-42 native Starter self scope preserves live management authority and
  assert.deepEqual((await own(owner)).self_context.centers.map(x=>x.center_id),[center]);
  await assertStarterGate();
 });
+
+test('XREQ-106 managers and staff read one live center permission list for themselves only',async t=>{
+ const f=await preparationFixture({studentUser:true,studentMembership:true});
+ const {db,org,center,api,owner,student,studentPerson}=f;t.after(()=>db.end());
+ const plan=name=>db.query('update core.saas_plan_versions set name=$2 where id=$1',[f.plan,name]);
+ await plan('business');
+ const listing=async(user,option={include_self_center_permissions:true})=>(await must(user,'organizations_list_v1',{page:{},...option})).items.find(x=>x.id===org);
+ const read=async user=>(await listing(user))?.self_center_permissions;
+ const linked=async(label,operation,body={})=>{
+  const user=await authUser(label),account=await must(user,'account_get_v1');
+  const person=(await api('person_create_v1',{display_name:'Synthetic '+label,contacts:[]})).primary_id;
+  await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,account.id,person]);
+  await api(operation,{person_id:person,...body});return {user,person};
+ };
+ const settable=(await db.query('select private.settable_team_permissions() p')).rows[0].p;
+ const grant=async(person,permission,enabled)=>{
+  const current=(await db.query('select version from core.people where org_id=$1 and id=$2',[org,person])).rows[0];
+  await api('permission_set_v1',{person_id:person,permission,enabled,expected_version:Number(current.version)});
+ };
+ const sql=async(expression,...args)=>(await db.query('select '+expression+' v',args)).rows[0].v;
+
+ assert.equal(await read(student),null);
+ const manager=await linked('permission-manager','center_manager_assign_v1');
+ const reader=await linked('permission-org-manager','org_manager_assign_v1');
+ const instructor=await linked('permission-instructor','role_assign_v1',{role:'instructor',scope:{center_id:center}});
+ assert.equal(await read(reader.user),null);assert.equal(await read(instructor.user),null);
+ const [managed]=await read(manager.user);
+ assert.deepEqual({...managed,permissions:undefined},{center_id:center,center_manager:true,staff:false,permissions:undefined});
+ const managerOnly=['center.manage','schedule.manage','product.manage','entitlement.correct','finance.refund','event.manage','event.close','attendance.correct','attendance.block','attendance.close','earnings.manage'];
+ for(const permission of [...managerOnly,...settable.filter(p=>p!=='sale.discount')])assert(managed.permissions.includes(permission),permission);
+ assert(!managed.permissions.includes('sale.discount'));
+ await grant(manager.person,'sale.discount',true);
+ assert((await read(manager.user))[0].permissions.includes('sale.discount'));
+
+ const remote=(await must(owner,'center_create_v1',{org_id:org,name:'Synthetic remote permissions',timezone:'UTC'},key())).primary_id;
+ const assigned=await api('role_assign_v1',{person_id:studentPerson,role:'staff',scope:{center_id:center}});
+ const own=async()=>{const rows=await read(student);assert.equal(rows.length,1);assert.equal(rows[0].center_id,center);assert.equal(rows[0].staff,true);assert.equal(rows[0].center_manager,false);return rows[0].permissions;};
+ // Native invitation authority is on for staff until a manager turns it off.
+ assert.deepEqual(await own(),['invite.student']);
+ assert.equal((await call(student,'roles_list_v1',{org_id:org,person_id:studentPerson,page:{}})).result.error?.code,'FORBIDDEN');
+ const create=()=>call(student,'person_create_v1',{org_id:org,center_id:center,display_name:'Synthetic staff-created person',contacts:[]},key());
+ assert.equal((await create()).result.error?.code,'FORBIDDEN');
+ await grant(studentPerson,'person.manage',true);
+ assert.deepEqual(await own(),['invite.student','person.manage','person.read']);
+ assert((await create()).result.ok);
+ await grant(studentPerson,'person.manage',false);
+
+ for(const permission of settable){
+  await grant(studentPerson,permission,true);
+  const permissions=await own();assert(permissions.includes(permission),permission);
+  assert.equal(await sql('private.staff_grant($1,$2,$3,$4)',org,studentPerson,center,permission),true);
+  assert.equal(permissions.includes('schedule.read'),await sql('private.schedule_staff($1,$2,$3)',org,studentPerson,center));
+  for(const closed of managerOnly)assert(!permissions.includes(closed),closed);
+  await grant(studentPerson,permission,false);
+  assert(!(await own()).includes(permission),permission);
+ }
+ assert.deepEqual(await own(),[]);
+ assert.equal(await sql('private.can_invite($1,$2,$3,$2)',org,studentPerson,center),false);
+ // A stored value outside the grantable list never becomes a permission.
+ await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'finance.refund',true)",[key(),org,center,studentPerson]);
+ assert.deepEqual(await own(),[]);
+ await grant(studentPerson,'reservation.write',true);
+ assert.deepEqual(await own(),['event.register','person.read','reservation.write','schedule.read']);
+ assert.deepEqual(await sql('to_jsonb(private.center_permissions($1,$2,$3))',org,studentPerson,remote),[]);
+
+ const legacy=await listing(student,{});assert(!Object.hasOwn(legacy,'self_center_permissions'));
+ assert.equal((await call(student,'organizations_list_v1',{page:{},include_self_center_permissions:true,person_id:manager.person})).result.error?.code,'VALIDATION_FAILED');
+ assert.equal(await read(await authUser('permission-outsider')),undefined);
+
+ await plan('starter');
+ try{assert.equal(await read(student),null);assert((await read(manager.user))[0].permissions.includes('schedule.manage'));}finally{await plan('business');}
+ assert((await own()).includes('reservation.write'));
+ await db.query("update core.role_assignments set state='inactive' where id=$1",[assigned.primary_id]);
+ assert.equal(await read(student),null);
+});
