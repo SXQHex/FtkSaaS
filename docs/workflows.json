@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "0d242da4d04a3cd3799823be985f9880f908f90463f7e4cb2d1b76ea58cac5a4",
-        "reason": "Vade defteri kapısı p01/p05/p07 için açıldı, p06 dışarıda; FK indeksleri, kabul testi ve WF20 metni okundu; migration sayısı 402"
+        "fingerprint": "9032f0f350c555ece933155f3fcd386537b436dd001455dc68f63cffdc772617",
+        "reason": "Gece penceresi, p06 gündüz kapısı, p07 ayrı yedek tarama ve 10 saniyelik e-posta Cron'u okundu; WF20 metni ve kabul testi güncellendi; migration sayısı 403"
       }
     },
     {
@@ -2620,6 +2620,7 @@
         "apps/backend/supabase/migrations/20261224010000_cron_history_one_day_success_window.sql",
         "apps/backend/supabase/migrations/20261224020000_ops_due_ledger_shadow.sql",
         "apps/backend/supabase/migrations/20261224030000_ops_due_gate.sql",
+        "apps/backend/supabase/migrations/20261224040000_ops_night_window_and_email_interval.sql",
         "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
@@ -2734,8 +2735,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "35c2a3edc58a14110021dacfdd0404e241e46358cb08e01a6240acdf3fe616e6",
-        "reason": "Kapalı tick artık kapsamsız başlayıp normal claim/execute/advance sırasıyla kapanıyor; cron komut döngüsüyle yeniden okundu"
+        "fingerprint": "5800a24dbbca486c1a39a3745451cf7b7eb39c603b22b6a121568fc89e6d6785",
+        "reason": "Gece penceresi, p06 gündüz kapısı, p07 ayrı yedek tarama ve 10 saniyelik e-posta Cron'u okundu; WF20 metni ve kabul testi güncellendi; migration sayısı 403"
       }
     }
   ]

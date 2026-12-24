@@ -9,7 +9,7 @@ end$$;
 grant usage on schema cron to ftk_ops_invitation;
 grant ftk_ops_invitation to postgres;
 set local role ftk_ops_invitation;
-select cron.schedule('ftksaas-invitations','* * * * *',$$select private.invitation_dispatch()$$);
+select cron.schedule('ftksaas-invitations','10 seconds',$$select private.invitation_dispatch()$$);
 reset role;
 revoke ftk_ops_invitation from postgres;
 revoke usage on schema cron from ftk_ops_invitation;
