@@ -1115,8 +1115,8 @@
     "notLinked": "Bağlı değil",
     "account": "Hesap",
     "linkedAt": "Bağlandı",
-    "lastSignin": "Son giriş",
-    "notShared": "Paylaşılmıyor",
+    "lastUsed": "Son kullanım",
+    "noRecordedUse": "Henüz kayıt yok",
     "accountStates": {
       "linked": "Bağlı",
       "pending": "Davet bekliyor",

@@ -93,6 +93,7 @@ async function mockAccess(page: Page) {
               created_at: instant,
               linked,
               can_send_invitation: !linked,
+              ...(linked ? { linked_at: "2026-03-05T21:30:00Z", last_used_on: "2026-11-17" } : {}),
             },
           }
         : {}),
@@ -280,6 +281,8 @@ test("Access directory: server filters/cursors, summary scope, independent permi
   await expect(page.getByText("Fixture Account Link", { exact: true })).toBeVisible();
   const linkedMember = page.getByRole("row").filter({ hasText: "Fixture Account Link" });
   await expect(linkedMember.locator("[data-slot=avatar-fallback]")).toHaveCSS("font-size", "10px");
+  await expect(page.getByRole("columnheader", { name: "Son kullanım", exact: true })).toBeVisible();
+  await expect(linkedMember.locator("time")).toHaveText(["6 Mar 2026", "17 Kas 2026"]);
   expect(state.reads.at(-1)?.key).toMatchObject({
     directory: "center",
     view: "people",

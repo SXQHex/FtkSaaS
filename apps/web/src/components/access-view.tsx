@@ -45,6 +45,10 @@ export interface AccessInvitationRow {
   canResend: boolean;
   canRevoke: boolean;
 }
+export type AccountDate =
+  | { state: "known"; at: string; date: string; title?: string }
+  | { state: "none" }
+  | { state: "unavailable" };
 export interface AccessAccountRow {
   id: string;
   personId: string;
@@ -53,8 +57,8 @@ export interface AccessAccountRow {
   email: string | null;
   inactive: boolean;
   binding: "linked" | "pending" | "unlinked" | "unknown";
-  linkedLabel: string | null;
-  lastSigninLabel: string | null;
+  linkedAt: AccountDate;
+  lastUsed: AccountDate;
   canRemove: boolean;
   canInvite: boolean;
 }
@@ -118,6 +122,15 @@ export function AccessView({
 }) {
   const { t } = useTranslation();
   const unknown = t(($) => $.access.unknown);
+  const accountDate = (value: AccountDate) => {
+    if (value.state === "none") return t(($) => $.access.noRecordedUse);
+    if (value.state === "unavailable") return unknown;
+    return (
+      <time dateTime={value.at} title={value.title}>
+        {value.date}
+      </time>
+    );
+  };
   const empty = (message: string) => (
     <Empty className="p-8">
       <EmptyDescription>{message}</EmptyDescription>
@@ -456,7 +469,7 @@ export function AccessView({
                   </TableHead>
                   <TableHead className="w-[16.75%]">{t(($) => $.access.account)}</TableHead>
                   <TableHead className="w-[14.375%]">{t(($) => $.access.linkedAt)}</TableHead>
-                  <TableHead className="w-[13.75%]">{t(($) => $.access.lastSignin)}</TableHead>
+                  <TableHead className="w-[13.75%]">{t(($) => $.access.lastUsed)}</TableHead>
                   <TableHead>
                     <span className="sr-only">{t(($) => $.access.actions)}</span>
                   </TableHead>
@@ -518,14 +531,10 @@ export function AccessView({
                         </Badge>
                       </TableCell>
                       <TableCell className="tabular-nums">
-                        {item.binding === "linked"
-                          ? (item.linkedLabel ?? t(($) => $.access.notShared))
-                          : "-"}
+                        {item.binding === "linked" ? accountDate(item.linkedAt) : "-"}
                       </TableCell>
                       <TableCell className="tabular-nums">
-                        {item.binding === "linked"
-                          ? (item.lastSigninLabel ?? t(($) => $.access.notShared))
-                          : "-"}
+                        {item.binding === "linked" ? accountDate(item.lastUsed) : "-"}
                       </TableCell>
                       <TableCell>
                         {item.binding === "linked" ? (

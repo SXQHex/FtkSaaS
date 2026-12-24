@@ -68,7 +68,10 @@ export function AccessContent({
   };
   const readAccounts = async (cursor?: string, context?: AccountReadContext) => {
     const page = await readAccountDirectory(scope, accountFilter, queryText, cursor, context);
-    return { page, rows: accountDirectoryRows(page) };
+    // Reject an unsafe page here; dates are formatted at render because this
+    // read does not wait for the center timezone.
+    accountDirectoryRows(page);
+    return { page };
   };
   const invitations = useQuery({
     queryKey: invitationKey(invitationCursors[invitationIndex]),
@@ -171,7 +174,7 @@ export function AccessContent({
     <>
       <AccessView
         invitations={invitations.data?.rows ?? []}
-        accounts={accounts.data?.rows ?? []}
+        accounts={accounts.data ? accountDirectoryRows(accounts.data.page, timezone) : []}
         summary={directorySummary(
           invitationState === "ready" ? invitations.data?.page : undefined,
           accountState === "ready" ? accounts.data?.page : undefined,
