@@ -9,7 +9,12 @@ import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ProductsView, type ProductRow, type ProductFilter } from "./products-view";
+import {
+  ProductsView,
+  type ProductRow,
+  type ProductFilter,
+  type ProductSummary,
+} from "./products-view";
 import { ProductEditor, ProductArchiveDialog, type ProductDraft } from "./product-editor";
 import { ProductHistory } from "./product-history";
 import {
@@ -29,14 +34,27 @@ import {
 } from "./products";
 import { useProductCommand, type ProductReadback } from "./use-product-command";
 import { readDisciplineCatalog } from "../settings/discipline-reader";
-import { workspaceRoles } from "../workspace/workspace";
+import {
+  hasCenterPermission,
+  hasWorkspaceManagementScope,
+  workspaceRoles,
+} from "../workspace/workspace";
+import { readProfileCatalog } from "../member-profile/profile-read";
 import type { ClientScope } from "../../lib/scoped-backend";
-import type { ProductManagementEntry, ProductTerms } from "@ftksaas/api-contracts";
+import type { ProductManagementEntry, ProductTerms, ProductView } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import { useCompletion } from "@/lib/completion-notice";
 import { formatMinorAmount } from "../../lib/money";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
+
+const emptySummary: ProductSummary = {
+  onSale: null,
+  live: null,
+  recentSales: null,
+  recentRevenue: null,
+  activeHolders: null,
+};
 
 export function ProductsContent({
   scope,
@@ -74,18 +92,14 @@ export function ProductsContent({
     workspace.data.centers.some((row) => row.id === scope.centerId && row.accessible)
       ? workspace.data
       : undefined;
-  const canWrite =
-    !workspace.isError &&
-    Boolean(
-      current?.roles.some(
-        (role) =>
-          role.state === "active" &&
-          role.person_id === current.selected?.self_context?.person_id &&
-          (role.role === "owner" ||
-            role.role === "org_manager" ||
-            (role.role === "center_manager" && role.scope_center_id === scope.centerId)),
-      ),
-    );
+  const canWrite = !workspace.isError && hasWorkspaceManagementScope(current, scope.centerId);
+  const canManage = hasCenterPermission(current, scope.centerId, "product.manage");
+  const catalog = useQuery({
+    queryKey: ["profile-catalog", scope.accountId, scope.orgId, scope.centerId],
+    queryFn: (context) => readProfileCatalog(scope, context),
+    enabled: Boolean(current) && !canManage,
+    retry: false,
+  });
   const query = useQuery({
     queryKey: [
       "products-management",
@@ -98,10 +112,10 @@ export function ProductsContent({
     ],
     queryFn: (context) =>
       readProductsManagementPage(scope, filter, searchQuery, cursors[pageIndex], context),
-    enabled: Boolean(current),
+    enabled: Boolean(current) && canManage,
     retry: false,
   });
-  const scopeLabels = (row: ProductManagementEntry) =>
+  const scopeLabels = (row: ProductView) =>
     row.terms.scopes.map((item) =>
       [
         item.scope_kind.startsWith("organization_")
@@ -115,63 +129,62 @@ export function ProductsContent({
         ...(item.event_id ? [t(($) => $.products.eventRestricted)] : []),
       ].join(" · "),
     );
+  const productFacts = (row: ProductView) => {
+    const terms = row.terms;
+    const unitMinor = pricePerLesson(terms.price_minor, terms.credits);
+    return {
+      id: row.id,
+      name: terms.name,
+      kind: terms.kind === "timed" ? t(($) => $.products.timed) : t(($) => $.products.creditKind),
+      scope: scopeLabels(row).join("; "),
+      usage: productUsage(terms.scopes).map((usage) =>
+        usage === "group"
+          ? t(($) => $.products.groupBadge)
+          : usage === "private"
+            ? t(($) => $.products.privateBadge)
+            : t(($) => $.products.eventBadge),
+      ),
+      allowance:
+        terms.kind === "credits"
+          ? typeof terms.credits !== "number"
+            ? t(($) => $.products.unknown)
+            : t(($) => $.products.creditAllowance, { count: terms.credits })
+          : terms.quota
+            ? t(($) => $.products.timed)
+            : t(($) => $.products.unlimitedLessons),
+      conditions: [
+        typeof terms.suggested_validity_days === "number"
+          ? t(($) => $.products.validityDays, { count: terms.suggested_validity_days })
+          : t(($) => $.products.validityAtSale),
+        ...(terms.quota
+          ? [
+              t(($) => $.products.quotaDisplay, {
+                period:
+                  terms.quota.period === "week"
+                    ? t(($) => $.products.week)
+                    : t(($) => $.products.month),
+                count: terms.quota.limit,
+              }),
+            ]
+          : []),
+        ...(!terms.freeze.enabled ? [t(($) => $.products.noFreeze)] : []),
+      ].join(" · "),
+      price: formatMinorAmount(terms.price_minor, terms.currency, { trimZeroFraction: true }),
+      unitPrice:
+        unitMinor === null
+          ? null
+          : formatMinorAmount(unitMinor, terms.currency, { trimZeroFraction: true }),
+    };
+  };
   const rows: ProductRow[] =
     !query.isError && query.data
-      ? query.data.items.map((row) => {
-          const terms = row.terms;
-          const unitMinor = pricePerLesson(terms.price_minor, terms.credits);
-          return {
-            id: row.id,
-            name: row.terms.name,
-            kind:
-              row.terms.kind === "timed"
-                ? t(($) => $.products.timed)
-                : t(($) => $.products.creditKind),
-            scope: scopeLabels(row).join("; "),
-            usage: productUsage(terms.scopes).map((usage) =>
-              usage === "group"
-                ? t(($) => $.products.groupBadge)
-                : usage === "private"
-                  ? t(($) => $.products.privateBadge)
-                  : t(($) => $.products.eventBadge),
-            ),
-            allowance:
-              terms.kind === "credits"
-                ? typeof terms.credits !== "number"
-                  ? t(($) => $.products.unknown)
-                  : t(($) => $.products.creditAllowance, { count: terms.credits })
-                : terms.quota
-                  ? t(($) => $.products.timed)
-                  : t(($) => $.products.unlimitedLessons),
-            conditions: [
-              typeof terms.suggested_validity_days === "number"
-                ? t(($) => $.products.validityDays, { count: terms.suggested_validity_days })
-                : t(($) => $.products.validityAtSale),
-              ...(terms.quota
-                ? [
-                    t(($) => $.products.quotaDisplay, {
-                      period:
-                        terms.quota.period === "week"
-                          ? t(($) => $.products.week)
-                          : t(($) => $.products.month),
-                      count: terms.quota.limit,
-                    }),
-                  ]
-                : []),
-              ...(!terms.freeze.enabled ? [t(($) => $.products.noFreeze)] : []),
-            ].join(" · "),
-            price: formatMinorAmount(terms.price_minor, terms.currency, { trimZeroFraction: true }),
-            unitPrice:
-              unitMinor === null
-                ? null
-                : formatMinorAmount(unitMinor, terms.currency, { trimZeroFraction: true }),
-            activeRights: row.active_right_holders,
-            salesState:
-              row.state === "active" ? "on" : row.state === "inactive" ? "off" : "archived",
-            versionNumber: row.version_number,
-            hasDraft: Boolean(row.draft),
-          };
-        })
+      ? query.data.items.map((row) => ({
+          ...productFacts(row),
+          activeRights: row.active_right_holders,
+          salesState: row.state === "active" ? "on" : row.state === "inactive" ? "off" : "archived",
+          versionNumber: row.version_number,
+          hasDraft: Boolean(row.draft),
+        }))
       : [];
   const accessLost = useCallback(
     (error: unknown) => {
@@ -187,9 +200,47 @@ export function ProductsContent({
     },
     [router],
   );
+  const readFailure = (retry: () => void) => (
+    <Alert variant="destructive">
+      <AlertDescription>
+        {t(($) => $.products.readError)}
+        <Button variant="outline" onPress={retry}>
+          {t(($) => $.products.retry)}
+        </Button>
+      </AlertDescription>
+    </Alert>
+  );
   useEffect(() => {
-    if (query.error) accessLost(query.error);
-  }, [query.error, accessLost]);
+    const error = query.error ?? catalog.error;
+    if (error) accessLost(error);
+  }, [query.error, catalog.error, accessLost]);
+  if (current && !canManage) {
+    const products = catalog.isError ? [] : (catalog.data ?? []);
+    const term = search.trim().toLocaleLowerCase("tr-TR");
+    return (
+      <ProductsView
+        catalogOnly
+        rows={products
+          .filter((row) => row.terms.name.toLocaleLowerCase("tr-TR").includes(term))
+          .map((row) => ({
+            ...productFacts(row),
+            activeRights: null,
+            salesState: null,
+            versionNumber: null,
+            hasDraft: false,
+          }))}
+        summary={emptySummary}
+        state={catalog.isError ? "error" : catalog.isPending ? "loading" : "ready"}
+        search={search}
+        filter="all"
+        onSearch={setSearch}
+        count={
+          catalog.isSuccess ? t(($) => $.products.catalogCount, { count: products.length }) : ""
+        }
+        notice={catalog.isError && readFailure(() => void catalog.refetch())}
+      />
+    );
+  }
   return (
     <>
       <ProductsView
@@ -208,13 +259,7 @@ export function ProductsContent({
                     .map((row) => formatMinorAmount(row.net_minor, row.currency))
                     .join(" · ") || null,
               }
-            : {
-                onSale: null,
-                live: null,
-                recentSales: null,
-                recentRevenue: null,
-                activeHolders: null,
-              }
+            : emptySummary
         }
         state={query.isError ? "error" : query.isPending ? "loading" : "ready"}
         search={search}
@@ -235,23 +280,10 @@ export function ProductsContent({
             : ""
         }
         notice={
-          <>
-            {query.isError && (
-              <Alert variant="destructive">
-                <AlertDescription>
-                  {t(($) => $.products.readError)}
-                  <Button
-                    variant="outline"
-                    onPress={() => {
-                      void query.refetch();
-                    }}
-                  >
-                    {t(($) => $.products.retry)}
-                  </Button>
-                </AlertDescription>
-              </Alert>
-            )}
-          </>
+          query.isError &&
+          readFailure(() => {
+            void query.refetch();
+          })
         }
         onAdd={
           canWrite && !query.isError

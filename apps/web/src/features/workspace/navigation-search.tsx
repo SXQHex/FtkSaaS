@@ -25,6 +25,7 @@ export function NavigationSearch({
   memberScope,
   showActions,
   managementActions,
+  canInvite,
   onThemeChange,
   onSignOut,
 }: {
@@ -34,6 +35,7 @@ export function NavigationSearch({
   memberScope?: ClientScope;
   showActions: boolean;
   managementActions: boolean;
+  canInvite: boolean;
   onThemeChange?: () => void;
   onSignOut: () => void;
 }) {
@@ -45,7 +47,7 @@ export function NavigationSearch({
   const query = input.trim();
   const links = groups.flatMap(({ items }) => items);
   const accountUrl = links.find(({ key }) => key === "account")?.url ?? "/account";
-  const peopleUrl = managementActions ? links.find(({ key }) => key === "people")?.url : undefined;
+  const peopleUrl = canInvite ? links.find(({ key }) => key === "people")?.url : undefined;
   const reportsUrl = managementActions
     ? links.find(({ key }) => key === "reports")?.url
     : undefined;

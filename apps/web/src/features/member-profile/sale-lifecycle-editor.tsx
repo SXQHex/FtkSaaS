@@ -10,7 +10,7 @@ import { invalidateMemberReservationViews } from "../member-reservations/member-
 import { formatMinorAmount } from "../../lib/money";
 import { SaleEventCancellation } from "./sale-event-cancellation";
 import { MemberActionSheet, type MemberEffect } from "@/components/member-action-sheet";
-import { emptyMemberDraft, type MemberDraft } from "./member-draft";
+import { emptyMemberDraft, operatorSaleDraft, type MemberDraft } from "./member-draft";
 import { saleProductDetail, type SaleProductNames } from "./sale-product-details";
 import { readProfileCatalog, readProfileRights } from "./profile-read";
 import { useCompletion } from "@/lib/completion-notice";
@@ -41,6 +41,8 @@ export function SaleLifecycleEditor({
   products,
   productNames,
   sourceAvailable,
+  packageTerms,
+  canCollect,
   onClose,
   onLockChange,
   onAccessLost,
@@ -55,6 +57,8 @@ export function SaleLifecycleEditor({
   products: ProductView[];
   productNames: SaleProductNames;
   sourceAvailable: boolean;
+  packageTerms: boolean;
+  canCollect: boolean;
   onClose: () => void;
   onLockChange: (value: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
@@ -66,7 +70,7 @@ export function SaleLifecycleEditor({
   const { t } = useTranslation(),
     queries = useQueryClient();
   const [saleId, setSaleId] = useState(initialSaleId ?? ""),
-    [draft, setDraft] = useState(emptyMemberDraft),
+    [enteredDraft, setDraft] = useState(emptyMemberDraft),
     [review, setReview] = useState<LifecycleReview>(),
     [accepted, setAccepted] = useState(false),
     [preparing, setPreparing] = useState(false),
@@ -75,6 +79,10 @@ export function SaleLifecycleEditor({
     [error, setError] = useState(false),
     [errors, setErrors] = useState<Partial<Record<keyof MemberDraft, string>>>({}),
     [invalidSource, setInvalidSource] = useState(false);
+  const selected = products.find((row) => row.version_id === enteredDraft.productVersionId);
+  const draft = packageTerms ? operatorSaleDraft(enteredDraft, selected) : enteredDraft;
+  const undefinedPeriod =
+    packageTerms && selected !== undefined && !selected.terms.suggested_validity_days;
   const sourceInput = useRef<HTMLSelectElement>(null),
     mounted = useRef(true);
   useEffect(() => {
@@ -119,7 +127,12 @@ export function SaleLifecycleEditor({
     return () => onLockChange(false);
   }, [locked, onLockChange]);
   async function prepare() {
-    if (locked || !sourceAvailable || !["ready", "stale", "rejected"].includes(command.state))
+    if (
+      locked ||
+      undefinedPeriod ||
+      !sourceAvailable ||
+      !["ready", "stale", "rejected"].includes(command.state)
+    )
       return;
     setError(false);
     setErrors({});
@@ -166,14 +179,16 @@ export function SaleLifecycleEditor({
             !sameSaleInventory(currentInventory, inventory.data)))
       )
         throw new Error("SALE_LIFECYCLE_SOURCE_CHANGED");
+      const product = catalog.find((row) => row.version_id === draft.productVersionId);
       const next = await previewSaleLifecycle(
         scope,
         personId,
         current,
         action,
-        draft,
-        catalog.find((row) => row.version_id === draft.productVersionId),
+        packageTerms ? operatorSaleDraft(draft, product) : draft,
+        product,
         currentInventory,
+        canCollect,
       );
       if (mounted.current) {
         command.reset();
@@ -332,9 +347,15 @@ export function SaleLifecycleEditor({
       onClose={() => {
         if (!locked) onClose();
       }}
-      onReview={() => {
-        void prepare();
-      }}
+      packageTerms={packageTerms}
+      canCollect={canCollect}
+      onReview={
+        undefinedPeriod
+          ? undefined
+          : () => {
+              void prepare();
+            }
+      }
       onBack={() => {
         if (!locked) {
           setReview(undefined);
@@ -362,6 +383,13 @@ export function SaleLifecycleEditor({
       }
       notice={
         <>
+          {undefinedPeriod && (
+            <Alert>
+              <AlertDescription role="status">
+                {t(($) => $.memberProfile.packagePeriodMissing)}
+              </AlertDescription>
+            </Alert>
+          )}
           {(error || inventory.isError) && (
             <Alert variant="destructive">
               <AlertDescription>{t(($) => $.memberProfile.lifecycle.sourceError)}</AlertDescription>

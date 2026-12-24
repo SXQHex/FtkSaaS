@@ -45,7 +45,7 @@ test("sidebar navigation preserves the document, panel and cached studio reads",
   const before = { ...reads };
   const beforeManagement = { ...managementReads };
   expect(before.organizations_list_v1).toBe(1);
-  expect(before.roles_list_v1).toBe(1);
+  expect(before.roles_list_v1).toBeUndefined();
   const initialDocuments = documents;
   const toolbar = await page.locator(".workspace-topbar").elementHandle();
   const expectSameToolbar = async () => {

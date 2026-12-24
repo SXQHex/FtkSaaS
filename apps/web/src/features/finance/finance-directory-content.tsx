@@ -4,6 +4,7 @@ import { invalidateProductSalesViews } from "../products/products-query";
 import { profileRightsKey } from "../member-profile/profile-read";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
+import { offersAction } from "../workspace/workspace";
 import { useCallback, useEffect, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -73,6 +74,8 @@ export function FinanceDirectoryContent({
     (!workspace.isError || preservePending) && workspace.data?.selected?.id === scope.orgId
       ? workspace.data.centers.find((row) => row.id === scope.centerId && row.accessible)
       : undefined;
+  const canCollect = offersAction(workspace.data, scope.centerId, "finance.collect"),
+    canCorrect = offersAction(workspace.data, scope.centerId, "finance.refund");
   const accessLost = (error: unknown) => {
     const lost =
       (error instanceof BackendError &&
@@ -324,8 +327,9 @@ export function FinanceDirectoryContent({
                     : amount(row),
               cancelled: row.kind === "collection" && row.cancelled,
               incomingPayment: row.kind === "collection" || row.kind === "correction_in",
-              actions:
-                row.kind === "collection" && !row.cancelled
+              actions: !canCorrect
+                ? []
+                : row.kind === "collection" && !row.cancelled
                   ? (["correct", "cancel"] as const).map((kind) => ({
                       kind,
                       onPress: () => open(row, kind),
@@ -355,10 +359,12 @@ export function FinanceDirectoryContent({
               onOpenPerson: row.display_name && !locked ? () => open(row) : undefined,
               lastSale: row.product_name,
               amount: amount(row),
-              actions: (["collect", "adjust"] as const).map((action) => ({
-                kind: action,
-                onPress: () => open(row, action),
-              })),
+              actions: (["collect", "adjust"] as const)
+                .filter((action) => (action === "collect" ? canCollect : canCorrect))
+                .map((action) => ({
+                  kind: action,
+                  onPress: () => open(row, action),
+                })),
             })) ?? []
         }
         credits={
@@ -374,7 +380,7 @@ export function FinanceDirectoryContent({
                   ? null
                   : (creditDebts[index]?.data ?? null),
               actions:
-                BigInt(row.amount_minor) > 0n
+                canCorrect && BigInt(row.amount_minor) > 0n
                   ? [{ kind: "credit-refund" as const, onPress: () => open(row, "credit-refund") }]
                   : [],
             })) ?? []
@@ -406,7 +412,9 @@ export function FinanceDirectoryContent({
             resetPage();
           }
         }}
-        onCollect={locked ? undefined : () => setPersonal({ label: "", action: "collect" })}
+        onCollect={
+          locked || !canCollect ? undefined : () => setPersonal({ label: "", action: "collect" })
+        }
         counts={counts}
         notice={
           (cancelAlert || saleRefund || directory.isError || period.isError) && (

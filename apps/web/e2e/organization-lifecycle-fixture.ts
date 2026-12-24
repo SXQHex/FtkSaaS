@@ -8,7 +8,7 @@ import type {
   RequestOrganizationDeleteApply,
 } from "@ftksaas/api-contracts";
 import { mockSettingsCompletion } from "./settings-native-fixture.js";
-import { studioIds as I } from "./studio-fixture.js";
+import { selfScope, studioIds as I } from "./studio-fixture.js";
 import { completionUrl, uid, nativePage, nativeMutation } from "./pro-completion-fixture.js";
 export async function mockOrganizationLifecycle(
   page: Page,
@@ -30,6 +30,7 @@ export async function mockOrganizationLifecycle(
     access_mode: "normal",
     version: 4,
     self_context: { person_id: I.self, subscriber_number: null, centers: [] },
+    ...selfScope("owner"),
   };
   const writes: {
       op: string;

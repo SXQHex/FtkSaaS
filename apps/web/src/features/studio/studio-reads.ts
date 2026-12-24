@@ -125,6 +125,45 @@ export async function readStudioInstructors(
   return records.map(({ personId, ...record }) => ({ ...record, person: people.get(personId)! }));
 }
 
+/**
+ * The people staff can assign while preparing sessions or events. This role list carries names
+ * only; the server checks the account access of the chosen person on every write.
+ */
+export async function readDutyDirectory(
+  scope: StudioScope,
+  roles: readonly ("instructor" | "assistant")[],
+  readContext?: AccountReadContext,
+) {
+  const backend = await studioBackend(scope, undefined, readContext);
+  const people = new Map<string, { id: string; display_name: string }>();
+  for (const role of roles) {
+    const rows = await studioPages(async (cursor) => {
+      const page = await backend.call("roles_list_v1", {
+        client_api_version: 1,
+        request_id: uuidv7(),
+        org_id: scope.orgId,
+        center_id: scope.centerId,
+        role,
+        state: "active",
+        include_person_display_names: true,
+        page: { limit: 50, ...(cursor ? { cursor } : {}) },
+      });
+      return { ...page, next_cursor: page.next_cursor ?? null };
+    });
+    for (const row of rows) {
+      if (
+        row.role !== role ||
+        row.state !== "active" ||
+        row.scope_center_id !== scope.centerId ||
+        !row.person_display_name
+      )
+        throw new Error("STUDIO_UNAVAILABLE");
+      people.set(row.person_id, { id: row.person_id, display_name: row.person_display_name });
+    }
+  }
+  return [...people.values()];
+}
+
 function batches<T>(values: T[]) {
   return Array.from({ length: Math.ceil(values.length / 50) }, (_, index) =>
     values.slice(index * 50, index * 50 + 50),

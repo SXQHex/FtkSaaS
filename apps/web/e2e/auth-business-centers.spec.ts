@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./test.js";
 import { mockSettingsCompletion } from "./settings-native-fixture.js";
 import { at, metadata, nativeMutation, nativePage, uid } from "./pro-completion-fixture.js";
-import { studioIds as I } from "./studio-fixture.js";
+import { selfScope, studioIds as I } from "./studio-fixture.js";
 import type {
   CrmLeadSummary,
   ManagementWorkSummary,
@@ -30,7 +30,10 @@ async function businessFixture(
   activeCenters = 2,
   typedLimit = false,
 ) {
-  await mockSettingsCompletion(page, { billingOwner: role === "owner", startUrl: null });
+  const { studio } = await mockSettingsCompletion(page, {
+    billingOwner: role === "owner",
+    startUrl: null,
+  });
   const calls: Calls = [];
   const centers = [
     {
@@ -53,6 +56,13 @@ async function businessFixture(
   for (let index = centers.length; index < activeCenters; index++) {
     centers.push({ ...centers[0]!, id: uid(280 + index), name: `Sentetik Merkez ${index + 1}` });
   }
+  studio.self = selfScope(
+    role,
+    undefined,
+    centers.map((center) => center.id),
+  );
+  // The owner of these fixtures also manages both first centers.
+  if (role === "owner") studio.self.self_management_scope!.managed_center_ids = [I.center, second];
   const centerLimit = 5;
   let targetCenter = null as string | null;
   let applicationVersion = 1;
@@ -152,43 +162,6 @@ async function businessFixture(
         );
       }
     }
-    if (op === "roles_list_v1" && role === "owner" && request.person_id === I.self)
-      return send(
-        nativePage([
-          {
-            id: uid(296),
-            person_id: I.self,
-            role: "owner",
-            state: "active",
-            version: 1,
-            scope_center_id: null,
-          },
-          ...[I.center, second].map((center, index) => ({
-            id: uid(297 + index),
-            person_id: I.self,
-            role: "center_manager",
-            state: "active",
-            version: 1,
-            scope_center_id: center,
-          })),
-        ]),
-      );
-    if (op === "roles_list_v1" && role !== "owner" && request.person_id === I.self)
-      return send(
-        nativePage(
-          (role === "org_manager"
-            ? [null]
-            : centers.filter((center) => center.accessible).map((center) => center.id)
-          ).map((center, index) => ({
-            id: uid(265 + index),
-            person_id: I.self,
-            role,
-            state: "active",
-            version: 1,
-            scope_center_id: center,
-          })),
-        ),
-      );
     if (op === "subscription_get_v1" && role === "owner")
       return send({
         state: "active",

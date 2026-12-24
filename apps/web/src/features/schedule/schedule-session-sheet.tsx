@@ -126,6 +126,10 @@ export function ScheduleSessionSheet({
   rosterContent,
   canRoster = true,
   historyContent,
+  canOperate = true,
+  canDecide = true,
+  canBook = true,
+  onPlanReplacement,
 }: {
   open: boolean;
   mode: SchedulePanelMode;
@@ -162,6 +166,12 @@ export function ScheduleSessionSheet({
   rosterContent?: ReactNode;
   canRoster?: boolean;
   historyContent?: ReactNode;
+  /** Moving a session and changing its instructor. */
+  canOperate?: boolean;
+  /** Cancelling a session and changing its capacity. */
+  canDecide?: boolean;
+  canBook?: boolean;
+  onPlanReplacement?: () => void;
 }) {
   const { t } = useTranslation();
   const schema = schedulePanelSchema(
@@ -354,15 +364,17 @@ export function ScheduleSessionSheet({
               <section className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-medium">{t(($) => $.schedule.fixedGroup)}</h3>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onPress={() => onMode?.("roster")}
-                    isDisabled={locked || !onMode || !canRoster}
-                  >
-                    <UserPlusIcon data-icon="inline-start" />
-                    {t(($) => $.schedule.addMember)}
-                  </Button>
+                  {canBook && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onPress={() => onMode?.("roster")}
+                      isDisabled={locked || !onMode || !canRoster}
+                    >
+                      <UserPlusIcon data-icon="inline-start" />
+                      {t(($) => $.schedule.addMember)}
+                    </Button>
+                  )}
                 </div>
                 {rosterContent ??
                   (panel.roster?.length ? (
@@ -458,24 +470,26 @@ export function ScheduleSessionSheet({
                       />
                     ))}
                   </div>
-                  <Field>
-                    <FieldLabel htmlFor="schedule-session-capacity">
-                      {t(($) => $.sessionDetail.capacity)}
-                    </FieldLabel>
-                    {validatedField("capacity", (props) => (
-                      <Input
-                        {...props}
-                        id="schedule-session-capacity"
-                        name="capacity"
-                        type="number"
-                        min={0}
-                        required
+                  {canDecide && (
+                    <Field>
+                      <FieldLabel htmlFor="schedule-session-capacity">
+                        {t(($) => $.sessionDetail.capacity)}
+                      </FieldLabel>
+                      {validatedField("capacity", (props) => (
+                        <Input
+                          {...props}
+                          id="schedule-session-capacity"
+                          name="capacity"
+                          type="number"
+                          min={0}
+                          required
 
-                        disabled={fieldsDisabled}
-                        onChange={(event) => set("capacity", event.target.value)}
-                      />
-                    ))}
-                  </Field>
+                          disabled={fieldsDisabled}
+                          onChange={(event) => set("capacity", event.target.value)}
+                        />
+                      ))}
+                    </Field>
+                  )}
                   <Field className="min-[380px]:col-span-2">
                     <FieldLabel htmlFor="schedule-session-room">
                       {t(($) => $.schedule.room)}
@@ -853,33 +867,46 @@ export function ScheduleSessionSheet({
           <>
             {!readOnly && (
               <>
-                <Button
-                  variant={upcoming ? "ghost" : "destructive"}
-                  className={
-                    upcoming ? "me-auto px-2.5 text-destructive hover:text-destructive" : undefined
-                  }
-                  onPress={() => onMode?.("cancel")}
-                  isDisabled={locked || !onMode}
-                >
-                  {t(($) => $.schedule.panelTitles.cancel)}
-                </Button>
-                <Button
-                  variant="outline"
-                  onPress={() => onMode?.("instructor")}
-                  isDisabled={locked || !onMode || !canEdit || pendingMove}
-                >
-                  {t(($) => $.schedule.panelTitles.instructor)}
-                </Button>
-                <Button
-                  variant={upcoming ? "default" : "outline"}
-                  aria-label={t(($) => $.schedule.panelTitles.edit)}
-                  onPress={() => onMode?.("edit")}
-                  isDisabled={locked || !onMode || !canEdit}
-                >
-                  {upcoming
-                    ? t(($) => $.schedule.editAction)
-                    : t(($) => $.schedule.panelTitles.edit)}
-                </Button>
+                {onPlanReplacement && (
+                  <Button onPress={onPlanReplacement} isDisabled={locked}>
+                    {t(($) => $.schedule.planReplacement)}
+                  </Button>
+                )}
+                {canDecide && (
+                  <Button
+                    variant={upcoming ? "ghost" : "destructive"}
+                    className={
+                      upcoming
+                        ? "me-auto px-2.5 text-destructive hover:text-destructive"
+                        : undefined
+                    }
+                    onPress={() => onMode?.("cancel")}
+                    isDisabled={locked || !onMode}
+                  >
+                    {t(($) => $.schedule.panelTitles.cancel)}
+                  </Button>
+                )}
+                {canOperate && (
+                  <>
+                    <Button
+                      variant="outline"
+                      onPress={() => onMode?.("instructor")}
+                      isDisabled={locked || !onMode || !canEdit || pendingMove}
+                    >
+                      {t(($) => $.schedule.panelTitles.instructor)}
+                    </Button>
+                    <Button
+                      variant={upcoming ? "default" : "outline"}
+                      aria-label={t(($) => $.schedule.panelTitles.edit)}
+                      onPress={() => onMode?.("edit")}
+                      isDisabled={locked || !onMode || !canEdit}
+                    >
+                      {upcoming
+                        ? t(($) => $.schedule.editAction)
+                        : t(($) => $.schedule.panelTitles.edit)}
+                    </Button>
+                  </>
+                )}
               </>
             )}
             {onDetail && !upcoming && !readOnly && (

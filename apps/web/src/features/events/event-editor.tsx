@@ -32,6 +32,8 @@ interface Props {
   target: string | null;
   timezone: string;
   recoveryOnly?: boolean;
+  /** Only a manager decides the terms and duty fees; staff prepare the draft without them. */
+  canSetTerms: boolean;
   onClose: () => void;
   onSaved: () => Promise<void>;
   onLockChange: (value: boolean) => void;
@@ -51,7 +53,7 @@ export function EventEditor(props: Props) {
     enabled: !!props.target && !props.recoveryOnly,
     queryFn: async (readContext) => {
       const before = await readEvent(props.scope, props.target!, undefined, readContext);
-      return { before, draft: await eventDraft(before) };
+      return { before, draft: await eventDraft(before, undefined, props.canSetTerms) };
     },
     retry: false,
     refetchOnMount: "always",
@@ -80,6 +82,7 @@ export function EventEditor(props: Props) {
         disciplines={[]}
         readOnly
         editing
+        canSetTerms={props.canSetTerms}
         notice={
           source.isFetching || source.isPending ? (
             <Skeleton className="h-40" />
@@ -115,6 +118,7 @@ function EventEditorForm({
   initialDraft,
   timezone,
   recoveryOnly = false,
+  canSetTerms,
   onClose,
   onSaved,
   onLockChange,
@@ -133,8 +137,8 @@ function EventEditorForm({
     enabled: !recoveryOnly && draft.venueKind === "internal",
   });
   const people = useQuery({
-    queryKey: [...prefix, "people"],
-    queryFn: (readContext) => readEventPeople(scope, readContext),
+    queryKey: [...prefix, "people", ...(canSetTerms ? [] : ["directory"])],
+    queryFn: (readContext) => readEventPeople(scope, readContext, canSetTerms),
     enabled: !recoveryOnly,
     retry: false,
   });
@@ -150,7 +154,7 @@ function EventEditorForm({
       readEventProducts(scope, pageParam, { client, signal }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next_cursor ?? undefined,
-    enabled: !recoveryOnly,
+    enabled: !recoveryOnly && canSetTerms,
     retry: false,
   });
   const command = useMemberCommand({
@@ -210,7 +214,7 @@ function EventEditorForm({
     try {
       const current = before ? await readEvent(scope, before.id) : undefined;
       setBefore(current);
-      setDraft(await eventDraft(current, timezone));
+      setDraft(await eventDraft(current, timezone, canSetTerms));
       setStartOffsets([]);
       setEndOffsets([]);
       command.reset();
@@ -226,7 +230,7 @@ function EventEditorForm({
     setPreparing(true);
     setError(undefined);
     try {
-      const intent = await eventSaveIntent(scope, draft, before);
+      const intent = await eventSaveIntent(scope, draft, before, canSetTerms);
       await command.start(intent);
     } catch (cause) {
       failure(cause);
@@ -234,11 +238,13 @@ function EventEditorForm({
       setPreparing(false);
     }
   }
+  const editableStates = canSetTerms ? ["draft", "published"] : ["draft"];
   const productChoices =
     (products.isError || products.isRefetching ? undefined : products.data)?.pages.flatMap((page) =>
       page.items.map((row) => ({ id: row.version_id, name: row.terms.name })),
     ) ?? [];
-  for (const id of before?.terms.allowed_product_version_ids ?? [])
+  for (const id of (before?.terms_pending ? undefined : before)?.terms
+    .allowed_product_version_ids ?? [])
     if (!productChoices.some((row) => row.id === id))
       productChoices.push({ id, name: t(($) => $.events.existingProduct) });
   const roomChoices: EventChoice[] = rooms.isError
@@ -276,10 +282,12 @@ function EventEditorForm({
       people={personChoices}
       disciplines={disciplineChoices}
       editing={!!before}
+      canSetTerms={canSetTerms}
       locked={locked}
       pending={preparing || command.busy}
       preparationPicker={
-        !before && (
+        !before &&
+        canSetTerms && (
           <PreparationPicker
             scope={scope}
             kind="event"
@@ -300,7 +308,7 @@ function EventEditorForm({
       readOnly={
         command.state !== "ready" ||
         (!!before &&
-          (!["draft", "published"].includes(before.state) || before.attendance_state !== "open")) ||
+          (!editableStates.includes(before.state) || before.attendance_state !== "open")) ||
         command.unavailable
       }
       startOffsets={startOffsets}
@@ -334,7 +342,7 @@ function EventEditorForm({
                       ...(draft.venueKind === "internal" ? [rooms.refetch()] : []),
                       people.refetch(),
                       disciplines.refetch(),
-                      products.refetch(),
+                      ...(canSetTerms ? [products.refetch()] : []),
                     ]);
                   }}
                 >
@@ -344,8 +352,7 @@ function EventEditorForm({
             </Alert>
           )}
           {before &&
-            (!["draft", "published"].includes(before.state) ||
-              before.attendance_state !== "open") && (
+            (!editableStates.includes(before.state) || before.attendance_state !== "open") && (
               <Alert>
                 <AlertDescription>{t(($) => $.events.notEditable)}</AlertDescription>
               </Alert>

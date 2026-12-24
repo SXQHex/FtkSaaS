@@ -34,14 +34,25 @@ export function scheduleEvents(
     room:
       entry.item.resources
         ?.filter((r) => r.kind === "room")
-        .map((r) => rooms.get(r.id))
+        .map(
+          (r) =>
+            rooms.get(r.id) ??
+            (entry.type === "session"
+              ? entry.session.room_labels?.find((label) => label.room_id === r.id)?.name
+              : undefined),
+        )
         .filter(Boolean)
         .join(" · ") || null,
     instructor:
       entry.type === "session"
         ? entry.session.assignments
             .filter((item) => item.duty === "instructor")
-            .map((item) => instructors.get(item.person_id))
+            .map(
+              (item) =>
+                instructors.get(item.person_id) ??
+                entry.session.instructor_labels?.find((label) => label.person_id === item.person_id)
+                  ?.name,
+            )
             .filter(Boolean)
             .join(" · ") || null
         : null,
@@ -92,6 +103,7 @@ export function scheduleSessionPanel(
   past: boolean,
   upcoming: boolean,
   editorAvailable: boolean,
+  instructorLabels: { person_id: string; name: string }[] = [],
 ): ScheduleSessionPanel {
   const format = new Intl.DateTimeFormat("tr-TR", {
     timeZone: sources.center.timezone,
@@ -111,7 +123,11 @@ export function scheduleSessionPanel(
     .filter((item) => item.duty === "instructor")
     .map(
       (item) =>
-        sources.instructors.find((role) => role.person.id === item.person_id)?.person.display_name,
+        sources.instructors.find((role) => role.person.id === item.person_id)?.person
+          .display_name ??
+        [...instructorLabels, ...(session.person_labels ?? [])].find(
+          (label) => label.person_id === item.person_id,
+        )?.name,
     )
     .filter(Boolean)
     .join(" · ");

@@ -37,15 +37,21 @@ function unique(values: string[]) {
   if (new Set(result).size !== result.length) throw new Error("EVENT_INVALID");
   return result;
 }
+function eventCapacityDraft(capacity: EventCapacity) {
+  return "kind" in capacity
+    ? { nominal: "", maximum: "", unlimited: true }
+    : {
+        nominal: String(capacity.nominal),
+        maximum: String(capacity.maximum),
+        unlimited: false,
+      };
+}
 export function eventTermsDraft(capacity: EventCapacity, terms: EventTerms) {
-  const unlimited = "kind" in capacity;
   const kind: EventDraft["kind"] =
     terms.package_usage === "eligibility_only" ? "practice" : "workshop";
   return {
     kind,
-    nominal: unlimited ? "" : String(capacity.nominal),
-    maximum: unlimited ? "" : String(capacity.maximum),
-    unlimited,
+    ...eventCapacityDraft(capacity),
     fee: terms.fee_minor,
     currency: terms.currency,
     fullPayment: terms.full_payment_required,
@@ -60,14 +66,22 @@ export function eventTermsDraft(capacity: EventCapacity, terms: EventTerms) {
   };
 }
 
-export async function eventDraft(before?: EventView, timezone = ""): Promise<EventDraft> {
+/** `setsTerms` is false for staff, whose drafts carry neither the terms nor any duty fee. */
+export async function eventDraft(
+  before?: EventView,
+  timezone = "",
+  setsTerms = true,
+): Promise<EventDraft> {
   if (!before) return { ...emptyEventDraft, timezone };
-  if (before.assignments.length && !before.assignment_terms)
+  const hasTerms = setsTerms && !before.terms_pending;
+  if (hasTerms && before.assignments.length && !before.assignment_terms)
     throw new Error("EVENT_DUTIES_UNAVAILABLE");
   const T = await getTemporal(),
     start = T.Instant.from(before.interval.starts_at).toZonedDateTimeISO(before.timezone),
     end = T.Instant.from(before.interval.ends_at).toZonedDateTimeISO(before.timezone);
-  const duties = before.assignment_terms ?? [];
+  const duties = hasTerms
+    ? (before.assignment_terms ?? [])
+    : before.assignments.map((row) => ({ ...row, fee_minor: "", currency: "" }));
   if (
     duties.length !== before.assignments.length ||
     duties.some(
@@ -81,7 +95,9 @@ export async function eventDraft(before?: EventView, timezone = ""): Promise<Eve
   return {
     ...emptyEventDraft,
     name: before.name,
-    ...eventTermsDraft(before.capacity, before.terms),
+    ...(hasTerms
+      ? eventTermsDraft(before.capacity, before.terms)
+      : eventCapacityDraft(before.capacity)),
     disciplineIds: [...before.discipline_ids],
     timezone: before.timezone,
     starts: start.toPlainDateTime().toString({ smallestUnit: "minute" }),
@@ -185,6 +201,7 @@ export async function eventSaveIntent(
   scope: ClientScope,
   draft: EventDraft,
   before?: EventView,
+  setsTerms = true,
 ): Promise<EventSaveIntent> {
   if (!draft.reviewed) throw new Error("EVENT_REVIEW_REQUIRED");
   const T = await getTemporal();
@@ -194,9 +211,12 @@ export async function eventSaveIntent(
   };
   if (T.Instant.compare(interval.starts_at, interval.ends_at) >= 0)
     throw new Error("EVENT_INVALID");
-  const products = unique(draft.productIds),
-    disciplines = unique(draft.disciplineIds);
-  if (draft.kind === "practice" && (!products.length || BigInt(money(draft.fee)) !== 0n))
+  const disciplines = unique(draft.disciplineIds);
+  if (
+    setsTerms &&
+    draft.kind === "practice" &&
+    (!unique(draft.productIds).length || BigInt(money(draft.fee)) !== 0n)
+  )
     throw new Error("EVENT_INVALID");
   const capacity = eventCapacityInput(draft);
   if (draft.unlimited && draft.venueKind !== "external") throw new Error("EVENT_INVALID");
@@ -237,12 +257,18 @@ export async function eventSaveIntent(
           },
     capacity,
     discipline_ids: disciplines,
-    terms: eventTermsInput(draft, before?.terms.package_usage),
+    ...(setsTerms
+      ? {
+          terms: eventTermsInput(
+            draft,
+            before?.terms_pending ? undefined : before?.terms.package_usage,
+          ),
+        }
+      : {}),
     assignments: draft.duties.map((row) => ({
       person_id: z.uuid().parse(row.personId),
       duty: row.duty,
-      fee_minor: money(row.fee),
-      currency: currency(row.currency),
+      ...(setsTerms ? { fee_minor: money(row.fee), currency: currency(row.currency) } : {}),
     })),
   };
   if (
@@ -254,7 +280,7 @@ export async function eventSaveIntent(
     const current = await readEvent(scope, before.id);
     if (
       current.version !== before.version ||
-      !["draft", "published"].includes(current.state) ||
+      !(setsTerms ? ["draft", "published"] : ["draft"]).includes(current.state) ||
       current.attendance_state !== "open"
     )
       throw new BackendError({ code: "VERSION_CONFLICT", retryable: false, trace_id: uuidv7() });
@@ -287,12 +313,29 @@ export async function readEventReceipt(intent: EventSaveIntent) {
     throw new Error("EVENT_RECEIPT_UNAVAILABLE");
   return receipt;
 }
+const sorted = (values: string[]) => [...values].sort().join();
+function sameEventTerms(result: EventView, terms: EventTerms) {
+  const saved = result.terms;
+  return (
+    !result.terms_pending &&
+    saved.fee_minor === terms.fee_minor &&
+    saved.currency === terms.currency &&
+    saved.full_payment_required === terms.full_payment_required &&
+    sorted(saved.allowed_product_version_ids) === sorted(terms.allowed_product_version_ids) &&
+    (saved.package_usage ?? "consume") === (terms.package_usage ?? "consume") &&
+    saved.cancellation.before_cutoff === terms.cancellation.before_cutoff &&
+    saved.cancellation.after_cutoff === terms.cancellation.after_cutoff &&
+    saved.cancellation.no_show === terms.cancellation.no_show &&
+    (saved.cancellation.cutoff_minutes ?? null) === (terms.cancellation.cutoff_minutes ?? null) &&
+    saved.refund.method === terms.refund.method &&
+    (saved.refund.used_unit_minor ?? null) === (terms.refund.used_unit_minor ?? null)
+  );
+}
 export async function readEventResult(intent: EventSaveIntent, id?: string) {
   const primary = z.uuid().parse(id),
     result = await readEvent(intent.scope, primary),
     request = intent.request;
   const T = await getTemporal();
-  const sorted = (values: string[]) => [...values].sort().join();
   if (
     (intent.before && primary !== intent.before.id) ||
     result.name !== request.name ||
@@ -314,32 +357,20 @@ export async function readEventResult(intent: EventSaveIntent, id?: string) {
       : "kind" in request.capacity ||
         result.capacity.nominal !== request.capacity.nominal ||
         result.capacity.maximum !== request.capacity.maximum) ||
-    result.terms.fee_minor !== request.terms.fee_minor ||
-    result.terms.currency !== request.terms.currency ||
-    result.terms.full_payment_required !== request.terms.full_payment_required ||
-    sorted(result.terms.allowed_product_version_ids) !==
-      sorted(request.terms.allowed_product_version_ids) ||
-    (result.terms.package_usage ?? "consume") !== (request.terms.package_usage ?? "consume") ||
-    result.terms.cancellation.before_cutoff !== request.terms.cancellation.before_cutoff ||
-    result.terms.cancellation.after_cutoff !== request.terms.cancellation.after_cutoff ||
-    result.terms.cancellation.no_show !== request.terms.cancellation.no_show ||
-    (result.terms.cancellation.cutoff_minutes ?? null) !==
-      (request.terms.cancellation.cutoff_minutes ?? null) ||
-    result.terms.refund.method !== request.terms.refund.method ||
-    (result.terms.refund.used_unit_minor ?? null) !==
-      (request.terms.refund.used_unit_minor ?? null) ||
+    (request.terms && !sameEventTerms(result, request.terms)) ||
     sorted(result.assignments.map((row) => `${row.person_id}:${row.duty}`)) !==
       sorted(request.assignments.map((row) => `${row.person_id}:${row.duty}`)) ||
-    sorted(
-      (result.assignment_terms ?? []).map(
-        (row) => `${row.person_id}:${row.duty}:${row.fee_minor}:${row.currency}`,
-      ),
-    ) !==
+    (request.terms &&
       sorted(
-        request.assignments.map(
+        (result.assignment_terms ?? []).map(
           (row) => `${row.person_id}:${row.duty}:${row.fee_minor}:${row.currency}`,
         ),
-      )
+      ) !==
+        sorted(
+          request.assignments.map(
+            (row) => `${row.person_id}:${row.duty}:${row.fee_minor}:${row.currency}`,
+          ),
+        ))
   )
     throw new Error("EVENT_RESULT_UNREAD");
   return result;

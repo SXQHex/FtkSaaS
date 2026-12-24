@@ -200,6 +200,7 @@ export function EventDetailView({
   onTab,
   onAction,
   enabledActions,
+  permits = () => true,
   locked = false,
 }: {
   name: string;
@@ -218,16 +219,19 @@ export function EventDetailView({
   onTab: (value: "participants" | "attendance") => void;
   onAction: (action: EventDetailAction, id?: string) => void;
   enabledActions: EventDetailAction[];
+  /** Actions outside the person's permissions are left out instead of shown as disabled. */
+  permits?: (action: EventDetailAction) => boolean;
   locked?: boolean;
 }) {
   const { t } = useTranslation();
   const enabled = (action: EventDetailAction) => !locked && enabledActions.includes(action);
-  const actions =
+  const stateActions =
     state === "draft"
       ? (["edit", "publish"] as const)
       : state === "published"
         ? (["cancel", "edit", "complete"] as const)
         : [];
+  const actions = stateActions.filter(permits);
   const cancelledCount = rows?.filter((row) => row.cancelled).length ?? 0;
   return (
     <div className="w-full min-w-0 max-w-304 text-sm leading-normal">
@@ -352,16 +356,18 @@ export function EventDetailView({
                     </>
                   )}
                 </p>
-                <Button
-                  variant="outline-subtle"
-                  size="sm"
-                  className="has-data-[icon=inline-start]:pl-3"
-                  isDisabled={!enabled("register")}
-                  onPress={() => onAction("register")}
-                >
-                  <UserPlusIcon data-icon="inline-start" />
-                  {t(($) => $.eventDetail.actions.register)}
-                </Button>
+                {permits("register") && (
+                  <Button
+                    variant="outline-subtle"
+                    size="sm"
+                    className="has-data-[icon=inline-start]:pl-3"
+                    isDisabled={!enabled("register")}
+                    onPress={() => onAction("register")}
+                  >
+                    <UserPlusIcon data-icon="inline-start" />
+                    {t(($) => $.eventDetail.actions.register)}
+                  </Button>
+                )}
               </CardContent>
               <CardContent className="min-w-0 pb-2 has-[>[data-slot=table-container]]:px-0 *:data-[slot=table-container]:px-(--card-spacing)">
                 {rows === null ? (
@@ -464,7 +470,7 @@ export function EventDetailView({
                           <TableCell>
                             {(row.paymentCollect || row.canCancel) && (
                               <div className="ms-auto flex w-max justify-end gap-6">
-                                {row.paymentCollect && (
+                                {row.paymentCollect && permits("payment") && (
                                   <Button
                                     size="sm"
                                     variant="outline-subtle"
@@ -474,7 +480,7 @@ export function EventDetailView({
                                     {t(($) => $.eventDetail.drawing.collect)}
                                   </Button>
                                 )}
-                                {row.canCancel && (
+                                {row.canCancel && permits("cancel_registration") && (
                                   <Button
                                     size="sm"
                                     variant="ghost"
@@ -533,6 +539,7 @@ export function EventDetailView({
                         <Badge variant="success">{t(($) => $.eventDetail.drawing.verified)}</Badge>
                       </Button>
                     ) : (
+                      permits("verify_duty") &&
                       (state === "published" || duty.canVerify) && (
                         <Button
                           variant="outline-subtle"

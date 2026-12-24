@@ -111,7 +111,7 @@ export function PeopleView({
   mergeCount,
   onProfile,
   profileHref,
-  onAllocate,
+  allocation,
   filterUnavailable = false,
   interactionLocked = false,
   noticeContent,
@@ -133,12 +133,14 @@ export function PeopleView({
   onNext: () => void;
   onRetry: () => void;
   traceId?: string;
-  actions: { invitations: string; merge: string; import: () => void };
+  /** Only the actions this person may use are present. */
+  actions: { invitations?: string; merge?: string; import?: () => void };
   onInvite?: () => void;
   mergeCount?: number;
   onProfile: (id: string) => void;
   profileHref: (id: string) => string;
-  onAllocate?: (id: string) => void;
+  /** Absent without the sale permission; the button is then not offered. */
+  allocation?: { onAllocate?: (id: string) => void };
   filterUnavailable?: boolean;
   interactionLocked?: boolean;
   noticeContent?: ReactNode;
@@ -196,14 +198,16 @@ export function PeopleView({
   );
   const detailActions = selected && (
     <>
-      <Button
-        variant="outline-subtle"
-        size="sm"
-        isDisabled={!onAllocate}
-        onPress={() => onAllocate?.(selected.id)}
-      >
-        {t(($) => $.people.allocate)}
-      </Button>
+      {allocation && (
+        <Button
+          variant="outline-subtle"
+          size="sm"
+          isDisabled={!allocation.onAllocate}
+          onPress={() => allocation.onAllocate?.(selected.id)}
+        >
+          {t(($) => $.people.allocate)}
+        </Button>
+      )}
       <LinkButton size="sm" href={profileHref(selected.id)}>
         {t(($) => $.people.profile)}
       </LinkButton>
@@ -224,34 +228,40 @@ export function PeopleView({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <LinkButton variant="outline-subtle" href={actions.invitations}>
-            <LinkIcon />
-            {t(($) => $.people.invitations)}
-          </LinkButton>
+          {actions.invitations && (
+            <LinkButton variant="outline-subtle" href={actions.invitations}>
+              <LinkIcon />
+              {t(($) => $.people.invitations)}
+            </LinkButton>
+          )}
           {mergeCountLabel !== undefined && (
             <span id={mergeCountId} hidden>
               {t(($) => $.people.mergePendingCount, { total: mergeCountLabel })}
             </span>
           )}
-          <LinkButton
-            variant="outline-subtle"
-            href={actions.merge}
-            aria-describedby={mergeCountLabel === undefined ? undefined : mergeCountId}
-          >
-            <MergeIcon />
-            {t(($) => $.people.merge)}
-            {mergeCountLabel !== undefined && (
-              <Badge variant="counter" aria-hidden="true">
-                {mergeCountLabel}
-              </Badge>
-            )}
-          </LinkButton>
-          <Button variant="outline-subtle" onPress={actions.import}>
-            <UploadIcon />
-            {t(($) => $.people.import)}
-          </Button>
-          {!inviteInEmptyState && (
-            <Button isDisabled={!onInvite} onPress={onInvite}>
+          {actions.merge && (
+            <LinkButton
+              variant="outline-subtle"
+              href={actions.merge}
+              aria-describedby={mergeCountLabel === undefined ? undefined : mergeCountId}
+            >
+              <MergeIcon />
+              {t(($) => $.people.merge)}
+              {mergeCountLabel !== undefined && (
+                <Badge variant="counter" aria-hidden="true">
+                  {mergeCountLabel}
+                </Badge>
+              )}
+            </LinkButton>
+          )}
+          {actions.import && (
+            <Button variant="outline-subtle" onPress={actions.import}>
+              <UploadIcon />
+              {t(($) => $.people.import)}
+            </Button>
+          )}
+          {onInvite && !inviteInEmptyState && (
+            <Button onPress={onInvite}>
               <UserPlusIcon />
               {t(($) => $.people.invite)}
             </Button>

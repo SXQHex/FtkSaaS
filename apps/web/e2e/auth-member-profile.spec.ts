@@ -9,6 +9,7 @@ import {
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
 import type {
+  Permission,
   ProductView,
   SalePreview,
   EntitlementView,
@@ -16,7 +17,7 @@ import type {
   ReservationProtectionPreview,
   TableFreezes,
 } from "@ftksaas/api-contracts";
-import { mockStudio, studioIds as I } from "./studio-fixture.js";
+import { mockStudio, selfScope, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 import { expectEmptyActionCell, scanAccessibility } from "./accessibility.js";
 const versionId = "019a7b00-0000-7000-8000-000000000022",
@@ -43,9 +44,13 @@ async function setup(
     existingFreeze?: "active" | "scheduled";
     freezeBinding?: boolean;
     studentLimitScope?: boolean;
+    /** Staff with these grants instead of the owner. */
+    staff?: Permission[];
+    validityDays?: number;
   } = {},
 ) {
   const studio = await mockStudio(page);
+  if (options.staff) studio.self = selfScope("staff", options.staff);
   if (options.studentLimitScope) {
     studio.people[0]!.relationships.push({ center_id: I.center, kind: "student", state: "active" });
     studio.people[0]!.discipline_relationships.push({
@@ -70,6 +75,7 @@ async function setup(
       credits: options.timed ? null : 8,
       price_minor: "100000",
       currency: "TRY",
+      ...(options.validityDays ? { suggested_validity_days: options.validityDays } : {}),
       freeze: {
         enabled: Boolean(options.freezeEnabled),
         extends_validity: Boolean(options.freezeEnabled),
@@ -1758,4 +1764,40 @@ lockShots("uye-profili", {
     await page.clock.setFixedTime(new Date("2026-11-16T08:00:00Z"));
     await setup(page, { openSale: false, existingRights: true });
   },
+});
+
+test("a staff sale uses the package's own length and list price, and shows the debt", async ({
+  page,
+}) => {
+  const { panel, previews, writes } = await setup(page, {
+    staff: ["person.read", "product.read", "sale.write", "finance.collect"],
+    validityDays: 7,
+  });
+  await activate(panel.getByRole("radio", { name: "Sentetik 8 ders", exact: true }), "Space");
+  await panel.getByLabel("Başlangıç", { exact: true }).fill("2026-11-15");
+  const end = panel.getByLabel("Bitiş", { exact: true });
+  await expect(end).toHaveValue("2026-11-22");
+  await expect(end).not.toBeEditable();
+  await expect(
+    panel.getByLabel("Satış bedeli (alt birim, isteğe bağlı)", { exact: true }),
+  ).toHaveCount(0);
+  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await approve(panel);
+  await expect.poll(() => writes.length).toBe(1);
+  expect(previews).toHaveLength(1);
+});
+
+test("staff cannot sell a package without a defined length", async ({ page }) => {
+  const { panel, previews } = await setup(page, {
+    staff: ["person.read", "product.read", "sale.write"],
+  });
+  await activate(panel.getByRole("radio", { name: "Sentetik 8 ders", exact: true }), "Space");
+  await expect(
+    panel.getByText(
+      "Bu paketin süresi tanımlı değil. Satış yapılabilmesi için yöneticinin paket süresini tanımlaması gerekir.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Etkiyi incele", exact: true })).toBeDisabled();
+  expect(previews).toHaveLength(0);
 });

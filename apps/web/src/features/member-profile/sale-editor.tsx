@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { MemberActionSheet, type MemberEffect } from "@/components/member-action-sheet";
-import { emptyMemberDraft, type MemberDraft } from "./member-draft";
+import { emptyMemberDraft, operatorSaleDraft, type MemberDraft } from "./member-draft";
 import { previewSale, saleIntent, type SaleReview, type SaleResult } from "./sale";
 import {
   saleProductDetail,
@@ -27,6 +27,8 @@ export function SaleEditor({
   products,
   productNames,
   sourceAvailable,
+  packageTerms,
+  canCollect,
   onClose,
   onRefresh,
   onCollect,
@@ -40,6 +42,8 @@ export function SaleEditor({
   products: ProductView[];
   productNames: SaleProductNames;
   sourceAvailable: boolean;
+  packageTerms: boolean;
+  canCollect: boolean;
   onClose: () => void;
   onRefresh: (result: SaleResult, assertCurrent: () => void) => Promise<void>;
   onCollect?: (currency: string) => void;
@@ -47,12 +51,16 @@ export function SaleEditor({
   onAccessLost: (error: unknown) => boolean;
 }) {
   const { t } = useTranslation(),
-    [draft, setDraft] = useState(emptyMemberDraft),
+    [enteredDraft, setDraft] = useState(emptyMemberDraft),
     [review, setReview] = useState<SaleReview>(),
     [preparing, setPreparing] = useState(false),
     [accepted, setAccepted] = useState(false),
     [error, setError] = useState<string>(),
     [errors, setErrors] = useState<Partial<Record<keyof MemberDraft, string>>>({});
+  const selected = products.find((row) => row.version_id === enteredDraft.productVersionId);
+  const draft = packageTerms ? operatorSaleDraft(enteredDraft, selected) : enteredDraft;
+  const undefinedPeriod =
+    packageTerms && selected !== undefined && !selected.terms.suggested_validity_days;
   const purchase = useRef<SaleReview | undefined>(undefined);
   const mounted = useRef(true),
     executing = useRef(false);
@@ -75,7 +83,7 @@ export function SaleEditor({
     return () => onLockChange(false);
   }, [locked, onLockChange]);
   async function prepare() {
-    if (executing.current || command.locked || !sourceAvailable) return;
+    if (executing.current || command.locked || !sourceAvailable || undefinedPeriod) return;
     executing.current = true;
     setPreparing(true);
     setReview(undefined);
@@ -90,7 +98,15 @@ export function SaleEditor({
         setErrors({ productVersionId: t(($) => $.memberProfile.saleErrors.productVersionId) });
         return;
       }
-      const next = await previewSale(scope, personId, timezone, product, draft, purchase.current);
+      const next = await previewSale(
+        scope,
+        personId,
+        timezone,
+        product,
+        packageTerms ? operatorSaleDraft(draft, product) : draft,
+        purchase.current,
+        canCollect,
+      );
       if (mounted.current) {
         purchase.current =
           next.request.document_purchase_id ||
@@ -118,6 +134,12 @@ export function SaleEditor({
         setError(t(($) => $.memberProfile.saleInvalid));
       } else if (failure instanceof BackendError && failure.code === "FORBIDDEN")
         setError(t(($) => $.memberProfile.saleAuthorityUnavailable));
+      else if (
+        packageTerms &&
+        failure instanceof BackendError &&
+        failure.code === "POLICY_NOT_CONFIGURED"
+      )
+        setError(t(($) => $.memberProfile.packagePeriodMissing));
       else if (!onAccessLost(failure)) setError(t(($) => $.memberProfile.salePreviewError));
     } finally {
       executing.current = false;
@@ -243,9 +265,18 @@ export function SaleEditor({
       pending={command.locked}
       busy={preparing || command.busy}
       readOnly={preparing || !sourceAvailable || state === "saved"}
+      packageTerms={packageTerms}
+      canCollect={canCollect}
       notice={
         <>
           {preparing && <p role="status">{t(($) => $.memberProfile.salePreparing)}</p>}
+          {undefinedPeriod && (
+            <Alert>
+              <AlertDescription role="status">
+                {t(($) => $.memberProfile.packagePeriodMissing)}
+              </AlertDescription>
+            </Alert>
+          )}
           {error && (
             <Alert variant="destructive">
               <AlertDescription>{error}</AlertDescription>
@@ -331,7 +362,7 @@ export function SaleEditor({
         }
       }}
       onReview={
-        sourceAvailable
+        sourceAvailable && !undefinedPeriod
           ? () => {
               void prepare();
             }

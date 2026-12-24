@@ -103,8 +103,8 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-103 | Frontend · Denetim | Backend | [Ayrım kuralının kalanı ve yönetici görünümü](#xreq-103) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | İçe aktarma İşlemler'de, belge yayını denetimde tek satırdır; kalan anlık işlemler bitince yalnız denetimde görünür; yönetici merkezinin giriş ve güvenlik olaylarını görür ve başarısız işi yeniden başlatır | Backend [PR 669](https://github.com/SXQHex/FtkSaaS/pull/669) ile teslim edildi · frontend tüketimi hazır, kullanıcı kabulü bekleniyor | [Kapsam ve kabul](#xreq-103) |
 | XREQ-104 | Frontend · Denetim | Backend | [Denetim ve İşlemler, tek ve son talep](#xreq-104) · [WF00](workflows.md#xreq-104) | İşlemler yalnız başlatıldıktan sonra süren işleri gösterir; bildirim, hesap ve organizasyon silme, veri dışa aktarma aynı kümededir; denetim satırı gerekçesini ve İşlemler karşılığını taşır | Backend main'de · frontend adayı PR 671'dedir, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-104) · [Backend değerlendirmesi](#xreq-104-backend) |
 | XREQ-105 | Backend · Hesap bağlantıları | Frontend | [Bağlantı ve son kullanım tarihini gösterme](#xreq-105) · [WF04](workflows.md#xreq-105) · `management_state_get_v1` | Hesap bağlantıları sekmesi bağlı üyenin bağlantı tarihini ve bu organizasyondaki son kullanım gününü gösterir | Backend [PR 685](https://github.com/SXQHex/FtkSaaS/pull/685) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-105) |
-| XREQ-106 | Backend · Ortak izin modeli | Frontend | [Menü ve düğmeleri kişinin kendi izinleriyle açma](#xreq-106) · [WF02](workflows.md#xreq-106) · `organizations_list_v1` | Yalnız personel rolü olan kişi yönetim panelini açar ve yalnız izinli bölümleri görür; yönetici görünümü değişmez | Backend adayı hazır · frontend değerlendirmesi bekliyor | [Kapsam ve kabul](#xreq-106) |
-| XREQ-107 | Backend · Varsayılan personel izinleri | Frontend | [Ekipte okuma izinleri, aday üstlenme ve tahsilatta borç](#xreq-107) · [WF02](workflows.md#wf02) · [WF16](workflows.md#wf16) | Ekip ekranı dört okuma iznini gösterir ve bağlı değişiklikleri yeniden okur; CRM'de yazılabilir adaylar ayrılır; tahsilat yapan personel borcu görür | Backend adayı hazır · frontend değerlendirmesi bekliyor | [Kapsam ve kabul](#xreq-107) |
+| XREQ-106 | Backend · Ortak izin modeli | Frontend | [Menü ve düğmeleri kişinin kendi izinleriyle açma](#xreq-106) · [WF02](workflows.md#xreq-106) · `organizations_list_v1` | Yalnız personel rolü olan kişi yönetim panelini açar ve yalnız izinli bölümleri görür; yönetici görünümü değişmez | Backend [PR 687](https://github.com/SXQHex/FtkSaaS/pull/687) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-106) |
+| XREQ-107 | Backend · Varsayılan personel izinleri | Frontend | [Ekipte okuma izinleri, aday üstlenme ve tahsilatta borç](#xreq-107) · [WF02](workflows.md#wf02) · [WF16](workflows.md#wf16) | Ekip ekranı dört okuma iznini gösterir ve bağlı değişiklikleri yeniden okur; CRM'de yazılabilir adaylar ayrılır; tahsilat yapan personel borcu görür | Backend [PR 688](https://github.com/SXQHex/FtkSaaS/pull/688) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-107) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1985,6 +1985,13 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 
 **Kabul.** Yalnız personel rolü olan kişi izinli bölümleri görür, izinsiz bölümleri görmez. Yönetici bir izni kapattığında yeniden okumadan sonra ilgili bölüm kapanır. Yönetici, sahip, eğitmen ve öğrenci görünümleri değişmez.
 
+### Frontend değerlendirmesi — XREQ-106, 25 Aralık 2026
+
+- **Tüketim.** Çalışma alanı `include_self_center_permissions: true` gönderir ve seçili merkezin satırını kullanır. Menü bölümleri ve düğmeler bu satırdaki rol ve izinlere bakar. Kişinin kendi rolü için `roles_list_v1` çağrısı kalktı.
+- **Yetki kaybı.** İzin reddinde çalışma alanı yeniden okunur; kapanan bölüm menüden ve ekrandan kalkar. Sahip ve organizasyon yöneticisi `self_management_scope` ile sürer.
+- **Test verisi.** Personelin `roles_list_v1` isteği sahte yanıtta da `FORBIDDEN` döner.
+- **Kabul.** Sentetik veriyle doğrulandı. Gerçek ortam kabulü açık.
+
 <a id="xreq-107"></a>
 
 ## XREQ-107
@@ -1999,6 +2006,13 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 4. Düzeltme, iade ve hakediş düğmeleri personele gösterilmez.
 
 **Kabul.** Yeni atanan personel varsayılan bölümleri açar. Yönetici program okumasını kapatınca rezervasyon ve yoklama izinleri ekranda da kapanır. İki personel aynı sahipsiz adayı üstlenmeye çalışınca ikincisi güncel sorumluyu görür. Tahsilat izni kapatılınca borç bilgisi yeniden okumadan sonra kapanır.
+
+### Frontend değerlendirmesi — XREQ-107, 25 Aralık 2026
+
+- **Ekip izinleri.** Dört okuma izni kendi satırında gösterilir. Taslakta yazma açılınca gereken okuma açık, okuma kapanınca bağlı yazmalar kapalı görünür. Kayıttan sonra bütün izinler yeniden okunur ve sonuç sunucudan gelir.
+- **Adaylar.** Personel sahipsiz adayı üstlenir, kendi adayını düzenler, başkasının adayını yalnız okur. Aynı adayı üstlenen ikinci personel güncel sorumluyu görür.
+- **Tahsilat.** Tahsilat izni olan personel üye profilinde borcu ve ödemeleri görür. Düzeltme, iade ve hakediş düğmeleri personele gösterilmez.
+- **Kabul.** Sentetik veriyle doğrulandı. Gerçek ortam kabulü açık.
 
 <a id="xreq-108"></a>
 
@@ -2018,3 +2032,11 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 **İlk iş, tip uyumu.** `event_save_v1` isteğinde `terms` artık isteğe bağlıdır. `apps/web/src/features/events/event-command.ts` içindeki `readEventResult` bu alanı zorunlu saydığı için web tip denetimi yeni sözleşmeyle hata verir. İstekte `terms` yoksa sonucu eşleşmemiş sayan bir kontrol yeterlidir; ekran davranışı değişmez.
 
 **Kabul.** Yönetici program yönetimini açınca personel tek seans açar ve taşır, sınıf ve program kuramaz. Etkinlik yönetimi açılınca taslak hazırlar; ücreti ve koşulları yönetici girip yayımlar. Personel paketi yalnız tanımlı süresiyle ve liste fiyatıyla satar. İzin kapatılınca düğmeler yeniden okumadan sonra kapanır.
+
+### Frontend değerlendirmesi — XREQ-108, 25 Aralık 2026
+
+- **Program.** Tek seans açma, taşıma, telafi ve seansa eğitmen atama `schedule.manage` iznine; sınıf, haftalık program, kontenjan ve iptal `center.manage` iznine bakar. Personelin taşıma isteği `scope:single` taşır ve kontenjan göndermez.
+- **Etkinlik.** Taslak, başlangıç kaydı ve tamamlama `event.manage` iznine; yayımlama ve iptal `event.close` iznine bakar. Personel isteğinde `terms`, `fee_minor` ve `currency` yoktur. `terms_pending` taslakta sıfır değerler gösterilmez ve yönetici koşulları kaydetmeden yayımlayamaz.
+- **Satış.** Personelde bitiş tarihi paketin tanımlı süresinden hesaplanır, süresi olmayan pakette satış kapalıdır. İndirim ayarı yalnız yönetici satırındadır; kontenjan aşımı ayar olarak görünmez.
+- **Tip uyumu.** `event_save_v1` isteğinde `terms` yoksa sonuç eşleşmesi koşulları aramaz.
+- **Kabul.** Sentetik veriyle doğrulandı. Gerçek ortam kabulü açık.

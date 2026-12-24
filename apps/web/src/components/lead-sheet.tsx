@@ -55,6 +55,7 @@ export function LeadSheet({
   onClose,
   onSubmit,
   onMode,
+  canConvert = true,
   offsets = [],
   submitLabel,
   assignmentWritable = false,
@@ -94,6 +95,7 @@ export function LeadSheet({
   onClose: () => void;
   onSubmit?: () => void;
   onMode?: (mode: LeadMode) => void;
+  canConvert?: boolean;
 }) {
   const { t } = useTranslation(),
     locked = disabled || readOnly;
@@ -504,7 +506,10 @@ export function LeadSheet({
           <>
             <div className="flex flex-wrap gap-2">
               {(["stage", "activity", "offer", "confirm", "convert"] as const)
-                .filter((action) => advanced || action === "activity")
+                .filter(
+                  (action) =>
+                    (advanced || action === "activity") && (canConvert || action !== "convert"),
+                )
                 .map((action) => (
                   <Button
                     key={action}

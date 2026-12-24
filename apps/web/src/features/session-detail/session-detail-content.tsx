@@ -22,11 +22,12 @@ import {
 import { useScheduleClock } from "../schedule/schedule-time";
 import { readScheduleSession } from "../schedule/schedule-read";
 import { readStudioResource } from "../studio/studio";
-import { workspaceRoles } from "../workspace/workspace";
+import { offersAction, workspaceRoles } from "../workspace/workspace";
 import { readPeoplePage } from "../people/people";
 import { CancelReservation } from "../member-profile/cancel-reservation";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
+import type { Permission } from "@ftksaas/api-contracts";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -115,10 +116,14 @@ export function SessionDetailContent({
   const center = !workspace.isError
     ? workspace.data?.centers.find((row) => row.id === scope.centerId && row.accessible)
     : undefined;
+  // Staff without a planning permission take the room name from the session itself.
+  const canReadRooms =
+    offersAction(workspace.data, scope.centerId, "schedule.manage") ||
+    offersAction(workspace.data, scope.centerId, "event.manage");
   const session = useQuery({
     queryKey: [...prefix, "session"],
     queryFn: (readContext) =>
-      guardedRead(() => readScheduleSession(scope, sessionId, undefined, readContext)),
+      guardedRead(() => readScheduleSession(scope, sessionId, !canReadRooms, readContext)),
     enabled: Boolean(center && !invalid),
     retry: false,
   });
@@ -144,7 +149,7 @@ export function SessionDetailContent({
           ),
         ),
       ),
-    enabled: Boolean(liveNative && header.data && !header.isError),
+    enabled: Boolean(liveNative && canReadRooms && header.data && !header.isError),
     retry: false,
   });
   const instructors = useQuery({
@@ -307,6 +312,9 @@ export function SessionDetailContent({
         name: row.person?.display_name ?? unknown,
       })) ?? [])
     : [];
+  const offers = (permission: Permission) =>
+    offersAction(workspace.data, scope.centerId, permission);
+  const canBook = offers("reservation.write");
   const roles = workspace.isError ? [] : workspaceRoles(workspace.data, scope.centerId);
   return (
     <SessionWaitlistController
@@ -314,7 +322,7 @@ export function SessionDetailContent({
       session={native}
       title={title}
       visible={tab === "waitlist"}
-      readOnly={past}
+      readOnly={past || !canBook}
       canReadOfferPolicy={roles.some(
         (role) => role === "owner" || role === "org_manager" || role === "center_manager",
       )}
@@ -333,6 +341,9 @@ export function SessionDetailContent({
         <SessionAttendanceController
           scope={scope}
           canCorrectAttendance={roles.includes("center_manager")}
+          allowStartAttendance={roles.includes("instructor") || offers("attendance.close")}
+          allowCloseAttendance={roles.includes("instructor") || offers("attendance.close")}
+          allowMarkAttendance={roles.includes("instructor") || offers("attendance.draft")}
           session={native}
           recoveryOnly={recoveryOnly}
           attendance={currentAttendance}
@@ -387,9 +398,9 @@ export function SessionDetailContent({
                 },
                 {
                   label: t(($) => $.sessionDetail.room),
-                  value: !rooms.isError
-                    ? rooms.data?.map((row) => row.name).join(" · ") || unknown
-                    : unknown,
+                  value: canReadRooms
+                    ? (!rooms.isError && rooms.data?.map((row) => row.name).join(" · ")) || unknown
+                    : native.room_labels?.map((row) => row.name).join(" · ") || unknown,
                 },
               ]}
               instructors={
@@ -423,33 +434,36 @@ export function SessionDetailContent({
               actions={{
                 locked: blocked,
                 start: attendanceUi.onStart,
-                edit: canChangeSession
-                  ? () => {
-                      void navigate({
-                        to: "/o/$orgId/c/$centerId/schedule",
-                        params: { orgId: scope.orgId, centerId: scope.centerId },
-                        search: { session: sessionId, action: "edit" },
-                      });
-                    }
-                  : undefined,
-                cancel: canChangeSession
-                  ? () => {
-                      void navigate({
-                        to: "/o/$orgId/c/$centerId/schedule",
-                        params: { orgId: scope.orgId, centerId: scope.centerId },
-                        search: { session: sessionId, action: "cancel" },
-                      });
-                    }
-                  : undefined,
-                instructor: canChangeSession
-                  ? () => {
-                      void navigate({
-                        to: "/o/$orgId/c/$centerId/schedule",
-                        params: { orgId: scope.orgId, centerId: scope.centerId },
-                        search: { session: sessionId, action: "instructor" },
-                      });
-                    }
-                  : undefined,
+                edit:
+                  canChangeSession && offers("schedule.manage")
+                    ? () => {
+                        void navigate({
+                          to: "/o/$orgId/c/$centerId/schedule",
+                          params: { orgId: scope.orgId, centerId: scope.centerId },
+                          search: { session: sessionId, action: "edit" },
+                        });
+                      }
+                    : undefined,
+                cancel:
+                  canChangeSession && offers("center.manage")
+                    ? () => {
+                        void navigate({
+                          to: "/o/$orgId/c/$centerId/schedule",
+                          params: { orgId: scope.orgId, centerId: scope.centerId },
+                          search: { session: sessionId, action: "cancel" },
+                        });
+                      }
+                    : undefined,
+                instructor:
+                  canChangeSession && offers("schedule.manage")
+                    ? () => {
+                        void navigate({
+                          to: "/o/$orgId/c/$centerId/schedule",
+                          params: { orgId: scope.orgId, centerId: scope.centerId },
+                          search: { session: sessionId, action: "instructor" },
+                        });
+                      }
+                    : undefined,
               }}
               participantCount={participantCounts?.active}
               waitlistCount={waitlistUi.count}
@@ -521,6 +535,7 @@ export function SessionDetailContent({
                                     }),
                       onCancel:
                         !past &&
+                        canBook &&
                         row.reservation.state === "active" &&
                         !blocked &&
                         !booking &&
@@ -545,7 +560,7 @@ export function SessionDetailContent({
                     if (query === search.trim()) void people.refetch();
                   }}
                   onAdd={
-                    !past && native.state === "planned" && !blocked
+                    !past && canBook && native.state === "planned" && !blocked
                       ? () => setBooking(true)
                       : undefined
                   }

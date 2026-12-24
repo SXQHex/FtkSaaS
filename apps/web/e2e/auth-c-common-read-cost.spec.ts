@@ -177,6 +177,8 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
   const { studio, session } = await mockSessionDetail(page, {
     openDetail: false,
     centerManager: true,
+    // The journey also reads the organization settings, which a center manager alone cannot open.
+    orgManager: true,
     now,
   });
   const uid = (index: number) => `019a7b00-0000-7000-8000-${String(400 + index).padStart(12, "0")}`;

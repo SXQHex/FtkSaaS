@@ -2,7 +2,7 @@ import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
 import { mockNative, openWorkspaceNavigation, origin } from "./auth-fixture.js";
-import { mockStudio, studioIds as I } from "./studio-fixture.js";
+import { mockStudio, selfScope, studioIds as I } from "./studio-fixture.js";
 import { mockOwnReservations } from "./member-reservations-fixture.js";
 import { mockSessionDetail } from "./session-detail-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
@@ -515,6 +515,8 @@ test("states closed organization banner uses the native access mode without assu
               access_mode: "closed",
               version: 1,
               self_context: { person_id: I.self, subscriber_number: null, centers: [] },
+              self_management_scope: selfScope("owner").self_management_scope,
+              self_center_permissions: null,
             },
           ],
           next_cursor: null,

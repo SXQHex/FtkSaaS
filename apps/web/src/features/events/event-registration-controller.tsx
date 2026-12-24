@@ -51,6 +51,7 @@ type RegistrationControllerProps = {
   before: EventView;
   registrationId?: string;
   selfPersonId?: string;
+  canCollect?: boolean;
   onClose: () => void;
   onSaved: (detailVerified: boolean, personId?: string) => Promise<void>;
   recoveryOnly?: boolean;
@@ -69,6 +70,7 @@ function NewEventRegistrationController({
   scope,
   before,
   selfPersonId,
+  canCollect = true,
   onClose,
   recoveryOnly = false,
   onSaved,
@@ -78,6 +80,7 @@ function NewEventRegistrationController({
   scope: ClientScope;
   before: EventView;
   selfPersonId?: string;
+  canCollect?: boolean;
   onClose: () => void;
   onSaved: (detailVerified: boolean, personId?: string) => Promise<void>;
   recoveryOnly?: boolean;
@@ -408,6 +411,7 @@ function NewEventRegistrationController({
         onPrepare={() => openConfirmation("prepare")}
         onCollect={() => openConfirmation("collect")}
         canPrepare={
+          canCollect &&
           !!personId &&
           !sale &&
           before.state === "published" &&
@@ -417,6 +421,7 @@ function NewEventRegistrationController({
           prepareCommand.state === "ready"
         }
         canCollect={
+          canCollect &&
           !!payment &&
           ["prepared", "registered"].includes(payment.state) &&
           BigInt(payment.remaining_minor) > 0n &&
