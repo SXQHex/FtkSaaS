@@ -810,13 +810,13 @@ test('WF20 a worker that meets a user lock steps back at once and keeps the atte
   // the claim goes back with its attempt and nothing counts as a failure.
   ctx=await step('start',null);ctx=await step('claim',ctx);
   assert(ctx.job,`a claimable delivery: ${JSON.stringify(ctx)}`);const job=ctx.job.request.job_id;
-  assert.deepEqual((await q('select state,attempts from core.outbox_jobs where id=$1',[job]))[0],{state:'running',attempts:1});
+  assert.deepEqual((await q('select state,attempts::int attempts from core.outbox_jobs where id=$1',[job]))[0],{state:'running',attempts:1});
   await hold();
   run=await timed(()=>step('execute',ctx));ctx=run.out;
   await release();
   assert(run.ms<2000,`execute waited ${run.ms} ms`);
   assert.equal(ctx.busy,true);assert.equal(ctx.claimed,false);assert.equal(ctx.claims,0);assert.equal(ctx.failures,0);assert.equal(ctx.code,null);
-  const back=(await q('select state,attempts,lease_until,next_attempt_at>clock_timestamp() later from core.outbox_jobs where id=$1',[job]))[0];
+  const back=(await q('select state,attempts::int attempts,lease_until,next_attempt_at>clock_timestamp() later from core.outbox_jobs where id=$1',[job]))[0];
   assert.deepEqual(back,{state:'retry_wait',attempts:0,lease_until:null,later:true});
   assert.equal((await q("select count(*)::int n from private.p05_jobs where job_id=$1 and safe_error_code is not null",[job]))[0].n,0);
   assert.equal((await q("select count(*)::int n from private.ops_due where lane='p05' and kind='job' and ref_id=$1",[job]))[0].n,1);
@@ -828,7 +828,7 @@ test('WF20 a worker that meets a user lock steps back at once and keeps the atte
   // Without the user lock the next tick delivers it on its first attempt.
   await db.query('update core.outbox_jobs set next_attempt_at=clock_timestamp() where id=$1',[job]);
   await runOpsTick(worker,'p05');
-  assert.deepEqual((await q('select state,attempts from core.outbox_jobs where id=$1',[job]))[0],{state:'succeeded',attempts:1});
+  assert.deepEqual((await q('select state,attempts::int attempts from core.outbox_jobs where id=$1',[job]))[0],{state:'succeeded',attempts:1});
  }finally{
   try{
    if(holding)await holder.query('rollback');

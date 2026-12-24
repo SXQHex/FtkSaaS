@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "2d9633986363d5eebc1d9a6c44415353138948c4bbfa83a4bf5b11a330d5a050",
-        "reason": "Kilit testi fikstürü ödemeli aboneliğe geçirildi; p05 claim normal erişimde iş alabilir"
+        "fingerprint": "87e749050b465da57802da5e4fd6cf13b8b3af8e7f76956e76a8df556b14a268",
+        "reason": "Kilit testinde bigint deneme sayısı int olarak okunuyor"
       }
     },
     {
@@ -2737,8 +2737,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "8b1b8abd67f51529f878de1dde1aac640884054f8426733d6c0e374962d75f2d",
-        "reason": "Kilit testi fikstürü ödemeli aboneliğe geçirildi; p05 claim normal erişimde iş alabilir"
+        "fingerprint": "d2e11a71f1ddccc3ca98c08f87d278ea460106e6453d6a893c330ead7ee5fdd9",
+        "reason": "Kilit testinde bigint deneme sayısı int olarak okunuyor"
       }
     }
   ]
