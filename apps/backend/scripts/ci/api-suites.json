@@ -1011,7 +1011,7 @@
         {
           "line": 137,
           "path": "apps/backend/tests/ops-hosted-acceptance.mjs",
-          "sha256": "1280deec59e6821420f8c48ad6e21fa5bd025f12a366dd05d77366f12292a65e"
+          "sha256": "d46fb271ea574bb95df1b8258c2a028b28bf48b129f36f374e64c09882bf3d24"
         },
         {
           "line": 138,

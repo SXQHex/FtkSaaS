@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "ae2aa80d8f5e770b496558a3df32c74965194440d5c02825d2a4c38a6ea27965",
-        "reason": "Cron adlandırması ve gizlilik gece penceresi, sağlık eşiği 25 saat, kurulum/sağlık betikleri ve monitör testi okundu; migration sayısı 404"
+        "fingerprint": "87e749050b465da57802da5e4fd6cf13b8b3af8e7f76956e76a8df556b14a268",
+        "reason": "Kilit testinde bigint deneme sayısı int olarak okunuyor"
       }
     },
     {
@@ -2622,6 +2622,7 @@
         "apps/backend/supabase/migrations/20261224030000_ops_due_gate.sql",
         "apps/backend/supabase/migrations/20261224040000_ops_night_window_and_email_interval.sql",
         "apps/backend/supabase/migrations/20261224050000_ops_cron_names_and_night_privacy.sql",
+        "apps/backend/supabase/migrations/20261224060000_ops_lock_wait_without_attempt.sql",
         "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
@@ -2736,8 +2737,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "24250e3ef108748f6807cc1a38127587dc6f90c1c1de2815e713b146a65df93b",
-        "reason": "Cron yeniden adlandırma migration'ında PL/pgSQL IF koşulundaki CASE ifadeleri parantezlendi; davranış aynı"
+        "fingerprint": "d2e11a71f1ddccc3ca98c08f87d278ea460106e6453d6a893c330ead7ee5fdd9",
+        "reason": "Kilit testinde bigint deneme sayısı int olarak okunuyor"
       }
     }
   ]
