@@ -118,13 +118,17 @@ test('WF20 organization creation and confirmed deletion bind exactly the lanes t
  }
 });
 test('OPS-W01 native scheduler identity, bounded heartbeat and committed lease recovery',async t=>{
- const db=await connect(),password=randomBytes(24).toString('hex');let worker,trigger;const clients=[];
+ const db=await connect(),password=randomBytes(24).toString('hex');let worker,trigger,night;const clients=[];
  const resumeBinding=await isolateOpsScopes(db);
  const login=async lane=>{const u=new URL(context().env.DB_URL);u.username='ftk_ops_'+lane;u.password=password;const c=new pg.Client({connectionString:u.href});await c.connect();clients.push(c);return c;};
  const q=async(sql,args=[])=> (await db.query(sql,args)).rows;
  try{
   for(const lane of ['p01','p05','p06'])await db.query(`alter role ftk_ops_${lane} password '${password}'`);
   await db.query('update private.ops_worker_health set enabled=true');
+  // p06 cleanup and expiry run only in the night window; these checks run at any
+  // hour, so the window covers the whole day until the finally block restores it.
+  night=(await q('select night_start,night_end from private.ops_due_settings'))[0];
+  await db.query("update private.ops_due_settings set night_start='00:00',night_end='23:59:59.999999'");
   await t.test('dedicated sessions heartbeat empty scopes; other lanes and tables remain denied',async()=>{
    for(const lane of ['p01','p05','p06']){const c=await login(lane);assert.equal((await c.query('select session_user role')).rows[0].role,'ftk_ops_'+lane);await c.query("set search_path=public");await runOpsTick(c,lane);assert.equal((await c.query('show search_path')).rows[0].search_path,'pg_catalog');const h=(await q('select * from private.ops_worker_health where lane=$1',[lane]))[0];assert.equal(h.last_status,'idle');assert.equal(Number(h.ticks),1);assert(h.last_finished_at);await assert.rejects(c.query('select * from core.people'),/permission denied/);await assert.rejects(c.query('select * from private.ops_worker_health'),/permission denied/);await assert.rejects(runOpsTick(c,lane==='p01'?'p06':'p01'),/FORBIDDEN/);await c.end();}
    await assert.rejects(db.query("select private.ops_begin('p06')"),/FORBIDDEN/);
@@ -296,6 +300,7 @@ test('OPS-W01 native scheduler identity, bounded heartbeat and committed lease r
  }finally{
   if(trigger){await db.query(`drop trigger if exists ${trigger} on core.audit_events`);await db.query(`drop function if exists private.${trigger}()`);}
   await resumeBinding();
+  if(night)await db.query('update private.ops_due_settings set night_start=$1,night_end=$2',[night.night_start,night.night_end]);
   for(const c of clients)if(!c._ending)await c.end();
   await db.query('update private.ops_worker_health set enabled=false');for(const lane of ['p01','p05','p06'])await db.query(`alter role ftk_ops_${lane} password null`);await db.end();
  }
