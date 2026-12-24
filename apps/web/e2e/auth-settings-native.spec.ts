@@ -674,7 +674,7 @@ test("downgrade preserves the selected scope and period, then a stale Pro editor
     editor.getByRole("checkbox", { name: "Sentetik öğrenci", exact: true }),
   ).not.toBeChecked();
   await activate(editor.getByRole("button", { name: "Teklifi incele", exact: true }));
-  const review = await confirm(page);
+  const review = page.getByRole("dialog");
   await expect(review.getByText("Geçerlilik tarihi", { exact: true })).toBeVisible();
   await expect(review.getByText("1.01.2099 03:00", { exact: true })).toBeVisible();
   await expect(
@@ -685,6 +685,7 @@ test("downgrade preserves the selected scope and period, then a stale Pro editor
       },
     ),
   ).toBeVisible();
+  await confirm(page);
   await expect
     .poll(() => f.writes.some((row) => row.op === "subscription_downgrade_request_v1"))
     .toBe(true);

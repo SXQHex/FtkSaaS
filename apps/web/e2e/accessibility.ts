@@ -122,7 +122,7 @@ export async function scanAccessibility(
   await expect
     .poll(() =>
       page.evaluate(`new Promise(resolve => requestAnimationFrame(() => {
-        for (const element of document.querySelectorAll("button, p, [data-slot$='-overlay'], [data-slot$='-content']")) {
+        for (const element of document.querySelectorAll("button, p, [role='tab'], [data-slot$='-overlay'], [data-slot$='-content']")) {
           const style = getComputedStyle(element);
           void style.color;
           void style.opacity;
