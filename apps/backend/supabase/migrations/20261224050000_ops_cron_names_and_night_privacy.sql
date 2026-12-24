@@ -56,10 +56,10 @@ begin
   if job.jobid is null then continue;end if;
   if exists(select 1 from cron.job j where j.jobname=new_name) then raise exception 'OPS_CRON_JOB_EXISTS for %',lane_name;end if;
   new_schedule:=case lane_name when 'p07_privacy' then '*/5 0,1 * * *' else job.schedule end;
-  if not job.active or job.database<>current_database() or job.command<>case lane_name when 'invitation' then $c$select private.invitation_dispatch()$c$
-   else private.ops_cron_command(lane_name) end
-   or job.schedule<>case lane_name when 'p01' then '5 seconds' when 'p05' then '15 seconds' when 'p06' then '30 seconds'
-    when 'p07' then '*/5 * * * *' when 'p07_privacy' then '*/5 0,12 * * *' else '10 seconds' end then
+  if not job.active or job.database<>current_database() or job.command<>(case lane_name when 'invitation' then $c$select private.invitation_dispatch()$c$
+   else private.ops_cron_command(lane_name) end)
+   or job.schedule<>(case lane_name when 'p01' then '5 seconds' when 'p05' then '15 seconds' when 'p06' then '30 seconds'
+    when 'p07' then '*/5 * * * *' when 'p07_privacy' then '*/5 0,12 * * *' else '10 seconds' end) then
    raise exception 'UNEXPECTED_OPS_CRON_JOB for %',lane_name;
   end if;
   added_membership:=not pg_has_role(operator,worker,'SET');
