@@ -369,11 +369,11 @@ test('O02 the five-minute p07 lane alarms only after fifteen minutes without a h
  const fast=snapshot(3);fast.workers[lanes.indexOf('p06')].lastFinishedAt=new Date(start).toISOString();
  assert.deepEqual(keys(evaluateMonitor(null,fast)),[['alarm','worker:p06']]);
 });
-test('O02 the twice-daily privacy lane alarms only after a missed window',()=>{
+test('O02 the nightly privacy lane alarms only after a missed night',()=>{
  const index=lanes.indexOf('p07_privacy');
- const boundary=snapshot(780);boundary.workers[index].lastFinishedAt=new Date(start).toISOString();boundary.backup.usableAt=boundary.checkedAt;
+ const boundary=snapshot(1500);boundary.workers[index].lastFinishedAt=new Date(start).toISOString();boundary.backup.usableAt=boundary.checkedAt;
  assert.deepEqual(evaluateMonitor(null,boundary).events,[]);
- const stale=snapshot(781);stale.workers[index].lastFinishedAt=new Date(start).toISOString();stale.backup.usableAt=stale.checkedAt;
+ const stale=snapshot(1501);stale.workers[index].lastFinishedAt=new Date(start).toISOString();stale.backup.usableAt=stale.checkedAt;
  assert.deepEqual(keys(evaluateMonitor(null,stale)),[['alarm','worker:p07_privacy']]);
 });
 test('O02 disabling a failed worker produces suppression, never a recovery claim',()=>{
