@@ -328,8 +328,7 @@ export async function readEventResult(intent: EventSaveIntent, id?: string) {
     (result.terms.cancellation.cutoff_minutes ?? null) !==
       (terms.cancellation.cutoff_minutes ?? null) ||
     result.terms.refund.method !== terms.refund.method ||
-    (result.terms.refund.used_unit_minor ?? null) !==
-      (terms.refund.used_unit_minor ?? null) ||
+    (result.terms.refund.used_unit_minor ?? null) !== (terms.refund.used_unit_minor ?? null) ||
     sorted(result.assignments.map((row) => `${row.person_id}:${row.duty}`)) !==
       sorted(request.assignments.map((row) => `${row.person_id}:${row.duty}`)) ||
     sorted(
