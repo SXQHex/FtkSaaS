@@ -282,7 +282,7 @@
     },
     {
       "path": "apps/backend/tests/event-payment.test.mjs",
-      "sha256": "51a9d203aa32a55b4a7aa55eeed9c4f8ded5619e05eba505dc31f227b5488c9a",
+      "sha256": "2f395ccde12e4904784c20a82c2103c4b68f6100f51baf56e64f8d0eaf4e319f",
       "shared": [
         [
           3,
@@ -351,7 +351,7 @@
           "ranges": [
             [
               318,
-              523
+              528
             ]
           ]
         }
@@ -368,37 +368,37 @@
           "sha256": "e6f5c26016b889b2d70b8024912ee93244cbb63051c1aabee456bbb896078655"
         },
         {
-          "line": 524,
+          "line": 529,
           "path": "apps/backend/tests/event-directory-finance-acceptance.mjs",
-          "sha256": "8a63a2636fee9b588029881edde0d20ae8045eca6f62b3ce389a0a0c06d4eddb"
+          "sha256": "5bce9eb463252982838ac121eefe363a946e25e32a6d8d61f2082bd7d8fdf649"
         },
         {
-          "line": 525,
+          "line": 530,
           "path": "apps/backend/tests/ledger-inbox-automation-acceptance.mjs",
-          "sha256": "9c1373c3ed0821a16e7f00ce33785a8e94465aadf54edbee20eb5576758c9fc5"
+          "sha256": "10efd90d04f8a2d9a0db2d38e4a0d01a837ea98d0cdb48fa4ea63aaaaa1eef67"
         },
         {
-          "line": 526,
+          "line": 531,
           "path": "apps/backend/tests/intake-crm-work-acceptance.mjs",
-          "sha256": "c53767b896e740c5e7f6ec9860a47622a0b0f4e768ba6bada4fe9e2083d68fb1"
+          "sha256": "6e6e2891c4ccd9bc878a215536c63fbf351582eb53be88c48bb802b25c68068a"
         },
         {
-          "line": 527,
+          "line": 532,
           "path": "apps/backend/tests/public-program-discovery-acceptance.mjs",
           "sha256": "8b70b419e524ad2e278f10da38edaeb79fa111504335f617b3cbb3936315aa49"
         },
         {
-          "line": 528,
+          "line": 533,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
-          "sha256": "e07065bf829b066f717271b43fe4d754ab7159bbcb6690b99520be1bd1f6d856"
+          "sha256": "2063acb765296521c63b3ab381b62d1694b8758ef0fa587f763784f5bb8ca1b0"
         },
         {
-          "line": 529,
+          "line": 534,
           "path": "apps/backend/tests/document-directory-acceptance.mjs",
           "sha256": "6c801ff5ebcbc804837ff6959b27fdf452fc852a1204e37d350a7b0a5a435159"
         },
         {
-          "line": 530,
+          "line": 535,
           "path": "apps/backend/tests/long-running-work-acceptance.mjs",
           "sha256": "b8c1ed7d99730a2714d27ffc73b9418a0ca80c5a28bfe2d171fd3b4a9e5dd08d"
         }
@@ -496,7 +496,7 @@
     },
     {
       "path": "apps/backend/tests/p01-catalog-entitlement-reads.test.mjs",
-      "sha256": "40366c7432b94c2ebea159ae2f4838d1582f2c8df31e2728548834c9f54dc612",
+      "sha256": "c5dff12d2c658019deb72bcc786208c02260f821bbe5b25c1fb41763697e2f9b",
       "shared": [
         [
           1,
@@ -509,14 +509,14 @@
           "ranges": [
             [
               8,
-              192
+              196
             ]
           ]
         }
       ],
       "imports": [
         {
-          "line": 193,
+          "line": 197,
           "path": "apps/backend/tests/member-self-discovery-acceptance.mjs",
           "sha256": "c131916cd2b7d3185991a28d6f31e3f8e4ba68d6e0418d9134fded3a284f1936"
         }
@@ -656,7 +656,7 @@
         {
           "line": 404,
           "path": "apps/backend/tests/crm-lifecycle-authority-acceptance.mjs",
-          "sha256": "460352ad48ba000adeaa529389ed35d1de4b5342d285465ff124bd4bff0a010a"
+          "sha256": "14e926653ed5f76e6b2a1f49c7dac167cbfb7c81832ec3a932c7b0d8076af01a"
         },
         {
           "line": 405,
@@ -686,7 +686,7 @@
         {
           "line": 410,
           "path": "apps/backend/tests/student-status-filter-acceptance.mjs",
-          "sha256": "9e1c37f068d4a9f67907adc846284b070c8ed96ca142e550b02d778cb82dc3fd"
+          "sha256": "828c1632f98636dd857c0504aa1d4711819aee09b1a9799720dd4fd36852b592"
         },
         {
           "line": 412,
@@ -752,7 +752,7 @@
         {
           "line": 2,
           "path": "apps/backend/tests/class-duty-management-acceptance.mjs",
-          "sha256": "24d162aeb3a8abd9fc69f12372e9d136a2df57bd26b09556e33807ba293f962c"
+          "sha256": "b5df2e39c061599478e073bd3898465eaa715b72f53ce2b5adf3154d7aa8668e"
         },
         {
           "line": 3,
@@ -1036,7 +1036,7 @@
         {
           "line": 143,
           "path": "apps/backend/tests/starter-plan-gates-acceptance.mjs",
-          "sha256": "e13b8c86efc5fe4d95fd15270d6b521e9dea6a86029ac381883bb68ce85f883b",
+          "sha256": "99fa87b72e572390133bede13558771881931158906a657ae3e726ca5cd4a14a",
           "shared": [
             [
               1,
@@ -1176,7 +1176,7 @@
         },
         {
           "path": "apps/backend/tests/permission-preparation-acceptance.mjs",
-          "sha256": "de3172ba950006d94217356af80f47ef696fcd211c34a61028a4e6ba48f99102",
+          "sha256": "34f6f8e07fe4c6e89e5f731a8204789a6bffaf9d49e68018233aa8b1c232fed4",
           "line": 162
         },
         {
@@ -1269,7 +1269,7 @@
     },
     {
       "path": "apps/backend/tests/room-role-registry.test.mjs",
-      "sha256": "4c2f708135ceaa3ae8bdeea43a0b0ebcb76ea0d8c7c7a652cd293f6ece762832",
+      "sha256": "e1ccd0618fb2cd90553836c53b2b8c674ca39c4073aed80bf592d72df038595d",
       "shared": [
         [
           2,
@@ -1301,24 +1301,24 @@
         {
           "line": 317,
           "path": "apps/backend/tests/role-directory-filter-acceptance.mjs",
-          "sha256": "49d5af5ab1f68f8a74f8f483a332d6a79b39a9aa707654c608567687fef73196"
+          "sha256": "84a7eeb8809af54520e42f4bc20197870ed3bab54347130c369243f86686d558"
         },
         {
           "line": 318,
           "path": "apps/backend/tests/staff-role-revocation-acceptance.mjs",
-          "sha256": "54717b5c9355cbe3ee33901b681515f83151e9399ea9b4559efe49d93ad9c027"
+          "sha256": "464d6bab0dc76b853e5e0233329c3385fcfe1bff8c27a56f84a349db765555e3"
         },
         {
           "line": 319,
           "path": "apps/backend/tests/team-invitation-and-manager-revocation-acceptance.mjs",
-          "sha256": "9083f2dbb3e6ad77f1baf4fc108135b4e2acebfeb3d308491d22b32673d6d538"
+          "sha256": "82e203cb785bd4c54b6462da55809146ee3ab5007081bc9e0efce32859584070"
         }
       ],
       "estimated_seconds": 211
     },
     {
       "path": "apps/backend/tests/schedule-reads.test.mjs",
-      "sha256": "1f04364f89451af5018c026dbda790f2fe86a52da12f4a911bb91170bdcf43b6",
+      "sha256": "801041b9b3553e42fefad84e4f522de93d570f9b0ca69cc3cc83fb88dbb9a28f",
       "shared": [
         [
           6,
@@ -1331,7 +1331,7 @@
           "ranges": [
             [
               12,
-              580
+              585
             ]
           ]
         }
@@ -1363,7 +1363,7 @@
           "sha256": "711436cf2c71cef5abef536f5537b157cacc3f5b2e527cce0f542f4eaef3ec0f"
         },
         {
-          "line": 581,
+          "line": 586,
           "path": "apps/backend/tests/member-lesson-discovery-acceptance.mjs",
           "sha256": "515bce1ea3e4bd37a656bac9f1c9c04e6d8f7a65da7aa8a9907f634926369a9e"
         }

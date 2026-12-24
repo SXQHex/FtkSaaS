@@ -686,7 +686,7 @@ test('XREQ-096 directory shares equal authorization decisions, narrows before th
  const attempts=async()=>(await db.query('select count(*)::int n from private.audit_attempts where org_id=$1',[org])).rows[0].n,before=await attempts();
  const ungranted=await compare(staff,account.id,false);assert(ungranted.ids.length<ungranted.direct.length);
  assert.equal(await attempts(),before);
- await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'person.manage',true)",[key(),org,center,person]);
+ await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'person.manage',true) on conflict(org_id,center_id,person_id,permission) do update set enabled=true",[key(),org,center,person]);
  const granted=await compare(staff,account.id,false);assert(granted.ids.length>ungranted.ids.length);
  assert.equal(await attempts(),before);
 

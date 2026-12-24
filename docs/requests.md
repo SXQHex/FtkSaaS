@@ -104,6 +104,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-104 | Frontend · Denetim | Backend | [Denetim ve İşlemler, tek ve son talep](#xreq-104) · [WF00](workflows.md#xreq-104) | İşlemler yalnız başlatıldıktan sonra süren işleri gösterir; bildirim, hesap ve organizasyon silme, veri dışa aktarma aynı kümededir; denetim satırı gerekçesini ve İşlemler karşılığını taşır | Backend main'de · frontend adayı PR 671'dedir, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-104) · [Backend değerlendirmesi](#xreq-104-backend) |
 | XREQ-105 | Backend · Hesap bağlantıları | Frontend | [Bağlantı ve son kullanım tarihini gösterme](#xreq-105) · [WF04](workflows.md#xreq-105) · `management_state_get_v1` | Hesap bağlantıları sekmesi bağlı üyenin bağlantı tarihini ve bu organizasyondaki son kullanım gününü gösterir | Backend [PR 685](https://github.com/SXQHex/FtkSaaS/pull/685) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-105) |
 | XREQ-106 | Backend · Ortak izin modeli | Frontend | [Menü ve düğmeleri kişinin kendi izinleriyle açma](#xreq-106) · [WF02](workflows.md#xreq-106) · `organizations_list_v1` | Yalnız personel rolü olan kişi yönetim panelini açar ve yalnız izinli bölümleri görür; yönetici görünümü değişmez | Backend adayı hazır · frontend değerlendirmesi bekliyor | [Kapsam ve kabul](#xreq-106) |
+| XREQ-107 | Backend · Varsayılan personel izinleri | Frontend | [Ekipte okuma izinleri, aday üstlenme ve tahsilatta borç](#xreq-107) · [WF02](workflows.md#wf02) · [WF16](workflows.md#wf16) | Ekip ekranı dört okuma iznini gösterir ve bağlı değişiklikleri yeniden okur; CRM'de yazılabilir adaylar ayrılır; tahsilat yapan personel borcu görür | Backend adayı hazır · frontend değerlendirmesi bekliyor | [Kapsam ve kabul](#xreq-107) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1983,3 +1984,18 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 4. Test verisi gerçek davranışa uyar: personelin `roles_list_v1` isteği `FORBIDDEN` döner.
 
 **Kabul.** Yalnız personel rolü olan kişi izinli bölümleri görür, izinsiz bölümleri görmez. Yönetici bir izni kapattığında yeniden okumadan sonra ilgili bölüm kapanır. Yönetici, sahip, eğitmen ve öğrenci görünümleri değişmez.
+
+<a id="xreq-107"></a>
+
+## XREQ-107
+
+**Backend talebi, 24 Aralık 2026.** Kullanıcı ilk personel atamasının varsayılan izinlerle yapılmasına, okumanın dört alanda yazmadan ayrılmasına, CRM kapsamına ve tahsilat yapan personelin borcu görmesine karar verdi ([ortak izin modeli](contracts/02-FtkSaaS-teknik-sozlesme.md#ortak-izin-modeli)). İzin kodları, bağlı değişiklikler ve hata sonuçları [WF02](workflows.md#wf02), aday kapsamı [WF16](workflows.md#wf16), borç okuması [WF08](workflows.md#wf08) sahibindedir.
+
+**Frontend'in yapacakları.**
+
+1. Ekip izin listesi `person.read`, `schedule.read`, `crm.read` ve `product.read` satırlarını gösterir. Bir izin değişince kişinin bütün izinleri yeniden okunur, çünkü bağlı izinler de değişebilir.
+2. CRM merkezdeki bütün adayları listeler. Kendi ve sahipsiz adaylarda düzenleme, sahipsiz adayda üstlenme sunulur; başkasına atanmış aday yalnız okunur.
+3. Tahsilat izni olan personel üyenin borcunu ve ödemelerini tahsilattan önce ve sonra görür. Merkez geneli finans ekranı kapalı kalır.
+4. Düzeltme, iade ve hakediş düğmeleri personele gösterilmez.
+
+**Kabul.** Yeni atanan personel varsayılan bölümleri açar. Yönetici program okumasını kapatınca rezervasyon ve yoklama izinleri ekranda da kapanır. İki personel aynı sahipsiz adayı üstlenmeye çalışınca ikincisi güncel sorumluyu görür. Tahsilat izni kapatılınca borç bilgisi yeniden okumadan sonra kapanır.

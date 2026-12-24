@@ -405,5 +405,8 @@
   "20261224050000_ops_cron_names_and_night_privacy.sql": "2b00e1b38a86858e000876c48bb2538bba3efd172a9470bb2bf8bf8694c8a9a0",
   "20261224060000_ops_lock_wait_without_attempt.sql": "ba4d9d017c0d4068022b5e3ef939a3cd205c7aa9c2f0cf4e934bfcfe2e67a87e",
   "20261224070000_account_link_usage_dates.sql": "7859c873017a875eb31d11f56bbef969dbd7ae226bf156e2ae43185dc92ed9e8",
-  "20261224080000_self_center_permissions.sql": "b2853f7eea1f35735e2bb439ce2c968f0b23f207ea1173434bb145b78b5a89da"
+  "20261224080000_self_center_permissions.sql": "b2853f7eea1f35735e2bb439ce2c968f0b23f207ea1173434bb145b78b5a89da",
+  "20261224090000_staff_default_permission_matrix.sql": "febe5f333faafa62b223c8832414d4f158b53bd29e8401f0c7c486a9a084ce54",
+  "20261224091000_staff_crm_center_scope.sql": "757eee090d91f66d840f60176bf1b4d9fe8a0e851b84eb49077f8df0762f2200",
+  "20261224092000_collection_staff_debt_read.sql": "1815adff4bccd2ca43015fb8eaf3bbed63ed684eb6e007687aa9a39f719ce33d"
 }

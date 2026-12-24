@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "5d58ecff82b3cf80e0e4fff9d346a25547d4f27a34d7948507a4759b0818e03d",
-        "reason": "organizations_list_v1 isteğe bağlı kendi merkez izinleri bayrağı ve kapalı yanıt tipi okundu; ortak istek protokolü ve rehberi aynı, anlatım WF02'de; migration sayısı 407"
+        "fingerprint": "7a1d9fc124787c014aafa4fcdee98e6be58b7c0ec18154c39dfab71d136c2f1c",
+        "reason": "İzin sözlüğüne crm.read ve product.read eklendi, permission_set grants sınırı 53 oldu; istemci protokolü değişmedi, üretilmiş tip ve doğrulayıcılar aynı kaynaktan yenilendi."
       }
     },
     {
@@ -606,7 +606,8 @@
         "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261224090000_staff_default_permission_matrix.sql"
       ],
       "operations": [
         "organizations_list_v1",
@@ -634,8 +635,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "255d7d818dbd3182c60ee3bf002e1002de096d0322ba7140e6470ed87b3ff07c",
-        "reason": "Yönetici ve personelin ortak izin okuması, canlı komut kapılarıyla karşılaştıran kabul testi okundu; rehbere izin listesinin anlamı ve sınırları eklendi"
+        "fingerprint": "f99464a2facd48a89353104242b57c7afdd46ac9681885eb32ccfebaf506dc5f",
+        "reason": "Varsayılan personel izin matrisi, dört okuma izni ve okuma/yazma bağlılığı ilk atama, davet kabulü, yeniden atama ve düzeltme işlemlerinin personele kapalılığıyla birlikte incelendi; rehber güncellendi."
       }
     },
     {
@@ -776,8 +777,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "a783f3caeddc1cc0d5266afb6a2a6c78cf53235ee750a72618368697770c09c7",
-        "reason": "Ortak test dosyasına eklenen hesap bağlantısı tarih kontrolleri okundu; bu akışın davranışı ve rehberi değişmedi"
+        "fingerprint": "c62cf4d696cbec483bbf7f8bbe03f0f02a625f2646db964df253f7adbf3944cd",
+        "reason": "Testlerdeki personel kurulumu yeni varsayılan izinlere uyarlandı; program ve seans yazma yetkisi değişmedi."
       }
     },
     {
@@ -935,8 +936,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "6c649e57b37f91c5739f2107008378c15ca8ebf6cb0b2d3ce8f0f216fa1e5ba6",
-        "reason": "Hesap bağlantısı dizininin linked_at ve last_used_on alanları, günlük kullanım kaydı ve kabul testi okundu; rehbere anlam ve sınırlar eklendi"
+        "fingerprint": "1c2e64a6ad4dbbc2e6f5cd89a8f383b612b8e7ac97aea3e9d41ce244ef95d86a",
+        "reason": "Personel kişi okuma ve yazması varsayılan matrisle açılıyor; kişi komutları ve öğrencilik kuralları değişmedi, testlerin başlangıç izinleri uyarlandı."
       }
     },
     {
@@ -1090,8 +1091,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "e4170cc37f5d7753c8efb5e26e20bc550bd9f1080cfd9113c1d892e0d42424a4",
-        "reason": "Ortak test dosyasına eklenen hesap bağlantısı tarih kontrolleri okundu; bu akışın davranışı ve rehberi değişmedi"
+        "fingerprint": "2bdc79f563c93bd4261c6d8e55ac342bcd7aafebb77ce0d190b85382bfa7f24d",
+        "reason": "Paket kataloğu product.read izniyle okunuyor, satış yazması bu okumayı açıyor; hak hesabı ve satış kuralları değişmedi."
       }
     },
     {
@@ -1233,8 +1234,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "f0feb371fa41b6998033e96669edb01c07d3ae9aa03f088e87ce80233db52673",
-        "reason": "Ortak test dosyasına eklenen hesap bağlantısı tarih kontrolleri okundu; bu akışın davranışı ve rehberi değişmedi"
+        "fingerprint": "9d201899195a5f89dbd716b162dd4d54cf85de256554895d64c38d956a604dc4",
+        "reason": "Rezervasyon izni kişi ve program okumasını açıyor; rezervasyon komutları değişmedi, kapsam testlerinin başlangıç izinleri uyarlandı."
       }
     },
     {
@@ -1322,8 +1323,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "daf0cd152b05a1514e28d4df490b8744bfee3e323d3fbfe6deaf4e6df1ac55ad",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "2d1695e054c41cc27d9e2a071d80ff298571ad86f57a3c3a15cdf22b27fdec20",
+        "reason": "Yoklama taslağı izni program okumasını açıyor; kapanış ve düzeltme yalnız mevcut sahiplerinde kaldı."
       }
     },
     {
@@ -1402,7 +1403,8 @@
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
         "apps/backend/supabase/migrations/20261218181335_collection_actions.sql",
-        "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql"
+        "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql",
+        "apps/backend/supabase/migrations/20261224092000_collection_staff_debt_read.sql"
       ],
       "operations": [
         "finance_get_v1",
@@ -1416,8 +1418,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "8580ebadd1045c741e44f80da375b6238e177019027fbe005c1d1ac61be4fedd",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "aca91c3122b7031a5bd177f31221cb3ae344b299815b54685ad5d7159d9e33ce",
+        "reason": "Tahsilat izni olan personelin aynı merkezdeki kişinin borcunu, kalan borcunu ve ödemelerini okuması incelendi; merkez finans dizini, düzeltme ve iade kapalı kaldı, rehber güncellendi."
       }
     },
     {
@@ -1542,8 +1544,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "52597c38d137da02e5420651ed28182b38986615e5ef32a97b616806254ff551",
-        "reason": "Ortak test dosyasına eklenen hesap bağlantısı tarih kontrolleri okundu; bu akışın davranışı ve rehberi değişmedi"
+        "fingerprint": "bb4b8efe488cc08e5fafa9645fbbb26d4ee17468a4adac75d97a76d6085ab268",
+        "reason": "Üye özetindeki borç bileşeni tahsilat izni olan personele açıldı; başvuru ve kişisel takvim davranışı değişmedi, rehber güncellendi."
       }
     },
     {
@@ -1646,8 +1648,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "1f4fcef0f7ce9ffece1d41258fd8d6a9addad0fa926babdd6dde684ddce988f5",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "72f342af3f599f79b9561227c5e28a6c3fbb87cc742bd3fcf6492fda7fbb2c9b",
+        "reason": "Bekleyen işler testinde personelin varsayılan izinleri ayrı ayrı kapatılarak doğrulandı; rapor ve içe aktarma davranışı değişmedi."
       }
     },
     {
@@ -1749,8 +1751,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "ad84b8ec7ee714a684bd770226423e50793b12119b29574cac3736a0779245e4",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "b2c2375b54f766ff8ab8083a4dab446cb95afe64965a78d5bcba36b3db795b68",
+        "reason": "Yalnız çözümleme izni olan personel testinin başlangıç izinleri uyarlandı; bildirim ve gelen kutusu davranışı değişmedi."
       }
     },
     {
@@ -1896,8 +1898,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "950b8231c5bda5c3966ad3513edbc888f57c0f8fc51b771daba78a8d39321428",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "d1c5bf0c3ee8e7a57567885853871f9868e215fd023f7848007766a77e47dbb6",
+        "reason": "İzin hazırlığı testinde bağlı okuma kaydı beklenen sonuca eklendi; ayar ve medya davranışı değişmedi."
       }
     },
     {
@@ -1984,8 +1986,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "e6176bd1e5122b5a1bbab2ce8f18146cef0ee1af56a2017a37ee65686ecfac71",
-        "reason": "Ortak test dosyasına eklenen hesap bağlantısı tarih kontrolleri okundu; bu akışın davranışı ve rehberi değişmedi"
+        "fingerprint": "825d1e4d9e24b76e40ef8c8363ec09e38be98e90117657775bdb032365d16dc1",
+        "reason": "Pro personel testi varsayılan izin kaydıyla uyumlu hale getirildi; plan kapıları değişmedi."
       }
     },
     {
@@ -2065,8 +2067,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "ab12368a12c5880df288470086780568532fc13383cf6841bfaedd03a0505fb6",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "6de082f0d3cd4895207fdb36cf3edf395492441df8c8b2e7de320d5fa66706aa",
+        "reason": "Tahsilat personelinin borç okuması eklendi; hakediş ve eğitmen ödemesi okuma ve düzeltme yetkisi değişmedi."
       }
     },
     {
@@ -2159,8 +2161,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "964ac6d90ddfd94bbe08f9d8897f813b9b4a82da57d13b7ace4e11d61b5c2f14",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "16bdcf1895ee0ade453799f561fd00cf34fa4d18ab1c58d58475a0ea40626168",
+        "reason": "Program okuma izni taslak dışındaki etkinlikleri okutur, tahsilat izni kayıt borcunu okutur; etkinlik yönetimi, özet ve düzeltmeler yöneticide kaldı."
       }
     },
     {
@@ -2238,7 +2240,8 @@
         "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql",
         "apps/backend/supabase/migrations/20261130202925_typed_crm_lead_stage_and_tag_membership.sql",
         "apps/backend/supabase/migrations/20261130203048_index_people_and_crm_search_predicates.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261224091000_staff_crm_center_scope.sql"
       ],
       "operations": [
         "leads_list_v1",
@@ -2253,8 +2256,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "b8a84db39a4d7b66c6b794f7a60a2b0626fee8cbbe2eef44612b12db507e81c0",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "1492b16f7eb67d16589e21f588c82b29de11b26db5dbb97ddce219623dcd5174",
+        "reason": "Merkez kapsamlı aday okuma, kendi ve sahipsiz adayda yazma, eşzamanlı üstlenme ve bekleyen başvuru işinin crm.daily sınırı incelendi; rehber güncellendi."
       }
     },
     {
@@ -2536,8 +2539,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "c7f0958f8a1d2ccd286c7641f4e699e1b6a28e7b2a2e1983353e12f5f0f7c6a6",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "441595edc5e1d49c91bc6720fe9627594589e71656125f6d6bd50112c2cf8271",
+        "reason": "Ortak takvim testinde personelin başlangıç izinleri uyarlandı; bekleme listesi ve yer teklifi davranışı değişmedi."
       }
     },
     {
@@ -2739,8 +2742,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "61aa7943c293585d071037a21492d86eedc97ef6acefeedabda370fed9c1c14a",
-        "reason": "Ortak test dosyasına eklenen hesap bağlantısı tarih kontrolleri okundu; bu akışın davranışı ve rehberi değişmedi"
+        "fingerprint": "4a77e02eb888d9a7f71d10b76e5ef5e2d1f9b22a6a3361a3528c7ae3004dd28a",
+        "reason": "Plan kapısı testinde personel izin kaydı uyarlandı; worker ve işletim davranışı değişmedi."
       }
     }
   ]

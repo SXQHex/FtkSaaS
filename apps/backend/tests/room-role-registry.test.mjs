@@ -188,7 +188,7 @@ test('Room configuration and scoped role reads through real Auth/API',async t=>{
   const remoteBefore=await remoteSnapshot();
   const historyManager=await linked('rooms-instructor-history-manager','center_manager');
   const historyStaff=await linked('rooms-instructor-history-staff','staff');
-  await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'person.manage',true)",[key(),org,center,historyStaff.p]);
+  await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'person.manage',true) on conflict(org_id,center_id,person_id,permission) do update set enabled=true",[key(),org,center,historyStaff.p]);
   assert((await must(historyStaff.u,'person_get_v1',scope({person_id:teacher.p}))).relationships.some(x=>x.kind==='instructor'&&x.state==='active'));
   const command={assignment_id:teacher.grant.primary_id,expected_version:teacher.grant.version,reason:'Remove the whole instructor center lifecycle'};
   const preview=()=>mutate('role_revoke_preview_v1',{assignment_id:command.assignment_id,expected_version:command.expected_version});

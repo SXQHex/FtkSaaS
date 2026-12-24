@@ -175,7 +175,7 @@ test('Starter versioned downgrade, preserved history and canonical replacement',
    const staffPerson=(await invoke('person_create_v1',{display_name:'Existing Pro staff',contacts:[]})).primary_id;
    await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,staffAccount.id,staffPerson]);
    await invoke('role_assign_v1',{person_id:staffPerson,role:'staff',scope:{center_id:center}});
-   await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'person.manage',true)",[key(),org,center,staffPerson]);
+   await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'person.manage',true) on conflict(org_id,center_id,person_id,permission) do update set enabled=true",[key(),org,center,staffPerson]);
    await must(staff,'person_create_v1',{org_id:org,center_id:center,display_name:'Pro staff allowed candidate',contacts:[]},key());
    for(const permission of ['report.read','finance.read'])await db.query('insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,$5,true)',[key(),org,center,staffPerson,permission]);
    const reportBody={org_id:org,center_id:center,report:'collections_debts',filters:{center_ids:[center],interval:{starts_at:'2026-10-01T00:00:00Z',ends_at:'2026-11-01T00:00:00Z'}},page:{limit:10}};

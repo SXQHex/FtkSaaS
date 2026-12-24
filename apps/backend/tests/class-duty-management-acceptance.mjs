@@ -130,6 +130,8 @@ for(const planName of ['starter','pro','business'])test('Class duty management '
    const staffRole=await api('role_assign_v1',{person_id:memberPerson,role:'staff',scope:{center_id:center}});
    const personVersion=async()=>Number((await db.query('select version from core.people where org_id=$1 and id=$2',[org,memberPerson])).rows[0].version);
    const create={org_id:org,center_id:center,display_name:'Explicit staff permission only',contacts:[]};
+   assert.equal((await call(student,'person_create_v1',create,key())).result.ok,true);
+   await api('permission_set_v1',{person_id:memberPerson,permission:'person.manage',enabled:false,expected_version:await personVersion()});
    const beforeGrant=await call(student,'person_create_v1',create,key());assert.equal(beforeGrant.result.error.code,'FORBIDDEN');
    await api('permission_set_v1',{person_id:memberPerson,permission:'person.manage',enabled:true,expected_version:await personVersion()});
    const staffKey=key();await must(student,'person_create_v1',create,staffKey);
