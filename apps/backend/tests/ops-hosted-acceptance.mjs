@@ -724,10 +724,19 @@ test('WF20 due ledger shadow: domain writes mark due work, a real p05 tick clear
   assert.equal(first.ticks-before.ticks,ticks);assert(first.visits>before.visits);assert.equal(first.visit_misses,before.visit_misses);assert.equal(first.gate_misses,before.gate_misses);
   assert.equal(await due('p05','probe',past),null);assert.notEqual(await due('p05','probe',future),null);
   assert.equal((await q("select count(*)::int n from private.ops_due_sweeps where lane='p05' and org_id=$1 and swept_at>clock_timestamp()-interval '1 minute'",[org]))[0].n,1);
-  // Right after the visit nothing is due and the sweep is fresh: the gate would skip.
+  // Right after the visit nothing is due and the sweep is fresh: the gate ends the
+  // tick without visiting the organization.
   await runOpsTick(worker,'p05');
   const second=await shadow('p05');
   assert.equal(second.ticks-first.ticks,1);assert.equal(second.would_skip-first.would_skip,1);assert.equal(second.gate_misses,first.gate_misses);
+  assert.equal(second.visits,first.visits);
+  // A newly due row opens the gate again and the visit clears it.
+  const again=key();
+  await db.query("select private.ops_due_mark('p05',$1,'probe',$2,clock_timestamp()-interval '1 second')",[org,again]);
+  await runOpsTick(worker,'p05');
+  const third=await shadow('p05');
+  assert.equal(third.would_skip,second.would_skip);assert(third.visits>second.visits);assert.equal(third.visit_misses,second.visit_misses);
+  assert.equal(await due('p05','probe',again),null);assert.notEqual(await due('p05','probe',future),null);
  }finally{
   try{
    if(worker)await worker.end();

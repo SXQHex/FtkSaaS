@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "b539fdcd93bb07631e90b787fb61bb45433272893bd197f2c51bc47100535069",
-        "reason": "main birleştirmesi sonrası yeniden okundu: vade defteri gölge modu, imha izi sınıflaması ve PR #676 değişiklikleri birlikte; rehber güncel"
+        "fingerprint": "0d242da4d04a3cd3799823be985f9880f908f90463f7e4cb2d1b76ea58cac5a4",
+        "reason": "Vade defteri kapısı p01/p05/p07 için açıldı, p06 dışarıda; FK indeksleri, kabul testi ve WF20 metni okundu; migration sayısı 402"
       }
     },
     {
@@ -2619,6 +2619,7 @@
         "apps/backend/supabase/migrations/20261214150000_cron_history_retention_windows.sql",
         "apps/backend/supabase/migrations/20261224010000_cron_history_one_day_success_window.sql",
         "apps/backend/supabase/migrations/20261224020000_ops_due_ledger_shadow.sql",
+        "apps/backend/supabase/migrations/20261224030000_ops_due_gate.sql",
         "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
@@ -2733,8 +2734,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "f3fa0f2b93bdfdef099eb8a756a4462b70027021252a792a1018664a8ab3f31f",
-        "reason": "main birleştirmesi sonrası yeniden okundu: vade defteri gölge modu, imha izi sınıflaması ve PR #676 değişiklikleri birlikte; rehber güncel"
+        "fingerprint": "607c5acaa2482a430197b12ddc524a317995e37b06ab5afe85c459339095222a",
+        "reason": "Vade defteri kapısı p01/p05/p07 için açıldı, p06 dışarıda; FK indeksleri, kabul testi ve WF20 metni okundu; migration sayısı 402"
       }
     }
   ]
