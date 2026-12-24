@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {authUser,fixturePlatform,must,call} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
@@ -364,7 +364,7 @@ async function cancellationFixture(t){
   await mutate('center_manager_assign_v1',{center_id:otherCenter,person_id:ownerPerson});
   await fail('event_actual_start_record_v1',{center_id:otherCenter,event_id:x.e,expected_version:v.version,actual_started_at:at,reason:'wrong center'},'NOT_FOUND');
   await mutate('center_manager_revoke_v1',{person_id:ownerPerson,expected_version:1,reason:'revoke actual-start authority'});
-  await fail('event_actual_start_record_v1',{event_id:x.e,expected_version:v.version,actual_started_at:at,reason:'revoked'},'FORBIDDEN');await mutate('center_manager_assign_v1',{person_id:ownerPerson});
+  await asOrganizationManager(db,org,ownerPerson,()=>fail('event_actual_start_record_v1',{event_id:x.e,expected_version:v.version,actual_started_at:at,reason:'revoked'},'FORBIDDEN'));await mutate('center_manager_assign_v1',{person_id:ownerPerson});
   await actualRecord(x.e,at,key(),v.version);
   const student=await authUser('actual-start-student'),account=await must(student,'account_get_v1');
   await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,account.id,x.p]);
@@ -470,7 +470,9 @@ async function cancellationFixture(t){
  await t.test('live role revocation after preview denies settlement with old JWT; restored authority can apply',async()=>{
   const x=await manual(1000,{occurred:true}),pv=await preview(x.e),k=key();
   await mutate('center_manager_revoke_v1',{person_id:ownerPerson,expected_version:1,reason:'Q-E02 role revoked'});
-  await fail('event_cancel_apply_v1',{preview:{id:pv.id,token:pv.token}},'FORBIDDEN',k);
+  await asOrganizationManager(db,org,ownerPerson,async()=>{
+   await fail('event_cancel_apply_v1',{preview:{id:pv.id,token:pv.token}},'FORBIDDEN',k);
+  });
   assert.equal(await claim(x.p),'0');assert.equal(await receiptCount(k),0);
   await mutate('center_manager_assign_v1',{person_id:ownerPerson});await apply(pv,k);assert.equal(await claim(x.p),'1000');
  });

@@ -2,7 +2,7 @@ import './pro-lifecycle-earnings-acceptance.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {authUser,fixturePlatform,must,call} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 async function earningsFixture(t){
@@ -500,7 +500,9 @@ async function earningsFixture(t){
   await fail('attendance_start_v1',startReceipt.payload,'FORBIDDEN',instructor.u,startReceipt.k);
   await fail('earnings_list_v1',{person_id:instructor.p,interval:{starts_at:'2020-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'},page:{}},'FORBIDDEN',instructor.u);
   await mut('center_manager_revoke_v1',{person_id:person,expected_version:1,reason:'Revoke operation access'});
-  await fail('attendance_close_v1',closurePayload,'FORBIDDEN',owner,closureKey);
+  await asOrganizationManager(db,org,person,async()=>{
+   await fail('attendance_close_v1',closurePayload,'FORBIDDEN',owner,closureKey);
+  });
  });
  },
  earnings_pilot: async()=>{

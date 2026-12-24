@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,context,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 import {nativeTotp} from './native-totp-fixture.mjs';
@@ -130,7 +130,9 @@ test('Center setup summaries expose only scoped publication and provider handoff
   await fail('centers_list_v1',{include_setup_status:true,page:{}},'NOT_FOUND',stranger);
   const revoked=await api('center_manager_revoke_v1',{center_id:center,person_id:person,expected_version:managerGrant.version,reason:'Synthetic live permission check'});
   assert.equal(revoked.primary_id,managerGrant.primary_id);
-  await fail('centers_list_v1',{include_setup_status:true,page:{}},'FORBIDDEN');
+  await asOrganizationManager(db,org,person,async()=>{
+   await fail('centers_list_v1',{include_setup_status:true,page:{}},'FORBIDDEN');
+  });
   await assertStatus(other,false,false);
   await api('center_manager_assign_v1',{center_id:center,person_id:person});
   await assertStatus(center,false,false);

@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "2f1e580ce2a307febe2c32470cc3ad44150e454b134f969cacc1bfd6d7f9e942",
-        "reason": "Etkinlik kaydının isteğe bağlı koşul ve görevli ücreti alanları ile yöneticiye taşınan işlemlerin izni ortak protokolle karşılaştırıldı."
+        "fingerprint": "7f28c2d98d4e90cddbc9551e641191018d758ab711b90bda2ced212a21a3d0e4",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -506,7 +506,8 @@
         "apps/backend/tests/role-directory-filter-acceptance.mjs",
         "apps/backend/tests/starter-studio-acceptance.mjs",
         "apps/backend/tests/student-status-filter-acceptance.mjs",
-        "apps/backend/tests/schedule-reads.test.mjs"
+        "apps/backend/tests/schedule-reads.test.mjs",
+        "apps/backend/tests/owner-center-authority-acceptance.mjs"
       ],
       "sources": [
         "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
@@ -608,7 +609,8 @@
         "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261224090000_staff_default_permission_matrix.sql",
-        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql"
+        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
+        "apps/backend/supabase/migrations/20261225090000_owner_center_authority.sql"
       ],
       "operations": [
         "organizations_list_v1",
@@ -636,8 +638,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "79accbaa0ca04e54d53f3f7e2f1c0f9a1f754dc59bb8feb99f8229d672df01ea",
-        "reason": "Karar ve operasyon ayrımı, personele verilebilen izinler, form okumaları ve yöneticilik kaldırma önizlemesi yeni kaynak ve testle incelendi."
+        "fingerprint": "1409ca67c74a9327978cc081d619956307edeece445011fea8f4c92d8020b014",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -779,8 +781,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "c9203dfc92b071a47e9d875fff61efd7a95847bba6b6e8cd6775191e7605ec55",
-        "reason": "Tek seans işlerinin personel izni, kontenjan sınırı, eğitmen anlaşmasının korunması ve yöneticide kalan program komutları yeni kaynak ve testle incelendi."
+        "fingerprint": "300396447574dae4be7661129829e1bc4e45ac50c2516061c75888cf3c7614b1",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -938,8 +940,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "be6b06496e8fbde70472fde62ef556382505efadf20456e87ad1b7cec8813ca9",
-        "reason": "Yöneticilik kaldırma önizlemesindeki izinler ekip akışıyla incelendi; kişi ve öğrencilik kuralı değişmedi."
+        "fingerprint": "73070f78c5fac30638c6210ba94f63aad48ae455507edbbd96294f40cb0179f6",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -1094,8 +1096,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "7580576494057f3896ec6efd4edaca3fb490b6474fb7f3d7535ab1f8971d7431",
-        "reason": "Personel satışının paket süresine bağlanması ve indirimin yöneticide kalması yeni kaynak ve testle incelendi."
+        "fingerprint": "d696410790fe5eb96b8138f12a355a0383f2e2f0c9edaff55c98389303e162fc",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -1238,8 +1240,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "df31adb441cdfb2f185ee94b6c223934c17e5bcb37687cf482da4664de54f260",
-        "reason": "Kontenjan aşımının personele kapanması yeni kaynak ve testlerle incelendi; atanmış eğitmenin yetkisi değişmedi."
+        "fingerprint": "5d94c4716ff30aebd546d1c9b238792c62c3122e8560ba5ed31d10361f5d065c",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -1327,8 +1329,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "f674c7100b2c6260f826674bc838735e9d1f2f41f25936adc049a3dab6e266e0",
-        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
+        "fingerprint": "60490d85ff0720e16201eb363c8147ca0ca0b6980361215a5b48f1b4f60a4814",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -1422,8 +1424,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "d2d280da0b1dca24bfa7ee7f5dff43702a3fdf46521c2a5e700dce27dc7337ed",
-        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
+        "fingerprint": "e7b85a8c8b1bb2a0652b289045d6bcf76d6f7eb27135f2f6424de7b072834551",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -1548,8 +1550,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "ea218a82447781c77f575bbcc99fded36a46e3cc65cc9a6eba679c4f297d8dc1",
-        "reason": "Program yayınının merkez yönetimi iznine taşınması incelendi; yayın yöneticide kalır."
+        "fingerprint": "70e06cad48b7c9d0c1ea008f5abb4496581b6770026f846626e8a4c2ae3f35db",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -1652,8 +1654,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "258947cb1cd7acbfd49347168a7bd2d04ed0d372c792198acb7ad141aa2b47a9",
-        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
+        "fingerprint": "59e3eb17230166f08eb0cdaaea339f3d93eb6c84103838151c71a1b0a3368f0f",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -1755,8 +1757,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "90f33e34d07c3a5305a14eda729f086f78a7a422f8a422100bb69e7069284714",
-        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
+        "fingerprint": "2bdfeee6c8fa3f4b079723dcfa4c6e3947b89f9691f98e67e923390c68048ecc",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -1902,8 +1904,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "af0985ec73be5dd94d911ce5fc9fe5dde6139fbfed340314cdbd19d8db1260b2",
-        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
+        "fingerprint": "614a45b44e128419c754644b7d7b59b6a82f006c541ccdfdc54d9b6cff82e3ff",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -1990,8 +1992,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "dda264b3261a47c745c90fd3c86d5f3526379c77cd014f93b4025a999584dfdc",
-        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
+        "fingerprint": "9eab645e5dc0d645df0c7df7c11f4a371e49006ad1bb265b7b9756d61090e327",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -2071,8 +2073,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "442d5e77d1f5789d0ed93c0b48466988f74677b76ad8dda172be78777b9cffab",
-        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
+        "fingerprint": "0e82a015e86e1ae4e9b4a8e0ac9a1517cf9b13ba47f8596b3877c1cd0c709f61",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -2166,8 +2168,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "5f65e66e03dacebc3233e06162d68103c73e50021bd0a0e784ace3b842679b01",
-        "reason": "Personelin etkinlik taslağı, bekleyen koşullar, görevli ücretinin korunması ve yöneticide kalan yayın ve iptal yeni kaynak ve testle incelendi."
+        "fingerprint": "6942e7d1f4743f962f353e2699080f6cd0f73bbeec43fdceb7be4555e08660ef",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -2261,8 +2263,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "a32585e4e9d34263fdf1ced5c8c837a6479245740da7d1a1bb037aa485b37d6a",
-        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
+        "fingerprint": "e8c9a36b11872e79e5ff75e5cbe977d1bbe371974b47f2ec63ae88f3364542ce",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -2454,8 +2456,8 @@
         "platform_operator_access_set_v1"
       ],
       "review": {
-        "fingerprint": "0f098a2e8c4e2fc033a55ffc59b646687f8cbb65f372caae6936fd090e844080",
-        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
+        "fingerprint": "522be7c5878c5022140ad1f0c5c9e6e29e48d8a5e69a64383ba842de141a42ec",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -2544,8 +2546,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "f6ea8aacc2fbc129fe5bcbfee8e1c19d1547531b0aca4ef645c224c57d6063cb",
-        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
+        "fingerprint": "049a8b7990a9e2957ba0ede81be6e18683ecd59ed0015a999fb2127066e36212",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     },
     {
@@ -2747,8 +2749,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "50bf32bbb25d17797a356e280ff0e345cd85b92a252517cb940bf8cad1966169",
-        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
+        "fingerprint": "d7486b545c166298a33e351ef89e9ce8728ad4fd7fb83a1e4dba736b307366d5",
+        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
       }
     }
   ]

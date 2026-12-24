@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {preparationFixture} from './starter-preparation-fixture.mjs';
-import {authUser,must,call} from './api-client.mjs';
+import {authUser,must,call,asOrganizationManager} from './api-client.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
 async function actionFixture(t){
@@ -130,7 +130,9 @@ test('XREQ023/024 action discovery reuses live writer authority without domain e
  });
  await t.test('losing live manager and instructor roles closes previously discovered actions',async()=>{
   await db.query("update core.role_assignments set state='inactive',version=version+1 where org_id=$1 and person_id=$2 and scope_center_id=$3 and role in ('center_manager','instructor')",[org,person,center]);
-  for(const [op,k] of actions)await denied(op,k,'FORBIDDEN');
+  await asOrganizationManager(db,org,person,async()=>{
+   for(const [op,k] of actions)await denied(op,k,'FORBIDDEN');
+  });
  });
 
 });

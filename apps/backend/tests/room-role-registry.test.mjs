@@ -317,3 +317,4 @@ import './studio-setup-status-acceptance.mjs';
 import './role-directory-filter-acceptance.mjs';
 import './staff-role-revocation-acceptance.mjs';
 import './team-invitation-and-manager-revocation-acceptance.mjs';
+import './owner-center-authority-acceptance.mjs';

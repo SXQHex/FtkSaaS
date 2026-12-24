@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `82ccc5921a53ad1a5af17f77c114e8572e1395469a41fc6eface6088a8286f80`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `1aeb233a1048398d0599502611e95d1e1e843fa7e463e342bd9bb9a302b7b630`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 411. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 412. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -419,3 +419,4 @@ Sıralı migration: 411. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261224091000_staff_crm_center_scope.sql](../apps/backend/supabase/migrations/20261224091000_staff_crm_center_scope.sql) | `757eee090d91f66d840f60176bf1b4d9fe8a0e851b84eb49077f8df0762f2200` |
 | [20261224092000_collection_staff_debt_read.sql](../apps/backend/supabase/migrations/20261224092000_collection_staff_debt_read.sql) | `1815adff4bccd2ca43015fb8eaf3bbed63ed684eb6e007687aa9a39f719ce33d` |
 | [20261224093000_staff_schedule_event_management.sql](../apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql) | `d143bcf16a0d7bcf3b78045337f37e8da77a098ae42ae8c9414072bf335619d4` |
+| [20261225090000_owner_center_authority.sql](../apps/backend/supabase/migrations/20261225090000_owner_center_authority.sql) | `dc9b4e48893c6a3873a90f98e6767bf3b8f6c88c643c85720011507a352f87e7` |

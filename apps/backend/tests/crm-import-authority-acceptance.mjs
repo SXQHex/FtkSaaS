@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {asOrganizationManager} from './api-client.mjs';
 import assert from 'node:assert/strict';
 import {importFixture} from './crm-import-fixture.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
@@ -52,5 +53,5 @@ test('CRM selection, dependency changes, live role loss and late failure reject 
  const feature=await preview([{source_key:'feature-revoked'}]);await apply(feature,[1]);await db.query("update core.saas_plan_versions set features=array_remove(features,'F21') where id=$1",[f.plan]);const blockedFeature=await work();assert(blockedFeature.some(r=>!r.ok&&r.error.code==='PLAN_FEATURE_UNAVAILABLE'));assert.equal(await count(),0);
  await db.query("update core.outbox_jobs set state='failed',attempts=3,lease_until=null,next_attempt_at=null where id=$1",[feature.job]);await db.query("update core.saas_plan_versions set features=array_append(features,'F21') where id=$1",[f.plan]);
  const revoked=await preview([{source_key:'revoked'}]);await apply(revoked,[1]);const person=(await db.query('select owner_person_id from core.organizations where id=$1',[org])).rows[0].owner_person_id;
- await api('center_manager_revoke_v1',{person_id:person,expected_version:1,reason:'Synthetic CRM import authority revoke'});const blocked=await work();assert(blocked.some(r=>!r.ok));assert.equal(await count(),0);assert(owner&&center);
+ await api('center_manager_revoke_v1',{person_id:person,expected_version:1,reason:'Synthetic CRM import authority revoke'});const blocked=await asOrganizationManager(db,org,person,work);assert(blocked.some(r=>!r.ok));assert.equal(await count(),0);assert(owner&&center);
 });

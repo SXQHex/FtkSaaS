@@ -1,4 +1,4 @@
-import {acceptSessionOffer} from './api-client.mjs';
+import {acceptSessionOffer,asOrganizationManager} from './api-client.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
@@ -198,7 +198,9 @@ for(const planName of ['pro','business']){
    await fail('earnings_list_v1',{person_id:teacher.person,interval:intervalRead,page:{}},'FORBIDDEN',student.user);
    const cm=(await db.query("select version from core.role_assignments where org_id=$1 and person_id=$2 and role='center_manager' and state='active'",[org,f.person])).rows[0];
    await api('center_manager_revoke_v1',{person_id:f.person,expected_version:Number(cm.version),reason:'Synthetic live payment revocation'});
-   await fail('instructor_payment_record_v1',rest,'FORBIDDEN',f.owner,paymentKey);
+   await asOrganizationManager(db,org,f.person,async()=>{
+    await fail('instructor_payment_record_v1',rest,'FORBIDDEN',f.owner,paymentKey);
+   });
   }finally{await db.end();}
  });
 }

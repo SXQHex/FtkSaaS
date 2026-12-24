@@ -1,6 +1,6 @@
 import './starter-preparation-acceptance.mjs';
 import {deliverDevInvitation} from '../scripts/deliver-dev-invitations.mjs';import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {createHash} from 'node:crypto';
-import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';import {connect} from '../scripts/db.mjs';import {newUuidV7} from '../scripts/uuid.mjs';import {version} from 'uuid';
+import {authUser,fixturePlatform,must,call,context,asOrganizationManager} from './api-client.mjs';import {connect} from '../scripts/db.mjs';import {newUuidV7} from '../scripts/uuid.mjs';import {version} from 'uuid';
 const key=()=>newUuidV7();
 async function apiFixture(t){
  const {platform,plan}=await fixturePlatform();const owner=await authUser('owner');const student=await authUser('student');const stranger=await authUser('stranger');
@@ -244,13 +244,14 @@ async function apiFixture(t){
   await error(stranger,'center_manager_assign_v1',{org_id:other,center_id:center,person_id:ownerPerson},'NOT_FOUND');
   await error(owner,'event_save_v1',scoped(eventInput({discipline_ids:[key()]})),'NOT_FOUND');
  });
- await t.test('platform owner transfer updates live authority without implicitly granting center management',async()=>{
+ await t.test('platform owner transfer moves organization and center authority to the new Owner at once',async()=>{
   const studentAccount=await must(student,'account_get_v1');await mutate(platform,'platform_owner_set_v1',{verified_account_id:studentAccount.id,reason:'synthetic transfer'});
   assert.equal((await db.query('select owner_person_id from core.organizations where id=$1',[org])).rows[0].owner_person_id,studentPerson);
   await error(owner,'org_manager_assign_v1',{org_id:org,person_id:ownerPerson},'FORBIDDEN');
-  await error(student,'event_save_v1',scoped(eventInput()),'FORBIDDEN');
+  await must(student,'event_save_v1',scoped(eventInput()),key());
   await must(student,'subscription_get_v1',{org_id:org});
   await mutate(platform,'platform_owner_remove_v1',{replacement_verified_account_id:ownerAccount.id,reason:'restore synthetic owner'});
+  await error(student,'event_save_v1',scoped(eventInput()),'FORBIDDEN');
   assert.equal((await db.query('select owner_person_id from core.organizations where id=$1',[org])).rows[0].owner_person_id,ownerPerson);
  });
  await t.test('invitation acceptance rechecks the inviter after revocation, even with a delivered token',async()=>{
@@ -259,7 +260,9 @@ async function apiFixture(t){
   const {env}=context();const messages=await(await fetch(env.MAILPIT_URL+'/api/v1/messages')).json();const message=messages.messages.find(m=>m.To.some(a=>a.Address===invitee.email));const detail=await(await fetch(env.MAILPIT_URL+'/api/v1/message/'+message.ID)).json();const token=detail.Text.match(/Token: ([a-f0-9]{64})/)[1];
   await error(owner,'center_manager_revoke_v1',scoped({person_id:ownerPerson,expected_version:99,reason:'wrong version'}),'VERSION_CONFLICT');
   await mutate(owner,'center_manager_revoke_v1',{person_id:ownerPerson,expected_version:1,reason:'synthetic'});
-  await error(invitee,'account_access_accept_v1',{token},'INVITATION_UNAVAILABLE');assert.equal((await db.query("select count(*)::int n from core.account_links where org_id=$1 and person_id=$2 and state='active'",[org,p])).rows[0].n,0);
+  await asOrganizationManager(db,org,ownerPerson,async()=>{
+   await error(invitee,'account_access_accept_v1',{token},'INVITATION_UNAVAILABLE');assert.equal((await db.query("select count(*)::int n from core.account_links where org_id=$1 and person_id=$2 and state='active'",[org,p])).rows[0].n,0);
+  });
   await mutate(owner,'center_manager_assign_v1',{person_id:ownerPerson});
  });
  await t.test('event read projection supplies registration/duty IDs and versions while restricting participant and fee data',async()=>{
@@ -275,7 +278,7 @@ async function apiFixture(t){
  });
  await t.test('role revocation invalidates an existing JWT immediately at the next command',async()=>{
   await mutate(owner,'center_manager_revoke_v1',{person_id:ownerPerson,expected_version:1,reason:'synthetic'});
-  await error(owner,'event_save_v1',scoped(eventInput()),'FORBIDDEN');
+  await asOrganizationManager(db,org,ownerPerson,()=>error(owner,'event_save_v1',scoped(eventInput()),'FORBIDDEN'));
   await mutate(owner,'center_manager_assign_v1',{person_id:ownerPerson});
  });
  await t.test('revoked Auth session cannot use its unexpired JWT',async()=>{

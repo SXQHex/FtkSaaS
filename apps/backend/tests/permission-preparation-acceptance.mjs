@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {preparationFixture} from './starter-preparation-fixture.mjs';
-import {authUser,must,call} from './api-client.mjs';
+import {authUser,must,call,asOrganizationManager} from './api-client.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
 test('S10 permission templates require explicit per-target grants and preserve live authority',{timeout:300000},async t=>{
@@ -134,10 +134,12 @@ test('S10 permission templates require explicit per-target grants and preserve l
  await db.query("update core.saas_plan_versions set name='pro' where id=$1",[plan]);
  const role=(await db.query("select version from core.role_assignments where org_id=$1 and scope_center_id=$2 and person_id=$3 and role='center_manager' and state='active'",[org,center,person])).rows[0];
  await api('center_manager_revoke_v1',{person_id:person,expected_version:Number(role.version),reason:'Synthetic preparation authority revocation'});
- await denied('FORBIDDEN','settings_preparation_resolve_v1',liveRequest);
- await denied('FORBIDDEN','management_state_get_v1',{operation:'permission_set_v1',selector:{operation:'permission_set_v1',key:{person_id:target,permission:'attendance.draft'}}});
- await denied('FORBIDDEN','permission_set_v1',grantSet,owner,grantKey);
- await denied('FORBIDDEN','permission_set_v1',lastCommand,owner,lastCommandKey);assert.deepEqual(await applied(),grants);
+ await asOrganizationManager(db,org,person,async()=>{
+  await denied('FORBIDDEN','settings_preparation_resolve_v1',liveRequest);
+  await denied('FORBIDDEN','management_state_get_v1',{operation:'permission_set_v1',selector:{operation:'permission_set_v1',key:{person_id:target,permission:'attendance.draft'}}});
+  await denied('FORBIDDEN','permission_set_v1',grantSet,owner,grantKey);
+  await denied('FORBIDDEN','permission_set_v1',lastCommand,owner,lastCommandKey);assert.deepEqual(await applied(),grants);
+ });
  // Keep the multi-center scenario after single-center Starter and live-CM-loss checks.
  await db.query("update core.saas_plan_versions set name='business' where id=$1",[plan]);
  const otherCenter=(await api('center_create_v1',{name:'Synthetic unrelated role center',timezone:'UTC'})).primary_id;

@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {fixturePlatform,must,authUser} from './api-client.mjs';
+import {fixturePlatform,must,authUser,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';import {auditFile,reportWorker} from './report-worker-fixture.mjs';
 import {segmentFixture} from './crm-lifecycle-fixture.mjs';import {newUuidV7 as id} from '../scripts/uuid.mjs';
 
@@ -273,5 +273,6 @@ test('XREQ-089 scope-wide run discovery lists runs with initiator name and reads
  await denied('management_state_get_v1',jobsKey({automation_id:second,run_id:firstJob.run_id}),'NOT_FOUND');
  // Runs follow the live center manager role of the reader.
  await db.query("update core.role_assignments set state='inactive' where org_id=$1 and role='center_manager' and scope_center_id=$2",[org,center]);
- await denied('management_state_get_v1',{operation:'automation_save_v1',selector:{operation:'automation_save_v1',key:{scope:configScope,discovery:'runs'}},page:{}},'FORBIDDEN');
+ await asOrganizationManager(db,org,(await db.query('select owner_person_id from core.organizations where id=$1',[org])).rows[0].owner_person_id,()=>
+  denied('management_state_get_v1',{operation:'automation_save_v1',selector:{operation:'automation_save_v1',key:{scope:configScope,discovery:'runs'}},page:{}},'FORBIDDEN'));
 });
