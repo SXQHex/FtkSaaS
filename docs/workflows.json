@@ -374,7 +374,7 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "295d6d93c354631174290795df1d9b8abe988872d55042003e16bc7a4bc151d0",
+        "fingerprint": "26bd634691022de173b0fe8a5a62b9df19273e6c8ebd999d7d9ca4092e0ae313",
         "reason": "Panel sonuçları ortak bildirime taşındı; eski sonuç yazısını arayan test satırları süreli istisna kaydına bağlandı (PR #676)."
       }
     },
@@ -2617,6 +2617,7 @@
         "apps/backend/supabase/migrations/20261204140118_ops_cron_transaction_phases.sql",
         "apps/backend/supabase/migrations/20261214110000_cron_history_one_day_retention.sql",
         "apps/backend/supabase/migrations/20261214150000_cron_history_retention_windows.sql",
+        "apps/backend/supabase/migrations/20261224010000_cron_history_one_day_success_window.sql",
         "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
@@ -2731,8 +2732,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "6bd060c734721ba2401d3c500fa0ef4d75583de9f10567809f73a7754114ea00",
-        "reason": "Üretilen runtime wrapper farkı okundu; yalnız iki davet işlemi eklendi, bu akışın işlemleri ve rehberi değişmedi."
+        "fingerprint": "fe1c27dae6a02af25b259df9cc6dfe99a407970315ca03b9dc8f656b31fd6ea4",
+        "reason": "Cron geçmişinde başarılı çalışma saklama süresi 3 günden 24 saate indi; migration sayısı 400; rehber ve kabul testi okundu"
       }
     }
   ]
