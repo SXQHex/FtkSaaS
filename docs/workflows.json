@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "e9b19002455e8fa70dbeaca31b9cb4a48aebd7745b0a998cd7d5ed7cc6cbe05b",
-        "reason": "Kilit beklemesi 200 ms sınırı ve deneme iadesi, ops_lock_waits tablosu, ops_lock_wait fonksiyonu ve WF20 kilit testi okundu; migration sayısı 405"
+        "fingerprint": "2d9633986363d5eebc1d9a6c44415353138948c4bbfa83a4bf5b11a330d5a050",
+        "reason": "Kilit testi fikstürü ödemeli aboneliğe geçirildi; p05 claim normal erişimde iş alabilir"
       }
     },
     {
@@ -2737,8 +2737,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "f91cf1f70b3d0eb37a48fc0a5243a9795dd8a85f8cd5b9aa8aa60290b422d4f2",
-        "reason": "Kilit beklemesi 200 ms sınırı ve deneme iadesi, ops_lock_waits tablosu, ops_lock_wait fonksiyonu ve WF20 kilit testi okundu; migration sayısı 405"
+        "fingerprint": "8b1b8abd67f51529f878de1dde1aac640884054f8426733d6c0e374962d75f2d",
+        "reason": "Kilit testi fikstürü ödemeli aboneliğe geçirildi; p05 claim normal erişimde iş alabilir"
       }
     }
   ]

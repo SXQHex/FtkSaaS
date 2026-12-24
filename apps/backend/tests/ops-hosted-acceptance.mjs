@@ -771,6 +771,10 @@ test('WF20 a worker that meets a user lock steps back at once and keeps the atte
   const {platform,plan}=await fixturePlatform(),owner=await authUser('wf20-lock-owner');
   const account=await must(owner,'account_get_v1');
   org=(await must(platform,'organization_create_v1',{verified_account_id:account.id,name:'Synthetic WF20 lock wait',initial_plan_id:plan},key())).primary_id;
+  // A paid subscription opens normal access, so the lane may claim work.
+  const center=(await must(owner,'center_create_v1',{org_id:org,name:'WF20 lock wait center',timezone:'UTC'},key())).primary_id;
+  const payment=await must(owner,'saas_payment_submit_v1',{org_id:org,center_id:center,amount_minor:'1000',currency:'TRY',reference:'Synthetic WF20 lock wait',occurred_at:new Date().toISOString()},key());
+  await must(platform,'saas_payment_verify_v1',{org_id:org,center_id:center,payment_id:payment.primary_id,accepted:true},key());
   // Only the lane identity may note a lock wait; client roles have no access.
   await assert.rejects(db.query("select private.ops_lock_wait('p05',null)"),/FORBIDDEN/);
   for(const role of ['authenticated','service_role','ftk_ops_invitation'])
@@ -805,7 +809,7 @@ test('WF20 a worker that meets a user lock steps back at once and keeps the atte
   // Execute: the claim succeeds, then the user lock arrives. The work rolls back,
   // the claim goes back with its attempt and nothing counts as a failure.
   ctx=await step('start',null);ctx=await step('claim',ctx);
-  assert(ctx.job,'a claimable delivery');const job=ctx.job.request.job_id;
+  assert(ctx.job,`a claimable delivery: ${JSON.stringify(ctx)}`);const job=ctx.job.request.job_id;
   assert.deepEqual((await q('select state,attempts from core.outbox_jobs where id=$1',[job]))[0],{state:'running',attempts:1});
   await hold();
   run=await timed(()=>step('execute',ctx));ctx=run.out;
