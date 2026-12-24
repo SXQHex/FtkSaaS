@@ -1,6 +1,6 @@
 // Registered through the existing registry API suite; clean shard coverage stays unchanged.
 import test from 'node:test';import assert from 'node:assert/strict';import {createHash,randomBytes} from 'node:crypto';
-import pg from 'pg';import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
+import pg from 'pg';import {authUser,fixturePlatform,must,call,context,becomeOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';import {tick} from '../scripts/p05-worker.mjs';
 test('P05 actual Auth/Storage/documents/inbox/scoped worker acceptance',async t=>{
  const {platform,plan}=await fixturePlatform(),owner=await authUser('p05-owner'),student=await authUser('p05-student'),otherUser=await authUser('p05-other');
@@ -192,6 +192,8 @@ test('P05 actual Auth/Storage/documents/inbox/scoped worker acceptance',async t=
  await t.test('Business segment/automation definition is not center authority; active student without lead gets actionable followup',async()=>{
   const segment=(await mut('segment_save_v1',{name:'Active students',scope:{kind:'organization'},center_id:null,definition:{all:[{field:'active_student',operator:'eq',value:true}]}})).primary_id;
   const secondCenter=(await must(owner,'center_create_v1',{org_id:org,name:'No CM assignment',timezone:'UTC'},key())).primary_id;
+  // The Owner manages every center; an organization manager only defines the automation.
+  await becomeOrganizationManager(db,org,(await rows('select owner_person_id from core.organizations where id=$1',[org]))[0].owner_person_id);
   await db.query("insert into core.center_relationships(id,org_id,center_id,person_id,kind,state,started_at) values($1,$2,$3,$4,'student','active',now()-interval '2 days')",[key(),org,secondCenter,person]);
   const automation=(await mut('automation_save_v1',{scope:{kind:'organization'},center_id:null,definition:{name:'Follow inactive',trigger:{kind:'student_inactive',offset_days:0},segment_id:segment,action:{kind:'create_followup',channel:'in_app',template_key:'followup'},execution_center_ids:[center,secondCenter],enabled:true}})).primary_id;
   let jobs=await claim();const auto=(await inspect(jobs)).find(x=>x.c.automation_id===automation)?.j;assert(auto);

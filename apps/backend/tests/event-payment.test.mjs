@@ -3,7 +3,7 @@ import './earning-payment-selection-acceptance.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {authUser,fixturePlatform,must,call} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 import {collectionAllocationAcceptance} from './collection-allocation-acceptance.mjs';
@@ -78,7 +78,7 @@ async function paymentFixture(t){
    const cmd={preparation_id:pre.id,expected_version:state.version,reason:'Student withdrew from this event'},k=key();
    await fail('event_registration_cancel_v1',cmd,'NOT_FOUND',key(),outsider);
    if(paid===0){
-    await fail('event_registration_cancel_v1',{...cmd,center_id:otherCenter},'FORBIDDEN');
+    await asOrganizationManager(db,org,ownerPerson,()=>fail('event_registration_cancel_v1',{...cmd,center_id:otherCenter},'FORBIDDEN'));
     await mutate('center_manager_assign_v1',{center_id:otherCenter,person_id:ownerPerson});
    }
    await fail('event_registration_cancel_v1',{...cmd,center_id:otherCenter},'NOT_FOUND');
@@ -274,7 +274,9 @@ async function paymentFixture(t){
   await fail('event_payment_get_v1',{preparation_id:a.id},'NOT_FOUND',key(),outsider);
   const otherCenter=(await must(owner,'center_create_v1',{org_id:org,name:'Other center',timezone:'Europe/Istanbul'},key())).primary_id;
   await fail('event_payment_get_v1',{preparation_id:a.id,center_id:otherCenter},'NOT_FOUND');
-  await fail('student_credit_refund_v1',{person_id:p,center_id:otherCenter,amount_minor:'1',currency:'TRY',occurred_at:new Date().toISOString(),reason:'wrong center'},'FORBIDDEN');
+  await asOrganizationManager(db,org,ownerPerson,async()=>{
+   await fail('student_credit_refund_v1',{person_id:p,center_id:otherCenter,amount_minor:'1',currency:'TRY',occurred_at:new Date().toISOString(),reason:'wrong center'},'FORBIDDEN');
+  });
   await mutate('center_manager_assign_v1',{person_id:ownerPerson,center_id:otherCenter});
   await fail('event_register_v1',{event_id:e,person_id:p,preparation_id:a.id,center_id:otherCenter},'NOT_FOUND');
   await fail('student_credit_refund_v1',{person_id:p,center_id:otherCenter,amount_minor:'1',currency:'TRY',occurred_at:new Date().toISOString(),reason:'no cross-center credit'},'INSUFFICIENT_STUDENT_CREDIT');
@@ -304,8 +306,10 @@ async function paymentFixture(t){
  await t.test('live center-role revocation blocks collecting or converting a paid preparation with the old JWT',async()=>{
   const e=await event(),p=await person(),a=await prepare(e,p);await collect(p,a.debt_id,1000);
   await mutate('center_manager_revoke_v1',{person_id:ownerPerson,expected_version:1,reason:'Q-E01 authority revocation'});
-  await fail('event_register_v1',{event_id:e,person_id:p,preparation_id:a.id},'FORBIDDEN');
-  await fail('collection_record_v1',{person_id:p,debt_ids:[a.debt_id],amount_minor:'1',currency:'TRY',occurred_at:new Date().toISOString()},'FORBIDDEN');
+  await asOrganizationManager(db,org,ownerPerson,async()=>{
+   await fail('event_register_v1',{event_id:e,person_id:p,preparation_id:a.id},'FORBIDDEN');
+   await fail('collection_record_v1',{person_id:p,debt_ids:[a.debt_id],amount_minor:'1',currency:'TRY',occurred_at:new Date().toISOString()},'FORBIDDEN');
+  });
   await mutate('center_manager_assign_v1',{person_id:ownerPerson});assert.equal((await get(a.id)).state,'prepared');
  });
  },

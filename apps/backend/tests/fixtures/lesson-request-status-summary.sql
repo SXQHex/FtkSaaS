@@ -79,6 +79,8 @@ begin
  q:=pg_temp.member_must('management_state_get_v1',jsonb_set(b,'{selector,key,discipline_id}',to_jsonb(iid)));
  if q->'lesson_request_summary' is distinct from '{"pending":0,"alternative_offered":0,"approved":0,"rejected":0}'::jsonb or q->'items'<>'[]'::jsonb then raise exception 'REQUEST_EMPTY_SUMMARY_NOT_ZERO %',q;end if;
  q:=pg_temp.member_must('management_state_get_v1',(b#-'{selector,key,include_summary}')#-'{selector,key,status}');if q ? 'lesson_request_summary' then raise exception 'REQUEST_SUMMARY_NOT_OPTIN';end if;
+ -- The Owner manages every center; hand ownership over to test the center role alone.
+ update core.organizations set owner_person_id=c.third where id=c.org;
  q:=pg_temp.member_call('management_state_get_v1',b||jsonb_build_object('center_id',c.other_center));if q->>'ok'='true' then raise exception 'REQUEST_UNMANAGED_CENTER_LEAK';end if;
  -- Existing person-scoped reader remains self-only after role/owner grants are gone.
  update core.organizations set owner_person_id=c.third where id=c.org;

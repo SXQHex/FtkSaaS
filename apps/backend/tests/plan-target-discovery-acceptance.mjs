@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {preparationFixture} from './starter-preparation-fixture.mjs';
-import {authUser,must,call} from './api-client.mjs';
+import {authUser,must,call,asOrganizationManager} from './api-client.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
 test('XREQ027 owner discovers real downgrade versions and schedules only an explicit selected target',{timeout:300000},async t=>{
@@ -29,16 +29,18 @@ test('XREQ027 owner discovers real downgrade versions and schedules only an expl
  assert.deepEqual((await db.query('select private.subscription_downgrade_options($1,$2) options',[org,person])).rows[0].options,[]);
  await denied('FORBIDDEN','subscription_downgrade_request_v1',{target_plan_id:pro,kept_center_id:center},manager);
  const outsider=await authUser('plan-target-outsider');await must(outsider,'account_get_v1');await denied('NOT_FOUND','subscription_get_v1',{},outsider);
- // Owner loses CM but retains only the subscription-scoped discovery path.
+ // Center operations stay closed to an organization manager; the Owner keeps the subscription-scoped discovery path without an assignment.
  const room=(await api('room_save_v1',{center_id:center,name:'Retained room',capacity:10})).primary_id;
  const discipline=(await api('discipline_save_v1',{name:'Retained discipline',state:'active'})).primary_id;
  await api('center_discipline_set_v1',{center_id:center,discipline_id:discipline,state:'active'});
  const students=[];for(let i=0;i<3;i++){const id=(await api('person_create_v1',{center_id:center,display_name:'Synthetic retained '+i,contacts:[]})).primary_id;await api('student_activate_v1',{center_id:center,person_id:id});students.push(id);}
  await api('role_assign_v1',{center_id:center,person_id:f.person,role:'instructor',scope:{center_id:center}});
  await db.query("update core.role_assignments set state='inactive',version=version+1 where org_id=$1 and person_id=$2 and role='center_manager' and state='active'",[org,f.person]);
- await denied('FORBIDDEN','management_state_get_v1',{center_id:center,operation:'room_save_v1',selector:{operation:'room_save_v1',key:{}}});
- assert((await api('centers_list_v1',{page:{limit:200,sort:'created_at_asc'}})).items.some(x=>x.id===center));
- await denied('FORBIDDEN','room_save_v1',{center_id:center,name:'Owner cannot create this room',capacity:10});
+ await asOrganizationManager(db,org,f.person,async()=>{
+  await denied('FORBIDDEN','management_state_get_v1',{center_id:center,operation:'room_save_v1',selector:{operation:'room_save_v1',key:{}}});
+  assert((await api('centers_list_v1',{page:{limit:200,sort:'created_at_asc'}})).items.some(x=>x.id===center));
+  await denied('FORBIDDEN','room_save_v1',{center_id:center,name:'Organization manager cannot create this room',capacity:10});
+ });
  const catalog=(resources,extra={})=>({operation:'subscription_downgrade_request_v1',selector:{operation:'subscription_downgrade_request_v1',key:{target_plan_id:starter,kept_center_id:center,expected_version:snapshot.subscription_version},resources,...extra}});
  const discoveryEffects=await effects();
  for(const [family,id] of [['rooms',room],['disciplines',discipline],['instructors',f.person]]){const page=await api('management_state_get_v1',catalog(family));assert.deepEqual(page.items.map(x=>x.retained_resource.id),[id]);assert.equal(page.items[0].versions[0].version,snapshot.subscription_version);assert.equal(page.items[0].current.values.resources,undefined);}

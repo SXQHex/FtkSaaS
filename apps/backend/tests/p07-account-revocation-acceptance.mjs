@@ -1,6 +1,6 @@
 // Existing registry shard. These use real Auth sessions and the Edge dispatcher.
 import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
-import {authUser,fixturePlatform,must,call} from './api-client.mjs';import {connect} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
+import {authUser,fixturePlatform,must,call,asOrganizationManager} from './api-client.mjs';import {connect} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
 test('P07 draft: scoped invitation and account-link revocation',async t=>{
  const {platform,plan}=await fixturePlatform(),owner=await authUser('p07-owner'),member=await authUser('p07-member'),stranger=await authUser('p07-stranger');
  const account=await must(owner,'account_get_v1'),memberAccount=await must(member,'account_get_v1'),foreignAccount=await must(stranger,'account_get_v1');
@@ -33,7 +33,9 @@ test('P07 draft: scoped invitation and account-link revocation',async t=>{
    for(const row of [...first.items,...next.items]){assert.equal(row.current.values.person_id,person);assert.equal(row.current.values.actionable,true);assert.equal(row.versions[0].version,1);}
    const encoded=JSON.stringify(first);assert.equal(encoded.includes(member.email),false);assert.equal(encoded.includes(inv.token),false);assert.equal(encoded.includes('token_hash'),false);
    await fail('management_state_get_v1',query,'NOT_FOUND',key(),stranger);
-   await fail('management_state_get_v1',{...query,center_id:other},'FORBIDDEN');
+   await asOrganizationManager(db,org,ownerPerson,async()=>{
+    await fail('management_state_get_v1',{...query,center_id:other},'FORBIDDEN');
+   });
    await db.query("update core.invitations set state='revoked',version=version+1 where id=$1",[extra.id]);
    await fail('management_state_get_v1',{...query,page:{limit:1,cursor:first.next_cursor}},'VERSION_CONFLICT');
   });
@@ -51,7 +53,7 @@ test('P07 draft: scoped invitation and account-link revocation',async t=>{
   await t.test('replay rechecks live authority and outsider cannot read or mutate this tenant',async()=>{
    await fail('account_access_revoke_v1',revokeBody,'NOT_FOUND',key(),stranger);
    const assignment=(await rows("select id from core.role_assignments where org_id=$1 and person_id=$2 and role='center_manager' and scope_center_id=$3 and state='active'",[org,ownerPerson,center]))[0].id;
-   await db.query("update core.role_assignments set state='inactive',version=version+1 where id=$1",[assignment]);await fail('account_access_revoke_v1',revokeBody,'FORBIDDEN',revokeKey);
+   await db.query("update core.role_assignments set state='inactive',version=version+1 where id=$1",[assignment]);await asOrganizationManager(db,org,ownerPerson,()=>fail('account_access_revoke_v1',revokeBody,'FORBIDDEN',revokeKey));
    await db.query("update core.role_assignments set state='active',version=version+1 where id=$1",[assignment]);
   });
   const accepted=await invitation(person);await must(member,'account_access_accept_v1',{token:accepted.token},key());
@@ -61,9 +63,11 @@ test('P07 draft: scoped invitation and account-link revocation',async t=>{
   await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'person.manage',true)",[key(),org,center,person]);await db.query('insert into private.settlement_grants values($1,$2,$3,true,1)',[org,person,center]);
   const body={link_id:link,expected_version:1,reason:'Synthetic link revocation'},removeKey=key();
   await t.test('global link change requires every affected center and protects the owner',async()=>{
-   await fail('account_link_remove_v1',body,'FORBIDDEN');
+   await asOrganizationManager(db,org,ownerPerson,()=>fail('account_link_remove_v1',body,'FORBIDDEN'));
    const query={operation:'account_link_remove_v1',selector:{operation:'account_link_remove_v1',key:{person_id:person}}};
-   const before=await must(owner,'management_state_get_v1',scope(query));assert.equal(before.items[0].entity.id,link);assert.equal(before.items[0].current.values.actionable,false);assert.equal(JSON.stringify(before).includes(memberAccount.id),false);
+   await asOrganizationManager(db,org,ownerPerson,async()=>{
+    const before=await must(owner,'management_state_get_v1',scope(query));assert.equal(before.items[0].entity.id,link);assert.equal(before.items[0].current.values.actionable,false);assert.equal(JSON.stringify(before).includes(memberAccount.id),false);
+   });
 
    await mut('center_manager_assign_v1',{center_id:other,person_id:ownerPerson});
    const ownerLink=(await rows("select id from core.account_links where org_id=$1 and person_id=$2 and state='active'",[org,ownerPerson]))[0].id;

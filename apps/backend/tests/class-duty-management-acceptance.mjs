@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {authUser,fixturePlatform,must,call,acceptSessionOffer} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,acceptSessionOffer,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
@@ -144,7 +144,7 @@ for(const planName of ['starter','pro','business'])test('Class duty management '
   }
   if(planName==='business'){
    const otherCenter=(await must(owner,'center_create_v1',{org_id:org,name:'Other scoped center',timezone:'Europe/Istanbul'},key())).primary_id;
-   await bad({center_id:otherCenter},'FORBIDDEN');
+   await asOrganizationManager(db,org,person,()=>bad({center_id:otherCenter},'FORBIDDEN'));
    await api('center_manager_assign_v1',{center_id:otherCenter,person_id:person});
    await api('center_discipline_set_v1',{center_id:otherCenter,discipline_id:discipline,state:'active'});
    await api('role_assign_v1',{center_id:otherCenter,person_id:person,role:'instructor',scope:{center_id:otherCenter}});
@@ -154,7 +154,9 @@ for(const planName of ['starter','pro','business'])test('Class duty management '
    assert.equal((await read({center_id:otherCenter,selector:otherSelector})).items[0].exists,false);
    const otherCm=(await db.query("select version from core.role_assignments where org_id=$1 and scope_center_id=$2 and person_id=$3 and role='center_manager' and state='active'",[org,otherCenter,person])).rows[0];
    await api('center_manager_revoke_v1',{center_id:otherCenter,person_id:person,expected_version:Number(otherCm.version),reason:'Synthetic scoped revocation'});
-   await bad({center_id:otherCenter,selector:otherSelector},'FORBIDDEN');assert.equal((await read()).items[0].exists,true);
+   await asOrganizationManager(db,org,person,async()=>{
+    await bad({center_id:otherCenter,selector:otherSelector},'FORBIDDEN');assert.equal((await read()).items[0].exists,true);
+   });
   }
   // Existing foreign tenant/class must be concealed, not merely an unknown UUID.
   const foreignOrg=(await must(platform,'organization_create_v1',{verified_account_id:member.id,name:'Synthetic foreign class duty',initial_plan_id:plan},key())).primary_id;
@@ -170,6 +172,6 @@ for(const planName of ['starter','pro','business'])test('Class duty management '
   await bad({selector:{...selector,key:{...selector.key,class_id:foreignClass}}},'NOT_FOUND');
   await bad({org_id:foreignOrg,center_id:foreignCenter,selector:{...selector,key:{...selector.key,class_id:foreignClass,person_id:foreignPerson}}},'NOT_FOUND');
   const cm=(await db.query("select version from core.role_assignments where org_id=$1 and person_id=$2 and role='center_manager' and state='active'",[org,person])).rows[0];
-  await api('center_manager_revoke_v1',{person_id:person,expected_version:Number(cm.version),reason:'Synthetic live reader revocation'});await bad({},'FORBIDDEN');
+  await api('center_manager_revoke_v1',{person_id:person,expected_version:Number(cm.version),reason:'Synthetic live reader revocation'});await asOrganizationManager(db,org,person,()=>bad({},'FORBIDDEN'));
  }finally{await db.end();}
 });

@@ -5,7 +5,7 @@ import {verifyAttendanceCorrectionScope} from './attendance-correction-dependenc
 import {attendanceLockAcceptance} from './attendance-lock-acceptance.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {authUser,fixturePlatform,must,call} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 async function attendanceFixture(t){
@@ -223,7 +223,9 @@ test('Starter instructor redaction and live operational authority',async t=>{
   const p=await preview({kind:'negative_limit',person_id:student.p,discipline_id:discipline,allowed_negative_credits:3}),k=key();
   await mut('reservation_impact_apply_v1',{preview:token(p.preview),accepted_reservation_ids:[]},k);
   await mut('center_manager_revoke_v1',{person_id:person,expected_version:1,reason:'No operational role from owner'});
-  await fail('reservation_impact_apply_v1',{preview:token(p.preview),accepted_reservation_ids:[]},'FORBIDDEN',owner,k);
+  await asOrganizationManager(db,org,person,async()=>{
+   await fail('reservation_impact_apply_v1',{preview:token(p.preview),accepted_reservation_ids:[]},'FORBIDDEN',owner,k);
+  });
   await mut('center_manager_assign_v1',{person_id:person});
  });
 });

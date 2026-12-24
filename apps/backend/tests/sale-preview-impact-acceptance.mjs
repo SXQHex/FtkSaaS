@@ -1,5 +1,5 @@
 import test,{resources} from './p07-diagnostics.mjs';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
-import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';import {newUuidV7 as id} from '../scripts/uuid.mjs';
+import {authUser,fixturePlatform,must,call,context,asOrganizationManager} from './api-client.mjs';import {newUuidV7 as id} from '../scripts/uuid.mjs';
 test('XREQ-020 normal sale projects debt, rights, deficits and binds approval to live sources',async t=>{
  const guard=resources(t),db=await guard.connect(context().env.DB_URL),{platform,plan}=await fixturePlatform(),owner=await authUser('sale-impact-owner'),student=await authUser('sale-impact-student'),stranger=await authUser('sale-impact-other');
  const source=(await db.query("select pg_get_functiondef('private.execute_operation(text,jsonb,uuid,uuid,uuid[],jsonb)'::regprocedure) body")).rows[0].body;assert.equal(source.match(/terms:=private.sale_impact/g).length,2,'Only sale preview and apply may call sale_impact; event preview branches stay intact');
@@ -51,7 +51,7 @@ test('XREQ-020 normal sale projects debt, rights, deficits and binds approval to
   p=await quote(timed);await db.query("update core.saas_plan_versions set features=array_remove(features,'F16') where id=$1",[plan]);try{await fail('sale_apply_v1',{preview:{id:p.id,token:p.token}},'PLAN_FEATURE_UNAVAILABLE');}finally{await db.query("update core.saas_plan_versions set features=array_append(features,'F16') where id=$1",[plan]);}
   p=await quote(credits);await fail('sale_apply_v1',{preview:{id:p.id,token:p.token}},'FORBIDDEN',student);const foreign=await call(stranger,'sale_apply_v1',scope({preview:{id:p.id,token:p.token}}),id());assert.equal(foreign.result.ok,false);
   const role=(await db.query("update core.role_assignments set state='inactive',version=version+1 where org_id=$1 and person_id=$2 and role='center_manager' and state='active' returning id",[org,ownerPerson])).rows;
-  try{await fail('sale_apply_v1',{preview:{id:p.id,token:p.token}},'FORBIDDEN');}finally{await db.query("update core.role_assignments set state='active',version=version+1 where id=any($1::uuid[])",[role.map(x=>x.id)]);}
+  try{await asOrganizationManager(db,org,ownerPerson,()=>fail('sale_apply_v1',{preview:{id:p.id,token:p.token}},'FORBIDDEN'));}finally{await db.query("update core.role_assignments set state='active',version=version+1 where id=any($1::uuid[])",[role.map(x=>x.id)]);}
  });
  await t.test('sale document context is read and accepted by the buyer before a fresh preview; renewed document requirement blocks stale apply',async()=>{
   const p=await quote(credits),file=id(),document=id(),version=id(),requirement=id(),hash=createHash('sha256').update('synthetic legal terms').digest('hex');

@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {once} from 'node:events';import {startCalendarProxy} from '../transports/calendar-proxy.mjs';
-import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,context,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
 test('ST-03 personal calendar real HTTP GET, native Auth, live SQL scope and credential lifecycle',{timeout:300000},async t=>{
  const fixture=JSON.parse(fs.readFileSync('.dev/calendar-fixture.json','utf8')),{env}=context();
@@ -83,8 +83,10 @@ test('ST-03 personal calendar real HTTP GET, native Auth, live SQL scope and cre
    const renewed=await must(owner,'calendar_link_rotate_v1',rotate,key());assert.equal((await feed(credential)).status,404);
    await db.query("update core.role_assignments set state='inactive' where org_id=$1 and person_id=$2 and scope_center_id=$3 and role='center_manager'",[org,person,center]);
    try{
-    assert.equal((await feed(renewed)).status,404);
-    await denied(owner,'calendar_link_rotate_v1',{...rotate,expected_version:renewed.link.version},'NOT_FOUND');
+    await asOrganizationManager(db,org,person,async()=>{
+     assert.equal((await feed(renewed)).status,404);
+     await denied(owner,'calendar_link_rotate_v1',{...rotate,expected_version:renewed.link.version},'NOT_FOUND');
+    });
     await must(owner,'calendar_link_revoke_v1',{link_id:renewed.link.id,expected_version:renewed.link.version},key());
    }finally{await db.query("update core.role_assignments set state='active' where org_id=$1 and person_id=$2 and scope_center_id=$3 and role='center_manager'",[org,person,center]);}
   });

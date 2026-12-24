@@ -8,7 +8,7 @@ import './account-session-management-acceptance.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {acceptSessionOffer,authUser,fixturePlatform,must,call} from './api-client.mjs';
+import {acceptSessionOffer,authUser,fixturePlatform,must,call,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
@@ -399,7 +399,9 @@ for(const planName of ['starter','pro','business']){
    }
    // Losing live center authority also denies replay of an old successful command.
    await db.query("update core.role_assignments set state='inactive',version=version+1 where org_id=$1 and person_id=$2 and role='center_manager'",[org,ownerPerson]);
-   await fail('lead_save_v1',body,'FORBIDDEN',owner,operationKey);
+   await asOrganizationManager(db,org,ownerPerson,async()=>{
+    await fail('lead_save_v1',body,'FORBIDDEN',owner,operationKey);
+   });
   }finally{await db.end();}
  });
 }

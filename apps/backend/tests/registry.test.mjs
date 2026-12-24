@@ -16,7 +16,7 @@ import './starter-operations-acceptance.mjs';
 import './canonical-settings-migration-acceptance.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {authUser,fixturePlatform,must,call} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
@@ -50,10 +50,12 @@ test('Registry real Auth/API scope, lifecycle and atomicity',async t=>{
   await fail('center_update_v1',{expected_version:2,name:'Invalid',timezone:'Invalid/Zone'},'VALIDATION_FAILED');
   assert.equal((await rows('select timezone from core.centers where id=$1',[center]))[0].timezone,'Europe/London');
  });
- await t.test('organization ownership does not grant operations in unassigned center; foreign tenant is concealed',async()=>{
-  await fail('center_update_v1',{center_id:other,expected_version:1,name:'denied',timezone:'UTC'},'FORBIDDEN');
+ await t.test('organization management does not grant operations in unassigned center; foreign tenant is concealed',async()=>{
+  await asOrganizationManager(db,org,ownerPerson,async()=>{
+   await fail('center_update_v1',{center_id:other,expected_version:1,name:'denied',timezone:'UTC'},'FORBIDDEN');
+   await fail('student_deactivate_v1',{center_id:other,person_id:p,reason:'denied'},'FORBIDDEN');
+  });
   await fail('organization_update_v1',{expected_version:2,name:'denied'},'NOT_FOUND',key(),stranger);
-  await fail('student_deactivate_v1',{center_id:other,person_id:p,reason:'denied'},'FORBIDDEN');
  });
  await t.test('discipline pagination is stable with equal timestamps, scoped and closed DTO',async()=>{
   const second=(await must(owner,'discipline_save_v1',{org_id:org,name:'Bachata',state:'active'},key())).primary_id;

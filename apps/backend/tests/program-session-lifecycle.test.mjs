@@ -1,4 +1,4 @@
-import {acceptSessionOffer} from './api-client.mjs';
+import {acceptSessionOffer,asOrganizationManager} from './api-client.mjs';
 import './class-duty-management-acceptance.mjs';
 import './program-configuration-acceptance.mjs';
 import test from 'node:test';
@@ -227,8 +227,10 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   await fail('management_state_get_v1',{operation:'class_save_v1',selector:{operation:'class_save_v1',key:{class_id:discoveredClass}}},'FORBIDDEN',cm.u);
   await fail('program_apply_v1',{preview:token(p2)},'FORBIDDEN',cm.u,k);
   await fail('session_capacity_set_v1',{session_id:sids[0],expected_version:1,capacity:{total:1},reason:'Denied'},'FORBIDDEN',cm.u);
-  await mut('center_manager_revoke_v1',{center_id:c2,person_id:ownerPerson,expected_version:1,reason:'Owner must hold operational center role'});
-  await fail('program_preview_v1',{center_id:c2,class_id:cl,schedule:spec()},'FORBIDDEN');
+  await mut('center_manager_revoke_v1',{center_id:c2,person_id:ownerPerson,expected_version:1,reason:'Synthetic second center revoke'});
+  await asOrganizationManager(db,org,ownerPerson,async()=>{
+   await fail('program_preview_v1',{center_id:c2,class_id:cl,schedule:spec()},'FORBIDDEN');
+  });
   await mut('center_manager_assign_v1',{center_id:c2,person_id:ownerPerson});
  });
  await t.test('stale preview detects configuration, expiration, token and session versions without partial writes',async()=>{

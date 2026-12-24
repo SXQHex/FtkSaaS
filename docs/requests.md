@@ -105,6 +105,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-105 | Backend · Hesap bağlantıları | Frontend | [Bağlantı ve son kullanım tarihini gösterme](#xreq-105) · [WF04](workflows.md#xreq-105) · `management_state_get_v1` | Hesap bağlantıları sekmesi bağlı üyenin bağlantı tarihini ve bu organizasyondaki son kullanım gününü gösterir | Backend [PR 685](https://github.com/SXQHex/FtkSaaS/pull/685) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-105) |
 | XREQ-106 | Backend · Ortak izin modeli | Frontend | [Menü ve düğmeleri kişinin kendi izinleriyle açma](#xreq-106) · [WF02](workflows.md#xreq-106) · `organizations_list_v1` | Yalnız personel rolü olan kişi yönetim panelini açar ve yalnız izinli bölümleri görür; yönetici görünümü değişmez | Backend [PR 687](https://github.com/SXQHex/FtkSaaS/pull/687) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-106) |
 | XREQ-107 | Backend · Varsayılan personel izinleri | Frontend | [Ekipte okuma izinleri, aday üstlenme ve tahsilatta borç](#xreq-107) · [WF02](workflows.md#wf02) · [WF16](workflows.md#wf16) | Ekip ekranı dört okuma iznini gösterir ve bağlı değişiklikleri yeniden okur; CRM'de yazılabilir adaylar ayrılır; tahsilat yapan personel borcu görür | Backend [PR 688](https://github.com/SXQHex/FtkSaaS/pull/688) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-107) |
+| XREQ-109 | Backend · Sahibin merkez yetkisi | Frontend | [Sahibi her merkezde yönetici olarak gösterme](#xreq-109) · [WF02](workflows.md#wf02) · `organizations_list_v1` | Sahip, kendisini merkez yöneticisi atamadan merkezin bütün ekranlarını kullanır; organizasyon yöneticisi görünümü değişmez | Backend adayı hazır · frontend değerlendirmesi bekliyor | [Kapsam ve kabul](#xreq-109) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -2040,3 +2041,16 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 - **Satış.** Personelde bitiş tarihi paketin tanımlı süresinden hesaplanır, süresi olmayan pakette satış kapalıdır. İndirim ayarı yalnız yönetici satırındadır; kontenjan aşımı ayar olarak görünmez.
 - **Tip uyumu.** `event_save_v1` isteğinde `terms` yoksa sonuç eşleşmesi koşulları aramaz.
 - **Kabul.** Sentetik veriyle doğrulandı. Gerçek ortam kabulü açık.
+
+<a id="xreq-109"></a>
+## XREQ-109
+
+**Backend talebi, 25 Aralık 2026.** Kullanıcı kararıyla sahip kısıtlamaları kaldırıldı: Owner, kendi organizasyonunun her merkezinde merkez yöneticisi yetkisini ayrı atama olmadan taşır ([Owner ve hesap erişimi](contracts/02-FtkSaaS-teknik-sozlesme.md#owner-ve-hesap-erişimi)). İstek ve yanıt şekilleri değişmez. Okuma alanlarının anlamı [WF02](workflows.md#wf02) sahibindedir.
+
+**Frontend'in yapacakları.**
+
+1. Merkez ekranları ve düğmeler `self_management_scope.managed_center_ids` ve `self_center_permissions` alanlarına bakar. Bu alanlar Owner için bütün erişilebilir merkezleri içerir; `roles_list_v1` içinde Owner'a ait atama satırı aranmaz.
+2. Kurulumdaki "kendini merkez yöneticisi ata" adımı Owner için zorunlu olmaktan çıkar. Sahipliğin merkez yöneticiliği vermediğini anlatan metinler kaldırılır.
+3. Merkezler arası hesaplaşma ekranı ayrı hesaplaşma iznine, indirim alanı `sale.discount` iznine bakmayı sürdürür.
+
+**Kabul.** Merkez yöneticisi ataması olmayan Owner üye ekler, ders açar, satış yapar ve ayarları değiştirir. Atanmamış organizasyon yöneticisi aynı merkez işlemlerinde `FORBIDDEN` alır.

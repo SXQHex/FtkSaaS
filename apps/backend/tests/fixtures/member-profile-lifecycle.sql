@@ -127,6 +127,8 @@ begin
  if p#>>'{freeze_cancellation,removed_extension_days}'<>'4' or (p#>>'{freeze_cancellation,end_date}')::date<>base_end+2 or p#>>'{freeze_cancellation,preserves_reservations}'<>'true' then raise exception 'CANCEL_IMPACT_WRONG %',p;end if;
  if not exists(select 1 from jsonb_array_elements(p->'effects') x where x#>>'{entity,id}'=tail_id::text) then raise exception 'CANCEL_TAIL_OBLIGATION_HIDDEN';end if;
  r:=pg_temp.member_must('preview_get_v1',jsonb_build_object('preview_id',p->'id'));if r->'freeze_cancellation'<>p->'freeze_cancellation' then raise exception 'CANCEL_PREVIEW_RECOVERY_LOST_IMPACT';end if;
+ -- The Owner manages every center; hand ownership over to test the center role alone.
+ update core.organizations set owner_person_id=c.third where id=c.org;
  r:=pg_temp.member_call('freeze_cancel_preview_v1',b||jsonb_build_object('center_id',c.other_center));if r->>'ok'='true' then raise exception 'CANCEL_WRONG_CENTER_ALLOWED';end if;
  update core.role_assignments set state='inactive' where org_id=c.org and person_id=c.actor and role='center_manager';
  r:=pg_temp.member_call('freeze_cancel_preview_v1',b);if r#>>'{error,code}' is distinct from 'FORBIDDEN' then raise exception 'CANCEL_NONMANAGER_ALLOWED %',r;end if;

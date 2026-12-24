@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {authUser,fixturePlatform,must,call} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
@@ -137,9 +137,13 @@ for(const planName of ['pro','business'])test('XREQ029 '+planName+' discovers ex
   await denied('NOT_FOUND','management_state_get_v1',{center_id:secondCenter,operation,selector:{operation,key:{sale_id:activeSale}}});
   const role=(await db.query("select version from core.role_assignments where org_id=$1 and scope_center_id=$2 and person_id=$3 and role='center_manager' and state='active'",[org,secondCenter,person])).rows[0];
   await api('center_manager_revoke_v1',{center_id:secondCenter,person_id:person,expected_version:Number(role.version),reason:'Synthetic remote CM revocation'});
-  await denied('FORBIDDEN','management_state_get_v1',{operation,selector:{operation,key:{sale_id:activeSale}},page:{limit:1}});
+  await asOrganizationManager(db,org,person,async()=>{
+   await denied('FORBIDDEN','management_state_get_v1',{operation,selector:{operation,key:{sale_id:activeSale}},page:{limit:1}});
+  });
  }
  const role=(await db.query("select version from core.role_assignments where org_id=$1 and scope_center_id=$2 and person_id=$3 and role='center_manager' and state='active'",[org,center,person])).rows[0];
  await api('center_manager_revoke_v1',{person_id:person,expected_version:Number(role.version),reason:'Synthetic source CM revocation'});
- await denied('FORBIDDEN','management_state_get_v1',{operation,selector:{operation,key:{sale_id:activeSale}}});
+ await asOrganizationManager(db,org,person,async()=>{
+  await denied('FORBIDDEN','management_state_get_v1',{operation,selector:{operation,key:{sale_id:activeSale}}});
+ });
 });
