@@ -2,7 +2,7 @@
 
 Üretilmiştir: `packages/api-contracts/schema/contract.json` ve `implemented.json` → `render_catalogs.py`. Elle düzenleme. DTO/enum/izin için makine sözleşmesi tek kaynaktır; çağrı sırası [WF rehberi](../workflows.md), transport [istemci protokolü](../client-integration.md) sahibindedir.
 
-262 sözleşme operasyonu; 262 kaynak envanterinde, 0 contract-only. Kaynakta bulunmak tüm selector/provider/özellik veya hosted kabulünün tamamlandığını göstermez. Backend-only worker işlemleri tarayıcı çağrısı değildir.
+263 sözleşme operasyonu; 263 kaynak envanterinde, 0 contract-only. Kaynakta bulunmak tüm selector/provider/özellik veya hosted kabulünün tamamlandığını göstermez. Backend-only worker işlemleri tarayıcı çağrısı değildir.
 
 | İşlem | Kaynak durumu / tüketici | İzin | Tür / abonelik | İstek | Yanıt |
 |---|---|---|---|---|---|
@@ -250,7 +250,7 @@
 | `studio_setup_list_v1` | runtime / ilgili WF’yi oku | `account.self` | R / exempt | client_api_version: 1; request_id: FtkUuid; platform_queue?: boolean; page: Page; setup_request_id?: FtkUuid | Success_studio_setup_list |
 | `studio_setup_open_v1` | runtime / ilgili WF’yi oku | `account.self` | W / exempt | client_api_version: 1; request_id: FtkUuid; operation_key: FtkUuid; name: string | Success_studio_setup_open |
 | `attendance_correction_request_v1` | runtime / ilgili WF’yi oku | `attendance.draft` | W / maintenance | client_api_version: 1; request_id: FtkUuid; operation_key: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; session_id: FtkUuid; closure_revision?: PositiveInt; reason?: string; correction_request_id?: FtkUuid; expected_version?: PositiveInt; decision?: accepted / declined | Success_attendance_correction_request |
-| `platform_directory_get_v1` | runtime / ilgili WF’yi oku | `platform.owner` | R / exempt | client_api_version: 1; request_id: FtkUuid; view: organizations / owners / payments / verified_accounts / initial_plans / operators / invoices; page: Page; scope?: object; account_email?: string; payment_state?: ApprovalState; payment_id?: FtkUuid | Success_platform_directory_get |
+| `platform_directory_get_v1` | runtime / ilgili WF’yi oku | `platform.owner` | R / exempt | client_api_version: 1; request_id: FtkUuid; view: organizations / owners / payments / verified_accounts / initial_plans / operators / invoices / plan_sales; page: Page; scope?: object; account_email?: string; payment_state?: ApprovalState; payment_id?: FtkUuid | Success_platform_directory_get |
 | `organization_billing_tax_get_v1` | runtime / ilgili WF’yi oku | `org.owner` | R / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid | Success_organization_billing_tax_get |
 | `organization_billing_tax_set_v1` | runtime / ilgili WF’yi oku | `org.owner` | W / config | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; operation_key: FtkUuid; expected_version: Count; tax_office: string ∣ null; tax_identifier: string ∣ null | Success_organization_billing_tax_set |
 | `platform_organization_suspension_set_v1` | runtime / ilgili WF’yi oku | `platform.owner` | W / exempt | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; operation_key: FtkUuid; expected_version: PositiveInt; suspended: boolean; reason: string | Success_platform_organization_suspension_set |
@@ -268,6 +268,7 @@
 | `account_delete_cancel_v1` | runtime / ilgili WF’yi oku | `account.self` | W / exempt | client_api_version: 1; request_id: FtkUuid; operation_key: FtkUuid | Success_account_delete_cancel |
 | `organization_export_start_v1` | runtime / ilgili WF’yi oku | `org.owner` | E / read | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; operation_key: FtkUuid | Success_organization_export_start |
 | `notification_dispatch_retry_v1` | runtime / ilgili WF’yi oku | `center.manage` | W / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; dispatch_id: FtkUuid; operation_key: FtkUuid | Success_notification_dispatch_retry |
+| `platform_plan_sale_set_v1` | runtime / ilgili WF’yi oku | `platform.owner` | W / exempt | client_api_version: 1; request_id: FtkUuid; operation_key: FtkUuid; plan: Plan; on_sale: boolean; expected_version: PositiveInt; reason: string | Success_platform_plan_sale_set |
 
 ## Sürüm ve okuma desteği
 
@@ -537,6 +538,7 @@
 | account_delete_cancel_v1 | auth | none | account_delete_status_get_v1 | implemented | accounts.versioned_domain_change, account_links.restored, receipt |
 | organization_export_start_v1 | command | append_or_current_scope_lock | job_status_get_v1 | implemented | report_jobs.versioned_domain_change |
 | notification_dispatch_retry_v1 | command | append_or_current_scope_lock | tracking_directory_get_v1 | implemented | outbox_jobs.versioned_domain_change |
+| platform_plan_sale_set_v1 | command | row_version | platform_directory_get_v1 | implemented | plan_sale, receipt, audit |
 
 ## Sunucunun hesaplaşma yetki bağlamı
 

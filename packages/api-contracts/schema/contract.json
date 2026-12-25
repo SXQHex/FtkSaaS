@@ -970,7 +970,8 @@
         "account_delete_status_get_v1",
         "account_delete_cancel_v1",
         "organization_export_start_v1",
-        "notification_dispatch_retry_v1"
+        "notification_dispatch_retry_v1",
+        "platform_plan_sale_set_v1"
       ]
     },
     "EntityType": {
@@ -41029,6 +41030,9 @@
         },
         {
           "$ref": "#/$defs/ManagementProjection_notification_dispatch_retry_v1"
+        },
+        {
+          "$ref": "#/$defs/ManagementProjection_platform_plan_sale_set_v1"
         }
       ]
     },
@@ -41205,7 +41209,8 @@
         "instructor_offer_decide_v1",
         "audit_center_export_v1",
         "organization_export_start_v1",
-        "notification_dispatch_retry_v1"
+        "notification_dispatch_retry_v1",
+        "platform_plan_sale_set_v1"
       ]
     },
     "ManagementSelector_account_profile_update_v1": {
@@ -46682,6 +46687,9 @@
         },
         {
           "$ref": "#/$defs/ManagementSelector_notification_dispatch_retry_v1"
+        },
+        {
+          "$ref": "#/$defs/ManagementSelector_platform_plan_sale_set_v1"
         }
       ]
     },
@@ -70898,7 +70906,8 @@
             "verified_accounts",
             "initial_plans",
             "operators",
-            "invoices"
+            "invoices",
+            "plan_sales"
           ]
         },
         "page": {
@@ -70984,7 +70993,8 @@
               "view": {
                 "enum": [
                   "initial_plans",
-                  "operators"
+                  "operators",
+                  "plan_sales"
                 ]
               }
             }
@@ -71038,6 +71048,9 @@
               },
               {
                 "$ref": "#/$defs/PlatformDirectoryInvoice"
+              },
+              {
+                "$ref": "#/$defs/PlatformDirectoryPlanSale"
               }
             ]
           }
@@ -75809,6 +75822,157 @@
         "trace_id"
       ],
       "additionalProperties": false
+    },
+    "PlatformDirectoryPlanSale": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "plan_sale"
+        },
+        "plan": {
+          "$ref": "#/$defs/Plan"
+        },
+        "on_sale": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "kind",
+        "plan",
+        "on_sale",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "PlatformPlanSaleChange": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "plan": {
+          "$ref": "#/$defs/Plan"
+        },
+        "on_sale": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "operation_id",
+        "plan",
+        "on_sale",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "Request_platform_plan_sale_set": {
+      "type": "object",
+      "properties": {
+        "client_api_version": {
+          "const": 1
+        },
+        "request_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "operation_key": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "plan": {
+          "$ref": "#/$defs/Plan"
+        },
+        "on_sale": {
+          "type": "boolean"
+        },
+        "expected_version": {
+          "$ref": "#/$defs/PositiveInt"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "client_api_version",
+        "request_id",
+        "operation_key",
+        "plan",
+        "on_sale",
+        "expected_version",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Success_platform_plan_sale_set": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/PlatformPlanSaleChange"
+        },
+        "trace_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "ok",
+        "data",
+        "trace_id"
+      ],
+      "additionalProperties": false
+    },
+    "ManagementSelector_platform_plan_sale_set_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "platform_plan_sale_set_v1"
+        },
+        "key": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "ManagementProjection_platform_plan_sale_set_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "platform_plan_sale_set_v1"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/Text"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "values"
+      ],
+      "additionalProperties": false
     }
   },
   "x-contract": {
@@ -78399,7 +78563,8 @@
           "billing_gate_bootstrap",
           "same_key_same_payload_replay",
           "receipt_audit_outbox_atomic_domain_commit",
-          "required_feature_gates_separate_from_references"
+          "required_feature_gates_separate_from_references",
+          "target_plan_on_sale"
         ],
         "audit": true,
         "notification": "outbox_if_user_visible_business_result",
@@ -92553,7 +92718,8 @@
           "billing_gate_exempt",
           "same_key_same_payload_replay",
           "receipt_audit_outbox_atomic_domain_commit",
-          "required_feature_gates_separate_from_references"
+          "required_feature_gates_separate_from_references",
+          "target_plan_on_sale"
         ],
         "audit": true,
         "notification": "outbox_if_user_visible_business_result",
@@ -92656,7 +92822,8 @@
           "billing_gate_exempt",
           "same_key_same_payload_replay",
           "receipt_audit_outbox_atomic_domain_commit",
-          "required_feature_gates_separate_from_references"
+          "required_feature_gates_separate_from_references",
+          "target_plan_on_sale"
         ],
         "audit": true,
         "notification": "outbox_if_user_visible_business_result",
@@ -108494,6 +108661,122 @@
           "Sends the original message again to the recipients counted in retryable_count. A delivered, pending, turned-off or complained address gets nothing; a second call finds nothing left and returns queued_count 0.",
           "Works for session cancellations, session changes and event cancellations whose dispatch the manager sees in tracking_directory_get_v1.",
           "Delivery follows the center's existing e-mail configuration and limits."
+        ]
+      },
+      {
+        "name": "platform_plan_sale_set_v1",
+        "module": "M12",
+        "features": [],
+        "permission": "platform.owner",
+        "actor_source": "server_verified",
+        "transport": "W",
+        "billing_class": "exempt",
+        "request": {
+          "$ref": "#/$defs/Request_platform_plan_sale_set"
+        },
+        "success": {
+          "$ref": "#/$defs/Success_platform_plan_sale_set"
+        },
+        "errors": [
+          "ATTENDANCE_CLOSED",
+          "ATTENDANCE_INCOMPLETE",
+          "AUTH_REQUIRED",
+          "BILLING_OPERATION_RESTRICTED",
+          "CLIENT_UPDATE_REQUIRED",
+          "FORBIDDEN",
+          "IDEMPOTENCY_PAYLOAD_MISMATCH",
+          "INTEGRITY_VIOLATION",
+          "INVALID_STATE_TRANSITION",
+          "NOT_FOUND",
+          "OPEN_OPERATIONS_EXIST",
+          "OPERATION_IN_PROGRESS",
+          "OPERATION_RESULT_EXPIRED",
+          "PARTICIPATION_BLOCKED",
+          "PLAN_FEATURE_UNAVAILABLE",
+          "PLAN_LIMIT_REACHED",
+          "POLICY_NOT_CONFIGURED",
+          "SERVICE_UNAVAILABLE",
+          "SESSION_REVOKED",
+          "SUBSCRIPTION_NOT_STARTED",
+          "TEMPORARY_FAILURE",
+          "VALIDATION_FAILED",
+          "VERSION_CONFLICT"
+        ],
+        "transaction_class": "job",
+        "transaction_guarantee": "Live platform authority, versioned per-plan sale state and an append-only reasoned audit event. Existing subscriptions, quotes and scheduled changes are untouched.",
+        "transition": {
+          "effect": "platform_plan_sale_set",
+          "from": [],
+          "to": []
+        },
+        "semantic_guards": [
+          "live_actor_and_scope"
+        ],
+        "audit": true,
+        "notification": "outbox_if_user_visible_business_result",
+        "concurrency": "Plan sale row lock. A sale in progress holds the same row until it commits.",
+        "expected_version_subject": "plan sale",
+        "acceptance_scenario_ids": [
+          "A01",
+          "A02",
+          "A03",
+          "A13",
+          "A14",
+          "A15",
+          "A16",
+          "A23",
+          "A24",
+          "A25",
+          "A28",
+          "A29",
+          "A30",
+          "A31",
+          "A46",
+          "A47",
+          "A51",
+          "A52",
+          "A53",
+          "A54",
+          "A55",
+          "D-A02",
+          "D-A07",
+          "D-A09",
+          "D-A12"
+        ],
+        "configuration_policy": "numeric plan limits/prices and legal approval are deployment configuration, never arbitrary allow/deny",
+        "implementation_status": "operational_development_limited",
+        "required_features": [],
+        "runtime_required_features": [],
+        "conditional_features": [],
+        "operation_contract": {
+          "kind": "command",
+          "target_entity": "saas_subscriptions",
+          "version_mode": "row_version",
+          "version_field": null,
+          "read_operation": "platform_directory_get_v1",
+          "atomic_effects": [
+            "plan_sale",
+            "receipt",
+            "audit"
+          ],
+          "business_commit": true,
+          "read_path_status": "implemented",
+          "source_decision": "DS-2026-10-17"
+        },
+        "decision_delivery": {
+          "accepted_contract": "DS-2026-10-17",
+          "runtime_conformance": "implemented_pending_ci",
+          "open_dependencies": [],
+          "target_request": {
+            "$ref": "#/$defs/Request_platform_plan_sale_set"
+          }
+        },
+        "runtime_transport": "authenticated Edge adapter -> service-only RPC; rules/transaction in PostgreSQL",
+        "runtime_path": "/functions/v1/backend-v1/platform_plan_sale_set_v1",
+        "runtime_external_path": "/functions/v1/backend-v1/platform_plan_sale_set_v1",
+        "runtime_rpc": "api_v1.platform_plan_sale_set_v1",
+        "runtime_limits": [
+          "Closing a plan refuses new organizations on it and upgrades or downgrades to it. Renewal, period change, accepted quotes and scheduled changes continue."
         ]
       }
     ],
@@ -127363,6 +127646,30 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_platform_plan_sale_set/properties/request_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_platform_plan_sale_set/properties/operation_key",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Success_platform_plan_sale_set/properties/trace_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/PlatformPlanSaleChange/properties/operation_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -127878,13 +128185,14 @@
         "account_delete_status_get_v1",
         "account_delete_cancel_v1",
         "organization_export_start_v1",
-        "notification_dispatch_retry_v1"
+        "notification_dispatch_retry_v1",
+        "platform_plan_sale_set_v1"
       ],
       "auth": "Supabase getUser + live auth.sessions + current account/link/role; no request actor claims",
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 412,
+      "migration_count": 413,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
@@ -128624,7 +128932,8 @@
         "account_delete_status_get_v1",
         "account_delete_cancel_v1",
         "organization_export_start_v1",
-        "notification_dispatch_retry_v1"
+        "notification_dispatch_retry_v1",
+        "platform_plan_sale_set_v1"
       ],
       "runtime_deliveries": {
         "starter_attendance_protection": {

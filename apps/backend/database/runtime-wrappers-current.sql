@@ -1047,6 +1047,10 @@ insert into private.runtime_operations(name,permission,billing_class,features) v
 create or replace function api_v1.notification_dispatch_retry_v1(p_request jsonb,p_actor_auth_id uuid,p_session_id uuid,p_ids uuid[],p_aux jsonb default null) returns jsonb language sql security invoker set search_path='' as $$select private.execute_operation('notification_dispatch_retry_v1',p_request,p_actor_auth_id,p_session_id,p_ids,p_aux)$$;
 revoke all on function api_v1.notification_dispatch_retry_v1(jsonb,uuid,uuid,uuid[],jsonb) from public,anon,authenticated;
 grant execute on function api_v1.notification_dispatch_retry_v1(jsonb,uuid,uuid,uuid[],jsonb) to service_role;
+insert into private.runtime_operations(name,permission,billing_class,features) values('platform_plan_sale_set_v1','platform.owner','exempt',array[]::text[]) on conflict(name) do update set permission=excluded.permission,billing_class=excluded.billing_class,features=excluded.features;
+create or replace function api_v1.platform_plan_sale_set_v1(p_request jsonb,p_actor_auth_id uuid,p_session_id uuid,p_ids uuid[],p_aux jsonb default null) returns jsonb language sql security invoker set search_path='' as $$select private.execute_operation('platform_plan_sale_set_v1',p_request,p_actor_auth_id,p_session_id,p_ids,p_aux)$$;
+revoke all on function api_v1.platform_plan_sale_set_v1(jsonb,uuid,uuid,uuid[],jsonb) from public,anon,authenticated;
+grant execute on function api_v1.platform_plan_sale_set_v1(jsonb,uuid,uuid,uuid[],jsonb) to service_role;
 revoke all on all functions in schema private from public,anon,authenticated;
 grant execute on all functions in schema private to service_role;
 notify pgrst,'reload schema';

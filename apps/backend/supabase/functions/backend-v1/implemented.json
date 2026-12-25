@@ -261,6 +261,7 @@
     "account_delete_status_get_v1",
     "account_delete_cancel_v1",
     "organization_export_start_v1",
-    "notification_dispatch_retry_v1"
+    "notification_dispatch_retry_v1",
+    "platform_plan_sale_set_v1"
   ]
 }
