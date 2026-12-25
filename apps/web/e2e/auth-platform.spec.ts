@@ -988,6 +988,103 @@ test("platform operator protects the last eligible member, verifies an addition 
   });
 });
 
+test("platform closes Business for sale through a lost response, drops it from new organizations and reopens it", async ({
+  page,
+}, testInfo) => {
+  await platformFixture(page, "platform");
+  const sales = (["starter", "pro", "business"] as const).map((plan) => ({
+    kind: "plan_sale" as const,
+    plan,
+    on_sale: true,
+    version: 1,
+  }));
+  const writes: Record<string, unknown>[] = [];
+  const keys = new Set<unknown>();
+  await page.route("**/functions/v1/backend-v1/*", async (route) => {
+    const operation = new URL(route.request().url()).pathname.split("/").at(-1)!;
+    const request = route.request().postDataJSON();
+    const send = (data: unknown) => route.fulfill({ json: { ok: true, trace_id: I.role, data } });
+    if (operation === "platform_directory_get_v1" && request.view === "plan_sales")
+      return send(list(sales));
+    if (operation === "platform_directory_get_v1" && request.view === "initial_plans")
+      return send(
+        list(
+          sales
+            .filter((row) => row.on_sale)
+            .map((row, index) => ({
+              kind: "initial_plan",
+              id: uid(290 + index),
+              name: row.plan,
+              period: "monthly",
+              currency: "TRY",
+            })),
+        ),
+      );
+    if (operation === "platform_plan_sale_set_v1") {
+      writes.push(request);
+      const row = sales.find((item) => item.plan === request.plan)!;
+      if (!keys.has(request.operation_key)) {
+        expect(request.expected_version).toBe(row.version);
+        keys.add(request.operation_key);
+        row.on_sale = request.on_sale;
+        row.version++;
+        if (keys.size === 1) return route.abort("failed");
+      }
+      return send({
+        operation_id: uid(295),
+        plan: row.plan,
+        on_sale: row.on_sale,
+        version: row.version,
+      });
+    }
+    return route.fallback();
+  });
+  await signIn(page);
+  await page.goto("/platform?section=plans");
+  const plans = page.getByRole("list", { name: text.planSales.title, exact: true });
+  const business = plans.getByRole("listitem").filter({ hasText: "Business" });
+  await expect(plans.getByRole("listitem")).toHaveCount(3);
+  await expect(business.getByText(text.planSales.onSale, { exact: true })).toBeVisible();
+  const close = business.getByRole("button", { name: "Business: Satışa kapat", exact: true });
+  await activate(close);
+  await expect(page.getByText(text.reasonError, { exact: true })).toBeVisible();
+  const reason = page.getByLabel(text.reason, { exact: true });
+  await reason.fill("Business kullanımdan kalktı");
+  await activate(close);
+  const dialog = await applyBillingReview(page, text.planSales.close);
+  await activate(dialog.getByRole("button", { name: common.studio.retrySameRequest, exact: true }));
+  await expectCompletion(page, "Business satışa kapatıldı", dialog);
+  await expect(business.getByText(text.planSales.offSale, { exact: true })).toBeVisible();
+  await testInfo.attach("Plan satışı", {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
+  await expect(activityLog(page).getByRole("listitem")).toContainText(
+    activity.actions.planSaleClosed,
+  );
+  expect(writes).toHaveLength(2);
+  expect(writes[1]?.operation_key).toBe(writes[0]?.operation_key);
+  expect(writes[0]).toMatchObject({
+    plan: "business",
+    on_sale: false,
+    expected_version: 1,
+    reason: "Business kullanımdan kalktı",
+  });
+
+  await page.goto("/platform?section=create");
+  const planSelect = page.getByLabel(text.create.plan, { exact: true });
+  await expect(planSelect.getByRole("option")).toHaveCount(3);
+  await expect(planSelect).not.toContainText("business");
+
+  await page.goto("/platform?section=plans");
+  await reason.fill("Yeniden satışa açılıyor");
+  await activate(business.getByRole("button", { name: "Business: Satışa aç", exact: true }));
+  const reopen = await applyBillingReview(page, text.planSales.open);
+  await expectCompletion(page, "Business satışa açıldı", reopen);
+  await expect(business.getByText(text.planSales.onSale, { exact: true })).toBeVisible();
+  expect(writes[2]).toMatchObject({ plan: "business", on_sale: true, expected_version: 2 });
+});
+
 test("platform owner label prefers display name, full name, and verified email in order", async ({
   page,
 }) => {

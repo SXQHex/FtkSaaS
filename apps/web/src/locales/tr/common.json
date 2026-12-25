@@ -1843,7 +1843,7 @@
       "duplicateEmail": "Bu e-posta zaten ekipte.",
       "verifiedAccountRequired": "Rolü atamak için kişinin doğrulanmış hesabını organizasyona bağlaması gerekir.",
       "rolesSaved": "Roller kaydedildi",
-      "ownerEffect": "Sahip rolü tek başına finans ya da merkez yetkisi vermez.",
+      "ownerEffect": "Sahip her merkezde yönetici yetkisi taşır; ayrıca Merkez yöneticisi rolü gerekmez.",
       "removalTitle": "Rol kaldırma önizlemesi",
       "removalDescription": "{{person}}: {{role}} rolü kaldırılacak.",
       "removalUnavailable": "Kaybedilecek yetkiler ve devredilecek açık işler okunamıyor.",
@@ -2301,7 +2301,7 @@
       "verifiedEffect": "Rol, seçilen kişinin doğrulanmış hesabına bağlanır.",
       "chooseAnotherPerson": "Başka kişi seç",
       "inviteDescription": "Davet kabul edilene kadar erişim açılmaz.",
-      "ownershipNote": "Sahip rolü tek başına finans ya da merkez yetkisi vermez. Bu yetkiler Merkez yöneticisi rolüyle ya da Personel izinleriyle gelir.",
+      "ownershipNote": "Sahip her merkezde yönetici yetkisi taşır. Diğer kişilerin yetkileri Merkez yöneticisi rolüyle ya da Personel izinleriyle gelir.",
       "centerManagerDescription": "Merkezin tüm operasyon ve finans işleri.",
       "staffSaveAuthority": "Personel rolünü kaydetmek için seçili merkezde Merkez yöneticisi yetkisi gerekir.",
       "staffDescription": "İzinleri İzinler sekmesinden ayarlanır.",
@@ -6396,6 +6396,10 @@
         "done": "Platform erişimi değiştirildi",
         "name": "Platform erişimi değişikliği"
       },
+      "platform_plan_sale_set": {
+        "done": "Plan satış durumu değiştirildi",
+        "name": "Plan satış durumu değişikliği"
+      },
       "platform_invoice_upload_prepare": {
         "done": "Fatura yüklemesi hazırlandı",
         "name": "Fatura yükleme hazırlığı"
@@ -8328,7 +8332,9 @@
         "graceExtended": "Ek süre uzatıldı",
         "operatorAdded": "Platform yetkisi verildi",
         "operatorRemoved": "Platform yetkisi kaldırıldı",
-        "invoicePublished": "Fatura yayımlandı"
+        "invoicePublished": "Fatura yayımlandı",
+        "planSaleOpened": "Plan satışa açıldı",
+        "planSaleClosed": "Plan satışa kapatıldı"
       }
     },
     "title": "Platform konsolu",
@@ -8389,6 +8395,18 @@
       "already": "Bu hesap zaten platform operatörü.",
       "grantEffect": "Hesap platform konsolunun yönetim yetkilerini kazanacak.",
       "revokeEffect": "Hesabın açık oturumları sonraki platform işlemlerinde yetki kontrolünden geçemeyecek."
+    },
+    "planSales": {
+      "title": "Plan satışı",
+      "description": "Satışa kapalı plan yeni kuruluşta ve plan değişikliğinde sunulmaz.",
+      "plan": "Plan",
+      "onSale": "Satışta",
+      "offSale": "Satışa kapalı",
+      "open": "Satışa aç",
+      "close": "Satışa kapat",
+      "actionFor": "{{plan}}: {{action}}",
+      "openEffect": "Plan yeni kuruluşta ve plan değişikliği seçeneklerinde yeniden sunulacak.",
+      "closeEffect": "Yeni organizasyon bu planla kurulamayacak, mevcut organizasyon bu plana geçemeyecek. Planı kullanan organizasyonlar, verilmiş teklifler ve planlanmış geçişler etkilenmez."
     },
     "studioRequests": {
       "title": "Stüdyo kurulum talepleri",
@@ -8463,6 +8481,8 @@
       "paymentDeclined": "Bildirim reddedildi",
       "operatorAdded": "Platform sahibi eklendi",
       "operatorRemoved": "Platform sahibi kaldırıldı",
+      "planSaleOpened": "{{plan}} satışa açıldı",
+      "planSaleClosed": "{{plan}} satışa kapatıldı",
       "suspended": "{{name}} askıya alındı",
       "resumed": "Askı kaldırıldı"
     }

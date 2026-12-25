@@ -517,6 +517,11 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
   - [ ] Geliştirme ortamında gerçek bir personel hesabıyla varsayılan bölümleri, izin kapatıldıktan sonraki yeniden okumayı ve iki personelin aynı adayı üstlenmesini doğrula. [XREQ-106](../../../docs/requests.md#xreq-106) · [XREQ-107](../../../docs/requests.md#xreq-107)
   - [ ] Personelin tek ders taşımasını, koşulsuz etkinlik taslağını ve yöneticinin koşulları girip yayımlamasını, süreli ve süresiz paket satışını doğrula. [XREQ-108](../../../docs/requests.md#xreq-108)
 
+<a id="plan-satisi-ve-sahip-yetkisi-kabulu"></a>
+
+- [ ] **XREQ-109 ve XREQ-110 · Sahibin merkez yetkisi ve plan satış durumu.** Ekip metinleri sahibin her merkezde yönetici yetkisi taşıdığını anlatır. Platform konsolundaki Plan satışı bölümü üç planı satışa açar ve kapatır. Sentetik veriyle kapatma, yanıt kaybından sonra aynı istekle kurtarma, kapalı planın yeni kuruluştan çıkması ve yeniden açma doğrulandı. Business'a özel ekranlar kullanıcı kararıyla kodda kalır. [WF17](../../../docs/workflows.md#wf17) · [Platform regresyonu](../e2e/auth-platform.spec.ts)
+  - [ ] Geliştirme ortamında kapalı planın kuruluş ve abonelik seçeneklerinde görünmediğini, atamasız sahibin üye ekleme, ders açma, satış ve ayar değişikliği yapabildiğini doğrula. [XREQ-109](../../../docs/requests.md#xreq-109) · [XREQ-110](../../../docs/requests.md#xreq-110)
+
 <a id="xreq-078-istemci-uyumu"></a>
 
 - [x] **XREQ-078 · İstemci uyumu.** [Ortak talep](../../../docs/requests.md#xreq-078) · [Kaynak ve CI kanıtı](handover.md#xreq-078-kaynak-kabulu)
