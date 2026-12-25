@@ -406,10 +406,11 @@ async function earningsFixture(t){
   await renew(future);
   const a=await rows('select session_id,agreement_id from core.session_assignments where session_id=any($1)',[[past,future]]);
   assert.equal(a.find(x=>x.session_id===past).agreement_id,old.primary_id);assert.equal(a.find(x=>x.session_id===future).agreement_id,agreement.primary_id);
-  const r=await Promise.all([1,2].map(()=>call(owner,'instructor_agreement_publish_v1',scope(agreementRequest(terms([fixed(222)]),{supersedes_id:agreement.primary_id,expected_version:agreement.version,valid:{starts_at:'2027-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'}})),key())));
+  // Keep successor terms beyond every session this suite creates, whatever the run date.
+  const r=await Promise.all([1,2].map(()=>call(owner,'instructor_agreement_publish_v1',scope(agreementRequest(terms([fixed(222)]),{supersedes_id:agreement.primary_id,expected_version:agreement.version,valid:{starts_at:day(200)+'T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'}})),key())));
   assert.equal(r.filter(x=>x.result.ok).length,1);assert.equal(r.find(x=>!x.result.ok).result.error.code,'VERSION_CONFLICT');
   agreement=r.find(x=>x.result.ok).result.data;
-  const boundary='2027-02-01T10:00:00Z',equal=(await makeSession({interval:{starts_at:boundary,ends_at:'2027-02-01T11:00:00Z'}})).primary_id;
+  const boundary=day(230)+'T10:00:00Z',equal=(await makeSession({interval:{starts_at:boundary,ends_at:day(230)+'T11:00:00Z'}})).primary_id;
   const acceptedBoundary=agreement;
   agreement=await agree(terms([fixed(444)]),{supersedes_id:agreement.primary_id,expected_version:agreement.version,valid:{starts_at:boundary,ends_at:'2030-01-01T00:00:00Z'}});
   assert.equal((await rows('select agreement_id from core.session_assignments where session_id=$1',[equal]))[0].agreement_id,acceptedBoundary.primary_id);

@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "d5f5d3531cbcf4bb1f74b263873eb9e9af5547b2d7021dfd38de1dfa68c4e8bd",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "742e9dab95f4778577f9ffca4d64a541a4441d69a0020ea000185cd51345551d",
+        "reason": "Eğitmen kazancı testindeki sabit 2027 tarihleri çalışma gününe göre hesaplanır yapıldı; ürün davranışı, API sırası ve rehber metni değişmedi."
       }
     },
     {
@@ -1329,8 +1329,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "7f029196891ca8e5eae67b985990bd6a0fb274d550711741ee67a6b8269dea07",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "a42886ec08aa27a9880cc411311958abaf9bfc9d989057c8bdb6388e1b79efee",
+        "reason": "Eğitmen kazancı testindeki sabit 2027 tarihleri çalışma gününe göre hesaplanır yapıldı; ürün davranışı, API sırası ve rehber metni değişmedi."
       }
     },
     {
@@ -2073,8 +2073,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "50dae4e574863b1b57f59622faf5ca2911bb4ba8eef69eefb6b420ddab7d105c",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "a1e5f415c57dfb892a719b43378b90fe28f6d828ab2e08e6950ba1b001a7c0e8",
+        "reason": "Eğitmen kazancı testindeki sabit 2027 tarihleri çalışma gününe göre hesaplanır yapıldı; ürün davranışı, API sırası ve rehber metni değişmedi."
       }
     },
     {
