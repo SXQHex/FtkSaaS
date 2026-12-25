@@ -8339,6 +8339,8 @@
     },
     "title": "Platform konsolu",
     "sections": "Platform bölümleri",
+    "navigationDescription": "Platform konsolu bölümleri ve hesap gezinmesi.",
+    "switchWorkspace": "Geçiş yap",
     "organizations": "Organizasyonlar",
     "organization": "Organizasyon",
     "lifecycle": "Organizasyon durumu",

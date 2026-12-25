@@ -50,6 +50,20 @@ async function signIn(
   }
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
 }
+async function openPlatformNavigation(page: import("@playwright/test").Page) {
+  const navigation = page.getByRole("navigation", { name: text.sections, exact: true });
+  const toggle = page
+    .getByRole("button", { name: common.workspace.toggleNavigation, exact: true })
+    .and(page.locator('[aria-controls="platform-sidebar"]'));
+  await expect(navigation.or(toggle).first()).toBeVisible();
+  if (!(await navigation.isVisible())) await activate(toggle);
+  await expect(navigation).toBeVisible();
+  return navigation;
+}
+async function openPlatformSection(page: import("@playwright/test").Page, name: string) {
+  const navigation = await openPlatformNavigation(page);
+  await activate(navigation.getByRole("link", { name, exact: true }));
+}
 async function platformFixture(
   page: import("@playwright/test").Page,
   role: "platform" | "owner" | "staff",
@@ -250,19 +264,60 @@ test("platform console pages organizations, reads an independent detail and veri
   expect(writes).toHaveLength(3);
   expect(writes[0]!.request.operation_key).toBe(writes[1]!.request.operation_key);
   expect(writes[2]!.request.expected_version).toBe(2);
-  await activate(page.getByRole("link", { name: text.organizations, exact: true }));
+  await openPlatformSection(page, text.organizations);
   await expect(activityLog(page).getByRole("listitem")).toHaveCount(2);
   await expect(activityLog(page).getByRole("listitem").first()).toContainText(
     activity.actions.resumed,
   );
-  await activate(page.getByRole("link", { name: text.studioRequests.title, exact: true }));
+  await openPlatformSection(page, text.studioRequests.title);
   await expect(activityLog(page).getByRole("listitem")).toHaveCount(2);
   f.revoke();
-  await activate(page.getByRole("link", { name: text.organizations, exact: true }));
+  await openPlatformSection(page, text.organizations);
   await expect(page.getByText(text.denied, { exact: true })).toBeVisible();
   await expect(page.getByText(initial.name, { exact: true })).toHaveCount(0);
   await expect(activityLog(page).getByRole("listitem")).toHaveCount(0);
 });
+
+for (const width of [390, 1280])
+  test(`platform shell at ${width}px keeps its own menu, switches workspace and signs out`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await platformFixture(page, "platform");
+    await signIn(page);
+    await activate(page.getByRole("link", { name: text.title, exact: true }));
+    await expect(page.getByRole("main")).toHaveCount(1);
+    await expect(page.getByRole("heading", { name: text.title, exact: true })).toBeVisible();
+    const navigation = await openPlatformNavigation(page);
+    await expect(
+      page.getByRole("navigation", { name: common.workspace.navigation, exact: true }),
+    ).toHaveCount(0);
+    await expect(navigation.getByRole("link")).toHaveText([
+      text.organizations,
+      text.billing.payments,
+      text.operators.title,
+      text.planSales.title,
+      text.studioRequests.title,
+    ]);
+    await expect(
+      navigation.getByRole("link", { name: text.organizations, exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    expect((await scanAccessibility(page, `platform-shell-${width}`)).violations).toEqual([]);
+    await openPlatformSection(page, text.studioRequests.title);
+    await expect(page).toHaveURL(/\/platform\?section=studio-requests$/);
+    const switchLink = page.getByRole("link", { name: text.switchWorkspace, exact: true });
+    // On a phone the drawer closes itself, so the page behind it is reachable again.
+    await activate(switchLink);
+    await expect(page).toHaveURL(/\/account\/workspace$/);
+    await page.goto("/platform");
+    await page.route("**/auth/v1/logout?scope=local", (route) => route.fulfill({ status: 204 }));
+    await openPlatformNavigation(page);
+    await activate(page.getByRole("button", { name: /Sentetik Platform/ }));
+    const revoked = page.waitForRequest("**/auth/v1/logout?scope=local");
+    await activate(page.getByRole("menuitem", { name: common.auth.signout, exact: true }));
+    await revoked;
+    await expect(page).toHaveURL(/\/login$/);
+  });
 
 for (const role of ["owner", "staff"] as const)
   test(`customer ${role} is denied on the direct platform route before directory reads`, async ({
@@ -277,6 +332,8 @@ for (const role of ["owner", "staff"] as const)
     await expect(page.getByText(text.denied, { exact: true })).toBeVisible();
     await page.goto("/platform?section=operators");
     await expect(page.getByText(text.denied, { exact: true })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: text.sections, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: text.switchWorkspace, exact: true })).toBeVisible();
     expect(
       f.calls.filter(
         ({ operation }) =>
@@ -405,7 +462,7 @@ test("platform reads the live studio request queue with native pagination and hi
   });
   await signIn(page);
   await activate(page.getByRole("link", { name: text.title, exact: true }));
-  await activate(page.getByRole("link", { name: queue.title, exact: true }));
+  await openPlatformSection(page, queue.title);
   await expect(page).toHaveURL(/\/platform\?section=studio-requests$/);
   const region = page.getByRole("region", { name: queue.title, exact: true });
   await region.focus();
