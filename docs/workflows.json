@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "514c1f3c2ef83f7be27d5677dc406ef27d8cde3e09adf553f7242b0f1352ff33",
-        "reason": "Cron geçmişi temizliği artık var olmayan job satırlarını da kapsıyor; migration ve temizlik testi okundu"
+        "fingerprint": "47b973902f87febec412b1255a97d34a1655dfe322f1523e39df902b743cb379",
+        "reason": "User-approved floor exceptions for the Cron history prune batch size test change"
       }
     },
     {
@@ -2639,6 +2639,7 @@
         "apps/backend/supabase/migrations/20261224050000_ops_cron_names_and_night_privacy.sql",
         "apps/backend/supabase/migrations/20261224060000_ops_lock_wait_without_attempt.sql",
         "apps/backend/supabase/migrations/20261225110000_cron_history_prune_orphan_jobs.sql",
+        "apps/backend/supabase/migrations/20261225120000_cron_history_prune_every_five_minutes.sql",
         "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
@@ -2753,8 +2754,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "3720cc08bc811eb1d960e78b0712ed65dcaa83adf21376b563962b703a2c6ebe",
-        "reason": "Cron geçmişi temizliği artık var olmayan job satırlarını da kapsıyor; migration son sıraya alındı"
+        "fingerprint": "3ce5b64ccf9a192a7c47c02269fe7a0b83aaefd8b8568234acf841450339cc66",
+        "reason": "Cron history walk every five minutes with 200 row batches; test and docs updated"
       }
     }
   ]
