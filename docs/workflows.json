@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "47b973902f87febec412b1255a97d34a1655dfe322f1523e39df902b743cb379",
-        "reason": "User-approved floor exceptions for the Cron history prune batch size test change"
+        "fingerprint": "c17cb41ca30646276e56906b186f6961857d0e498509ffa777defc6866fea382",
+        "reason": "İşi olmayan kapılı ops tick'i başlangıç işleminde tek commit ile biter; sayaç, sağlık ve geçmiş temizliği korunur"
       }
     },
     {
@@ -2640,6 +2640,7 @@
         "apps/backend/supabase/migrations/20261224060000_ops_lock_wait_without_attempt.sql",
         "apps/backend/supabase/migrations/20261225110000_cron_history_prune_orphan_jobs.sql",
         "apps/backend/supabase/migrations/20261225120000_cron_history_prune_every_five_minutes.sql",
+        "apps/backend/supabase/migrations/20261225130000_ops_idle_tick_single_transaction.sql",
         "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
@@ -2754,8 +2755,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "3ce5b64ccf9a192a7c47c02269fe7a0b83aaefd8b8568234acf841450339cc66",
-        "reason": "Cron history walk every five minutes with 200 row batches; test and docs updated"
+        "fingerprint": "72616e74e1ddeec59a69207f1cc5a3536b26c4e7b30c71d415ee8db42e929fbb",
+        "reason": "İşi olmayan kapılı ops tick'i başlangıç işleminde tek commit ile biter; sayaç, sağlık ve geçmiş temizliği korunur"
       }
     }
   ]
