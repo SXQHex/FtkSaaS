@@ -360,7 +360,8 @@
         "apps/backend/supabase/migrations/20261223051000_deletion_and_name_records.sql",
         "apps/backend/supabase/migrations/20261223052000_data_exports.sql",
         "apps/backend/supabase/migrations/20261223053000_long_running_work.sql",
-        "apps/backend/supabase/migrations/20261225150000_audit_row_detail_plans.sql"
+        "apps/backend/supabase/migrations/20261225150000_audit_row_detail_plans.sql",
+        "apps/backend/supabase/migrations/20261225160000_share_remaining_screen_reads.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -375,8 +376,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "21205fe4a9d949e2061cbf0dff42d6df4fdfa403ec93854265f48d1045fff218",
-        "reason": "Denetim ve takip satır ayrıntıları planlarını yeniden kullanır, boş bildirim özeti kurulmaz; yanıt, yetki ve rehber değişmedi, migration ve test okundu"
+        "fingerprint": "c2050dc3d1d465d529898232b3f8862b5b44356ebaf8920d9399d43c25e58433",
+        "reason": "Yalnız okuyan ekran işlemleri organizasyon satırında ortak kilit alır; yanıt, yetki ve yazma kilidi değişmedi, migration ve test okundu"
       }
     },
     {
@@ -639,8 +640,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "fd5ee6f7324b66c3ed49a3bcb45289d8adeafa296226e44c7acf6a8a0bca4ab2",
-        "reason": "Kişi listesi projeksiyonu ve sonraki ders tek geçişe alındı; yanıt, yetki ve rehber değişmedi, migration ve iki regresyon testi okundu"
+        "fingerprint": "4a2260ff03604a5f5cb949b4d2f82de54440f3cdae77fc4287dc30400848c5a0",
+        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
       }
     },
     {
@@ -782,8 +783,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "cde89ee0161e75db83c003515ae163c17b0dbbfc9b2eb87b9e3cd10dc5b7b4ec",
-        "reason": "Kişi listesi projeksiyonu ve sonraki ders tek geçişe alındı; yanıt, yetki ve rehber değişmedi, migration ve iki regresyon testi okundu"
+        "fingerprint": "cd0aad0e9169a905e02d6c3fb2e53155aee0b0b7621fafcc4d10ed37e080111f",
+        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
       }
     },
     {
@@ -942,8 +943,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "1dda5a0a8e355667cd2d8f810955c33d0a905d35a9ef410e8cd7454d097f6b44",
-        "reason": "Kişi listesi projeksiyonu ve sonraki ders tek geçişe alındı; yanıt, yetki ve rehber değişmedi, migration ve iki regresyon testi okundu"
+        "fingerprint": "ee85f506e4468cae6c4aa97953e49d5e728c4a6f4c830824897c955872f552b9",
+        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
       }
     },
     {
@@ -1098,8 +1099,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "de659554ca1b060543ae1f746c4bd9cd0c07f089eae96d725c26a6ef9d3daba8",
-        "reason": "Kişi listesi projeksiyonu ve sonraki ders tek geçişe alındı; yanıt, yetki ve rehber değişmedi, migration ve iki regresyon testi okundu"
+        "fingerprint": "1feea3aebcd513af9c0e2435fe2b05954d7413f2017c4915a2d8e820e110d128",
+        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
       }
     },
     {
@@ -1242,8 +1243,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "563820387a9fbec5ed2ba5be27c8c2df72ce678da678512e7b8a9ff738044b9e",
-        "reason": "Kişi listesi projeksiyonu ve sonraki ders tek geçişe alındı; yanıt, yetki ve rehber değişmedi, migration ve iki regresyon testi okundu"
+        "fingerprint": "43556141b28836bac5746c8a76e680383c1f3f114c2572abd7b85c5991e127c1",
+        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
       }
     },
     {
@@ -1552,8 +1553,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "e1964914608e7b7af9deb5f7728464e6adf2e891404084157fba1e8ff1a192c4",
-        "reason": "Kişi listesi projeksiyonu ve sonraki ders tek geçişe alındı; yanıt, yetki ve rehber değişmedi, migration ve iki regresyon testi okundu"
+        "fingerprint": "4021e25c0e335066b7c4634e642e468082a7ac649cce28b5629fa5eb25d8387a",
+        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
       }
     },
     {

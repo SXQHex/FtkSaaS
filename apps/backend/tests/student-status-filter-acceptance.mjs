@@ -1,7 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {randomBytes} from 'node:crypto';
+import fs from 'node:fs';import {randomBytes} from 'node:crypto';
 import {authUser,fixturePlatform,must,call} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
+const contract=JSON.parse(fs.readFileSync(new URL('../../../packages/api-contracts/schema/contract.json',import.meta.url),'utf8'));
 
 test('Student status filters selected-center current membership before pagination and binds cursors',{timeout:300000},async t=>{
  const {platform,plan}=await fixturePlatform(),owner=await authUser('status-owner'),member=await authUser('status-member'),stranger=await authUser('status-stranger');
@@ -36,6 +37,10 @@ test('Student status filters selected-center current membership before paginatio
    ['products_list_v1',{center_id:center,page:{limit:1}}],
    ['person_get_v1',{center_id:center,person_id:people[4]}],
    ['calendar_get_v1',{center_id:center,interval:{starts_at:'2026-11-23T00:00:00Z',ends_at:'2026-11-30T00:00:00Z'},page:{limit:1}}],
+   ['organization_get_v1',{}],
+   ['entitlements_get_v1',{center_id:center,person_id:people[4]}],
+   ['instructor_agreements_list_v1',{center_id:center,page:{limit:1}}],
+   ['instructor_finance_directory_get_v1',{center_id:center,view:'instructors',page:{limit:1}}],
   ];
   try{
    for(const [operation,body] of reads){
@@ -77,6 +82,37 @@ test('Student status filters selected-center current membership before paginatio
    await db.query('rollback');
    try{await reader.query('rollback');}finally{await reader.end();}
   }
+ });
+ await t.test('every contract read shares the organization lock unless it is a listed exception',async()=>{
+  // A new read that is missing here would again make each request of the organization wait for it.
+  const exclusive=new Set([
+   // They resolve or prepare a stored preparation, file, link or document snapshot, or follow a running command.
+   'document_publication_preview_v1','settings_reset_preview_v1','settings_template_resolve_v1','settings_preparation_resolve_v1',
+   'preview_get_v1','operation_status_get_v1','job_status_get_v1','import_rows_list_v1','document_requirements_get_v1',
+   'instructor_agreement_get_v1','event_payment_get_v1','organization_invoice_file_get_v1','media_get_v1','calendar_links_get_v1','calendar_feed_get_v1',
+   // They answer before an organization is chosen.
+   'account_get_v1','organizations_list_v1','account_sessions_list_v1','account_security_history_get_v1','account_invitation_get_v1',
+   'account_delete_status_get_v1','studio_setup_list_v1','platform_directory_get_v1','page_reads_get_v1','public_calendar_get_v1',
+  ]);
+  const reads=contract['x-contract'].operations.filter(x=>x.transport==='R').map(x=>x.name),reader=await connect();
+  assert.deepEqual([...exclusive].filter(x=>!reads.includes(x)),[]);
+  const authority=async operation=>{
+   await reader.query('begin');
+   try{
+    await reader.query("set local lock_timeout='250ms'");
+    await reader.query('select * from private.operation_organization_authority($1,$2,$3,$4,$5,$6,false,false)',[operation,{org_id:org,center_id:center},org,account.id,owner.session_id,{verified_aal:'aal1'}]);
+    return null;
+   }catch(error){return error.code;}finally{await reader.query('rollback');}
+  };
+  try{
+   await db.query('begin');await db.query('select id from core.organizations where id=$1 for share',[org]);
+   for(const operation of reads)assert.equal(await authority(operation),exclusive.has(operation)?'55P03':null,operation);
+   assert.equal(await authority('room_save_v1'),'55P03');
+   await db.query('rollback');
+   // A writer still keeps every reader out until it commits.
+   await db.query('begin');await db.query('select id from core.organizations where id=$1 for update',[org]);
+   for(const operation of reads)assert.equal(await authority(operation),'55P03',operation);
+  }finally{await db.query('rollback');await reader.end();}
  });
  await t.test('all matching pages are complete despite earlier opposite-state rows',async()=>{
   assert.deepEqual(await all({student_status:'active'}),[people[4],people[5]].sort());assert.deepEqual(await all({student_status:'inactive'}),people.slice(0,4).sort());
