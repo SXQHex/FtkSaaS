@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "67f08c445d75e6423e837a97ed3614cd55a198425212a2a1201bd556f640566e",
-        "reason": "Cron history walk every five minutes with 200 row batches; test and docs updated"
+        "fingerprint": "47b973902f87febec412b1255a97d34a1655dfe322f1523e39df902b743cb379",
+        "reason": "User-approved floor exceptions for the Cron history prune batch size test change"
       }
     },
     {
