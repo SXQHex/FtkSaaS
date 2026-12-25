@@ -1,1 +1,4 @@
-[]
+[
+  {"rule":"assertion-changed","path":"apps/backend/tests/ops-hosted-acceptance.mjs","fingerprint":"02688ae9cf895e5122e2e878f2655a45e8cbe6d89e8fa3c17d8c44cea73282ec","reason":"Kullanıcı kararıyla (25 Aralık 2026) Cron geçmişi yürüyüşü 300 yerine 200 satır okur. İlk çağrı sonrası yürüyüş konumunun parti sonunda durduğu beklentisi yeni parti boyuyla doğrulanır; silinen satır aralığı beklentisi aynen kalır.","owner":"SXQHex","created":"2026-12-25","expires":"2027-01-24"},
+  {"rule":"assertion-changed","path":"apps/backend/tests/ops-hosted-acceptance.mjs","fingerprint":"043fe329df9a623ddf1232949b577e88a32b7667b36fe18fe28f7f806d68b34f","reason":"Kullanıcı kararıyla (25 Aralık 2026) Cron geçmişi yürüyüşü 300 yerine 200 satır okur. Süresi gelmemiş ikinci çağrının hiçbir satır silmediği ve konumu değiştirmediği beklentisi yeni parti boyuyla doğrulanır.","owner":"SXQHex","created":"2026-12-25","expires":"2027-01-24"}
+]
