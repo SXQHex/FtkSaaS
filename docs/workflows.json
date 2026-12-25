@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "ee58c20793b3b79da58700982398f7b85d11a1bd1182e65d47a01de0f3128a7c",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "742e9dab95f4778577f9ffca4d64a541a4441d69a0020ea000185cd51345551d",
+        "reason": "Eğitmen kazancı testindeki sabit 2027 tarihleri çalışma gününe göre hesaplanır yapıldı; ürün davranışı, API sırası ve rehber metni değişmedi."
       }
     },
     {
@@ -474,8 +474,8 @@
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "d30a54d0ac986353b5f9432ba5a4a3c870353518671c793e3dd20cc38cc42f7b",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "a7d3505e0abcbdd147262cae5c8e340790a379ab9d18d937a20a04166c97f9cb",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -638,8 +638,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "bdaf68c95acf3ff61f0e6cefb1828b0b5fc17c66573387e9dde87e2f50b639bf",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "c49e9f4573160acffda81895dfe9a8b02460a360369049dc7b60024a3206248d",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -781,8 +781,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "b212ddae9cad808ffe0c8c6eb8b9111940c5cebd96b18690408b4fe533edbbd1",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "7b90fb589f5d1af1cb627295690aab68b72d8dc43cbb24a8f637c7d16d1144cc",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -940,8 +940,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "783a022fcc5b383f408248722c95fde1ddfe219cd440dcbb764676dbfbb90fb2",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "0d196abbcb0d84c597755328b479e3f257281c76d4d95cc5fb3a5a56518c4d92",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -1096,8 +1096,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "adeebd96892c39fd7879529787767ac7f4bfc479b785a2109fa08b4bd975aa2b",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "441f6a11f19fa93ae9d666db4d387f13ede1c3a1e350c9a82cedaaee8c5f39c2",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -1240,8 +1240,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "e526d964fc666495f653159add5fbd722025a205dbe4047917a2bc5d4ea6b6ef",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "030806db3604fcdec30da3025ebccbc96dad021886ccbdb126bfd06164ce4ce1",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -1329,8 +1329,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "60490d85ff0720e16201eb363c8147ca0ca0b6980361215a5b48f1b4f60a4814",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "a42886ec08aa27a9880cc411311958abaf9bfc9d989057c8bdb6388e1b79efee",
+        "reason": "Eğitmen kazancı testindeki sabit 2027 tarihleri çalışma gününe göre hesaplanır yapıldı; ürün davranışı, API sırası ve rehber metni değişmedi."
       }
     },
     {
@@ -1424,8 +1424,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "f1bdf0ebd700e50eebf55d1482e259ecc6a59ee93df46c61d375a0492adba5b6",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "af7065365e72d2853a4c08642925c415cf14d82af64f38c34d8e5fc94bd43d4d",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -1550,8 +1550,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "70e06cad48b7c9d0c1ea008f5abb4496581b6770026f846626e8a4c2ae3f35db",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "0f383db19bfe0e232d4e4485c7adda4d5cc8b3366691f27e477a51f6f12f6867",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -1654,8 +1654,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "dad9b60f5284b85721df7a81dd7b7632da42d88e4898a282346b1988ee94819f",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "18708f244eda4018712caedf887d3f4343e205b9352e97a8e52eb93463ef6d73",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -1757,8 +1757,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "6aa276c3019e11cc96e240aaa51a3c3eafd7892345aa9f635944f1ef78978721",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "31cd2942537ca08fc47e206496a0150ff9e92efc34a54a45a2fb47e2844db1f7",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -1904,8 +1904,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "614a45b44e128419c754644b7d7b59b6a82f006c541ccdfdc54d9b6cff82e3ff",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "60fe0d76ca8800485241844cb8be4524e85e0f08d5353393063758a0485e8dfa",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -1992,8 +1992,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "9eab645e5dc0d645df0c7df7c11f4a371e49006ad1bb265b7b9756d61090e327",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "06a6525404a0ccf68d836b6d2d1ac7bb67bec528654e313363d704edff182002",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -2073,8 +2073,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "69fffb357fa8b06fffd97da2e2b3abc2c507295b0d83fa1981a0335d57f2fe96",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "a1e5f415c57dfb892a719b43378b90fe28f6d828ab2e08e6950ba1b001a7c0e8",
+        "reason": "Eğitmen kazancı testindeki sabit 2027 tarihleri çalışma gününe göre hesaplanır yapıldı; ürün davranışı, API sırası ve rehber metni değişmedi."
       }
     },
     {
@@ -2168,8 +2168,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "e738248e26b37935af2590a68da10942495125f485ba204a3e60578247dee6a8",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "57fa8978aaa70dc1fe99bb3f5fcd8b73907e757c23bd0fa6e058e0ad2742c88e",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -2263,8 +2263,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "9b6ec95a8bbe72a532ffbb27fff34d0525a2a120d63f218753260fa1d98a0ded",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "85313876b5fe0324e3b894067746083be4621fcd438a14485f8d3cb7f0262baf",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -2305,7 +2305,8 @@
         "apps/backend/tests/p07-organization-directory-fixture.mjs",
         "apps/backend/tests/p07-organization-import-fixture.mjs",
         "apps/backend/tests/p07-crm-import-hold-fixture.mjs",
-        "apps/backend/tests/p07-crm-import-source-fixture.mjs"
+        "apps/backend/tests/p07-crm-import-source-fixture.mjs",
+        "apps/backend/tests/plan-sales-acceptance.mjs"
       ],
       "sources": [
         "apps/backend/database/account-session-management.sql",
@@ -2429,7 +2430,8 @@
         "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql",
         "apps/backend/supabase/migrations/20261201000340_index_pinned_document_versions.sql",
         "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql",
-        "apps/backend/supabase/migrations/20261201002612_accelerate_exact_erasure_reference_checks.sql"
+        "apps/backend/supabase/migrations/20261201002612_accelerate_exact_erasure_reference_checks.sql",
+        "apps/backend/supabase/migrations/20261225100000_plan_sales.sql"
       ],
       "operations": [
         "account_delete_preview_v1",
@@ -2453,11 +2455,12 @@
         "platform_invoice_publish_v1",
         "organization_invoices_list_v1",
         "organization_invoice_file_get_v1",
-        "platform_operator_access_set_v1"
+        "platform_operator_access_set_v1",
+        "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "522be7c5878c5022140ad1f0c5c9e6e29e48d8a5e69a64383ba842de141a42ec",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "6c58498cfd4266ddc15d4adb03b078e714ad94104cc65658e603e0bf551cd71d",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -2492,8 +2495,8 @@
         "settlement_authority_set_v1"
       ],
       "review": {
-        "fingerprint": "802ab41c5be48d3d16e9025bfdf46b203d930cd8b9837142346fb8fb65f23f3e",
-        "reason": "Program ve etkinlik yönetimi izinleriyle değişen ortak rehber ve sarmalayıcı kaynak incelendi; bu akışın kuralı değişmedi."
+        "fingerprint": "30d3879945f57206d4967eced370711e92ab83dec671f2d7348753fa1441b898",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -2546,8 +2549,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "6eefe054f00ccab9bfc90401d0329be42f395fb9280e15d4b05081d6a87959a4",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "9c434b4535e22620a2a070f2364adcd1ee6a984d05836a1fbbdc5e6a6d366bdf",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -2749,8 +2752,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "11677e57246bd9b77658e981e0dedf30facc8416626d31b4bfd86c66f7a14c08",
-        "reason": "Kullanıcı kararıyla Owner merkez yetkisini atamasız taşır. Rehber metni, migration ve yetki kaybı testleri birlikte incelendi; API sırası ve istek alanları değişmedi."
+        "fingerprint": "8dbb3c7b578e7a41e5706609944a94591584c5907a6aa797c709d483b2c77d60",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     }
   ]

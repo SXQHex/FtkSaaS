@@ -7100,6 +7100,27 @@
         "Works for session cancellations, session changes and event cancellations whose dispatch the manager sees in tracking_directory_get_v1.",
         "Delivery follows the center's existing e-mail configuration and limits."
       ]
+    },
+    {
+      "name": "platform_plan_sale_set_v1",
+      "status": "operational_development_limited",
+      "external_path": "/functions/v1/backend-v1/platform_plan_sale_set_v1",
+      "permission": "platform.owner",
+      "features": [],
+      "required_features": [],
+      "runtime_required_features": [],
+      "decision_delivery": {
+        "accepted_contract": "DS-2026-10-17",
+        "runtime_conformance": "implemented_pending_ci",
+        "open_dependencies": [],
+        "target_request": {
+          "$ref": "#/$defs/Request_platform_plan_sale_set"
+        }
+      },
+      "billing_class": "exempt",
+      "limits": [
+        "Closing a plan refuses new organizations on it and upgrades or downgrades to it. Renewal, period change, accepted quotes and scheduled changes continue."
+      ]
     }
   ]
 }

@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `3ceba456430bd91a30bee8ac3bdca3fd5ee65c359444b177188a5dd7dad9fc90`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `08b7a703c734d78a35dd8ffc106c0c2d9ccd1839481fccf0ef0c7c1e6494da6a`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 412. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 413. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -420,3 +420,4 @@ Sıralı migration: 412. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261224092000_collection_staff_debt_read.sql](../apps/backend/supabase/migrations/20261224092000_collection_staff_debt_read.sql) | `1815adff4bccd2ca43015fb8eaf3bbed63ed684eb6e007687aa9a39f719ce33d` |
 | [20261224093000_staff_schedule_event_management.sql](../apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql) | `d143bcf16a0d7bcf3b78045337f37e8da77a098ae42ae8c9414072bf335619d4` |
 | [20261225090000_owner_center_authority.sql](../apps/backend/supabase/migrations/20261225090000_owner_center_authority.sql) | `dc9b4e48893c6a3873a90f98e6767bf3b8f6c88c643c85720011507a352f87e7` |
+| [20261225100000_plan_sales.sql](../apps/backend/supabase/migrations/20261225100000_plan_sales.sql) | `c08291f76ec89c6189e4249f0cd370c681704f11c0f8080ce13bf5fd27c1caf6` |

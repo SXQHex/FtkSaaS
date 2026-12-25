@@ -407,15 +407,15 @@
     },
     {
       "path": "apps/backend/tests/instructor-earnings.test.mjs",
-      "sha256": "bca4ed35481b3c68b772839514cc99be02c9a40d0de1cd4d8da2707af2a9a850",
+      "sha256": "af24e141772c784810f32a890713ab0ec3ab2ed9d307e866c58d54bb4183c51a",
       "shared": [
         [
           2,
           179
         ],
         [
-          540,
-          541
+          541,
+          542
         ]
       ],
       "parts": [
@@ -427,8 +427,8 @@
               228
             ],
             [
-              542,
-              542
+              543,
+              543
             ]
           ]
         },
@@ -440,8 +440,8 @@
               315
             ],
             [
-              543,
-              543
+              544,
+              544
             ]
           ]
         },
@@ -453,8 +453,8 @@
               371
             ],
             [
-              544,
-              544
+              545,
+              545
             ]
           ]
         },
@@ -463,11 +463,11 @@
           "ranges": [
             [
               372,
-              507
+              508
             ],
             [
-              545,
-              545
+              546,
+              546
             ]
           ]
         },
@@ -475,12 +475,12 @@
           "id": "earnings-pilot",
           "ranges": [
             [
-              508,
-              539
+              509,
+              540
             ],
             [
-              546,
-              546
+              547,
+              547
             ]
           ]
         }
@@ -1269,7 +1269,7 @@
     },
     {
       "path": "apps/backend/tests/room-role-registry.test.mjs",
-      "sha256": "269898708bb6feae27fbeb4890e7dcdd42af051c1907ae0966e0aa18e71f5c3b",
+      "sha256": "876e1e6db9f383142bc46c79f85df03627b9172776b601f1c32b284a9ef0f308",
       "shared": [
         [
           2,
@@ -1317,6 +1317,11 @@
           "line": 324,
           "path": "apps/backend/tests/owner-center-authority-acceptance.mjs",
           "sha256": "74c57d0bb7201a1526d21e62e6f5a57258dbf7faab2736c12283533d5d2f5ec6"
+        },
+        {
+          "line": 325,
+          "path": "apps/backend/tests/plan-sales-acceptance.mjs",
+          "sha256": "00433eb0ec5a661abed229f4c90cb78f3498d474ce6bc0ddcec09479b03c007b"
         }
       ],
       "estimated_seconds": 211

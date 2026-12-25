@@ -263,4 +263,5 @@ export interface Operations {
   account_delete_cancel_v1: {request: T.RequestAccountDeleteCancel; response: T.SuccessAccountDeleteCancel};
   organization_export_start_v1: {request: T.RequestOrganizationExportStart; response: T.SuccessOrganizationExportStart};
   notification_dispatch_retry_v1: {request: T.RequestNotificationDispatchRetry; response: T.SuccessNotificationDispatchRetry};
+  platform_plan_sale_set_v1: {request: T.RequestPlatformPlanSaleSet; response: T.SuccessPlatformPlanSaleSet};
 }
