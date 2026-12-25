@@ -11,13 +11,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ftksaas/ui/components
 import { SessionsPanel } from "../account/sessions-panel";
 import { SecurityPanel } from "../account/security-panel";
 import { useEffect, useRef, useState } from "react";
-import {
-  Navigate,
-  useNavigate,
-  useRouter,
-  useRouterState,
-  useSearch,
-} from "@tanstack/react-router";
+import { Navigate, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useAccountProjection } from "./use-account-projection";
@@ -37,10 +31,6 @@ export function AccountPage() {
   const mobile = useIsMobile();
   const account = useAccountProjection(true);
   const search = useSearch({ from: "/account" });
-  const chooseWorkspace = useRouterState({
-    select: ({ location }) =>
-      "chooseWorkspace" in location.state && location.state.chooseWorkspace === true,
-  });
   const operator = account.platform_scope?.organizations === true;
   const appearance = useAccountAppearance(account.id);
   const appearanceActions = useRef<AppearanceActions>(null);
@@ -149,17 +139,15 @@ export function AccountPage() {
         );
         const missingOrganization = Boolean(workspace && search.org && !organizationId);
         const needsScope = needsOrganization || needsCenter;
-        const requestedScope = chooseWorkspace || Boolean(organizationChoice);
-        const operatorEntry = operator && chooseWorkspace && !organizationChoice;
         if (
           !search.personal &&
           !accountLocked &&
-          (operatorEntry || missingOrganization || (needsScope && requestedScope))
+          (missingOrganization || (needsScope && organizationChoice))
         )
           return (
             <Navigate
               to="/account/workspace"
-              search={{ org: operatorEntry ? undefined : (organizationId ?? search.org) }}
+              search={{ org: organizationId ?? search.org }}
               replace
             />
           );

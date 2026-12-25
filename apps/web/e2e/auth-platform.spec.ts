@@ -46,6 +46,8 @@ async function signIn(
     await activate(page.getByRole("button", { name: "Hesabıma geç", exact: true }));
     await expect(page).toHaveURL(/\/account\?personal=true$/);
   } else {
+    await expect(page).toHaveURL(new RegExp(`/o/${I.org}/c/${I.center}/overview$`));
+    await page.goto("/account");
     await expect(page).toHaveURL(/\/account$/);
   }
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
@@ -412,6 +414,8 @@ test("operator with one studio chooses between the studio and the platform conso
   await expect(page.getByRole("radio")).toHaveCount(2);
   await activate(page.getByRole("radio", { name: "Operatörün stüdyosu", exact: true }), "Space");
   await activate(page.getByRole("button", { name: entry.continue, exact: true }));
+  await expect(page).toHaveURL(`${new URL(page.url()).origin}/o/${I.org}/c/${I.center}/overview`);
+  await page.goto(`/account?org=${I.org}&center=${I.center}&personal=true`);
   await expect(page).toHaveURL(
     `${new URL(page.url()).origin}/account?org=${I.org}&center=${I.center}&personal=true`,
   );
