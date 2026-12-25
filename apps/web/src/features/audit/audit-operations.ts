@@ -191,6 +191,7 @@ export const auditOperations = [
   "platform_invoice_upload_prepare_v1",
   "platform_invoice_publish_v1",
   "platform_operator_access_set_v1",
+  "platform_plan_sale_set_v1",
   "instructor_offer_send_v1",
   "instructor_offer_decide_v1",
   "organization_export_start_v1",

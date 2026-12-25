@@ -664,6 +664,10 @@ export default interface Resources {
           "done": "Platform sahibi atandı",
           "name": "Platform sahibi atama"
         },
+        "platform_plan_sale_set": {
+          "done": "Plan satış durumu değiştirildi",
+          "name": "Plan satış durumu değişikliği"
+        },
         "policy_publish": {
           "done": "Kural sürümü yayınlandı",
           "name": "Kural sürümü yayını"
@@ -5389,6 +5393,8 @@ export default interface Resources {
           "operatorRemoved": "Platform yetkisi kaldırıldı",
           "paymentAccepted": "Ödeme doğrulandı",
           "paymentDeclined": "Ödeme reddedildi",
+          "planSaleClosed": "Plan satışa kapatıldı",
+          "planSaleOpened": "Plan satışa açıldı",
           "resumed": "Organizasyon askısı kaldırıldı",
           "suspended": "Organizasyon askıya alındı"
         },
@@ -5441,6 +5447,8 @@ export default interface Resources {
         "operatorRemoved": "Platform sahibi kaldırıldı",
         "paymentAccepted": "{{name}}: ödeme doğrulandı",
         "paymentDeclined": "Bildirim reddedildi",
+        "planSaleClosed": "{{plan}} satışa kapatıldı",
+        "planSaleOpened": "{{plan}} satışa açıldı",
         "resumed": "Askı kaldırıldı",
         "suspended": "{{name}} askıya alındı"
       },
@@ -5516,6 +5524,18 @@ export default interface Resources {
       "organization": "Organizasyon",
       "organizations": "Organizasyonlar",
       "owner": "Organizasyon sahibi",
+      "planSales": {
+        "actionFor": "{{plan}}: {{action}}",
+        "close": "Satışa kapat",
+        "closeEffect": "Yeni organizasyon bu planla kurulamayacak, mevcut organizasyon bu plana geçemeyecek. Planı kullanan organizasyonlar, verilmiş teklifler ve planlanmış geçişler etkilenmez.",
+        "description": "Satışa kapalı plan yeni kuruluşta ve plan değişikliğinde sunulmaz.",
+        "offSale": "Satışa kapalı",
+        "onSale": "Satışta",
+        "open": "Satışa aç",
+        "openEffect": "Plan yeni kuruluşta ve plan değişikliği seçeneklerinde yeniden sunulacak.",
+        "plan": "Plan",
+        "title": "Plan satışı"
+      },
       "readError": "Platform kayıtları okunamadı.",
       "reason": "İşlem gerekçesi (zorunlu)",
       "reasonError": "1–1000 karakter arasında bir gerekçe yaz.",
@@ -7450,7 +7470,7 @@ export default interface Resources {
         "openCrmLeads": "{{count}} açık CRM adayı" | "{{count}} açık CRM adayı",
         "openFollowups": "{{count}} tamamlanmamış takip" | "{{count}} tamamlanmamış takip",
         "openWork": "Açık işler ({{count}})" | "Açık işler ({{count}})",
-        "ownerEffect": "Sahip rolü tek başına finans ya da merkez yetkisi vermez.",
+        "ownerEffect": "Sahip her merkezde yönetici yetkisi taşır; ayrıca Merkez yöneticisi rolü gerekmez.",
         "ownerManagerShort": "Sahip, M. yöneticisi",
         "ownerOnly": "Yalnız Sahip",
         "reloadPreview": "Önizlemeyi yenile",
@@ -7494,7 +7514,7 @@ export default interface Resources {
         "noChanges": "Değişiklik yok.",
         "owner": "Sahip",
         "ownerDescription": "Plan, ekip ve hesap. Devretmek ayrı akıştır.",
-        "ownershipNote": "Sahip rolü tek başına finans ya da merkez yetkisi vermez. Bu yetkiler Merkez yöneticisi rolüyle ya da Personel izinleriyle gelir.",
+        "ownershipNote": "Sahip her merkezde yönetici yetkisi taşır. Diğer kişilerin yetkileri Merkez yöneticisi rolüyle ya da Personel izinleriyle gelir.",
         "permissionDraft": "Kaydedilmemiş değişiklikler var",
         "permissionHint": "Tek kişinin seçili merkezdeki izni güncel kişi sürümüyle değiştirilir. Bir görev veya yönetici yetkisi verilmez.",
         "permissionTitle": "Devredilen izni değiştir",

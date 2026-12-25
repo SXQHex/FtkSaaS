@@ -28,6 +28,7 @@ import { PlatformPaymentDetail, PlatformPayments } from "./platform-payments";
 import { PlatformStudioQueue } from "./platform-studio-queue";
 import { PlatformCreate } from "./platform-create";
 import { PlatformOperators } from "./platform-operators";
+import { PlatformPlanSales } from "./platform-plan-sales";
 import { PlatformReadError } from "./platform-read-error";
 import { PlatformActivityLog } from "./platform-activity";
 import { PlatformActivityContext, type PlatformActivityEntry } from "./platform-activity-context";
@@ -57,7 +58,7 @@ function PlatformPage({
 }: {
   account: AccountView;
   organizationId?: string;
-  section?: "payments" | "studio-requests" | "create" | "operators";
+  section?: "payments" | "studio-requests" | "create" | "operators" | "plans";
   paymentId?: string;
   studioRequestId?: string;
 }) {
@@ -72,11 +73,12 @@ function PlatformPage({
   const studioRequests = section === "studio-requests";
   const create = section === "create";
   const operators = section === "operators";
+  const plans = section === "plans";
   const unavailable =
     !allowed ||
     (payments && !canVerify) ||
     ((studioRequests || create) && !canReadQueue) ||
-    (operators && !canManageOperators);
+    ((operators || plans) && !canManageOperators);
   const [entries, setEntries] = useState<PlatformActivityEntry[]>([]);
   const clear = useCallback(() => setEntries([]), []);
   const record = useCallback(
@@ -135,6 +137,15 @@ function PlatformPage({
               {t(($) => $.platform.operators.title)}
             </LinkButton>
           )}
+          {canManageOperators && (
+            <LinkButton
+              href="/platform?section=plans"
+              aria-current={plans ? "page" : undefined}
+              variant={plans ? "default" : "outline"}
+            >
+              {t(($) => $.platform.planSales.title)}
+            </LinkButton>
+          )}
           {canReadQueue && (
             <LinkButton
               href="/platform?section=studio-requests"
@@ -162,6 +173,8 @@ function PlatformPage({
           />
         ) : operators ? (
           <PlatformOperators currentAccount={account} onDenied={deny} />
+        ) : plans ? (
+          <PlatformPlanSales accountId={account.id} onDenied={deny} />
         ) : payments ? (
           paymentId ? (
             organizationId ? (
