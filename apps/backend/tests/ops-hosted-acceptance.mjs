@@ -672,9 +672,10 @@ test('Cron history pruning walks the primary key in small steps, keeps the reten
   const state=async()=>(await q('select last_runid::int from private.cron_history_prune_state'))[0].last_runid,count=async()=>(await q('select count(*)::int n from cron.job_run_details'))[0].n;
   const due="update private.cron_history_prune_state set ran_at='-infinity'",run='select private.cron_history_prune()';
   await db.query("update private.cron_history_prune_state set ran_at='-infinity',last_runid=0");
-  await db.query(run);assert.equal(await state(),300);const once=await count();assert(once<1400&&once>=1100);
-  await db.query(run);assert.equal(await count(),once);assert.equal(await state(),300);
-  for(let i=0;i<8;i++){await db.query(due);await db.query(run);}
+  await db.query(run);assert.equal(await state(),200);const once=await count();assert(once<1400&&once>=1100);
+  await db.query(run);assert.equal(await count(),once);assert.equal(await state(),200);
+  // A walk reads 200 rows, so reaching the rows after the first restart takes more steps.
+  for(let i=0;i<12;i++){await db.query(due);await db.query(run);}
   const left=await q("select count(*) filter(where jobid=903)::int other,count(*) filter(where jobid<>903 and status='succeeded' and end_time<now()-interval '24 hours')::int old_ok,count(*) filter(where jobid<>903 and status='failed' and end_time<now()-interval '14 days')::int old_failed,count(*) filter(where jobid<>903 and status='failed' and end_time between now()-interval '14 days' and now()-interval '24 hours')::int kept_failed,count(*) filter(where jobid<>903 and end_time>=now()-interval '24 hours')::int recent,count(*) filter(where jobid<>903 and status='succeeded' and end_time between now()-interval '3 days' and now()-interval '24 hours')::int old_window_ok from cron.job_run_details");
   assert.equal((await q('select count(*)::int n from cron.job_run_details where jobid=904'))[0].n,0);
   assert.equal(left[0].other,467);assert.equal(left[0].old_ok,0);assert.equal(left[0].old_failed,0);assert(left[0].kept_failed>0);assert(left[0].recent>15);assert.equal(left[0].old_window_ok,0);

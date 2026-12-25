@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `d14bf7d7cc543ffcee53d9cd60c075ed9eb248039fd626f763c2af37ddf20691`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `980aa217975315a6b22fdc5858c369e98d21e49c69e657b9956dae3955b0340c`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 414. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 415. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -422,3 +422,4 @@ Sıralı migration: 414. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261225090000_owner_center_authority.sql](../apps/backend/supabase/migrations/20261225090000_owner_center_authority.sql) | `dc9b4e48893c6a3873a90f98e6767bf3b8f6c88c643c85720011507a352f87e7` |
 | [20261225100000_plan_sales.sql](../apps/backend/supabase/migrations/20261225100000_plan_sales.sql) | `c08291f76ec89c6189e4249f0cd370c681704f11c0f8080ce13bf5fd27c1caf6` |
 | [20261225110000_cron_history_prune_orphan_jobs.sql](../apps/backend/supabase/migrations/20261225110000_cron_history_prune_orphan_jobs.sql) | `8a226703a7a5d9f4acac4c13130fb7a1300f83b64b58d7b9501464a81e55b805` |
+| [20261225120000_cron_history_prune_every_five_minutes.sql](../apps/backend/supabase/migrations/20261225120000_cron_history_prune_every_five_minutes.sql) | `4fafe7f9c1b3181ad7bbc5a23e76daf1cf2ef8609519da8e31b493a5796a367a` |
