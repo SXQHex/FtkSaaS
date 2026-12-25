@@ -454,6 +454,10 @@
   "workspace": {
     "entry": {
       "organization": "Hangi stüdyoyla devam edeceksin?",
+      "platform": "Nereden devam edeceksin?",
+      "platformLabel": "Çalışma alanı",
+      "platformHint": "Platform konsolunu veya bağlı olduğun bir stüdyoyu aç. Bu seçime Hesabım sayfasından dönebilirsin.",
+      "platformDetail": "Tüm organizasyonların yönetimi",
       "center": "Çalışacağın merkezi seç",
       "organizationLabel": "Stüdyo",
       "organizationHint": "Birden fazla stüdyoya erişimin var. İstediğin zaman çıkıp başkasına geçebilirsin.",

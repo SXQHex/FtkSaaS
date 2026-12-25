@@ -1,3 +1,4 @@
+import { scanAccessibility } from "./accessibility.js";
 import { expectCompletion } from "./completion.js";
 import { activate, newPageForCurrentDevice } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -29,12 +30,24 @@ const initial = {
   platform_suspended: false,
   grace_until: null,
 };
-async function signIn(page: import("@playwright/test").Page) {
+async function submitLogin(page: import("@playwright/test").Page) {
   await page.goto("/login");
   await page.getByLabel("E-posta", { exact: true }).fill("platform-fixture@example.invalid");
   await page.getByLabel("Parola", { exact: true }).fill("Synthetic123");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
-  await expect(page).toHaveURL(/\/account$/);
+}
+async function signIn(
+  page: import("@playwright/test").Page,
+  role: "platform" | "owner" | "staff" = "platform",
+) {
+  await submitLogin(page);
+  if (role === "platform") {
+    await expect(page).toHaveURL(/\/account\/workspace$/);
+    await activate(page.getByRole("button", { name: "Hesabıma geç", exact: true }));
+    await expect(page).toHaveURL(/\/account\?personal=true$/);
+  } else {
+    await expect(page).toHaveURL(/\/account$/);
+  }
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
 }
 async function platformFixture(
@@ -256,7 +269,7 @@ for (const role of ["owner", "staff"] as const)
     page,
   }) => {
     const f = await platformFixture(page, role);
-    await signIn(page);
+    await signIn(page, role);
     await expect(page.getByRole("link", { name: text.title, exact: true })).toHaveCount(0);
     await page.goto(`/platform?organization_id=${target}`);
     await expect(page.getByText(text.denied, { exact: true })).toBeVisible();
@@ -271,6 +284,87 @@ for (const role of ["owner", "staff"] as const)
       ),
     ).toEqual([]);
   });
+
+test("operator without a studio reaches the platform console from the sign-in picker", async ({
+  page,
+}) => {
+  await platformFixture(page, "platform");
+  await page.route("**/functions/v1/backend-v1/organizations_list_v1", (route) =>
+    route.fulfill({ json: { ok: true, trace_id: I.role, data: list([]) } }),
+  );
+  await submitLogin(page);
+  const entry = common.workspace.entry;
+  await expect(page.getByRole("heading", { name: entry.platform, exact: true })).toBeFocused();
+  await expect(page).toHaveURL(/\/account\/workspace$/);
+  await expect(page.getByRole("radio")).toHaveCount(1);
+  const open = page.getByRole("button", { name: entry.continue, exact: true });
+  await expect(open).toBeDisabled();
+  const platform = page.getByRole("radio", { name: text.title, exact: true });
+  await activate(platform, "Space");
+  await expect(platform).toBeChecked();
+  expect((await scanAccessibility(page, "workspace-entry-platform")).violations).toEqual([]);
+  await activate(open);
+  await expect(page).toHaveURL(/\/platform$/);
+  await expect(page.getByRole("heading", { name: text.title, exact: true })).toBeVisible();
+});
+
+test("operator with one studio chooses between the studio and the platform console", async ({
+  page,
+}) => {
+  await platformFixture(page, "platform");
+  await page.route("**/functions/v1/backend-v1/organizations_list_v1", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: list([
+          {
+            id: I.org,
+            name: "Operatörün stüdyosu",
+            version: 1,
+            state: "active",
+            access_mode: "normal",
+            self_context: { person_id: I.self, subscriber_number: null, centers: [] },
+            ...selfScope("owner"),
+          },
+        ]),
+      },
+    }),
+  );
+  await page.route("**/functions/v1/backend-v1/centers_list_v1", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: list([
+          {
+            id: I.center,
+            name: "Operatörün merkezi",
+            timezone: "Europe/Istanbul",
+            state: "active",
+            accessible: true,
+            version: 1,
+          },
+        ]),
+      },
+    }),
+  );
+  await submitLogin(page);
+  const entry = common.workspace.entry;
+  await expect(page).toHaveURL(/\/account\/workspace$/);
+  await expect(page.getByRole("radio")).toHaveCount(2);
+  await activate(page.getByRole("radio", { name: "Operatörün stüdyosu", exact: true }), "Space");
+  await activate(page.getByRole("button", { name: entry.continue, exact: true }));
+  await expect(page).toHaveURL(
+    `${new URL(page.url()).origin}/account?org=${I.org}&center=${I.center}&personal=true`,
+  );
+  // The account page leads back to the same first step, not to the studio's centers.
+  await activate(page.getByRole("link", { name: entry.openPicker, exact: true }));
+  await expect(page).toHaveURL(/\/account\/workspace$/);
+  await activate(page.getByRole("radio", { name: text.title, exact: true }), "Space");
+  await activate(page.getByRole("button", { name: entry.continue, exact: true }));
+  await expect(page).toHaveURL(/\/platform$/);
+});
 
 test("platform reads the live studio request queue with native pagination and hides revoked rows", async ({
   page,

@@ -12,6 +12,8 @@ import { WorkspaceEntry } from "./workspace-entry";
 import { refreshWorkspace, useWorkspaceQuery } from "./workspace-query";
 
 const route = getRouteApi("/account_/workspace");
+// Organization ids are UUIDs, so this option can never match a studio.
+const platformChoice = "platform";
 
 export function WorkspaceEntryPage() {
   const { t } = useTranslation();
@@ -23,11 +25,15 @@ export function WorkspaceEntryPage() {
   const [lastOrganization, setLastOrganization] = useState(org);
   const snapshot = workspace.data;
   const selected = snapshot?.selected;
+  const operator = account.platform_scope?.organizations === true;
+  // An operator always starts at the first step, even with one studio or none.
+  const platform = operator && !org;
   const centers = snapshot?.centers.filter((center) => center.state === "active") ?? [];
   const unavailable =
-    !snapshot?.organizations.length ||
-    (org && !selected) ||
-    (selected && (selected.state !== "active" || selected.access_mode === "closed"));
+    !platform &&
+    (!snapshot?.organizations.length ||
+      (org && !selected) ||
+      (selected && (selected.state !== "active" || selected.access_mode === "closed")));
   const close = () =>
     navigate({
       to: "/account",
@@ -65,7 +71,7 @@ export function WorkspaceEntryPage() {
         <UnavailableWorkspace onAccount={() => void close()} />
       </AuthLayout>
     );
-  if (selected)
+  if (selected && !platform)
     return (
       <AuthLayout>
         <WorkspaceCenterEntry
@@ -91,7 +97,7 @@ export function WorkspaceEntryPage() {
             });
           }}
           onBack={
-            (snapshot?.organizations.length ?? 0) > 1
+            operator || (snapshot?.organizations.length ?? 0) > 1
               ? () => void navigate({ search: {}, replace: true })
               : undefined
           }
@@ -104,28 +110,41 @@ export function WorkspaceEntryPage() {
       <WorkspaceEntry
         key="organization"
         step="organization"
+        platform={platform}
         initialChoice={lastOrganization}
-        options={(snapshot?.organizations ?? []).map((organization) => {
-          const scope = organization.self_management_scope;
-          const role = scope?.owner
-            ? "owner"
-            : scope?.org_manager
-              ? "org_manager"
-              : scope?.managed_center_ids.length
-                ? "center_manager"
-                : organization.self_center_permissions?.some((center) => center.staff)
-                  ? "staff"
-                  : organization.self_context?.centers.some((center) => center.instructor)
-                    ? "instructor"
-                    : undefined;
-          return {
-            id: organization.id,
-            name: organization.name,
-            disabled: organization.state !== "active" || organization.access_mode === "closed",
-            detail: role && t(($) => $.workspace.roles[role]),
-          };
-        })}
+        options={[
+          ...(platform
+            ? [
+                {
+                  id: platformChoice,
+                  name: t(($) => $.platform.title),
+                  detail: t(($) => $.workspace.entry.platformDetail),
+                },
+              ]
+            : []),
+          ...(snapshot?.organizations ?? []).map((organization) => {
+            const scope = organization.self_management_scope;
+            const role = scope?.owner
+              ? "owner"
+              : scope?.org_manager
+                ? "org_manager"
+                : scope?.managed_center_ids.length
+                  ? "center_manager"
+                  : organization.self_center_permissions?.some((center) => center.staff)
+                    ? "staff"
+                    : organization.self_context?.centers.some((center) => center.instructor)
+                      ? "instructor"
+                      : undefined;
+            return {
+              id: organization.id,
+              name: organization.name,
+              disabled: organization.state !== "active" || organization.access_mode === "closed",
+              detail: role && t(($) => $.workspace.roles[role]),
+            };
+          }),
+        ]}
         onChoose={(id) => {
+          if (platform && id === platformChoice) return navigate({ to: "/platform" });
           setLastOrganization(id);
           return navigate({ search: { org: id }, replace: true });
         }}
