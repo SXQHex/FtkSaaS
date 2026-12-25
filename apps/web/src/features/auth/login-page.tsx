@@ -15,7 +15,10 @@ export function LoginPage() {
           if (to === "/account" && next) await navigate({ href: next, replace: true });
           else if (to === "/mfa" && next) await navigate({ to, search: { next }, replace: true });
           else if (to === "/account")
-            await navigate({ to, state: (current) => ({ ...current, chooseWorkspace: true }) });
+            await navigate({
+              to: "/",
+              state: (current) => ({ ...current, chooseWorkspace: true }),
+            });
           else await navigate({ to });
         }}
         onGoogle={() => loginWithGoogle(next)}
