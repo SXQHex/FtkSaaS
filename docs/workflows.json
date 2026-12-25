@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "77d4501d7e6e85eb0dfb78c3b5af6d400a20c7155823f3eb3edf442f9532c66b",
-        "reason": "Kişi listesi projeksiyonu ve sonraki ders tek geçişe alındı; yanıt, yetki ve rehber değişmedi, migration ve iki regresyon testi okundu"
+        "fingerprint": "210fddfac15dc14ab20f728c2f2f00289c6e7c04b65940f4e221389b2429243d",
+        "reason": "Main ile eşitlendi: boş ops tick'inin tek işlemde bitişi ve kişi listesinin tek geçişi birlikte okundu; ayrı fonksiyonlar, yanıt, yetki ve rehber değişmedi"
       }
     },
     {
@@ -2641,6 +2641,7 @@
         "apps/backend/supabase/migrations/20261224060000_ops_lock_wait_without_attempt.sql",
         "apps/backend/supabase/migrations/20261225110000_cron_history_prune_orphan_jobs.sql",
         "apps/backend/supabase/migrations/20261225120000_cron_history_prune_every_five_minutes.sql",
+        "apps/backend/supabase/migrations/20261225130000_ops_idle_tick_single_transaction.sql",
         "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
@@ -2755,8 +2756,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "3ce5b64ccf9a192a7c47c02269fe7a0b83aaefd8b8568234acf841450339cc66",
-        "reason": "Cron history walk every five minutes with 200 row batches; test and docs updated"
+        "fingerprint": "72616e74e1ddeec59a69207f1cc5a3536b26c4e7b30c71d415ee8db42e929fbb",
+        "reason": "İşi olmayan kapılı ops tick'i başlangıç işleminde tek commit ile biter; sayaç, sağlık ve geçmiş temizliği korunur"
       }
     }
   ]

@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `b61813e277b432e8b2854ca374ddac54ab821d51e5a13db5043eb11c14a12884`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `9fe202795516b7623647bbf298fe513e45e4b64baa668b0272944ab6738a5765`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 416. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 417. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -423,4 +423,5 @@ Sıralı migration: 416. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261225100000_plan_sales.sql](../apps/backend/supabase/migrations/20261225100000_plan_sales.sql) | `c08291f76ec89c6189e4249f0cd370c681704f11c0f8080ce13bf5fd27c1caf6` |
 | [20261225110000_cron_history_prune_orphan_jobs.sql](../apps/backend/supabase/migrations/20261225110000_cron_history_prune_orphan_jobs.sql) | `8a226703a7a5d9f4acac4c13130fb7a1300f83b64b58d7b9501464a81e55b805` |
 | [20261225120000_cron_history_prune_every_five_minutes.sql](../apps/backend/supabase/migrations/20261225120000_cron_history_prune_every_five_minutes.sql) | `4fafe7f9c1b3181ad7bbc5a23e76daf1cf2ef8609519da8e31b493a5796a367a` |
+| [20261225130000_ops_idle_tick_single_transaction.sql](../apps/backend/supabase/migrations/20261225130000_ops_idle_tick_single_transaction.sql) | `eb966d7e7aa145d86afce87196e4ffa2fd4139da3dac0811f1b6b74bcf961ae3` |
 | [20261225140000_people_page_single_pass.sql](../apps/backend/supabase/migrations/20261225140000_people_page_single_pass.sql) | `0952ae6b036779b2b07dc4bd891e7a4a88eccd12607402293d3fb580c3e2e3f9` |
