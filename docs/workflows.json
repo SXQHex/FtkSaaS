@@ -359,7 +359,8 @@
         "apps/backend/supabase/migrations/20261223050000_notification_dispatches.sql",
         "apps/backend/supabase/migrations/20261223051000_deletion_and_name_records.sql",
         "apps/backend/supabase/migrations/20261223052000_data_exports.sql",
-        "apps/backend/supabase/migrations/20261223053000_long_running_work.sql"
+        "apps/backend/supabase/migrations/20261223053000_long_running_work.sql",
+        "apps/backend/supabase/migrations/20261225150000_audit_row_detail_plans.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -374,8 +375,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "210fddfac15dc14ab20f728c2f2f00289c6e7c04b65940f4e221389b2429243d",
-        "reason": "Main ile eşitlendi: boş ops tick'inin tek işlemde bitişi ve kişi listesinin tek geçişi birlikte okundu; ayrı fonksiyonlar, yanıt, yetki ve rehber değişmedi"
+        "fingerprint": "21205fe4a9d949e2061cbf0dff42d6df4fdfa403ec93854265f48d1045fff218",
+        "reason": "Denetim ve takip satır ayrıntıları planlarını yeniden kullanır, boş bildirim özeti kurulmaz; yanıt, yetki ve rehber değişmedi, migration ve test okundu"
       }
     },
     {
