@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "742e9dab95f4778577f9ffca4d64a541a4441d69a0020ea000185cd51345551d",
-        "reason": "Eğitmen kazancı testindeki sabit 2027 tarihleri çalışma gününe göre hesaplanır yapıldı; ürün davranışı, API sırası ve rehber metni değişmedi."
+        "fingerprint": "514c1f3c2ef83f7be27d5677dc406ef27d8cde3e09adf553f7242b0f1352ff33",
+        "reason": "Cron geçmişi temizliği artık var olmayan job satırlarını da kapsıyor; migration ve temizlik testi okundu"
       }
     },
     {
@@ -2638,6 +2638,7 @@
         "apps/backend/supabase/migrations/20261224040000_ops_night_window_and_email_interval.sql",
         "apps/backend/supabase/migrations/20261224050000_ops_cron_names_and_night_privacy.sql",
         "apps/backend/supabase/migrations/20261224060000_ops_lock_wait_without_attempt.sql",
+        "apps/backend/supabase/migrations/20261225110000_cron_history_prune_orphan_jobs.sql",
         "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
@@ -2752,8 +2753,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "8dbb3c7b578e7a41e5706609944a94591584c5907a6aa797c709d483b2c77d60",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "3720cc08bc811eb1d960e78b0712ed65dcaa83adf21376b563962b703a2c6ebe",
+        "reason": "Cron geçmişi temizliği artık var olmayan job satırlarını da kapsıyor; migration son sıraya alındı"
       }
     }
   ]
